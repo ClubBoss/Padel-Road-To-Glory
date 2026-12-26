@@ -7,6 +7,8 @@ import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import '../premiumVisualPilot/palette.css';
 import { useCollectionMastery } from '../collectionMastery/context';
 import {RankedTacticsBrief} from '../longTerm/rankedTactics';
+import { EventSet, EventTicket, type EventNow } from '../careerWorld/EventBoard';
+import { CUP_HOME } from '../careerWorld/grounds';
 import type { CupProgress, CupTitles } from '../careerReputation/model';
 import { unifiedPremiumSignature } from '../careerReputation/flag';
 import type { HorizonGoal } from './careerHorizonPlan';
@@ -27,7 +29,7 @@ import { StoryBoard, type BoardTab } from '../careerWorld/StoryBoard';
 import { pageToTell, peopleOf, personScene, sceneMark, unwatched, type SceneId } from '../careerWorld/storyline';
 import { fetchPieces, piece } from './piece';
 import { verifiedSetExperience } from '../clubhouseTalk/setExperience';
-import { CourtDuel } from '../careerWorld/CourtEffect';
+import { CourtDuel, RivalHabits } from '../careerWorld/CourtEffect';
 import { keepCareer } from '../careerWorld/phoneCourt';
 import { CareerWorldPanel, OtherPairRow, personalOf, MoreFold, PairStory, RivalMemoryCard } from '../careerWorld/CareerWorld';
 import { careerGoals, chosen } from '../careerWorld/ambition';
@@ -38,7 +40,7 @@ import { careerPartnerEligible, usesTitleSeries } from '../v10d/career';
 import { bringTitles } from '../careerWorld/titleStake';
 import { bringDucks } from '../careerWorld/duckFans';
 import { bringFans, fameLevel } from '../careerWorld/courtFame';
-import { rankOf } from '../careerWorld/view';
+import { DIVISION_ROMAN, rankOf } from '../careerWorld/view';
 import { bringMates } from '../careerWorld/courtMate';
 import { bringGrown } from '../careerWorld/growthShot';
 import { bringLesson } from '../careerWorld/courtLesson';
@@ -218,7 +220,7 @@ import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
 import { WorldCard } from '../longTerm/WorldCard';
 import { WorldChallengeCard } from '../longTerm/WorldChallengeCard';
 import { RankedLeagueCard, type RankedLeagueView } from '../longTerm/RankedLeagueCard';
-import { RankedCupCard, type RankedCupView, type RankedCupAccess } from '../longTerm/RankedCupCard';
+import { RankedCupCard, RelationshipFacts, type RankedCupView, type RankedCupAccess } from '../longTerm/RankedCupCard';
 import { revealRankedCompetition, type RankedBrowseTarget } from '../longTerm/rankedCompetitionNavigation';
 import {rankedEntryLabel,rankedEntryOpponent,validRankedEntryReview,type RankedEntryReview,type RankedEntryTier,type RankedEntrySection} from '../longTerm/rankedEntryPreparation';
 import {fixedVeteranReturn} from '../longTerm/fixedVeteranReturn';
@@ -944,6 +946,13 @@ export function WaveX2CareerView({
     setRankedEntryReview({tier,career:state.athlete.createdAtMs,seq:state.matchSeq,...(priorPoint?{priorPoint}:{})});
     goFromControl('athlete',keyboard,section);
   };
+  /** Career World: enters the picked event at once, or goes back to the one being played. */
+  const enterEvent=async(tier:RankedEntryTier,keyboard:boolean)=>{
+    if(competitionActive){rankedOpen(keyboard);return;}
+    if(competitionDisabled||!rankedEntryAvailable(tier))return;
+    const start=tier==='league'?rankedCompetition?.start:tier==='open'?rankedCup?.start:tier==='regional'?rankedCup?.startRegional:tier==='national'?rankedCup?.startNational:rankedCup?.startWorld;
+    if(await start?.())rankedOpen(keyboard);
+  };
   const returnRankedEntry=(keyboard:boolean)=>{
     if(!currentRankedReview)return;
     setRankedEntryReview(undefined);
@@ -996,6 +1005,10 @@ export function WaveX2CareerView({
       if(await rankedCup.abandon(cupActive.ordinal))goFromControl('home',keyboard);}}/>:undefined;
   const competitionCards=()=><>{cupActive?cupCard():rankedActive?rankedCard():<>{rankedWorldContext?.actualCompetitionWorld&&<ActualWorldRankCard personal={personalRank} sharedNote={sharedCompetitionNote} view={rankedWorldContext.actualRank} you={athleteName.value||t('You','Вы')} t={t} kit={rankedWorldContext.kit} onGear={keyboard=>goFromControl('athlete',keyboard,'equipment')}/>} {rankedCard()}{cupCard()}</>}
     {sharedCompetitionNote&&<p className="ranked-league-note" data-testid="ranked-competition-note">{t('Local game standings, not a real-world ranking. Your sets are played; NPC sets are simulated. Normal match rewards only; no rank-based entry or stat bonus.','Локальная игровая таблица, не реальный мировой рейтинг. Ваши сеты сыграны; сеты NPC моделируются. Только обычные награды за матч; рейтинг не даёт допуска или бонусов характеристик.')}</p>}</>;
+  /** Career World: the event that is being played, for its own Home line and Match screen. */
+  const eventNow:EventNow|undefined=!incremental?.inc.world?undefined:cupActive?{id:cupActive.tier??'open',name:rankedEntryLabel(cupActive.tier??'open',t),next:cupActive.next.rivalName,leg:cupActive.playerLegs.length,of:2,
+    played:cupActive.playerLegs.map(leg=>({rival:cupActive.roster.find(pair=>pair.id===leg.rivalId)?.name??'',won:leg.won,gamesFor:leg.gamesFor,gamesAgainst:leg.gamesAgainst}))}:
+    rankedActive?{id:'league',...(rankedActive.div?{division:rankedActive.div}:{}),name:`${rankedEntryLabel('league',t)}${rankedActive.div?` ${DIVISION_ROMAN[rankedActive.div]}`:''}`,next:rankedActive.next.name,leg:rankedActive.played,of:2,played:rankedCompetition?.activeLegs??[]}:undefined;
   const rankedCupResult=Boolean(rankedCup&&liveRecord?.setup.rankedCupEventV1&&liveRecord.setup.seq===state.matchSeq);
   const rankedMiniResult=Boolean(rankedCompetition&&liveRecord?.setup.rankedEventV1&&liveRecord.setup.seq===state.matchSeq);
   const rankedResult=rankedCupResult||rankedMiniResult;
@@ -1811,6 +1824,13 @@ export function WaveX2CareerView({
   /** A step of the chapter opens the place it is done in; a lesson opens its own mentor. */
   const starWorld = incremental?.inc.world, rivalStars = starWorld && ((rival: string) => <RivalStars memory={Object.hasOwn(starWorld.rivals, rival) ? starWorld.rivals[rival] : undefined} />);
   const groundCard = starWorld && ((rival: string, ground: Ground) => <GroundStrip ground={ground} rival={rival} memory={Object.hasOwn(starWorld.rivals, rival) ? starWorld.rivals[rival] : undefined} />);
+  const eventControls=cupActive?rankedCup:rankedCompetition;
+  const eventSet=eventNow&&eventControls&&<EventSet event={eventNow} you={athleteName.value||state.athlete.athleteName} partner={state.athlete.selectedPartnerId} plan={plan} onPlan={setPlan} t={t}
+    records={incremental?.inc.world?planRecord(incremental.inc.world,eventNow.next):undefined} ground={starWorld&&<GroundStrip ground={CUP_HOME[eventNow.id]} rival={eventNow.next} memory={Object.hasOwn(starWorld.rivals,eventNow.next)?starWorld.rivals[eventNow.next]:undefined}/>}
+    about={<div className="cw-event-facts"><RivalHabits rival={eventNow.next} ru={false}/><RankedTacticsBrief rival={eventNow.next} profile={cupActive?.next.worldProfile} plan={plan} t={t}/>{rankedCup?.careerState&&<RelationshipFacts state={rankedCup.careerState} rival={eventNow.next} t={t}/>}</div>}
+    resume={eventControls.resume} pending={pendingPlay} disabled={competitionDisabled} canLeave={eventControls.canAbandon}
+    onPlay={keyboard=>{if(cupActive&&rankedCup)void playCompetition(rankedCup,cupActive.ordinal,cupActive.playerLegs.length as 0|1,keyboard);else if(rankedActive&&rankedCompetition)void playCompetition(rankedCompetition,rankedActive.ordinal,rankedActive.played as 0|1,keyboard);}}
+    onLeave={async keyboard=>{const ordinal=cupActive?.ordinal??rankedActive?.ordinal;if(ordinal===undefined||!eventControls.canAbandon||competitionDisabled)return;if(await eventControls.abandon(ordinal))goFromControl('home',keyboard);}}/>;
   /** "Play a set with Sofia" opens that set: with the pair already formed, or as the one trial set a new partner plays first. */
   const playWith = async (id: string, keyboard: boolean) => {
     const paired = state.athlete.selectedPartnerId === id, met = (state.athlete.story.pairHistory?.[id]?.played ?? 0) > 0;
@@ -2933,7 +2953,7 @@ export function WaveX2CareerView({
             onChooseOpponent={visualPilot ? homeLifeRoutes.choose : undefined}
             displayName={athleteName.value} athleteKitColor={athleteKit.value}
             onEditPlayer={displayNameScope && incremental?.inc.world && !disabled && !pendingPlay && !onReopen && !problemText && !state.draft ? () => setHeroEdit(true) : undefined}
-            activeCompetition={competitionActive?competitionCards():undefined}
+            activeCompetition={eventNow?<EventTicket event={eventNow} disabled={competitionDisabled} onGo={rankedOpen}/>:competitionActive?competitionCards():undefined}
             returnPanel={homeLife && incremental && !state.draft && !tourShut ? <HomeReturnSummary rival={homeRival} cups={reputationCups} state={state} rpg={convergence?.rpg}
               inc={incremental.inc} act={incremental.act} returning={returning} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} t={t} ru={ru}
               disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} /> : undefined}
@@ -3347,7 +3367,8 @@ export function WaveX2CareerView({
             disabled={disabled || pendingPlay} onClick={event => goFromControl('matchday',event.detail === 0)}>
             {t(`Back to Live preparation vs ${matchdayIntent.rivalName}`, `К подготовке на корте: ${matchdayIntent.rivalName}`)}
           </button>}
-        {tab === 'matchday' && competitionActive && <>
+        {tab === 'matchday' && eventSet}
+        {tab === 'matchday' && competitionActive && !eventSet && <>
           {!(cupActive?rankedCup?.resume:rankedCompetition?.resume)&&<section className="x2-card" data-testid="ranked-setup" aria-label={t('League setup','Подготовка к лиге')}>
             <h3>{cupActive?t('Cup tactics','Тактика кубка'):t('League tactics','Тактика в лиге')}</h3>
             <div className="x2-row" role="group" aria-label={t('Match plan','План на матч')}>
@@ -3509,7 +3530,7 @@ export function WaveX2CareerView({
           </a>
           <p className="x2-muted">{t('Exhibition · Separate from career titles and rewards', 'Выставочный турнир · Вне титулов и наград карьеры')}</p>
         </section>}
-        {tab === 'career' && rankedCompetition && (!visualPilot || competitionActive) && competitionCards()}
+        {tab === 'career' && rankedCompetition && (!visualPilot || competitionActive && !eventNow) && competitionCards()}
         {tab === 'career' && (
           <WaveX2Career
             journeyPanel={incremental?.inc.world && prioritizeLateChoice() && visibleJourney && nextJourney &&
@@ -3518,10 +3539,9 @@ export function WaveX2CareerView({
                 ready={Boolean(visibleJourney.followUp)} ru={ru} t={t}
                 prepare={keyboard=>openJourneySetup(true,keyboard)} rematch={keyboard=>openJourneySetup(false,keyboard)} />}
             pairsOpen={!incremental?.inc.world || sectionOpen('pairs')}
-            ranked={visualPilot && rankedCompetition && !competitionActive && incremental?.inc.world ? competitionCards() : undefined}
             worldPanel={incremental?.inc.world ? extra => <CareerWorldPanel extra={extra} onResume={state.draft || state.tour?.active ? keyboard => goFromControl('matchday', keyboard) : undefined} rpg={convergence?.rpg} mentorsOpen={sectionOpen('mentors')} mentor={Number.isNaN(stepMentor) ? undefined : stepMentor} strip={worldStrip} life={{ cups: reputationCups, chapter: worldChapter, seen: storySeen, onScene: setWorldScene, onRivals: keyboard => openBoard('rivals', keyboard), unwatched: waiting.length > 0 }} story={<StoryBoard state={state} inc={incremental.inc} cups={reputationCups} chapter={worldChapter} seen={storySeen} tab={boardTab} onTab={setBoardTab} onScene={setWorldScene} onGo={worldBlocked || state.draft ? undefined : followStep} ru={ru} />} career={worldCareer} state={state} inc={incremental.inc} act={incremental.act} t={t} ru={ru}
               disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} next={worldNext}
-              onNext={worldNext ? keyboard => followGoal(worldNext, homeLifeRoutes, keyboard) : undefined} onCompete={homeLifeRoutes.tier} onLeaveTour={state.draft?undefined:()=>{ void onDevelop(cancelDeltaTour); }} season={worldSeason} record={liveRecord} onAlbum={(goal, keyboard) => followGoal(goal, homeLifeRoutes, keyboard)}
+              onNext={worldNext ? keyboard => followGoal(worldNext, homeLifeRoutes, keyboard) : undefined} onCompete={enterEvent} onEventGear={rankedReviewBlocked ? undefined : (tier, keyboard) => reviewRankedEntry(tier, keyboard)} onLeaveTour={state.draft?undefined:()=>{ void onDevelop(cancelDeltaTour); }} season={worldSeason} record={liveRecord} onAlbum={(goal, keyboard) => followGoal(goal, homeLifeRoutes, keyboard)}
               onPrepare={(needs, keyboard) => prepareWorldSet(needs.flatMap(n => n.fix && !n.ok ? [n.fix] : []), keyboard)} /> : undefined}
             clubhouse={clubhouse}
             athleteName={athleteName.value}

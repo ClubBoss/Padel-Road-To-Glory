@@ -1,0 +1,31 @@
+.cw-pick { display: flex; gap: 8px; margin: 0 -2px; padding: 4px 2px 8px; overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .cw-pick-item { display: grid; flex: none; justify-items: center; align-content: start; gap: 2px; width: 88px; min-height: 112px; padding: 8px 4px; border: 0; border-radius: 16px; background: rgba(255, 255, 255, .07); color: #eef4f6; font: 500 13px/1.2 var(--x2-body, inherit); letter-spacing: 0; text-transform: none; text-align: center; scroll-snap-align: start; cursor: pointer; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .cw-pick-item[aria-pressed='true'] { box-shadow: inset 0 0 0 2px #fff; background: rgba(255, 255, 255, .16); }
+.x2.x2.x2.x2.x2.x2[data-career-world] .cw-pick-item:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.cw-pick-item .alpha-item-frame { width: 56px; height: 56px; }
+.cw-pick-item strong { font-size: 13px; line-height: 1.15; }
+.cw-pick-item small { font-size: 12px; color: #c6d4da; }
+/* What a case can hold: four rarities with their odds and how much of the series is still to be found. */
+.cw-inside { display: grid; gap: 8px; }
+.cw-inside ul { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cw-inside li { display: grid; justify-items: center; gap: 1px; padding: 8px 2px 7px; border-radius: 12px; background: rgba(255, 255, 255, .06); box-shadow: inset 0 3px var(--grade); }
+.cw-inside li b { font-size: 17px; line-height: 1.15; }
+.cw-inside li small { font-size: 12px; }
+.x2 .cw-inside p { margin: 0; font-size: 14px; line-height: 1.4; color: #d5e1e6; }
+.cw-inside [data-grade='common'] { --grade: #9aa7b0; }
+.cw-inside [data-grade='rare'] { --grade: #4b9cf5; }
+.cw-inside [data-grade='epic'] { --grade: #a56bf0; }
+.cw-inside [data-grade='legendary'] { --grade: #ffcf47; }
+.x2 .cw-older-case { margin: -4px 0 0; font-size: 13px; line-height: 1.35; color: #b9c9d1; text-align: center; }
+.x2 .cw-fit-slot h3 { margin: 8px 0 2px; font: 600 15px/1.3 var(--x2-body, inherit); letter-spacing: 0; text-transform: none; }
+/* Trying a kit: the result and the one button stay in sight while the rows scroll. */
+.x2.x2.x2.x2.x2.x2[data-career-world] .cw-sheet .cw-sheet-body > details > .cw-fit-now.cw-fit-now { position: sticky; bottom: -1px; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; margin: 0 -14px; padding: 10px 14px; background: #13242f; box-shadow: 0 -10px 18px rgba(5, 14, 20, .55), 0 30px 0 #13242f; }
+.x2 .cw-fit-now > :first-child { flex: 1 0 100%; }
+.x2 .cw-fit-now .cw-court-effect h3 { display: none; }
+.x2 .cw-fit-now .cw-court-bars { grid-template-columns: 1.2fr 1fr 1fr; gap: 12px; }
+.x2 .cw-fit-now .cw-court-bars dt { gap: 4px; font-size: 13px; }
+.x2 .cw-fit-now .cw-court-bars > div { display: grid; align-content: start; gap: 4px; }
+.x2 .cw-fit-now .cw-court-bars i { height: 6px; }
+.x2 .cw-fit-now .cw-court-bars dd > span { margin: 0; font-size: 13px; text-align: left; white-space: nowrap; }
+.x2 .cw-fit-now .cw-court-bars small { display: none; }
+.x2.x2.x2.x2.x2.x2[data-career-world] .cw-fit-now .x2-cta.is-block { flex: 1; width: auto; margin: 0; }

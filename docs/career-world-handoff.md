@@ -650,3 +650,20 @@ A novice who has never held a racket (two evenings, 25 minutes, 7 sets) and a ve
 - **The promise is kept aloud.** When the money of the absence was what the next home still missed, the partner's first words say so (`keys` in `morning.tsx`).
 - **The new home is seen at last.** The "Welcome home" picture opened behind the Invest sheet, so a move left the player among trainers. The sheet now closes for it (`HomeMoment.tsx`).
 - No price, income, chance or reward changed; nothing new is saved. Whether anybody comes back for it is a question for the closed test.
+
+## A cup, a home and the shop, walked as a player
+
+A whole World League event and whole Open Cups (lost in the semi-final, won in the final, left halfway) were played on a phone of 393x660; the changed screens were also looked at on 375x553 and 320x454.
+
+- **One place for ranked events: the Season card.** The "Ranked" sheet of the Career deck listed the same events a second time in old cards and is gone in Career World. The button on the Season card now really enters the event ("Enter Open Cup");
+  it says beforehand that gear, talents and partner stay as they are until the end, with "Check gear" beside it. `revealRankedCompetition` leads to this card when the old list is absent.
+- **During an event** Home and Match look as before any other set (`careerWorld/EventBoard.tsx`): the pair, the step ("Semi-final", "Set 1 of 2"), the road with played scores, the court, the plans, one button. What is known about the pair is in a
+  sheet; leaving asks first and says what it costs. Admission, draw and settlement still belong to the ranked layer.
+- **A won cup is seen.** The result shows the cup itself and the button names the next one ("Next: Regional Cup"); after a defeat "Open Cup again". The repeated list Gear, Techniques, Partner is gone there: the Season card has it.
+- **The next home has a page** in Invest (`NextHome.tsx`): its picture, what it gives, the five parts of the gym with the same level numbers as the gym, and one button that is always the next step: fund the parts evenly, save, move in. Only existing
+  purchases are used, prices are those of the Invest card.
+- **Gear is chosen by picture** (`ItemPick.tsx`) in Upgrade and Fit kit instead of system lists. In Fit kit the effect on court and "Apply this kit" stay at the bottom of the sheet while the rows scroll. A case shows the odds of each rarity and how
+  much of its series is owned before it is bought (`CaseInside.tsx`); the odds are the old ones (`drawShare`).
+- In the home gym of a late career the level badges and "Peak Mastery" no longer run over the card.
+- No price, odds, reward or saved field changed. Other profiles keep their screens.
+- Not walked: Regional, National and World Cup (same screens), a real phone.
