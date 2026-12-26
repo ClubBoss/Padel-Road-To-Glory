@@ -1,4 +1,6 @@
 import { rememberNetTime, type NetTime } from './netTime';
+import { rememberGrown, rememberLuck, validGrown, type GrownRow } from './growthShot';
+import type { OwnLuck } from '../livePractice/simulation';
 import { rememberMoments, validMoments, type MomentRow, type Peaks, type Streak } from './moments';
 import { DUO_ROWS, rememberDuo, type DuoLog } from '../longTerm/personalRank';
 import type { MatchScoreState } from '../../core/match/contracts';
@@ -86,6 +88,8 @@ export type WorldBlock = {
   slump?: number;
   /** What somebody said about the last set, see voices.ts. */
   said?: Said;
+  /** The athlete of the last sets on court, see growthShot.ts. Absent until the first one after this field appeared. */
+  grown?: readonly GrownRow[];
 };
 /** A set worth remembering with one partner. */
 export type PairSet = readonly [seq: number, rival: string, won: 0 | 1, gamesFor: number, gamesAgainst: number];
@@ -162,6 +166,7 @@ const forms = new WeakMap<LiveMatchRecord, SetForm>();
 export const rememberSetForm = (record: LiveMatchRecord, points: readonly LivePoint[]) => {
   forms.set(record, readSetForm(points));
   rememberNetTime(record.matchId, points as readonly (LivePoint & { net?: NetTime })[]);
+  rememberLuck(record.matchId, (points as readonly (LivePoint & { luck?: readonly OwnLuck[] })[]).flatMap(p => p.luck ?? []));
   paths.set(record, pathOf((points as readonly (LivePoint & { scoreAfter?: MatchScoreState })[]).map(p => ({ ours: p.result.winner === 'near', games: (p.scoreAfter?.gamesPlayer ?? 0) + (p.scoreAfter?.gamesOpponent ?? 0) }))));
 };
 
@@ -231,6 +236,8 @@ export function settleWorld(h: Host, world: WorldBlock, renownRank: number, prio
     const a = d.athlete.axes;
     next = { ...next, form: [...world.form, [fact.seq, form.strokes, form.stretched, form.errors, form.speedSum, a.power, a.agility, a.control] as const].slice(-FORM_ROWS) };
   }
+  const grown = fact.live && h.result?.record ? rememberGrown(world.grown, h.result.record.setup) : undefined;
+  if (grown) next = { ...next, grown };
   const active = world.active, lesson = active && lessonById(active.id);
   if (active && lesson && lessonOpen(lesson, d, world, renownRank)) {
     const marks = lesson.mark({ fact, before, drilled: world.drilled, form: fact.live ? form : undefined, marks: active.marks });
@@ -311,6 +318,7 @@ export function validWorld(raw: unknown, matchSeq = Number.MAX_SAFE_INTEGER): ra
   if (!validMoments(w)) return false;
   if ((w.deals !== undefined && !validDeals(w.deals, w.seq)) || (w.things !== undefined && !validThings(w.things, w.deals))) return false;
   if ((w.slump !== undefined && !int(w.slump, 0, w.seq)) || (w.said !== undefined && !validSaid(w.said, w.seq))) return false;
+  if (w.grown !== undefined && !validGrown(w.grown, w.seq)) return false;
   if (w.guide !== undefined && !validGuide(w.guide)) return false;
   if (w.duos !== undefined && (!Array.isArray(w.duos) || w.duos.length > DUO_ROWS || !w.duos.every(r => Array.isArray(r) && r.length === 2 && seqOk(r[0]) && name(r[1])) || !rising(w.duos, 0, true))) return false;
   const pairSet = (s: unknown, won?: 1) => s === undefined || Array.isArray(s) && s.length === 5 && name(s[1]) && score([s[0], s[2], s[3], s[4]], won);
