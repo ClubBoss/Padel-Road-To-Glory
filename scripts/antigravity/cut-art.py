@@ -18,6 +18,8 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 HERE, RAW, ART = 'scripts/antigravity/', 'art-raw/', 'public/assets/'
 SHEETS = json.load(open(HERE + 'set.json', encoding='utf-8'))
 BACK = (20, 48, 58)
+OPEN = 5  # sheets of older waves are finished and are never asked for again
+TODO = [s for s in SHEETS if s['wave'] >= OPEN]
 
 
 def raw(id):
@@ -130,6 +132,25 @@ def still(cells, spec):
     return out, bad
 
 
+def drift(cells):
+    """A usual fault of a motion sheet: the teal shirt changes its tone from one frame to the next. A man who turns round is left to the eye."""
+    bad, first = [], None
+    for n, cell in enumerate(cells):
+        cell = cell.copy()
+        cell.thumbnail((160, 160), Image.LANCZOS)
+        data = cell.tobytes()
+        dots = [data[i:i + 4] for i in range(0, len(data), 4)]
+        shirt = [d for d in dots if d[3] > 200 and d[1] > d[0] + 35 and d[2] > d[0] + 35]
+        if len(shirt) < 60:
+            bad.append(f'frame {n + 1}: the teal shirt is missing')
+            continue
+        now = [sum(d[k] for d in shirt) / len(shirt) for k in range(3)]
+        first = first or now
+        if max(abs(a - b) for a, b in zip(now, first)) > 32:
+            bad.append(f'frame {n + 1}: the shirt has another tone')
+    return bad
+
+
 def save(im, path, limit):
     for quality in range(90, 39, -6):
         data = io.BytesIO()
@@ -159,11 +180,13 @@ def cut(sheet):
         spec = sheet['cells'][n]
         art, bad = fit(cell_of(im, sheet, n), spec) if step == 1 else (still if sheet.get('still') else strip)([cell_of(im, sheet, n + i) for i in range(step)], spec)
         name = os.path.splitext(os.path.basename(spec['path']))[0]
+        if spec['path'].startswith('career-art/home/'):
+            bad += drift([cell_of(im, sheet, n + i) for i in range(step)])
         if art is not None:
             bad.append(save(art, ART + spec['path'], spec['kb']))
             if 'thumb' in spec:
                 bad.append(save(art.resize((256, 256), Image.LANCZOS), spec['thumb'], 14))
-            done.append(art)
+            done += [art] if step == 1 or not spec['path'].startswith('career-art/home/') else [art.crop((i * spec['w'], 0, (i + 1) * spec['w'], spec['h'])) for i in range(step)]
         problems += [f'{name}: {b}' for b in bad if b]
     preview(sheet['id'], done)
     return problems
@@ -193,8 +216,8 @@ def preview(id, arts):
 
 
 def status():
-    ready = [s for s in SHEETS if raw(s['id'])]
-    print(f'{len(ready)} of {len(SHEETS)} sheets drawn; missing: ' + (', '.join(s['id'] for s in SHEETS if s not in ready) or 'none'))
+    ready = [s for s in TODO if raw(s['id'])]
+    print(f'{len(ready)} of {len(TODO)} sheets drawn; missing: ' + (', '.join(s['id'] for s in TODO if s not in ready) or 'none'))
     paths = [ART + c['path'] for s in ready for c in s['cells'] if os.path.exists(ART + c['path'])]
     if paths:
         board = Image.new('RGB', (14 * 92, -(-len(paths) // 14) * 92), BACK)
@@ -208,12 +231,12 @@ def status():
 
 
 def upcoming(ids=()):
-    for s in SHEETS:
+    for s in SHEETS if ids else TODO:
         if s['id'] in ids or not ids and not raw(s['id']):
             refs = ' '.join(f'{HERE}refs/{r}' for r in s['refs'])
             wave = [w for w in SHEETS if w['wave'] == s['wave']]
             done = sum(bool(raw(w['id'])) for w in wave)
-            if not ids and not done and s['wave']:
+            if not ids and not done and s['wave'] > OPEN:
                 print(f'WAVE {s["wave"] - 1} IS COMPLETE: commit and push it before you draw this sheet')
             print(f'wave: {s["wave"]}, {done} of {len(wave)} sheets drawn')
             print(f'sheet: {s["id"]}\nprompt: {HERE}prompts/{s["id"]}.txt\nattach: {refs}\naspect: {s["aspect"]}\nsave as: art-raw/{s["id"]}.png')
@@ -225,13 +248,13 @@ def family(slot):
     folder, name = slot.split('/')
     if folder == 'faces':
         return slot if name in ('mateo', 'sofia', 'lucas') else None
-    return {'icons': name.split('-')[0], 'stages': 'club', 'projects': 'club', 'world': 'world', 'props': 'props', 'things': 'things', 'brands': 'brands', 'matchday': 'matchday'}.get(folder)
+    return {'icons': name.split('-')[0], 'stages': 'club', 'projects': 'club', 'world': 'world', 'props': 'props', 'things': 'things', 'brands': 'brands', 'gym': 'gym', 'home': slot, 'matchday': 'matchday'}.get(folder)
 
 
 def list_painted():
     """Only whole families are named, so no screen mixes a painted picture with an older one. Other art uses fixed file names."""
     slots = [c['path'][len('career-art/'):-len('.webp')] for s in SHEETS for c in s['cells'] if c['path'].startswith('career-art/')]
-    slots = [s for s in slots if family(s)]
+    slots = sorted({s for s in slots if family(s)})
     missing = {family(s) for s in slots if not os.path.exists(f'{ART}career-art/{s}.webp')}
     ready = sorted(s for s in slots if family(s) not in missing)
     with open('src/experimental/careerWorld/painted.json', 'w', encoding='utf-8') as out:

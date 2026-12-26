@@ -14,7 +14,7 @@ import { paintedArt, paintedLife, paintedProp, paintedSlot, paintedStageVars, wo
 const ordered: string[] = (JSON.parse(readFileSync('scripts/antigravity/set.json', 'utf8')) as { cells: { path: string }[] }[])
   .flatMap(sheet => sheet.cells.map(cell => cell.path)).filter(path => path.startsWith('career-art/')).map(path => path.slice(11, -5));
 const older = [0, 1, 2, 3].flatMap(i => [visualWorldClubTrophy(i)!, visualWorldClubStage(i), DUET_CLUB_EMBLEMS[i]!, duetMatchdayBackdrop(i, true)!])
-  .concat([1, 2, 3, 4, 5, 6, 7].map(projectArt), Object.values(DUET_CUP_MEDALS), ['open', 'regional', 'national', 'world'].map(t => tourCupArt(t)!),
+  .concat([1, 2, 3, 4, 5, 6, 7].map(projectArt), Object.values(DUET_CUP_MEDALS), ['open', 'regional', 'national', 'world', 'league-1', 'league-2', 'league-3'].map(t => tourCupArt(t)!),
     (['common', 'rare', 'epic', 'legendary'] as const).flatMap(g => [visualWorldChestArt(g, 'anticipation'), visualWorldChestArt(g, 'revealed')]),
     ['bag', 'camera', 'weights'].map(a => `/assets/visual-world/home/${a}.webp`), ['partner_mateo', 'partner_sofia', 'partner_lucas'].map(resolvePartnerPortrait),
     (['racket', 'jersey', 'overgrip', 'wristband'] as const).map(slot => kitSource({ slot })!), Object.values(DUET_STARTER_KIT));

@@ -131,6 +131,8 @@ WAVES = (
     'things-1 things-2 things-3 matchday-1 matchday-2 crowd-1 crowd-2 home-5 home-6 home-7 home-8',
     'chapter-8 chapter-9 chapter-10 chapter-11 chapter-12 world-1 world-2 sofia-body victory motion-alex',
     'case-common case-rare case-epic case-legendary',
+    # The first motion is the test: if it fails twice the agent skips the other motions (see PROMPT.md).
+    'room-2 room-3 room-4 home-pushups home-gear-1 home-gear-2 home-rope home-footwork home-wall home-throws home-overheads league',
 )
 
 
@@ -210,6 +212,83 @@ def players():
     who = {'mia': 'woman with a brown ponytail, orange shirt', 'leo': 'man with black hair, orange shirt', 'nora': 'woman with a blond bun, cream shirt with green shoulders', 'sam': 'man with a black buzz cut, grey-green shirt'}
     sheet('victory', 6, 4, 2, [frame(n, 'victory', f'{t}: {pose}') for n, t in who.items() for pose in ('fist clenched at the chest, shouting with joy', 'both arms up, elbows bent, on the toes')],
           grid(4, 2, 'one padel player, whole body, front view') + 'Four players from the attached court boards, two joyful poses each, side by side. ' + rule, aspect='4:3', refs=('court-nora-sam.webp',), style=COURT, board='court-board.webp', strip=2, still=True)
+
+
+def living():
+    """Fifth order, 26 Dec: the exercises and the equipment of the Living Home trial, the prizes of the World League."""
+    alex = Image.open(ART + 'wave-x3/alex/alex-home-base.webp').convert('RGBA')
+    board = Image.new('RGB', (1024, 896), (108, 112, 124))
+    whole, head = alex.resize((alex.width * 3, alex.height * 3), Image.NEAREST), alex.crop((20, 0, 100, 146)).resize((480, 876), Image.NEAREST)
+    board.paste(whole, (70, 13), whole)
+    board.paste(head, (500, 10), head)
+    board.save(HERE + 'refs/home-alex.webp', quality=92, method=6)
+    pixel = ('STYLE: detailed pixel art exactly like the attached athlete: hard square pixels of one size, thin dark outline (#1c1420), three or four tones per colour, the same realistic proportions and head size. '
+             'Not painted, not smooth, not a blocky toy figure. No text, letters, logos, brands or watermark.')
+    rules = ('The attached picture shows him: the whole athlete on the left, his head and chest enlarged on the right. In all four cells he is this very man: tousled brown hair, teal polo with cream collar, navy shorts, '
+             'navy wristbands on both wrists, white socks, white and teal shoes. Four moments of one exercise, read left to right, then the lower row. Exactly the same camera, body size, colours and light in all four; '
+             'he looks the same way in all four and never turns round; only the parts named below move. The lowest point of the body stands at the same height in every cell. No floor, no shadow, no motion lines, no other objects. ')
+    def motion(drill, view, poses, extra=''):
+        sheet(f'home-{drill}', 7, 2, 2, [(f'career-art/home/{drill}.webp', 320, 320, 60, 'strip', None, p) for p in poses],
+              grid(2, 2, 'the same athlete, whole body, ' + view) + rules + extra, style=pixel, board='home-alex.webp', strip=4, still=True)
+    front = 'standing, seen from the front and turned slightly to the right side of the picture, as in the attached picture'
+    motion('pushups', 'doing push-ups, seen exactly from the side, head on the right, feet on the left', (
+        'top of the push-up: arms straight, body one straight line from head to heels', 'one third down: elbows slightly bent, body straight', 'two thirds down: elbows bent at a right angle, body straight',
+        'lowest point: chest just above the ground, body straight'), 'Hands and toes stay on the same two spots in all four; face towards the ground in front of him, mouth closed. ')
+    motion('rope', front, (
+        'on both feet, knees slightly bent', 'springing up: legs straight, on the tips of the toes', 'left foot down, right knee lifted a little', 'right foot down, left knee lifted a little'),
+        'He is skipping, but do NOT draw the rope: only a short black handle in each fist. Elbows close to the body, both forearms out to the sides at hip height, exactly the same arms in all four. ')
+    motion('footwork', front, (
+        'low ready stance, feet wider than the shoulders', 'the foot on the right side of the picture steps out, wide stance', 'both feet close together under the body, on the toes', 'the foot on the left side of the picture steps out, wide stance'),
+        'Quick side steps: knees bent, back straight, both forearms in front of the chest with loose fists, the same arms in all four; only the legs change. ')
+    racket = ('He holds one padel racket, always in the same hand, the one on the left side of the picture; the other hand is empty. A padel racket is short, with a thick solid dark blue face with small round holes: '
+              'NO strings, no net, no long neck. Same racket in all four. No ball. ')
+    motion('wall', front, (
+        'ready: racket in front of the belly, knees bent', 'racket drawn back low beside the hip, shoulders turned a little', 'racket swung forward at hip height, arm almost straight', 'follow-through: racket in front of the opposite shoulder'), racket)
+    motion('throws', front, (
+        'holding the ball with both hands against the chest, knees bent', 'ball pushed out in front of the chest, arms half stretched', 'arms fully stretched to the front, hands open and EMPTY, the ball is gone',
+        'arms coming back half bent, hands open and EMPTY, ready to catch'), 'A brown leather medicine ball the size of his head, only in the first two cells. ')
+    motion('overheads', front, (
+        'ready: racket raised beside the head, empty hand pointing up', 'racket dropped behind the head, elbow high', 'racket arm straight up at full stretch, on the toes', 'follow-through: racket low in front of the body'),
+        racket + 'Leave enough empty room above him for the raised racket. ')
+
+    # Homes 2 to 4 with the narrow bed of home 1, standing the same way: one sleeping figure fits everywhere and the floor stays free for the training mat.
+    first = Image.open(ART + 'wave-x2/room-0-warm.webp').convert('RGB')
+    first.crop((60, 400, 460, 720)).resize((1000, 800), Image.LANCZOS).save(HERE + 'refs/room-bed.webp', quality=88, method=6)
+    rooms = {2: ('a warm shared flat', 'a simple honey-coloured wooden frame, one navy pillow with cream stripes, navy blanket with cream and terracotta stripes', 'the shelf, the desk with the laptop, the lamp and its bedside table, the rug, the plants, the window'),
+             3: ('a club studio', 'a dark walnut frame, one cream pillow, cream blanket with a broad deep green band', 'the empty wall shelf, the wall cabinet, the desk with the computer and its chair, the globe lamp on its bedside table, the rug, the open balcony doors'),
+             4: ('a court loft', 'a dark walnut frame with a thin gold line, one deep green pillow with gold edges, cream blanket with a deep green band', 'the lit wall niche with its three blocks, the desk with the screens and its chair, the lamp on its marble bedside table, the rug, the tree in the corner, the balcony doors')}
+    for n, (name, bed, stay) in rooms.items():
+        Image.open(f'{ART}unified-career/room-{n - 1}.webp').convert('RGB').save(f'{HERE}refs/room-{n}.webp', quality=92, method=6)
+        sheet(f'room-{n}', 7, 1, 1, [(f'career-homes/single-{n}.webp', 900, 900, 160, 'cover', None, f'The new bed: {bed}; the blanket is turned down a little below the pillow and reaches over the long side towards the viewer; the pillow lies flat; nobody in the bed, nothing on it and nothing standing in front of it')],
+              f'Edit the first attached picture, {name} as an isometric cutaway room. Change ONLY the bed. Replace it with a narrow single bed for one person that stands exactly like the bed of the second attached picture: headboard against the left wall, '
+              'pillow at the left, foot end towards the lower right, about two thirds as wide as a double bed. Its headboard stands where the bed stood at the left wall. Where the old bed was wider, paint the same floor and wall as around it, empty. '
+              f'Everything else stays where it is, same size and colours: {stay}. If the bedside table is in the way, move only it next to the pillow. Same camera, room outline, dark surroundings and light. No people, no new objects. ',
+              clear=False, board=f'room-{n}.webp', refs=('room-bed.webp',), style='STYLE: exactly the brush, outline, shading and colours of the first attached picture, so that the new bed cannot be told from the old furniture. No text, letters, logos or watermark.')
+
+    thing = lambda id, text: (f'career-art/gym/{id}.webp', 256, 256, 24, 'box', None, text, {'box': (6, 6, 250, 250)})
+    obj = grid(3, 3, 'one piece of home training equipment, simple strong silhouette, readable at 44 px, seen from the front right and clearly from above like furniture in an isometric room, resting shadow not drawn')
+    grow = ('Two kinds of equipment in four ranks each, then one mat. Every rank is plainly richer than the one before: rank 1 worn and second-hand, rank 2 decent and new, rank 3 professional in teal and steel, rank 4 champion\'s in navy and gold. '
+            'Every object complete, nothing on or behind it. ')
+    sheet('home-gear-1', 7, 3, 3, [
+        thing('power-0', 'strength, rank 1: two small old iron dumbbells with chipped paint'), thing('power-1', 'strength, rank 2: two black dumbbells and one terracotta kettlebell'),
+        thing('power-2', 'strength, rank 3: low steel rack with three pairs of teal dumbbells'), thing('power-3', 'strength, rank 4: polished navy and gold rack with dumbbells and a kettlebell with gold rings'),
+        thing('agility-0', 'footwork, rank 1: three faded orange cones in a row'), thing('agility-1', 'footwork, rank 2: five bright orange cones and a short rope ladder lying flat'),
+        thing('agility-2', 'footwork, rank 3: teal agility ladder lying flat with two low steel hurdles'), thing('agility-3', 'footwork, rank 4: navy ladder with gold rungs lying flat, two gold and navy hurdles, small round light pods beside it'),
+        thing('mat-0', 'plain blue-grey training mat lying flat, a wide diamond in isometric view with a thin lighter border line, empty'),
+    ], obj + grow)
+    sheet('home-gear-2', 7, 3, 3, [
+        thing('control-0', 'ball control, rank 1: old wicker basket with four yellow-green balls'), thing('control-1', 'ball control, rank 2: wire ball basket on legs full of yellow-green balls'),
+        thing('control-2', 'ball control, rank 3: teal and steel ball cart full of balls with a small framed rebound net beside it'), thing('control-3', 'ball control, rank 4: navy and gold ball machine with a full round ball hopper on top'),
+        thing('endurance-0', 'endurance, rank 1: worn skipping rope with wooden handles, loosely coiled on the ground'), thing('endurance-1', 'endurance, rank 2: new red skipping rope neatly coiled, beside it a water bottle'),
+        thing('endurance-2', 'endurance, rank 3: short steel stand with two teal skipping ropes hanging on it'), thing('endurance-3', 'endurance, rank 4: navy and gold stand with a golden skipping rope and a round stopwatch without digits'),
+        thing('mat-1', 'thick navy training mat lying flat, a wide diamond in isometric view with a gold border and a teal inner line, empty'),
+    ], obj + grow)
+    prize = lambda name, text: (f'career-art/icons/{name}.webp', 256, 256, 24, 'object', None, text)
+    sheet('league', 7, 2, 2, [
+        prize('league-3', 'third prize of a world league: heavy bronze shield on a dark wooden base, a teal enamel globe in relief on it'), prize('league-2', 'second prize: larger silver shield with small wings on a black base, a blue enamel globe in relief'),
+        prize('league-1', 'the greatest prize of the whole game: golden shield with laurel, wings and a crown on a violet base, a glowing violet enamel globe in relief with small gems around it'),
+        prize('home-bag', 'teal canvas sports bag with tan leather straps, the white grip of a padel racket sticking out of the open zip; only the grip is visible, no racket face, no strings'),
+    ], grid(2, 2, 'one bold object with a simple strong silhouette, readable at 40 px, resting shadow not drawn') + 'Three prizes that belong together, each clearly grander than the one before, bases on one line; then one bag. No numbers or letters on them. ')
 
 
 def court_board():
@@ -326,6 +405,7 @@ def main():
     later()
     life()
     players()
+    living()
     order = [id for wave in WAVES for id in wave.split()]
     assert sorted(order) == sorted(s['id'] for s in SHEETS)
     SHEETS.sort(key=lambda s: order.index(s['id']))
