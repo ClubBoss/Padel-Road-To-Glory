@@ -57,7 +57,13 @@ it('two genuine signed player legs only; resume, duplicate settlement and abando
  expect(await g.write(e2,{...prep(e2),ordinal:1})).toBe('rejected');
  expect(await g.write(e2,{type:'prepare',args:[false,'balanced',undefined,false,'Santi & Clara'],postCrownLive:true})).toBe('rejected');
  expect(await g.write(e2,{type:'prepare',args:[false,'balanced',undefined,false,'Bruno & Alba']})).toBe('rejected');
- expect(await g.write(e2,prep(e2))).toBe('applied');
+ // The bank can be taken between the sets of an event; the rest of the career still waits, and the event settles as before.
+ expect(await g.write(e2,{type:'advance',now:e2.save.delta.clockMs+3_600_000})).toBe('applied');
+ const rested=await g.open(),cash=rested.save.delta.athlete.economy.cashCents;
+ expect(await g.write(rested,{type:'ext',op:{op:'collect'}})).toBe('applied');
+ const paid=await g.open();expect(paid.save.delta.athlete.economy.cashCents).toBeGreaterThan(cash);
+ expect(await g.write(paid,{type:'ext',op:{op:'move'}})).toBe('rejected');
+ expect(await g.write(paid,prep(paid))).toBe('applied');
  const reserved=await g.open(),setup=preparedLiveSetup(reserved.save.delta,reserved.save.rpg!)!;
  expect(setup.rankedEventV1).toEqual({ordinal:2,leg:0,rivalId:rankedEventBinding(e2.save.rankedWorldV1)!.rivalId});
  expect(await g.write(reserved,{type:'canonical'})).toBe('rejected');

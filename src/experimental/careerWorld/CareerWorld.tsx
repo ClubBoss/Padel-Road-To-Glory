@@ -430,12 +430,18 @@ export function ClosestSet({ memory, fresh = false }: { memory: RivalMemory | un
   return <p className="cw-near" data-testid="cw-near" data-fresh={fresh || undefined}><strong>{fresh ? 'Closest yet' : 'Closest so far'}</strong>
     <span role="img" aria-label={`${won} games of ${need}`}>{Array.from({ length: need }, (_, i) => <i key={i} data-on={i < won || undefined} />)}</span><b className="x2-num">{won}:{need}</b></p>;
 }
+/** Beside the rematch after several losses to one pair: another pair of the club, whose win counts just as much. */
+export function OtherPairRow({ pair, disabled, onFix }: { pair: Extract<LossRead['advice'][number], { id: 'pair' }>; disabled?: boolean; onFix: (fix: readonly Fix[], keyboard: boolean) => void }) {
+  return <button type="button" data-testid="cw-other-pair" disabled={disabled} onClick={e => onFix([{ do: 'choose', choice: pair.choice }], e.detail === 0)}><Users size={22} aria-hidden="true" />
+    <span><strong>Play {pair.rival}</strong><small>{pair.why[0]}</small></span><Play size={16} aria-hidden="true" /></button>;
+}
 /** Result after a defeat: what happened by the numbers, and one or two things to change. The lesson is never marked as done here. */
 function LossCoach({ read, part, onFix, busy, ru }: { read: LossRead; /** Result shows the first advice; its details show the rest. */ part?: 'advice' | 'rest'; onFix?: (fix: readonly Fix[], keyboard: boolean) => void; busy?: boolean; ru: boolean }) {
-  const l = (p: Pair) => p[ru ? 1 : 0], rest = part !== 'advice', advice = part === 'advice' ? read.advice.slice(0, 1) : part ? read.advice.slice(1) : read.advice, face = read.lesson && clubMentor(read.lesson.lesson.mentor, ru)?.face;
+  const l = (p: Pair) => p[ru ? 1 : 0], rest = part !== 'advice', advice = part ? read.advice.filter((a, i) => (i === 0 || a.id === 'pair') === (part === 'advice')) : read.advice, face = read.lesson && clubMentor(read.lesson.lesson.mentor, ru)?.face;
   return <div className="cw-loss" data-testid="cw-result-loss">
     {rest && read.facts.length > 0 && <ul>{read.facts.map(f => <li key={f[0]}>{l(f)}</li>)}</ul>}
-    {advice.map(a => { const Icon = a.id === 'plan' ? PLAN_ICON[a.plan] : AXIS_ICON[a.axis], fixes: readonly Fix[] | undefined = a.id === 'drill' ? [{ do: 'drill', axis: a.axis }] : a.choice ? [{ do: 'choose', choice: a.choice }, { do: 'plan', plan: a.plan }] : undefined;
+    {advice.map(a => { if (a.id === 'pair') return onFix ? <OtherPairRow key={a.id} pair={a} disabled={busy} onFix={onFix} /> : null;
+      const Icon = a.id === 'plan' ? PLAN_ICON[a.plan] : AXIS_ICON[a.axis], fixes: readonly Fix[] | undefined = a.id === 'drill' ? [{ do: 'drill', axis: a.axis }] : a.choice ? [{ do: 'choose', choice: a.choice }, { do: 'plan', plan: a.plan }] : undefined;
       const what = a.id === 'plan' ? (ru ? `Реванш · ${l(PLAN_NAME[a.plan])}` : `Rematch · ${l(PLAN_NAME[a.plan])}`) : `${l(AXIS_NAME[a.axis])} · ${ru ? '1 мин' : '1 min'}`;
       const body = <><Icon size={22} aria-hidden="true" /><span><strong>{what}</strong><small>{l(a.why)}</small></span></>;
       return fixes && onFix ? <button key={a.id} type="button" data-testid={`cw-loss-${a.id}`} disabled={busy} onClick={e => onFix(fixes, e.detail === 0)}>{body}<Play size={16} aria-hidden="true" /></button> : <p key={a.id} data-testid={`cw-loss-${a.id}`}>{body}</p>; })}

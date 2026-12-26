@@ -3,9 +3,10 @@ import { playCareer } from '../../../scripts/economy-pilot/playable';
 import { BASE_SEED } from '../../../scripts/economy-pilot/trace';
 import type { IncSave } from '../incrementalV02/extension';
 import { cancelHomeProgram, startHomeProgram } from '../v10c/development';
-import { lessonNeeds, lessonStart, lessonWaits, planToTry, readLoss, slipped, weakestFact, type Setup } from './coach';
+import { lessonNeeds, lessonStart, lessonWaits, otherPair, planToTry, readLoss, slipped, weakestFact, type Setup } from './coach';
 import { LESSONS, type LessonId } from './lessons';
 import type { FormRow, SetFact, WorldBlock } from './model';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { spendPlan } from './view';
 
 const saves = new Map<number, IncSave>();
@@ -68,6 +69,15 @@ describe('A lost set', () => {
     expect(readLoss(d, mem({ balanced: [0, 2], net_pressure: [2, 0] }), lost(world))!.advice[0]).toMatchObject({ id: 'plan', plan: 'net_pressure' });
     expect(readLoss(d, mem({ balanced: [0, 2] }), lost(world))!.advice[0]).toMatchObject({ id: 'plan', plan: 'net_pressure' });
     expect(readLoss(d, mem({ balanced: [0, 1] }), lost(world))?.advice.some(a => a.id === 'plan')).toBe(false);
+  });
+  it('offers another pair of the club after two losses in a row to one, with the best record first', () => {
+    const { d, world } = at(4), names = FRONTIERS[d.cleared]!.ordinaryRivals.map(p => p.name), met = (run: number) => ({ first: [1, 0, 0, 1], last: [1, run > 0 ? 1 : 0, 0, 1], run, plans: {} }) as never;
+    const w = (runs: readonly number[]): WorldBlock => ({ ...world, rivals: Object.fromEntries(runs.flatMap((run, i) => run ? [[names[i]!, met(run)]] : [])) });
+    expect(otherPair(d, w([-1]), names[0])).toBeUndefined();
+    expect(otherPair(d, w([-2]), names[0])).toMatchObject({ rival: names[1], choice: { kind: 'ordinary', name: names[1] } });
+    // Nobody better to offer, a title pair, no memory: silent.
+    expect(otherPair(d, w(names.map(() => -3)), names[0])).toBeUndefined();
+    expect([otherPair(d, w([-2]), FRONTIERS[d.cleared]!.champion.name), otherPair(d, undefined, names[0])]).toEqual([undefined, undefined]);
   });
   it('tries the plan that answers the pair first and never one the pair is made to beat', () => {
     expect(planToTry('Camila & Diego', 'balanced', { balanced: [0, 2] })).toMatchObject({ plan: 'patient_defense', why: ['They rush the net: stay deep and lob', expect.any(String)] });
