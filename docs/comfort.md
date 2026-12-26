@@ -47,3 +47,16 @@ at the first try. This finds what is unclear or broken; it does not prove comfor
 - "0 development points left" beside "+1 to invest" now begins with "After this:".
 
 Not done: another sex for the hero needs new art. The fixed lower part of the result still takes a third of a very low screen. VoiceOver and a real phone: check on people.
+
+## Practice rally (26 Dec 2026)
+
+Elmar chose it on a card. A quiet **Practice** button under Play on the Match screen opens a court without a score for about half a minute, for every kind of match.
+
+- New rallies start only in the first 20 seconds and the last one is played to its end: 31 to 34 seconds in five runs in a browser. Then: *Back to the match* or *Practice again*. The arrow leaves at once.
+- Three things to try, ticked off as the thumb does them: run, aim, lob. Then free play. In Manual the first line says that only the player moves, and in practice too nobody moves the player without the thumb.
+- The rivals are an ordinary pair of the club and serve softly to the player, also before a title or a cup.
+- It gets a copy of the career without the match, tour, drill or trial partner under way, and returns nothing. Compared before and after in a browser: only the clock and the usual hourly income moved.
+- Not in the pause of a match: it would have to keep a second court beside the running one.
+- To check on a real phone: whether half a minute is enough to feel at home in Manual.
+
+Code: `careerWorld/practiceRally.ts`, `careerWorld/PracticeCourt.tsx`, flag `freeRally` in `livePractice/LivePractice.tsx`.
