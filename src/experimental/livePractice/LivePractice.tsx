@@ -287,6 +287,7 @@ interface Controls {
   finish: () => void;
   cycleSpeed: () => void;
   takeControl: () => void;
+  takeManual: () => void;
   takeAuto: () => void;
 }
 
@@ -570,7 +571,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const [haptics, setHaptics] = useState(() => careerWorldPage() && canBuzz() && readComfort().buzz);
   const hapticsRef = useRef(haptics);
   const audioSession = useRef<CourtSound | null>(null);
-  useEffect(() => { if (alone) controls.current?.takeControl(); else if (control === 'auto') controls.current?.takeAuto(); }, [alone, control]);
+  useEffect(() => { if (alone) controls.current?.takeManual(); else if (control === 'auto') controls.current?.takeAuto(); }, [alone, control]);
   useEffect(() => {
     if (!clubExhibition && !personalWarmup) return;
     const wasMuted = soundFx.isMuted();
@@ -982,6 +983,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         pausedClosureAt = undefined;
       }
       update({ phase: point.result ? 'ended' : point.ready ? 'ready' : 'live' });
+      handBack.resumed();
       lastTime = null;
     }
 
@@ -1139,7 +1141,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           holdOrdinarySettingsLoad)) pause();
       },
       resume,
-      /** The key-points label, or Manual chosen in the menu: from here the set runs at 1x and stays there. */
+      /** The key-points label: from here the set runs at 1x and stays there. */
       takeControl() {
         if (!keyOnly && playback.speed === 1) return;
         endKeyOnly();
@@ -1147,6 +1149,14 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         handBack.choose(undefined);
         playback.select(1, pacingManualState());
         if (rememberOrdinarySpeed) writeOrdinarySpeed(playback.speed);
+        showPacing();
+      },
+      /** Manual chosen in the menu of a running set: 1x at once. The remembered pace stays for the day the player goes back to Auto. */
+      takeManual() {
+        if (!keyOnly && playback.speed === 1) return;
+        keyOnly = false;
+        handBack.choose(undefined);
+        playback.select(1, pacingManualState());
         showPacing();
       },
       /** Auto chosen in the menu of a running set: the pace comes as after a touch. */

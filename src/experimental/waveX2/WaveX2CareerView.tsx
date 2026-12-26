@@ -1724,7 +1724,7 @@ export function WaveX2CareerView({
   const worldNext = worldCareer?.goals[0];
   // Career World: which sections this career has met, the chapter it is living and the scene being watched.
   const worldOpening = opening(state, incremental?.inc, convergence?.rpg), sectionOpen = (id: Feature) => worldOpening.has(id) || visitedSections.includes(id);
-  const worldChapter = incremental?.inc.world && worldCareer?.sources ? chapterQuests({ ...worldCareer.sources, ...(reputationCups ? { cups: reputationCups } : {}) }) : undefined;
+  const worldChapter = incremental?.inc.world && worldCareer?.sources ? chapterQuests({ ...worldCareer.sources, seen: known, ...(reputationCups ? { cups: reputationCups } : {}) }) : undefined;
   /** Scenes not watched yet. Home offers any of them; Result only what this very set has opened. */
   const worldPeople = incremental?.inc.world ? peopleOf(state, incremental.inc.world) : [], waiting = unwatched(worldPeople, incremental?.inc.world?.guide?.seen);
   const newChapter = worldChapter && storySeen <= worldChapter.id ? worldChapter.id : undefined;

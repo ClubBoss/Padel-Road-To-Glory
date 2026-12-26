@@ -22,7 +22,7 @@ import { rankOf } from './view';
 export type QuestKind = 'match' | 'title' | 'gear' | 'train' | 'points' | 'lesson' | 'partner' | 'home' | 'club' | 'medal' | 'cup' | 'tour' | 'defence' | 'rival' | 'clips';
 export type Quest = Readonly<{ id: string; kind: QuestKind; name: Pair; have: number; need: number; done: boolean; goal: HorizonGoal; /** Turns the page. */ main?: true; wait?: boolean; /** Whose idea the step is. */ who: Who }>;
 export type Chapter = Readonly<{ id: number; quests: readonly Quest[]; now?: Quest; /** Steps of earlier chapters that are still open. */ left: readonly Quest[]; /** Earlier chapters with every step done. */ sealed: readonly number[] }>;
-type Src = Readonly<{ state: DeltaState; inc: IncState; rpg?: RpgState; cups?: CupProgress; goals: readonly HorizonGoal[] }>;
+type Src = Readonly<{ state: DeltaState; /** The wardrobe as the player sees it: without what is still inside a closed case. */ seen?: DeltaState; inc: IncState; rpg?: RpgState; cups?: CupProgress; goals: readonly HorizonGoal[] }>;
 
 const ownedSlots = (state: DeltaState) => new Set((state.archive?.owned ?? []).filter(id => id !== BASE_RACKET_V1).map(id => id.split(':')[1])).size;
 const go = (route: HorizonGoal['route'], extra: Partial<HorizonGoal> = {}) => ({ route, ...extra });
@@ -37,7 +37,6 @@ function rows(x: Src, chapter: number): readonly Row[] {
   const { state, inc, rpg, cups } = x, world = inc.world!;
   const drills = world.drills.power + world.drills.agility + world.drills.control, worn = wornItems(state);
   const points = rpg ? Object.values(rpg.ranks).reduce((n, r) => n + r, 0) : 0;
-  const partners = Object.values(state.athlete.story.pairHistory ?? {}).filter(p => p && p.played > 0).length;
   const cash = state.athlete.economy.cashCents + collectable(inc, state), project1 = nextProject(state, inc.career);
   const move = x.goals.find(g => g.id === 'next-home'), moveReady = Boolean(move && move.have >= move.need);
   // The drill card joins Home after three sets; before that the same drills live on the Athlete page.
@@ -46,7 +45,7 @@ function rows(x: Src, chapter: number): readonly Row[] {
   const locks = new Map(nextLessons(state, world, rankOf(inc)).map(n => [n.lesson.mentor, n.lock]));
   const title = (club: number): Row => ({ id: `title-${club}`, kind: 'title', name: ([['Win the club title', 'Титул клуба'], ['Win the regional title', 'Титул региона'], ['Win the Masters title', 'Титул мастеров'], ['Win the Arena title', 'Титул Арены']] as const)[club]!, have: Number(state.cleared > club), go: set, main: true });
   const lessons = (m: number, n: number, name: Pair): Row => ({ id: `lesson-${m}-${n}`, kind: 'lesson', name, have: lessonsDone(world, m), need: n, go: go('career'), who: MENTOR[m]!, wait: Boolean(locks.get(m)) });
-  const wear = (n: number, name: Pair): Row => ({ id: `wear-${n}`, kind: 'gear', name, have: worn, need: n, go: go('gear'), wait: ownedSlots(state) < n });
+  const wear = (n: number, name: Pair): Row => ({ id: `wear-${n}`, kind: 'gear', name, have: worn, need: n, go: go('gear'), wait: ownedSlots(x.seen ?? state) < n });
   const home = (n: number, name: Pair): Row => ({ id: `home-${n}`, kind: 'home', name, have: inc.tier, need: n, go: go('home', { panel: 'spend' }), wait: !moveReady });
   const project = (n: number, name: Pair): Row => ({ id: `project-${n}`, kind: 'club', name, have: inc.career?.projects ?? 0, need: n, go: go('home', { panel: 'spend' }), wait: !project1?.open || project1.cents > cash });
   const cup = (tier: 'open' | 'regional' | 'national' | 'world', name: Pair, main?: true): Row => ({ id: `cup-${tier}`, kind: 'cup', name, have: Number(Boolean(cups?.titles[tier])), go: go('cup', { tier: cups?.league ? 'league' : tier }), ...(main ? { main } : {}) });
@@ -66,7 +65,7 @@ function rows(x: Src, chapter: number): readonly Row[] {
       { id: 'points', kind: 'points', name: ['Spend a skill point', 'Вложить очко развития'], have: points, go: go('athlete'), wait: !rpg || availableSp(rpg) < 1 },
       title(0)];
     case 2: return [
-      { id: 'partner', kind: 'partner', name: ['Play a set with Sofia', 'Сет с Софией'], have: state.athlete.story.pairHistory?.partner_sofia?.played ?? Math.max(0, partners - 1), go: go('partner') },
+      { id: 'partner', kind: 'partner', name: ['Play a set with Sofia', 'Сет с Софией'], have: state.athlete.story.pairHistory?.partner_sofia?.played ?? 0, go: go('partner') },
       wear(3, ['Wear three items', 'Надеть три вещи']), home(1, ['Move out of the rented room', 'Съехать из комнаты']), lessons(1, 1, ['Sofia’s first lesson', 'Первый урок Софии']), title(1)];
     case 3: return [
       project(1, ['Help your first club', 'Помочь первому клубу']), wear(6, ['Wear gear in all six slots', 'Собрать весь комплект']), lessons(2, 1, ['Lucas’s first lesson', 'Первый урок Лукаса']), title(2)];

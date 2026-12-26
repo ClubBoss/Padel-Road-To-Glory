@@ -22,3 +22,10 @@ test('the pace comes back a moment after the last touch, never during one, and n
   expect(back.frame(5000 + HAND_BACK_MS, false, true)).toBe(3);
   back.choose(undefined); expect(back.frame(99999, false, true)).toBeUndefined();
 });
+test('a pause does not count as waiting: the whole moment is given again after it', () => {
+  const back = new HandBack<number>(); back.choose(3);
+  back.frame(1000, true, true); back.frame(1100, false, true); back.resumed();
+  expect(back.frame(60_000, false, true)).toBeUndefined();
+  expect(back.frame(60_000 + HAND_BACK_MS - 1, false, true)).toBeUndefined();
+  expect(back.frame(60_000 + HAND_BACK_MS, false, true)).toBe(3);
+});
