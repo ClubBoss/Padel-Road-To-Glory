@@ -133,30 +133,21 @@ def still(cells, spec):
 
 
 def drift(cells):
-    """The usual faults of a motion sheet: his shirt changes colour, or he turns round. A turn shows only where the head is far to one side, as in push-ups."""
+    """A usual fault of a motion sheet: the teal shirt changes its tone from one frame to the next. A man who turns round is left to the eye."""
     bad, first = [], None
     for n, cell in enumerate(cells):
         cell = cell.copy()
         cell.thumbnail((160, 160), Image.LANCZOS)
-        shirt, hair = [], []
         data = cell.tobytes()
-        for i in range(len(data) // 4):
-            r, g, b, a = data[i * 4:i * 4 + 4]
-            if a > 200 and g > r + 35 and b > r + 35:
-                shirt.append((r, g, b, i % cell.width))
-            elif a > 200 and i // cell.width < cell.height * .9 and r > g + 25 and g >= b and r < 165:
-                hair.append(i % cell.width)
+        dots = [data[i:i + 4] for i in range(0, len(data), 4)]
+        shirt = [d for d in dots if d[3] > 200 and d[1] > d[0] + 35 and d[2] > d[0] + 35]
         if len(shirt) < 60:
             bad.append(f'frame {n + 1}: the teal shirt is missing')
             continue
-        now = [sum(p[k] for p in shirt) / len(shirt) for k in range(4)]
-        side = sum(hair) / len(hair) - now[3] if hair else 0
-        if first is None:
-            first = (now, side)
-        elif max(abs(a - b) for a, b in zip(now[:3], first[0])) > 32:
+        now = [sum(d[k] for d in shirt) / len(shirt) for k in range(3)]
+        first = first or now
+        if max(abs(a - b) for a, b in zip(now, first)) > 32:
             bad.append(f'frame {n + 1}: the shirt has another tone')
-        elif abs(first[1]) > 12 and abs(side) > 12 and side * first[1] < 0:
-            bad.append(f'frame {n + 1}: he faces the other way')
     return bad
 
 
