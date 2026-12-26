@@ -90,6 +90,6 @@ export const VISUAL_WORLD_ARENA_PAIR_BUSTS: Readonly<Record<string, ApprovedPair
 
 /** Tour cups, drawn by scripts/art/tour_cups.py to stand beside the club trophies, and the shields of the three League divisions (league_shields.py). */
 export function tourCupArt(tier: string): string | undefined {
-  if (/^league-[123]$/.test(tier)) return `/assets/visual-world/rewards/${tier}.webp`;
+  if (/^league-[123]$/.test(tier)) return paintedArt(`/assets/visual-world/rewards/${tier}.webp`);
   return ['open', 'regional', 'national', 'world'].includes(tier) ? paintedArt(`/assets/visual-world/rewards/cup-${tier}.webp`) : undefined;
 }

@@ -10,7 +10,7 @@ import { careerWorldPage } from './flag';
 const ROOT = '/assets/career-art/';
 const REWARDS = '/assets/visual-world/rewards/', DUET = '/assets/duet-visual-excellence/';
 const RULES: readonly (readonly [RegExp, string])[] = [
-  [new RegExp(`^${REWARDS}((?:chest|trophy|cup)-[\\w-]+)\\.webp$`), 'icons/$1'],
+  [new RegExp(`^${REWARDS}((?:chest|trophy|cup|league)-[\\w-]+)\\.webp$`), 'icons/$1'],
   [/^\/assets\/visual-world\/home\/(\w+)\.webp$/, 'icons/home-$1'],
   [/^\/assets\/visual-world\/(stages|projects)\/([\w-]+)\.webp$/, '$1/$2'],
   [/^\/assets\/(?:wave-x8|duet-visual-excellence)\/career\/(medal-\w+)-cup\.webp$/, 'icons/$1'],

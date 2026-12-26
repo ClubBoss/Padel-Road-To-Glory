@@ -55,7 +55,7 @@ A redrawn court frame needs a new line in `src/experimental/integratedMatch/grip
 The last three rows are raw material: the court does not read them yet. They are checked and wired in code before they reach the game.
 
 ## Order 5: 9 sheets, Living Home trial and World League (26 Dec)
-State: ordered. Results come on `antigravity/career-art-5`. Not wired yet: the art lead wires each family when it arrives, the drawn stand-ins stay until then.
+State: ordered. Results come on `antigravity/career-art-5`. The prizes and the bag are wired; for the rest the art lead wires each family when it arrives, the drawn stand-ins stay until then.
 
 | What | Sheet | File, size |
 |---|---|---|
