@@ -69,3 +69,13 @@ Today's nine spectators are drawn by `scripts/career-art-crowd.py`. New art repl
 - **Rivals**: a clenched fist after a point they win, both arms up after a game. Colours still come from the portrait.
 - Compared on 56 recorded points: 128 of 128 of the partner's strokes on the racket before and after, mean step to the ball .54 and .53 m.
 - The match never waits for these pictures: until they load, or without them, the older look stays.
+
+## Depth of the ball (26 Dec 2026)
+A player said that the depth of a shot was hard to read: the ball was drawn with the same radius (4.6 px) on the whole court, because its
+smallest size was larger than any size the perspective gave it. In Career World (`frame.ballDepth`, `integratedMatch/ballDepth.ts`):
+- the ball is about 2.9 px at the far glass, 3.9 at the net and 5.5 near the player, and a little larger when it is high;
+- its shadow has the size of that part of the court, dark under a low ball, wide and pale under a high one;
+- the trail is as wide as the ball was there, so it narrows into the distance;
+- a bounce leaves a flat ring and a spot for .75 s; with reduced motion the ring does not open.
+
+Drawing only: flight, contact and landing points are the same.
