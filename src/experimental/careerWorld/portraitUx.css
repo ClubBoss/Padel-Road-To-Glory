@@ -440,7 +440,10 @@
   }
 
   .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-partner-row > .x2-partner p.x2-small {
-    display: none;
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.3;
+    color: #c8dce6;
   }
 
   .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-athlete-tab='partner'] .cw-tool-row {
