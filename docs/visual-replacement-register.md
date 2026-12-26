@@ -65,7 +65,7 @@ State: ordered. Results come on `antigravity/career-art-5`. The prizes and the b
 | World League prizes (shields today), sports bag without tennis strings | `league` | `career-art/icons/league-1` to `league-3`, `home-bag` 256x256 |
 
 Made in code: the skipping rope, flying balls, sleep under the blanket, the shirt of the worn series, hair and skin (masks by `scripts/hero-look-masks.py`), `ladder` (the frames of `footwork`).
-When a room is accepted it replaces `unified-career/room-<n-1>` in Career World together with its thumbnail, `REST_SPOTS`, the points of `scripts/bed-covers.py` and a look at gear, clips, ledge and mat (`HomeRoom.tsx`); the older plate stays until then.
+The rooms with a narrow bed (homes 2 to 4) are in the game as `unified-career/room-1` to `room-3`. When a room is painted again, its thumbnail, `REST_SPOTS`, the points of `scripts/bed-covers.py` and a look at gear, clips, ledge and mat (`HomeRoom.tsx`) go with it.
 If the push-ups fail twice, the other motions are not drawn and the exercises keep their movement in code.
 
 ## Waves

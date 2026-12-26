@@ -79,7 +79,7 @@ export function ReadyCard({ title, ready, wins, onTrain, onGear, onPlay, onGoals
 }
 
 /** Where the athlete sleeps in each home: the bed, later the sofa. Centre in % of the plate, and the side the head is on: -1 left, 1 right. */
-export const REST_SPOTS: readonly (readonly [x: number, y: number, head: -1 | 1])[] = [[26.7, 63.3, -1], [27.2, 54.4, 1], [28.3, 60.5, -1], [29, 59.6, -1], [33, 59.8, 1], [40, 55, 1], [36, 57, 1], [35, 58.4, 1]];
+export const REST_SPOTS: readonly (readonly [x: number, y: number, head: -1 | 1])[] = [[26.7, 63.3, -1], [32.2, 59.7, -1], [30.2, 59.1, -1], [30.2, 58.7, -1], [33, 59.8, 1], [40, 55, 1], [36, 57, 1], [35, 58.4, 1]];
 /** Homes 1 to 4 have a made bed: its own covers rise over the body, the painted bedding bent by scripts/bed-covers.py. It lies over the athlete, in the room's own frame. */
 export const BedCover = ({ tier }: { tier: number }) => tier < BEDS ? <img className="x2-room-plate lh-cover" src={`/assets/career-homes/bed-cover-${tier}.webp`} alt="" draggable={false} /> : null;
 const BEDS = 4;
