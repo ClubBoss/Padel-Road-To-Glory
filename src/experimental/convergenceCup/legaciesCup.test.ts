@@ -117,6 +117,7 @@ it('admits only the currently selected Cup court, never adopts or replays a repl
     settle: storage.settle.bind(storage),
     commit: storage.commit.bind(storage),
     claim: storage.claim.bind(storage),
+    restore: storage.restore.bind(storage),
   };
   const cup = await cupAuthority(db, source, true, true);
   const fromOpen = await cup.open();

@@ -594,6 +594,20 @@ export class CandidateCareer {
     return row ? this.decodeRow(row) : undefined;
   }
 
+  /** The row as it is stored, readable or not. A copy in a file must be the save itself, not a re-encoded one. */
+  readStored(careerId = CANDIDATE_SLOT): Promise<CareerRow | undefined> { return this.authority.read(careerId); }
+
+  /** The same strict reading as at start, for a save that did not come from this phone's storage. */
+  readForeign(payload: string): CandidateSave | null {
+    try { return this.decodeRow({ careerId: CANDIDATE_SLOT, rev: 1, payload }).save; } catch { return null; }
+  }
+
+  /** Only for a payload that `readForeign` accepted, after the player confirmed the replacement. */
+  restore(expectedRev: number | null, payload: string, keep?: { careerId: string; payload: string }) {
+    this.replayCursor = undefined;
+    return this.authority.restore({ careerId: CANDIDATE_SLOT, expectedRev, payload, keep });
+  }
+
   private allowsChangeover(mark: unknown) {
     return Boolean(this.outcomes.liveChangeover || (this.outcomes.integratedRpgV1 && isCombinedRpgMark(mark)));
   }

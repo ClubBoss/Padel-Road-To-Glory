@@ -538,7 +538,7 @@ Three small ones from `docs/market-review.md` on branch `antigravity/market-revi
 
 - **A line for next time** (`nextTime.tsx`): after three sets in one sitting Home names one near thing: a move a full bank can pay for, a set lost by one game to the
   next pair, a skill point about two sets away, or the money left to the next home. Silent otherwise. No button, no timer, nothing saved. English only.
-- Not done: a career file to save and restore, and a practice rally. Both wait for the owner.
+- The owner then chose both remaining ideas: the career file (section "Career copy in a file") and the practice rally (its own thread).
 
 ## Gear, Training, Talents and Partner in the calm look (wave 6 of the phone screens)
 
@@ -548,3 +548,20 @@ Three small ones from `docs/market-review.md` on branch `antigravity/market-revi
 - Talents: the chosen technique and the tree. A tap on an element opens its techniques. The Athlete's own pictures join the tree's row through `MoreTools`.
 - The rival row with Match setup shows only when the player picked a rival other than the next one (`TrainingMatchTarget.chosen`); otherwise Match in the bottom bar leads to the same place.
 - Only Career World (`gearTiles`) changes. Older profiles keep their folds.
+
+## Career copy in a file (26 Dec)
+
+Settings, last section: Save a copy, Restore. Code: `liveSettlement/careerFile.ts` (file, notes, actions), `careerWorld/CareerFile.tsx` (screen), `restore` in `authority.ts`.
+
+- **The file** (`padel-career-<date>.json`, about 300 KB at 30 sets) holds the stored save byte for byte and the notes that belong to that career only: name, look, kit colour, builds,
+  unopened cases, cards met, side. Phone settings are not in it. No save format changed.
+- **Reading** uses the game's own strict decoder. Three answers: not a career copy; damaged (cut or changed, the checksum fails); another version of the game (whole, but the rules here do not accept it).
+  A copy from an older build opens exactly when that build's save opens after an update. A new career-bound note must be added to `noteOf`, or it stays behind.
+- **Replacing** always shows both careers first. One IndexedDB transaction writes the new row, clears the settlement ledger (the restored career plays the same set numbers again) and keeps the replaced career under
+  `before-restore`; Settings then offers it back. A career without a set is not kept, so it cannot push out a real one. Any failure leaves everything as it was.
+- Tabs opened before the restore are refused their next write as before; Reopen now leads them to the restored career (`rememberRestored`). A change the player did not make is still reported as a mismatch.
+- The recovery screen (career cannot be read) offers Restore too.
+- Time between the copy and the restore counts as time away, within the usual cap. A player can go back to an older copy to replay a lost set; there is no one else to be unfair to.
+- Safari and the home-screen icon keep separate careers on an iPhone; the file is the way to move one.
+- Check again: `node scripts/qa/career-file.mjs <release build> <careers folder> <shots folder> [<older careers folder>]`.
+- **Only a real iPhone can tell**, from Safari and from the home-screen icon: that Save a copy opens the share sheet with "Save to Files"; that Restore opens the file picker and the saved copy can be chosen, not greyed out.
