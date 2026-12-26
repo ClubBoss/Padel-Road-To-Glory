@@ -79,12 +79,16 @@ export function ReadyCard({ title, ready, wins, onTrain, onGear, onPlay, onGoals
 }
 
 /** Where the athlete sleeps in each home: the bed, later the sofa. Centre in % of the plate, and the side the head is on: -1 left, 1 right. */
-export const REST_SPOTS: readonly (readonly [x: number, y: number, head: -1 | 1])[] = [[27.2, 63.2, -1], [28.5, 54.5, 1], [29, 60, -1], [28, 59.8, -1], [33, 59.8, 1], [40, 55, 1], [36, 57, 1], [35, 58.4, 1]];
-/** Blanket, its stripes and its turned-down edge: the bed's own colours, later a throw on the sofa and a towel in the spa. */
-const BLANKETS = [['#59638a', '#a9b0cc', '#efe2cf'], ['#34466b', '#e0946a', '#e9d9c4'], ['#22645f', '#d9b36a', '#f2e6cf'], ['#1f5753', '#d8b25c', '#f2e6cf'], ['#b9573a', '#f0d3a0', '#f0d3a0'], ['#e6dccb', '#d68b4a', '#fff8ea'], ['#33568c', '#f0c95a', '#dfe8f4'], ['#d9c08c', '#8c5a33', '#f6ead0']] as const;
-/** The athlete of the rooms in bed: the same head and shirt with closed eyes, and a blanket over the rest. Drawn with the head to the right. */
+export const REST_SPOTS: readonly (readonly [x: number, y: number, head: -1 | 1])[] = [[26.7, 63.3, -1], [27.8, 55, 1], [28.3, 60.5, -1], [28.5, 60.5, -1], [33, 59.8, 1], [40, 55, 1], [36, 57, 1], [35, 58.4, 1]];
+/** Homes 1 to 4 have a made bed: its own covers rise over the body, the painted bedding bent by scripts/bed-covers.py. It lies over the athlete, in the room's own frame. */
+export const BedCover = ({ tier }: { tier: number }) => tier < BEDS ? <img className="x2-room-plate lh-cover" src={`/assets/career-homes/bed-cover-${tier}.webp`} alt="" draggable={false} /> : null;
+const BEDS = 4;
+/** Where there is no bed: a throw on the sofa, a towel in the spa. Wool, stripes and the turned-down edge. */
+const BLANKETS = [['#b9573a', '#f0d3a0', '#f0d3a0'], ['#e6dccb', '#d68b4a', '#fff8ea'], ['#33568c', '#f0c95a', '#dfe8f4'], ['#d9c08c', '#8c5a33', '#f6ead0']] as const;
+/** The athlete of the rooms asleep: the same head and shirt with closed eyes, and covers over the rest. Drawn with the head to the right. */
 export function Tucked({ tier, children }: { tier: number; children: ReactNode }) {
-  const [wool, stripe, lining] = BLANKETS[tier]!;
+  if (tier < BEDS) return <div className="lh-tucked" data-bed=""><div>{children}</div></div>;
+  const [wool, stripe, lining] = BLANKETS[tier - BEDS]!;
   return <div className="lh-tucked"><div>{children}</div><svg viewBox="0 0 200 150" aria-hidden="true" style={{ '--wool': wool, '--stripe': stripe, '--lining': lining } as CSSProperties}>
     <defs>
       <clipPath id="lh-wool"><path d={WOOL} /></clipPath>

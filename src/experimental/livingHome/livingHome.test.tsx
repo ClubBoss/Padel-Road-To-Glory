@@ -123,9 +123,9 @@ it('turns every missing demand into a button that names the need', async () => {
   expect(html).toContain(`${ready.body} of 30. Train it`); expect(html).toContain('to 30'); expect(html).not.toContain('disabled=""');
 });
 
-it('tucks the same athlete under a blanket in every home at rest', () => {
+it('tucks the same athlete under the covers of the bed, or a throw on a sofa', () => {
   const room = (tier: number, pose: 'idle' | 'rest') => renderToStaticMarkup(<HomeRoom tier={tier} plate={null} hero={<b>athlete</b>} disabled={false} onGear={() => undefined} onTrain={() => undefined} t={en => en}
     life={{ titles: [], bankCents: 0, living: { pose, part: 0, says: '', kit: null } }} />);
-  const wool = REST_SPOTS.map((_, tier) => { expect(room(tier, 'rest')).toContain('<b>athlete</b>'); expect(room(tier, 'idle')).not.toContain('lh-tucked'); return /lh-tucked.*?--wool:(#\w+)/.exec(room(tier, 'rest'))?.[1]; });
-  expect(new Set(wool).size).toBe(8);
+  const over = REST_SPOTS.map((_, tier) => { expect(room(tier, 'rest')).toContain('<b>athlete</b>'); expect(room(tier, 'idle')).not.toMatch(/lh-tucked|lh-cover/); return /bed-cover-\d|--wool:#\w+/g.exec(room(tier, 'rest'))?.[0]; });
+  expect(new Set(over).size).toBe(8); expect(over.slice(0, 4)).toEqual([0, 1, 2, 3].map(x => `bed-cover-${x}`)); // A made bed never gets a second blanket.
 });
