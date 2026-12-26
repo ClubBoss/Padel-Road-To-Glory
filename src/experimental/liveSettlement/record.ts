@@ -28,6 +28,7 @@ import { CONVERGENCE_SCALE, PHYSICAL_COORDINATION_SCALE, PHYSICAL_PROGRESSION_SC
 import type { MatchScoreState } from '../../core/match/contracts';
 import { canonicalJson, digestOf, liveSeed } from './digest';
 import { NetTimer, type NetTime } from '../careerWorld/netTime';
+import type { OwnLuck } from '../livePractice/simulation';
 import { readLiveObjectives, type LiveObjectiveCounts } from '../livePractice/liveObjectives';
 import { changeoverSetupAllowed, club4ChangeoverEligible, firstChangeover, validChangeover, CHANGEOVER_PLANS, type LiveChangeover } from './liveChangeover';
 import { styleForPlan } from '../livePractice/sportingSetup';
@@ -369,7 +370,7 @@ export class LiveMatchRecorder {
 export type RejectReason = 'not_an_object' | 'schema' | 'unsupported_version' | 'kernel_mismatch' | 'engine_mismatch' | 'limits' | 'setup_digest' | 'slot' | 'match_id'
   | 'schedule' | 'replay_unfinished' | 'tick_mismatch' | 'not_finished' | 'extra_attempts' | 'outcome_mismatch' | 'outcome_digest';
 // Transient replay projection only. No change to the persisted record or digest.
-type VerifiedPoint = LivePoint & { readonly scoreAfter: MatchScoreState; /** Presentation only: where both pairs stood in this rally. */ readonly net: NetTime };
+type VerifiedPoint = LivePoint & { readonly scoreAfter: MatchScoreState; /** Presentation only: where both pairs stood in this rally. */ readonly net: NetTime; /** Presentation only: Alex's strokes and the draws behind them. */ readonly luck: readonly OwnLuck[] };
 export type VerifyResult =
   | { readonly ok: true; readonly outcome: LiveOutcome; readonly points: readonly VerifiedPoint[]; readonly objectives: LiveObjectiveCounts; readonly replayMs: number }
   | { readonly ok: false; readonly reason: RejectReason; readonly attempt?: number; readonly recoverable: boolean; readonly kernelDrift?: true };
@@ -565,8 +566,8 @@ function verifyRecord(raw: unknown, now: () => number, scoredInputs?: Parameters
     const input: Parameters<Replayer>[0] = { version: RULES_VERSION, scenario: 'serve', seed: liveSeed(r.setup.seed, i), ticks: a.ticks + TICK_TOLERANCE, inputs: a.inputs as TickInput[],
       styles, builds, receiver: 'near', serve: expected,
       ...(r.setup.opponentPolicyV1 ? {opponentPolicyV1:r.setup.opponentPolicyV1} : {}), ...(stamina ? {unifiedStaminaV1:stamina} : {}) };
-    const timer = new NetTimer();
-    const point = replay({ ...input, inspectTick: p => { if (!p.ready) timer.tick(p.athletes); } });
+    const timer = new NetTimer(), luck: OwnLuck[] = [];
+    const point = replay({ ...input, inspectTick: p => { if (!p.ready) timer.tick(p.athletes); if (p.lastOwnLuck && p.lastOwnLuck !== luck.at(-1)) luck.push(p.lastOwnLuck); } });
     if (!point.result) return reject('replay_unfinished', i);
     // Outcome-level check: engines may end the same point a few frames apart, so the end tick is verified within a tolerance, not exactly.
     if (Math.abs(point.tick - a.ticks) > TICK_TOLERANCE) return reject('tick_mismatch', i);
@@ -576,7 +577,7 @@ function verifyRecord(raw: unknown, now: () => number, scoredInputs?: Parameters
     if (stamina) stamina = staminaAfterAttempt(point.athletes, Boolean(scored),r.setup.primeSportV1===3?{alex:r.setup.primeRecoveryV1}:undefined);
     if (scored) {
       if (opening) openings?.set(points.length, opening);
-      points.push({ events: point.events, result: point.result, scoreAfter: set.scoreAfter(), net: timer.end() });
+      points.push({ events: point.events, result: point.result, scoreAfter: set.scoreAfter(), net: timer.end(), luck });
       scoredInputs?.push(input);
     }
   }
