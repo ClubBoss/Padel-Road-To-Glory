@@ -48,6 +48,8 @@
 .x2[data-premium-visual-pilot][data-ux-direction='clubhouse'] .pv-home[data-world] .cw-room .cw-room-hero[data-pose='rest'] { bottom: auto; width: 22%; height: auto; aspect-ratio: 200 / 150; transform: translate(-50%, -50%) scaleX(var(--head)); transform-origin: 50% 50%; filter: drop-shadow(0 0 .6px #20120c) drop-shadow(0 2px 1.5px rgba(12, 5, 4, .55)); }
 .lh-tucked { position: relative; }
 .lh-tucked > div { position: absolute; left: 56%; top: 10.7%; width: 46%; height: 158.7%; rotate: 62deg; transform-origin: 50% 9.25%; clip-path: inset(0 0 78.5% 0); }
+.lh-tucked[data-bed] > div { clip-path: polygon(0 0, 100% 0, 100% 34%, 37% 34%, 35% 17%, 0 17%); }
+.x2 .cw-room .lh-cover { z-index: 3; pointer-events: none; }
 .x2 .lh-tucked canvas { image-rendering: auto; }
 .lh-tucked svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .cw-room .cw-room-hero[data-pose='rest'] > * { animation-duration: 5s; }
