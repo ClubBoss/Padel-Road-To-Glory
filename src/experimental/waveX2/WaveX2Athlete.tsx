@@ -1,3 +1,4 @@
+import { CaseInside, seriesOwned } from '../careerWorld/CaseInside';
 import { careerWorldPage } from '../careerWorld/flag';
 import { Pips, SideCourt } from '../careerWorld/MiniCourt';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
@@ -685,7 +686,8 @@ export function WaveX2Athlete({
             </button>}
   </>;
   const fittingPanel = onConfirmKitFitting && <KitFittingPanel state={state} disabled={disabled || equipAttempt?.phase === 'saving'} ru={ru} t={t}
-              target={developmentMatch} presetNamespace={developmentMatch?.mode === 'live' ? ownedKitPresetNamespace : undefined} confirm={onConfirmKitFitting} preferAxis={preferKitAxis ?? buildChoice} />;
+              target={developmentMatch} presetNamespace={developmentMatch?.mode === 'live' ? ownedKitPresetNamespace : undefined} confirm={onConfirmKitFitting} preferAxis={preferKitAxis ?? buildChoice}
+              effect={careerWorldPage() ? kit => <KitEffect state={state} rpg={playingRpg} kit={kit} ru={ru} t={t} /> : undefined} />;
   const duplicatePanel = <DuplicateFocusPanel state={state} t={t} disabled={disabled} buy={id=>void buyCase({kind:'sport',mergeTarget:id})}/>;
   const targetPanel = <UpgradeTargetPanel state={state} t={t} ru={ru} disabled={disabled||equipAttempt?.phase==='saving'} picked={selectedUpgradeTarget}
             onPick={setSelectedUpgradeTarget} reviewFit={clubhouse&&convergence&&onConfirmKitFitting?reviewOwnedItem:undefined}
@@ -728,6 +730,7 @@ export function WaveX2Athlete({
               })() : <Package size={20} color="var(--x2-r-rare)" aria-hidden="true" />}
             </div>
             <div className="x2-meter"><span style={{ width: `${Math.min(100, (pp / sportCost) * 100)}%`, background: 'var(--x2-r-rare)' }} /></div>
+            {gearTiles && archive && <CaseInside archive={archive} tier={tier} series={archiveSeriesName(t, tier)} />}
             {curve && <p className="x2-small" id="inc2-case-note">{mastery?t('One random item, guaranteed Cash and a chance of bonus PP. Exact duplicates advance Merge below the cap.', 'Один случайный предмет, гарантированные деньги и шанс бонусных PP. Точные дубликаты развивают предмет до максимума.'):t(...choiceCopy.draw)}</p>}
             {caseReserve && <p className="x2-small" id="inc2-case-reserve">{t(
               `Buying leaves ${caseReserve.afterPP} PP. If you save, you already have the ${caseReserve.nextCost} PP needed once Tier ${caseReserve.nextTier} unlocks.`,
@@ -747,6 +750,7 @@ export function WaveX2Athlete({
               if (wardrobeCollectionRef.current) wardrobeCollectionRef.current.open = true;
               setSeriesTarget(olderCase.tier);
             }}><Package size={15} aria-hidden="true" /> {archiveSeriesName(t, olderCase.tier)} case · {olderCase.price} PP</button>}
+            {olderCase && gearTiles && archive && <p className="cw-older-case">An older series: cheaper, a little weaker, {(([have, all]) => all - have)(seriesOwned(archive, olderCase.tier))} things you do not have yet.</p>}
             {kit && lastBought && (
               <div className="x2-case-receipt" data-testid="wx-case-receipt" tabIndex={-1}>
                 <span className="x2-eyebrow" role="status">{lastBought.kind==='sport'&&lastBought.upgradeTarget ? t('Targeted Sport case opened','Спорт-кейс цели открыт') : lastBought.kind === 'focus' || lastBought.kind==='sport'&&lastBought.mergeTarget ? t('Focus case opened', 'Целевой кейс открыт') : t('Sport case opened', 'Спорт-кейс открыт')}{!lastBought.masteryChest && ` · ${lastBought.ppHalf / 2} PP`}</span>

@@ -249,7 +249,7 @@ type Funded = readonly (readonly [track: Track, from: number, to: number])[];
 export function FundedTrainers({ levels }: { levels: Funded }) {
   return <ul className="inc2-funded" data-testid="inc2-funded" role="status">{levels.map(([track, from, to]) => {
     const Icon = GYM_ICONS[track];
-    return <li key={track} aria-label={`${track} trainer, level ${from} to ${to}`}><Icon size={20} aria-hidden="true"/><b className="x2-num">{from} → {to}</b></li>;
+    return <li key={track} aria-label={`${track} trainer, level ${from} to ${to}`}><Icon size={20} aria-hidden="true"/><b className="x2-num">{to}</b><small className="x2-num">+{to - from}</small></li>;
   })}</ul>;
 }
 function EvenFundingOffer({ inc, cashCents, act, disabled, t, compact, onFunded }: {
@@ -654,7 +654,7 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
           const maxRankPlan = clubhouse && inc.version === 2 && !busy && progress && progress.goal > progress.effort &&
             one.count === 1 && max.count >= 2
             ? { keep: sessions(y), one: sessions(one.afterYield), max: sessions(max.afterYield) } : undefined;
-          const rankPlanId = maxRankPlan ? `inc2-rank-plan-${k}` : undefined;
+          const rankPlanId = maxRankPlan && !inc.world ? `inc2-rank-plan-${k}` : undefined;
           // Keep/buy/max are evaluated at the same current fan count, not a
           // promise about a clip that is already recording or the next match.
           const computerBudgetId = clubhouse && inc.version === 2 && k === 'computer' &&
@@ -726,7 +726,7 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
                       ? t(`After Max, short ${formatCashCents(moveAfterMax)} for the move.`, `После «Макс.» на переезд не хватит ${formatCashCents(moveAfterMax)}.`)
                       : t('After Max, Cash still covers the move.', 'После «Макс.» денег на переезд хватит.')}</>}
                   </small>}
-                  {maxRankPlan ? <small id={rankPlanId} data-testid={rankPlanId}>
+                  {maxRankPlan && !inc.world ? <small id={rankPlanId} data-testid={rankPlanId}>
                     {t(`60s drills to next rank: keep ${maxRankPlan.keep} · buy 1: ${maxRankPlan.one} · Max: ${maxRankPlan.max}`,
                       `Занятий по 60 с до ранга: без покупки ${maxRankPlan.keep} · купить 1: ${maxRankPlan.one} · макс.: ${maxRankPlan.max}`)}
                     {maxRankPlan.one === maxRankPlan.max && t('. Max saves no extra drill for this rank.', '. Макс. не быстрее покупки 1 уровня.')}
@@ -740,7 +740,7 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
               <div className="inc2-track-foot">
                 <small className="inc2-note" id={purchaseNote}>{full ? t('Max for this home', 'Максимум для этого дома')
                   : !one.count ? <span title={formatCashCents(price - cashCents)}>{t(...choiceCopy.stillNeed)} {compact(price - cashCents)}</span>
-                  : alternate ? <>{maxAlternate === alternate ? t(...choiceCopy.bothLater) : t(...choiceCopy.later)}: {trackCopy(t, alternate)[0]}</>
+                  : alternate && !inc.world ? <>{maxAlternate === alternate ? t(...choiceCopy.bothLater) : t(...choiceCopy.later)}: {trackCopy(t, alternate)[0]}</>
                   : ms && milestoneRate && !capped ? <><Star size={11} aria-hidden="true" /> {t(`Level ${ms}: ${mult(milestoneRate)} boost`, `Уровень ${ms}: буст ${mult(milestoneRate)}`)}</> : null}</small>
                 {!full && <>
                   {(k !== 'computer' || !compareComputer) && <button type="button" className="x2-btn is-small" data-testid={`inc2-buy-${k}`} disabled={busy || one.count < 1}
