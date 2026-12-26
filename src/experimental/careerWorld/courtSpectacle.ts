@@ -6,6 +6,7 @@ import { CourtGait } from './courtGait';
 import { CourtWindup } from './courtWindup';
 import type { Team } from '../livePractice/ball';
 import { ballRadius } from '../integratedMatch/ballDepth';
+import type { GrowthTrace } from './growthShot';
 import { force, SMASH, STRONG, TRAIL, weightOf, type Weight } from './hitWeight';
 import { ducksInStands } from './duckFans';
 import { ELEMENT_LOOK, strokeElement, type CourtElement } from './courtElements';
@@ -23,6 +24,8 @@ const FRAMING = 'Cplus';
 const STOP_MS = 85, SMASH_STOP_MS = 115, PUNCH_MS = 260, TAP_MS = 190, NET_MS = 620, FLASH_MS = 430, TAG_MS = 950, EASE_IN_MS = 420, EASE_OUT_MS = 380, MAX_BITS = 90, MARK_MS = 620, BOUNCE_MS = 750;
 /** A new title: how long paper falls, how soon the trophy comes down, its height in the picture of a 390 px phone. */
 const TITLE_MS = 6000, TITLE_BITS = 190, TROPHY_AT = 420, TROPHY_IN = 760, TROPHY_SIZE = 74;
+/** The two ways of a ball after a point: when they start, how long they take, where the net stops the worse one. */
+const GROWN_AT = 350, GROWN_MS = 800, NET_HIT = .6;
 
 export interface PointEnd {
   readonly winner: Team; readonly fault: boolean; readonly key: boolean; readonly game: boolean; readonly set: boolean; readonly hits: number;
@@ -124,11 +127,14 @@ export class CourtSpectacle {
   private netHit?: { x: number; age: number; power: number };
   private rally = 0; private heavy: Weight = 'plain'; private kept = 1;
 
+  /** A stroke of the finished point and the miss it would have been some sets ago. */
+  private grown?: GrowthTrace & { age: number };
+
   constructor(private readonly club: number, private readonly own?: CourtElement) {}
 
   /** A new point: the camera returns, what is in the air finishes on its own. Before a point that decides, it leans in to the server. */
   begin(key = false): void {
-    this.trophy = undefined; this.papers = false; this.aimed = undefined;
+    this.trophy = undefined; this.papers = false; this.aimed = undefined; this.grown = undefined;
     this.ended = undefined; this.tension = key ? 0 : undefined; this.stop = 0; this.flight = 0; this.charged = undefined;
     this.rally = 0; this.heavy = 'plain'; this.netHit = undefined; this.taps = [];
     this.from = this.camera; this.away = 0;
@@ -202,6 +208,9 @@ export class CourtSpectacle {
     this.paper(end.set ? 70 : 26);
   }
 
+  /** After `end`: draws the ball as it went and as it would have gone. */
+  compare(shot: GrowthTrace): void { this.grown = { ...shot, age: 0 }; }
+
   private paper(count: number): void {
     const gold = this.grand, colors = gold ? ['#ffd447', '#ffe89a', '#f6b73c', '#f4f1e4', '#7fe0cf'] : ['#ffd447', '#7fe0cf', '#ff9957', '#f4f1e4', '#8fb8ff'];
     this.throwBits(count, () => ({ x: (this.random() - .5) * 9, y: 3.6 + this.random() * 2.6, z: 1 + this.random() * 7, vx: (this.random() - .5) * 1.4, vy: -.2 - this.random() * .8, vz: 0,
@@ -218,6 +227,7 @@ export class CourtSpectacle {
     this.clock += ms; this.away += ms; this.punch += ms;
     this.stop = Math.max(0, this.stop - ms);
     if (this.ended) this.ended.age += ms;
+    if (this.grown) this.grown.age += ms;
     if (this.papers && this.ended && this.ended.age < TITLE_MS) { this.paperDue += ms; if (this.paperDue > 260) { this.paperDue = 0; this.paper(12); } }
     const dt = ms / 1000;
     for (const b of this.bits) {
@@ -289,7 +299,7 @@ export class CourtSpectacle {
     return {
       backdrop: (ctx, stage, court) => this.drawCrowd(ctx, stage, court, frame, calm),
       ground: (ctx, stage) => { this.drawBounces(ctx, stage, calm); this.drawAimed(ctx, stage); this.drawMarks(ctx, stage, true); this.drawBits(ctx, stage, true); },
-      air: (ctx, stage) => { this.drawNet(ctx, stage); this.drawTaps(ctx, stage); this.drawRipples(ctx, stage, calm); this.drawMarks(ctx, stage, false); this.drawBits(ctx, stage, false); this.drawHits(ctx, stage); this.drawTrophy(ctx, stage, frame, calm); },
+      air: (ctx, stage) => { this.drawNet(ctx, stage); this.drawGrown(ctx, stage, calm); this.drawTaps(ctx, stage); this.drawRipples(ctx, stage, calm); this.drawMarks(ctx, stage, false); this.drawBits(ctx, stage, false); this.drawHits(ctx, stage); this.drawTrophy(ctx, stage, frame, calm); },
       stepped: (id, x, z) => { this.steps.set(id, { x, z }); },
     };
   }
@@ -461,6 +471,29 @@ export class CourtSpectacle {
         if (i === -12) ctx.moveTo(p.x, p.y + swing * sag * height); else ctx.lineTo(p.x, p.y + swing * sag * height);
       }
       ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /** Today's ball in gold from the racket over the net, and beside it the pale one that would have died in the net. */
+  private drawGrown(ctx: CanvasRenderingContext2D, stage: StageRect, calm: boolean): void {
+    const g = this.grown;
+    if (!g || g.age < GROWN_AT && !calm) return;
+    const { at, end } = g, T = end.seconds, vy = (end.y - at.y + 4.905 * T * T) / T, unit = stage.width / 390, t = calm ? 1 : Math.min(1, (g.age - GROWN_AT) / GROWN_MS);
+    const spot = (x: number, y: number, z: number) => projectCourtToStage(x, y, z, stage, FRAMING);
+    const cross = at.z / (at.z - end.z), netX = at.x + (end.x - at.x) * cross;
+    const good = (k: number) => spot(at.x + (end.x - at.x) * k, Math.max(.03, at.y + vy * T * k - 4.905 * (T * k) ** 2), at.z + (end.z - at.z) * k);
+    const old = (k: number) => spot(at.x + (netX - at.x) * k, at.y + (NET_HIT - at.y) * k + .25 * Math.sin(k * Math.PI), at.z * (1 - k));
+    const dots = (path: typeof good, count: number, upTo: number, color: string, size: number, alpha: number) => { for (let i = 1; i <= count; i++) { const k = i / count; if (k > upTo) break; const p = path(k);
+      ctx.globalAlpha = alpha; ctx.fillStyle = '#1a1420'; ctx.beginPath(); ctx.arc(p.x, p.y, (size + 1.1) * unit * p.scale, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = color; ctx.beginPath(); ctx.arc(p.x, p.y, size * unit * p.scale, 0, Math.PI * 2); ctx.fill(); } };
+    ctx.save();
+    dots(old, 7, Math.min(1, t * 1.6), '#ff8d78', 2.2, .8);
+    dots(good, 16, t, '#ffd447', 3, 1);
+    if (t * 1.6 >= 1) {
+      const p = spot(netX, NET_HIT, 0), r = 5.5 * unit * p.scale;
+      ctx.globalAlpha = 1; ctx.lineCap = 'round';
+      for (const [color, wide] of [['#1a1420', 5], ['#ff8d78', 2.6]] as const) { ctx.strokeStyle = color; ctx.lineWidth = wide * unit; ctx.beginPath(); ctx.moveTo(p.x - r, p.y - r); ctx.lineTo(p.x + r, p.y + r); ctx.moveTo(p.x + r, p.y - r); ctx.lineTo(p.x - r, p.y + r); ctx.stroke(); }
     }
     ctx.restore();
   }

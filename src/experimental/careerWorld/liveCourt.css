@@ -93,3 +93,7 @@
 /* Energy stands under each player on the court. The four numbers stay for a screen reader. */
 .live-practice[data-career-world][data-ux-direction='clubhouse'] .live-practice-hud-stack > .unified-stamina.unified-stamina-career[data-premium-stamina] {
   position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+/* A stroke that growth has won: two short lines, gold as the ball that is drawn over the court. */
+.live-practice[data-career-world] .live-practice-result .cw-court-grown { padding: 5px 14px 5px 10px; border-radius: 16px; text-align: left; } .cw-court-grown > svg { color: #ffd447; }
+.cw-court-grown > span { display: grid; gap: 2px; min-width: 0; } .cw-court-grown b { text-wrap: balance; }
+.cw-grown-by.cw-grown-by, .live-practice[data-career-world] .live-practice-result .cw-court-grown .cw-grown-by { display: inline-flex; flex-flow: row nowrap; width: auto; white-space: nowrap; align-items: center; gap: 5px; color: #ffd98a; font-size: 14px; font-weight: 600; } .cw-grown-by svg { flex: none; }

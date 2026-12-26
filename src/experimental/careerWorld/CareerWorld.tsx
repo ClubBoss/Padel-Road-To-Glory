@@ -43,6 +43,8 @@ import { albumPage, pairPage } from './albumPage';
 import { ambitionChoices, chosen, type CareerGoals } from './ambition';
 import { lessonNeeds, lessonStart, lessonWaits, readLoss, type Fix, type LossRead, type Need, type Setup } from './coach';
 import { lessonById, LESSONS, nextLessons, type LessonLock, type Pair } from './lessons';
+import { GrowthLine } from './GrowthNote';
+import { growthOfSet } from './growthShot';
 import { bestPlan, formValue, lessonsDone, pathGames, settledFact, trainingTransfer, type AmbitionId, type DrillChoice, type WorldBlock , type RivalMemory } from './model';
 import { momentOf, type Moment } from './moments';
 import { CUP_CHAIN, seasonEvents, type SeasonEvent, type SeasonEventId, type SeasonSources } from './season';
@@ -462,7 +464,7 @@ export function ResultWorld({ part: piece, state, inc, record, direction, onFix,
   const done = world.lessons.find(row => row[1] === seq), lesson = done && lessonById(done[0]), mentor = lesson && clubMentor(lesson.mentor, ru);
   const active = world.active && lessonById(world.active.id), counted = active && active.need > 1 && world.active!.marks.length > 0, coach = active && clubMentor(active.mentor, ru);
   const turned = Object.entries(world.rivals).find(([, m]) => m.broke?.[0] === seq);
-  const move = trainingTransfer(world), shown = move && world.form.at(-1)?.[0] === seq && move.setsAfter <= 3 ? move : undefined, Axis = shown && AXIS_ICON[shown.axis];
+  const move = trainingTransfer(world), shown = move && world.form.at(-1)?.[0] === seq && move.setsAfter <= 3 && factText(move.axis, move.before)[0] !== factText(move.axis, move.after)[0] ? move : undefined, Axis = shown && AXIS_ICON[shown.axis];
   const path = world.path?.[0] === seq ? world.path[1] : undefined;
   const loss = lossOf(state, inc, record, direction)?.read;
   // A first club title is the only sponsor milestone a set can reach; both rates come from the same rule the bank uses.
@@ -476,17 +478,19 @@ export function ResultWorld({ part: piece, state, inc, record, direction, onFix,
   const here = fact?.won && fact.ground !== undefined && Object.hasOwn(world.rivals, fact.rival) && world.rivals[fact.rival]!.last[0] === fact.seq && world.rivals[fact.rival]!.at?.[fact.ground] === 1 ? fact.ground : undefined;
   const lost = fact && !fact.won && Object.hasOwn(world.rivals, fact.rival) ? world.rivals[fact.rival] : undefined;
   const net = live ? netTimeOf(record?.matchId) : undefined, plans = fact && Object.hasOwn(world.rivals, fact.rival) ? world.rivals[fact.rival]!.plans : undefined, tried = Object.keys(plans ?? {}).length > 1;
+  const grew = live ? growthOfSet(record, world.grown) : undefined;
   const deal = world.deals?.now && world.deals.now.from < seq, voice = world.said?.[0] === seq;
-  if (!stars.length && here === undefined && !deal && !voice && !path && !lost && !moments.length && !lesson && !counted && !turned && !shown && !loss && !club && !signed && !net && !tried) return null;
-  // The first screen of the result holds one line: what to do after a defeat, or the club where this pair was beaten for the first time.
+  if (!stars.length && here === undefined && !deal && !voice && !path && !lost && !moments.length && !lesson && !counted && !turned && !shown && !loss && !club && !signed && !net && !tried && !grew) return null;
+  // The first screen of the result holds one line: what to do after a defeat, the club where this pair was beaten for the first time, or what growth has won.
   const clubLine = fact && here !== undefined && <p data-testid="cw-result-ground"><strong>First win at {GROUND_NAME[here]}</strong><ClubsWon rival={fact.rival} memory={world.rivals[fact.rival]} here={here} /></p>;
-  if (piece === 'advice') return loss?.advice.length ? <div className="cw-result"><LossCoach read={loss} part="advice" onFix={onFix} busy={busy} ru={ru} /></div> : clubLine ? <div className="cw-result">{clubLine}</div> : null;
+  if (piece === 'advice') return loss?.advice.length ? <div className="cw-result"><LossCoach read={loss} part="advice" onFix={onFix} busy={busy} ru={ru} /></div> : clubLine ? <div className="cw-result">{clubLine}</div> : grew ? <div className="cw-result"><GrowthLine growth={grew} /></div> : null;
   const top = shown ? Math.max(shown.before, shown.after) * 1.15 : 1;
   return <div className="cw-result" data-testid="cw-result">
     {/* A defeat asks "what now": the advice first, the course of the set after it. */}
     {loss && <LossCoach read={loss} part={piece} onFix={onFix} busy={busy} ru={ru} />}
     {path && <SetFlow path={path} ru={ru} />}
     {lost && <ClosestSet memory={lost} fresh={lost.near?.[0] === seq} />}
+    {grew && (piece !== 'rest' || Boolean(loss?.advice.length || clubLine)) && <GrowthLine growth={grew} />}
     {(net || tried) && <PlanRead net={net} plan={fact?.plan} plans={tried ? plans : undefined} ru={ru} />}
     {fact && stars.length > 0 && <p data-testid="cw-result-stars"><strong>{fact.rival}</strong><RivalStars memory={world.rivals[fact.rival]} fresh={stars} /></p>}
     {piece !== 'rest' && clubLine}
