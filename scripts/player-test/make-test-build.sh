@@ -5,6 +5,9 @@
 set -euo pipefail
 repo=$(cd "$1" && pwd); mkdir -p "$2"; out=$(cd "$2" && pwd)
 here=$(cd "$(dirname "$0")" && pwd)
+for tool in bun node npm npx git zip unzip; do
+  command -v "$tool" >/dev/null || { echo "Missing $tool; see scripts/player-test/README.md" >&2; exit 1; }
+done
 git -C "$repo" fetch -q origin main
 work=$(mktemp -d)/src
 git -C "$repo" worktree add -q --detach "$work" origin/main
@@ -51,5 +54,19 @@ together "OLD=$CAREERS/l NEW=dist-release SHOTS=${OUT:-} node scripts/check-livi
 # Кнопка в настройках: туда и обратно со значка, на двух размерах.
 together "NEW=dist-release SHOTS=${OUT:-} node scripts/check-switch.mjs" "SIZE=320x568 NEW=dist-release SHOTS=${OUT:-} node scripts/check-switch.mjs"
 [ $failed -eq 0 ] || { echo 'Проверка не пройдена, архив не собран'; exit 1; }
-zip="$out/padel-test-$sha.zip"; rm -f "$zip"; (cd dist-release && zip -qr "$zip" .)
+# A targeted recheck is diagnostic. It must never publish a full candidate filename.
+if [ -n "${ONLY:-}" ]; then
+  echo "Выборочная проверка пройдена. Архив не изменён; для сборки запустите без ONLY."
+  exit 0
+fi
+# Finish on the destination filesystem; do not lose a previous good archive if zip fails.
+zip="$out/padel-test-$sha.zip"
+(
+  stage=$(mktemp -d "$out/.padel-zip.XXXXXX")
+  trap 'rm -f "$stage/archive.zip"; rmdir "$stage"' EXIT
+  cd dist-release
+  zip -q -r "$stage/archive.zip" .
+  unzip -tq "$stage/archive.zip" >/dev/null
+  mv -f "$stage/archive.zip" "$zip"
+)
 echo "Готово: $zip · файлов $n · $(du -h "$zip" | cut -f1) · main $sha"

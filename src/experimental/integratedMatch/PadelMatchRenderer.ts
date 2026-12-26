@@ -5,6 +5,7 @@ import { renderSettledCourtGlyph } from './settledCourtGlyph';
 import type { RehearsalAimRisk } from '../livePractice/simulation';
 import type { A633ReachVisual } from '../livePractice/a633Presentation';
 import { shuffleSprite } from './shuffleSprite';
+import { isPreparedGrip, readyGrip } from './readyGrip';
 import { PoseBlend, type BlendedPose } from './poseBlend';
 import { backswing, heldBank, raisedFist, RAISE_FROM } from './grips';
 import { chooseMeeting, meetingPoses, mirrored, racketSide, turnedForStroke, wristRange, type Meeting } from './strokePoses';
@@ -1068,10 +1069,16 @@ export class PadelMatchRenderer {
     const side = meeting ? racketSide(meeting.sprite) : actor.kinematics?.side ?? 1;
     const charge = pose === 'turned' && actor.isHero ? actor.kinematics?.raise ?? 0 : 0;
     const swing = charge > RAISE_FROM ? backswing(bank.glass_watch.frames[0]!, raisedFist(bank), charge) : undefined;
-    const sprite: ProcessedSprite = won ?? (pose === 'turned' && !regionalBank ? turnedForStroke(swing?.sprite ?? bank.glass_watch.frames[0]!, side)
+    const painted: ProcessedSprite = won ?? (pose === 'turned' && !regionalBank ? turnedForStroke(swing?.sprite ?? bank.glass_watch.frames[0]!, side)
       : pose === 'contact' && meeting ? meeting.sprite : pose === 'rest' ? bank.ready.frames[0]!
         : meeting?.mirrored && actor.strike ? mirrored(sequence.frames[frameIdx]!) : sequence.frames[frameIdx]!);
-    this.racketSides.set(actor.id, racketSide(sprite));
+    // The hand-up guard is a live ready pose only. Keep the underlying racket side and all
+    // strike / recovery / celebration poses in the original bank used for contact selection.
+    const inGuard = !regionalBank && options.spectacle && frame.source === 'live-practice' && !frame.isHoldingPoint && !actor.strike &&
+      (!pose || pose === 'rest') && (actor.action === 'ready' || actor.action === 'split_step');
+    const body = ownBank ? 'sofia' : actor.identity !== 'unknown' ? actor.identity : castProfile?.baseBank ?? (actor.team === 'near' ? 'mateo' : 'leo');
+    const sprite = inGuard ? readyGrip(painted, body, body === 'mateo' ? bank.run_right.frames.find(f => f.width === 216 && f.height === 339) : undefined) : painted;
+    this.racketSides.set(actor.id, racketSide(painted));
     const recordedFoot = this.projectActorFoot(actor, stage, framing);
     const heightPxAt = (scale: number) =>
       stage.height * cal.crop.athleteHeightRatio * scale * sprite.heightScale;
@@ -1273,7 +1280,8 @@ export class PadelMatchRenderer {
     let localHandY = localHandY0 * k + bendPx;
     // Career World: the body and the racket travel between two painted poses. At contact nothing is blended.
     const blend = actor.kinematics?.legs && !options.reducedMotion ? this.poseBlend.begin(actor.id, sprite, options.elapsedSec, 1 - reachWeight) : undefined;
-    if (blend) { localHandX += (blend.handX * foot.scale - localHandX) * blend.weight; localHandY += (blend.handY * foot.scale - localHandY) * blend.weight; }
+    const anchoredTransition = isPreparedGrip(sprite) || Boolean(blend && isPreparedGrip(blend.sprite));
+    if (blend && !anchoredTransition) { localHandX += (blend.handX * foot.scale - localHandX) * blend.weight; localHandY += (blend.handY * foot.scale - localHandY) * blend.weight; }
     const cosL = Math.cos(leanRad);
     const sinL = Math.sin(leanRad);
     const handScreenX = foot.x + localHandX * cosL - localHandY * sinL;
@@ -1731,7 +1739,7 @@ export class PadelMatchRenderer {
 
     const drawGripFingers = () => {
       // Career World: the painted fist itself closes over the handle. Between two poses it is on its way, so the plain fingers stand in.
-      if (options.spectacle && !l.blend) {
+      if (options.spectacle && (!l.blend || isPreparedGrip(sprite) || isPreparedGrip(l.blend.sprite))) {
         ctx.save();
         ctx.beginPath(); ctx.arc(l.handX, l.handY, fist, 0, Math.PI * 2); ctx.clip();
         drawBody();

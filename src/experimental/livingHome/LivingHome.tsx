@@ -32,17 +32,31 @@ export function trainingLine(note: TrainingNote): string {
   return `${drill.name}, ${spell(note.ms)}. ${up.length ? up.join(', ') : 'Effort saved'}`;
 }
 
+/** Never treat a fulfilled but rejected save, a Stop or a Switch as a fresh Start. */
+export function trainingStartCommitted(previouslyTraining: boolean, op: IncOp, saved: unknown): boolean {
+  return !previouslyTraining && op.op === 'home-train' && Boolean(saved && typeof saved === 'object' &&
+    (saved as Partial<DeltaState>).livingV1?.now?.drill === op.drill);
+}
+
 /** The one training sheet of the career. Home, Athlete, a lesson and a closed title all open it. */
 export function TrainingSheet({ state, inc, act, disabled }: { state: DeltaState; inc: IncState; act?: (op: IncOp) => unknown; disabled: boolean }) {
   const [busy, setBusy] = useState(false), living = state.livingV1;
   if (!living) return null;
-  const run = async (op: IncOp) => { if (!act || busy) return; setBusy(true); try { await act(op); } finally { setBusy(false); } };
+  const run = async (op: IncOp, sheet?: HTMLDialogElement | null) => {
+    if (!act || busy) return;
+    setBusy(true);
+    try {
+      const saved = await act(op);
+      // UnifiedCareer returns the delta of the applied durable snapshot only.
+      if (sheet?.open && trainingStartCommitted(Boolean(living.now), op, saved)) sheet.close();
+    } finally { setBusy(false); }
+  };
   const times = timesOf(inc), off = disabled || busy || !act || Boolean(state.draft), now = drillOf(living.now?.drill), ready = !off && !living.tired;
   const row = (drill: HomeDrill) => {
     const locked = drill.home > inc.tier, on = now?.id === drill.id, full = drill.axes.every(a => livingLevel(state, a) >= LIVING_CAP), Icon = LIVING_ICON[drill.axes[0]!];
     const next = drill.axes.map(a => ({ a, ...standing(state, inc, a) })), soon = next.filter(n => n.level < LIVING_CAP).map(n => ({ a: n.a, to: n.level + 1, ms: n.left / perMinute(drill, n.a, times) * 60_000 })).sort((x, y) => x.ms - y.ms)[0];
     return <li key={drill.id}><button type="button" className="lh-drill" data-testid={`lh-drill-${drill.id}`} data-on={on || undefined} disabled={locked || full || !on && !ready || on && off}
-      aria-pressed={on} onClick={() => void run(on ? { op: 'home-stop' } : { op: 'home-train', drill: drill.id })}>
+      aria-pressed={on} onClick={e => void run(on ? { op: 'home-stop' } : { op: 'home-train', drill: drill.id }, e.currentTarget.closest<HTMLDialogElement>('dialog[data-testid="living-training"]'))}>
       <i style={share(next[0]!.part)}>{locked ? <Lock size={20} aria-hidden="true" /> : <Icon size={22} aria-hidden="true" />}</i>
       <span><strong>{drill.name}</strong>
         <small>{locked ? `Opens in home ${drill.home + 1}` : next.map(n => `${AXIS_WORD[n.a]} ${n.level}`).join(' · ')}</small>
@@ -62,19 +76,21 @@ export function TrainingSheet({ state, inc, act, disabled }: { state: DeltaState
 }
 
 /** What the next big match still asks for. Every missing part is a button that leads to the way to get it. */
-export function ReadyCard({ title, ready, wins, onTrain, onGear, onPlay, onGoals }: { /** Opens the list of goals from the title. */ onGoals?: () => void; title: string; ready: Readiness; wins?: Readonly<{ have: number; need: number }>; onTrain: () => void; onGear: (keyboard: boolean) => void; onPlay?: (keyboard: boolean) => void }) {
+export function ReadyCard({ title, ready, wins, onTrain, onGear, onPlay, onGoals, gearHelp, earn }: { /** Opens the list of goals from the title. */ onGoals?: () => void; title: string; ready: Readiness; wins?: Readonly<{ have: number; need: number }>; onTrain: () => void; onGear: (keyboard: boolean) => void; onPlay?: (keyboard: boolean) => void; gearHelp?: string; earn?: {label:string;open:(keyboard:boolean)=>void} }) {
   const Weak = LIVING_ICON[ready.weakest], body = ready.body >= ready.ask.body, gear = ready.gear >= ready.ask.gear, won = !wins || wins.have >= wins.need;
   const part = (id: string, ok: boolean, Icon: typeof Weak, name: string, have: number, need: number, help: string, go?: (keyboard: boolean) => void) =>
     <button type="button" key={id} data-testid={`lh-ready-${id}`} data-ok={ok || undefined} disabled={ok || !go} aria-label={`${name}: ${have} of ${need}${ok ? ', done' : `. ${help}`}`} onClick={e => go?.(e.detail === 0)}>
       <i style={share(have / need)}>{ok ? <Check size={18} aria-hidden="true" /> : <Icon size={18} aria-hidden="true" />}</i><strong>{name}</strong><span className="x2-num">{Math.min(have, need)}/{need}</span></button>;
-  const short = !body ? `Train ${AXIS_WORD[ready.weakest]} to ${ready.ask.body}: every attribute has to reach it` : !gear ? `Wear stronger gear: ${ready.ask.gear - ready.gear} more. Sets bring cases` : !won ? 'Win sets of this club' : 'All three are ready';
+  const short = !body ? `Train ${AXIS_WORD[ready.weakest]} to ${ready.ask.body}: every attribute has to reach it` : !gear ? gearHelp ?? `Wear stronger gear: ${ready.ask.gear - ready.gear} more` : !won ? 'Win sets of this club' : 'All three are ready';
   return <section className="lh-ready" data-testid="lh-ready" data-done={ready.ready && won || undefined} aria-label={`${title}: what it asks for`}>
     {onGoals ? <button type="button" className="lh-ready-title" data-testid="lh-ready-goals" aria-label={`${title}. All goals`} onClick={onGoals}><Trophy size={16} aria-hidden="true" /><strong>{title}</strong><ChevronRight size={18} aria-hidden="true" /></button>
       : <p><Trophy size={16} aria-hidden="true" /><strong>{title}</strong></p>}
     <div>{wins && part('wins', won, Swords, 'Wins', wins.have, wins.need, 'Win sets', onPlay)}
       {part('body', body, Weak, AXIS_WORD[ready.weakest], ready.body, ready.ask.body, 'Train it', onTrain)}
-      {part('gear', gear, Shirt, 'Gear', ready.gear, ready.ask.gear, 'Wear stronger gear', onGear)}</div>
+      {part('gear', gear, Shirt, 'Gear', ready.gear, ready.ask.gear, gearHelp ?? 'Wear stronger gear', onGear)}</div>
     <small>{short}</small>
+    {!body && !gear && gearHelp && <small data-testid="lh-gear-guide">{gearHelp}</small>}
+    {!gear && earn && <button type="button" className="x2-btn is-quiet" data-testid="lh-earn-gear" onClick={e=>earn.open(e.detail===0)}>{earn.label}<ChevronRight size={16} aria-hidden="true"/></button>}
   </section>;
 }
 

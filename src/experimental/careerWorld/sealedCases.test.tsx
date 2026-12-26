@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { ArchiveCase } from '../bplus/archive';
 import type { DeltaState } from '../w19/deltaEngine';
-import { CaseHero, CaseOpening, CaseRow } from './CaseOpening';
+import { CaseHero, CaseOpening, CaseRow, CaseSaved, caseRevealPages } from './CaseOpening';
 import { openCase, readNote, sealedIn, veiled } from './sealedCases';
 
 const shirt = '1:jersey:common', shoes = '1:shoes:rare';
@@ -24,6 +24,14 @@ describe('a won case stays closed until it is opened', () => {
     expect(readNote(JSON.stringify({ id: 'a', from: 9, opened: [] }), 'a', 3).from).toBe(3);
     expect(readNote('{', 'a', 3).from).toBe(3);
   });
+  it('keeps an earned backlog in order, ignoring purchases and preserving unopened entries when another is revealed', () => {
+    const first = won(shirt), second = won(shoes), third = won(shirt, true);
+    const bought = { ...won(shoes), kind: 'sport' } as unknown as ArchiveCase;
+    const cases = [first, bought, second, third], note = readNote(null, 'a', 0);
+    expect(sealedIn(cases, note)).toEqual([first, second, third]);
+    expect(sealedIn(cases, openCase(note, 0))).toEqual([second, third]);
+    expect(sealedIn(cases, readNote(JSON.stringify(openCase(openCase(note, 0), 3)), 'a', cases.length))).toEqual([second]);
+  });
   it('never counts a bought case as closed', () => expect(sealedIn([{ ...won(shirt), kind: 'sport' } as unknown as ArchiveCase], readNote(null, 'a', 0))).toEqual([]));
   it('keeps a new item out of the wardrobe that is shown, but not one that is worn or was met before', () => {
     const box = won(shirt), state = career([box], [shirt, shoes]);
@@ -42,6 +50,38 @@ describe('a won case stays closed until it is opened', () => {
     const shown = html.match(/<img[^>]*data-shown[^>]*>/g)!;
     expect(shown).toHaveLength(1); expect(shown[0]).toContain('cases/rare-open');
     for (const rank of ['common', 'rare', 'epic', 'legendary']) for (const lid of ['closed', 'ajar', 'open']) expect(existsSync(`public/assets/career-art/cases/${rank}-${lid}.webp`)).toBe(true);
+  });
+  it('orders the reveal from each item to guaranteed cash and optional PP, then the complete receipt', () => {
+    const box = won(shirt);
+    expect(caseRevealPages({ ...box, draws: [...box.draws, { id: shoes, duplicate: false }]})).toEqual([{ kind: 'item', index: 0 }, { kind: 'item', index: 1 }, { kind: 'cash' }, { kind: 'pp' }, { kind: 'summary' }]);
+    expect(caseRevealPages({ ...box, ppHalf: 0 })).toEqual([{ kind: 'item', index: 0 }, { kind: 'cash' }, { kind: 'summary' }]);
+    expect(caseRevealPages({ ...box, ppHalf: 0, cashCents: 0 })).toEqual([{ kind: 'item', index: 0 }, { kind: 'summary' }]);
+  });
+  it('banks routine earned cases without exposing the contents or asking the player to open', () => {
+    const html = renderToStaticMarkup(<CaseSaved count={3} />);
+    expect(html).toContain('3 waiting at Home'); expect(html).not.toContain('button');
+    expect(html).not.toContain('data-testid="cw-case-open"');
+    const stock = renderToStaticMarkup(<CaseRow count={3} onOpen={() => {}} />);
+    expect(stock).toContain('3 cases'); expect(stock).toContain('Earned');
+  });
+  it('reveals an exact historical Merge step, even when more copies arrived later', () => {
+    const mastery = (duplicate: boolean, model = '1:racket:epic:drive') => ({ ...won(model, duplicate), masteryChest: { version: 1, bonusPpHalf: 0, pricePpHalf: 0 } as const });
+    const first = mastery(false), promoted = mastery(true), other = mastery(true, '1:racket:epic:precision'), second = mastery(true);
+    const boxes = [first, promoted, other, second, mastery(true)];
+    const state = career(boxes, ['1:racket:epic:drive', '1:racket:epic:precision']);
+    state.archive!.equipmentMastery = 1;
+    const render = (receipt: ArchiveCase) => renderToStaticMarkup(<CaseOpening receipt={receipt} state={state} onWear={() => {}} onClose={() => {}} remaining={2} onNext={() => {}} />);
+    expect(render(promoted)).toMatch(/Epic · Tier 1.*Duplicate.*Racket Drive.*Upgraded to level II.*value="0" max="2".*0\/2 copies toward III/s);
+    expect(render(second)).toMatch(/data-kind="progress".*value="1" max="2".*1\/2 copies toward III/s);
+    expect(render(second)).toContain('Next case · 2 left');
+    expect(render(second)).not.toContain('data-testid="cw-case-wear"');
+  });
+  it('never promises more strength on a max-level recipient', () => {
+    const boxes = Array.from({ length: 12 }, (_, i) => ({ ...won(shirt, i > 0), masteryChest: { version: 1, bonusPpHalf: 0, pricePpHalf: 0 } as const }));
+    const state = career(boxes, [shirt]);
+    state.archive!.equipmentMastery = 1;
+    const html = renderToStaticMarkup(<CaseOpening receipt={boxes[11]!} state={state} onWear={() => {}} onClose={() => {}} />);
+    expect(html).toContain('Maximum level · no extra power'); expect(html).not.toContain('<progress');
   });
   it('gives the item, the points and one button to wear it', () => {
     const box = won(shirt), html = renderToStaticMarkup(<CaseOpening receipt={box} state={career([box], [shirt])} onWear={() => {}} onClose={() => {}} />);

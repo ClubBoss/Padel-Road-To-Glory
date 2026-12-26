@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { ExerciseSprite, paintedExercise } from '../livingHome/ExerciseSprite';
+import type { ArchiveLoadout } from '../bplus/archive';
 import { paintedArt } from './paintedArt';
 import { showDeckCard } from './Deck';
 import { Coins, Crosshair, Dumbbell, Footprints, Handshake, Moon, Shirt, Video } from 'lucide-react';
@@ -104,12 +107,19 @@ export function openCabinet(from: HTMLElement, keyboard: boolean) {
  * The whole room with the athlete at true size inside it: feet on the floor, head below the door frame.
  * Earned trophies stand on the ledge of the wall and a running drill is shown above the athlete.
  */
-export function HomeRoom({ tier, plate, details, hero, kitColor, life, disabled, onGear, onTrain, t }: {
-  tier: number; plate: ReactNode; details?: ReactNode; hero: ReactNode; kitColor?: string; life: HomeRoomLife; disabled: boolean; onGear: (keyboard: boolean) => void; onTrain: () => void; t: T;
+export function HomeRoom({ tier, plate, details, hero, kitColor, life, equipped, disabled, onGear, onTrain, t }: {
+  tier: number; plate: ReactNode; details?: ReactNode; hero: ReactNode; kitColor?: string; life: HomeRoomLife; equipped?: ArchiveLoadout; disabled: boolean; onGear: (keyboard: boolean) => void; onTrain: () => void; t: T;
 }) {
   const spot = homeSpot(tier), shown = onLedge(life.titles, spot.places), [x0, y0, x1, y1] = spot.ledge;
   const Drill = life.drill && AXIS_ICON[life.drill.axis], living = life.living, plateTier = Math.max(0, Math.min(THINGS.length - 1, tier));
   const [bedX, bedY, head] = REST_SPOTS[plateTier]!, lying = living?.pose === 'rest';
+  const exercise = paintedExercise(living?.pose), [drawn, setDrawn] = useState<string>();
+  const isExercise = exercise !== undefined && drawn === exercise;
+  if (!exercise && drawn) setDrawn(undefined);
+  const exerciseFeet = [MATS[plateTier]![0] - (exercise === 'pushups' ? 6 : 2), MATS[plateTier]![1] - 4] as const;
+  const feet = isExercise ? exerciseFeet : spot.feet, tall = isExercise ? spot.tall * 1.1 : spot.tall;
+  const exerciseTop = feet[1] - tall * (exercise === 'pushups' && isExercise ? .68 : 1);
+
   const things: readonly Thing[] = living ? [...THINGS[plateTier]!.filter(x => x.does !== 'train'), { does: 'train', x: MATS[plateTier]![0], y: MATS[plateTier]![1] - 9, w: 34, h: 18 }] : THINGS[plateTier]!;
   const nail = NAIL[Math.max(0, Math.min(NAIL.length - 1, tier))]!;
   return <div className="cw-room" data-tier={tier} data-light={dayLight(new Date().getHours())}>
@@ -127,17 +137,17 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, disabled,
       style={{ left: `${x0 - 3}%`, right: `${100 - x1 - 3}%`, top: `${y1 - 9}%`, bottom: `${100 - y0 - 2}%` }} />}
     {shown.map((id, i) => { const at = spot.places < 2 ? .5 : i / (spot.places - 1);
       return <span key={id} className="cw-on-ledge" data-title={id} style={{ left: `${x0 + (x1 - x0) * at}%`, top: `${y0 + (y1 - y0) * at}%` }}><TitleArt id={id} /></span>; })}
-    {!lying && <span className="cw-room-shadow" aria-hidden="true" style={{ left: `${spot.feet[0]}%`, top: `${spot.feet[1]}%` }} />}
-    <div className="x2-room-athlete cw-room-hero" data-athlete-kit-color={kitColor} aria-hidden="true" data-busy={life.drill ? '' : undefined} data-pose={living?.pose}
-      style={lying ? { left: `${bedX}%`, top: `${bedY}%`, zIndex: 3, '--head': head } as CSSProperties : { left: `${spot.feet[0]}%`, bottom: `${100 - spot.feet[1]}%`, height: `${spot.tall}%`, zIndex: Math.round(spot.feet[1]) }}>{lying ? <Tucked tier={plateTier}>{hero}</Tucked> : hero}</div>
+    {!lying && <span className="cw-room-shadow" aria-hidden="true" style={{ left: `${feet[0]}%`, top: `${feet[1]}%` }} />}
+    <div className="x2-room-athlete cw-room-hero" data-athlete-kit-color={kitColor} aria-hidden="true" data-busy={life.drill ? '' : undefined} data-pose={living?.pose} data-exercise-painted={isExercise || undefined}
+      style={lying ? { left: `${bedX}%`, top: `${bedY}%`, zIndex: 3, '--head': head } as CSSProperties : { left: `${feet[0]}%`, bottom: `${100 - feet[1]}%`, height: `${tall}%`, zIndex: isExercise ? Math.round(MATS[plateTier]![1])+1 : Math.round(feet[1]) }}>{lying ? <Tucked tier={plateTier}>{hero}</Tucked> : exercise ? <ExerciseSprite key={exercise} exercise={exercise} equipped={equipped} fallback={hero} onReady={ready => setDrawn(ready ? exercise : undefined)} /> : hero}</div>
     {lying && <BedCover tier={plateTier} />}
     {life.drill && Drill && <span className="cw-room-drill" data-testid="cw-room-drill" role="img" aria-label={t(`Training, ${clock(life.drill.leftMs)} left`, `Тренировка, осталось ${clock(life.drill.leftMs)}`)}
       style={{ left: `${spot.feet[0]}%`, top: `${spot.feet[1] - spot.tall - 2}%`, '--part': `${Math.round(life.drill.part * 100)}%` } as CSSProperties}>
       <span className="cw-ring"><Drill size={16} aria-hidden="true" /></span><b className="x2-num">{clock(life.drill.leftMs)}</b></span>}
     {living && <button type="button" className="lh-hero" data-testid="lh-hero" disabled={disabled} aria-label={living.says} onClick={onTrain}
-      style={lying ? { left: `${bedX}%`, top: `${bedY}%`, width: '26%', height: '18%' } : { left: `${spot.feet[0]}%`, top: `${spot.feet[1] - spot.tall / 2}%`, width: '16%', height: `${spot.tall}%` }} />}
+      style={lying ? { left: `${bedX}%`, top: `${bedY}%`, width: '26%', height: '18%' } : { left: `${feet[0]}%`, top: `${(feet[1] + exerciseTop) / 2}%`, width: isExercise ? `${tall}%` : '16%', height: `${feet[1] - exerciseTop}%` }} />}
     {living?.badge && <span className="cw-room-drill" data-testid="lh-badge" aria-hidden="true"
-      style={{ left: `${lying ? bedX : spot.feet[0]}%`, top: `${lying ? bedY - 9 : spot.feet[1] - spot.tall - 2}%`, '--part': `${Math.round(living.part * 100)}%` } as CSSProperties}>{living.badge}</span>}
+      style={{ left: `${lying ? bedX : feet[0]}%`, top: `${lying ? bedY - 9 : exerciseTop - 2}%`, '--part': `${Math.round(living.part * 100)}%` } as CSSProperties}>{living.badge}</span>}
     {life.bankCents >= 100 && life.onCollect && <button type="button" className="cw-room-bank" data-testid="cw-room-bank" disabled={disabled} onClick={life.onCollect}
       aria-label={t(`Collect ${formatCashCents(life.bankCents)}`, `Забрать ${formatCashCents(life.bankCents)}`)}>
       <Coins size={18} aria-hidden="true" /><b className="x2-num">+{formatCashCents(Math.floor(life.bankCents / 100) * 100).replace(/\.00$/, '')}</b></button>}

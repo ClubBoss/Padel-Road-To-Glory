@@ -37,6 +37,6 @@ Second and third level of a technique need 15 and 20 in its attributes. Every mi
 
 ## Stand-ins and open points
 
-The exercise movements are still the standing athlete moved in code; painted frames are on the way, see [art-5-handover.md](art-5-handover.md). Equipment is painted (`public/assets/career-art/gym`) and changes its look at trainer levels 10, 50 and 100. The road after the Crown was not played through with these demands. Not seen on a real phone.
+Push-ups and skipping rope now use four authored exercise frames, painted with the athlete’s current look and clothing; the rope is drawn between the handles. The remaining drills still move the standing athlete in code until their approved frames arrive; see [art-5-handover.md](art-5-handover.md). Equipment is painted (`public/assets/career-art/gym`) and changes its look at trainer levels 10, 50 and 100. The road after the Crown was not played through with these demands. Not seen on a real phone.
 
 Phone check: `LIVING=1 npx tsx scripts/qa/phone-careers.ts <folder>`, then `LIVING=1 CAREERS=<folder> node scripts/qa/phone-audit.mjs`.

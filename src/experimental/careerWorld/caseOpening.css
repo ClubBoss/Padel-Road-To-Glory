@@ -1,20 +1,32 @@
 /* The closed case: one row, one word. */
 .x2 .cw-case-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 68px; margin: 0; padding: 6px 10px 6px 8px; border: 0; border-radius: 16px; background: rgba(255, 212, 71, .16); color: #fff4d6; font: inherit; text-align: left; cursor: pointer; }
 .x2 .cw-case-row > img { width: 56px; height: 56px; object-fit: contain; image-rendering: auto; }
-.x2 .cw-case-row > strong { flex: 1; min-width: 0; font-size: 17px; }
+.x2 .cw-case-row > span, .cw-case-saved > span { display: grid; flex: 1; min-width: 0; gap: 3px; }
+.x2 .cw-case-row strong, .cw-case-saved strong { font-size: 17px; }
+.x2 .cw-case-row small, .cw-case-saved small { color: #d4dfdf; font-size: 12px; }
+.x2 .cw-case-saved { display: flex; align-items: center; gap: 10px; margin-inline: auto; width: min(100%, 330px); min-height: 58px; padding: 4px 12px 4px 6px; border-radius: 14px; background: #192f3bd9; text-align: left; }
+.cw-case-saved img { flex: none; width: 48px; height: 48px; object-fit: contain; }
+.cw-case-saved > svg { color: #79eac2; flex: none; }
 .x2 .cw-case-row > b { display: grid; place-items: center; min-width: 84px; min-height: 44px; border-radius: 12px; background: #ffd447; color: #14202c; font-size: 16px; }
 .x2 .cw-case-row:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 /* The opening fills the screen: the case, then what was inside. */
-.x2 dialog.cw-case { position: fixed; inset: 0; box-sizing: border-box; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 20px 20px calc(16px + env(safe-area-inset-bottom)); border: 0; background: radial-gradient(70% 45% at 50% 38%, var(--plate-glow, rgb(255 230 160 / .3)), transparent), #0c1a24; color: #f6f8f9; overflow-y: auto; }
-.x2 dialog.cw-case[open] { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.x2 dialog.cw-case { position: fixed; inset: 0; box-sizing: border-box; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); border: 0; background: radial-gradient(70% 45% at 50% 38%, var(--plate-glow, rgb(255 230 160 / .3)), transparent), #0c1a24; color: #f6f8f9; overflow-y: auto; }
+.x2 dialog.cw-case[open] { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 9px; color: #fff; }
 .x2 dialog.cw-case:not([data-open]) { cursor: pointer; } .x2 dialog.cw-case:is([data-step='0'], [data-step='1']) { background: #0c1a24; }
-.cw-case-scene { position: relative; display: grid; place-items: center; width: min(230px, 38svh); height: min(230px, 38svh); }
+.cw-case-scene { position: relative; pointer-events: none; display: grid; place-items: center; width: min(230px, 38svh); height: min(230px, 38svh); }
 .cw-case-chest { position: relative; width: 100%; height: 100%; transform-origin: 50% 92%; }
 .cw-case-chest > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; visibility: hidden; } .cw-case-chest > img[data-shown] { visibility: visible; }
 /* Light that stands over the open case. */
 .cw-case-beam { position: absolute; left: 2%; right: -6%; bottom: 38%; height: 120%; filter: blur(9px); transform-origin: 50% 100%; pointer-events: none; }
 .cw-case-beam::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(255, 226, 140, .7), rgba(255, 226, 140, .18) 55%, transparent); clip-path: polygon(24% 100%, 86% 100%, 100% 0, 4% 0); }
-.cw-case[data-open] > .cw-case-scene { width: min(190px, 25svh); height: min(190px, 25svh); margin-bottom: max(-34px, -4svh); }
+/* At reveal the item, not the box, takes centre stage. The chest images stay
+   preloaded for the transition and do not occupy a second hero-sized block. */
+.cw-case[data-open] > .cw-case-scene { position: absolute; width: 96px; height: 96px; top: 0; left: 50%; transform: translateX(-50%); opacity: 0; pointer-events: none; overflow: hidden; }
+.cw-case-preload { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; pointer-events: none; }
+.cw-reveal-heading { position: relative; z-index: 1; display: grid; justify-items: center; gap: 6px; }
+.cw-reveal-heading small { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; color: #d8e3e8; }
+.x2 .cw-case-skip { min-height: 44px; padding: 0 15px; border-radius: 24px; border: 1px solid #9cb3c0; color: #fff; background: #142630; font-size: 14px; cursor: pointer; }
+.x2 .cw-case-hero > small { margin-top: 7px; color: #d4dfdf; font-size: 12px; }
 .cw-case-flash { position: absolute; inset: -40%; border-radius: 50%; background: radial-gradient(closest-side, #fff, rgba(255, 236, 170, .7) 40%, transparent); opacity: 0; }
 /* Light behind the case. Its colour is the rarity only once the case is open. */
 .cw-case-rays { position: absolute; inset: -45%; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 224, 138, .3) 0 9deg, transparent 9deg 24deg); -webkit-mask: radial-gradient(closest-side, #000 25%, transparent 92%); mask: radial-gradient(closest-side, #000 25%, transparent 92%); }
@@ -36,15 +48,50 @@
 .x2 .cw-case-hero > strong { z-index: 1; display: grid; place-items: center; min-width: 190px; min-height: 48px; padding: 0 24px; border-radius: 999px; background: linear-gradient(#ffe88f, #ffc928); box-shadow: 0 4px 0 #a86f12, 0 10px 24px rgba(255, 201, 40, .35); font: 800 18px/1 var(--x2-body, inherit); }
 .x2 .cw-case-hero:active > strong { transform: translateY(3px); box-shadow: 0 1px 0 #a86f12; }
 .x2 .cw-case-hero:focus-visible { outline: 3px solid #fff; outline-offset: 4px; border-radius: 20px; }
-.x2 .cw-case-items { display: grid; justify-items: center; gap: 14px; width: 100%; max-width: 420px; margin: 0; padding: 0; list-style: none; }
-.x2 .cw-case-items > li { display: grid; justify-items: center; gap: 5px; text-align: center; }
-.x2.x2.x2 .cw-case-items .alpha-item-frame { width: min(148px, 25svh); height: min(148px, 25svh); }
-.x2 .cw-case-items > li > strong { font-size: 20px; line-height: 1.2; }
-.x2 .cw-case-items > li > span:not(.alpha-item-frame) { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; color: #c9d6dc; } .x2 .cw-case-items > li > span[data-good] { color: #7ff0c8; font-weight: 700; }
-.x2 .cw-case-items[data-many] { grid-template-columns: repeat(2, minmax(0, 1fr)); } .x2.x2.x2 .cw-case-items[data-many] .alpha-item-frame { width: min(96px, 17svh); height: min(96px, 17svh); } .x2 .cw-case-items[data-many] > li > strong { font-size: 15px; }
-.cw-case-extra { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; white-space: nowrap; margin: 0; font-size: 18px; color: #ffe08a; } .cw-case-extra > b { display: inline-flex; align-items: center; gap: 6px; }
-.x2 .cw-case > footer { display: grid; gap: 4px; width: 100%; max-width: 420px; margin-top: 10px; }
-.x2 .cw-case-later { min-height: 46px; border: 0; background: none; color: #d5e1e6; font: 600 16px/1 var(--x2-body, inherit); cursor: pointer; }
+.x2 .cw-case-items { display: grid; justify-items: center; gap: 12px; width: 100%; max-width: 440px; margin: 0; padding: 0; list-style: none; }
+.x2 .cw-case-items > li { display: grid; width: 100%; justify-items: center; gap: 4px; text-align: center; position: relative; isolation: isolate; }
+.cw-prize-rarity { display: inline-block; padding: 4px 13px; color: var(--rarity-text, #fff1cf); border: 1px solid currentColor; border-radius: 20px; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .055em; }
+.cw-case-items li.x2-r-common { --rarity-text: #d9e7ed; --reveal: #7d9caf; }
+.cw-case-items li.x2-r-rare { --rarity-text: #a6deff; --reveal: #3885f5; }
+.cw-case-items li.x2-r-epic { --rarity-text: #e8c2ff; --reveal: #a364fd; }
+.cw-case-items li.x2-r-legendary { --rarity-text: #ffe09b; --reveal: #ff9c2e; }
+.cw-reveal-item { position: relative; display: grid; place-items: center; width: min(100%, 320px); min-height: min(73vw, 32svh, 290px); }
+.cw-reveal-item > i { position: absolute; inset: 0; opacity: .62; border-radius: 50%; background: radial-gradient(closest-side, var(--reveal, #ffd15f), transparent); z-index: -1; }
+.x2.x2.x2 .cw-case-items .alpha-item-frame { width: min(66vw, 30svh, 260px); height: min(66vw, 30svh, 260px); border-radius: 22px; box-shadow: 0 0 32px color-mix(in srgb, var(--reveal, #ffd15f) 45%, transparent), inset 0 0 0 1px #ffffff45; }
+.cw-reveal-status { color: #a6e4c7; font: 800 12px/1.35 var(--x2-body, inherit); text-transform: uppercase; letter-spacing: .08em; }
+.x2 .cw-case-items > li > strong { font-size: clamp(17px, 5.6vw, 23px); line-height: 1.1; max-width: 32ch; overflow-wrap: anywhere; }
+.x2 .cw-case-items > li > span:not(.alpha-item-frame) { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: #d0dee6; }
+.x2 .cw-case-items > li > span[data-good] { color: #7ff0c8; font-weight: 700; }
+.cw-merge-prize { display: grid; justify-items: center; width: min(100%, 220px); gap: 4px; margin-top: 4px; color: #d5e7df; font-size: 13px; }
+.cw-merge-prize[data-kind='promoted'] > b { color: #94f5ca; font-size: 17px; }
+.cw-merge-prize progress { width: 100%; height: 8px; accent-color: #58d6ad; }
+.x2 .cw-case-items[data-many] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.x2.x2.x2 .cw-case-items[data-many] .alpha-item-frame { width: min(33vw, 16svh, 140px); height: min(33vw, 16svh, 140px); }
+.cw-case-items[data-many] .cw-reveal-item { min-height: min(37vw, 18svh, 150px); }
+.x2 .cw-case-items[data-many] > li > strong { font-size: 14px; }
+.cw-case-extra { display: flex; justify-content: center; gap: 8px; width: 100%; max-width: 360px; margin: 0; color: #ffe08a; }
+.cw-case-extra > span { display: grid; align-items: center; grid-template-columns: auto auto; justify-content: center; column-gap: 6px; min-width: 0; flex: 1 1 auto; padding: 8px 6px; background: #ffffff0c; border: 1px solid #ffffff1c; border-radius: 12px; font-size: 13px; }
+.cw-case-extra > span > small { grid-column: 2; color: #d0dee6; font-size: 11px; }
+.x2 .cw-case > footer { position: relative; z-index: 1; display: grid; gap: 5px; width: 100%; max-width: 360px; margin-top: 2px; }
+.x2 .cw-case > footer button { min-height: 44px; }
+.x2 .cw-case-later { min-height: 44px; border: 0; background: none; color: #e2ecef; font: 700 15px/1 var(--x2-body, inherit); cursor: pointer; }
+.x2 .cw-case :is(button, progress):focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (max-height: 650px) {
+  .x2 dialog.cw-case[open] { gap: 5px; }
+  .cw-reveal-item { min-height: min(65vw, 28svh, 210px); }
+  .x2.x2.x2 .cw-case-items .alpha-item-frame { width: min(58vw, 27svh, 200px); height: min(58vw, 27svh, 200px); }
+  .x2 .cw-case-items > li > strong { font-size: 17px; }
+}
+/* One item or reward per tap, followed by a compact all-rewards summary. */
+.cw-reveal-body { display: grid; width: min(100%, 440px); justify-items: center; align-content: center; gap: 10px; min-width: 0; }
+.cw-currency-prize { display: grid; justify-items: center; gap: 10px; min-height: min(260px, 40svh); align-content: center; color: #ffe193; }
+.cw-currency-prize > svg { color: #ffd05b; filter: drop-shadow(0 0 32px #efb65355); width: min(104px, 22svh); height: min(104px, 22svh); }
+.cw-currency-prize > b { font-size: clamp(34px, 13vw, 58px); line-height: 1; font-variant-numeric: tabular-nums; }
+.cw-currency-prize > strong { font-size: 18px; color: #f6f1dc; }
+.cw-case[data-page='summary'] .cw-reveal-item { min-height: min(48vw, 21svh, 176px); }
+.x2.x2.x2 .cw-case[data-page='summary'] .alpha-item-frame { width: min(45vw, 20svh, 164px); height: min(45vw, 20svh, 164px); }
+.x2.x2.x2 .cw-case[data-page='summary'] .cw-case-items[data-many] .alpha-item-frame { width: min(32vw, 16svh, 115px); height: min(32vw, 16svh, 115px); }
+.cw-case[data-page='summary'] .cw-case-items[data-many] .cw-reveal-item { min-height: min(34vw, 17svh, 120px); }
 @media (prefers-reduced-motion: no-preference) {
   .cw-case-rays { animation: cw-case-turn 40s linear infinite; }
   .cw-case-hero .cw-case-glow { animation: cw-case-breathe 2.4s ease-in-out infinite alternate; }
@@ -59,10 +106,8 @@
   .cw-case[data-step='1'] .cw-case-chest { animation: cw-case-strain .65s linear both; }
   .cw-case:is([data-step='0'], [data-step='1']) .cw-case-glow { animation: cw-case-charge 1.4s ease-in both; }
   .cw-case[data-step='2'] .cw-case-chest { animation: cw-case-pop .45s cubic-bezier(.2, 1.6, .4, 1); }
-  .cw-case[data-open] .cw-case-scene { animation: cw-case-settle .4s cubic-bezier(.2, .9, .3, 1); }
   .cw-case-beam { animation: cw-case-rise-light .45s ease-out both; }
-  .cw-case[data-open] .cw-case-items > li { animation: cw-case-rise .65s cubic-bezier(.2, 1.4, .4, 1) .15s both; }
-  .cw-case[data-open] :is(.cw-case-extra, footer) { animation: cw-case-late .4s ease-out .7s both; }
+  .cw-case[data-open] .cw-reveal-item .alpha-item-frame { animation: cw-case-rise .25s ease-out; }
   @keyframes cw-case-turn { to { transform: rotate(1turn); } }
   @keyframes cw-case-breathe { from { opacity: .55; transform: scale(.9); } to { opacity: 1; transform: scale(1.12); } }
   @keyframes cw-case-land { from { transform: translateY(-90px) scale(.7); opacity: 0; } 60% { transform: scale(1.12, .86); } }
@@ -78,7 +123,7 @@
   @keyframes cw-case-shake { 0% { transform: scale(.9); } 20% { transform: scale(1); } 36%, 66%, 90% { transform: translateY(-3px) rotate(-5deg) scale(1.05); } 52%, 79% { transform: translateY(2px) rotate(5deg) scale(1.09); } 100% { transform: scale(1.18); } }
   @keyframes cw-case-flash { 0% { opacity: 1; transform: scale(.4); } 100% { opacity: 0; transform: scale(1.5); } }
   @keyframes cw-case-pop { from { transform: scale(1.35); } }
-  @keyframes cw-case-rise { from { transform: translateY(-70px) scale(.3); opacity: 0; } }
+  @keyframes cw-case-rise { from { transform: scale(.9); } }
   @keyframes cw-case-late { from { transform: translateY(14px); opacity: 0; } }
 }
 @media (max-height: 500px) { .x2 .living-result[data-outcome='milestone'] .cw-case-stage { width: 88px; height: 70px; } .x2.x2.x2 .cw-case-hero > strong { min-height: 44px; } }
