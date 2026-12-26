@@ -1,6 +1,7 @@
 import type { MatchFormat } from './courtLaw';
 import { outcomeWord } from '../careerWorld/scouting';
 import { planWord, STYLE_PLAN } from '../careerWorld/planNames';
+import { courtMates, MATE_READ_MS, MateNote, MateWatch, type MateLine } from '../careerWorld/courtMate';
 import { courtLesson, LessonNote, LessonWatch, type LessonState } from '../careerWorld/courtLesson';
 import { ownedTitles, titleArt, titleAtStake } from '../careerWorld/titleStake';
 import { careerReputationFlag } from '../careerReputation/flag';
@@ -272,6 +273,7 @@ interface PracticeHud {
   serveHandoff?: ActorId;
   gameBeat?: 'near' | 'far';
   /** Career World: how the running mentor lesson stands after this point. */ lesson?: LessonState;
+  /** Career World: what the partner says after this point. */ mate?: MateLine;
   criticalBeat?: CriticalBeat;
   /** Live-set state shown on the court: games, current point labels, who serves and which serve. */
   set?: { games: [number, number]; points: [string, string]; tieBreak: boolean; format?: MatchFormat; golden?: boolean; setPoint?: 'near' | 'far'; server: ActorId; attempt: 1 | 2; winner?: 'near' | 'far'; fault?: 'fault' | 'double' };
@@ -835,6 +837,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     const choosePace = () => handBack.choose(keyOnly ? 'key' : playback.speed > 1 ? playback.speed : undefined);
     // Career World only: spectators, camera and the weight of a hit. Drawing and pacing, see courtSpectacle.ts.
     const lessonWatch = phoneCourt && courtLesson() && disposable?.onFinish && !disposable.kind ? new LessonWatch(courtLesson()!) : undefined;
+    const mateWatch = phoneCourt && disposable?.onFinish && !disposable.kind ? MateWatch.for(courtMates(), disposable.loaded.setup) : undefined;
     const spectacle = phoneCourt ? new CourtSpectacle(hallClub(renderedVenue, disposable?.loaded.setup), leadingElement(disposable?.loaded.setup.depthLawV1?.ranks)) : undefined;
     const stake = spectacle && disposable?.onFinish && !disposable.kind ? titleAtStake(disposable.loaded.setup, ownedTitles()) : undefined;
     // A new title is celebrated in full at any pace, unless the phone asks for less motion.
@@ -1615,6 +1618,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               }
             }
             const careerRisk = reachPrepCareer && playback.speed === 1 ? point.lastRehearsalAimRisk() : undefined;
+            const lesson = lessonWatch?.add(point.events, opening, Boolean(nextGameBeat), liveSet.games, recorder && !recorder.changeover ? STYLE_PLAN[recorder.setup.styles.near] : undefined);
+            const mate = mateWatch?.add(point.events, { won: point.result.winner === 'near', shots: point.hits, games: liveSet.games, game: Boolean(nextGameBeat), over: Boolean(settled.winner), opening, replay: fault === 'fault', fast: playback.speed !== 1 }, Boolean(lesson));
             update({ phase: 'ended', authority: 'auto', result: point.result, shots: point.hits, near: liveSet.games.near, far: liveSet.games.far,
               terminal, decisiveContact, errorContact,
               changeoverOffer:canRequestTacticsAtBreak({
@@ -1627,7 +1632,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               ...(observed?.contacts ? {agencyAfter:observed,agencyAfterReply:firstPlayedPairReply(point.events)} : {}),
               gameBeat: cupLeg ? earnedGameBeat(display.set,settled,point.result.winner) : nextGameBeat,
               criticalBeat: cupLeg ? criticalPointBeat(display.set,settled,point.result.winner) : criticalBeat,
-              lesson: lessonWatch?.add(point.events, opening, Boolean(nextGameBeat), liveSet.games, recorder && !recorder.changeover ? STYLE_PLAN[recorder.setup.styles.near] : undefined),
+              lesson, mate,
               set: settled, cue: ordinarySignalClarity ? terminalPointCue(display.cue, Boolean(fault)) : (fault ? 'fault' : display.cue),
               ...(reachPrepCareer ? { rehearsalAimRisk: !fault && careerRisk && careerRisk.tick > reachPrepVisibleAfter
                 ? careerRisk : undefined } : {}) });
@@ -1684,9 +1689,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         const settled = complete();
         if (settled && !closureDoneAt) closureDoneAt = now;
         const hold = settledPointHoldMs(clubhouseCadence, context.fault, context.game);
+        const wait = Math.max(playback.delay(hold), display.mate ? MATE_READ_MS : 0);
         // Show the score while the ball settles, and let the current checkpoint finish before the next serve.
         const readyForNext = !display.changeover && settled && !(clubhouseCadence && pendingCheckpoint) &&
-          (hold === 0 || now - closureDoneAt > playback.delay(hold));
+          (wait === 0 || now - closureDoneAt > wait);
         if (freeRally && settled && !practiceClock.over && now - closureDoneAt > 500) { practiceOrdinal++; begin(display.scenario, { match: false, keepScore: false }); }
         else if (freeRally && settled && practiceClock.over && !display.practiceOver) update({ practiceOver: true });
         if (readyForNext && modeRef.current === 'match' && !display.matchWinner) {
@@ -2412,6 +2418,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               : hud.set.winner === 'near' ? t.setWon(hud.near, hud.far) : t.setLost(hud.near, hud.far)}</strong>}
           </>}
           {hud.lesson && courtLesson() && <LessonNote lesson={courtLesson()!} state={hud.lesson} />}
+          {hud.mate && <MateNote line={hud.mate} />}
           {hud.matchWinner && <strong>{hud.matchWinner === 'near' ? t.matchWon(hud.near, hud.far) : t.matchLost(hud.near, hud.far)}</strong>}
           {clubExhibition && hud.set?.winner && <button type="button" data-testid="live-club-exhibition-return"
             onClick={() => controls.current?.back()}>

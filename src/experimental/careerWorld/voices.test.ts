@@ -24,6 +24,11 @@ describe('one voice after a set', () => {
     expect(voiceFor(fact(loss), before({ rival: rival(-2) }), quiet)).toEqual(['tease', 3]);
     expect(voiceFor(fact(loss), before(), { ...quiet, lead: 2 })).toEqual(['slipped', 2]);
   });
+  it('lets the partner speak first of a new title and of a round number together', () => {
+    expect(voiceFor(fact(), before({ run: 9 }), { ...quiet, crown: true, together: 25 })).toEqual(['crown', 0]);
+    expect(voiceFor(fact(loss), before(), { ...quiet, together: 50 })).toEqual(['round', 50]);
+    expect([9, 10, 11, 24, 25].map(together => voiceFor(fact(), before(), { ...quiet, together })?.[1])).toEqual([undefined, 10, undefined, undefined, 25]);
+  });
   it('does not repeat the same plain remark after two sets in a row', () => {
     const tight = { ...loss, gamesFor: 3 };
     expect(voiceFor(fact(tight), before(), quiet)).toEqual(['inches', 0]);

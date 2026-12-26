@@ -28,6 +28,8 @@ import { PEAK_ROMAN, peakMastery } from '../peakMastery/peakMastery';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import { clubLayers, clubStyle, PROJECT_PLACE, projectArt } from './clubs';
 import { partnerPortrait } from '../waveX2/PlaytestKit';
+import { mentorNotice } from './mentorEye';
+import { peopleOf } from './storyline';
 import { Bracket, Chips, chipsOf, PersonArt } from './Visual';
 import { AlbumPage } from './Album';
 import { CareerNumbers, NUMBERS_FROM } from './Numbers';
@@ -104,13 +106,14 @@ export function MentorBoard({ first, state, inc, act, disabled, onPrepare, t, ru
   if (!world) return null;
   const shown = picked ?? active?.mentor ?? (first !== undefined && next.some(n => n.lesson.mentor === first && !n.lock) ? first : undefined) ?? next.find(n => !n.lock)?.lesson.mentor ?? 0;
   const l = (p: Pair) => p[ru ? 1 : 0], busy = disabled || !act || Boolean(state.draft), row = next.find(n => n.lesson.mentor === shown), mine = Boolean(row && active?.id === row.lesson.id);
-  const Icon = row ? LESSON_ICON[row.lesson.id]! : Check;
+  const Icon = row ? LESSON_ICON[row.lesson.id]! : Check, notice = mentorNotice(world, shown);
   const needs = mine && row && !row.lock ? lessonNeeds(row.lesson.id, state, world) : [], start = lessonStart(needs);
   return <Fold id="cw-mentors" open icon={<GraduationCap size={20} aria-hidden="true" />} title={t('Mentors', 'Наставники')} aside={`${world.lessons.length}/${LESSONS.length}`}>
     <div className="cw-mentors">{[0, 1, 2, 3].map(m => { const mentor = clubMentor(m, ru)!, closed = m > state.cleared, done = lessonsDone(world, m); return <button key={m} type="button" data-testid={`cw-mentor-${m}`} data-active={active?.mentor === m || undefined} aria-pressed={shown === m} disabled={closed}
       style={{ backgroundImage: `linear-gradient(180deg, rgba(8, 18, 30, .1), rgba(8, 18, 30, .88)), ${clubLayers(m, funded)}` }} onClick={() => pick(m)}>
       {closed ? <Lock size={26} aria-label={l(LOCK.club)} /> : <img className="cw-face" src={mentor.face.src} alt="" width={72} height={72} decoding="async" />}
       <strong>{mentor.face.name}</strong><Pips have={done} need={6} label={t('Lessons', 'Уроки')} /></button>; })}</div>
+    {notice && <blockquote className="cw-mentor-eye" data-testid="cw-mentor-eye">{notice}</blockquote>}
     <div className="cw-lesson" data-testid="cw-lesson" data-active={mine || undefined}>
       <Icon size={30} strokeWidth={1.6} aria-hidden="true" />
       <div><strong>{row ? l(row.lesson.title) : t('All six lessons done', 'Все шесть уроков пройдены')}</strong>{row && <p>{l(row.lesson.task)}</p>}
@@ -344,8 +347,9 @@ const MANNER: Readonly<Record<string, readonly [LucideIcon, string, string]>> = 
 /** How this partner plays on court and, on tap, what the pair has been through together. */
 export function PairStory({ id, inc, state, ru }: { id: string; inc: IncState; state: DeltaState; ru: boolean }) {
   const [open, setOpen] = useState(false), world = inc.world, page = world && pairPage(id, { state, world }), manner = MANNER[id], Icon = manner?.[0];
-  const face = partnerPortrait(id, true);
+  const face = partnerPortrait(id, true), tale = world && peopleOf(state, world).find(p => p.person.key === id && p.open < 3);
   return <span className="cw-pair-story">{manner && Icon && <span className="cw-pair-manner" data-testid={`cw-manner-${id}`}><Icon size={14} aria-hidden="true" />{manner[ru ? 2 : 1]}</span>}
+    {tale && <span className="cw-pair-tale" data-testid={`cw-tale-${id}`}><BookOpen size={14} aria-hidden="true" />Next story<b className="x2-num">{tale.have}/{tale.need} sets</b></span>}
     {page && <button type="button" className="cw-pair-open" aria-haspopup="dialog" data-testid={`cw-pair-${id}`} onClick={() => setOpen(true)}><HeartHandshake size={16} aria-hidden="true" />{ru ? 'Наша история' : 'Our story'}</button>}
     {open && page && world && <AlbumPage page={page} art={face ? <img className="cw-face" src={face} alt="" /> : null} titleArt={x => <TitleArt id={x} />} state={state} world={world} onClose={() => setOpen(false)} ru={ru} />}</span>;
 }

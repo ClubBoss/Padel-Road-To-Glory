@@ -565,3 +565,16 @@ Settings, last section: Save a copy, Restore. Code: `liveSettlement/careerFile.t
 - Safari and the home-screen icon keep separate careers on an iPhone; the file is the way to move one.
 - Check again: `node scripts/qa/career-file.mjs <release build> <careers folder> <shots folder> [<older careers folder>]`.
 - **Only a real iPhone can tell**, from Safari and from the home-screen icon: that Save a copy opens the share sheet with "Save to Files"; that Restore opens the file picker and the saved copy can be chosen, not greyed out.
+
+## Partners who talk, mentors who notice
+
+- Before: the partner was silent on court and spoke once on the result, about the set in general. Nobody spoke of a title won together or of the sets behind the pair, and no mentor noticed progress.
+- **On court** (`careerWorld/courtMate.tsx`): face and one line in the panel under a finished point, where the lesson note stands. Three a set at most, three points apart, each kind once a set, never beside a
+  lesson note, a repeated serve or the end of the set. After the first point: what the save knows of this pair (last defeat, a title or first set together, a one-game win, a run, a new pair, a round set number).
+  Later: the partner's own miss or winner, the player's winner, the player's second miss, a won rally of 14+ shots, two games down, level again. At a quicker pace only the first word is said.
+- The next serve waits 1.4 s longer after a remark (`MATE_READ_MS`), about 2.5 s on the screen in all. Nothing in the rally, record or reward knows about it. No plan is ever named.
+- **After a set** (`voices.ts`): new voices `crown` (a new title) and `round` (10, then every 25 sets together), both the partner's.
+- **Partner card**: "Next story 5/10 sets", from the scenes in `storyline.ts`. Pays nothing.
+- **Mentors** (`mentorEye.ts`): one line on the board when the last five sets on court are clearly better than the first five still in memory (40 sets). Elena counts misses, Sofia late balls, Marco the speed of
+  the ball, Lucas whichever moved most. Silent otherwise; real numbers only.
+- Not known: whether people grow fond of them. That is for the closed test.
