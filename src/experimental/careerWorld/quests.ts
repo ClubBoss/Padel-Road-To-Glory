@@ -113,3 +113,6 @@ export function chapterQuests(x: Src): Chapter | undefined {
   const now = quests.find(q => !q.done && !q.main && !q.wait) ?? quests.find(q => !q.done && q.main) ?? quests.find(q => !q.done);
   return { id, quests, left, sealed, ...(now ? { now } : {}) };
 }
+/** The partner that a story step asks to play with: the step opens that set, not the list of partners. */
+export const stepPartner = (goal: string): 'partner_sofia' | 'partner_lucas' | undefined =>
+  goal === 'quest-partner' || goal.startsWith('quest-sofia-') ? 'partner_sofia' : goal.startsWith('quest-lucas-') ? 'partner_lucas' : undefined;

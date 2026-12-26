@@ -11,7 +11,7 @@ import type { CupProgress, CupTitles } from '../careerReputation/model';
 import { unifiedPremiumSignature } from '../careerReputation/flag';
 import type { HorizonGoal } from './careerHorizonPlan';
 import { opening, type Feature } from '../careerWorld/opening';
-import { chapterQuests } from '../careerWorld/quests';
+import { chapterQuests, stepPartner } from '../careerWorld/quests';
 import { CaseHero, CaseOpening, CaseRow } from '../careerWorld/CaseOpening';
 import '../careerWorld/calm.css';
 import { closeSheets } from '../careerWorld/Sheet';
@@ -34,7 +34,7 @@ import { careerGoals, chosen } from '../careerWorld/ambition';
 import { otherPair, type Fix } from '../careerWorld/coach';
 import { unfold } from '../careerWorld/HomeRoom';
 import { GIVEN_AWAY, PEEL_CHAPTER, peelAfter } from '../careerWorld/Keepsake';
-import { usesTitleSeries } from '../v10d/career';
+import { careerPartnerEligible, usesTitleSeries } from '../v10d/career';
 import { bringTitles } from '../careerWorld/titleStake';
 import { bringDucks } from '../careerWorld/duckFans';
 import { bringFans, fameLevel } from '../careerWorld/courtFame';
@@ -881,6 +881,8 @@ export function WaveX2CareerView({
   const rankedWorldContext=useLongTerm();
   const rankedActive=rankedCompetition?.view.active, cupActive=rankedCup?.view.active;
   const competitionActive=rankedActive||cupActive;
+  // Home speaks about the pair that Play opens: inside a League or cup event that is the event's next pair.
+  const homeRival=cupActive?.next.rivalName??rankedActive?.next.name??next?.rivalName;
   const revisitAvailable = () => !competitionActive && clubRevisitEnabled && postCrownLive && !state.draft && !crownSeries?.book?.active &&
     !state.tour?.active && !state.trialPartner && !state.sportResearch && !onReopen && !problemText && !modal && !openArena;
   const currentVeteranPick = () => revisitAvailable() ? validVeteranPreparation(state,veteranPick) : undefined;
@@ -950,7 +952,9 @@ export function WaveX2CareerView({
     if(!next?.draft)setPendingPlay(false);
   };
   const sharedCompetitionNote=typeof location!=='undefined'&&premiumSport4Enabled(new URLSearchParams(location.search));
-  const rankedCard=()=>rankedCompetition?<RankedLeagueCard sharedNote={sharedCompetitionNote} view={rankedCompetition.view} you={athleteName.value||t('You','Вы')} t={t}
+  // Career World: the button starts the set on Match and only leads there from Home.
+  const eventPlayLabel=incremental?.inc.world?(tab==='matchday'?'Play set':'Go to the set'):undefined;
+  const rankedCard=()=>rankedCompetition?<RankedLeagueCard playLabel={eventPlayLabel} sharedNote={sharedCompetitionNote} view={rankedCompetition.view} you={athleteName.value||t('You','Вы')} t={t}
     canStart={rankedCompetition.canStart} canAbandon={rankedCompetition.canAbandon} resume={rankedCompetition.resume}
     activeLegs={rankedCompetition.activeLegs} disabled={competitionDisabled}
     onReviewCups={visualPilot&&rankedCup?.canStart&&rankedCup.access.ready?keyboard=>browseRanked(keyboard,'cup'):undefined}
@@ -969,7 +973,7 @@ export function WaveX2CareerView({
       plan:veteranRematchPlan(record),side:courtSideEnabled?record.setup.courtSideV1:undefined});
     goFromControl('matchday',keyboard);
   };
-  const cupCard=()=>rankedCup?<RankedCupCard sharedNote={sharedCompetitionNote} view={rankedCup.view} access={rankedCup.access} you={athleteName.value||t('You','Вы')} t={t}
+  const cupCard=()=>rankedCup?<RankedCupCard playLabel={eventPlayLabel} sharedNote={sharedCompetitionNote} view={rankedCup.view} access={rankedCup.access} you={athleteName.value||t('You','Вы')} t={t}
     veteranReturn={fixedVeteran?.type==='regional-exit'?{rival:fixedVeteran.choice.rival,prepare:prepareFixedVeteran}:undefined}
     leagueCompleted={rankedCompetition?.view.completedEvents} regionalAccess={rankedCup.regionalAccess} canStartRegional={rankedCup.canStartRegional} canStart={rankedCup.canStart} canAbandon={rankedCup.canAbandon}
     resume={rankedCup.resume} disabled={competitionDisabled} nationalAccess={rankedCup.nationalAccess} worldAccess={rankedCup.worldAccess}
@@ -1006,6 +1010,8 @@ export function WaveX2CareerView({
   const rankedResultNext=(keyboard:boolean)=>{
     onDismissReward();
     if(competitionActive){rankedOpen(keyboard);return;}
+    // Career World keeps the League and the cups in a sheet of the road, which the browse route knows how to open.
+    if(visualPilot&&incremental?.inc.world){rankedBrowseRequest.current={target:rankedCupResult?'cup':'league',keyboard};goFromControl('career',keyboard);return;}
     goFromControl('career',keyboard);
     // Return to the authoritative outcome, not the unrelated first Career card.
     requestAnimationFrame(()=>{
@@ -1535,6 +1541,7 @@ export function WaveX2CareerView({
   const verifiedChangeover = changeoverTarget ? readSettledChangeover?.(state) : undefined;
   const trialResultIntent = preparedIntent ?? (rewardInfo?.won ? next : rewardInfo &&
     matchIntent(state,{kind:'ordinary',name:rewardInfo.rival}));
+  const [pairedOnResult,setPairedOnResult] = useState<{seq:number;id:string}>();
   const trialTarget = modal && clubhouse && preparationNamespace && developmentPreparationEnabled &&
     !disabled && !pendingPlay && !resultBusy && !problemText && !onReopen
     ? trialResultTarget(state,signedTrialResult?.fact,rewardInfo,trialResultIntent,plan,courtSideEnabled ? courtSide : undefined) : undefined;
@@ -1793,7 +1800,16 @@ export function WaveX2CareerView({
   /** A step of the chapter opens the place it is done in; a lesson opens its own mentor. */
   const starWorld = incremental?.inc.world, rivalStars = starWorld && ((rival: string) => <RivalStars memory={Object.hasOwn(starWorld.rivals, rival) ? starWorld.rivals[rival] : undefined} />);
   const groundCard = starWorld && ((rival: string, ground: Ground) => <GroundStrip ground={ground} rival={rival} memory={Object.hasOwn(starWorld.rivals, rival) ? starWorld.rivals[rival] : undefined} />);
-  const followStep = (goal: HorizonGoal, keyboard: boolean) => goal.id.startsWith('quest-lesson') ? lookAtSection('mentors', keyboard) : followGoal(goal, homeLifeRoutes, keyboard);
+  /** "Play a set with Sofia" opens that set: with the pair already formed, or as the one trial set a new partner plays first. */
+  const playWith = async (id: string, keyboard: boolean) => {
+    const paired = state.athlete.selectedPartnerId === id, met = (state.athlete.story.pairHistory?.[id]?.played ?? 0) > 0;
+    if (competitionActive || state.draft || state.tour?.active || !trialChoice || !paired && (met || !state.cleared || !careerPartnerEligible(state, id))) { goFromControl('athlete', keyboard, 'partner'); return; }
+    if (!paired && state.trialPartner !== id && !await onDevelop(s => inviteDeltaTrial(s, id))) return;
+    chooseMatchday(trialChoice);
+    goFromControl('matchday', keyboard);
+  };
+  const followStep = (goal: HorizonGoal, keyboard: boolean) => { const mate = stepPartner(goal.id);
+    return goal.id.startsWith('quest-lesson') ? lookAtSection('mentors', keyboard) : mate ? void playWith(mate, keyboard) : followGoal(goal, homeLifeRoutes, keyboard); };
   const stepMentor = Number([...(worldChapter?.quests ?? []), ...(worldChapter?.left ?? [])].find(q => q.kind === 'lesson' && !q.done && !q.wait)?.id.split('-')[1] ?? NaN);
   const openEverything = incremental?.act ? () => { void incremental.act({ op: 'world-guide', note: { all: true } }); } : undefined;
   const worldStrip = incremental?.inc.world && !state.draft
@@ -2902,7 +2918,7 @@ export function WaveX2CareerView({
             displayName={athleteName.value} athleteKitColor={athleteKit.value}
             onEditPlayer={displayNameScope && incremental?.inc.world && !disabled && !pendingPlay && !onReopen && !problemText && !state.draft ? () => setHeroEdit(true) : undefined}
             activeCompetition={competitionActive?competitionCards():undefined}
-            returnPanel={homeLife && incremental && !state.draft && !tourShut ? <HomeReturnSummary rival={next?.rivalName} cups={reputationCups} state={state} rpg={convergence?.rpg}
+            returnPanel={homeLife && incremental && !state.draft && !tourShut ? <HomeReturnSummary rival={homeRival} cups={reputationCups} state={state} rpg={convergence?.rpg}
               inc={incremental.inc} act={incremental.act} returning={returning} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} t={t} ru={ru}
               disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} /> : undefined}
             clubhouse={clubhouse}
@@ -2992,7 +3008,7 @@ export function WaveX2CareerView({
             incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers, signature: incremental.inc.career !== undefined, legacyWings:incremental.inc.legacyWings,
               ...(incremental.inc.world ? { world: { open: sectionOpen,
                 lived: <RoomThings tier={incremental.inc.tier} world={incremental.inc.world} disabled={disabled} onShop={thingsOpen(state) ? () => setHomeShop(true) : undefined} />,
-                story: <>{caseRow ?? homePair ?? homeNews}{!caseRow && !homePair && !homeNews && !ru && !state.draft && !returning.summary && <NextTimeLine state={state} rpg={convergence?.rpg} inc={incremental.inc} rival={next?.rivalName} />}{worldChapter && <QuestCard inc={incremental.inc} chapter={worldChapter} unread={newChapter !== undefined} person={waiting[0]} onScene={setWorldScene}
+                story: <>{caseRow ?? homePair ?? homeNews}{!caseRow && !homePair && !homeNews && !ru && !state.draft && !returning.summary && <NextTimeLine state={state} rpg={convergence?.rpg} inc={incremental.inc} rival={homeRival} />}{worldChapter && <QuestCard inc={incremental.inc} chapter={worldChapter} unread={newChapter !== undefined} person={waiting[0]} onScene={setWorldScene}
                   onGo={worldBlocked || state.draft ? undefined : followStep} ru={ru} />}</>, ...(storySeen > 0 ? { keepsake: { peel: peelAfter(storySeen), given: storySeen >= GIVEN_AWAY, onOpen: () => setWorldScene(storySeen >= GIVEN_AWAY ? GIVEN_AWAY - 1 : PEEL_CHAPTER[peelAfter(storySeen)]) } } : {}),
                 titles: cabinetTitleIds(state,reputationCups?.titles,incremental.inc.world.titles), bankCents: collectable(incremental.inc, state), hourCents: sponsorCentsH(state) + audienceCentsH(incremental.inc), full: { cents: passiveCapacity(incremental.inc, state), hours: bankHours(incremental.inc) }, onCollect: () => { void incremental.act({ op: 'collect' }); },
                 ...(state.development?.home ? { drill: { axis: state.development.home.axis, part: 1 - state.development.home.remainingMs / state.development.home.durationMs, leftMs: state.development.home.remainingMs } } : {}),
@@ -3314,19 +3330,20 @@ export function WaveX2CareerView({
             {t(`Back to Live preparation vs ${matchdayIntent.rivalName}`, `К подготовке на корте: ${matchdayIntent.rivalName}`)}
           </button>}
         {tab === 'matchday' && competitionActive && <>
-          {!(cupActive?rankedCup?.resume:rankedCompetition?.resume)&&<section className="x2-card" aria-label={t('League setup','Подготовка к лиге')}>
+          {!(cupActive?rankedCup?.resume:rankedCompetition?.resume)&&<section className="x2-card" data-testid="ranked-setup" aria-label={t('League setup','Подготовка к лиге')}>
             <h3>{cupActive?t('Cup tactics','Тактика кубка'):t('League tactics','Тактика в лиге')}</h3>
             <div className="x2-row" role="group" aria-label={t('Match plan','План на матч')}>
               {(['balanced','net_pressure','patient_defense'] as const).map(p=><button key={p} className="x2-btn is-quiet" type="button"
                 data-testid={'ranked-plan-'+p} aria-pressed={plan===p} disabled={disabled||pendingPlay}
                 onClick={()=>setPlan(p)}>{planWord(p,t,p==='balanced'?t('Balanced','Баланс'):p==='net_pressure'?t('Net pressure','У сетки'):t('Defense','Защита'))}</button>)}
             </div>
-            {courtSideEnabled&&<div className="x2-row" role="group" aria-label={t('Court side','Сторона корта')}>
+            {/* Career World: the side belongs to the pair and is chosen on the partner page; the card below describes the opponents. */}
+            {courtSideEnabled&&!incremental?.inc.world&&<div className="x2-row" role="group" aria-label={t('Court side','Сторона корта')}>
               {(['left','right'] as const).map(side=><button key={side} type="button" className="x2-btn is-quiet"
                 data-testid={'ranked-side-'+side} aria-pressed={courtSide===side} disabled={disabled||pendingPlay} onClick={()=>setCourtSide(side)}>
                 {side==='left'?t('Left','Слева'):t('Right','Справа')}</button>)}
             </div>}
-            {typeof location!=='undefined'&&premiumSport4Enabled(new URLSearchParams(location.search))&&<RankedTacticsBrief rival={cupActive?.next.rivalName??rankedActive?.next.name??''} profile={cupActive?.next.worldProfile} plan={plan} side={courtSideEnabled?courtSide:undefined} t={t}/>}
+            {typeof location!=='undefined'&&premiumSport4Enabled(new URLSearchParams(location.search))&&<RankedTacticsBrief short={Boolean(incremental?.inc.world)} rival={cupActive?.next.rivalName??rankedActive?.next.name??''} profile={cupActive?.next.worldProfile} plan={plan} side={courtSideEnabled?courtSide:undefined} t={t}/>}
             <p className="x2-small">{t('Your current kit and learned techniques are used. Finish or leave the event before changing your career.','Используется текущая экипировка и изученные приёмы. Завершите или покиньте событие, чтобы менять карьеру.')}</p>
           </section>}
           {competitionCards()}
@@ -3918,12 +3935,17 @@ export function WaveX2CareerView({
             if (!clubhouse) onDismissReward();
             void (!(matchIntent(state)?.live) ? quick(rematch, clubhouse) : play(rematch, clubhouse));
           } : undefined}
-          trialDecision={signedTrialResult && trialTarget ? {
+          trialDecision={pairedOnResult?.seq===state.matchSeq && state.athlete.selectedPartnerId===pairedOnResult.id ? {
+            tried:PARTNERS_CATALOG[pairedOnResult.id]!.name,paired:true,
+          } : signedTrialResult && trialTarget ? {
+            // Career World: the result stays open, so the point, the case and the advice on it are not lost with the choice.
+            stay:Boolean(incremental?.inc.world),
             tried:PARTNERS_CATALOG[signedTrialResult.fact.tried]!.name,
             previous:PARTNERS_CATALOG[signedTrialResult.fact.previous]!.name,
             next:trialTarget.rival,
             choose:async (sign,keyboard) => {
               const after=sign ? await signedTrialResult.sign() : state;
+              if (incremental?.inc.world) { if (sign && after?.athlete.selectedPartnerId===signedTrialResult.fact.tried) setPairedOnResult({seq:after.matchSeq,id:signedTrialResult.fact.tried}); return; }
               if (!after || after.athlete.selectedPartnerId!==(sign ? signedTrialResult.fact.tried : signedTrialResult.fact.previous) ||
                   !preparationChoice(after,trialTarget,true)) return;
               setChoice(undefined);

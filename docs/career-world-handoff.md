@@ -599,6 +599,15 @@ The whole game was walked as one player: a new career set by set, a third-club t
 - "Now open: Mentors" is not repeated on every Athlete tab; only sections that live there are announced there.
 - Career road: the label of the current stop no longer covers the goal in chapter 3.
 
+### Second walk: what two imitated players tripped over
+
+- **"Play a set with Sofia" opens that set** (`stepPartner` in `quests.ts`, `playWith` in `WaveX2CareerView`): the first time it queues the one trial set and shows Match with Sofia; with the pair already formed it goes straight to Match. A partner already tried but not chosen, an open tour, a League or cup event still lead to the partner page.
+- **The result stays open after the partner choice.** One line, "How was it with Sofia?", and one button. Not choosing keeps the usual partner, so there is no second button. Before, "Keep Mateo Vega" closed the result with an unspent point and the advice on it.
+- **During a League or cup event** Home speaks about the event's next pair (`homeRival`), the chosen plan is highlighted, the side is not asked again (it belongs to the partner page), and the button reads "Go to the set" on Home and "Play set" on Match.
+- **"View league standings"** opens the Ranked sheet on the League card, through the same route as every other link to it.
+- **On court** "Ask about tactics after Game 1" is offered only between points.
+- "First win at Champions Arena" was per pair but did not say so: now "First win over them at ...".
+
 ## Imitated players, sixth pass (26 Dec, main cda284a)
 
 A novice who has never held a racket (two evenings, 25 minutes, 7 sets) and a veteran after the Crown (29 minutes, 4 sets). They show what is unclear or broken, not comfort, enjoyment or return. They aim blindly, so their losses say nothing about difficulty.

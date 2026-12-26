@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { openSheet, Sheet } from './Sheet';
 import './deck.css';
@@ -26,7 +26,8 @@ export function Deck({ id, label, cards, sheet = false, onLook }: { id: string; 
   const box = useRef<HTMLElement>(null), [picked, pick] = useState(() => sheet ? undefined : last.get(id));
   const on = cards.filter(c => !c.off), now = on.find(c => c.id === picked) ?? on[0];
   const choose = (to: string) => { last.set(id, to); pick(to); };
-  useEffect(() => {
+  // Before paint: a link from another screen shows its card in the same step in which this row appears.
+  useLayoutEffect(() => {
     const node = box.current, show = (event: Event) => { const to = String((event as CustomEvent).detail); last.set(id, to); pick(to); };
     node?.addEventListener(SHOW, show);
     return () => node?.removeEventListener(SHOW, show);
