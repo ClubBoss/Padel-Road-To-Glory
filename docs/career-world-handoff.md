@@ -578,3 +578,9 @@ Settings, last section: Save a copy, Restore. Code: `liveSettlement/careerFile.t
 - **Mentors** (`mentorEye.ts`): one line on the board when the last five sets on court are clearly better than the first five still in memory (40 sets). Elena counts misses, Sofia late balls, Marco the speed of
   the ball, Lucas whichever moved most. Silent otherwise; real numbers only.
 - Not known: whether people grow fond of them. That is for the closed test.
+
+## Every club has its own court
+
+- After the Crown sets, tours, ranked cups and evenings at earlier clubs are played at four clubs with four bounces: mark `groundV1`, numbers, calendar and measurements in `docs/ground-1.md`.
+- `RivalMemory.at` (optional) counts wins over a pair by club. The Match screen shows them as four small courts (`careerWorld/GroundStrip.tsx`), the result names a first win at a club.
+- "Revisit earlier clubs" now stands under the Play button, so the strip does not push Play down.

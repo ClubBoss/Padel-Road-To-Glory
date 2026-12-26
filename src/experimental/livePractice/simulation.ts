@@ -1,6 +1,7 @@
 import { CHARGE_TICKS, chargeMobility, chargePace } from './chargeLaw';
 import { brakeGrip, followMobility, STROKE_MOBILITY } from './stepLaw';
 import { passingRoom, placeBite } from './placeLaw';
+import type { Ground } from './ground';
 import { missChance, shotRow, smashNerve, type ShotId } from './shotSkill';
 import { validTechniqueLoadoutV1, type TechniqueIdV1, type TechniqueLoadoutV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { manualServiceTarget } from './manualServicePractice';
@@ -194,7 +195,7 @@ export type Gesture = 'pressure' | 'finesse' | 'placed';
 /** Match axes on the kernel scale (1-10, 5 neutral). `sync` is the partner's pair chemistry (0-100), read only for the second athlete of a pair. */
 /** Integrated RPG v3 only. Tier 1 is absent; each tier is frozen at preparation from permanent ranks. */
 export type RpgMasteryV3 = { readonly angle?: 2 | 3; readonly rush?: 2 | 3 };
-export interface Build { /** Step law 1: only the thumb moves the player while it is down (stepLaw.ts). */ step?: 1; /** Where a hand-aimed drive goes decides how late the rivals reach it (placeLaw.ts). */ place?: 1; /** Depth law 1: `read` counts in parts of a tick. */ fine?: 1; /** Depth law 1: learned techniques look for their moment on more balls. */ wide?: 1; /** Share of a hard shot's surprise this player sees coming. */ read?: number; /** Shots follow the common difficulty table (shotSkill.ts). */ shotSkill?: 1; /** A held stroke charges slowly and costs speed from the start (chargeLaw.ts). */ charge?: 1; /** Shots this player does better than their stats say (playerFormula.ts). */ perk?: Readonly<Partial<Record<ShotId, number>>>; /** Partner only: whose shots they choose, instead of the pair's plan. */ manner?: Style; techniqueLoadoutV1?: TechniqueLoadoutV1; racketProfileV2?: 'power' | 'control'; courtSideV1?: 'left' | 'right'; progression?: { endurance:number; angle:boolean; tendency?: HeroTendency; mastery?: RpgMasteryV3; flatDrive?: 1 | 2 | 3 }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
+export interface Build { /** The club court of the set, on the athlete's build like the other laws of a set (ground.ts). */ ground?: Ground; /** Step law 1: only the thumb moves the player while it is down (stepLaw.ts). */ step?: 1; /** Where a hand-aimed drive goes decides how late the rivals reach it (placeLaw.ts). */ place?: 1; /** Depth law 1: `read` counts in parts of a tick. */ fine?: 1; /** Depth law 1: learned techniques look for their moment on more balls. */ wide?: 1; /** Share of a hard shot's surprise this player sees coming. */ read?: number; /** Shots follow the common difficulty table (shotSkill.ts). */ shotSkill?: 1; /** A held stroke charges slowly and costs speed from the start (chargeLaw.ts). */ charge?: 1; /** Shots this player does better than their stats say (playerFormula.ts). */ perk?: Readonly<Partial<Record<ShotId, number>>>; /** Partner only: whose shots they choose, instead of the pair's plan. */ manner?: Style; techniqueLoadoutV1?: TechniqueLoadoutV1; racketProfileV2?: 'power' | 'control'; courtSideV1?: 'left' | 'right'; progression?: { endurance:number; angle:boolean; tendency?: HeroTendency; mastery?: RpgMasteryV3; flatDrive?: 1 | 2 | 3 }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
 export const NEUTRAL_BUILD: Build = { power: 5, agility: 5, control: 5 };
 export const BUILD_PRESETS = {
   balanced: { power: 5, agility: 5, control: 5 },
@@ -621,7 +622,7 @@ export class PracticePoint {
     const flip = receiver === 'far' ? -1 : 1;
     const rot = (d: Direction): Direction => ({ x: d.x * flip, z: d.z * flip });
     this.ball = { ...start.ball, x: start.ball.x * flip, z: start.ball.z * flip, vx: start.ball.vx * flip, vz: start.ball.vz * flip,
-      hitter: receiver === 'far' ? 'near' : 'far', bounced: false, offGlass: false };
+      hitter: receiver === 'far' ? 'near' : 'far', bounced: false, offGlass: false, ...(builds.alex?.ground === undefined ? {} : { ground: builds.alex.ground }) };
     this.athletes = receiver === 'far' ? [
       athlete('alex', 'near', -1, { x: -2.4, z: 5.4 }, builds.alex),
       athlete('mateo', 'near', 1, { x: 2.55, z: 5.2 }, builds.mateo),

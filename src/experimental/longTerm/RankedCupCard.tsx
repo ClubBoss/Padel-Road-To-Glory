@@ -7,6 +7,8 @@ import type {DeltaState} from '../w19/deltaEngine';
 import {PARTNERS_CATALOG} from '../../content/catalogs/gameCatalog';
 import type {T} from '../waveX2/waveX2Model';
 import {d23RivalProfileBrief} from '../livePractice/d23RivalAdapter';
+import {careerWorldPage} from '../careerWorld/flag';
+import {CUP_HOME} from '../careerWorld/grounds';
 import {visualWorldClubStage} from '../visualWorld/visualWorldAssets';
 import {RankedRivalArt} from './RankedLeagueCard';
 import type {RankedNpcResult} from './rankedWorld';
@@ -217,7 +219,7 @@ export function RankedCupCard({view,access,t,you,veteranReturn,canStart,disabled
   const primaryAccess=primaryEntry?.id==='open'?access:primaryEntry?.id==='regional'?regionalAccess:primaryEntry?.id==='national'?nationalAccess:primaryEntry?.id==='world'?worldAccess:undefined;
   const primaryRoster=primaryAccess?.ready?primaryAccess.roster:undefined;
   return <section className="x2-card ranked-league-card ranked-cup-card" aria-label={t('World Knockout Cup TEST','Мировой кубок на выбывание TEST')} data-testid="ranked-cup-card" data-ranked-journey={visualPilot || undefined}>
-    <div className="ranked-league-hero ranked-cup-hero" data-tier={activeTier} style={{backgroundImage:`linear-gradient(110deg,${heroTone}),url("${visualWorldClubStage(3)}")`}}>
+    <div className="ranked-league-hero ranked-cup-hero" data-tier={activeTier} style={{backgroundImage:`linear-gradient(110deg,${heroTone}),url("${visualWorldClubStage(careerWorldPage()?CUP_HOME[activeTier??'open']:3)}")`}}>
       <div className="ranked-league-badge">{t('KNOCKOUT · TEST','НА ВЫБЫВАНИЕ · TEST')}</div>
       <h3>{active&&prestige?cupName(activeTier,t):activeTier&&activeTier!=='open'?cupName(activeTier,t):t('World Knockout Cup','Мировой кубок')}</h3>
       <p>{t('Four pairs · one semifinal · win to reach the final','Четыре пары · полуфинал · победа открывает финал')}</p>

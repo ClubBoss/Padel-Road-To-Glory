@@ -1,5 +1,8 @@
 import { ordinaryKitBonus } from './gearCompare';
 import { careerWorldPage } from '../careerWorld/flag';
+import { groundOf } from '../careerWorld/grounds';
+import { GROUND_NAME } from '../careerWorld/GroundStrip';
+import type { Ground } from '../livePractice/ground';
 import { practiceRally } from '../careerWorld/practiceRally';
 import { useControl } from '../careerWorld/controlMode';
 import { SideCourt } from '../careerWorld/MiniCourt';
@@ -111,7 +114,7 @@ export { livingArenaAvailable } from './waveX2Model';
 
 export function WaveX2Matchday({
   clubRevisitPicker,
-  rivalMemory, rivalStars,
+  rivalMemory, rivalStars, groundCard,
   planRecords,
   clubRevisitSelection,
   combinedSportingWarmup = false,
@@ -175,7 +178,7 @@ export function WaveX2Matchday({
   onCancelTour,
 }: {
   clubRevisitPicker?: ReactNode;
-  /** Career World TEST: what the shown pair means to the career. */ rivalMemory?: (rival: string) => ReactNode; /** How that pair has been beaten so far. */ rivalStars?: (rival: string) => ReactNode;
+  /** Career World TEST: what the shown pair means to the career. */ rivalMemory?: (rival: string) => ReactNode; /** How that pair has been beaten so far. */ rivalStars?: (rival: string) => ReactNode; /** The club court of a set after the Crown. */ groundCard?: (rival: string, ground: Ground) => ReactNode;
   /** Career World TEST: own sets on each plan. */ planRecords?: Parameters<typeof LivingPlans>[0]['records'];
   clubRevisitSelection?: {club:number;rival:string;fixedReview?:LiveMatchRecord;plan:MatchPlan;side?:'left'|'right';
     onPlan:(plan:MatchPlan)=>void;onSide:(side:'left'|'right'|undefined)=>void;onBack:()=>void;onPlay:()=>void;
@@ -676,6 +679,9 @@ export function WaveX2Matchday({
   const prizeOf = (champion: boolean, name: string) => careerWorldPage() ? winPrize(state, { champion, rivalName: name, ...(champion && arenaEvent ? { arenaEvent, ...(selection.elite ? { arenaElite: true as const } : {}) } : {}) },
     displayPlan, champion && arenaEvent ? 'set' : nextFormat(state.matchSeq + 1, state.cleared, champion)) : undefined;
   const prize = showMatch && !draft && !selectedVeteran && rivalName ? prizeOf(isTitle || Boolean(arenaEvent), rivalName) : undefined;
+  /** An opened set says itself where it is played; the next one follows the calendar of the clubs. */
+  const ground = !groundCard || !showMatch ? undefined : draft ? draft.groundV1 : state.trialPartner ? undefined
+    : groundOf(state, { rival: rivalName, ...(selectedVeteran ? { revisit: selectedVeteran.club } : {}), ...(arenaEvent ? { event: arenaEvent } : {}) });
   const formatTitle = selectedVeteran ? t('Veteran club Live','Ветеранский сет Live') : !showMatch ? t('No match selected', 'Матч не выбран') : arenaEvent
     ? ARENA_NAMES[lang][arenaEvent]
     : isTitle ? titleLabel : worldFormat && worldFormat !== 'set' ? t('Club match', 'Клубный матч') : living ? t('Club set', 'Клубный сет') : t('Club doubles', 'Клубная пара');
@@ -779,7 +785,7 @@ export function WaveX2Matchday({
             </button>
           ));
   const opponentPreparation = <>
-    {!draft && clubRevisitPicker}
+    {!draft && !careerWorldPage() && clubRevisitPicker}
       {!draft && (
         <div className={`x2-pick${worldFirst ? " wf-rival-selector" : ""}`} role="group" aria-label={t('Opponent', 'Соперник')} data-testid="wx-opponent-selector">
           {(playtest || !allCleared) && ordinary.map(r => {
@@ -902,6 +908,7 @@ export function WaveX2Matchday({
         </div>
         {!premiumOrdinary && partnerReview}
       </section>}
+      {ground !== undefined && groundCard?.(rivalName, ground)}
   </>;
   // Career World: the one choice of this screen comes first, what is known about the rivals right under it.
   const planFirst = careerWorldPage(), prepared = premiumOrdinary || premiumTitlePrep, calm = planFirst && Boolean(rivalMemory), scouting = !invalid && !draft && rivalName && rivalMemory?.(rivalName);
@@ -1277,7 +1284,7 @@ export function WaveX2Matchday({
               {playtest && !allCleared
                 ? t('Cups open after all four stages.', 'Кубки откроются после четырёх этапов.')
                 : championReady
-                  ? t('Cups use a quick result for their event goals.', 'Кубки считаются быстрым результатом по целям турнира.')
+                  ? groundCard && !state.trialPartner ? 'Each cup of a tour has its own club court.' : t('Cups use a quick result for their event goals.', 'Кубки считаются быстрым результатом по целям турнира.')
                   : t('Cups open when your title set is ready.', 'Кубки открываются, когда доступен титульный сет.')}
             </p>
             <div className="x2-row">
@@ -1291,7 +1298,7 @@ export function WaveX2Matchday({
                   disabled={disabled || !cupReady}
                   onClick={() => choose({ kind: 'cup', event: ev })}
                 >
-                  {ARENA_NAMES[lang][ev]}
+                  {ARENA_NAMES[lang][ev]}{groundCard && allCleared && !state.trialPartner && <small className="cw-cup-home">{GROUND_NAME[groundOf(state, { event: ev })!]}</small>}
                 </button>
               ))}
             </div>
@@ -1466,6 +1473,8 @@ export function WaveX2Matchday({
           </>
         )}
       </div>
+      {/* The rest of the ways to play stand under the main button, so that it stays on the first screen. */}
+      {careerWorldPage() && !draft && clubRevisitPicker}
       {careerWorldPage() && !quickRunning && !finished && livePairRpg && <button type="button" className="cw-practice-open" data-testid="cw-practice-open" ref={practiceButton} disabled={disabled || pending} onClick={openPractice}>
         <Target size={18} aria-hidden="true" />Practice <small>30 s · no score</small></button>}
       {practice && <OwnWarmupDialog loaded={practice} locale={lang} notice="" close={() => { setPractice(undefined); requestAnimationFrame(() => practiceButton.current?.focus({ preventScroll: true })); }} />}

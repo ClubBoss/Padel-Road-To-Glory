@@ -8,5 +8,5 @@ import { isWholeCourt } from './wholeCourt';
 export function ordinaryCourtVenue(enabled: boolean, setup: SportingSetup | undefined): CourtVenueSpec | undefined {
   if (!enabled || !setup || setup.bo3Leg) return;
   if (!isWholeCourt(setup) && (setup.champion || !admittedClubOrdinaryPair(setup))) return;
-  return {frontierIndex:setup.clubRevisitV1?.club??setup.frontierIndex};
+  return {frontierIndex:setup.groundV1??setup.clubRevisitV1?.club??setup.frontierIndex};
 }
