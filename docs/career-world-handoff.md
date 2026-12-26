@@ -598,3 +598,10 @@ The whole game was walked as one player: a new career set by set, a third-club t
 - **The story row** names the chapter when its step is the set the button above already offers.
 - "Now open: Mentors" is not repeated on every Athlete tab; only sections that live there are announced there.
 - Career road: the label of the current stop no longer covers the goal in chapter 3.
+
+## The Crown is defended
+
+- After the last club title pairs of the world come for the Crown one at a time: `careerWorld/crown.ts`, rules and measurements in `docs/crown-defence.md`. Mark `callV1`, state `WorldBlock.crown` (optional).
+- `callIntent` in `waveX2Model.ts` names the call as the next set; `NextMatch.call` carries it to Home, Match and Result. The way to the cup still comes from `arenaStep.ts`: a call counts as a club win.
+- No new window: a gold line on Match, one line on the first screen of the result, a shelf in the rivals' book.
+- Any pair with two painted faces now shows them wherever a pair is drawn (`worldFaces` in `paintedArt.ts`, used by `resolveX3PairArt`).
