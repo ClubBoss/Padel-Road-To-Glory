@@ -1756,10 +1756,11 @@ export function WaveX2CareerView({
     else if (mark && !incremental?.inc.world?.guide?.seen?.includes(mark)) void incremental?.act?.({ op: 'world-guide', note: { seen: mark } });
     setWorldScene(undefined);
   };
-  const openAwards = (keyboard: boolean) => {
-    setBoardTab('feats'); goFromControl('career', keyboard);
+  const openBoard = (page: BoardTab, keyboard: boolean) => {
+    setBoardTab(page); goFromControl('career', keyboard);
     window.setTimeout(() => { const board = document.querySelector<HTMLElement>('[data-testid="cw-story-shelf"]'); if (board) { unfold(board); board.scrollIntoView({ block: 'start' }); } }, 80);
   };
+  const openAwards = (keyboard: boolean) => openBoard('feats', keyboard);
   const noteSection = (id: Feature) => { if (worldOpening.fresh.some(f => f.id === id)) void incremental?.act?.({ op: 'world-guide', note: { seen: id } }); };
   const lookAtSection = (id: Feature, keyboard: boolean) => {
     noteSection(id);
@@ -3453,7 +3454,7 @@ export function WaveX2CareerView({
                 prepare={keyboard=>openJourneySetup(true,keyboard)} rematch={keyboard=>openJourneySetup(false,keyboard)} />}
             pairsOpen={!incremental?.inc.world || sectionOpen('pairs')}
             ranked={visualPilot && rankedCompetition && !competitionActive && incremental?.inc.world ? competitionCards() : undefined}
-            worldPanel={incremental?.inc.world ? extra => <CareerWorldPanel extra={extra} onResume={state.draft || state.tour?.active ? keyboard => goFromControl('matchday', keyboard) : undefined} rpg={convergence?.rpg} mentorsOpen={sectionOpen('mentors')} mentor={Number.isNaN(stepMentor) ? undefined : stepMentor} strip={worldStrip} story={<StoryBoard state={state} inc={incremental.inc} cups={reputationCups} chapter={worldChapter} seen={storySeen} tab={boardTab} onTab={setBoardTab} onScene={setWorldScene} onGo={worldBlocked || state.draft ? undefined : followStep} ru={ru} />} career={worldCareer} state={state} inc={incremental.inc} act={incremental.act} t={t} ru={ru}
+            worldPanel={incremental?.inc.world ? extra => <CareerWorldPanel extra={extra} onResume={state.draft || state.tour?.active ? keyboard => goFromControl('matchday', keyboard) : undefined} rpg={convergence?.rpg} mentorsOpen={sectionOpen('mentors')} mentor={Number.isNaN(stepMentor) ? undefined : stepMentor} strip={worldStrip} life={{ cups: reputationCups, chapter: worldChapter, seen: storySeen, onScene: setWorldScene, onRivals: keyboard => openBoard('rivals', keyboard), unwatched: waiting.length > 0 }} story={<StoryBoard state={state} inc={incremental.inc} cups={reputationCups} chapter={worldChapter} seen={storySeen} tab={boardTab} onTab={setBoardTab} onScene={setWorldScene} onGo={worldBlocked || state.draft ? undefined : followStep} ru={ru} />} career={worldCareer} state={state} inc={incremental.inc} act={incremental.act} t={t} ru={ru}
               disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} next={worldNext}
               onNext={worldNext ? keyboard => followGoal(worldNext, homeLifeRoutes, keyboard) : undefined} onCompete={homeLifeRoutes.tier} season={worldSeason} record={liveRecord} onAlbum={(goal, keyboard) => followGoal(goal, homeLifeRoutes, keyboard)}
               onPrepare={(needs, keyboard) => prepareWorldSet(needs.flatMap(n => n.fix && !n.ok ? [n.fix] : []), keyboard)} /> : undefined}
@@ -4234,7 +4235,7 @@ export function WaveX2CareerView({
             <Icon size={20} aria-hidden="true" />
             {label}
             {id === 'matchday' && state.draft && <span className="x2-dock-badge" aria-label={t('Match in progress', 'Матч в процессе')} />}
-            {id === 'athlete' && dockPoints > 0 && <span className="x2-dock-count x2-num" data-testid="wx-dock-points" aria-label={`${dockPoints} development points to use`}>+{dockPoints}</span>}
+            {id === 'athlete' && dockPoints > 0 && <span className="x2-dock-count x2-num" data-testid="wx-dock-points" aria-label={`${dockPoints} skill points to use`}>+{dockPoints}</span>}
           </RouteFeedbackButton>
         ))}
       </nav>

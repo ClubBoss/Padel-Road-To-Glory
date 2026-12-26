@@ -89,7 +89,7 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTec
         : choice.finalPoint
           ? t('This is the last point, so this build can learn Net Rush but cannot equip it.',
               'Это последнее очко: сборка сможет изучить атаку у сетки, но не сможет оснастить её.')
-          : t('Equipping still needs another development point.','Для оснащения понадобится ещё одно очко развития.'),
+          : t('Equipping still needs another skill point.','Для оснащения понадобится ещё одно очко развития.'),
   ].filter(Boolean).join(' ') : undefined;
   const reviewRush = netRush && choice.rushCompetes && onReviewNetRush;
   const rushTierGain = netRush && choice.rushTierBefore && choice.rushTierAfter &&
@@ -101,8 +101,8 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTec
       <strong>{rank}</strong>
       {choice.comparison && <GrowthComparison comparison={choice.comparison} t={t} />}
       <small>{!choice.comparison && kit !== 0 && <>{t(`Gear bonus ${signedKit} unchanged`, `Бонус экипировки ${signedKit} не изменится`)} · </>}
-        {choice.remaining === 1 ? t('After this: 1 development point left','Останется 1 очко развития')
-          : t(`After this: ${choice.remaining} development points left`, `Остаток очков развития: ${choice.remaining}`)}</small>
+        {choice.remaining === 1 ? t('After this: 1 skill point left','Останется 1 очко развития')
+          : t(`After this: ${choice.remaining} skill points left`, `Остаток очков развития: ${choice.remaining}`)}</small>
       <small>{t('Investing is permanent. You can keep the point and still play or train.',
         'Вложение необратимо. Можно сохранить очко и всё равно играть или тренироваться.')}</small>
       {choice.techniquesWaiting.length > 0 && <small data-testid="allocate-technique-waiting"><b>Your last free point.</b> Keep it to put {choice.techniquesWaiting[0]} on court.</small>}

@@ -38,7 +38,7 @@ export function ComfortSheet({ muted, onSound, language, onClose }: { muted: boo
       {canBuzz() && <Row id="buzz" icon={Vibrate} name="Feel your shots" note="The phone taps on contact" on={now.buzz} onToggle={() => flip('buzz')} />}
       <h3>On court</h3>
       <ControlChoice />
-      <Row id="left" icon={Hand} name="Left-handed aim" note={left ? 'Aim left, move right' : 'Now: move left, aim right'} on={left} onToggle={() => { writeAimOnLeft(!left); setLeft(!left); }} />
+      <Row id="left" icon={Hand} name="Left-handed aim" note={left ? 'Aim left, move right' : 'Move left, aim right'} on={left} onToggle={() => { writeAimOnLeft(!left); setLeft(!left); }} />
       <Row id="clear" icon={CircleDot} name="Clearer ball and pairs" note="Bold ball, marked pairs" on={clear} onToggle={() => { writeHighContrastCourt(!clear); setClear(!clear); }} />
       <footer><span><Languages size={18} aria-hidden="true" />{language}</span>{build && <small>Build {build}</small>}</footer>
     </section>

@@ -60,7 +60,7 @@ describe('career path and milestones', () => {
     expect(next.fresh.phase).toBe('early');
     expect(next.fresh.next?.[0]).toBe('Next stage: win your first club title');
     expect(next.intermediate.next?.[0]).toBe('Next stage: the Crown, 2/4 club titles');
-    expect(next.crown.next?.[0]).toMatch(/^Next stage: all three Arena medals \(1\/3\) and every development point/);
+    expect(next.crown.next?.[0]).toMatch(/^Next stage: all three Arena medals \(1\/3\) and every skill point/);
     expect(next.thousand).toMatchObject({ phase: 'legendary', next: undefined });
     expect(next.thousand.stages.map(s => s.status)).toEqual(['done', 'done', 'done', 'current']);
   });

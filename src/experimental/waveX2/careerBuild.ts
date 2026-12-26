@@ -101,7 +101,7 @@ export function enduranceProgress(rpg: RpgState | undefined) {
 export type BuildSteps = Readonly<{
   /** Build axis that most needs a free drill (lowest base level under the cap). */
   drillAxis?: PrimaryAxisId;
-  /** Build axis for the next live development point, when one is free. */
+  /** Build axis for the next live skill point, when one is free. */
   pointAxis?: Axis;
   /** Soft Angle can be learned now, free, through the existing rule (Control builds only). */
   learnAngle: boolean;

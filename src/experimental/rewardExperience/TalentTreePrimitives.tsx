@@ -16,7 +16,7 @@ export function TalentFamilyEmblem({ family, size = 16 }: { family: TalentVisual
 /**
  * Reusable Talent Branch Header + Development Points counter (Priority 5).
  * Designed to support upcoming talent-tree expansions cleanly while displaying
- * strictly authoritative development points and currently equipped techniques.
+ * strictly authoritative skill points and currently equipped techniques.
  */
 export function TalentBranchHeader({
   title,
@@ -44,7 +44,7 @@ export function TalentBranchHeader({
       <div className="rx-talent-header-pills" role="status">
         <span className={`rx-talent-pill${freePoints > 0 ? ' is-ready' : ''}`} data-testid="rx-talent-sp-pill">
           <strong>{freePoints}</strong>
-          <small>{t('Development points free', 'Свободных очков развития')}</small>
+          <small>{t('Skill points free', 'Свободных очков развития')}</small>
         </span>
         <span className="rx-talent-pill is-slots">
           <strong>{maxSlots === undefined ? equippedCount : equippedCount + '/' + maxSlots}</strong>

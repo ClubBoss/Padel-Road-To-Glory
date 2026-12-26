@@ -44,6 +44,7 @@ import { bestPlan, formValue, lessonsDone, pathGames, settledFact, trainingTrans
 import { momentOf, type Moment } from './moments';
 import { CUP_CHAIN, seasonEvents, type SeasonEvent, type SeasonEventId, type SeasonSources } from './season';
 import { queueSlots } from './queue';
+import { CareerRoad, type RoadProps } from './CareerRoad';
 import { Deck, type DeckCard } from './Deck';
 import { AXIS_NAME, chronicle, drillGain, factText, PLAN_NAME, rankOf, rivalGap, rivalStory, ruCount, setDate, setLabel, spendPlan, titleName, tourPlan, type Entry } from './view';
 import './careerWorld.css';
@@ -120,7 +121,7 @@ export function MentorBoard({ first, state, inc, act, disabled, onPrepare, t, ru
       {mine && row && !row.lock && <div className="cw-lesson-next"><NeedList needs={needs} ru={ru} />
         <button type="button" className="x2-btn is-gold cw-wide" data-testid="cw-lesson-go" disabled={busy || start.kind === 'wait' || (start.kind === 'match' && !onPrepare)}
           onClick={e => start.kind === 'drill' ? run({ op: 'world-drill', drill: [start.axis, 0] }) : onPrepare?.(needs, e.detail === 0)}>
-          {start.kind === 'match' ? <Swords size={17} aria-hidden="true" /> : <Dumbbell size={17} aria-hidden="true" />}{start.kind === 'drill' ? t('Start the drill · 1 min', 'Начать тренировку · 1 мин') : start.kind === 'wait' ? t('Drill running', 'Тренировка идёт') : t('Prepare the set', 'Подготовить сет')}</button></div>}
+          {start.kind === 'match' ? <Swords size={17} aria-hidden="true" /> : <Dumbbell size={17} aria-hidden="true" />}{start.kind === 'drill' ? t('Start drill · 1 min', 'Начать тренировку · 1 мин') : start.kind === 'wait' ? t('Drill running', 'Тренировка идёт') : t('Prepare the set', 'Подготовить сет')}</button></div>}
     </div>
     {note}
   </Fold>;
@@ -230,7 +231,7 @@ export function CareerGoal({ onResume, state, inc, act, career, disabled = false
     {next && !state.draft && !(next.route === 'cup' && state.tour?.active) && <button type="button" className="x2-cta is-block lc-play" data-testid="cw-goal-go" disabled={!onNext} onClick={e => onNext?.(e.detail === 0)}><Play size={18} aria-hidden="true" />{t('Go', 'Вперёд')}</button>}
     {onResume && (state.draft || !next || next.route === 'cup') && <button type="button" className="x2-cta is-block lc-play" data-testid="cw-goal-resume" disabled={disabled} onClick={e => onResume(e.detail === 0)}><Play size={18} aria-hidden="true" />{t('To the match', 'К матчу')}</button>}
     {mine && !mine.goal && <p className="cw-ambition-line" data-testid="cw-ambition-done" data-done><Check size={20} strokeWidth={3} aria-hidden="true" /><strong>{l(mine.name)}</strong><span>{t('Goal reached', 'Цель достигнута')}</span></p>}
-    {may && <button type="button" className="x2-btn is-quiet cw-wide" data-testid="cw-ambition-open" aria-expanded={open} disabled={disabled} onClick={() => setOpen(!open)}>{mine?.goal ? t('Change my goal', 'Сменить цель') : t('Choose my own goal', 'Выбрать свою цель')}<ChevronDown size={16} aria-hidden="true" /></button>}
+    {may && <button type="button" className="x2-btn is-quiet cw-wide" data-testid="cw-ambition-open" aria-expanded={open} disabled={disabled} onClick={() => setOpen(!open)}>{mine?.goal ? t('Change my goal', 'Сменить цель') : t('Choose my goal', 'Выбрать свою цель')}<ChevronDown size={16} aria-hidden="true" /></button>}
     {open && may && inc && career && <AmbitionPicker career={career} state={state} inc={inc} act={act} onDone={() => setOpen(false)} disabled={disabled} t={t} ru={ru} />}
   </section>;
 }
@@ -297,11 +298,11 @@ function SeasonCard({ event, state, own, act, disabled, onCompete, t, ru }: { ev
     {event.need && <p className="cw-page-fact" data-testid="cw-event-need"><Lock size={18} aria-hidden="true" /><span>{l(event.need)}</span></p>}
     <div className="cw-event-go">
       {event.state !== 'locked' && onCompete && <button type="button" className="x2-btn is-gold" data-testid="cw-tour-go" disabled={disabled} onClick={e => onCompete(event.id, e.detail === 0)}><Swords size={17} aria-hidden="true" />{event.state === 'playing' ? t('Continue', 'Продолжить') : t('Compete', 'К турниру')}</button>}
-      {(cup || own) && act && <button type="button" className="x2-btn is-quiet" aria-pressed={own} data-testid="cw-event-goal" disabled={disabled} onClick={() => run({ op: 'world-ambition', id: own ? null : `cup:${event.id}` })}><Star size={17} fill={own ? 'currentColor' : 'none'} aria-hidden="true" />{own ? t('My goal', 'Моя цель') : t('Make it my goal', 'Сделать целью')}</button>}
+      {(cup || own) && act && <button type="button" className="x2-btn is-quiet" aria-pressed={own} data-testid="cw-event-goal" disabled={disabled} onClick={() => run({ op: 'world-ambition', id: own ? null : `cup:${event.id}` })}><Star size={17} fill={own ? 'currentColor' : 'none'} aria-hidden="true" />{own ? t('My goal', 'Моя цель') : t('Set as goal', 'Сделать целью')}</button>}
     </div>{note}
   </div>;
 }
-const EVENT_NAME: Readonly<Record<SeasonEventId, Pair>> = { league: ['World League', 'Мировая лига'], open: ['Open Cup', 'Открытый кубок'], regional: ['Regional Cup', 'Региональный кубок'], national: ['National Cup', 'Национальный кубок'], world: ['World Championship', 'Мировой чемпионат'] };
+const EVENT_NAME: Readonly<Record<SeasonEventId, Pair>> = { league: ['World League', 'Мировая лига'], open: ['Open Cup', 'Открытый кубок'], regional: ['Regional Cup', 'Региональный кубок'], national: ['National Cup', 'Национальный кубок'], world: ['World Cup', 'Мировой чемпионат'] };
 
 const DEED_ICON: Readonly<Record<string, LucideIcon>> = { clips: Video, collection: Shirt, defence: Shield, tours: Swords, home: House };
 /** The person, the object or the club a deed was done for, with the number that was reached. */
@@ -362,7 +363,7 @@ export function Chronicle({ inc, album, t, ru }: { inc: IncState | undefined; al
   const rows = chronicle(world, deeds);
   const shown = all ? rows : rows.slice(0, SHELF_FIRST);
   if (!rows.length) return null; // An empty shelf says nothing on day one.
-  return <Fold id="cw-chronicle" open icon={<BookOpen size={20} aria-hidden="true" />} title={t('Career story', 'Летопись')} aside={rows.length || undefined}>
+  return <Fold id="cw-chronicle" open icon={<BookOpen size={20} aria-hidden="true" />} title={t('Album', 'Летопись')} aside={rows.length || undefined}>
     <ol className="cw-shelf" tabIndex={0} aria-label={t('Career moments, newest first', 'Моменты карьеры, сначала новые')}>
       {shown.map(row => <li key={row.id} data-kind={row.kind}><AlbumButton onOpen={open && (() => open(row))}><span className="cw-art"><EntryArt row={row} ru={ru} /></span>{row.score && <b className="x2-num">{row.score}</b>}<strong>{l(row.title)}</strong><small>{setDate(world, row.seq, ru)}</small></AlbumButton></li>)}
     </ol>{shown.length < rows.length && <button type="button" className="x2-btn is-small is-quiet" data-testid="cw-chronicle-all" onClick={() => setAll(true)}>{t('Whole story', 'Вся история')}</button>}{page}
@@ -563,7 +564,7 @@ export function TitleLog({ inc, owned, album, t, ru }: { inc: IncState | undefin
 }
 
 /** The career's own chapter list on the Career tab. */
-export function CareerWorldPanel({ extra = [], onResume, rpg, state, inc, act, disabled, t, ru, next, onNext, onCompete, onPrepare, career, season, record, onAlbum, story, strip, mentor, mentorsOpen = true }: {
+export function CareerWorldPanel({ extra = [], onResume, rpg, state, inc, act, disabled, t, ru, next, onNext, onCompete, onPrepare, career, season, record, onAlbum, story, life, strip, mentor, mentorsOpen = true }: { /** The road of the career above the goal. */ life?: Omit<RoadProps, 'state' | 'inc'> & { unwatched?: boolean };
   /** Sections the Career tab adds: ranked events, pairs, records. */ extra?: readonly DeckCard[]; /** A started set or a running tour: the way back to it. */ onResume?: (keyboard: boolean) => void; /** The mentor the current chapter asks a lesson of. */ mentor?: number;
   /** The chapters of the story, what opens next and whether the mentors have been met. */ story?: ReactNode; strip?: ReactNode; mentorsOpen?: boolean;
   season?: SeasonSources; /** The last settled Live set, for its own replay. */ record?: LiveMatchRecord; onAlbum?: (goal: HorizonGoal, keyboard: boolean) => void;
@@ -573,10 +574,10 @@ export function CareerWorldPanel({ extra = [], onResume, rpg, state, inc, act, d
 }) {
   const long = useLongTerm();
   if (!inc?.world || !careerView(state, inc)) return null;
-  return <><CareerGoal onResume={onResume} state={state} inc={inc} act={act} career={career} disabled={disabled} next={next} onNext={disabled ? undefined : onNext} t={t} ru={ru} />
+  return <>{life && <CareerRoad {...life} state={state} inc={inc} />}<div className={life && 'cw-road-goal'}><CareerGoal onResume={onResume} state={state} inc={inc} act={act} career={career} disabled={disabled} next={next} onNext={disabled ? undefined : onNext} t={t} ru={ru} /></div>
     {strip}
     <Deck sheet id="cw-career-deck" label={t('Career', 'Карьера')} cards={[
-      { id: 'story', label: t('Story', 'Сюжет'), icon: BookOpen, off: !story, panel: story },
+      { id: 'story', label: t('Story', 'Сюжет'), icon: BookOpen, off: !story, mark: life?.unwatched, panel: story },
       { id: 'mentors', label: t('Mentors', 'Уроки'), icon: GraduationCap, off: !mentorsOpen, panel: <MentorBoard first={mentor} state={state} inc={inc} act={act} disabled={disabled} onPrepare={onPrepare} t={t} ru={ru} /> },
       { id: 'season', label: t('Season', 'Сезон'), icon: CalendarDays, off: state.cleared < FRONTIERS.length || !long?.actualCompetitionWorld,
         panel: <TourBoard state={state} inc={inc} act={act} season={season} disabled={disabled} t={t} ru={ru} onCompete={onCompete} /> },

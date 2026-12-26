@@ -101,7 +101,7 @@ export const HOME_THINGS: readonly Thing[] = [
   { id: 'map', place: 'wall', name: 'Map of every court', line: 'The town is the small part between them.', cents: 1_000_000 },
   { id: 'window', place: 'wall', name: 'Stained glass', line: 'Bounces light, not balls.', cents: 2_200_000 },
   gift('rayo', 'fridge', 'floor', 'Rayo fridge', 'Full every morning.'),
-  gift('muro', 'glasscourt', 'floor', 'Glass court', 'One to fifty, with working walls.'),
+  gift('muro', 'glasscourt', 'floor', 'Glass court', 'A tiny model court with working walls.'),
   gift('globo', 'coffee', 'floor', 'Coffee machine', 'The first cup is for your partner.'),
   gift('doble', 'socks', 'wall', 'Lucky socks', 'Sent in pairs, of course.'),
   gift('pista', 'onair', 'wall', 'On air sign', 'It was lit for your sets.'),

@@ -4,7 +4,7 @@ export type RankedEntrySection='equipment'|'talents'|'partner';
 export type RankedEntryTier='league'|'open'|'regional'|'national'|'world';
 export const rankedEntryLabel=(tier:RankedEntryTier,t:(en:string,ru:string)=>string)=>({
  league:t('World League','Мировая лига'),open:t('Open Cup','Открытый кубок'),regional:t('Regional Cup','Региональный кубок'),
- national:t('National Cup','Национальный кубок'),world:t('World Championship','Мировой чемпионат'),
+ national:t('National Cup','Национальный кубок'),world:t('World Cup','Мировой чемпионат'),
 })[tier];
 export const rankedEntryTestId=(tier:RankedEntryTier)=>tier==='open'?'ranked-cup-start':`ranked-${tier}-start`;
 export type RankedEntryReview=Readonly<{tier:RankedEntryTier;career:number;seq:number;priorPoint?:RankedPriorPoint}>;

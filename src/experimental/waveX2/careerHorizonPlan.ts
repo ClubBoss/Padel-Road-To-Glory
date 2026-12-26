@@ -231,7 +231,7 @@ export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc:
     const from = [...table].reverse().find(x => x <= rpg.xp && (table.indexOf(x) < 8 || LONG_ATHLETE_POINT_LEVELS.some(l => table[l - 1] === x))) ?? 0;
     const sets = Math.ceil((pointXp - rpg.xp) / XP_PER_SET);
     goals.push({ id: 'athlete-point', term: 'career', route: 'athlete', have: rpg.xp, need: pointXp, from,
-      title: [`Athlete level ${pointLevel}: +1 development point (Lv ${athleteLevel(rpg)} now)`, `Уровень атлета ${pointLevel}: +1 очко развития (сейчас ур. ${athleteLevel(rpg)})`],
+      title: [`Athlete level ${pointLevel}: +1 skill point (Lv ${athleteLevel(rpg)} now)`, `Уровень атлета ${pointLevel}: +1 очко развития (сейчас ур. ${athleteLevel(rpg)})`],
       brings: [`about ${sets} more set${sets === 1 ? '' : 's'}; ${earnedSp(rpg)} points earned so far${availableSp(rpg) > 0 ? `, ${availableSp(rpg)} free now` : ''}`,
         `осталось сетов: около ${sets}; получено очков: ${earnedSp(rpg)}${availableSp(rpg) > 0 ? `, свободно: ${availableSp(rpg)}` : ''}`] });
   }

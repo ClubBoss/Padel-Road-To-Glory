@@ -75,7 +75,7 @@ export function LiveTechniqueChoice({rpg, ru, disabled, frozen, act, delta, post
     <p>{t('Same athlete, different options. Compare them before your next ordinary Live set.',
       'Один спортсмен, разные варианты. Сравните их перед следующим обычным Live-сетом.')}</p>
     <p role="status" className="t3-live-choice-budget">
-      {t('Development points free', 'Очки развития: свободно')}: <strong>{free}</strong>
+      {t('Skill points free', 'Очки развития: свободно')}: <strong>{free}</strong>
       {' · '}{t('Equipped', 'Оснащены')}: {using.join(' + ') || t('None', 'нет')}
     </p>
     </>}
@@ -108,15 +108,15 @@ export function LiveTechniqueChoice({rpg, ru, disabled, frozen, act, delta, post
             {id === 'rush' && eligibleDelta && free === 0 &&
               <small>{rpg.learnedAngle && rpg.activeAngle && angleAccess(rpg) && atCap
                 // At the point cap the freed point would be spent on Agility, leaving none to equip either technique.
-                ? t('All 8 development points are invested. Opening Net Rush would use Soft Angle\'s point, and then neither technique could be equipped. Keeping your current build is the playable choice.',
+                ? t('All 8 skill points are invested. Opening Net Rush would use Soft Angle\'s point, and then neither technique could be equipped. Keeping your current build is the playable choice.',
                     'Все 8 очков развития вложены. Открытие атаки у сетки заберёт очко «Мягкого угла», и тогда ни один приём нельзя будет оснастить. Текущая сборка остаётся играбельным выбором.')
                 : rpg.learnedAngle && rpg.activeAngle && angleAccess(rpg)
                 ? t('Unequip Soft Angle to free a point, or keep it and play your current build.',
                     'Снимите «Мягкий угол», чтобы освободить очко, или продолжайте с текущей сборкой.')
                 : atCap
-                  ? t('This build has invested all its development points. You can still play without Net Rush.',
+                  ? t('This build has invested all its skill points. You can still play without Net Rush.',
                       'В этой сборке все очки вложены. Можно играть и без атаки у сетки.')
-                  : t('Earn a development point through career sets. Home and Coach train your base Agility, not this technique rank.',
+                  : t('Earn a skill point through career sets. Home and Coach train your base Agility, not this technique rank.',
                       'Заработайте очко развития в карьерных сетах. Дом и тренер развивают базовую ловкость, не этот ранг приёма.')}</small>}
             {id === 'angle' && needsRank && rpg.sets > 0 && <>
               <small>{t('Home and Coach train your base Control, not the rank Soft Angle needs.',
@@ -130,7 +130,7 @@ export function LiveTechniqueChoice({rpg, ru, disabled, frozen, act, delta, post
                 : atCap
                   ? t('The points in this build are already invested. You can still play without Soft Angle.',
                       'Очки этой сборки уже вложены. Можно играть и без «Мягкого угла».')
-                  : t('Earn a development point through career sets to invest in Control.',
+                  : t('Earn a skill point through career sets to invest in Control.',
                       'Заработайте очко развития в карьерных сетах и вложите его в Контроль.')}</small>}
               {postCapWaterTraining && atCap && <small>{t(
                 'Water training can earn permanent Control at the level cap. Find it under Training → Element training. Equipping still needs a free point.',
@@ -157,7 +157,7 @@ export function LiveTechniqueChoice({rpg, ru, disabled, frozen, act, delta, post
           </> : status === 'needs-point' ? <small>{using.length
             ? t('Free a point by removing an equipped technique. Learned techniques stay learned.',
               'Освободите очко, сняв оснащённый приём. Изученные приёмы сохраняются.')
-            : t('Equipping needs one free development point.', 'Для оснащения нужно одно свободное очко развития.')}</small>
+            : t('Equipping needs one free skill point.', 'Для оснащения нужно одно свободное очко развития.')}</small>
           : action && <button type="button" className="t3-link-btn"
             data-testid={`career-mastery-technique-${id}-action`}
             aria-label={`${names[id]}: ${status === 'equipped' ? t('Unequip', 'Снять') : status === 'ready-to-learn' ? t('Learn', 'Изучить') : t('Equip', 'Оснастить')}`}

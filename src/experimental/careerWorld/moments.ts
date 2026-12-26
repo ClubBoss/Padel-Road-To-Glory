@@ -73,7 +73,7 @@ export function momentOf([id, seq]: MomentRow): Moment {
     return { id, seq, kind: 'pair', count, partner: who, title: [`${count} sets with ${name}`, `${name}: сетов вместе ${count}`] };
   }
   if (id.startsWith('peak-')) { const [, axis, tier] = id.split('-') as [string, PrimaryAxisId, string], n = Number(tier), name = AXIS_NAME[axis]; return { id, seq, kind: 'peak', count: n, axis, title: [`${name[0]}: Peak ${PEAK_ROMAN[n - 1]}`, `${name[1]}: пик ${PEAK_ROMAN[n - 1]}`] }; }
-  if (id.startsWith('skill-')) return { id, seq, kind: 'skill', count: id === 'skill-long' ? LONG_SET : 0, title: id === 'skill-long' ? [`A set of ${LONG_SET} strokes`, `Сет на ${LONG_SET} ударов`] : ['A set without an error', 'Сет без своих ошибок'] };
+  if (id.startsWith('skill-')) return { id, seq, kind: 'skill', count: id === 'skill-long' ? LONG_SET : 0, title: id === 'skill-long' ? [`A set of ${LONG_SET} shots`, `Сет на ${LONG_SET} ударов`] : ['A set without an error', 'Сет без своих ошибок'] };
   const kind = id.startsWith('run') ? 'run' as const : 'gap' as const, count = Number(id.slice(4));
   return { id, seq, kind, count, title: kind === 'run' ? [`Record run: ${count} wins`, `Рекорд: побед подряд ${count}`] : [`Won from ${count} games down`, `Победа: отыграно геймов ${count}`] };
 }

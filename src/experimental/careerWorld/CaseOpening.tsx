@@ -60,7 +60,7 @@ export function CaseOpening({ receipt, state, onWear, onClose, disabled }: { rec
           : <span>{copy?.kind === 'promoted' ? `Level ${MASTERY_ROMAN[copy.level - 1]}` : copy?.kind === 'progress' ? `Copy ${copy.copies} of ${copy.next}` : 'You already have it'}</span>}
         {rows.length > 1 && fit === 'equip' && <button type="button" className="x2-btn is-small" disabled={disabled} aria-label={`Wear it: ${archiveModelName(en, draw.id, true)}`} onClick={() => onWear(draw.id)}>Wear it</button>}
       </li>)}</ul>
-      {(receipt.ppHalf > 0 || receipt.cashCents > 0) && <p className="cw-case-extra">{receipt.ppHalf > 0 && <b><Sparkles size={15} aria-hidden="true" />+{receipt.ppHalf / 2} PP</b>}{receipt.cashCents > 0 && <b>+{formatResultCash(receipt.cashCents, false)}</b>}</p>}
+      {(receipt.ppHalf > 0 || receipt.cashCents > 0) && <p className="cw-case-extra">{receipt.ppHalf > 0 && <b><Sparkles size={15} aria-hidden="true" />+{receipt.ppHalf / 2} Padel Points</b>}{receipt.cashCents > 0 && <b>+{formatResultCash(receipt.cashCents, false)}</b>}</p>}
       <footer>{wear && <button type="button" className="x2-cta is-block" data-testid="cw-case-wear" disabled={disabled} onClick={() => onWear(wear)}>Wear it</button>}
         <button ref={done} type="button" className={wear ? 'cw-case-later' : 'x2-cta is-block'} data-testid="cw-case-done" onClick={onClose}>{wear ? 'Later' : 'Done'}</button></footer>
     </>}

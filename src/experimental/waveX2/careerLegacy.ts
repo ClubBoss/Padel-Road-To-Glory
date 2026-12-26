@@ -45,7 +45,7 @@ export function athleteRank(rpg: RpgState | undefined) {
   return { level, current, next, nextXp: next ? table[next.level - 1] : undefined };
 }
 
-/** Distinct career phases from persisted records. Legendary needs the Crown, every Arena medal and every development point. */
+/** Distinct career phases from persisted records. Legendary needs the Crown, every Arena medal and every skill point. */
 export function careerPhase(state: DeltaState, rpg: RpgState | undefined): CareerPhase {
   if (state.cleared === 0) return 'early';
   if (state.cleared < FRONTIERS.length) return 'intermediate';

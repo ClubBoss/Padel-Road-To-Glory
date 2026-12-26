@@ -34,7 +34,7 @@ it('connects the actual live loadout and unspent budget to their existing decisi
   expect(render(learned)).toContain('Learned, not equipped');
   expect(render(learned)).toMatch(/aria-valuemax="20" aria-valuenow="12"/);
   expect(render(learned)).not.toContain('data-earned-segment');
-  expect(render(learned)).toContain('Development points available: 1');
+  expect(render(learned)).toContain('Skill points available: 1');
   expect(render(learned)).toContain('Review point options');
   expect(render(learned)).toContain('Open Talents');
   expect(render(dressed,true)).toContain('Оснащён');

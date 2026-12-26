@@ -45,7 +45,7 @@ export function RacketChoicePanel({offer,disabled,choose,t,integrated=false,ru=f
     </> : <>
       <h3>{t('Choose your earned Backyard racket','Выберите заработанную ракетку Backyard')}</h3>
       <p className="x2-small">{deeper
-        ? t('Drive: more pace on prepared overheads. Precision: tighter placement after the glass. One permanent choice, same total stats, no PP. You can choose later.',
+        ? t('Drive: more pace on prepared overheads. Precision: tighter placement after the glass. Free and permanent, same total stats. You can choose later.',
           'Drive: быстрее мяч при подготовленном ударе над головой. Precision: точнее возврат после стекла. Один постоянный выбор, сумма характеристик та же, без затрат PP. Можно выбрать позже.')
         : integrated
         ? t('One earned racket, one permanent choice, same total stats. Control trades 0.20 Power for 0.20 Control, Power the reverse, in ordinary Live. No PP cost. Leave this panel to choose later.',
