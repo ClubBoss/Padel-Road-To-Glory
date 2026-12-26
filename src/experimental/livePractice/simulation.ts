@@ -97,6 +97,8 @@ export interface Direction { x: number; z: number }
 export type Authority = 'auto' | 'manual';
 /** Actual aimed practice contact, in court metres. Bounds describe the sampled
  * target, not the ball's observed landing, return odds, or a future shot. */
+/** One stroke of Alex and the draw that decided it. */
+export type OwnLuck = Readonly<{ tick: number; x: number; y: number; z: number; draw: number; missed: boolean; action: AthleteActionKind; technique?: TechniqueIdV1; /** Distance to the ball as a share of the reach. */ stretch: number; build: Build }>;
 export type RehearsalAimRisk = Readonly<{
   tick: number;
   aim: Readonly<Direction>;
@@ -549,6 +551,7 @@ export class PracticePoint {
   readonly athletes: Athlete[];
   readonly events: PracticeEvent[] = [];
   private aimedRehearsalRisk?: RehearsalAimRisk;
+  private ownLuck?: OwnLuck;
   /** Only on the copy `foreseeAim` plays ahead: every rule set answers there, not only those with a readout of their own. */
   declare private foreseeing?: true;
   readonly inputs: TickInput[] = [];
@@ -1685,7 +1688,9 @@ export class PracticePoint {
     const targetX = target.x + (this.random() - 0.5) * spread * paceFactor * landingSpread * angleDispersion;
     const targetZ = target.z + depth * (this.random() - 0.5) * depthSpread * paceFactor * landingSpread;
     // One seeded draw per shot, only under the mark: the shot goes into the net or straight to the back glass.
-    const miss = shotRule && this.random() < missing ? this.random() < 0.5 ? 'net' as const : 'long' as const : undefined;
+    const draw = shotRule ? this.random() : 1;
+    if (shotRule && actor.id === 'alex') this.ownLuck = { tick: this.tick, x: this.ball.x, y: this.ball.y, z: this.ball.z, draw, missed: draw < missing, action: profileAction ?? stroke.action, ...(technique ? { technique } : {}), stretch, build: actor.build };
+    const miss = shotRule && draw < missing ? this.random() < 0.5 ? 'net' as const : 'long' as const : undefined;
     const powerOverhead = model === 'power' && !loft && !offGlass && stroke.action === 'smash' &&
       preparation >= 0.8 && stretch <= 0.75;
     if (powerOverhead) requestedArc *= 0.95;
@@ -1714,6 +1719,9 @@ export class PracticePoint {
     this.coverage = undefined;
     return { ...(intent ? { requested, resolved } : {}), ...(contextual ? { contextual } : {}), ...(this.racketVersion ? { target } : {}), ...(reserve ? { reserve } : {}), ...(softAngle ? { softAngle } : {}), ...(tendency ? { tendency } : {}), ...(timeSaved > 0 ? { powerAttack: { availablePace: needed, timeSaved } } : {}), ...(profileAction ? { action: profileAction } : {}), ...(rivalDecision ? { rivalDecision } : {}), ...(masteryWindow ? { masteryWindow } : {}), ...(technique ? { technique } : {}) };
   }
+
+  /** The draw behind Alex's last stroke. Read by growthShot.ts to tell what an earlier Alex would have made of the same ball; never serialized. */
+  get lastOwnLuck(): OwnLuck | undefined { return this.ownLuck; }
 
   /** Last explicitly aimed Alex contact in the approved lab or local A633 career, never serialized. */
   lastRehearsalAimRisk(): RehearsalAimRisk | undefined {

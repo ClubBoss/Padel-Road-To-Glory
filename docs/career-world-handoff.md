@@ -598,3 +598,18 @@ The whole game was walked as one player: a new career set by set, a third-club t
 - **The story row** names the chapter when its step is the set the button above already offers.
 - "Now open: Mentors" is not repeated on every Athlete tab; only sections that live there are announced there.
 - Career road: the label of the current stop no longer covers the goal in chapter 3.
+
+## Growth you can see in one stroke
+
+- Before: training, talents and gear made the pair win more, and nothing on court said so. A result could even show "Power 9 → 10, average shot 56 km/h → 56 km/h".
+- **The stroke** (`careerWorld/growthShot.ts`): every stroke of the player is decided by one draw against a chance to miss (`shotSkill.ts`). The same draw, ball and stretch are asked once more with the athlete of an
+  earlier set. When today's athlete made it and that one would have missed, the stroke belongs to growth. Exact for that stroke; it says nothing about how the rally would have gone on. Reach and running are
+  left out, because a slower athlete would have met the ball elsewhere.
+- **On court**: after a point that was won, the ball is drawn as it went (gold) and as it would have died in the net (pale), and the panel says "6 sets ago you'd have missed that · Agility 6 → 9". One a set, never beside a
+  lesson note, never at a quicker pace; it takes the partner's place for that point. A step of growth is told once until the app is reopened. The kernel also misses long; the picture always shows the net.
+- **Result**: "You made 9 shots you would have missed up to 8 sets ago" with the most frequent reason. On the first screen after a win, unless a first win at a club stands there; in Details after a defeat. After a reload it is gone.
+  The before and after card of a training, here and on Home, shows only a gain: over two or three sets a stronger pair can hide it.
+- **Memory**: optional `inc.world.grown`, the athlete of the last 20 sets on court and of every 25th before them (12 at most). Older careers start to remember from their next set.
+- The kernel only hands over the draw it already made (`lastOwnLuck`): the order of draws, records, digests, rewards and all numbers are the same.
+- Measured by Auto, three careers of 14 sets: first such strokes in set 4 or 5, then 1 to 13 a set, a point won with one in 20 of 29 sets from the fifth on. At set 100 and 200 about 1.5 a set, thanks to the 25th sets.
+- Not known: whether people notice and believe it. That is for the closed test.
