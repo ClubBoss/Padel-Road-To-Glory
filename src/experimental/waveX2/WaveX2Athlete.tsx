@@ -31,7 +31,7 @@ import './em2Athlete.css';
 import './clubhouseAthlete.css';
 import { athleteTabFromKey } from './athleteTabNavigation';
 import { LegacyGearSummary } from '../../components/LegacyGearSummary';
-import { BarChart3, Boxes, Check, ChevronsUp, Dumbbell, Mountain, Zap, Footprints, Package, Pause, Play, Shirt, Sparkles, Target, Trophy, UserCheck, Users, X } from 'lucide-react';
+import { BarChart3, Boxes, Check, ClipboardList, Flame, Hourglass, IdCard, SlidersHorizontal, ChevronsUp, Dumbbell, Mountain, Zap, Footprints, Package, Pause, Play, Shirt, Sparkles, Target, Trophy, UserCheck, Users, X } from 'lucide-react';
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -54,6 +54,8 @@ import { partnerForm } from '../careerWorld/courtNumbers';
 import { PartnerLevel } from '../careerWorld/PartnerLevel';
 import { DrillEffect, KitEffect } from '../careerWorld/CourtEffect';
 import { GearTile } from '../careerWorld/GearTile';
+import { closeSheets } from '../careerWorld/Sheet';
+import { bringTool, MoreTools, Tool } from '../careerWorld/Tool';
 import { MergeShelf } from '../careerWorld/MergeShelf';
 import { WaveX3AthleteHero } from '../waveX3/WaveX3AthleteHero';
 import { HeroFace } from '../heroLook/HeroFace';
@@ -317,6 +319,7 @@ export function WaveX2Athlete({
   }
   function backToCollection() {
     if (equipInFlight.current) return;
+    if (gearTiles) bringTool(collectionOpener.current ?? wardrobeCollectionRef.current);
     const target = collectionCompareReturnTarget(collectionOpener.current,
       athleteView.current?.querySelector<HTMLElement>('[data-testid="wx-collection-summary"]') ?? null);
     setCompareId(undefined);
@@ -361,6 +364,7 @@ export function WaveX2Athlete({
     if (!control) return;
     const details = control.closest('details');
     if (!details) return;
+    bringTool(details);
     details.open = true;
     control.focus();
   }
@@ -410,6 +414,8 @@ export function WaveX2Athlete({
   // Idle post-cap alternatives must not displace a real ordinary rank-up.
   const elementFirst = !premiumWardrobe || elementActive ||
     (axis !== 'endurance' && perm[axis] >= DEVELOPMENT_CAP);
+  /** Career World: at the ceiling the maxed attribute has nothing to train, so its element is the page's one drill, right under it. */
+  const elementLast = gearTiles && training && !elementActive && Boolean(elementTraining) && axis !== 'endurance' && perm[axis] >= DEVELOPMENT_CAP;
   const loadout = mapNativeArchiveToEquipmentLoadout(equipped);
   const wearableKey=JSON.stringify(equipped);
   const [shownWearable,setShownWearable]=useState<{key:string;tiers:WornTiers}>();
@@ -452,6 +458,7 @@ export function WaveX2Athlete({
   function openUpgradeTarget(id:ModelId) {
     if(!canOpenTarget(id))return;
     setSelectedUpgradeTarget(id);
+    bringTool(wardrobeTargetRef.current);
     if(wardrobeTargetRef.current)wardrobeTargetRef.current.open=true;
     requestAnimationFrame(()=>{
       const control=athleteView.current?.querySelector<HTMLElement>('[data-testid="upgrade-target-select"], [data-testid="upgrade-target-locked"]');
@@ -464,14 +471,17 @@ export function WaveX2Athlete({
     if(disabled || equipInFlight.current || state.draft || !owned.includes(id) || equipped[pickedSlot]===id ||
       (gearMatch && archiveModel(gearMatch.model).slot!==pickedSlot))return;
     collectionOpener.current=opener;
+    closeSheets();
     if(compareId===id && collectionReview===id) { focusComparison(comparePanel.current); return; }
     setSlot(pickedSlot);
     setCompareId(id);
     setCollectionReview(id);
   }
   useLayoutEffect(()=>{
-    if(paidReveal?.request.kind!=='sport' || !paidReveal.request.upgradeTarget || !isPaidChestRevealFresh(state,paidReveal,lastBought))return;
+    // Career World: the receipt waits in the Cases sheet, wherever the case was bought.
+    if(!paidReveal || (!gearTiles && (paidReveal.request.kind!=='sport' || !paidReveal.request.upgradeTarget)) || !isPaidChestRevealFresh(state,paidReveal,lastBought))return;
     const receipt=casesRef.current?.querySelector<HTMLElement>('[data-testid="wx-case-receipt"]');
+    bringTool(receipt);
     receipt?.scrollIntoView({block:'start',behavior:'instant'});
     receipt?.focus({preventScroll:true});
   },[paidReveal,lastBought]);
@@ -592,9 +602,9 @@ export function WaveX2Athlete({
   const subTabs = sectionOpen ? everyTab.filter(k => k === tab || k === 'training' || sectionOpen(k === 'equipment' ? 'gear' : k)) : everyTab;
 
   const panelSpacing = training || kit ? 7 : 12;
-  const wardrobeDisclosure = (label:string, contents:ReactNode, ref?: React.Ref<HTMLDetailsElement>, icon?: ReactNode) =>
+  const wardrobeDisclosure = (label:string, contents:ReactNode, ref?: React.Ref<HTMLDetailsElement>) =>
     premiumWardrobe && !gearReturn && !gearMatch ? <details className="pv-wardrobe-disclosure" ref={ref}>
-      <summary>{gearTiles && icon}{label}</summary><div className="pv-wardrobe-disclosure-body">{contents}</div>
+      <summary>{label}</summary><div className="pv-wardrobe-disclosure-body">{contents}</div>
     </details> : contents;
 
 
@@ -621,6 +631,9 @@ export function WaveX2Athlete({
             {developmentMatch.mode === 'quick' ? t('Quick set setup', 'Подготовка к быстрому сету') : t('Match setup', 'Подготовка к матчу')}
           </button>
         </div>;
+  const freeSp = !disabled && !state.draft && playingRpg ? availableSp(playingRpg) : 0;
+  const attributesTool = progressionPanel && <Tool id="cw-tool-attributes" label="Attributes" icon={SlidersHorizontal} badge={freeSp > 0 ? `+${freeSp}` : undefined} hint={freeSp > 0 ? `${freeSp} to invest` : undefined}>{progressionPanel}</Tool>;
+  const ordinaryTree = tab === 'talents' && playingRpg?.techniqueProfileV1 === 'ordinary-techniques-v1';
   const trainingContext = <>{playtest && convergence && tab === 'training' && <DevelopmentJourney state={state} t={t} ru={ru} curve={curve}
         onTrain={disabled || earthActive || state.draft || state.tour?.active || state.training || !state.development || state.development.home || state.development.coach ? undefined : axis => onTrainAxis(axis, false)}/>}
 
@@ -633,6 +646,8 @@ export function WaveX2Athlete({
       {training && clubhouse && playingRpg?.techniqueProfileV1 === 'ordinary-techniques-v1' &&
         <AthleteSpecializationCard rpg={playingRpg} delta={state} ru={ru} t={t} /> }</>;
 
+  /** Career World keeps the page for the choice at hand: everything else is a round picture that opens a sheet. */
+  const profileTool = () => (athleteProfileCard || training) && <Tool id="cw-tool-profile" label="Profile" title="Athlete profile" icon={IdCard}>{trainingIdentity}{athleteProfileCard}</Tool>;
   /** What is worn in the chosen slot. Career World shows the other choices first: the worn item is already on the figure above. */
   const wornItem = <>
             {experience && kit ? <EquippedKitSpotlight slot={slot} id={equippedId} ru={ru} t={t}
@@ -669,6 +684,150 @@ export function WaveX2Athlete({
               {t('Upgrade this item','Улучшить этот предмет')}
             </button>}
   </>;
+  const fittingPanel = onConfirmKitFitting && <KitFittingPanel state={state} disabled={disabled || equipAttempt?.phase === 'saving'} ru={ru} t={t}
+              target={developmentMatch} presetNamespace={developmentMatch?.mode === 'live' ? ownedKitPresetNamespace : undefined} confirm={onConfirmKitFitting} preferAxis={preferKitAxis ?? buildChoice} />;
+  const duplicatePanel = <DuplicateFocusPanel state={state} t={t} disabled={disabled} buy={id=>void buyCase({kind:'sport',mergeTarget:id})}/>;
+  const targetPanel = <UpgradeTargetPanel state={state} t={t} ru={ru} disabled={disabled||equipAttempt?.phase==='saving'} picked={selectedUpgradeTarget}
+            onPick={setSelectedUpgradeTarget} reviewFit={clubhouse&&convergence&&onConfirmKitFitting?reviewOwnedItem:undefined}
+            buy={id=>void buyCase({kind:'sport',upgradeTarget:id})}/>;
+  const collectionPanel = <CollectionPanel living reveal receiptTarget={receiptTarget} onReceiptTargetApplied={()=>setReceiptTarget(undefined)} seriesTarget={seriesTarget} onSeriesTargetApplied={()=>setSeriesTarget(undefined)} recordedHistory={clubhouse} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
+            openPastSeriesCase={!gearReturn && clubhouse && convergence ? onOpenPastSeriesCase : undefined}
+            onCommission={!gearReturn && clubhouse && convergence ? onCommission : undefined}
+            onFitCollection={!gearReturn && !gearMatch && clubhouse && convergence && !equipInFlight.current &&
+              equipAttempt?.phase !== 'saving' ? onConfirmKitFitting : undefined}
+            reviewSlot={gearMatch ? archiveModel(gearMatch.model).slot : undefined}
+            onReviewOwned={clubhouse&&convergence?reviewOwnedItem:undefined}
+            onUpgradeTarget={archive?.upgradeTargetV1&&!gearReturn&&!gearMatch?(id)=>openUpgradeTarget(id):undefined}
+            onSeeCases={convergence ? () => {
+              const panel = casesRef.current;
+              panel?.focus({preventScroll:true});
+              panel?.scrollIntoView({block:'nearest'});
+            } : undefined} />;
+  const casesPanel = <section className="x2-card" data-testid="wx-cases" ref={casesRef} tabIndex={-1}
+            aria-label={t('Equipment cases', 'Кейсы снаряжения')}>
+            <div className="x2-split">
+              <div>
+                <span className="x2-eyebrow">{t('Equipment cases', 'Кейсы снаряжения')}</span>
+                <span className="x2-muted x2-num">{gearTiles ? `${pp % 1 === 0 ? pp : pp.toFixed(1)} / ${sportCost} PP` : <>{t('Balance', 'Баланс')}: {pp % 1 === 0 ? pp : pp.toFixed(1)} PP</>}</span>
+              </div>
+              {clubhouse && road7ExperienceEnabled() ? (() => {
+                const chestGrade: VisualWorldGrade = tier >= 4 ? 'legendary' : tier === 3 ? 'epic' : tier === 2 ? 'rare' : 'common';
+                return (
+                  <img
+                    className="r7-proshop-chest"
+                    src={visualWorldChestArt(chestGrade, 'anticipation')}
+                    alt=""
+                    width={44}
+                    height={44}
+                    decoding="async"
+                    draggable={false}
+                    aria-hidden="true"
+                    data-testid="r7-proshop-chest"
+                  />
+                );
+              })() : <Package size={20} color="var(--x2-r-rare)" aria-hidden="true" />}
+            </div>
+            <div className="x2-meter"><span style={{ width: `${Math.min(100, (pp / sportCost) * 100)}%`, background: 'var(--x2-r-rare)' }} /></div>
+            {curve && <p className="x2-small" id="inc2-case-note">{mastery?t('One random item, guaranteed Cash and a chance of bonus PP. Exact duplicates advance Merge below the cap.', 'Один случайный предмет, гарантированные деньги и шанс бонусных PP. Точные дубликаты развивают предмет до максимума.'):t(...choiceCopy.draw)}</p>}
+            {caseReserve && <p className="x2-small" id="inc2-case-reserve">{t(
+              `Buying leaves ${caseReserve.afterPP} PP. If you save, you already have the ${caseReserve.nextCost} PP needed once Tier ${caseReserve.nextTier} unlocks.`,
+              `После покупки останется ${String(caseReserve.afterPP).replace('.', ',')} PP. Если сохранить PP, уже хватит ${caseReserve.nextCost} PP на кейс, когда откроется уровень ${caseReserve.nextTier}.`,
+            )}</p>}
+            <div className="x2-row">
+              <button type="button" className="x2-btn" aria-describedby={caseReserve ? 'inc2-case-note inc2-case-reserve' : curve ? 'inc2-case-note' : undefined} data-testid="wx-buy-case" disabled={disabled || !canSport} onClick={() => void buyCase(sportReq)}>
+                <Package size={15} aria-hidden="true" />
+                {gearTiles && state.draft && pp >= sportCost ? t('Finish the saved set first', 'Сначала завершите сохранённый сет') : <>{t('Sport case', 'Спорт-кейс')} · {sportCost} PP</>}
+              </button>
+              <button type="button" className="x2-btn is-quiet" data-testid="wx-buy-targeted-case" aria-describedby={unavailableFocusMode ? 'wx-focus-mode-description' : undefined} disabled={disabled || !canFocus} onClick={() => void buyCase(focusReq)}>
+                <Target size={15} aria-hidden="true" />
+                {unavailableFocusMode ? t('Focus case', 'Целевой кейс') : <>{kit && t('Focus · ', 'Фокус · ')}{SLOT[lang][slot]} · {focusCost} PP</>}
+              </button>
+            </div>
+            {olderCase && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="wx-older-case" onClick={() => {
+              if (wardrobeCollectionRef.current) wardrobeCollectionRef.current.open = true;
+              setSeriesTarget(olderCase.tier);
+            }}><Package size={15} aria-hidden="true" /> {archiveSeriesName(t, olderCase.tier)} case · {olderCase.price} PP</button>}
+            {kit && lastBought && (
+              <div className="x2-case-receipt" data-testid="wx-case-receipt" tabIndex={-1}>
+                <span className="x2-eyebrow" role="status">{lastBought.kind==='sport'&&lastBought.upgradeTarget ? t('Targeted Sport case opened','Спорт-кейс цели открыт') : lastBought.kind === 'focus' || lastBought.kind==='sport'&&lastBought.mergeTarget ? t('Focus case opened', 'Целевой кейс открыт') : t('Sport case opened', 'Спорт-кейс открыт')}{!lastBought.masteryChest && ` · ${lastBought.ppHalf / 2} PP`}</span>
+                <ChestRevealStage receipt={lastBought} archive={archive} enabled={alphaPresentation} compact
+                  fresh={isPaidChestRevealFresh(state, paidReveal, lastBought)} ru={ru} t={t}
+                  title={lastBought.kind==='sport'&&lastBought.upgradeTarget ? t('Targeted Sport case','Спорт-кейс цели') : lastBought.kind === 'focus' || lastBought.kind==='sport'&&lastBought.mergeTarget ? t('Focused Sport case', 'Целевой спорт-кейс') : t('Sport case', 'Спорт-кейс')}>
+                <ReceiptDraws receipt={lastBought} archive={state.archive} equipped={equipped} ru={ru} t={t} compact
+                  action={!disabled && (onReviewPurchasedKit || (collectionMastery?.variant === 2 && onConfirmKitFitting)) ? draw => {
+                    if (draw.id === gearReturn?.model || equipped[archiveModel(draw.id).slot] === draw.id ||
+                      purchasedKitReview(state, draw.id) === undefined) return null;
+                    // Wearing an owned receipt is independent of preparing a specific next opponent.
+                    // A frozen ordinary-collection fitting still enforces career, sequence, revision and worn-kit authority.
+                    const fitting = collectionMastery?.variant === 2 && clubhouse && onConfirmKitFitting &&
+                      ['upgrade','starter'].includes(compareToEquipped(equipped, draw.id, mastery).verdict)
+                      ? createKitFitting(state,{[archiveModel(draw.id).slot]:draw.id},'ordinary-collection') : undefined;
+                    return <>{fitting &&
+                          <button type="button" className="x2-btn is-gold" style={{minHeight:44}} data-testid="cm-wear-now"
+                            disabled={equipAttempt?.phase === 'saving'} onClick={() => void confirmComparedKit(draw.id, fitting)}
+                            aria-label={t(`Wear now · ${archiveModelName(t, draw.id, true)}`, `Надеть сейчас · ${archiveModelName(t, draw.id, true)}`)}>
+                            {equipAttempt?.model === draw.id && equipAttempt.phase === 'saving' ? t('Putting it on…', 'Надеваю…') : t('Wear now', 'Надеть сейчас')}
+                          </button>}
+                        {equipAttempt?.model === draw.id && equipAttempt.phase === 'retry' && <small role="status">{t('Not saved. Try again or compare your kit.', 'Не сохранено. Повторите или сравните комплект.')}</small>}
+                        {onReviewPurchasedKit && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
+                          data-testid="wx-review-purchased-kit"
+                          aria-label={`${draw.duplicate?t('Compare upgraded gear','Сравнить улучшенный предмет'):t('Compare purchased gear', 'Сравнить покупку')} · ${archiveModelName(t, draw.id, true)}`}
+                          onClick={event => onReviewPurchasedKit(draw.id, event.detail === 0)}>
+                          {t('Compare purchased gear', 'Сравнить покупку')}
+                        </button>}</>;
+                    } : undefined} />
+                  {!gearReturn && living && <ReceiptCollectionPath state={state} receipt={lastBought} t={t} ru={ru} disabled={disabled||equipAttempt?.phase==='saving'} confirm={!gearMatch&&!equipInFlight.current&&clubhouse&&convergence?onConfirmKitFitting:undefined} inspect={target=>{if(wardrobeCollectionRef.current) wardrobeCollectionRef.current.open=true; setReceiptTarget(target);}}/>}
+                </ChestRevealStage>
+              </div>
+            )}
+            {caseReturn&&!gearReturn&&<button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
+              data-testid="wx-case-return-matchday" disabled={disabled||Boolean(state.draft)||(premiumWardrobe&&equipAttempt?.phase==='saving')}
+              onClick={event=>{if(!premiumWardrobe||!equipInFlight.current)caseReturn.open(event.detail===0);}}>
+              {t(`Return to ${caseReturn.rival} setup`,`К подготовке матча: ${caseReturn.rival}`)}
+            </button>}
+            {kit && !canFocus && (
+              <p className="x2-small" data-testid="wx-focus-reason" id={unavailableFocusMode ? 'wx-focus-mode-description' : undefined} data-reason={focusWhy ?? 'none'}>
+                {focusWhy === 'mode' ? t('Focus cases are unavailable. Find gear in Sport cases and match rewards.', 'Целевые кейсы недоступны. Экипировку можно получить из спорт-кейсов и за матчи.')
+                  : focusWhy === 'owned' ? t(`You already own the Match ${SLOT.en[slot].toLowerCase()} for this tier.`, `Модель «Матч» для слота «${SLOT.ru[slot]}» этого уровня уже есть.`)
+                  : focusWhy === 'draft' ? t('Finish the saved set first.', 'Сначала завершите сохранённый сет.')
+                  : t(`Focus needs ${focusCost} PP.`, `Для целевого кейса нужно ${focusCost} PP.`)}
+              </p>
+            )}
+            {kit && setsPP && (
+              <div className="x2-pp-sets" data-testid="wx-pp-sets" data-remainder={setsPP.remainder}>
+                {gearTiles && <><Pips done={setsPP.remainder} of={8} /><b className="x2-num" aria-hidden="true">+{setsPP.nextBlockPP} PP</b></>}
+                <span className={gearTiles ? 'cw-sr' : 'x2-small x2-num'}>
+                  {t(`Counted sets ${setsPP.remainder}/8 · next +${setsPP.nextBlockPP} PP at Tier ${setsPP.tier}`,
+                    `Зачётные сеты ${setsPP.remainder}/8 · затем +${setsPP.nextBlockPP} PP на уровне ${setsPP.tier}`)}
+                </span>
+                {!gearTiles && <div className="x2-meter is-thin" aria-hidden="true"><span style={{ width: `${(setsPP.remainder / 8) * 100}%` }} /></div>}
+              </div>
+            )}
+            {kit && (
+              <details className="x2-axis-more" data-testid="wx-pp-help">
+                <summary>{t('Where Padel Points (PP) come from', 'Откуда берутся PP')}</summary>
+                <ul className="x2-small x2-pp-list">
+                  {curve ? <>
+                    <li>{t('Some milestone wins open a case with a random item and bonus PP. The bonus amount varies.', 'За некоторые победы в важных матчах открывается кейс: случайный предмет и бонус PP. Размер бонуса меняется.')}</li>
+                    <li>{t('Every 8 counted sets award PP. Win or take a game in an eligible match. Rematches can count while qualifying for a title.', 'Каждые 8 зачётных сетов дают PP. Выиграйте сет или возьмите гейм в подходящем матче. Реванши могут засчитываться до допуска к титулу.')}</li>
+                    <li>{t('Scoreless losses do not count. Eligible title and Arena Cup sets can count.', 'Сухие поражения не засчитываются. Подходящие титульные сеты и сеты Кубка арены могут засчитываться.')}</li>
+                  </> : <>
+                    <li>{mastery?t('Milestone wins open an earned case: gear, Cash and a chance of bonus PP.', 'Победы-вехи открывают кейс: предмет, деньги и шанс бонусных PP.'):t('Milestone wins open an earned case: gear plus PP.', 'Победы-вехи открывают заработанный кейс: снаряжение и PP.')}</li>
+                    <li>{t('Every 8 counted sets pay PP. A set counts against a rival, title or cup you still need, if you win or take a game.', 'Каждые 8 зачётных сетов дают PP. Сет засчитывается против ещё нужного соперника, титула или кубка, если вы выиграли или взяли гейм.')}</li>
+                    <li>{t('Replays and scoreless sets still pay Cash and XP, but no PP.', 'Повторы и сухие поражения дают Cash и XP, но не PP.')}</li>
+                  </>}
+                  <li>{mastery?t(`Sport case: one Tier ${tier} item for ${sportCost} PP, plus guaranteed Cash and a chance of bonus PP.`, `Спорт-кейс: один предмет уровня ${tier} за ${sportCost} PP, гарантированные деньги и шанс бонусных PP.`):t(`Sport case: one Tier ${tier} item for ${sportCost} PP. A duplicate pays Cash instead.`, `Спорт-кейс: один предмет уровня ${tier} за ${sportCost} PP. Дубликат приносит Cash.`)}</li>
+                </ul>
+              </details>
+            )}
+            {kit && !canSport && pp < sportCost && (
+              <p className="x2-small" data-testid="wx-pp-short">{t(`${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP more for a sport case.`, `До спорт-кейса не хватает ${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP.`)}</p>
+            )}
+            {!kit && !canSport && pp < sportCost && (
+              <p className="x2-small">{t(`${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP more for a sport case. PP comes from wins and every 8 sets.`, `До спорт-кейса не хватает ${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP. PP дают победы и каждые 8 сетов.`)}</p>
+            )}
+          </section>;
+  const targetOpen = !gearReturn && !gearMatch && state.archive?.upgradeTargetV1;
   return (
     <div ref={athleteView} className={pairing ? 'x2-enter x6 x7-pairing' : training || kit ? 'x2-enter x6' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: panelSpacing }} data-testid="wx-equipment-view" data-athlete-tab={tab} data-premium-wardrobe={premiumWardrobe && tab === 'equipment' ? 'true' : undefined} data-premium-athlete={premiumWardrobe || undefined} lang={lang}>
       {!premiumWardrobe && athleteProfileCard}
@@ -708,10 +867,11 @@ export function WaveX2Athlete({
         style={{ display: 'flex', flexDirection: 'column', gap: panelSpacing }}>
       {!premiumWardrobe && trainingIdentity}
       {!premiumWardrobe && athleteMatchCard}
+      {gearTiles && developmentMatch?.chosen && athleteMatchCard}
       {/* The same allocation authority and confirmation as Training, without a tab detour. */}
-      {premiumWardrobe && tab === 'talents' && talentWorkbench &&
+      {premiumWardrobe && !gearTiles && tab === 'talents' && talentWorkbench &&
         playingRpg?.techniqueProfileV1 === 'ordinary-techniques-v1' && progressionPanel}
-      {tab === 'talents' && talentWorkbench ? talentWorkbench : (experience && kit) || (premiumAthlete && pairing) ? null : beta && archive && !training ? <AthleteRibbon state={state} t={t} ru={ru}/> :
+      {tab === 'talents' && talentWorkbench ? gearTiles ? <MoreTools.Provider value={ordinaryTree ? <>{attributesTool}{profileTool()}</> : undefined}>{talentWorkbench}</MoreTools.Provider> : talentWorkbench : (experience && kit) || (premiumAthlete && pairing) ? null : beta && archive && !training ? <AthleteRibbon state={state} t={t} ru={ru}/> :
       <div className={training && earthTraining ? "x2-stats max-rpg-axes" : "x2-stats"} data-testid="wx-stat-ribbon">
         {DELTA_AXES.map(a => {
           if (training) {
@@ -756,15 +916,8 @@ export function WaveX2Athlete({
 
       {tab === 'equipment' && (
         <>
-          {premiumWardrobe ? <div className="pv-wardrobe-heading">
+          {gearTiles ? <h2 className="cw-sr">{displayName || state.athlete.athleteName}, match kit</h2> : premiumWardrobe ? <div className="pv-wardrobe-heading">
             <h2>{displayName || state.athlete.athleteName}<small>{t('Match kit', 'Комплект на матч')}</small></h2>
-            {gearTiles && living && <button type="button" className="x2-btn is-quiet pv-collection-shortcut" data-testid="wx-collection-shortcut"
-              aria-label={`Collection, ${collection.owned} of ${collection.total}`} onClick={() => {
-                const row = wardrobeCollectionRef.current;
-                if (!row) return;
-                row.open = true;
-                row.scrollIntoView({block:'start'});
-              }}><Boxes size={18} aria-hidden="true" /> {collection.owned}/{collection.total}</button>}
             <button type="button" className="x2-btn is-quiet" onClick={() => {
               casesRef.current?.focus({preventScroll:true});
               casesRef.current?.scrollIntoView({block:'start'});
@@ -987,158 +1140,34 @@ export function WaveX2Athlete({
             </div>}
             {gearTiles && wornItem}
           </section>
-          {premiumWardrobe && !caseReturn && athleteMatchCard}
+          {premiumWardrobe && !gearTiles && !caseReturn && athleteMatchCard}
 
-          {gearTiles && wornBonus && DELTA_AXES.some(key => wornBonus[key]) && <KitEffect state={state} rpg={playingRpg} ru={ru} t={t} />}
-          <div className={gearTiles ? 'cw-gear-tools' : undefined} style={gearTiles ? undefined : { display: 'contents' }}>
-          {kit && clubhouse && convergence && onConfirmKitFitting && !gearReturn && wardrobeDisclosure(gearTiles ? t('Fit kit', 'Подбор') : t('Fit equipment', 'Подбор экипировки'),
-            <KitFittingPanel state={state} disabled={disabled || equipAttempt?.phase === 'saving'} ru={ru} t={t}
-              target={developmentMatch} presetNamespace={developmentMatch?.mode === 'live' ? ownedKitPresetNamespace : undefined} confirm={onConfirmKitFitting} preferAxis={preferKitAxis ?? buildChoice} />,undefined,<Shirt size={22} aria-hidden="true" />)}
-          {kit && convergence && wardrobeDisclosure(gearTiles ? t('Stats', 'Статы') : t('Kit attributes and totals', 'Характеристики комплекта'), <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />,undefined,<BarChart3 size={22} aria-hidden="true" />)}
-          {kit && equipmentMasteryPanel && wardrobeDisclosure(gearTiles ? t('Merge', 'Слияние') : t('Equipment mastery', 'Мастерство экипировки'),gearTiles && archive?.equipmentMastery === 1 ? <MergeShelf archive={archive} t={t} ru={ru} /> : equipmentMasteryPanel,undefined,<ChevronsUp size={22} aria-hidden="true" />)}
-          {kit&&!gearReturn&&!gearMatch&&<DuplicateFocusPanel state={state} t={t} disabled={disabled} buy={id=>void buyCase({kind:'sport',mergeTarget:id})}/>}
-          {kit&&!gearReturn&&!gearMatch&&state.archive?.upgradeTargetV1&&wardrobeDisclosure(gearTiles ? t('Target', 'Цель') : t('Upgrade target', 'Цель улучшения'),<UpgradeTargetPanel state={state} t={t} ru={ru} disabled={disabled||equipAttempt?.phase==='saving'} picked={selectedUpgradeTarget}
-            onPick={setSelectedUpgradeTarget} reviewFit={clubhouse&&convergence&&onConfirmKitFitting?reviewOwnedItem:undefined}
-            buy={id=>void buyCase({kind:'sport',upgradeTarget:id})}/>,wardrobeTargetRef,<Target size={22} aria-hidden="true" />)}
+          {gearTiles ? <div className="cw-launch-row cw-tool-row">
+            <Tool id="cw-tool-cases" label="Cases" title="Equipment cases" icon={Package} ring={pp / sportCost} hint={`${pp % 1 === 0 ? pp : pp.toFixed(1)} of ${sportCost} PP`}
+              mark={!disabled && !state.draft && (canSport || Boolean(olderCase && olderCase.price <= pp))}>{casesPanel}</Tool>
+            {living && <Tool id="wx-collection-shortcut" label="Collection" icon={Boxes} ring={collection.owned / collection.total} hint={`${collection.owned} of ${collection.total}`}>
+              <details className="pv-wardrobe-disclosure" ref={wardrobeCollectionRef}><summary>Collection</summary>{collectionPanel}</details>
+              <OutfitInsigniaShelf state={state} t={t} /></Tool>}
+            {(equipmentMasteryPanel || targetOpen) && <Tool id="cw-tool-upgrade" label="Upgrade" title="Upgrade gear" icon={ChevronsUp}>
+              {targetOpen && <details className="pv-wardrobe-disclosure" ref={wardrobeTargetRef}><summary>Upgrade target</summary>{targetPanel}</details>}
+              {!gearReturn && !gearMatch && duplicatePanel}
+              {equipmentMasteryPanel && (archive?.equipmentMastery === 1 ? <MergeShelf archive={archive} t={t} ru={ru} /> : equipmentMasteryPanel)}</Tool>}
+            {clubhouse && convergence && onConfirmKitFitting && !gearReturn && <Tool id="cw-tool-fit" label="Fit kit" icon={Shirt}>{fittingPanel}</Tool>}
+            <Tool id="cw-tool-stats" label="Stats" title="Kit and athlete" icon={BarChart3}>
+              {wornBonus && DELTA_AXES.some(key => wornBonus[key]) && <KitEffect state={state} rpg={playingRpg} ru={ru} t={t} />}
+              {convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />}
+              {athleteProfileCard}</Tool>
+          </div> : <>
+          {kit && clubhouse && convergence && onConfirmKitFitting && !gearReturn && wardrobeDisclosure(t('Fit equipment', 'Подбор экипировки'),
+            fittingPanel)}
+          {kit && convergence && wardrobeDisclosure(t('Kit attributes and totals', 'Характеристики комплекта'), <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />)}
+          {kit && equipmentMasteryPanel && wardrobeDisclosure(t('Equipment mastery', 'Мастерство экипировки'),equipmentMasteryPanel)}
+          {kit&&!gearReturn&&!gearMatch&&duplicatePanel}
+          {kit&&!gearReturn&&!gearMatch&&state.archive?.upgradeTargetV1&&wardrobeDisclosure(t('Upgrade target', 'Цель улучшения'),targetPanel,wardrobeTargetRef)}
           {kit && <OutfitInsigniaShelf state={state} t={t} />}
-          {kit && living && wardrobeDisclosure(t('Collection', 'Коллекция') + ` · ${owned.length}`, <CollectionPanel living reveal receiptTarget={receiptTarget} onReceiptTargetApplied={()=>setReceiptTarget(undefined)} seriesTarget={seriesTarget} onSeriesTargetApplied={()=>setSeriesTarget(undefined)} recordedHistory={clubhouse} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
-            openPastSeriesCase={!gearReturn && clubhouse && convergence ? onOpenPastSeriesCase : undefined}
-            onCommission={!gearReturn && clubhouse && convergence ? onCommission : undefined}
-            onFitCollection={!gearReturn && !gearMatch && clubhouse && convergence && !equipInFlight.current &&
-              equipAttempt?.phase !== 'saving' ? onConfirmKitFitting : undefined}
-            reviewSlot={gearMatch ? archiveModel(gearMatch.model).slot : undefined}
-            onReviewOwned={clubhouse&&convergence?reviewOwnedItem:undefined}
-            onUpgradeTarget={archive?.upgradeTargetV1&&!gearReturn&&!gearMatch?(id)=>openUpgradeTarget(id):undefined}
-            onSeeCases={convergence ? () => {
-              const panel = casesRef.current;
-              panel?.focus({preventScroll:true});
-              panel?.scrollIntoView({block:'nearest'});
-            } : undefined} />, wardrobeCollectionRef,<Boxes size={22} aria-hidden="true" />)}
-          </div>
-          <section className="x2-card" data-testid="wx-cases" ref={casesRef} tabIndex={-1}
-            aria-label={t('Equipment cases', 'Кейсы снаряжения')}>
-            <div className="x2-split">
-              <div>
-                <span className="x2-eyebrow">{t('Equipment cases', 'Кейсы снаряжения')}</span>
-                <span className="x2-muted x2-num">{gearTiles ? `${pp % 1 === 0 ? pp : pp.toFixed(1)} / ${sportCost} PP` : <>{t('Balance', 'Баланс')}: {pp % 1 === 0 ? pp : pp.toFixed(1)} PP</>}</span>
-              </div>
-              {clubhouse && road7ExperienceEnabled() ? (() => {
-                const chestGrade: VisualWorldGrade = tier >= 4 ? 'legendary' : tier === 3 ? 'epic' : tier === 2 ? 'rare' : 'common';
-                return (
-                  <img
-                    className="r7-proshop-chest"
-                    src={visualWorldChestArt(chestGrade, 'anticipation')}
-                    alt=""
-                    width={44}
-                    height={44}
-                    decoding="async"
-                    draggable={false}
-                    aria-hidden="true"
-                    data-testid="r7-proshop-chest"
-                  />
-                );
-              })() : <Package size={20} color="var(--x2-r-rare)" aria-hidden="true" />}
-            </div>
-            <div className="x2-meter"><span style={{ width: `${Math.min(100, (pp / sportCost) * 100)}%`, background: 'var(--x2-r-rare)' }} /></div>
-            {curve && <p className="x2-small" id="inc2-case-note">{mastery?t('One random item, guaranteed Cash and a chance of bonus PP. Exact duplicates advance Merge below the cap.', 'Один случайный предмет, гарантированные деньги и шанс бонусных PP. Точные дубликаты развивают предмет до максимума.'):t(...choiceCopy.draw)}</p>}
-            {caseReserve && <p className="x2-small" id="inc2-case-reserve">{t(
-              `Buying leaves ${caseReserve.afterPP} PP. If you save, you already have the ${caseReserve.nextCost} PP needed once Tier ${caseReserve.nextTier} unlocks.`,
-              `После покупки останется ${String(caseReserve.afterPP).replace('.', ',')} PP. Если сохранить PP, уже хватит ${caseReserve.nextCost} PP на кейс, когда откроется уровень ${caseReserve.nextTier}.`,
-            )}</p>}
-            <div className="x2-row">
-              <button type="button" className="x2-btn" aria-describedby={caseReserve ? 'inc2-case-note inc2-case-reserve' : curve ? 'inc2-case-note' : undefined} data-testid="wx-buy-case" disabled={disabled || !canSport} onClick={() => void buyCase(sportReq)}>
-                <Package size={15} aria-hidden="true" />
-                {gearTiles && state.draft && pp >= sportCost ? t('Finish the saved set first', 'Сначала завершите сохранённый сет') : <>{t('Sport case', 'Спорт-кейс')} · {sportCost} PP</>}
-              </button>
-              <button type="button" className="x2-btn is-quiet" data-testid="wx-buy-targeted-case" aria-describedby={unavailableFocusMode ? 'wx-focus-mode-description' : undefined} disabled={disabled || !canFocus} onClick={() => void buyCase(focusReq)}>
-                <Target size={15} aria-hidden="true" />
-                {unavailableFocusMode ? t('Focus case', 'Целевой кейс') : <>{kit && t('Focus · ', 'Фокус · ')}{SLOT[lang][slot]} · {focusCost} PP</>}
-              </button>
-            </div>
-            {olderCase && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="wx-older-case" onClick={() => {
-              if (wardrobeCollectionRef.current) wardrobeCollectionRef.current.open = true;
-              setSeriesTarget(olderCase.tier);
-            }}><Package size={15} aria-hidden="true" /> {archiveSeriesName(t, olderCase.tier)} case · {olderCase.price} PP</button>}
-            {kit && lastBought && (
-              <div className="x2-case-receipt" data-testid="wx-case-receipt" tabIndex={-1}>
-                <span className="x2-eyebrow" role="status">{lastBought.kind==='sport'&&lastBought.upgradeTarget ? t('Targeted Sport case opened','Спорт-кейс цели открыт') : lastBought.kind === 'focus' || lastBought.kind==='sport'&&lastBought.mergeTarget ? t('Focus case opened', 'Целевой кейс открыт') : t('Sport case opened', 'Спорт-кейс открыт')}{!lastBought.masteryChest && ` · ${lastBought.ppHalf / 2} PP`}</span>
-                <ChestRevealStage receipt={lastBought} archive={archive} enabled={alphaPresentation} compact
-                  fresh={isPaidChestRevealFresh(state, paidReveal, lastBought)} ru={ru} t={t}
-                  title={lastBought.kind==='sport'&&lastBought.upgradeTarget ? t('Targeted Sport case','Спорт-кейс цели') : lastBought.kind === 'focus' || lastBought.kind==='sport'&&lastBought.mergeTarget ? t('Focused Sport case', 'Целевой спорт-кейс') : t('Sport case', 'Спорт-кейс')}>
-                <ReceiptDraws receipt={lastBought} archive={state.archive} equipped={equipped} ru={ru} t={t} compact
-                  action={!disabled && (onReviewPurchasedKit || (collectionMastery?.variant === 2 && onConfirmKitFitting)) ? draw => {
-                    if (draw.id === gearReturn?.model || equipped[archiveModel(draw.id).slot] === draw.id ||
-                      purchasedKitReview(state, draw.id) === undefined) return null;
-                    // Wearing an owned receipt is independent of preparing a specific next opponent.
-                    // A frozen ordinary-collection fitting still enforces career, sequence, revision and worn-kit authority.
-                    const fitting = collectionMastery?.variant === 2 && clubhouse && onConfirmKitFitting &&
-                      ['upgrade','starter'].includes(compareToEquipped(equipped, draw.id, mastery).verdict)
-                      ? createKitFitting(state,{[archiveModel(draw.id).slot]:draw.id},'ordinary-collection') : undefined;
-                    return <>{fitting &&
-                          <button type="button" className="x2-btn is-gold" style={{minHeight:44}} data-testid="cm-wear-now"
-                            disabled={equipAttempt?.phase === 'saving'} onClick={() => void confirmComparedKit(draw.id, fitting)}
-                            aria-label={t(`Wear now · ${archiveModelName(t, draw.id, true)}`, `Надеть сейчас · ${archiveModelName(t, draw.id, true)}`)}>
-                            {equipAttempt?.model === draw.id && equipAttempt.phase === 'saving' ? t('Putting it on…', 'Надеваю…') : t('Wear now', 'Надеть сейчас')}
-                          </button>}
-                        {equipAttempt?.model === draw.id && equipAttempt.phase === 'retry' && <small role="status">{t('Not saved. Try again or compare your kit.', 'Не сохранено. Повторите или сравните комплект.')}</small>}
-                        {onReviewPurchasedKit && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
-                          data-testid="wx-review-purchased-kit"
-                          aria-label={`${draw.duplicate?t('Compare upgraded gear','Сравнить улучшенный предмет'):t('Compare purchased gear', 'Сравнить покупку')} · ${archiveModelName(t, draw.id, true)}`}
-                          onClick={event => onReviewPurchasedKit(draw.id, event.detail === 0)}>
-                          {t('Compare purchased gear', 'Сравнить покупку')}
-                        </button>}</>;
-                    } : undefined} />
-                  {!gearReturn && living && <ReceiptCollectionPath state={state} receipt={lastBought} t={t} ru={ru} disabled={disabled||equipAttempt?.phase==='saving'} confirm={!gearMatch&&!equipInFlight.current&&clubhouse&&convergence?onConfirmKitFitting:undefined} inspect={target=>{if(wardrobeCollectionRef.current) wardrobeCollectionRef.current.open=true; setReceiptTarget(target);}}/>}
-                </ChestRevealStage>
-              </div>
-            )}
-            {caseReturn&&!gearReturn&&<button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
-              data-testid="wx-case-return-matchday" disabled={disabled||Boolean(state.draft)||(premiumWardrobe&&equipAttempt?.phase==='saving')}
-              onClick={event=>{if(!premiumWardrobe||!equipInFlight.current)caseReturn.open(event.detail===0);}}>
-              {t(`Return to ${caseReturn.rival} setup`,`К подготовке матча: ${caseReturn.rival}`)}
-            </button>}
-            {kit && !canFocus && (
-              <p className="x2-small" data-testid="wx-focus-reason" id={unavailableFocusMode ? 'wx-focus-mode-description' : undefined} data-reason={focusWhy ?? 'none'}>
-                {focusWhy === 'mode' ? t('Focus cases are unavailable. Find gear in Sport cases and match rewards.', 'Целевые кейсы недоступны. Экипировку можно получить из спорт-кейсов и за матчи.')
-                  : focusWhy === 'owned' ? t(`You already own the Match ${SLOT.en[slot].toLowerCase()} for this tier.`, `Модель «Матч» для слота «${SLOT.ru[slot]}» этого уровня уже есть.`)
-                  : focusWhy === 'draft' ? t('Finish the saved set first.', 'Сначала завершите сохранённый сет.')
-                  : t(`Focus needs ${focusCost} PP.`, `Для целевого кейса нужно ${focusCost} PP.`)}
-              </p>
-            )}
-            {kit && setsPP && (
-              <div className="x2-pp-sets" data-testid="wx-pp-sets" data-remainder={setsPP.remainder}>
-                {gearTiles && <><Pips done={setsPP.remainder} of={8} /><b className="x2-num" aria-hidden="true">+{setsPP.nextBlockPP} PP</b></>}
-                <span className={gearTiles ? 'cw-sr' : 'x2-small x2-num'}>
-                  {t(`Counted sets ${setsPP.remainder}/8 · next +${setsPP.nextBlockPP} PP at Tier ${setsPP.tier}`,
-                    `Зачётные сеты ${setsPP.remainder}/8 · затем +${setsPP.nextBlockPP} PP на уровне ${setsPP.tier}`)}
-                </span>
-                {!gearTiles && <div className="x2-meter is-thin" aria-hidden="true"><span style={{ width: `${(setsPP.remainder / 8) * 100}%` }} /></div>}
-              </div>
-            )}
-            {kit && (
-              <details className="x2-axis-more" data-testid="wx-pp-help">
-                <summary>{t('Where Padel Points (PP) come from', 'Откуда берутся PP')}</summary>
-                <ul className="x2-small x2-pp-list">
-                  {curve ? <>
-                    <li>{t('Some milestone wins open a case with a random item and bonus PP. The bonus amount varies.', 'За некоторые победы в важных матчах открывается кейс: случайный предмет и бонус PP. Размер бонуса меняется.')}</li>
-                    <li>{t('Every 8 counted sets award PP. Win or take a game in an eligible match. Rematches can count while qualifying for a title.', 'Каждые 8 зачётных сетов дают PP. Выиграйте сет или возьмите гейм в подходящем матче. Реванши могут засчитываться до допуска к титулу.')}</li>
-                    <li>{t('Scoreless losses do not count. Eligible title and Arena Cup sets can count.', 'Сухие поражения не засчитываются. Подходящие титульные сеты и сеты Кубка арены могут засчитываться.')}</li>
-                  </> : <>
-                    <li>{mastery?t('Milestone wins open an earned case: gear, Cash and a chance of bonus PP.', 'Победы-вехи открывают кейс: предмет, деньги и шанс бонусных PP.'):t('Milestone wins open an earned case: gear plus PP.', 'Победы-вехи открывают заработанный кейс: снаряжение и PP.')}</li>
-                    <li>{t('Every 8 counted sets pay PP. A set counts against a rival, title or cup you still need, if you win or take a game.', 'Каждые 8 зачётных сетов дают PP. Сет засчитывается против ещё нужного соперника, титула или кубка, если вы выиграли или взяли гейм.')}</li>
-                    <li>{t('Replays and scoreless sets still pay Cash and XP, but no PP.', 'Повторы и сухие поражения дают Cash и XP, но не PP.')}</li>
-                  </>}
-                  <li>{mastery?t(`Sport case: one Tier ${tier} item for ${sportCost} PP, plus guaranteed Cash and a chance of bonus PP.`, `Спорт-кейс: один предмет уровня ${tier} за ${sportCost} PP, гарантированные деньги и шанс бонусных PP.`):t(`Sport case: one Tier ${tier} item for ${sportCost} PP. A duplicate pays Cash instead.`, `Спорт-кейс: один предмет уровня ${tier} за ${sportCost} PP. Дубликат приносит Cash.`)}</li>
-                </ul>
-              </details>
-            )}
-            {kit && !canSport && pp < sportCost && (
-              <p className="x2-small" data-testid="wx-pp-short">{t(`${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP more for a sport case.`, `До спорт-кейса не хватает ${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP.`)}</p>
-            )}
-            {!kit && !canSport && pp < sportCost && (
-              <p className="x2-small">{t(`${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP more for a sport case. PP comes from wins and every 8 sets.`, `До спорт-кейса не хватает ${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP. PP дают победы и каждые 8 сетов.`)}</p>
-            )}
-          </section>
+          {kit && living && wardrobeDisclosure(t('Collection', 'Коллекция') + ` · ${owned.length}`, collectionPanel, wardrobeCollectionRef)}
+          {casesPanel}
+          </>}
           {kit && !living && <CollectionPanel reveal={beta} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip} />}
         </>
       )}
@@ -1203,7 +1232,7 @@ export function WaveX2Athlete({
             </div>
           )}
 
-          {training && elementFirst && elementTraining}
+          {training && elementFirst && !elementLast && elementTraining}
           {axis === 'endurance' && earthTraining}
           {training && earthActive && !elementActive && axis !== 'endurance' && <div className="x2-row">
             <p className="x2-small" role="status">{t('Endurance training is already active.', 'Уже идёт тренировка выносливости.')}</p>
@@ -1368,11 +1397,12 @@ export function WaveX2Athlete({
                       {!preview && program?.axis===a && <> · {t('On completion', 'По завершении')} +{completion}</>}
                     </p>}
                     {!premiumWardrobe && rankRoutePlan}
-                    <button type="button" className="x2-cta club-drill-primary" style={convergence ? {minHeight:44}:undefined} data-testid={`wx-train-${a}`} disabled={disabled || busy} onClick={() => onTrainAxis(a, false)}>
+                    {!(elementLast && capped) && <button type="button" className="x2-cta club-drill-primary" style={convergence ? {minHeight:44}:undefined} data-testid={`wx-train-${a}`} disabled={disabled || busy} onClick={() => onTrainAxis(a, false)}>
                       <Play size={16} aria-hidden="true" />
                       {t('Train', 'Тренировка')} {HOME_MS / 1000}{t('s', ' с')} · {t('Free', 'Бесплатно')} +{homeCredit(state, a, false, curve)} {t('effort', 'усилий')}
-                    </button>
-                    {premiumWardrobe ? <details className="pv-panel pv-disclosure pv-drill-options" data-testid="pv-training-options">
+                    </button>}
+                    {gearTiles ? !(elementLast && capped) && <div className="cw-drill-more"><Tool id="cw-tool-drills" label="Longer drill or coach" title="Focus, coach and time to rank" icon={Hourglass}>{rankRoutePlan}{otherDrillChoices}</Tool></div>
+                    : premiumWardrobe ? <details className="pv-panel pv-disclosure pv-drill-options" data-testid="pv-training-options">
                       <summary>{t('Focus, coach & time to rank', 'Фокус, тренер и время до ранга')}</summary>
                       {rankRoutePlan}
                       {otherDrillChoices}
@@ -1413,11 +1443,12 @@ export function WaveX2Athlete({
               );
             })}
           </div>
-          {training && !elementFirst && elementTraining && <details className="pv-panel pv-disclosure pv-advanced-drill" data-testid="pv-idle-element-training">
-            <summary>{gearTiles ? t('Element training', 'Тренировка стихий') : t('Post-cap element training', 'Тренировка стихий после лимита')}</summary>
+          {elementLast && <div className="cw-element-drill">{elementTraining}</div>}
+          {training && !gearTiles && !elementFirst && elementTraining && <details className="pv-panel pv-disclosure pv-advanced-drill" data-testid="pv-idle-element-training">
+            <summary>{t('Post-cap element training', 'Тренировка стихий после лимита')}</summary>
             {elementTraining}
           </details>}
-          {premiumAthlete && clubhouse && progressionPanel}
+          {premiumAthlete && clubhouse && !gearTiles && progressionPanel}
         </section>
       )}
 
@@ -1597,12 +1628,16 @@ export function WaveX2Athlete({
                 </section>}
                 {available.length > 0 && <strong className="pv-pair-available">{t('Available partners','Доступные напарники')}</strong>}
                 {gearTiles && available.length > 0 ? <div className="cw-partner-row" role="group" aria-label={t('Available partners','Доступные напарники')}>{available.map(renderPartner)}</div> : available.map(renderPartner)}
-                {future.length > 0 && <details className="pv-panel pv-disclosure pv-later-partners" data-testid="pv-later-partners">
+                {future.length > 0 && !gearTiles && <details className="pv-panel pv-disclosure pv-later-partners" data-testid="pv-later-partners">
                   <summary>{state.cleared === 0
                     ? t('Partners unlock after your first club title','Напарники откроются после первого клубного титула')
                     : t('Later partners','Будущие напарники')}</summary>
                   <div className="x2-list">{future.map(renderPartner)}</div>
                 </details>}
+                {gearTiles && <div className="cw-launch-row cw-tool-row">
+                  {future.length > 0 && <Tool id="cw-tool-later" label="Later partners" title={state.cleared === 0 ? 'Partners open after your first club title' : 'Later partners'} icon={Users}><div className="x2-list">{future.map(renderPartner)}</div></Tool>}
+                  {profileTool()}
+                </div>}
               </div>;
             })()}
             {premiumAthlete && <>
@@ -1699,12 +1734,18 @@ export function WaveX2Athlete({
         </>
       )}
       {premiumWardrobe && <>
-        {!kit && athleteMatchCard}
-        {training && <details className="pv-panel pv-disclosure pv-athlete-more">
+        {!kit && !gearTiles && athleteMatchCard}
+        {gearTiles && !kit && !pairing && !ordinaryTree && <div className="cw-launch-row cw-tool-row">
+          {training && !elementFirst && elementTraining && <Tool id="cw-tool-elements" label="Elements" title="Element training" icon={Flame}>{elementTraining}</Tool>}
+          {training && attributesTool}
+          {training && <Tool id="cw-tool-goals" label="Goals" title="Training goals and plans" icon={ClipboardList}>{trainingContext}</Tool>}
+          {profileTool()}
+        </div>}
+        {!gearTiles && training && <details className="pv-panel pv-disclosure pv-athlete-more">
           <summary>{t('Training goals and plans', 'Цели и планы тренировок')}</summary>
           {trainingContext}
         </details>}
-        {(athleteProfileCard || training) && <details className="pv-panel pv-disclosure pv-athlete-more">
+        {!gearTiles && (athleteProfileCard || training) && <details className="pv-panel pv-disclosure pv-athlete-more">
           <summary>{t('Athlete profile & specialization', 'Профиль и специализация')}</summary>
           {trainingIdentity}{athleteProfileCard}
         </details>}

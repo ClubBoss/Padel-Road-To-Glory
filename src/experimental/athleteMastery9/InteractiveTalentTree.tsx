@@ -1,7 +1,7 @@
 import { playerWords } from '../careerWorld/plainWords';
 import { sportingChoiceContactHint } from '../talentV03/ordinaryTechniqueCopy';
-import { BookOpenCheck, Check, ChevronDown, Droplets, Flame, GitMerge, Lock, Mountain, Sparkles, Wind } from 'lucide-react';
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { BookOpenCheck, Check, ChevronDown, CircleHelp, Droplets, Flame, GitMerge, LayoutGrid, Lock, Mountain, Sparkles, Wind } from 'lucide-react';
+import { useContext, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   availableSp,
   nextAthletePointXp,
@@ -31,6 +31,8 @@ import {
 } from '../rewardExperience/TalentTreePrimitives';
 import { TechniqueCourt } from '../careerWorld/CourtEffect';
 import { careerWorldPage } from '../careerWorld/flag';
+import { closeSheets } from '../careerWorld/Sheet';
+import { bringTool, MoreTools, Tool } from '../careerWorld/Tool';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { ordinaryTechniqueDescription, ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
 
@@ -101,7 +103,7 @@ export function InteractiveTalentTree({
   sportingChoice?:boolean;
 }) {
   const visualPilot = usePremiumVisualPilot();
-  const courtScenes = careerWorldPage();
+  const courtScenes = careerWorldPage(), moreTools = useContext(MoreTools);
   const heading = useId();
   const [chosenId, setSelectedId] = useState<TechniqueIdV1>();
   const [branchFilter, setBranchFilter] = useState<'all' | Axis | 'hybrid'>('all');
@@ -211,6 +213,7 @@ export function InteractiveTalentTree({
   }
 
   function selectTreeNode(id: TechniqueIdV1, keyboard: boolean) {
+    closeSheets();
     setSelectedId(id);
     setBranchFilter('all');
     setFocusRequest({id,keyboard});
@@ -377,6 +380,20 @@ export function InteractiveTalentTree({
       </div>
     </details>
   );
+  const rules = <>
+        <p className="x2-small">
+          {t(
+            'Finish an ordinary Live set and invest in permanent ranks to learn techniques. Equipment bonuses do not qualify.',
+            'Сыграйте обычный Live-сет и вложитесь в постоянные ранги. Бонусы экипировки не открывают приёмы.',
+          )}
+        </p>
+        <p className="x2-small">
+          {t(
+            'Learning is free. Equipping uses one point until you remove the technique. Auto may use an equipped technique when the shot fits; Manual choices stay yours.',
+            'Само изучение бесплатно. Оснащённый приём занимает одно очко, пока вы не снимете его. Авто может применить приём в подходящей ситуации; в ручном режиме удар выбираете вы.',
+          )}
+        </p>
+  </>;
   const loadout = (
     <div className="am9-loadout-dock" data-testid="am9-loadout-dock">
       <div className="am9-loadout-dock-meta" role="status">
@@ -459,7 +476,11 @@ export function InteractiveTalentTree({
                 className={`am9-root-node is-${pillar.axis}${active ? ' is-lit' : ''}${rank > 0 ? ' has-rank' : ''}`}
                 data-testid={`am9-root-${pillar.axis}`}
                 aria-pressed={branchFilter === pillar.axis}
-                onClick={() => setBranchFilter(branchFilter === pillar.axis ? 'all' : pillar.axis)}
+                onClick={event => {
+                  if (!courtScenes) { setBranchFilter(branchFilter === pillar.axis ? 'all' : pillar.axis); return; }
+                  setBranchFilter(pillar.axis);
+                  bringTool(event.currentTarget.closest('.am9-tree-shell')?.querySelector('[data-testid="ad-talent-all-list"]'));
+                }}
               >
                 <span className="am9-root-icon">
                   <AxisIcon axis={pillar.axis} size={14} />
@@ -579,6 +600,12 @@ export function InteractiveTalentTree({
         </p>
       )}
 
+      {courtScenes ? <div className="cw-launch-row cw-tool-row">
+        <Tool id="cw-tool-loadout" label="Equipped" title="Equipped techniques" icon={BookOpenCheck} badge={`${used}/${TECHNIQUE_ACTIVE_CAP_V1}`} hint={`${used} of ${TECHNIQUE_ACTIVE_CAP_V1}`}>{loadout}</Tool>
+        <Tool id="cw-tool-all" label="All" title="All techniques" icon={LayoutGrid}>{filterStrip}<div className="cw-technique-list" data-testid="ad-talent-all-list">{others.map(info => renderNodeCard(info, false))}</div></Tool>
+        <Tool id="cw-tool-how" label="Guide" title="How techniques and points work" icon={CircleHelp}>{rules}</Tool>
+        {moreTools}
+      </div> : <>
       {visualPilot ? <>
         <details className="am9-pv-loadout pv-disclosure" data-testid="am9-pv-loadout-disclosure">
           <summary>{t('Equipped', 'Оснащены')} · {used}/{TECHNIQUE_ACTIVE_CAP_V1}</summary>
@@ -598,19 +625,9 @@ export function InteractiveTalentTree({
       {/* 4. Concise Contextual Disclosure (replaces permanent text wall while preserving exact rules) */}
       <details className="rx-train-details am9-tree-rules">
         <summary>{t('How techniques & refundable points work', 'Как работают приёмы и возвратные очки')}</summary>
-        <p className="x2-small">
-          {t(
-            'Finish an ordinary Live set and invest in permanent ranks to learn techniques. Equipment bonuses do not qualify.',
-            'Сыграйте обычный Live-сет и вложитесь в постоянные ранги. Бонусы экипировки не открывают приёмы.',
-          )}
-        </p>
-        <p className="x2-small">
-          {t(
-            'Learning is free. Equipping uses one point until you remove the technique. Auto may use an equipped technique when the shot fits; Manual choices stay yours.',
-            'Само изучение бесплатно. Оснащённый приём занимает одно очко, пока вы не снимете его. Авто может применить приём в подходящей ситуации; в ручном режиме удар выбираете вы.',
-          )}
-        </p>
+        {rules}
       </details>
+      </>}
     </section>
   );
 }

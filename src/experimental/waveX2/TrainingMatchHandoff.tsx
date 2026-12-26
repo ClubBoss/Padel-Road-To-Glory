@@ -2,7 +2,7 @@ import { parkedCoachReceiptVisible, type DrillReceipt } from './drillProgress';
 import type { DeltaState } from '../w19/deltaEngine';
 import { AXIS, type T } from './waveX2Model';
 
-export type TrainingMatchTarget = { rival: string; mode?: 'live' | 'quick'; open: (keyboard: boolean) => void };
+export type TrainingMatchTarget = { rival: string; mode?: 'live' | 'quick'; /** The player picked this rival; it is not just the next one. */ chosen?: boolean; open: (keyboard: boolean) => void };
 
 /** Present the committed drill credit. This is navigation to setup, not a match action. */
 export type DrillContinuation = { remaining: number; open: (keyboard: boolean) => void };
