@@ -58,9 +58,9 @@ The last three rows are raw material: the court does not read them yet. They are
 `make-pack.py` holds the order (`WAVES`). Both windows so far ended after 11 pictures, so the scarce thing is the number of image calls. On 25 Dec the open sheets were packed
 tighter: 26 left instead of 31. 0 and 1: done (22 sheets). 2: home things, sponsors, matchday, spectators, homes 5 to 8 (11). 3: story, world faces, first court frames (10).
 Wave 2 and chapter 8, then wave 3, arrived on 26 Dec: 43 sheets. The five sheets with strokes of the other players were replaced by four sheets with large cases (wave 4),
-so the set is 47 sheets and 4 are left.
+so the set is 47 sheets, and all of them are drawn.
 
-Court frames that are good wait outside the game in `/mnt/project-files/release/visual/motion/`: `sofia-rear` (three cut hands put back) and four `<name>-victory`.
+Court frames that are good went to the court thread (PR 155); sources in `/mnt/project-files/release/visual/motion/`: `sofia-rear` (three cut hands put back) and four `<name>-victory`.
 The rackets of chapter 11 came with tennis strings; we repainted the faces, so do not copy `scenes/chapter-11.webp` from the Antigravity branch again.
 4: other court players (5), only if Alex's frames hold together. Results come on `antigravity/career-art-3`.
 `emblem-club-0` came with strung tennis rackets; their faces were repainted as padel faces with holes in code, so do not copy that file again from the Antigravity branch.
@@ -70,11 +70,11 @@ The rackets of chapter 11 came with tennis strings; we repainted the faces, so d
 | What | Where | Need | State |
 |---|---|---|---|
 | Spectators, 9 people | Court, behind the far glass, about 22×30 px, up to 1.4 times larger | `career-art/crowd/1.webp` to `9.webp`: 576×272, transparent, under 30 KB, three 192×272 frames: watching, clapping, cheering. Style of the players on court (`src/assets/integrated-match`, `mia_leo_full_motion_sheet`, `alex_front_hero`). Front view, body centred, feet or thighs on the bottom edge, top of the head about 40 px down, head inside the top 128 px. No yellow, teal or orange clothes, no text. Same name replaces. Leave free space above the heads: PR 115 puts rubber ducks there. Full brief: `docs/court-spectacle.md` | done |
-| Large cases, 4 ranks in 3 states: closed, ajar with light in the gap, open | Opening a case, up to 190 px wide; 256×256 is a little soft on a phone | 12 pictures 768×768, transparent, same cases as `icons/chest-*`, one angle and size; one sheet 2×2 per rank keeps the detail. Not urgent | ordered, wave 4: `case-<rank>` to `career-art/cases/<rank>-closed`, `-ajar`, `-open` |
-| A woman's body for the near side: Sofia | Court. Hair, skin and shirt already follow her portrait; the body is Mateo's | One rear sheet with the same poses as `mateo_full_motion_sheet`, ponytail | drawn, waits for the court code |
-| Smoother players: forehand and backhand (first) | Court; Alex and Mateo from behind, Mia, Leo, Nora, Sam from the front | 5 to 6 frames each: ready, backswing, contact, follow-through, recovery. The body turns gradually out of the ready stance and back; no two neighbouring frames jump | drawn, waits for the court code |
+| Large cases, 4 ranks in 3 states: closed, ajar with light in the gap, open | Opening a case, up to 190 px wide; 256×256 is a little soft on a phone | 12 pictures 768×768, transparent, same cases as `icons/chest-*`, one angle and size; one sheet 2×2 per rank keeps the detail. Not urgent | done: `career-art/cases/<rank>-closed`, `-ajar`, `-open`, 640×640 after `scripts/career-art-cases.py` (one spot for all three), used in `CaseOpening.tsx` |
+| A woman's body for the near side: Sofia | Court. Hair, skin and shirt already follow her portrait; the body is Mateo's | One rear sheet with the same poses as `mateo_full_motion_sheet`, ponytail | PR 155: `career-art/motion/<name>.webp`, cut by `scripts/career-art-motion.py`, numbers in `integratedMatch/motionArt.ts` |
+| Smoother players: forehand and backhand (first) | Court; Alex and Mateo from behind, Mia, Leo, Nora, Sam from the front | 5 to 6 frames each: ready, backswing, contact, follow-through, recovery. The body turns gradually out of the ready stance and back; no two neighbouring frames jump | PR 155: `career-art/motion/<name>.webp`, cut by `scripts/career-art-motion.py`, numbers in `integratedMatch/motionArt.ts` |
 | Smoother players: side step | Same six | 4 frames right and 4 left: feet together, lead foot out, wide, trailing foot in. The body keeps exactly the ready stance, only the legs change (the owner disliked turning on the move) | proposed: not ordered, the legs already move in code and the owner likes the softer steps |
-| Smoother players: victory pose | Mia, Leo, Nora, Sam | 2 frames each | drawn, waits for the court code |
+| Smoother players: victory pose | Mia, Leo, Nora, Sam | 2 frames each | PR 155: `career-art/motion/<name>.webp`, cut by `scripts/career-art-motion.py`, numbers in `integratedMatch/motionArt.ts` |
 | Rosa, the old baker (PR 115) | Story | `career-art/faces/rosa.webp` 512×512: silver hair in a bun, cream blouse, warm | done |
 | Maestro, the false former champion (PR 115) | Story | `career-art/faces/maestro.webp` 512×512: white shirt, vain | done |
 | Rosa's small-town bakery (PR 115) | Story | `career-art/scenes/bakery.webp` 720×1280: inside, quiet lower third for text | done |
@@ -105,6 +105,6 @@ Alex's racket already follows the equipped model. Rivals show no racket on their
 
 ## Entry for the Atlas (for the Strategic Manager)
 > **Visual replacement register.** All temporary art of Career World is listed in `docs/visual-replacement-register.md`, one list for all threads.
-> 43 of 47 sheets are painted (26 Dec 2026): rivals, partners, awards, medals, trophies, chests, emblems, clubs with projects, starting kit, story people, bakery,
-> keepsakes, home things, sponsor signs, matchday, spectators, homes 5 to 8, all story chapters, 40 world faces. 4 sheets are left: large cases for the opening scene. The wiring is ready; a picture replaces its placeholder without changes to rules, layout or saves. Definition of done: no row left in
+> All 47 sheets are painted (26 Dec 2026): rivals, partners, awards, medals, trophies, chests, emblems, clubs with projects, starting kit, story people, bakery,
+> keepsakes, home things, sponsor signs, matchday, spectators, homes 5 to 8, all story chapters, 40 world faces, large cases for the opening scene. The wiring is ready; a picture replaces its placeholder without changes to rules, layout or saves. Definition of done: no row left in
 > `ordered`, `next` or `after`.
