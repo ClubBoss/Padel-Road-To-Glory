@@ -51,7 +51,7 @@ export function playFeats(state: DeltaState, world: WorldBlock): readonly PlayFe
   steps('tactics', 'stars', [12, 24, 40], starTally(rivalBook(state, world)).have, n => [`${n} stars in the rivals' book`, `${n} stars in the rivals' book`], 'match');
   const errorless = at(id => id === 'skill-clean'), long = at(id => id === 'skill-long');
   steps('tactics', 'errorless', [1], errorless.length, () => ['Win a set on court without an error', 'Сет на корте без своих ошибок'], 'match', errorless);
-  steps('tactics', 'marathon', [1], long.length, () => ['Win a set on court with 150 strokes', 'Сет на корте: 150 своих ударов'], 'match', long);
+  steps('tactics', 'marathon', [1], long.length, () => ['Win a set on court with 150 shots of your own', 'Сет на корте: 150 своих ударов'], 'match', long);
 
   // Team: partners are chosen, so sharing the road among them is a choice too.
   const mates = Object.values(world.mates ?? {}), pairs = state.athlete.story.pairHistory ?? {}, who = ['partner_mateo', 'partner_sofia', 'partner_lucas'];

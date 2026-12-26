@@ -514,3 +514,11 @@ Elmar: the screens are overloaded, the win panel scrolls, a case must be opened 
 - Home: `homeCards.ts` spreads out what a first title would open at once (More from set 5, Goals 6, Titles 7, Sponsors 9). A new picture is gold with "New" until opened. Careers already under way keep everything they see; the note is presentation only.
 - Side: chosen on the partner page (`ownSide.ts`, localStorage), used by every set; Match no longer asks. A lesson may ask for the other side for its own set, then Match shows one line about it. Until a choice is made the last set's side is used, as before.
 - Career: Elmar chose the road (25 Dec). `CareerRoad.tsx` draws seven of the twelve chapters over the current club: watched ones, the current one, what waits ahead and two pairs beside it. The goal and its button stand under the road; the club emblem row is hidden because the road says the same. On a screen lower than 520 px the road is a strip without labels, so the button stays in sight.
+
+## Words of the game (Antigravity's copy review, taken in part)
+
+Review: branch `antigravity/copy-review`, `docs/copy-review.md`. English only. One name per thing:
+
+- **skill point** (was development point; SP is its short form), **World Cup** (was World Championship), **Padel Points (PP)**, spelled out on an opened case and in its help, **on court** (never "Live"), **shots** (was strokes), **Album** for the career history.
+- Net Rush in Career World goes deep into the open corner while the rivals are off the net (the wide technique law). `techniqueMastery.tsx` and `matchupRead.ts` say so there; older profiles play another law and keep their words.
+- Not taken: "case points" for PP, "Power / Control" for the Drive and Precision rackets (those are their names), "Arena title" for the Crown (Arena cups are something else), partner bios in `gameCatalog.ts` (not shown in the release).

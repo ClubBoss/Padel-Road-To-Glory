@@ -30,7 +30,7 @@ export function FlatDrivePilotChoice({ pilot, power, free, locked, t }: {
       'При подходящем ударе с отскока в глубине корта Авто может сыграть площе в свободный угол, если это усложнит ответ. Ручной прицел остаётся под вашим контролем.')}</p>
     {!ready && <small>{t('Finish one ordinary Live set and earn permanent Power rank 2. Gear does not count.',
       'Завершите обычный Live-сет и получите постоянный ранг Силы 2. Экипировка не считается.')}</small>}
-    {status === 'needs-point' && <small>{t('One free development point is needed. Unequipping returns it.',
+    {status === 'needs-point' && <small>{t('One free skill point is needed. Unequipping returns it.',
       'Нужно одно свободное очко развития. Снятие приёма возвращает его.')}</small>}
     {action && <button type="button" className="t3-link-btn" style={{minHeight:44}}
       data-testid="career-mastery-technique-flat-drive-action" disabled={locked || pilot.locked} onClick={action}>

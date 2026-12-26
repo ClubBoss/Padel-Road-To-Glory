@@ -86,7 +86,7 @@ export function lessonNeeds(id: LessonId, d: DeltaState, world: WorldBlock, setu
     const want = (['left', 'right'] as const).find(s => !marks.includes(s)) ?? 'left', ok = Boolean(setup?.side && !marks.includes(setup.side));
     out.push({ id: 'side', ok, label: ok && setup!.side !== want || want === 'right' ? ['Right side', 'Сторона: справа'] : ['Left side', 'Сторона: слева'], ...(ok ? {} : { fix: { do: 'side', side: want } }) });
   }
-  if (asks.live && setup && !asks.revisit) out.push({ id: 'live', ok: setup.live, label: ['Live set', 'Сет в Live'], ...(setup.live || d.cleared < 4 ? {} : { fix: { do: 'revisit' } }) });
+  if (asks.live && setup && !asks.revisit) out.push({ id: 'live', ok: setup.live, label: ['Set on court', 'Сет в Live'], ...(setup.live || d.cleared < 4 ? {} : { fix: { do: 'revisit' } }) });
   return out;
 }
 /** A lesson that asks for a plan, a side or a partner says nothing before a club title set: there the player chooses freely. It still counts if the

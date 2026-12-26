@@ -63,13 +63,13 @@ function rows(x: Src, chapter: number): readonly Row[] {
       wear(1, ['Wear what you won', 'Надеть награду']),
       { id: 'drill', kind: 'train', name: ['Train for a minute', 'Минута тренировки'], have: drills, go: train },
       lessons(0, 1, ['Elena’s first lesson', 'Первый урок Елены']),
-      { id: 'points', kind: 'points', name: ['Spend a development point', 'Вложить очко развития'], have: points, go: go('athlete'), wait: !rpg || availableSp(rpg) < 1 },
+      { id: 'points', kind: 'points', name: ['Spend a skill point', 'Вложить очко развития'], have: points, go: go('athlete'), wait: !rpg || availableSp(rpg) < 1 },
       title(0)];
     case 2: return [
       { id: 'partner', kind: 'partner', name: ['Play a set with Sofia', 'Сет с Софией'], have: state.athlete.story.pairHistory?.partner_sofia?.played ?? Math.max(0, partners - 1), go: go('partner') },
       wear(3, ['Wear three items', 'Надеть три вещи']), home(1, ['Move out of the rented room', 'Съехать из комнаты']), lessons(1, 1, ['Sofia’s first lesson', 'Первый урок Софии']), title(1)];
     case 3: return [
-      project(1, ['Help your first club', 'Помочь первому клубу']), wear(6, ['Fill all six slots', 'Собрать весь комплект']), lessons(2, 1, ['Lucas’s first lesson', 'Первый урок Лукаса']), title(2)];
+      project(1, ['Help your first club', 'Помочь первому клубу']), wear(6, ['Wear gear in all six slots', 'Собрать весь комплект']), lessons(2, 1, ['Lucas’s first lesson', 'Первый урок Лукаса']), title(2)];
     case 4: return [
       home(3, ['Reach your fourth home', 'Четвёртый дом']), project(3, ['Three club projects', 'Три проекта клубов']), lessons(3, 1, ['Marco’s first lesson', 'Первый урок Марко']), title(3)];
     case 5: return [

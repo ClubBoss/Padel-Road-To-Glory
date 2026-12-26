@@ -96,13 +96,13 @@ it('generated world opponent has actual authority profile, no invented portrait 
  const worldRoster=[elite,genB,genC];
  const active:RankedCupView={...base,active:{ordinal:6,tier:'world',roster:worldRoster,playerLegs:[],next:{rivalId:elite.id,rivalName:elite.name,worldProfile:elite.worldProfile}}};
  const ongoing=renderToStaticMarkup(<RankedCupCard {...props} view={active}/>);
- expect(ongoing).toContain('World Championship 6 · Semifinal');
+ expect(ongoing).toContain('World Cup 6 · Semifinal');
  expect(ongoing).toContain('NoraX &amp; Taro');expect(ongoing).toContain('World elite · rating 119');
  expect(ongoing).toContain('Control-focused athlete style');expect(ongoing).toContain('ranked-league-crest');
- expect(ongoing).not.toContain('World Championship winner');
+ expect(ongoing).not.toContain('World Cup winner');
  const actual:RankedCupView={...base,last:{ordinal:6,tier:'world',roster:worldRoster,playerLegs:[{...semiWon,rivalId:elite.id},{...finalWon,rivalId:genC.id}],npcSemi:{a:genB,b:genC,gamesA:3,gamesB:5,winnerId:genC.id,simulated:true},winnerId:'you',placement:'champion'}};
  const done=renderToStaticMarkup(<RankedCupCard {...props} view={actual}/>);
- expect(done).toContain('World Championship winner · TEST');expect(done).toContain('Final · Played Live');
+ expect(done).toContain('World Cup winner · TEST');expect(done).toContain('Final · Played Live');
  expect(done).toContain('ranked-earned-cup-recognition');expect(done).not.toContain('Final · NPC simulation');
 });
 it('earned history counts only two genuinely won legs, not abandoned or NPC-only titles',()=>{

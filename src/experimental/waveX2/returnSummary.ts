@@ -121,7 +121,7 @@ export function returnLines(prev: ReturnSnapshot, now: ReturnSnapshot, titles?: 
   if (now.level > prev.level && now.xp > prev.xp && newRank && newRank !== rankOf(prev.level))
     lines.push({ id: 'rank', en: `Athlete rank now: ${newRank.name[0]}`, ru: `Текущий ранг атлета: ${newRank.name[1]}` });
   if (now.level > prev.level) lines.push({ id: 'level', en: `Athlete level ${prev.level} → ${now.level}`, ru: `Уровень атлета ${prev.level} → ${now.level}` });
-  if (now.points > prev.points) lines.push({ id: 'points', en: `+${now.points - prev.points} development point${now.points - prev.points === 1 ? '' : 's'}`, ru: `+${now.points - prev.points} очко развития` });
+  if (now.points > prev.points) lines.push({ id: 'points', en: `+${now.points - prev.points} skill point${now.points - prev.points === 1 ? '' : 's'}`, ru: `+${now.points - prev.points} очко развития` });
   AXES.forEach((axis, i) => {
     const a = prev.axes[i], b = now.axes[i];
     if (a !== undefined && b !== undefined && b > a) lines.push({ id: `axis-${axis}`, en: `${AXIS_NAME[axis][0]} ${a} → ${b} from training`, ru: `${AXIS_NAME[axis][1]} ${a} → ${b} после тренировки` });

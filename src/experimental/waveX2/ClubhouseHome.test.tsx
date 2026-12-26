@@ -307,12 +307,12 @@ it('surfaces truthful Trainer upgrades affordability, Move ready, and passive in
   expect(drafted).not.toContain('affordable');
 });
 
-it('shows exact unspent development points and free Soft Angle readiness on Clubhouse Home', () => {
+it('shows exact unspent skill points and free Soft Angle readiness on Clubhouse Home', () => {
   const withPoint = {...freshRpg(), xp: 12, sets: 1};
   const pointHtml = renderToStaticMarkup(<WaveX2Home state={state} playtest living experience premium2 clubhouse ru={false} t={t}
     disabled={false} busyPlay={false} onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop} onOpenTraining={noop}
     onUpgradeHome={noop} onCollect={noop} athleteDevelopment={{rpg: withPoint, open: noop}}/>);
-  expect(pointHtml).toContain('Review 1 development point');
+  expect(pointHtml).toContain('Review 1 skill point');
   expect(pointHtml).not.toContain('home-soft-angle-ready');
 
   const angleReady = {...freshRpg(), xp: 12, sets: 1, ranks: {...freshRpg().ranks, control: 1}};
@@ -392,7 +392,7 @@ it('uses the existing loss receipt and honest Control budget for a single Home m
   const loss=creditSet(freshRpg(),{id:'lost-ordinary-1',won:false});
   expect(loss.xp).toBe(10);
   expect(availableSp(loss)).toBe(1);
-  expect(show(loss)).toContain('Review 1 development point');
+  expect(show(loss)).toContain('Review 1 skill point');
   expect(show(loss)).not.toContain('home-review-soft-angle');
   const control=allocate(loss,'control');
   expect(show(control)).toContain('Review Soft Angle · free to learn');

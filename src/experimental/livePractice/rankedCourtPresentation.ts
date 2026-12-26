@@ -30,7 +30,7 @@ export function rankedCourtPresentation(enabled:boolean,setup:SportingSetup|unde
 
 export function rankedCourtLabel(court:RankedCourtPresentation,t:T){
  const name=court.tier==='league'?t('World League','Мировая лига'):court.tier==='open'?t('Open Cup','Открытый кубок'):
-  court.tier==='regional'?t('Regional Cup','Региональный кубок'):court.tier==='national'?t('National Cup','Национальный кубок'):t('World Championship','Мировой чемпионат');
+  court.tier==='regional'?t('Regional Cup','Региональный кубок'):court.tier==='national'?t('National Cup','Национальный кубок'):t('World Cup','Мировой чемпионат');
  return `${name} · ${court.tier==='league'?t(`Set ${court.leg+1}/2`,`Сет ${court.leg+1}/2`):court.final?t('Final','Финал'):t('Semifinal','Полуфинал')}`;
 }
 export function rankedChampionshipPoint(court:RankedCourtPresentation|undefined,side:'near'|'far'|undefined,t:T){

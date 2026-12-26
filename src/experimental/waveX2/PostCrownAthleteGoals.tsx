@@ -43,7 +43,7 @@ function athleteGoalView(goal: AthleteGoal, routes: AthleteGoalRoutes, t: T): Go
     run = routes.talents;
   } else if (goal.kind === 'learn') {
     title = t(`Learn ${l(NAME[goal.technique])}`, `Изучить приём: ${l(NAME[goal.technique])}`);
-    detail = blocked ? '' : t('Free to learn once its rank is reached. Equipping uses one development point.',
+    detail = blocked ? '' : t('Free to learn once its rank is reached. Equipping uses one skill point.',
         'Изучение бесплатное после нужного ранга. Оснащение занимает одно очко развития.');
     action = t('Review techniques', 'К приёмам');
     run = routes.talents;
@@ -70,7 +70,7 @@ function athleteGoalView(goal: AthleteGoal, routes: AthleteGoalRoutes, t: T): Go
   if (goal.kind==='technique' && blocked && goal.rankGap) {
     const {rankNeeded,freeNow,futurePoints,freeTrainingRanks}=goal.rankGap;
     const count=(n:number)=>String(n);
-    const need=t(`Ranks still needed: ${count(rankNeeded)}. Development points free now: ${count(freeNow)}.`,
+    const need=t(`Ranks still needed: ${count(rankNeeded)}. Skill points free now: ${count(freeNow)}.`,
       `Ещё нужно рангов: ${count(rankNeeded)}. Свободных очков развития: ${count(freeNow)}.`);
     const possible=Math.max(0,freeNow)+futurePoints+freeTrainingRanks;
     const next=possible<rankNeeded ? t('This build cannot reach that tier with its remaining development now.',
@@ -84,11 +84,11 @@ function athleteGoalView(goal: AthleteGoal, routes: AthleteGoalRoutes, t: T): Go
     detail += ' · ' + t('Neither available route reaches this tier on its own.', 'Ни один доступный путь сам по себе не даёт эту ступень.');
   } else if (blocked === 'points-invested') {
     const axis = goal.kind === 'technique' || goal.kind === 'learn' ? l(AXIS[TECHNIQUE_AXIS[goal.technique]]) : '';
-    detail = [detail, t(`Needs a development point in ${axis}; all 8 are already invested in this build.`,
+    detail = [detail, t(`Needs a skill point in ${axis}; all 8 are already invested in this build.`,
       `Нужно очко развития в характеристике «${axis}»; все 8 очков этой сборки уже вложены.`)].filter(Boolean).join(' · ');
   } else if (blocked === 'no-rank') {
     const axis = goal.kind === 'learn' || goal.kind === 'technique' ? l(AXIS[TECHNIQUE_AXIS[goal.technique]]) : '';
-    detail = t(`Your next development point from career sets can open it through ${axis}.`,
+    detail = t(`Your next skill point from career sets can open it through ${axis}.`,
       `Следующее очко развития из сетов карьеры может открыть его через характеристику «${axis}».`);
   }
   return { id, title, detail, action, run, blocked };

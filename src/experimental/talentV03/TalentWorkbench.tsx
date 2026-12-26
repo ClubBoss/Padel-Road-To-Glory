@@ -898,7 +898,7 @@ function PreviewFold({ fold, t, children }: { fold: boolean; t: (en: string, ru:
   return <details className="t3-preview-fold" data-testid="t3-preview-fold">
     <summary style={{ minHeight: 44 }}>
       <span>{t('Future talents · design preview', 'Будущие таланты · превью дизайна')}</span>
-      <small>{t(' Not used in matches. Preview points are separate from your development points.',
+      <small>{t(' Not used in matches. Preview points are separate from your skill points.',
         ' В матчах не используется. Очки превью не связаны с вашими очками развития.')}</small>
     </summary>
     {children}

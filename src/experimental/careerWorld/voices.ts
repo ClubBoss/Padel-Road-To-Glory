@@ -21,7 +21,7 @@ export const VOICES: Readonly<Record<VoiceId, Readonly<{ by: Speaker; lines: Lin
     partner_mateo: [n => `${n} losses, and then this. I am buying the coffee.`, () => 'See? The door was only heavy, not locked.'],
     partner_sofia: [n => `After ${n} of those I needed this one. You too, I think.`, () => 'Finally. Now I can admit I was worried.'],
     partner_lucas: [n => `${n} lost, one won. I will take the one.`, () => 'Good. We can stop being polite in the car.'] } },
-  perfect: { by: 'rival', lines: [() => 'Not one game. We should pay you for the lesson.', () => 'We came, we saw, we picked up balls.', () => 'Zero. Please do not tell the club.', () => 'Did we even get to serve? It felt like no.'] },
+  perfect: { by: 'rival', lines: [() => 'Not one game. We should pay you for the lesson.', () => 'We came, we saw, we picked up balls.', () => 'Zero. Please do not tell the club.', () => 'Were we on the same court? It felt like no.'] },
   streak: { by: 'mentor', lines: [n => `${n} wins in a row. Now everybody prepares for you.`, n => `${n} running. Enjoy it, and do not trust it.`, n => `People wrote ${n} on the club board without being asked.`] },
   again: { by: 'rival', lines: [n => `${n} in a row to you. We have started booking you as a hobby.`, n => `You again. That makes ${n}. We are not counting, honestly.`, n => `${n} straight. My mother asks about you now.`] },
   edge: { by: 'rival', lines: [() => 'One game. One! We will think about it all week.', () => 'That could have gone either way. It went yours.', () => 'Closer than you would like. Closer than we would like, too.'] },

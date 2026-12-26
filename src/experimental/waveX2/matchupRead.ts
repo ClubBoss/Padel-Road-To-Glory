@@ -1,3 +1,4 @@
+import { careerWorldPage } from '../careerWorld/flag';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { angleAccess, netRushAccess, techniqueTier, type RpgState } from '../../lib/legacies/progression';
 import { readOpponentPolicyV1 } from '../livePractice/opponentPolicyV1';
@@ -115,7 +116,10 @@ export function equippedTechniqueRead(plan: MatchPlan, rpg: RpgState, t: T) {
     const opening = plan === 'patient_defense'
       ? t('A deeper start leaves more court to cover before the volley. ', 'Из глубины до удара с лёта нужно покрыть больше корта. ')
       : '';
-    const contact = rank === 1
+    // Career World courts play the wide technique law: the ball goes deep, whatever the rank.
+    const contact = careerWorldPage()
+      ? 'Net Rush drives deep into the open corner while your rivals are off the net.' // English only for now.
+      : rank === 1
       ? t('Net Rush can use a comfortable volley for a short corner.', 'Приём может направить удобный удар с лёта в короткий угол.')
       : t('Look for a short corner on a volley, or after the back glass only while both rivals stay back.',
           'Ищите короткий угол с лёта, а после заднего стекла — только если оба соперника остались в глубине.');

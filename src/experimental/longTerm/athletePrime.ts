@@ -40,7 +40,7 @@ export function nextPrime(rpg: RpgState): { level: number; xp: number; need: num
   const level = primeLevel(rpg) + 1, from = primeThreshold(level - 1), xp = primeThreshold(level);
   return { level, xp, need: xp - from, into: Math.max(0, rpg.xp - from) };
 }
-/** Specialization weights from the athlete's own development points: one share each, plus one per point invested. */
+/** Specialization weights from the athlete's own skill points: one share each, plus one per point invested. */
 export function primeWeights(rpg: RpgState): Record<PrimeAxis, number> {
   const raw = PRIME_AXES.map(a => 1 + Math.max(0, rpg.ranks[a] ?? 0));
   const sum = raw.reduce((n, v) => n + v, 0);

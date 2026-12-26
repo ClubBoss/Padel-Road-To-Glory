@@ -23,7 +23,7 @@ const view = (over: object = {}) => renderToStaticMarkup(<LivingResult {...actio
 it('a lost title set says how many earned points are still waiting, with one button to use them', () => {
   const free = availableSp(rpg), html = view();
   expect(free).toBeGreaterThan(1);
-  expect(html).toContain(`${free} development points to use`);
+  expect(html).toContain(`${free} skill points to use`);
   expect(html.match(/data-testid="result-development"/g)).toHaveLength(1);
 });
 

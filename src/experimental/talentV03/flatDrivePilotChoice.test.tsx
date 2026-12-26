@@ -41,7 +41,7 @@ describe('isolated Flat Drive presentation', () => {
       expect(ready).toContain(manual);
       expect(ready).toContain('Auto-only · Local pilot');
       const learned = {...model, learned:true};
-      expect(view(learned,2,0)).toContain('One free development point is needed');
+      expect(view(learned,2,0)).toContain('One free skill point is needed');
       expect(view(learned,2,0)).not.toContain(id+'-action');
       expect(view(learned)).toContain('Equip · use 1 point');
       const equipped = {...learned, equipped:true};

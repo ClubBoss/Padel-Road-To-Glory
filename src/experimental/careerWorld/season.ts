@@ -23,7 +23,7 @@ const NEED: Readonly<Record<string, Pair>> = {
   'regional-champion-required': ['Win the Regional Cup', 'Выиграть Региональный кубок'], 'national-champion-required': ['Win the National Cup', 'Выиграть Национальный кубок'],
   'veteran-roster-required': ['Meet three pairs from earlier clubs', 'Встретиться с тремя парами прежних клубов'], 'veteran-unavailable': ['Meet a pair from an earlier club', 'Встретиться с парой прежнего клуба'],
 };
-const BUSY: Pair = ['Finish the event you are in', 'Доиграть текущий турнир'];
+const BUSY: Pair = ['Finish your current event', 'Доиграть текущий турнир'];
 
 export function seasonEvents(x: SeasonSources): readonly SeasonEvent[] {
   return (['league', ...CUP_CHAIN] as const).map((id): SeasonEvent => {

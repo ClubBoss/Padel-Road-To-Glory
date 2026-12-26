@@ -11,7 +11,7 @@ import type { PrimaryAxisId } from '../../core/types';
 /**
  * Athlete goals that remain after the career's title path, read from the saved athlete only.
  * Read-only: nothing here grants, unlocks, prices or spends. Every goal names the existing lawful
- * route (Talents for development points and techniques, Training for drills and Earth sessions).
+ * route (Talents for skill points and techniques, Training for drills and Earth sessions).
  * A goal that the current rules cannot reach is returned as `blocked` with its exact reason, so the
  * player is never sent to an action that cannot change it.
  */
@@ -33,7 +33,7 @@ const learned = (rpg: RpgState, technique: TechniqueId) =>
 const access = (rpg: RpgState, technique: TechniqueId) =>
   technique === 'angle' ? angleAccess(rpg) : netRushAccess(rpg);
 
-/** True when every development point the athlete can ever earn has been earned and none is free. */
+/** True when every skill point the athlete can ever earn has been earned and none is free. */
 export function pointsInvested(rpg: RpgState) {
   return level(rpg) >= thresholds.length && availableSp(rpg) <= 0;
 }

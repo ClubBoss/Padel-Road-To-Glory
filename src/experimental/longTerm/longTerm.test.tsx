@@ -27,7 +27,7 @@ describe('Mission 1 · prime levels: a soft ceiling on the one XP total', () => 
     expect(new Set(steps).size).toBe(steps.length);
     expect(nextPrime(athlete(primeThreshold(3) + 5))).toMatchObject({ level: 4, into: 5 });
   });
-  it('mints no development point', () => {
+  it('mints no skill point', () => {
     expect(earnedSp(athlete(primeThreshold(200)))).toBe(earnedSp(athlete(lv100)));
   });
   it('projects a bounded, diminishing form that follows the athlete’s specialization', () => {

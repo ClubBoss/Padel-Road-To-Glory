@@ -4235,7 +4235,7 @@ export function WaveX2CareerView({
             <Icon size={20} aria-hidden="true" />
             {label}
             {id === 'matchday' && state.draft && <span className="x2-dock-badge" aria-label={t('Match in progress', 'Матч в процессе')} />}
-            {id === 'athlete' && dockPoints > 0 && <span className="x2-dock-count x2-num" data-testid="wx-dock-points" aria-label={`${dockPoints} development points to use`}>+{dockPoints}</span>}
+            {id === 'athlete' && dockPoints > 0 && <span className="x2-dock-count x2-num" data-testid="wx-dock-points" aria-label={`${dockPoints} skill points to use`}>+{dockPoints}</span>}
           </RouteFeedbackButton>
         ))}
       </nav>

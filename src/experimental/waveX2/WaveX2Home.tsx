@@ -596,8 +596,8 @@ export function WaveX2Home({
                 data-testid="home-review-points"
                 onClick={event => athleteDevelopment.open(event.detail === 0)}>
                 {freeSp === 1
-                  ? t('Review 1 development point', world ? 'Распределить очко' : 'К 1 очку развития')
-                  : t(`Review ${freeSp} development points`, `К очкам развития (${freeSp})`)}
+                  ? t('Review 1 skill point', world ? 'Распределить очко' : 'К 1 очку развития')
+                  : t(`Review ${freeSp} skill points`, `К очкам развития (${freeSp})`)}
               </button>
             : !reviewSoftAngle && !reviewNetRush && !active && !earth && !showTrainingMatch && <button type="button" className="x2-btn is-small" style={{minHeight:44}}
                 onClick={event => athleteDevelopment.open(event.detail === 0)}>

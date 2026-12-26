@@ -56,8 +56,8 @@ export function rivalStory(name: string, m: RivalMemory | undefined, played: num
     line: pick(name, [['Neither pair has the last word yet.', 'Последнее слово пока ни за кем.'], ['Every meeting starts from zero.', 'Каждая встреча начинается с нуля.'], ['The next set will tilt it.', 'Следующий сет склонит чашу.']]) };
 }
 
-const CUP: Readonly<Record<string, Pair>> = { open: ['Open Cup', 'Открытый кубок'], regional: ['Regional Cup', 'Региональный кубок'], national: ['National Cup', 'Национальный кубок'], world: ['World Championship', 'Мировой чемпионат'],
-  glass: ['Arena: Glass Cup medal', 'Арена: медаль Кубка стекла'], overhead: ['Arena: Overhead Cup medal', 'Арена: медаль Кубка ударов над головой'], precision: ['Arena: Precision Cup medal', 'Арена: медаль Кубка точности'] };
+const CUP: Readonly<Record<string, Pair>> = { open: ['Open Cup', 'Открытый кубок'], regional: ['Regional Cup', 'Региональный кубок'], national: ['National Cup', 'Национальный кубок'], world: ['World Cup', 'Мировой чемпионат'],
+  glass: ['Glass Cup medal', 'Арена: медаль Кубка стекла'], overhead: ['Overhead Cup medal', 'Арена: медаль Кубка ударов над головой'], precision: ['Precision Cup medal', 'Арена: медаль Кубка точности'] };
 export function titleName(id: string): Pair {
   const [kind, which = ''] = id.split('-');
   const club = kind === 'club' ? FRONTIERS[Number(which)] : undefined;
@@ -135,12 +135,12 @@ export function spendPlan(state: DeltaState, inc: IncState, direction: readonly 
     const up = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
     const gives: Pair = [[benefit[0], slot ? `drill queue: ${enCount(n, 'place')}` : ''].filter(Boolean).map((x, i) => i ? x! : up(x!)).join(' · ') || 'Opens the next trainer levels.', [benefit[1], slot ? `очередь тренировок: ${ruCount(n, 'место', 'места', 'мест')}` : ''].filter(Boolean).map((x, i) => i ? x! : up(x!)).join(' · ') || 'Откроет следующие уровни тренажёров.'];
     const after = sets(total);
-    out.push({ id: 'home', cents: total, title: ['Next home, with every trainer level left', 'Следующий дом вместе с оставшимися тренажёрами'], gives, ...(after ? { after } : {}) });
+    out.push({ id: 'home', cents: total, title: ['Next home and all remaining trainer levels', 'Следующий дом вместе с оставшимися тренажёрами'], gives, ...(after ? { after } : {}) });
   }
   const wing = LEGACY_WING_CENTS[inc.legacyWings ?? 0];
   if (move === null && c.peakMasteryV1 && wing !== undefined) {
     const total = levels + wing, tier = PEAK_ROMAN[PEAK_HOME_TIERS + (inc.legacyWings ?? 0)]!, after = sets(total), n = (inc.legacyWings ?? 0) + 1;
-    out.push({ id: 'wing', cents: total, title: [`Legacy Wing ${n}${levels ? ', with every trainer level left' : ''}`, `Крыло наследия ${n}${levels ? ' вместе с тренажёрами' : ''}`], gives: [`Opens Peak ${tier}`, `Открывает пик ${tier}`], ...(after ? { after } : {}) });
+    out.push({ id: 'wing', cents: total, title: [`Legacy Wing ${n}${levels ? ' and all remaining trainer levels' : ''}`, `Крыло наследия ${n}${levels ? ' вместе с тренажёрами' : ''}`], gives: [`Opens Peak ${tier}`, `Открывает пик ${tier}`], ...(after ? { after } : {}) });
   }
   const project = nextProject(state, inc.career);
   if (project?.open) {

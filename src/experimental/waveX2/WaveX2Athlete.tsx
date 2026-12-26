@@ -1117,7 +1117,7 @@ export function WaveX2Athlete({
             )}
             {kit && (
               <details className="x2-axis-more" data-testid="wx-pp-help">
-                <summary>{t('Where PP comes from', 'Откуда берутся PP')}</summary>
+                <summary>{t('Where Padel Points (PP) come from', 'Откуда берутся PP')}</summary>
                 <ul className="x2-small x2-pp-list">
                   {curve ? <>
                     <li>{t('Some milestone wins open a case with a random item and bonus PP. The bonus amount varies.', 'За некоторые победы в важных матчах открывается кейс: случайный предмет и бонус PP. Размер бонуса меняется.')}</li>
@@ -1145,7 +1145,7 @@ export function WaveX2Athlete({
 
       {premiumWardrobe && training && playingRpg && availableSp(playingRpg)>0 && progressionPanel && !disabled && !state.draft &&
         <button type="button" className="x2-btn pv-primary" data-testid="pv-review-points" onClick={openAttributes}>
-          {t('Invest development points', 'Вложить очки развития')} · {availableSp(playingRpg)}
+          {t('Invest skill points', 'Вложить очки развития')} · {availableSp(playingRpg)}
         </button>}
       {tab === 'training' && (
         <section className={training ? 'x6-training' : 'x2-card'} data-testid="wx-training-panel">
