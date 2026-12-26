@@ -2,7 +2,9 @@
 
 A separate career with its own save. Ordinary careers do not change: with the mark off nothing of this is reachable, and a save of one kind does not open under the rules of the other.
 
-- Release build: `/?career=living`. Internal profile: Career World marks plus `livingHomeV1=1`. Database suffix `_living_home_test_v1`.
+- Release build: the row at the top of Settings opens the trial and brings the main career back (`careerWorld/careerChoice.ts`). The choice is remembered on the phone, because a home-screen icon always asks for `/`; a yellow `Trial` tag in the top bar shows which career is open. `/?career=living` still opens it by address and remembers nothing.
+- Copies: a trial copy is named `padel-living-home-…`. Each career refuses a copy of the other. The small notes a phone keeps for one career at a time (unopened cases, cards met, side) have a separate key in the trial.
+- Internal profile: Career World marks plus `livingHomeV1=1`. Database suffix `_living_home_test_v1`.
 - Code: `src/experimental/livingHome/`. `rules.ts` (training, numbers, saved block `delta.livingV1`), `demands.ts` (what titles and cups ask), `hook.ts` (ties to the career clock and sets), `LivingHome.tsx` (sheet, demands card, room things).
 - Numbers are part of saved careers. Once a build with them is out, a new number needs a new `v`.
 

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, FolderOpen, Undo2 } from 'lucide-react';
 import { formatCashCents } from '../../core/economy/ledger';
-import { FILE_LIMIT, type CareerFileProblem, type CareerFiles, type CareerGlance, type FoundCareer } from '../liveSettlement/careerFile';
+import { FILE_LIMIT, MAIN_FILE, TRIAL_FILE, type CareerFileProblem, type CareerFiles, type CareerGlance, type FoundCareer } from '../liveSettlement/careerFile';
 import './careerFile.css';
 
-const TROUBLE: Record<CareerFileProblem, string> = {
-  foreign: 'This file is not a career copy. Look for one named padel-career.',
+const TROUBLE: Record<Exclude<CareerFileProblem, 'foreign'>, string> = {
   damaged: 'This copy is damaged and cannot be opened. Try another one.',
+  main: 'This is a copy of your main career. Go back to that career, then restore it there.',
+  living: 'This is a copy of the Living home trial. Open the trial, then restore it there.',
   version: 'This copy comes from another version of the game. Update the game, then try again.',
 };
 const many = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
@@ -60,7 +61,7 @@ export function CareerFile({ files, recovery = false }: { files: CareerFiles; /*
   const pick = (file: File | undefined) => file && run(async () => {
     setAsked(undefined);
     const found = file.size > FILE_LIMIT ? { problem: 'foreign' as const } : files.read(await file.text());
-    if ('problem' in found) setNote({ text: TROUBLE[found.problem], bad: true }); else await ask(found);
+    if ('problem' in found) setNote({ text: found.problem === 'foreign' ? `This file is not a career copy. Look for one named ${files.trial ? TRIAL_FILE : MAIN_FILE}.` : TROUBLE[found.problem], bad: true }); else await ask(found);
   }, 'This file could not be read. Try again.');
   const restore = (found: FoundCareer) => run(async () => {
     if (!await files.restore(found)) { setAsked(undefined); setNote({ text: 'The career could not be restored. Nothing was changed.', bad: true }); }
@@ -68,8 +69,8 @@ export function CareerFile({ files, recovery = false }: { files: CareerFiles; /*
 
   const replaces = asked?.now && asked.now.sets > 0 ? asked.now : undefined;
   return <section className="cw-file" data-testid="cw-file" aria-label="Career copy" aria-busy={busy}>
-    <h3>Career copy</h3>
-    <p>{recovery ? 'Have a copy of your career in a file? Bring it back here.' : 'Keep your career in a file, or move it to another phone.'}</p>
+    <h3>{files.trial ? 'Living home trial copy' : 'Career copy'}</h3>
+    <p>{recovery ? 'Have a copy of your career in a file? Bring it back here.' : files.trial ? 'Keep the trial in a file of its own. Your main career is not in it.' : 'Keep your career in a file, or move it to another phone.'}</p>
     <div className="cw-file-row">
       {!recovery && <button type="button" data-testid="cw-file-save" disabled={busy} onClick={() => void save()}><Download size={20} aria-hidden="true" />Save a copy</button>}
       <button type="button" data-testid="cw-file-open" disabled={busy} onClick={() => picker.current?.click()}><FolderOpen size={20} aria-hidden="true" />Restore</button>
@@ -77,7 +78,7 @@ export function CareerFile({ files, recovery = false }: { files: CareerFiles; /*
     <input ref={picker} type="file" hidden data-testid="cw-file-input" accept="application/json,.json,text/plain,.txt" onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; void pick(file); }} />
     <p role="status" ref={said} className={note?.bad ? 'is-bad' : undefined} hidden={!note}>{note?.text}</p>
     {asked && <div className="cw-file-ask" role="group" aria-labelledby="cw-file-question" tabIndex={-1} ref={question} data-testid="cw-file-ask">
-      <strong id="cw-file-question">{replaces ? 'Replace your career?' : 'Restore this career?'}</strong>
+      <strong id="cw-file-question">{replaces ? files.trial ? 'Replace your trial career?' : 'Replace your career?' : 'Restore this career?'}</strong>
       <dl>
         <div><dt>From the copy</dt><dd><b>{asked.found.glance.name}</b>{glanceLine(asked.found.glance)}{day(asked.found.glance.savedAt) && <small>Saved {day(asked.found.glance.savedAt)}</small>}</dd></div>
         {replaces && <div><dt>On this phone</dt><dd><b>{replaces.name}</b>{glanceLine(replaces)}<small>You can bring it back here later.</small></dd></div>}

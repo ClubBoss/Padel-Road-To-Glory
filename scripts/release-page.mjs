@@ -5,12 +5,15 @@ export const PAGE = '__PADEL_PAGE__';
 
 /**
  * The game reads its rules profile from the page address. A player's address stays short (`/?lang=ru`), so the release
- * page answers those questions itself. `/?career=living` opens the Living Home trial, a career of its own (docs/living-home.md). Runs before the game, in the page head.
+ * page answers those questions itself. `/?career=living` opens the Living Home trial, a career of its own (docs/living-home.md);
+ * after the button in Settings the plain address, which is all a home-screen icon knows, opens it too (careerWorld/careerChoice.ts). Runs before the game, in the page head.
  */
 export function releasePageScript(marks = careerWorldMarks()) {
   return `(function(){
-var real=window.location,key='padel_rtg_language',asked=new URLSearchParams(real.search),ask=asked.getAll('lang'),trial=asked.get('career')==='living'?'career=living&':'',lang=ask.length===1&&(ask[0]==='ru'||ask[0]==='en')?ask[0]:'';
+var real=window.location,key='padel_rtg_language',asked=new URLSearchParams(real.search),ask=asked.getAll('lang'),trial=asked.get('career')==='living',lang=ask.length===1&&(ask[0]==='ru'||ask[0]==='en')?ask[0]:'';
 try{if(lang)localStorage.setItem(key,lang);else lang=localStorage.getItem(key)}catch(e){}
+try{if(!asked.has('career')&&localStorage.getItem('padel_rtg_open_career_v1')==='living')trial=true}catch(e){}
+trial=trial?'career=living&':'';
 if(lang!=='ru'&&lang!=='en')lang='en';
 if(real.pathname!=='/'||real.search!=='?'+trial+'lang='+lang)history.replaceState(history.state,'','/?'+trial+'lang='+lang);
 document.documentElement.lang=lang;

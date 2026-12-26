@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { newGame } from '../../../scripts/economy-pilot/playable';
+import { LIVING_HOME_DB_SUFFIX } from '../livingHome/flag';
 import { athleteDisplayNameKey } from '../waveX2/athleteDisplayName';
 import { MemoryAuthority } from './authority';
 import { careerFiles, fileName, KEPT_CAREER, type FoundCareer } from './careerFile';
@@ -117,3 +118,19 @@ it('another open tab follows the restored career, and still reports a career tha
     expect(await openTabCareer(b.career, DB, seen, () => session, () => shared)).toMatchObject({ current: { save: { identity: '5000' } } });
 });
 it('names the file by the day it was made', () => expect(fileName(new Date(2026, 0, 5).getTime())).toBe('padel-career-2026-01-05.json'));
+
+it('the main career and the Living Home trial never take each other\'s copies or notes', async () => {
+  const make = async (living: boolean, db: string) => {
+    const authority = new MemoryAuthority(), career = newGame(authority, 'rpg3', false, false, 2, true, true, true, true, living), side = 'padel_rtg_career_world_side_v1';
+    await career.open(5000);
+    const store = box({ [side]: '{"id":5000,"side":"left"}', [side + '_living']: '{"id":5000,"side":"right"}' });
+    return { authority, files: careerFiles(career, db, 'abc', vi.fn(), () => store) };
+  };
+  const main = await make(false, DB), trial = await make(true, DB + LIVING_HOME_DB_SUFFIX);
+  const mine = await main.files.save(), its = await trial.files.save();
+  expect(its.name).toMatch(/^padel-living-home-\d{4}/);
+  expect(main.files.read(its.text)).toEqual({ problem: 'living' });
+  expect(trial.files.read(mine.text)).toEqual({ problem: 'main' });
+  expect(good(main.files.read(mine.text)).copy.notes).toEqual({ padel_rtg_career_world_side_v1: '{"id":5000,"side":"left"}' });
+  expect(good(trial.files.read(its.text)).copy.notes).toEqual({ padel_rtg_career_world_side_v1_living: '{"id":5000,"side":"right"}' });
+});

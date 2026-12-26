@@ -4,6 +4,7 @@ import { readHighContrastCourt, writeHighContrastCourt } from '../livePractice/c
 import { readAimOnLeft, writeAimOnLeft } from '../livePractice/touchLayout';
 import type { CareerFiles } from '../liveSettlement/careerFile';
 import { CareerFile } from './CareerFile';
+import { CareerSwitch } from './CareerSwitch';
 import { ControlChoice } from './ControlChoice';
 import { applyComfort, canBuzz, canGrow, readComfort, writeComfort, type Comfort } from './comfort';
 import './comfort.css';
@@ -15,7 +16,7 @@ function Row({ id, icon: Icon, name, note, on, onToggle }: { id: string; icon: L
   </button>;
 }
 /** Settings for the player's eyes, hands and phone, one tap from every screen. English only for now, like all new text. */
-export function ComfortSheet({ muted, files, onSound, language, onMore, onClose }: { /** Living Home TEST: the shelf, the homes and the notes, which have no picture on Home. */ onMore?: () => void; muted: boolean; files?: CareerFiles; onSound: () => void; /** The link that opens the game in the other language. */ language: ReactNode; onClose: () => void }) {
+export function ComfortSheet({ muted, files, trial, onSound, language, onMore, onClose }: { /** Living Home TEST: the shelf, the homes and the notes, which have no picture on Home. */ onMore?: () => void; muted: boolean; files?: CareerFiles; /** Which career is open; left out where there is no other one to go to. */ trial?: boolean; onSound: () => void; /** The link that opens the game in the other language. */ language: ReactNode; onClose: () => void }) {
   const [now, setNow] = useState(readComfort), [left, setLeft] = useState(() => readAimOnLeft()), [clear, setClear] = useState(() => readHighContrastCourt());
   const sheet = useRef<HTMLElement>(null), back = useRef<Element>(null), close = useRef(onClose); close.current = onClose;
   useEffect(() => {
@@ -34,6 +35,7 @@ export function ComfortSheet({ muted, files, onSound, language, onMore, onClose 
   return <div className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="cw-comfort-title" onKeyDown={keys} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
     <section className="x2-sheet cw-comfort" data-testid="cw-comfort" ref={sheet}>
       <header><h2 id="cw-comfort-title">Settings</h2><button type="button" className="cw-shop-close" aria-label="Close" onClick={onClose}><X size={22} aria-hidden="true" /></button></header>
+      {trial !== undefined && <CareerSwitch trial={trial} />}
       <Row id="sound" icon={muted ? VolumeX : Volume2} name="Sound" on={!muted} onToggle={onSound} />
       {canGrow() && <Row id="big" icon={ALargeSmall} name="Bigger text" on={now.big} onToggle={() => flip('big')} />}
       <Row id="calm" icon={Waves} name="Calm motion" note="No shakes or flashes" on={now.calm} onToggle={() => flip('calm')} />

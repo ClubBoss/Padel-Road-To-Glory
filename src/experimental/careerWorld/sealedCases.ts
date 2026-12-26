@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ArchiveCase } from '../bplus/archive';
 import type { DeltaState } from '../w19/deltaEngine';
+import { careerNoteKey } from './careerChoice';
 
 /** Which won cases the player has not opened yet. Only the surprise is kept here: the case and everything in it are already in the save,
  * so losing this note never loses a prize, it only shows the prize without the opening. */
@@ -33,10 +34,10 @@ export function veiled(state: DeltaState, sealed: readonly ArchiveCase[]): Delta
 
 export function useSealedCases(state: DeltaState, enabled: boolean) {
   const id = String(state.athlete.createdAtMs), cases = state.archive?.cases;
-  const [note, setNote] = useState<Note>(() => { let raw: string | null = null; try { raw = localStorage.getItem(KEY); } catch { /* Private mode. */ } return readNote(raw, id, cases?.length ?? 0); });
+  const [note, setNote] = useState<Note>(() => { let raw: string | null = null; try { raw = localStorage.getItem(careerNoteKey(KEY)); } catch { /* Private mode. */ } return readNote(raw, id, cases?.length ?? 0); });
   // Another career, or an older save put back: what it already holds counts as opened.
   const now = note.id === id && note.from <= (cases?.length ?? 0) ? note : readNote(null, id, cases?.length ?? 0);
-  useEffect(() => { if (!enabled) return; if (now !== note) setNote(now); try { localStorage.setItem(KEY, JSON.stringify(now)); } catch { /* Shown without the opening next time. */ } }, [enabled, note, now.id, now.from]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!enabled) return; if (now !== note) setNote(now); try { localStorage.setItem(careerNoteKey(KEY), JSON.stringify(now)); } catch { /* Shown without the opening next time. */ } }, [enabled, note, now.id, now.from]); // eslint-disable-line react-hooks/exhaustive-deps
   const sealed = useMemo(() => enabled && cases ? sealedIn(cases, now) : [], [enabled, cases, now.id, now.from, now.opened]); // eslint-disable-line react-hooks/exhaustive-deps
   const open = useCallback((one: ArchiveCase) => { const place = cases?.indexOf(one) ?? -1; if (place >= 0) setNote(n => openCase(n, place)); }, [cases]);
   return { sealed, open };
