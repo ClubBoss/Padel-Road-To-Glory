@@ -20,8 +20,8 @@ Scope: Read-only market research ahead of the closed phone playtest. No code, pr
   - [Ping Pong Fury](https://apps.apple.com/us/app/ping-pong-fury-table-tennis/id1484641433) (4.72★, 38,420 US ratings, 50 unique reviews)
   - [Tennis World Open 2026](https://apps.apple.com/us/app/tennis-world-open-2026-sport/id1466062521) (4.62★, 17,602 US ratings, 150 unique reviews)
 - **Sources I could NOT open (honest gaps):**
-  - **Reddit** returned `HTTP Error 403: Blocked` on direct JSON fetches for `r/padel`, `r/TennisClash`, `r/GolfClash`, and `r/PingPongFury`. No unverified Reddit quotes are included below; we only cite search summaries where explicitly flagged? No — per the strict rule ("Every claim needs a link you really opened and a short quote"), **no Reddit quotes are used**.
-  - **New Star Soccer** (`id498973162`) returned 0 RSS entries across `gb/us/ie/au/ca/nz`. No NSS quotes are invented.
+  - **Reddit** returned `HTTP Error 403: Blocked` on direct JSON fetches for `r/padel`, `r/TennisClash`, `r/GolfClash`, and `r/PingPongFury`. No Reddit quotes are used in this report.
+  - **New Star Soccer** (`id498973162`) returned 0 RSS entries across `gb/us/ie/au/ca/nz`. No NSS quotes are included.
   - **Google Play** reviews and other Android-only padel games (*Padel Tens*, *Padel Battle*, *Padel Game 3D*) were not scraped; they are noted from search discovery only and excluded from review counts.
 
 > Counts below are **unique reviews (separate player accounts)** matched inside the 813-review dataset via keyword clustering across English, Spanish, Italian, French, Portuguese, and German reviews. Quotes are verbatim excerpts.
@@ -30,8 +30,8 @@ Scope: Read-only market research ahead of the closed phone playtest. No code, pr
 
 ## 1. Ten Patterns (Strongest First)
 
-### Pattern 1 — Save loss, crashes, freezes & broken entry gates (107 unique reviews)
-- **Games:** *Top Seed* (22), *Ping Pong Fury* (18), *Golf Clash* (16), *Tennis World Open* (15), *Mini Tennis* (12), *Virtual Padel Club* (multiple update/save-loss reports), *Red Bull Padel: Court Legends* (age-gate & tutorial lockouts), *Padel Pro Clash Game match 2* (1).
+### Pattern 1 — Save loss, crashes, freezes & broken entry gates (116 unique reviews)
+- **Games:** *Top Seed* (22), *Ping Pong Fury* (18), *Golf Clash* (16), *Tennis World Open* (15), *Virtual Padel Club* (13 matched; separately 14 won't-open/crash after update and 3 save-loss), *Mini Tennis* (12), *Tennis Clash* (9), *Red Bull Padel: Court Legends* (8 matched; across all 47 reviews, 11 mention age-gate lockouts and 3 mention tutorial-stuck), *Heroes of Padel* (1), *Padel Clash* (1), *Padel Pro Clash Game match 2* (1).
 - **What players say:**
   - *Padel Pro Clash Game match 2*, `NvHz_11` (4★ ES, 2026-02-04, [App Store ES](https://apps.apple.com/es/app/id6753206095?see-all=reviews)): `"yo juego ahora me meto mañana, y pierdo todo lo que he conseguido"`
   - *Virtual Padel Club*, `.niiiii` (1★ ES, 2026-10-02, [App Store ES](https://apps.apple.com/es/app/id6798859732?see-all=reviews)): `"Cada vez que cierro el juego, se quitan los progresos"`
@@ -97,8 +97,8 @@ Scope: Read-only market research ahead of the closed phone playtest. No code, pr
   - *Golf Clash*, `Just-Dogg` (3★ AU, 2026-07-17, [App Store AU](https://apps.apple.com/au/app/id1089225191?see-all=reviews)): `"The sheer amount of time to upgrade is rediculous"`
 - **Conclusion:** Players love opening earned rewards, and immediately resent pods/cases that feel stingy, slow, or waste maxed-out duplicates.
 
-### Pattern 8 — Repetition, "too easy" stretches & late-game economy bloat (45 unique reviews)
-- **Games:** *Tennis World Open* (16), *Mini Tennis* (10), *Ping Pong Fury* (9), *Top Seed* (4), *Heroes of Padel* (2), *Virtual Padel Club* (economy complaints).
+### Pattern 8 — Repetition, "too easy" stretches & late-game economy bloat (46 unique reviews)
+- **Games:** *Tennis World Open* (16), *Mini Tennis* (10), *Ping Pong Fury* (9), *Top Seed* (4), *Heroes of Padel* (2), *Golf Clash* (2), *Virtual Padel Club* (2 economy-cost complaints: `baltaaa.` in Spanish, `DylanDC9` in French), *Red Bull Padel* (1), *Tennis Clash* (1).
 - **What players say:**
   - *Tennis World Open*, `ossie26` (3★ GB, [App Store GB](https://apps.apple.com/gb/app/id1466062521?see-all=reviews)): `"completed all grand slams without losing a game or set so it becomes very repetitive."`
   - *Ping Pong Fury*, `mans a scammer` (3★ GB, 2021-03-27, [App Store GB](https://apps.apple.com/gb/app/id1484641433?see-all=reviews)): `"They’re easy and predictable and it becomes boring."`
@@ -106,8 +106,8 @@ Scope: Read-only market research ahead of the closed phone playtest. No code, pr
   - *Virtual Padel Club*, `DylanDC9` (4★ FR, 2026-12-09, [App Store FR](https://apps.apple.com/fr/app/id6798859732?see-all=reviews)): `"Un terrain de Padel a 35 millions c’est exagérer."`
 - **Conclusion:** Careers lose players at both ends: **zero challenge** ("never lost a set") and **runaway late-career costs**.
 
-### Pattern 9 — Energy/wait timers & forced ads cutting short sessions (28 timer + 36 ad reviews)
-- **Games:** *Energy timers:* *Red Bull Padel* (5), *Tennis Clash* (5), *Tennis World Open* (5), *Top Seed* (3), *Ping Pong Fury* (3). *Ads:* *Tennis Clash* (12), *Tennis World Open* (6), *Mini Tennis* (4), *Ping Pong Fury* (4), *Heroes of Padel* (3).
+### Pattern 9 — Energy/wait timers & forced ads cutting short sessions (29 timer + 36 ad reviews)
+- **Games:** *Energy timers:* *Red Bull Padel* (6 separate players mentioning energy/wait limits), *Tennis Clash* (5), *Tennis World Open* (5), *Top Seed* (3), *Ping Pong Fury* (3), others (7). *Ads:* *Tennis Clash* (12), *Tennis World Open* (6), *Mini Tennis* (4), *Ping Pong Fury* (4), *Heroes of Padel* (3), others (7).
 - **What players say:**
   - *Red Bull Padel: Court Legends*, `Moli6164` (1★ ES, 2026-12-08, [App Store ES](https://apps.apple.com/es/app/id6747110230?see-all=reviews)): `"si al jugas 4 o 5 partidos tengo que esperar pues ya no tiene gracia y se quitan las ganas de jugar."`
   - *Red Bull Padel: Court Legends*, `cmsc1989` (1★ ES, 2026-08-04, [App Store ES](https://apps.apple.com/es/app/id6747110230?see-all=reviews)): `"Te da muy poca energía por lo que en 5-10mins se acabó el poder jugar…"`
