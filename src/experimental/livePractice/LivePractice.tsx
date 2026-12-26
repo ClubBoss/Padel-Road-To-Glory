@@ -2240,7 +2240,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           </button>
         )}
         {unifiedAgency && !menuOpen && !hud.changeover && !finishing && !hud.set?.winner &&
-          !threePoints && hud.set?.format!=='games1' && hud.near+hud.far===0 && (hud.phase==='ready'||hud.phase==='live'||hud.phase==='ended') && (
+          !threePoints && hud.set?.format!=='games1' && hud.near+hud.far===0 && (hud.phase==='ready'||hud.phase==='live'&&!careerWorldPage()||hud.phase==='ended') && (
           <button type="button" className="live-opt-in-plan" data-testid="live-opt-in-plan" aria-pressed={willReviewPlan}
             onPointerDown={event=>event.stopPropagation()}
             onClick={()=>{willReviewPlanRef.current=!willReviewPlanRef.current;setWillReviewPlan(willReviewPlanRef.current);}}>

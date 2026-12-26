@@ -39,6 +39,7 @@ type Props = Readonly<{
   techniquesAvailable?:boolean;
   onStart:(keyboard:boolean)=>void;
   onPlay:(keyboard:boolean)=>void;
+  /** Career World: what the button does from this screen. */ playLabel?:string;
   onAbandon:(keyboard:boolean)=>void;
 }>;
 
@@ -65,7 +66,7 @@ function LeagueTable({rows,you,t}:{rows:readonly RankedLeagueStanding[];you:stri
 
 /** Presentation of verified league state only. The callbacks own all writes and
  * Live admission; this component never predicts results or increments standings. */
-export function RankedLeagueCard({view,you,t,canStart,disabled,resume=false,canAbandon=!resume,unavailable,sharedNote=false,activeLegs=[],onStart,onPlay,onAbandon,onReviewCups,onReviewGear,onReviewSection,techniquesAvailable}:Props){
+export function RankedLeagueCard({view,you,t,canStart,disabled,resume=false,canAbandon=!resume,unavailable,sharedNote=false,activeLegs=[],onStart,onPlay,onAbandon,onReviewCups,onReviewGear,onReviewSection,techniquesAvailable,playLabel}:Props){
   const visualPilot=usePremiumVisualPilot();
   const [confirmOrdinal,setConfirmOrdinal]=useState<number>();
   const active=view.active, last=view.last;
@@ -100,8 +101,8 @@ export function RankedLeagueCard({view,you,t,canStart,disabled,resume=false,canA
           <span>{d23RivalProfileBrief(active.next.name,t)||t('Balanced all-court play.','Сбалансированная игра по всему корту.')}</span>
         </div>
       </div>
-      <button className="x2-btn ranked-league-primary" type="button" data-testid="ranked-league-play" disabled={disabled}
-        onClick={event=>onPlay(event.detail===0)}>{resume?t('Resume league set','Продолжить сет лиги'):t('Prepare next Live set','Подготовить следующий сет Live')}</button>
+      <button className={`${playLabel?'x2-cta is-block':'x2-btn'} ranked-league-primary`} type="button" data-testid="ranked-league-play" disabled={disabled}
+        onClick={event=>onPlay(event.detail===0)}>{resume?t('Resume league set','Продолжить сет лиги'):playLabel??t('Prepare next Live set','Подготовить следующий сет Live')}</button>
       {!confirming?<button className="x2-btn is-quiet ranked-league-secondary" type="button" disabled={disabled||!canAbandon}
         data-testid="ranked-league-abandon" onClick={()=>setConfirmOrdinal(active.ordinal)}>
         {t('Abandon event…','Покинуть событие…')}</button>:<div className="ranked-league-confirm" role="group" aria-label={t('Confirm abandonment','Подтверждение выхода')}>

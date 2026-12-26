@@ -5,7 +5,11 @@ import type { IncSave } from '../incrementalV02/extension';
 import { DELTA_ARENA_EVENTS, type DeltaState } from '../w19/deltaEngine';
 import { careerGoals } from './ambition';
 import { arenaStep, winsToGo } from './arenaStep';
+import { stepPartner } from './quests';
 import { outcomeWord } from './scouting';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { RankedLeagueCard } from '../longTerm/RankedLeagueCard';
+import { TrialResultDecision } from '../waveX2/TrialResultDecision';
 
 let late: IncSave;
 beforeAll(async () => {
@@ -33,4 +37,21 @@ describe('the next set after the last club has one name', () => {
 it('never says "match" where every other screen says "set"', () => {
   const t = (en: string) => en;
   expect([outcomeWord(true, 'points3', t), outcomeWord(false, 'games2', t), outcomeWord(true, 'set', t)]).toEqual(['You won', 'You lost', 'Set won']);
+});
+
+const t = (en: string) => en, none = () => {};
+it('knows which partner a story step asks to play with', () => {
+  expect(['quest-partner', 'quest-sofia-5', 'quest-lucas-3', 'quest-lesson-1-1', 'quest-title-1'].map(stepPartner)).toEqual(['partner_sofia', 'partner_sofia', 'partner_lucas', undefined, undefined]);
+});
+it('asks once about a trial partner on the result and says what was chosen', () => {
+  const ask = renderToStaticMarkup(<TrialResultDecision t={t} busy={false} controls={{ tried: 'Sofia Navarro', previous: 'Mateo Vega', next: 'Lina & Hugo', stay: true, choose: none }} />);
+  expect(ask).toContain('Pair with Sofia');
+  expect(ask).not.toContain('Mateo');
+  expect(renderToStaticMarkup(<TrialResultDecision t={t} busy={false} controls={{ tried: 'Sofia Navarro', paired: true }} />)).toContain('Sofia is your partner now');
+});
+it('names what the button of a League event does from the screen it is on', () => {
+  const view = { season: 1, seasonEvents: 0, completedEvents: 0, careerTable: [], seasonTable: [], active: { ordinal: 1, played: 0 as const, next: { id: 'bruno', name: 'Bruno & Alba' } } };
+  const html = (playLabel?: string, resume = false) => renderToStaticMarkup(<RankedLeagueCard {...{ view, you: 'Alex', t, canStart: false, disabled: false, resume, onStart: none, onPlay: none, onAbandon: none, playLabel }} />);
+  expect(html('Play set')).toContain('>Play set<');
+  expect(html('Play set', true)).toContain('Resume league set');
 });
