@@ -62,19 +62,21 @@ export function TrainingSheet({ state, inc, act, disabled }: { state: DeltaState
 }
 
 /** What the next big match still asks for. Every missing part is a button that leads to the way to get it. */
-export function ReadyCard({ title, ready, wins, onTrain, onGear, onPlay, onGoals }: { /** Opens the list of goals from the title. */ onGoals?: () => void; title: string; ready: Readiness; wins?: Readonly<{ have: number; need: number }>; onTrain: () => void; onGear: (keyboard: boolean) => void; onPlay?: (keyboard: boolean) => void }) {
+export function ReadyCard({ title, ready, wins, onTrain, onGear, onPlay, onGoals, gearHelp, earn }: { /** Opens the list of goals from the title. */ onGoals?: () => void; title: string; ready: Readiness; wins?: Readonly<{ have: number; need: number }>; onTrain: () => void; onGear: (keyboard: boolean) => void; onPlay?: (keyboard: boolean) => void; gearHelp?: string; earn?: {label:string;open:(keyboard:boolean)=>void} }) {
   const Weak = LIVING_ICON[ready.weakest], body = ready.body >= ready.ask.body, gear = ready.gear >= ready.ask.gear, won = !wins || wins.have >= wins.need;
   const part = (id: string, ok: boolean, Icon: typeof Weak, name: string, have: number, need: number, help: string, go?: (keyboard: boolean) => void) =>
     <button type="button" key={id} data-testid={`lh-ready-${id}`} data-ok={ok || undefined} disabled={ok || !go} aria-label={`${name}: ${have} of ${need}${ok ? ', done' : `. ${help}`}`} onClick={e => go?.(e.detail === 0)}>
       <i style={share(have / need)}>{ok ? <Check size={18} aria-hidden="true" /> : <Icon size={18} aria-hidden="true" />}</i><strong>{name}</strong><span className="x2-num">{Math.min(have, need)}/{need}</span></button>;
-  const short = !body ? `Train ${AXIS_WORD[ready.weakest]} to ${ready.ask.body}: every attribute has to reach it` : !gear ? `Wear stronger gear: ${ready.ask.gear - ready.gear} more. Sets bring cases` : !won ? 'Win sets of this club' : 'All three are ready';
+  const short = !body ? `Train ${AXIS_WORD[ready.weakest]} to ${ready.ask.body}: every attribute has to reach it` : !gear ? gearHelp ?? `Wear stronger gear: ${ready.ask.gear - ready.gear} more` : !won ? 'Win sets of this club' : 'All three are ready';
   return <section className="lh-ready" data-testid="lh-ready" data-done={ready.ready && won || undefined} aria-label={`${title}: what it asks for`}>
     {onGoals ? <button type="button" className="lh-ready-title" data-testid="lh-ready-goals" aria-label={`${title}. All goals`} onClick={onGoals}><Trophy size={16} aria-hidden="true" /><strong>{title}</strong><ChevronRight size={18} aria-hidden="true" /></button>
       : <p><Trophy size={16} aria-hidden="true" /><strong>{title}</strong></p>}
     <div>{wins && part('wins', won, Swords, 'Wins', wins.have, wins.need, 'Win sets', onPlay)}
       {part('body', body, Weak, AXIS_WORD[ready.weakest], ready.body, ready.ask.body, 'Train it', onTrain)}
-      {part('gear', gear, Shirt, 'Gear', ready.gear, ready.ask.gear, 'Wear stronger gear', onGear)}</div>
+      {part('gear', gear, Shirt, 'Gear', ready.gear, ready.ask.gear, gearHelp ?? 'Wear stronger gear', onGear)}</div>
     <small>{short}</small>
+    {!body && !gear && gearHelp && <small data-testid="lh-gear-guide">{gearHelp}</small>}
+    {!gear && earn && <button type="button" className="x2-btn is-quiet" data-testid="lh-earn-gear" onClick={e=>earn.open(e.detail===0)}>{earn.label}<ChevronRight size={16} aria-hidden="true"/></button>}
   </section>;
 }
 

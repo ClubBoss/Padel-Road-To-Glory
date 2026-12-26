@@ -1,3 +1,4 @@
+import { gearGuidance } from '../livingHome/gearGuidance';
 import { planRecord } from '../careerWorld/model';
 import { planWord } from '../careerWorld/planNames';
 import { lastSetup } from '../careerWorld/lastSetup';
@@ -153,7 +154,7 @@ import { soundFx } from '../../adapters/audio/soundFx';
 import { formatCashCents, formatCompactCashCents } from '../../core/economy/ledger';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { CourtSide, PrimaryAxisId } from '../../core/types';
-import { archiveModelName } from '../bplus/archiveLabels';
+import { archiveModelName, archiveSeriesName } from '../bplus/archiveLabels';
 import { archiveModel, archiveTier, buyArchiveCase, commissionArchiveModel, equipArchiveModel, type ArchiveCase, type ArchiveSlot, type ArchiveRequest } from '../bplus/archive';
 import { firstEarnedHomeGear } from './firstEarnedHomeGear';
 import type { LiveMatchRecord, RecorderCheckpoint } from '../liveSettlement/record';
@@ -1870,8 +1871,22 @@ export function WaveX2CareerView({
   const living2 = state.livingV1 && incremental?.inc, livingStage = living2 && state.cleared >= FRONTIERS.length ? nextStage(rankedCup?.titles, rankedCompetition?.view.road?.div) : undefined;
   const livingReady = living2 ? clubReadiness(state) ?? (livingStage && readiness(state, stageAsk(livingStage))) : undefined;
   const livingBusy = Boolean(state.draft || state.tour?.active || competitionActive), livingWins = state.cleared < FRONTIERS.length ? { have: Math.min(2, state.localWins), need: 2 } : undefined;
+  const livingGear = livingReady && !livingBusy ? gearGuidance(state,livingReady.ask.gear,plan) : undefined;
+  const gearHint = livingGear?.kind==='compare'
+    ? t(`Compare ${archiveModelName(t,livingGear.model)} (+${livingGear.gain} kit points; strength ${livingGear.after}).`,
+      `Сравнить: ${archiveModelName(t,livingGear.model)} (+${livingGear.gain} к комплекту; сила ${livingGear.after}).`)
+    : livingGear?.kind==='case' ? t(
+      `${archiveSeriesName(t,livingGear.tier)} case: ${livingGear.balance}/${livingGear.price} PP.${livingGear.balance<livingGear.price?` Need ${livingGear.price-livingGear.balance} more PP.`:''}`,
+      `Кейс «${archiveSeriesName(t,livingGear.tier)}»: ${livingGear.balance}/${livingGear.price} PP.${livingGear.balance<livingGear.price?` Нужно ещё ${livingGear.price-livingGear.balance} PP.`:''}`) : undefined;
+  const earnRoute=livingGear?.kind==='case'?livingGear.route:undefined;
+  const livingEarn=earnRoute && !disabled && !pendingPlay && !problemText && !onReopen ? (
+    earnRoute.kind==='tour' ? {label:t('Earn PP · Arena tours','Заработать PP · туры Арены'),open:openArenaDrawer}
+      : earnRoute.kind==='medal' ? {label:t('Play for a new Arena medal and case','Сыграть за новую медаль Арены и кейс'),open:(keyboard:boolean)=>homeLifeRoutes.choose?.({kind:'cup',event:earnRoute.event},keyboard)}
+      : {label:earnRoute.caseOnWin?t(`Win a case · ${earnRoute.name}`,`Выиграть кейс · ${earnRoute.name}`):t(`Earn PP · ${earnRoute.name}`,`Заработать PP · ${earnRoute.name}`),open:(keyboard:boolean)=>homeLifeRoutes.choose?.({kind:'ordinary',name:earnRoute.name},keyboard)}
+  ):undefined;
   const readyCard = livingReady && !livingReady.ready && !livingBusy ? <ReadyCard title={livingStage ? STAGE_NAME(livingStage) : `Title of ${FRONTIERS[state.cleared]!.name.split(' · ').pop()}`} ready={livingReady} {...(livingWins ? { wins: livingWins } : {})} onTrain={openLivingTraining}
-    onGear={keyboard => goFromControl('athlete', keyboard, 'equipment')} {...(tab === 'home' && sectionOpen('goals') ? { onGoals: () => { openDeck('cw-home-deck', 'goals'); } } : {})} {...(tab === 'matchday' ? {} : { onPlay: (keyboard: boolean) => goFromControl('matchday', keyboard) })} /> : undefined;
+    gearHelp={gearHint} earn={livingEarn}
+    onGear={keyboard => { if(livingGear?.kind==='compare')setFocusSlot(livingGear.slot); goFromControl('athlete', keyboard, 'equipment'); }} {...(tab === 'home' && sectionOpen('goals') ? { onGoals: () => { openDeck('cw-home-deck', 'goals'); } } : {})} {...(tab === 'matchday' ? {} : { onPlay: (keyboard: boolean) => goFromControl('matchday', keyboard) })} /> : undefined;
   const livingBody: Body | undefined = state.livingV1 && { level: bodyOf(state)!, train: openLivingTraining };
   const livingSheet = living2 && <TrainingSheet state={state} inc={living2} act={incremental?.act} disabled={disabled || pendingPlay || Boolean(onReopen || problemText)} />;
   const livingNow = drillOf(state.livingV1?.now?.drill);
