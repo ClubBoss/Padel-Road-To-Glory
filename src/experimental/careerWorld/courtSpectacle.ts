@@ -5,6 +5,7 @@ import type { Athlete, PracticeEvent } from '../livePractice/simulation';
 import { CourtGait } from './courtGait';
 import { CourtWindup } from './courtWindup';
 import type { Team } from '../livePractice/ball';
+import { ballRadius } from '../integratedMatch/ballDepth';
 import { ducksInStands } from './duckFans';
 import { ELEMENT_LOOK, strokeElement, type CourtElement } from './courtElements';
 import { BANNER_HIGH, bannerCloth, bannerSpots, bannerWidth, courtFame, seatsFor } from './courtFame';
@@ -18,7 +19,7 @@ export const POWER_SPEED = 24, SPEED_TAG = 27;
 /** A long rally, about one point in four of a mature career. */
 export const LONG_RALLY = 12;
 const FRAMING = 'Cplus';
-const STOP_MS = 85, PUNCH_MS = 260, TAG_MS = 950, EASE_IN_MS = 420, EASE_OUT_MS = 380, MAX_BITS = 90, MARK_MS = 620;
+const STOP_MS = 85, PUNCH_MS = 260, TAG_MS = 950, EASE_IN_MS = 420, EASE_OUT_MS = 380, MAX_BITS = 90, MARK_MS = 620, BOUNCE_MS = 750;
 /** A new title: how long paper falls, how soon the trophy comes down, its height in the picture of a 390 px phone. */
 const TITLE_MS = 6000, TITLE_BITS = 190, TROPHY_AT = 420, TROPHY_IN = 760, TROPHY_SIZE = 74;
 
@@ -113,6 +114,9 @@ export class CourtSpectacle {
   private readonly windup = new CourtWindup();
   private readonly steps = new Map<string, { x: number; z: number }>();
 
+  /** Where the ball touched the floor: the depth of a shot stays readable for a moment. */
+  private bounces: { x: number; z: number; age: number }[] = [];
+
   constructor(private readonly club: number, private readonly own?: CourtElement) {}
 
   /** A new point: the camera returns, what is in the air finishes on its own. Before a point that decides, it leans in to the server. */
@@ -145,7 +149,7 @@ export class CourtSpectacle {
       this.punch = 0; this.punchPower = 0.45 + 0.55 * power;
       this.throwBits(7 + Math.round(power * 6), () => { const a = this.random() * Math.PI * 2, v = 2.4 + this.random() * 4;
         return { x: e.x, y: e.y, z: e.z, vx: Math.cos(a) * v, vy: Math.sin(a) * v + 1, vz: 0, life: 260 + this.random() * 180, size: 1.6, color: this.pick(element ? ELEMENT_LOOK[element].bits : ['#ffd9a0', '#ff9957']), ground: false, paper: false }; });
-    } else if (e.kind === 'surface' && e.surface === 'floor') this.aimed = undefined;
+    } else if (e.kind === 'surface' && e.surface === 'floor') { this.aimed = undefined; this.bounces.push({ x: e.x, z: e.z, age: 0 }); if (this.bounces.length > 2) this.bounces.shift(); }
     if (e.kind === 'surface' && !calm) {
       if (e.surface === 'floor') {
         if (this.charged?.full) { this.mark(e, this.charged.element, true); this.charged.full = false; }
@@ -209,10 +213,11 @@ export class CourtSpectacle {
       if (b.y < .01 && (b.ground || b.paper)) { b.y = .01; b.vx = b.vy = b.vz = 0; }
     }
     this.bits = this.bits.filter(b => b.age < b.life);
-    for (const list of [this.hits, this.ripples, this.marks]) for (const h of list) h.age += ms;
+    for (const list of [this.hits, this.ripples, this.marks, this.bounces]) for (const h of list) h.age += ms;
     this.hits = this.hits.filter(h => h.age < TAG_MS);
     this.ripples = this.ripples.filter(r => r.age < 420);
     this.marks = this.marks.filter(m => m.age < MARK_MS);
+    this.bounces = this.bounces.filter(b => b.age < BOUNCE_MS);
     if (this.charged) this.charged.due += dt * ELEMENT_LOOK[this.charged.element].rate;
   }
 
@@ -260,14 +265,14 @@ export class CourtSpectacle {
     const actors = this.gait.dress(frame.actors, this.clock, id => this.windup.side(id), id => this.windup.coming(id), id => this.steps.get(id), id => this.windup.lift(id));
     const ball = this.charged ? { ...frame.ball, trailColor: ELEMENT_LOOK[this.charged.element].trail } : frame.ball;
     const arc = this.ended ? undefined : this.windup.arc();
-    return { ...frame, ...(arc ? { a633Reach: calm ? { ...arc, flash: 0 } : arc } : {}), ball, trailWeight: this.charged?.full ? 2.2 : trailWeight, actors: joy && !calm ? actors.map(a => a.team !== joy.winner || a.action !== 'celebrate' || a.position.mode !== 'world-3d' ? a
+    return { ...frame, ballDepth: true, ...(arc ? { a633Reach: calm ? { ...arc, flash: 0 } : arc } : {}), ball, trailWeight: this.charged?.full ? 2.2 : trailWeight, actors: joy && !calm ? actors.map(a => a.team !== joy.winner || a.action !== 'celebrate' || a.position.mode !== 'world-3d' ? a
       : { ...a, position: { ...a.position, jumpY: hop(winner++) } }) : actors };
   }
 
   layers(frame: MatchRenderFrame, calm: boolean): NonNullable<RendererOptions['spectacle']> {
     return {
       backdrop: (ctx, stage, court) => this.drawCrowd(ctx, stage, court, frame, calm),
-      ground: (ctx, stage) => { this.drawAimed(ctx, stage); this.drawMarks(ctx, stage, true); this.drawBits(ctx, stage, true); },
+      ground: (ctx, stage) => { this.drawBounces(ctx, stage, calm); this.drawAimed(ctx, stage); this.drawMarks(ctx, stage, true); this.drawBits(ctx, stage, true); },
       air: (ctx, stage) => { this.drawRipples(ctx, stage, calm); this.drawMarks(ctx, stage, false); this.drawBits(ctx, stage, false); this.drawHits(ctx, stage); this.drawTrophy(ctx, stage, frame, calm); },
       stepped: (id, x, z) => { this.steps.set(id, { x, z }); },
     };
@@ -313,6 +318,20 @@ export class CourtSpectacle {
     for (const [i, at] of bannerSpots(fame.name, fame.level, [GLASS.left, ...POSTS, GLASS.right]).entries()) {
       const cloth = bannerCloth(fame.name, i), wave = calm ? 0 : Math.sin(this.clock / (joy ? 90 : 900) + i * 2) * (joy ? 3 : 1);
       if (cloth) ctx.drawImage(cloth, X(at - wide / 2), Y(GLASS.floor - BANNER_HIGH - 2 - (joy ? 44 : 0) + wave), wide * kx, BANNER_HIGH * ky);
+    }
+  }
+
+  /** A ring that opens flat on the turf and a spot that stays a little longer, both as large as that part of the court is near. */
+  private drawBounces(ctx: CanvasRenderingContext2D, stage: StageRect, calm: boolean): void {
+    for (const b of this.bounces) {
+      const p = projectCourtToStage(b.x, 0, b.z, stage, FRAMING), r = ballRadius(stage, p.scale, 0), t = b.age / BOUNCE_MS, open = calm ? .6 : ease(Math.min(1, t * 1.8));
+      ctx.save();
+      ctx.translate(p.x, p.y); ctx.scale(1, .42);
+      ctx.fillStyle = ctx.strokeStyle = '#f4fbe0';
+      ctx.globalAlpha = .5 * (1 - t); ctx.beginPath(); ctx.arc(0, 0, r * 1.1, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = .85 * (1 - t) ** 1.5; ctx.lineWidth = r * .42 * (1 - .5 * t);
+      ctx.beginPath(); ctx.arc(0, 0, r * (1.2 + 2 * open), 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
     }
   }
 
