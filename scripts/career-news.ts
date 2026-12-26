@@ -2,7 +2,7 @@
  * How many sets of a long career bring nothing new: npm run -s career:news -- [first career] [careers] [sets]
  * Every set is played on court by Auto and whoever calls is always answered. The bot never takes a lesson and never changes
  * partner, so a person meets more than it does. With `--road` it enters the cups and the World League as soon as they open and plays tours
- * in between; without it, tours only. `--keep=<folder>` goes on from the careers that career-road saved at the Crown.
+ * in between, and a pair that has come is played before the next event; without it, tours only. `--keep=<folder>` goes on from the careers that career-road saved at the Crown.
  * New is: a chapter, a deed, an award, a star, an item, a home step, a scene of a person, a kept contract or a thing for the home;
  * a pair met for the first time, a return with another game, the Crown lost or won back, an episode of an old rival.
  * A plain defence against a known pair and a lost rematch are not new.
@@ -55,7 +55,7 @@ async function career(i: number) {
     last = s;
   };
   await playCareer(BASE_SEED + i, 'returning', 'rpg3', sets, 'mixed', note, Array.from({ length: sets }, (_, k) => k + 1), .9, 'collector', undefined, false, 2, true, false,
-    { reputation: true, projects: true, clips: true, world: true, unified: true, life: true, court: true, crown: true, road, tours: road, start: kept?.payload });
+    { reputation: true, projects: true, clips: true, world: true, unified: true, life: true, court: true, crown: true, road, tours: road, callsFirst: road, start: kept?.payload });
   for (let a = 0; a < sets; a += 100) {
     const part = rows.filter(r => r.seq > a && r.seq <= a + 100); if (part.length < 2) continue;
     const empty = part.filter(r => !r.news.length), cash = Math.round((earned[rows.indexOf(part.at(-1)!)]! - (earned[rows.indexOf(part[0]!) - 1] ?? earned[0]!)) / 100);
@@ -64,6 +64,7 @@ async function career(i: number) {
   let run = 0, longest = 0;
   for (const r of rows.filter(r => r.seq > 60)) { run = r.news.length ? 0 : run + 1; longest = Math.max(longest, run); }
   console.log(`career ${i} longest empty run after set 60: ${longest}`);
+  if (last) console.log(`career ${i} titles: ${last.inc!.world!.titles.filter(t => /^(cup|league)-/.test(t[0])).map(t => `${t[0]} at ${t[1]}`).join(', ')}`);
 }
 async function main() { for (let i = from; i < from + careers; i++) await career(i); }
 void main();

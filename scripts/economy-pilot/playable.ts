@@ -66,7 +66,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
   /** Career World TEST; `queue` fills every earned drill place on each drill visit. */ world?:boolean;queue?:boolean;/** Signs a sponsor contract whenever one is offered and buys things for the home from idle Cash. */ life?:boolean;
   /** The fresh single-drill Unified Premium Career World; needs `premiumB`, `reputation` and `world`. */ unified?:boolean;
   /** Quick as Career World plays it: the prepared court set by Auto, settled and paid by the Live path. */ court?:boolean;/** Plays a call for the Crown as soon as the pair is here; needs `court`. */ crown?:boolean;
-  /** Walks the road after the Crown as fast as it opens: medals, ranked cups and the World League, without tours; needs `court` and `crown`. */ road?:boolean;/** With `road`: plays Arena tours while no event of the road is open, as a person does. */ tours?:boolean;
+  /** Walks the road after the Crown as fast as it opens: medals, ranked cups and the World League, without tours; needs `court` and `crown`. */ road?:boolean;/** With `road`: plays Arena tours while no event of the road is open, as a person does. */ tours?:boolean;/** With `road`: a pair that has come is played before the next event is entered, as the button on Home has it. */ callsFirst?:boolean;
   /** A saved career to go on from instead of a new one. */ start?:string}={}){
  let preferred:ModelId|undefined;
  const reputation=Boolean(life.reputation),world=Boolean(life.world),unified=Boolean(life.unified),ext=unified?incExtension('phase2-200',2,pilot,true,true,true):incExtension('phase2-200',2,pilot,reputation,world);
@@ -180,8 +180,8 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
        DELTA_ARENA_EVENTS.find(e=>!d.arenaMedals?.includes(e))??DELTA_ARENA_EVENTS[(n-1)%DELTA_ARENA_EVENTS.length];
      if(active&&event)plan=active.format==='mastery'?(event==='glass'?'patient_defense':event==='overhead'?'net_pressure':'balanced'):deltaTourAllowedPlans(d.tour!,event)[0]??plan;
    }
-   const road=life.road&&d.cleared===FRONTIERS.length?roadEvent({...save,delta:d,rpg}):undefined;
-   const call=life.crown&&!road?crownCall(d,save.inc!.world):undefined,due=call?.wait===0?call.pair.name:undefined;
+   const visitor=life.crown&&(life.callsFirst&&!entered||!life.road||!roadEvent({...save,delta:d,rpg}))?crownCall(d,save.inc!.world):undefined,due=visitor?.wait===0?visitor.pair.name:undefined;
+   const road=life.road&&!due&&d.cleared===FRONTIERS.length?roadEvent({...save,delta:d,rpg}):undefined;
    if(due||road)event=undefined;
    let settled:typeof d;
    if(life.court){save=await onCourt({...save,delta:d,rpg},champion&&!due&&!road,plan,event,due,road);settled=save.delta;rpg=save.rpg!;}else{

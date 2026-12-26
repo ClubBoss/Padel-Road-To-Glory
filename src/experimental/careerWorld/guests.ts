@@ -16,10 +16,12 @@ export type GuestVisit = Readonly<{ pair: GuestPair; /** Which evening this is, 
 export const GUEST_EVERY = 2, OPEN_STORIES = 3;
 const evening = (id: string, n: number): Evening => GUEST_STORIES[id]![n - 1]!;
 
+/** The first three medals and the cups of an open tour come before a visit. A cup that can only be won again does not. */
+const cupFirst = (d: DeltaState): boolean => canPlayChampion(d) && Boolean(d.tour?.active || (d.arenaMedals?.length ?? 0) < 3);
+
 export function guestVisit(d: DeltaState, world: WorldBlock | undefined, crown: Crown): GuestVisit | undefined {
   const met = world?.guests ?? {}, last = Math.max(0, ...Object.values(met).map(r => r[2]));
-  // The Crown itself and an open Arena cup come first.
-  if (!world || crown.holder || crown.n < GUEST_EVERY || crown.n - last < GUEST_EVERY || crown.from <= d.matchSeq || d.draft || canPlayChampion(d)) return undefined;
+  if (!world || crown.holder || crown.n < GUEST_EVERY || crown.n - last < GUEST_EVERY || crown.from <= d.matchSeq || d.draft || cupFirst(d)) return undefined;
   const identity = String(d.athlete.createdAtMs), order = GUESTS.filter(g => Object.hasOwn(world.rivals, g.name) && (met[g.id]?.[0] ?? 0) < EVENINGS)
     .sort((a, b) => Number(Object.hasOwn(met, b.id)) - Number(Object.hasOwn(met, a.id)) || hash('guest', identity, a.id) - hash('guest', identity, b.id)).slice(0, OPEN_STORIES);
   const pair = order.sort((a, b) => (met[a.id]?.[2] ?? 0) - (met[b.id]?.[2] ?? 0))[0];

@@ -63,6 +63,11 @@ describe('old friends between two calls for the Crown', () => {
     for (const g of new Set(evenings)) expect(evenings.filter(x => x === g).length).toBeLessThanOrEqual(EVENINGS);
     expect(new Set(evenings).size).toBeGreaterThan(OPEN_STORIES);
   });
+  it('let an open Arena cup go first, but not one that can only be won again', () => {
+    const s = crowned(2), at = (medals: string[], tour?: object) => crownCall({ ...s.delta, localWins: 2, arenaMedals: medals, tour } as unknown as typeof s.delta, s.inc!.world!)!.guest;
+    expect(at(['glass'])).toBeUndefined(); expect(at(['glass', 'overhead', 'precision'], { active: { rounds: [] } })).toBeUndefined();
+    expect(at(['glass', 'overhead', 'precision'])).toMatchObject({ evening: 1 });
+  });
   it('wait while somebody else holds the Crown', () => {
     const s = crowned(2), pair = worldPairs(id)[2]!, world = s.inc!.world!, crown = { ...world.crown!, run: 0, holder: { v: 1 as const, id: pair.id, name: pair.name, style: pair.style }, lost: 0 };
     expect(crownCall(s.delta, { ...world, crown })!.guest).toBeUndefined();

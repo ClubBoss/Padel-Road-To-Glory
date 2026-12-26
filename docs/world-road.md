@@ -31,7 +31,7 @@ An ordinary set pays what it paid. The pairs of an event are drawn from the care
 
 ## Old friends
 
-After every second call the pair that comes is not a rival for the Crown but one of ten pairs the player beat on the way: the regulars and champions of the first clubs and the Arena champion. Each has a story of five evenings with its own words before the set, after a win and after a defeat. No more than three stories are open at a time, so a pair comes back while it is remembered. The set has the strength and the pay of a call. The Crown is not at stake, and the story goes on after a defeat. They do not come while somebody else holds the Crown or an Arena cup is ready.
+After every second call the pair that comes is not a rival for the Crown but one of ten pairs the player beat on the way: the regulars and champions of the first clubs and the Arena champion. Each has a story of five evenings with its own words before the set, after a win and after a defeat. No more than three stories are open at a time, so a pair comes back while it is remembered. The set has the strength and the pay of a call. The Crown is not at stake, and the story goes on after a defeat. They do not come while somebody else holds the Crown or while one of the first three Arena medals or a cup of an open tour can be played.
 
 State: `inc.world.guests`, `{id: [evenings, sets won, calls played by then]}`, checked by `validGuests`. Careers without it are read as before.
 
@@ -48,3 +48,26 @@ The list is shown from the day of the Crown: the result of the last club title s
 
 ## Measured
 
+Three simulated careers, every set on court by Auto, always the next step of the road (`npm run career:road`). A person also trains, watches and loses time in menus, so these are the shortest roads. Hours are rallies only.
+
+| | Before, sets | Before, hours | Now, sets | Now, hours |
+|---|---|---|---|---|
+| Crown | 21-27 | 1.2-2.1 | the same | the same |
+| Open Cup | 24-32 | 1.4-2.4 | 33-38 | 2.2-3.2 |
+| Regional Cup | 29-50 | 2.0-5.3 | 74-86 | 7.1-8.1 |
+| National Cup | 35-53 | 2.7-5.6 | 116-131 | 11.5-13.4 |
+| World Cup | 41-60 | 3.3-6.4 | 191-230 | 19.5-24.1 |
+| Division III | | | 206-244 | 21.2-25.9 |
+| Division II | | | 226-265 | 23.9-28.6 |
+| Division I, the end | | | 259-291 | 27.5-31.6 |
+
+That is the fastest road. When a pair that has come is played before the next event, as the button on Home has it, Division I was won at sets 288-385.
+
+## Before changing a number
+
+The gap and the purse of a division are part of a finished set: a saved last result is checked against them, and with another number the career does not open. Once a build with the League is out, a new number needs a new mark. `CUP_GATE` and `DIVISION_WINS` only decide what is open and may change, but a career must never lose what it has.
+
+## Not known
+
+- Whether a person feels the road as long and moving, or only as long. That is for the closed test.
+- Whether the evenings with old friends are read.
