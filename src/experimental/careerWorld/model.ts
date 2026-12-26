@@ -10,6 +10,7 @@ import { hasRankedCupMark } from '../longTerm/rankedCupMark';
 import type { RankedCupV1 } from '../longTerm/rankedCup';
 import { hasRankedEventMark } from '../longTerm/rankedEventMark';
 import type { LiveMatchRecord } from '../liveSettlement/record';
+import { isGround, type Ground } from '../livePractice/ground';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { DELTA_ARENA_EVENTS, DELTA_ARENA_RIVALS, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
 import { settleDeal, validDeals, validThings, type Deals, type Things } from './life';
@@ -36,6 +37,7 @@ export type RivalMemory = {
   broke?: readonly [seq: number, losses: number];
   /** Sets won and lost per plan, when the plan stayed the same for the whole set. */
   plans: Partial<Record<MatchPlan, readonly [won: number, lost: number]>>;
+  /** Sets won against them at each club, counted from the first set with a club court (ground.ts). */ at?: Partial<Record<Ground, number>>;
 };
 export type TitleMemory = readonly [id: string, seq: number, rival: string, gamesFor: number, gamesAgainst: number];
 /** What the athlete personally did in one Live set, with the attribute values it was played at. */
@@ -98,7 +100,7 @@ export const freshWorldBlock = (d?: DeltaState): WorldBlock =>
 export type SetFact = Readonly<{
   seq: number; live: boolean; rival: string; won: boolean; gamesFor: number; gamesAgainst: number;
   champion: boolean; event?: DeltaArenaEvent; ranked: boolean; veteran: boolean;
-  plan?: MatchPlan; side?: 'left' | 'right'; partner?: string;
+  plan?: MatchPlan; side?: 'left' | 'right'; partner?: string; /** The club court of the set, after the Crown. */ ground?: Ground;
 }>;
 export type SettledResult = { source: string; record?: LiveMatchRecord };
 type Host = Readonly<{ delta: DeltaState; rankedCupV1?: RankedCupV1; result?: SettledResult | null }>;
@@ -115,7 +117,7 @@ export function settledFact(h: Host): SetFact | undefined {
     return { seq: setup.seq, live: true, rival: setup.rivalName, won, gamesFor: a, gamesAgainst: b, champion: setup.champion,
       ranked: hasRankedCupMark(setup) || hasRankedEventMark(setup), veteran: Boolean(setup.clubRevisitV1), partner: setup.partnerId,
       ...(cup && setup.champion && setup.frontierIndex === 3 ? { event: cup } : {}),
-      ...(record.changeover ? {} : { plan: PLAN_OF[setup.styles.near] }), ...(setup.courtSideV1 ? { side: setup.courtSideV1 } : {}) };
+      ...(record.changeover ? {} : { plan: PLAN_OF[setup.styles.near] }), ...(setup.courtSideV1 ? { side: setup.courtSideV1 } : {}), ...(isGround(setup.groundV1) ? { ground: setup.groundV1 } : {}) };
   }
   if (result?.source === 'live') return undefined; // Never substitute a Quick receipt for an unbound Live result.
   const last = delta.last;
@@ -172,7 +174,8 @@ export function rememberRival(old: RivalMemory | undefined, f: SetFact): RivalMe
   const near = f.won ? undefined : !old?.near || margin(now) > margin(old.near) ? now : old.near;
   const broke = f.won && run <= -2 && -run > (old?.broke?.[1] ?? 0) ? [f.seq, -run] as const : old?.broke;
   if (f.plan) { const [w, l] = next.plans[f.plan] ?? [0, 0]; next.plans[f.plan] = f.won ? [w + 1, l] : [w, l + 1]; }
-  return { ...next, ...(best ? { best } : {}), ...(worst ? { worst } : {}), ...(near ? { near } : {}), ...(broke ? { broke } : {}) };
+  const at = f.won && f.ground !== undefined ? { ...old?.at, [f.ground]: (old?.at?.[f.ground] ?? 0) + 1 } : old?.at;
+  return { ...next, ...(at ? { at } : {}), ...(best ? { best } : {}), ...(worst ? { worst } : {}), ...(near ? { near } : {}), ...(broke ? { broke } : {}) };
 }
 
 export function rememberPair(old: WorldBlock['pairs'], f: SetFact, first: boolean): Record<string, PairMemory> {
@@ -297,6 +300,7 @@ export function validWorld(raw: unknown, matchSeq = Number.MAX_SAFE_INTEGER): ra
     if (!name(who) || !obj(r) || !score(r.first) || !score(r.last) || r.first[0] > r.last[0] || !Number.isSafeInteger(r.run) || r.run === 0 || (r.run > 0) !== (r.last[1] === 1) || Math.abs(r.run) > w.seq) return false;
     if ((r.best !== undefined && !score(r.best, 1)) || (r.worst !== undefined && !score(r.worst, 0)) || (r.near !== undefined && (!score(r.near, 0) || r.run > 0)) || !obj(r.plans)) return false;
     if (r.broke !== undefined && !(Array.isArray(r.broke) && r.broke.length === 2 && seqOk(r.broke[0]) && int(r.broke[1], 2))) return false;
+    if (r.at !== undefined && !(obj(r.at) && Object.keys(r.at).length > 0 && Object.entries(r.at).every(([g, n]) => /^[0-3]$/.test(g) && int(n, 1, w.seq)))) return false;
     if (!Object.entries(r.plans).every(([p, v]) => PLANS.includes(p) && Array.isArray(v) && v.length === 2 && int(v[0]) && int(v[1]) && v[0] + v[1] > 0)) return false;
   }
   if (!w.titles.every(t => Array.isArray(t) && t.length === 5 && TITLE_ID.test(String(t[0])) && seqOk(t[1]) && name(t[2]) && games(t[3], t[4], true)) ||

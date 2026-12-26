@@ -1,0 +1,8 @@
+.x2 .cw-ground { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 52px; margin: 6px 0 0; padding: 4px 10px; border-radius: 14px; background-position: center 60%; background-size: cover; }
+.cw-ground-text { display: grid; gap: 1px; min-width: 0; } .cw-ground-text strong { font-size: 15px; line-height: 1.15; } .cw-ground-text small { font-size: 13px; line-height: 1.2; color: #d5e4ea; }
+.cw-bounce path { fill: none; stroke-linecap: round; stroke-linejoin: round; } .cw-bounce-court { stroke: rgba(190, 215, 225, .6); stroke-width: 3; } .cw-bounce-ball { stroke: #ffd447; stroke-width: 2; stroke-dasharray: 3.5 3.5; } .cw-bounce circle { fill: #ffd447; }
+.cw-ground-won { display: inline-grid; grid-template-columns: repeat(2, 24px); gap: 4px; }
+.cw-ground-won i { width: 24px; height: 18px; border-radius: 5px; background-position: center; background-size: cover; filter: grayscale(1) brightness(.7); }
+.cw-ground-won i[data-won] { filter: none; box-shadow: 0 0 0 1.5px #ffd447; } .cw-ground-won i[data-here]:not([data-won]) { box-shadow: 0 0 0 1.5px rgba(230, 240, 245, .8); }
+.cw-result .cw-ground-won { grid-template-columns: repeat(4, 24px); }
+.x2 .cw-cup-home { display: block; font-size: 12px; font-weight: 500; opacity: .85; }

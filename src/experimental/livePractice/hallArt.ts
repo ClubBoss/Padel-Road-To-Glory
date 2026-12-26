@@ -4,9 +4,9 @@ import clay from '../../assets/integrated-match/court-halls/clay.webp';
 import coast from '../../assets/integrated-match/court-halls/coast.webp';
 import arena from '../../assets/integrated-match/court-halls/arena.webp';
 
-/** The club that hosts this match. Title sets have no per-frame venue effects, but are still played at their club. */
-export const hallClub = (venue: Pick<CourtVenueSpec, 'frontierIndex'> | undefined, setup: Pick<SportingSetup, 'frontierIndex' | 'clubRevisitV1'> | undefined): number =>
-  venue?.frontierIndex ?? setup?.clubRevisitV1?.club ?? setup?.frontierIndex ?? 0;
+/** The club that hosts this match: after the Crown the court it is played on. Title sets have no per-frame venue effects, but are still played at their club. */
+export const hallClub = (venue: Pick<CourtVenueSpec, 'frontierIndex'> | undefined, setup: Pick<SportingSetup, 'frontierIndex' | 'clubRevisitV1' | 'groundV1'> | undefined): number =>
+  setup?.groundV1 ?? venue?.frontierIndex ?? setup?.clubRevisitV1?.club ?? setup?.frontierIndex ?? 0;
 /** Club order: Municipal keeps the original brick hall that ships with the sprite pack. */
 export const HALL_URLS: readonly (string | undefined)[] = [undefined, clay, coast, arena];
 
