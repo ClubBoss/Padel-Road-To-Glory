@@ -60,6 +60,7 @@ import { AXIS_NAME, chronicle, drillGain, factText, PLAN_NAME, rankOf, rivalGap,
 import './careerWorld.css';
 import './careerUx.css';
 import './rarity.css';
+import './portraitUx.css';
 
 type T = (en: string, ru: string) => string;
 type Act = (op: IncOp) => unknown;
