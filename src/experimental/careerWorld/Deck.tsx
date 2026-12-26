@@ -20,9 +20,16 @@ export function showDeckCard(node: Element) {
   panel.dispatchEvent(new CustomEvent(SHOW, { bubbles: true, detail: panel.dataset.deckPanel }));
 }
 
+/** Opens one section of a row that is drawn without its pictures. False when the career has not met it yet. */
+export function openDeck(id: string, card: string): boolean {
+  const panel = typeof document === 'undefined' ? null : document.getElementById(`${id}-${card}-panel`);
+  if (panel) showDeckCard(panel);
+  return Boolean(panel);
+}
+
 /** One row of tabs instead of a column of cards: a phone shows one section at a time, and every section is one tap away.
  * `sheet`: the page shows the pictures only, and a section slides up over it. */
-export function Deck({ id, label, cards, sheet = false, onLook }: { id: string; label: string; cards: readonly DeckCard[]; sheet?: boolean; onLook?: (card: string) => void }) {
+export function Deck({ id, label, cards, sheet = false, bare = false, onLook }: { /** Living Home TEST: the objects of the room open the sections, so the row of pictures is not drawn. */ bare?: boolean; id: string; label: string; cards: readonly DeckCard[]; sheet?: boolean; onLook?: (card: string) => void }) {
   const box = useRef<HTMLElement>(null), [picked, pick] = useState(() => sheet ? undefined : last.get(id));
   const on = cards.filter(c => !c.off), now = on.find(c => c.id === picked) ?? on[0];
   const choose = (to: string) => { last.set(id, to); pick(to); };
@@ -35,8 +42,8 @@ export function Deck({ id, label, cards, sheet = false, onLook }: { id: string; 
   if (!now) return null;
   const panels = on.map(c => <div key={c.id} id={`${id}-${c.id}-panel`} {...(sheet ? {} : { role: 'tabpanel', 'aria-labelledby': on.length > 1 ? `${id}-${c.id}-tab` : undefined })} data-deck-panel={c.id} hidden={c !== now}>{c.panel}</div>);
   if (sheet) return <section ref={box} className="cw-deck cw-launch" data-testid={id} aria-label={label}>
-    <div className="cw-launch-row" data-count={on.length}>{on.map(c => <button key={c.id} type="button" data-testid={`${id}-${c.id}`} aria-haspopup="dialog" data-mark={c.mark || undefined} data-fresh={c.fresh || undefined} onClick={() => { choose(c.id); onLook?.(c.id); openSheet(box.current?.querySelector('.cw-deck-panels')); }}>
-      <i><c.icon size={24} aria-hidden="true" /></i><span>{c.label}</span>{c.fresh ? <em>New</em> : c.mark && <span className="cw-sr">, new</span>}</button>)}</div>
+    {!bare && <div className="cw-launch-row" data-count={on.length}>{on.map(c => <button key={c.id} type="button" data-testid={`${id}-${c.id}`} aria-haspopup="dialog" data-mark={c.mark || undefined} data-fresh={c.fresh || undefined} onClick={() => { choose(c.id); onLook?.(c.id); openSheet(box.current?.querySelector('.cw-deck-panels')); }}>
+      <i><c.icon size={24} aria-hidden="true" /></i><span>{c.label}</span>{c.fresh ? <em>New</em> : c.mark && <span className="cw-sr">, new</span>}</button>)}</div>}
     <Sheet id={`${id}-sheet`} title={now.label}><div className="cw-deck-panels">{panels}</div></Sheet>
   </section>;
   const keys = (event: KeyboardEvent<HTMLButtonElement>, i: number) => {

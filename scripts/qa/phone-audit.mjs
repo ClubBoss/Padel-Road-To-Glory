@@ -1,5 +1,6 @@
 /** How a phone sees each screen: length in screens, what the first screen shows, buttons too small for a finger.
  * npm run build:release && npx tsx phone-careers.ts <careers> && CAREERS=<folder> [OUT=<folder>] [SIZES=393x660,375x553,320x454] [ONLY=4,30] node scripts/qa/phone-audit.mjs
+ * LIVING=1 opens the Living Home trial and needs careers made with LIVING=1.
  * Sizes are what a phone browser leaves with its own bars open: iPhone 15, iPhone SE 2-3, iPhone SE 1. */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -43,7 +44,7 @@ async function visit(career, [width, height]) {
   const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: Number(process.env.DPR ?? 1), locale: 'en-US' });
   const page = await context.newPage(), id = name => page.getByTestId(name).first(); page.setDefaultTimeout(20_000);
   page.on('pageerror', e => problems.push(`${career} ${width}: ${e}`));
-  await page.goto(url + '/?lang=en'); await id('wx-tab-home').waitFor(); await page.waitForTimeout(400);
+  await page.goto(url + (process.env.LIVING === '1' ? '/?career=living' : '/?lang=en')); await id('wx-tab-home').waitFor(); await page.waitForTimeout(400);
   await page.evaluate(adopt, JSON.parse(readFileSync(join(folder, `${career}.json`), 'utf8')));
   await page.reload(); await id('wx-tab-home').waitFor(); await page.waitForTimeout(900);
   const look = async (screen, need) => {

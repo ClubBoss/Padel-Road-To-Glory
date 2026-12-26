@@ -222,6 +222,8 @@ export function deltaTierCost(level: number, curve: DeltaTierCostCurve = 'steady
 }
 
 import {capacity,usedCapacity,rpgMatchInput,type RpgProgress} from '../v10i/rpg';
+import { titleReady } from '../livingHome/demands';
+import type { LivingState } from '../livingHome/rules';
 export const DELTA_PERKS = { power: 'perk_net_poach', agility: 'perk_glass_retriever', control: 'perk_precision_lob' } as const;
 /** Old learned entries were stored separately from the canonical mastery map. */
 export function deltaTechniqueRank(s: DeltaState, axis: PrimaryAxisId) {
@@ -321,6 +323,8 @@ export interface DeltaState {
   rpg?: RpgProgress;
   sportingEngine?: import('../../core/match/causalRally').SportingEngine;
   sportResearch?: 'durable-arena';
+  /** Living Home TEST only, created with a new career. See livingHome/rules.ts. */
+  livingV1?: LivingState;
   eliteCalibration?: EliteCalibration;
   development?: Development;
   world?: CareerWorld;
@@ -674,7 +678,7 @@ export function cancelDeltaStudy(s: DeltaState): DeltaState {
 export function axisCost(s: DeltaState, axis: PrimaryAxisId): number { return 10 + 5 * s.athlete.axes[axis]; }
 export function improveDeltaAxis(s: DeltaState, axis: PrimaryAxisId): DeltaState {
   const cost = axisCost(s, axis);
-  if (s.draft || s.xp < cost || s.athlete.axes[axis] >= 30) return s;
+  if (s.livingV1 || s.draft || s.xp < cost || s.athlete.axes[axis] >= 30) return s;
   return { ...s, xp: s.xp - cost, athlete: { ...s.athlete, axes: { ...s.athlete.axes, [axis]: s.athlete.axes[axis] + 1 } },
     ...(s.development && s.athlete.axes[axis] === 29 ? { development: { ...s.development, effort: { ...s.development.effort, [axis]: 0 } } } : {}) };
 }
@@ -753,7 +757,7 @@ export function enablePostTitleResearch(s: DeltaState): DeltaState {
   return !s.world?.functional || s.draft || s.sportResearch ? s : {...s,sportResearch:'durable-arena'};
 }
 export function canPlayChampion(s: DeltaState): boolean {
-  return s.localWins >= 2 || (s.sportResearch === 'durable-arena' && s.cleared === FRONTIERS.length);
+  return (s.localWins >= 2 && titleReady(s)) || (s.sportResearch === 'durable-arena' && s.cleared === FRONTIERS.length);
 }
 /** Build a frozen, disposable match projection. No XP or cash is granted here. */
 function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifierMode, opening: DeltaOpening, arenaEvent?: DeltaArenaEvent, elite = false, ordinaryName?: string, revisitClub?:number,primeQuickV1?:PrimaryAxes,worldCourtV1?:WorldCourtProfileV1,call?:CallPairV1) {

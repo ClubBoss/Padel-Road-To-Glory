@@ -19,7 +19,6 @@ import {
   TECHNIQUE_IDS_V1,
   TECHNIQUE_REQUIREMENTS_V1,
   techniqueAdmittedV1,
-  techniqueTierV1,
   type TechniqueIdV1,
 } from './techniqueRegistryV1';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
@@ -31,6 +30,7 @@ import {
 } from '../rewardExperience/TalentTreePrimitives';
 import { TechniqueCourt } from '../careerWorld/CourtEffect';
 import { careerWorldPage } from '../careerWorld/flag';
+import { AXIS_WORD, techniqueStand, useBodyLevels } from '../livingHome/body';
 import { closeSheets } from '../careerWorld/Sheet';
 import { bringTool, MoreTools, Tool } from '../careerWorld/Tool';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
@@ -103,6 +103,7 @@ export function InteractiveTalentTree({
   sportingChoice?:boolean;
 }) {
   const visualPilot = usePremiumVisualPilot();
+  const body = useBodyLevels();
   const courtScenes = careerWorldPage(), moreTools = useContext(MoreTools);
   const heading = useId();
   const [chosenId, setSelectedId] = useState<TechniqueIdV1>();
@@ -179,7 +180,7 @@ export function InteractiveTalentTree({
                 : status === 'needs-point'
                   ? t('Needs a point', 'Нужно очко')
                   : t('Ready to equip', 'Можно оснастить');
-    const tier = access ? (techniqueTierV1(id, axis => permanentRank(rpg, axis)) ?? 0) : 0;
+    const stand = access ? techniqueStand(rpg, id, body) : undefined, tier = stand?.tier ?? 0;
     const action: CandidateAction | undefined =
       status === 'ready-to-learn'
         ? { type: 'learn-technique-v1', id }
@@ -193,7 +194,7 @@ export function InteractiveTalentTree({
           ? t('Unequip · return 1 point', 'Снять · вернуть 1 очко')
           : t('Equip · use 1 point', 'Оснастить · занять 1 очко');
 
-    return { id, copy, requirements, family, stats, admitted, access, learned, equipped, status, tone, known, badge, tier, action, actionLabel };
+    return { id, copy, requirements, family, stats, admitted, access, learned, equipped, status, tone, known, badge, tier, held: stand?.held, action, actionLabel };
   }
 
   const allNodes = TECHNIQUE_IDS_V1.map(evaluateTechnique);
@@ -291,6 +292,8 @@ export function InteractiveTalentTree({
           {info.known && info.status === 'needs-point' && !equippedIds.length && <div className="cw-learned" data-testid="cw-technique-learned"><BookOpenCheck size={18} aria-hidden="true" />
             <p>Learned for good. {pointAt === undefined ? 'Every point is already placed.' : <>Your next point puts it on court: about <b className="x2-num">{setsToPoint}</b> {setsToPoint === 1 ? 'set' : 'sets'}.</>}</p>
             {pointAt !== undefined && <progress aria-label="XP to the next point" value={rpg.xp} max={pointAt} />}</div>}
+          {info.held && <div className="lh-held" data-testid="living-held"><strong>Level {info.held.tier} waits for the body</strong>
+            {info.held.needs.map(n => <button key={n.axis} type="button" disabled={!body?.train} onClick={() => body?.train?.(n.axis)}><AxisIcon axis={n.axis} size={16} /><span>{AXIS_WORD[n.axis]} <b className="x2-num">{n.have}</b> of {n.need}</span><em>Train</em></button>)}</div>}
           {renderAction(info, true)}
         </article> : <TalentNodeCard
           family={info.family}

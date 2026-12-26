@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { ALargeSmall, CircleDot, Hand, Languages, Vibrate, Volume2, VolumeX, Waves, X, type LucideIcon } from 'lucide-react';
+import { ALargeSmall, CircleDot, Hand, Languages, Layers, Vibrate, Volume2, VolumeX, Waves, X, type LucideIcon } from 'lucide-react';
 import { readHighContrastCourt, writeHighContrastCourt } from '../livePractice/courtContrastPref';
 import { readAimOnLeft, writeAimOnLeft } from '../livePractice/touchLayout';
 import type { CareerFiles } from '../liveSettlement/careerFile';
@@ -15,7 +15,7 @@ function Row({ id, icon: Icon, name, note, on, onToggle }: { id: string; icon: L
   </button>;
 }
 /** Settings for the player's eyes, hands and phone, one tap from every screen. English only for now, like all new text. */
-export function ComfortSheet({ muted, files, onSound, language, onClose }: { muted: boolean; files?: CareerFiles; onSound: () => void; /** The link that opens the game in the other language. */ language: ReactNode; onClose: () => void }) {
+export function ComfortSheet({ muted, files, onSound, language, onMore, onClose }: { /** Living Home TEST: the shelf, the homes and the notes, which have no picture on Home. */ onMore?: () => void; muted: boolean; files?: CareerFiles; onSound: () => void; /** The link that opens the game in the other language. */ language: ReactNode; onClose: () => void }) {
   const [now, setNow] = useState(readComfort), [left, setLeft] = useState(() => readAimOnLeft()), [clear, setClear] = useState(() => readHighContrastCourt());
   const sheet = useRef<HTMLElement>(null), back = useRef<Element>(null), close = useRef(onClose); close.current = onClose;
   useEffect(() => {
@@ -42,6 +42,7 @@ export function ComfortSheet({ muted, files, onSound, language, onClose }: { mut
       <ControlChoice />
       <Row id="left" icon={Hand} name="Left-handed aim" note={left ? 'Aim left, move right' : 'Move left, aim right'} on={left} onToggle={() => { writeAimOnLeft(!left); setLeft(!left); }} />
       <Row id="clear" icon={CircleDot} name="Clearer ball and pairs" note="Bold ball, marked pairs" on={clear} onToggle={() => { writeHighContrastCourt(!clear); setClear(!clear); }} />
+      {onMore && <button type="button" className="x2-btn is-quiet" data-testid="cw-comfort-more" onClick={onMore}><Layers size={18} aria-hidden="true" />Shelf, homes and notes</button>}
       {files && <CareerFile files={files} />}
       <footer><span><Languages size={18} aria-hidden="true" />{language}</span>{build && <small>Build {build}</small>}</footer>
     </section>

@@ -1,0 +1,40 @@
+# Living Home trial
+
+A separate career with its own save. Ordinary careers do not change: with the mark off nothing of this is reachable, and a save of one kind does not open under the rules of the other.
+
+- Release build: `/?career=living`. Internal profile: Career World marks plus `livingHomeV1=1`. Database suffix `_living_home_test_v1`.
+- Code: `src/experimental/livingHome/`. `rules.ts` (training, numbers, saved block `delta.livingV1`), `demands.ts` (what titles and cups ask), `hook.ts` (ties to the career clock and sets), `LivingHome.tsx` (sheet, demands card, room things).
+- Numbers are part of saved careers. Once a build with them is out, a new number needs a new `v`.
+
+## Training
+
+One long training of one exercise. Full energy is 2 hours and gives 150 effort, multiplied by the trainer of the attribute. It goes on while the game is closed, waits during a match and can be stopped or changed at any time without losing anything. When the energy ends the athlete lies down for 30 seconds. Nothing starts again by itself. Matches never need energy.
+
+Four exercises, one for each attribute: push-ups, footwork, wall ball, skipping rope. Combined ones open in homes 3, 5 and 7 and split the same effort between two attributes. Endurance uses the common scale up to 30; its two court ranks open at 12 and 18.
+
+A set gives 40 effort times the trainer to the attribute in training, or 20 flat to one attribute in turn when nothing is trained. Match XP no longer buys attributes.
+
+## All directions
+
+| Asks | Weakest attribute | Gear strength |
+| --- | --- | --- |
+| Club titles 1 to 4 (also two wins) | 5, 8, 10, 12 | 1, 3, 6, 9 |
+| Open, Regional, National, World Cup | 14, 16, 19, 21 | 10, 12, 14, 16 |
+| World League III, II, I | 22, 22, 23 | 17, 18, 19 |
+
+Second and third level of a technique need 15 and 20 in its attributes. Every missing demand is shown with a button that leads to it. A title set that has begun is always played out.
+
+`npm run career:living -- 120 5` (Quick, five careers, median set of each club title):
+
+| | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- |
+| Everything | 5 | 11 | 15 | 24 |
+| No training | 11 | 33 | 57 | 97 |
+| No gear | never in 120 | | | |
+| Matches only | never in 120 | | | |
+
+## Stand-ins and open points
+
+Equipment, the lying figure and the exercise movements are drawn from what exists. The art is not ordered. Equipment changes its look at trainer levels 10, 50 and 100. The road after the Crown was not played through with these demands. Not seen on a real phone.
+
+Phone check: `LIVING=1 npx tsx scripts/qa/phone-careers.ts <folder>`, then `LIVING=1 CAREERS=<folder> node scripts/qa/phone-audit.mjs`.

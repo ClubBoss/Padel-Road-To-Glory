@@ -1,3 +1,4 @@
+import { drillOf } from '../livingHome/rules';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { LAW_STYLES, planFit, type PlanFit } from '../livePractice/courtLaw';
 import type { Style } from '../livePractice/simulation';
@@ -62,7 +63,7 @@ const reachable = (d: DeltaState, world: WorldBlock) => Object.keys(world.rivals
 export function lessonNeeds(id: LessonId, d: DeltaState, world: WorldBlock, setup?: Setup): Need[] {
   const asks = ASKS[id], marks = world.active?.id === id ? world.active.marks : [], out: Need[] = [];
   if (asks.drill) {
-    const axis = asks.drill, home = d.development?.home, running = home?.axis === axis, busy = Boolean(home || d.training || d.development?.coach);
+    const axis = asks.drill, home = d.development?.home, running = home?.axis === axis || Boolean(drillOf(d.livingV1?.now?.drill)?.axes.includes(axis)), busy = Boolean(home || d.training || d.development?.coach);
     out.push({ id: 'drill', ok: world.drilled.includes(axis), label: [`${AXIS_NAME[axis][0]} drill`, `Тренировка: ${AXIS_NAME[axis][1]}`],
       ...(world.drilled.includes(axis) ? {} : running ? { wait: true as const } : busy ? {} : { fix: { do: 'drill', axis } as const }) });
   }

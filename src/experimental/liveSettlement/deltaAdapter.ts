@@ -6,7 +6,8 @@ import { rivalRise, type DepthLawV1, type TourKind } from '../livePractice/depth
 import { eligiblePartnerGrowthDraft, hasPartnerGrowthMark, mateStep, validEarnedPartnerGrowth } from '../longTerm/partnerVeteranGrowth';
 import {primeRecoveryPermille} from '../longTerm/primeEndurance';
 import { primeProjection } from '../longTerm/athletePrime';
-import { TECHNIQUE_PROFILE_V1, TECHNIQUE_PROFILE_V2, TECHNIQUE_IDS_V1, techniqueTierV1, type TechniqueLoadoutV1 } from '../athleteMastery9/techniqueRegistryV1';
+import { bodyOf, bodyTier } from '../livingHome/rules';
+import { techniqueAxes, TECHNIQUE_PROFILE_V1, TECHNIQUE_PROFILE_V2, TECHNIQUE_IDS_V1, techniqueTierV1, type TechniqueLoadoutV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { ARCHIVE_SLOTS, archiveModel, type ArchiveLoadout, type ArchiveProgress } from '../bplus/archive';
 import { alphaOutfitBonus } from '../bplus/alphaOutfits';
 import { masteryCopies, masteryLevel, masteryLoadoutBonus } from '../bplus/equipmentMastery';
@@ -68,6 +69,11 @@ function basePreparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|null
   const setup = sportingSetupFromCareer(s);
   const integrated = isIntegratedRpgSetup(draft);
   let projected = setup && rpg ? applyRpg(setup, rpg, integrated, isMasteredRpgMark(draft.heroMasteryV1)) : setup;
+  if (projected?.progression?.mastery && s.livingV1) {
+    const {angle,rush}=projected.progression.mastery,body=bodyOf(s),a=angle&&bodyTier(angle,['control'],body),r=rush&&bodyTier(rush,['agility'],body),{mastery:_earned,...plain}=projected.progression;
+    const mastery={...(a&&a>1?{angle:a as 2|3}:{}),...(r&&r>1?{rush:r as 2|3}:{})};
+    projected={...projected,progression:{...plain,...(Object.keys(mastery).length?{mastery}:{})}};
+  }
   if (projected && hasHeroMasteryMark(draft) && (!rpg || !validHeroMasterySetup(projected,CONVERGENCE_SCALE))) return null;
   if (projected && hasOpponentPolicyMark(draft) && (!rpg || !validOpponentPolicySetup(projected,CONVERGENCE_SCALE) ||
       s.trialPartner || draft.partnerId !== s.athlete.selectedPartnerId)) return null;
@@ -95,7 +101,7 @@ function basePreparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|null
       draft.heroMasteryV1===INTEGRATED_RPG_V5 && !s.trialPartner && !s.sportResearch &&
       draft.partnerId===s.athlete.selectedPartnerId && admittedSportingPair(draft)) {
     const active=[...TECHNIQUE_IDS_V1].sort().flatMap(id=>{
-      const tier=techniqueTierV1(id,axis=>permanentRank(rpg,axis));
+      const earned=techniqueTierV1(id,axis=>permanentRank(rpg,axis)),tier=earned&&bodyTier(earned,techniqueAxes(id),bodyOf(s));
       return tier&&techniqueEquippedV1(rpg,id)&&techniqueLearnedV1(rpg,id)&&techniqueAccessV1(rpg,id)?[{id,tier}]:[];
     });
     const techniqueLoadoutV1:TechniqueLoadoutV1={profile:rpg.techniqueCatalogueV2===1?TECHNIQUE_PROFILE_V2:TECHNIQUE_PROFILE_V1,active};

@@ -153,6 +153,7 @@ export function WaveX2Athlete({
   gearFocusRecovery = false,
   detailedKitTotals = false,
   truthfulTrainingDraft = false,
+  livingTraining,
   drillReceipt,
   trainingMatch,
   developmentMatch,
@@ -246,6 +247,7 @@ export function WaveX2Athlete({
   gearFocusRecovery?: boolean;
   detailedKitTotals?: boolean;
   truthfulTrainingDraft?: boolean;
+  /** Living Home TEST: the one training sheet of the career, in the place of drills, coach and XP. */ livingTraining?: ReactNode;
   drillReceipt?: DrillReceipt;
   trainingMatch?: TrainingMatchTarget;
   developmentMatch?: TrainingMatchTarget;
@@ -635,7 +637,7 @@ export function WaveX2Athlete({
   const freeSp = !disabled && !state.draft && playingRpg ? availableSp(playingRpg) : 0;
   const attributesTool = progressionPanel && <Tool id="cw-tool-attributes" label="Attributes" icon={SlidersHorizontal} badge={freeSp > 0 ? `+${freeSp}` : undefined} hint={freeSp > 0 ? `${freeSp} to invest` : undefined}>{progressionPanel}</Tool>;
   const ordinaryTree = tab === 'talents' && playingRpg?.techniqueProfileV1 === 'ordinary-techniques-v1';
-  const trainingContext = <>{playtest && convergence && tab === 'training' && <DevelopmentJourney state={state} t={t} ru={ru} curve={curve}
+  const trainingContext = <>{playtest && convergence && tab === 'training' && !livingTraining && <DevelopmentJourney state={state} t={t} ru={ru} curve={curve}
         onTrain={disabled || earthActive || state.draft || state.tour?.active || state.training || !state.development || state.development.home || state.development.coach ? undefined : axis => onTrainAxis(axis, false)}/>}
 
       {playtest && convergence && tab === 'training' && careerBuildCard}
@@ -875,7 +877,7 @@ export function WaveX2Athlete({
       {/* The same allocation authority and confirmation as Training, without a tab detour. */}
       {premiumWardrobe && !gearTiles && tab === 'talents' && talentWorkbench &&
         playingRpg?.techniqueProfileV1 === 'ordinary-techniques-v1' && progressionPanel}
-      {tab === 'talents' && talentWorkbench ? gearTiles ? <MoreTools.Provider value={ordinaryTree ? <>{attributesTool}{profileTool()}</> : undefined}>{talentWorkbench}</MoreTools.Provider> : talentWorkbench : (experience && kit) || (premiumAthlete && pairing) ? null : beta && archive && !training ? <AthleteRibbon state={state} t={t} ru={ru}/> :
+      {tab === 'talents' && talentWorkbench ? gearTiles ? <MoreTools.Provider value={ordinaryTree ? <>{attributesTool}{profileTool()}</> : undefined}>{talentWorkbench}</MoreTools.Provider> : talentWorkbench : (experience && kit) || (premiumAthlete && pairing) || livingTraining && training ? null : beta && archive && !training ? <AthleteRibbon state={state} t={t} ru={ru}/> :
       <div className={training && earthTraining ? "x2-stats max-rpg-axes" : "x2-stats"} data-testid="wx-stat-ribbon">
         {DELTA_AXES.map(a => {
           if (training) {
@@ -1180,7 +1182,8 @@ export function WaveX2Athlete({
         <button type="button" className="x2-btn pv-primary" data-testid="pv-review-points" onClick={openAttributes}>
           {t('Invest skill points', 'Вложить очки развития')} · {availableSp(playingRpg)}
         </button>}
-      {tab === 'training' && (
+      {tab === 'training' && livingTraining}
+      {tab === 'training' && !livingTraining && (
         <section className={training ? 'x6-training' : 'x2-card'} data-testid="wx-training-panel">
           {truthfulTrainingDraft && state.draft && <p className="x2-small" data-testid="wx-training-match-block">
             {t('Finish this match to train.', 'Завершите матч для тренировки.')}

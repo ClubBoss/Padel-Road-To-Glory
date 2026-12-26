@@ -1,5 +1,7 @@
 import { freshCareerBlock } from '../careerReputation/model';
 import { freshWorldBlock, isDrillChoice, isDrillQueue, isGuideNote, rememberSetForm } from '../careerWorld/model';
+import { isLivingOp, livingAdvanced, livingSettled } from '../livingHome/hook';
+import { freshLiving } from '../livingHome/rules';
 import type { EconomyProfile } from '../economyPilot/profileMarker';
 import { EARTH_EFFORT, type CandidateExtension } from '../liveSettlement/candidateCareer';
 import type { CandidateSave } from '../liveSettlement/candidateSave';
@@ -23,6 +25,7 @@ export function isIncOp(o: unknown): o is IncOp {
   if (x.op === 'world-drill') return isDrillChoice(x.drill);
   if (x.op === 'world-queue') return isDrillQueue(x.queue);
   if (x.op === 'world-deal') return x.brand === null || typeof x.brand === 'string';
+  if (isLivingOp(o)) return true;
   if (x.op === 'world-thing') return typeof x.id === 'string';
   return x.op === 'world-stop' || x.op === 'move' || x.op === 'wing' || x.op === 'content' || x.op === 'cancel-content' || x.op === 'collect';
 }
@@ -34,10 +37,13 @@ export function isIncOp(o: unknown): o is IncOp {
  * - `career`: Career Reputation TEST. The block is created with a fresh save and required on every later open, so
  *   this profile and every other one reject each other's saves unchanged.
  * - `world`: Career World TEST, the same isolation rule for its own block.
+ * - `living`: Living Home TEST on top of the fresh unified Career World. Its block is created with the save and
+ *   required on every later open, so an ordinary career never opens here and this one never opens there.
  * - `economyPilot`: separately pinned fresh 200-level V2 pilot; archive marker is mandatory.
  */
-export function incExtension(ladder: IncLadder, version: IncVersion = INC_VERSION, economyPilot: EconomyProfile = false, career = false, world = false, singleDrillOnly = false): CandidateExtension {
+export function incExtension(ladder: IncLadder, version: IncVersion = INC_VERSION, economyPilot: EconomyProfile = false, career = false, world = false, singleDrillOnly = false, living = false): CandidateExtension {
   if (singleDrillOnly && !world) throw new Error('Single home drills require Career World');
+  if (living && !singleDrillOnly) throw new Error('Living Home requires the unified Career World');
   if (world && !career) throw new Error('Career World requires the Career Reputation TEST');
   if (career && (version !== INC_VERSION_V2 || economyPilot !== 'rpg3')) throw new Error('Career Reputation requires the exact RPG3 TEST');
   const config = ladderConfig(ladder, version, economyPilot);
@@ -46,11 +52,12 @@ export function incExtension(ladder: IncLadder, version: IncVersion = INC_VERSIO
     ...(singleDrillOnly ? { unifiedCareerWorldV1: 1 as const } : {}),
     prepareInitial: version === INC_VERSION_V2
       ? save => {
-        const ready = reconcile({ ...save, delta: enableExpandedLedgerOnFreshDelta(save.delta) } as IncHost & CandidateSave, ladder, INC_VERSION_V2, economyPilot);
+        const start = enableExpandedLedgerOnFreshDelta(save.delta);
+        const ready = reconcile({ ...save, delta: living ? { ...start, livingV1: freshLiving() } : start } as IncHost & CandidateSave, ladder, INC_VERSION_V2, economyPilot);
         return career && ready.inc ? { ...ready, inc: { ...ready.inc, career: freshCareerBlock(), ...(world ? { world: { ...freshWorldBlock(ready.delta), ...(singleDrillOnly ? { singleDrillOnly: true as const } : {}) } } : {}) } } : ready;
       }
       : undefined,
-    incompatible: save => incompatibleIncHost(save as IncSave, version, economyPilot) || ((save as IncSave).inc?.career !== undefined) !== career || ((save as IncSave).inc?.world !== undefined) !== world ||
+    incompatible: save => (save.delta.livingV1 !== undefined) !== living || incompatibleIncHost(save as IncSave, version, economyPilot) || ((save as IncSave).inc?.career !== undefined) !== career || ((save as IncSave).inc?.world !== undefined) !== world ||
       (save as IncSave).inc?.world?.singleDrillOnly !== (singleDrillOnly ? true : undefined) ||
       (singleDrillOnly && (save as IncSave).inc?.world?.queue?.length !== 0),
     progression: save => {
@@ -58,9 +65,9 @@ export function incExtension(ladder: IncLadder, version: IncVersion = INC_VERSIO
       const live = inc && validInc(inc, save.delta, version, economyPilot) ? inc : undefined;
       return incProgression(live ? configOf(live) : config, live);
     },
-    advanced: (before, after) => afterAdvance(before as IncHost & CandidateSave, after as IncHost & CandidateSave, EARTH_EFFORT),
+    advanced: (before, after) => livingAdvanced(before as IncHost & CandidateSave, afterAdvance(before as IncHost & CandidateSave, after as IncHost & CandidateSave, EARTH_EFFORT)),
     ...(world ? { verified: rememberSetForm } : {}),
-    reconcile: save => reconcile(save as IncHost & CandidateSave, ladder, version, economyPilot),
+    reconcile: save => livingSettled(save as IncHost & CandidateSave, reconcile(save as IncHost & CandidateSave, ladder, version, economyPilot)),
     act: (save, op) => (isIncOp(op) && !(singleDrillOnly && op.op === 'world-queue') ? act(save as IncHost & CandidateSave, op, version, economyPilot) : null),
   };
 }

@@ -831,7 +831,7 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
         gymDisclosure('inc2-optional-computer', t('Computer and clips', 'Компьютер и ролики'), t(`+${computerFans} fans / clip`, `+${computerFans} фанатов / ролик`), computerClipChoice)}
       {compactGym && reputationPanel &&
         gymDisclosure('inc2-reputation-disclosure', t('Club reputation', 'Репутация клуба'), figuresStatus, reputationPanel)}
-      <p className="inc2-foot">{t('Effort shown per 60s session. Clips pause during training and matches.', 'Усилия указаны за 60 с. Во время тренировок и матчей запись на паузе.')}</p>
+      <p className="inc2-foot">{state.livingV1 ? 'Clips go on while the athlete trains and pause during matches.' : t('Effort shown per 60s session. Clips pause during training and matches.', 'Усилия указаны за 60 с. Во время тренировок и матчей запись на паузе.')}</p>
       {clubhouse && !reputation && <details className="clubhouse-home-upgrades clubhouse-home-figures" data-testid="clubhouse-home-figures">
         <summary>
           <span>{t('Club figures', 'Показатели клуба')}</span>

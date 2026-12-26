@@ -39,6 +39,7 @@ import { rememberPeaks, type Peaks } from '../careerWorld/moments';
 import { peakMastery } from '../peakMastery/peakMastery';
 import { closeDeal, placeThing, signDeal } from '../careerWorld/life';
 import { chooseAmbition, rememberGuide, type GuideNote, chooseLesson, freshWorldBlock, settleWorld, validWorld, type DrillChoice, type SettledResult, type WorldBlock } from '../careerWorld/model';
+import { livingAct, livingDrill, type LivingOp } from '../livingHome/hook';
 import { followDrills, setQueue } from '../careerWorld/queue';
 import { digestOf } from '../liveSettlement/digest';
 import type { CandidateProgression } from '../liveSettlement/candidateCareer';
@@ -607,7 +608,9 @@ export type IncOp =
   /** Sponsor contracts: sign one of the offers, close the one that has ended or is not wanted, or take the money of a kept one. */
   | { op: 'world-deal'; brand: string | null }
   /** Things for the home: buy one, or put an owned one out or away. */
-  | { op: 'world-thing'; id: string };
+  | { op: 'world-thing'; id: string }
+  /** Living Home TEST only, see livingHome/hook.ts. */
+  | LivingOp;
 
 export interface Quote { count: number; cost: number; nextPrice: number | null; afterYield: number; afterLevel: number }
 export function quote(s: IncState, cash: number, t: Track, count: number | 'max'): Quote {
@@ -656,6 +659,7 @@ export function act<H extends IncHost>(h: H, o: IncOp, supportedVersion?: IncVer
   if (!inc || !validInc(inc, h.delta, supportedVersion, economyPilot)) return null;
   const d = h.delta;
   switch (o.op) {
+    case 'home-train': case 'home-stop': return livingAct(h, o);
     case 'buy': {
       if (d.draft || !TRACKS.includes(o.track) || (o.count !== 'max' && (!Number.isSafeInteger(o.count) || o.count < 1))) return null;
       if (o.rankProject) {
@@ -715,6 +719,7 @@ export function act<H extends IncHost>(h: H, o: IncOp, supportedVersion?: IncVer
     }
     case 'world-drill': {
       if (!inc.world?.singleDrillOnly || h.earth) return null;
+      if (d.livingV1) return livingDrill(h, o.drill[0]);
       const next = startHomeProgram(d, o.drill[0], o.drill[1] === 1);
       return next === d ? null : { ...h, delta: next };
     }

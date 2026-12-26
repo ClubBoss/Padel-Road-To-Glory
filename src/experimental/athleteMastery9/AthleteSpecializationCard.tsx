@@ -14,9 +14,9 @@ import {
   techniqueCatalogue,
   TECHNIQUE_REQUIREMENTS_V1,
   techniqueAdmittedV1,
-  techniqueTierV1,
 } from './techniqueRegistryV1';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
+import { techniqueStand, useBodyLevels } from '../livingHome/body';
 import { ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
 import type { DeltaState } from '../w19/deltaEngine';
 import { gearValue } from '../waveX2/gearCompare';
@@ -134,7 +134,7 @@ export function AthleteSpecializationCard({
   ru: boolean;
   t: T;
 }) {
-  const visualPilot = usePremiumVisualPilot();
+  const visualPilot = usePremiumVisualPilot(), body = useBodyLevels();
   const [compareId, setCompareId] = useState<BuildPathSpec['id'] | undefined>(undefined);
   const archetype = deriveAthleteArchetype(rpg, ru);
   const gear = archiveBonus(delta.archive?.equipped ?? {});
@@ -145,7 +145,7 @@ export function AthleteSpecializationCard({
     ? techniqueCatalogue(rpg).filter(id => techniqueEquippedV1(rpg, id)).map(id => ({
         id,
         name: ordinaryTechniqueName(id, ru),
-        tier: techniqueTierV1(id, axis => permanentRank(rpg, axis)) ?? 1,
+        tier: techniqueStand(rpg, id, body).tier ?? 1,
       }))
     : [
         ...(rpg.learnedAngle && rpg.activeAngle ? [{ id: 'soft_angle' as const, name: ordinaryTechniqueName('soft_angle', ru), tier: 1 as const }] : []),
@@ -307,6 +307,7 @@ export function MatchdayTechniqueStrip({
   ru: boolean;
   t: T;
 }) {
+  const body = useBodyLevels();
   if (!rpg || rpg.techniqueProfileV1 !== 'ordinary-techniques-v1') return null;
   const active = techniqueCatalogue(rpg).filter(id => techniqueEquippedV1(rpg, id));
 
@@ -322,7 +323,7 @@ export function MatchdayTechniqueStrip({
         {active.length > 0 ? (
           <div className="am9-tech-chips">
             {active.map(id => {
-              const tier = techniqueTierV1(id, axis => permanentRank(rpg, axis)) ?? 1;
+              const tier = techniqueStand(rpg, id, body).tier ?? 1;
               return (
                 <span key={id} className={`am9-tech-pill is-${id}`}>
                   {ordinaryTechniqueName(id, ru)} · {t('T', 'У')}{tier}

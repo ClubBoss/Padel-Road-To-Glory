@@ -27,6 +27,7 @@ import { archiveModel,archiveTier,archivePurchaseAllowed,buyArchiveCase,equipArc
 import { masteryCopies,masteryLevel } from '../../src/experimental/bplus/equipmentMastery';
 import { describeAlphaRarityOutfits } from '../../src/experimental/bplus/alphaOutfits';
 import { canPlayChampion,improveDeltaAxis,lockDeltaTactic,prepareDeltaMatch,settleDeltaMatch,deltaTourUnlocked,deltaEliteUnlocked,startDeltaTour,cancelDeltaTour,deltaTourAllowedPlans,DELTA_ARENA_EVENTS,type DeltaArenaEvent } from '../../src/experimental/w19/deltaEngine';
+import { drillOf,HOME_DRILLS,LIVING_AXES,livingLevel,type LivingAxis } from '../../src/experimental/livingHome/rules';
 import { startHomeProgram } from '../../src/experimental/v10c/development';
 import type { MatchPlan } from '../../src/core/match/rallyTrace';
 import { FRONTIERS } from '../../src/experimental/w181/idleBattlerEngine';
@@ -44,7 +45,7 @@ export const careerOptions={...(process.env.REVIEW_PAGE_OPTIONS?{crownSeries:tru
 const UNIFIED_WORLD={unifiedPremiumTestV1:1,unifiedCareerWorldV1:1,club4ChangeoverV1:1,racketRolesV1:1,rarityOverlapV1:1,worldDrawV1:1,regionalRotationV1:1,manualServiceCareer:6} as const;
 /** false = ordinary, true = Premium Economy pilot, 'challenger' = conservative challenger profile. */
 export type Profile=EconomyProfile;
-export const newGame=(authority:MemoryAuthority,pilot:Profile,duplicateFocus=false,cashCommission=false,upgradeTarget:0|1|2=0,premiumB=false,reputation=false,world=false,unified=false)=>new CandidateCareer(authority,true,true,unified?incExtension('phase2-200',2,pilot,true,true,true):incExtension('phase2-200',2,pilot,reputation,world),true,false,{...careerOptions,economyPilot:Boolean(pilot),economyChallenger:pilot==='challenger',incremental3:pilot==='rpg3',duplicateFocus,cashCommission,...(upgradeTarget?{upgradeTarget}:{}),...(premiumB?{a633Career:2 as const,clubRevisit:true,premiumJourney:3 as const,controlJourney:true,visionLongTerm:7 as const,rankedRosterPolicy:2 as const,partnerGrowthV1:1 as const}:{}),...(unified?UNIFIED_WORLD:{})});
+export const newGame=(authority:MemoryAuthority,pilot:Profile,duplicateFocus=false,cashCommission=false,upgradeTarget:0|1|2=0,premiumB=false,reputation=false,world=false,unified=false,living=false)=>new CandidateCareer(authority,true,true,unified?incExtension('phase2-200',2,pilot,true,true,true,living):incExtension('phase2-200',2,pilot,reputation,world),true,false,{...careerOptions,economyPilot:Boolean(pilot),economyChallenger:pilot==='challenger',incremental3:pilot==='rpg3',duplicateFocus,cashCommission,...(upgradeTarget?{upgradeTarget}:{}),...(premiumB?{a633Career:2 as const,clubRevisit:true,premiumJourney:3 as const,controlJourney:true,visionLongTerm:7 as const,rankedRosterPolicy:2 as const,partnerGrowthV1:1 as const}:{}),...(unified?UNIFIED_WORLD:{})});
 const AXES=['power','agility','control'] as const;
 const PLANS=['balanced','net_pressure','patient_defense'] as const;
 const total=(v:Record<string,number>)=>Object.values(v).reduce((a,b)=>a+b,0);
@@ -58,6 +59,12 @@ function roadEvent(s:IncSave):'league'|(typeof CUP_CHAIN)[number]|undefined{
  if(next&&canStartRankedCup(s,next))return next;
  return (!next||rankedCupAccess(s.delta,s.rankedWorldV1).ready===false&&!s.rankedWorldV1?.completed.some(e=>e.legs.some(l=>l.won)))&&canStartRankedWorld(s)?'league':undefined;
 }
+/** Living Home TEST: a rested athlete starts the exercise of the weakest attribute, and changes a running one only when it is two levels ahead. */
+function trainWeakest(ext:ReturnType<typeof incExtension>,save:IncSave):IncSave{
+ const now=drillOf(save.delta.livingV1!.now?.drill)?.axes[0],at=(a:LivingAxis)=>livingLevel(save.delta,a),weakest=LIVING_AXES.reduce((a,b)=>at(b)<at(a)?b:a);
+ if(save.delta.draft||now&&at(now)<at(weakest)+2)return save;
+ return ext.act(save,{op:'home-train',drill:HOME_DRILLS.find(d=>d.axes[0]===weakest&&d.axes.length===1)!.id}) as IncSave|null??save;
+}
 export type SnapshotCallback=(save:IncSave,n:number,authority:MemoryAuthority)=>Promise<void>|void;
 
 export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=300,policy:TourPolicy='mixed',callback?:SnapshotCallback,marks:readonly number[]=[],share=.6,cases:'top'|'collector'|'commission'='top',fixedFocus?:'control'|'test',commissionControl=false,upgrade:0|1|2=0,premiumB=false,deferCases=false,
@@ -67,11 +74,12 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
   /** The fresh single-drill Unified Premium Career World; needs `premiumB`, `reputation` and `world`. */ unified?:boolean;
   /** Quick as Career World plays it: the prepared court set by Auto, settled and paid by the Live path. */ court?:boolean;/** Plays a call for the Crown as soon as the pair is here; needs `court`. */ crown?:boolean;
   /** Walks the road after the Crown as fast as it opens: medals, ranked cups and the World League, without tours; needs `court` and `crown`. */ road?:boolean;/** With `road`: plays Arena tours while no event of the road is open, as a person does. */ tours?:boolean;/** With `road`: a pair that has come is played before the next event is entered, as the button on Home has it. */ callsFirst?:boolean;
+  /** Living Home TEST; needs `unified`. A person trains the weakest attribute, wears the strongest kit and buys cases unless told not to. */ living?:Readonly<{train?:false;gear?:false}>;
   /** A saved career to go on from instead of a new one. */ start?:string}={}){
  let preferred:ModelId|undefined;
- const reputation=Boolean(life.reputation),world=Boolean(life.world),unified=Boolean(life.unified),ext=unified?incExtension('phase2-200',2,pilot,true,true,true):incExtension('phase2-200',2,pilot,reputation,world);
- let save=(await newGame(new MemoryAuthority(),pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified).open(seed)).save as IncSave;
- if(life.start){const authority=new MemoryAuthority();await authority.adopt(CANDIDATE_SLOT,life.start);save=(await newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified).open(seed)).save as IncSave;}
+ const reputation=Boolean(life.reputation),world=Boolean(life.world),unified=Boolean(life.unified),living=life.living,ext=unified?incExtension('phase2-200',2,pilot,true,true,true,Boolean(living)):incExtension('phase2-200',2,pilot,reputation,world);
+ let save=(await newGame(new MemoryAuthority(),pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified,Boolean(living)).open(seed)).save as IncSave;
+ if(life.start){const authority=new MemoryAuthority();await authority.adopt(CANDIDATE_SLOT,life.start);save=(await newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified,Boolean(living)).open(seed)).save as IncSave;}
  const first=save.delta.matchSeq+1;
  let dealCents=0,attemptsInTour=0,tourStarts=0,drills=0,maxBank=0,passiveCollected=0,eligibleRpgXp=life.start?pilotQualifiedXp(save.delta):0;
  const rows=[];
@@ -130,7 +138,8 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    const entered=Boolean(save.rankedCupV1?.active||save.rankedWorldV1?.active);
    const elapsed=5*60_000+Number(habit==='returning'&&n>1&&(n-1)%12===0)*8*3600_000;
    // Start a lawful short drill on every sixth visit; same opportunity both profiles.
-   if(n%6===0&&!entered){
+   if(living){if(living.train!==false)save=trainWeakest(ext,advance(save,40_000));}
+   else if(n%6===0&&!entered){
      const axis=AXES[(n/6-1)%3]!,next=startHomeProgram(save.delta,axis);
      if(next!==save.delta){drills++;save={...save,delta:next};}
      const slots=life.queue?queueSlots(save.inc!.tier):0;
@@ -205,10 +214,10 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    const aim=upgrade?(upgradeTargetState(d.archive!)?.target??Object.values(d.archive!.equipped).filter(id=>upgradeTargetEligible(d.archive!,id,tier)).sort((a,b)=>strength(b)-strength(a))[0]):undefined;
    const req={kind:'sport' as const,...(fixedFocus==='test'&&preferred&&duplicateFocusEligible(d.archive!,preferred,tier)?{mergeTarget:preferred}:{}),...(aim&&upgradeTargetEligible(d.archive!,aim,tier)?{upgradeTarget:aim}:{})};
    const inside=Boolean(save.rankedCupV1?.active||save.rankedWorldV1?.active);
-   if(!inside&&!deferCases&&archivePurchaseAllowed(d,tier,req,d.archive!.revision))d=buyArchiveCase(d,tier,req,d.archive!.revision);
+   if(!inside&&!deferCases&&living?.gear!==false&&archivePurchaseAllowed(d,tier,req,d.archive!.revision))d=buyArchiveCase(d,tier,req,d.archive!.revision);
    if(!inside&&cases==='commission'){const id=commissionOptions(d)[0];if(id&&d.athlete.economy.cashCents>=2*commissionPrice(id))d=commissionArchiveModel(d,id,d.archive!.revision);}
    const value=(id:Parameters<typeof archiveModel>[0])=>Object.values(archiveModel(id).bonus).reduce((a,b)=>a+b,0);
-   if(!inside)for(const id of d.archive!.owned){const worn=d.archive!.equipped[archiveModel(id).slot];if((!preferred||archiveModel(id).slot!==archiveModel(preferred).slot)&&(!worn||value(id)>value(worn)))d=equipArchiveModel(d,id,d.archive!.revision);}
+   if(!inside&&living?.gear!==false)for(const id of d.archive!.owned){const worn=d.archive!.equipped[archiveModel(id).slot];if((!preferred||archiveModel(id).slot!==archiveModel(preferred).slot)&&(!worn||value(id)>value(worn)))d=equipArchiveModel(d,id,d.archive!.revision);}
    if(!inside&&preferred)d=equipArchiveModel(d,preferred,d.archive!.revision);
    save=ext.reconcile({...save,delta:d,rpg,...(life.court?{}:{result:{source:'canonical' as const}})}) as IncSave;
    assert.equal(save.rpg!.sets,n);
@@ -220,7 +229,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
      assert(save.inc!.bankCents<=passiveCapacity(save.inc!,d));
      const authority=new MemoryAuthority(),raw=encodeCandidate(save);
      const row=await authority.adopt(CANDIDATE_SLOT,raw);
-     const restored=await newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified).open(seed);
+     const restored=await newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified,Boolean(living)).open(seed);
      assert.equal(restored.row.payload,row.payload);assert.equal(restored.save.delta.matchSeq,n);
      for(const other of [false,true,'challenger','rpg3'] as Profile[])if(other!==pilot)await assert.rejects(newGame(authority,other).open(seed),'cross-profile loaded');
      const late=pilot?pilotLateEntitledPP(d):0,elite=pilot?pilotEliteEntitledPP(d):0;
@@ -236,7 +245,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
      const award=pilotRewardForSet(d,n);
      if(award.latePP+award.elitePP>0){
        const authority=new MemoryAuthority();await authority.adopt(CANDIDATE_SLOT,encodeCandidate(save));
-       await newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified).open(seed);
+       await newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified,Boolean(living)).open(seed);
        await callback(save,n,authority);
      }
    }

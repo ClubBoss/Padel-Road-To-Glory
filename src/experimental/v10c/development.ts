@@ -59,7 +59,8 @@ export function homeCredit(s: DeltaState, axis: PrimaryAxisId, extended = false,
 export function startHomeProgram(s: DeltaState, axis: PrimaryAxisId, extended = false, drillId?: string): DeltaState {
   const d = s.development;
   // 3.0 TEST only: a capped axis still trains; the drill completes at the cap (no rank) and feeds Peak Mastery.
-  if (!d || d.home || d.coach || s.training || s.draft || !AXES.includes(axis) || (s.athlete.axes[axis] >= 30 && !peakDrillsAllowed(s.archive))) return s;
+  // Living Home TEST has one long training of its own instead of fixed drills and visits.
+  if (!d || s.livingV1 || d.home || d.coach || s.training || s.draft || !AXES.includes(axis) || (s.athlete.axes[axis] >= 30 && !peakDrillsAllowed(s.archive))) return s;
   const receipt = d.homeCompletion;
   if (drillId !== undefined && (extended || !validDrillId(drillId) ||
       (receipt?.id === drillId && receipt.career === s.athlete.createdAtMs && receipt.seq === s.matchSeq))) return s;
@@ -77,7 +78,7 @@ export function cancelHomeProgram(s: DeltaState): DeltaState {
 }
 export function startCoach(s: DeltaState, axis: PrimaryAxisId): DeltaState {
   const d = s.development;
-  if (!d || d.coach || !d.appointments || s.training || s.draft || !AXES.includes(axis) || s.athlete.axes[axis] >= 30) return s;
+  if (!d || s.livingV1 || d.coach || !d.appointments || s.training || s.draft || !AXES.includes(axis) || s.athlete.axes[axis] >= 30) return s;
   return { ...s, development: { ...d, appointments: d.appointments - 1,
     coach: { axis, remainingMs: COACH_MS, durationMs: COACH_MS, effort: 24, paused: false } } };
 }
