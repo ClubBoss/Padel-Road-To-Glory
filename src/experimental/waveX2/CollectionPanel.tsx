@@ -25,6 +25,7 @@ import './collectionShelf.css';
 import { CollectionItemArt, CollectionItemIdentity, CollectionItemMastery } from './CollectionItemIdentity';
 import type { CollectionReceiptTarget } from './ReceiptCollectionPath';
 import { careerWorldPage } from '../careerWorld/flag';
+import { bringTool } from '../careerWorld/Tool';
 import { road7ExperienceEnabled } from '../road7Experience/road7Flag';
 import { formatCashCents } from '../../core/economy/ledger';
 
@@ -117,6 +118,7 @@ export function collectionCompareReturnTarget(opener: HTMLButtonElement | undefi
 export function revealGearCollection(surface: HTMLElement | null, keyboard: boolean) {
   const shelf = surface?.querySelector<HTMLDetailsElement>('details[data-testid="wx-collection"]');
   if (!shelf) return;
+  if (careerWorldPage()) bringTool(shelf);
   const candidate = shelf.querySelector<HTMLElement>('summary');
   if (!candidate?.isConnected) return;
   // The visual B wardrobe nests the actual shelf in a collapsed disclosure.
@@ -174,6 +176,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
     setView('slot');setSlot(model.slot);setFilter('all');setPicked(target.model);setCaseHandoff(undefined);
     receiptFocus.current=target;
     // Scroll only after the selected model actually mounts.
+    bringTool(shelf.current);
     window.requestAnimationFrame(()=>{
       const el=inspection.current;
       if(!el||el.dataset.model!==target.model||receiptFocus.current!==target)return;
@@ -190,6 +193,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
     if (!seriesTarget) return;
     setOpen(true); setPools(seriesTarget !== current); setTier(seriesTarget); setView('set'); setPicked(undefined); setCaseHandoff(undefined);
     onSeriesTargetApplied?.();
+    bringTool(shelf.current);
     window.requestAnimationFrame(() => (shelf.current?.querySelector('[data-testid="wx-past-series-case"]') ?? shelf.current)?.scrollIntoView({block:'center',behavior:'instant'}));
   }, [seriesTarget]); // explicit one-shot series handoff
   // Career World: one tap on the Collection row shows the collection, not a second closed row.
