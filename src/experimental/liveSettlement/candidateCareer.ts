@@ -712,8 +712,10 @@ export class CandidateCareer {
         if(clockTest){const row={...snapshot.row};snapshot=this.acceptDecoded(row,await decodeClockCandidate(row.payload,...this.decodeProfile));}
         else snapshot=this.decodeRow(snapshot.row);
       }catch{return {status:'rejected'};}
-      if(snapshot.save.rankedWorldV1?.active&&!['prepare-ranked-world','ranked-world-cancel','checkpoint','discard','advance'].includes(action.type))return {status:'rejected'};
-      if(snapshot.save.rankedCupV1?.active&&!['prepare-ranked-cup','ranked-cup-cancel','checkpoint','discard','advance'].includes(action.type))return {status:'rejected'};
+      // Taking the bank between two sets of an event changes no kit, plan or rank, so it never waits for the event to end.
+      const collects=action.type==='ext'&&(action.op as {op?:unknown}|null)?.op==='collect'&&!snapshot.save.delta.draft;
+      if(snapshot.save.rankedWorldV1?.active&&!collects&&!['prepare-ranked-world','ranked-world-cancel','checkpoint','discard','advance'].includes(action.type))return {status:'rejected'};
+      if(snapshot.save.rankedCupV1?.active&&!collects&&!['prepare-ranked-cup','ranked-cup-cancel','checkpoint','discard','advance'].includes(action.type))return {status:'rejected'};
       if(this.outcomes.visionLongTerm!==6&&this.outcomes.visionLongTerm!==7&&['ranked-cup-start','ranked-cup-cancel','prepare-ranked-cup'].includes(action.type))return {status:'rejected'};
     }else if(['ranked-world-start','ranked-world-cancel','prepare-ranked-world','ranked-cup-start','ranked-cup-cancel','prepare-ranked-cup'].includes(action.type))return {status:'rejected'};
     if(action.type==='prepare'&&action.lateLive!==undefined&&(action.lateLive!==true||this.outcomes.unifiedCareerWorldV1!==1))return {status:'rejected'};

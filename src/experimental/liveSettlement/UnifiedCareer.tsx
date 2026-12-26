@@ -95,6 +95,8 @@ const frame = 'min-h-[100dvh] max-w-[460px] mx-auto p-3 text-[var(--padel-paper)
 
 type Court = Pick<DisposableLiveSet, 'loaded' | 'checkpoint' | 'openingPace' | 'athleteIdentity' | 'pauseOnMount'> & { View: typeof LivePractice; reservation: number; scale: ScaleId; returnOwner?: CourtReturnOwner };
 const trouble = (error: unknown): Problem => deviceFull(error) ? 'full' : 'unavailable';
+/** How long the note about a refused action stays. */
+const REFUSED_MS = 3_500;
 type Problem = 'full' | 'stale' | 'unavailable' | 'rejected' | 'checkpoint' | 'court-load';
 
 const PLAYTEST_DB = 'padel_wave_x4_playtest_v1';
@@ -278,6 +280,12 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
     if (problem !== 'court-load') return;
     window.addEventListener('online', reopenCourtPage);
     return () => window.removeEventListener('online', reopenCourtPage);
+  }, [problem]);
+  // A refused action has changed nothing, so its note goes away by itself and never keeps the other buttons shut.
+  useEffect(() => {
+    if (!unifiedCareerWorldV1 || problem !== 'rejected') return;
+    const id = window.setTimeout(() => setProblem(now => now === 'rejected' ? undefined : now), REFUSED_MS);
+    return () => window.clearTimeout(id);
   }, [problem]);
   const [busy, setBusy] = useState(true);
   const locked = useRef(true);
@@ -578,6 +586,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
     : problem === 'full' ? t('This device has no free space, so nothing new was saved. Free some space and open the career again.', 'На устройстве нет места, новое не сохранилось. Освободите место и откройте карьеру снова.')
     : problem === 'unavailable' ? t('Could not access or verify this career.', 'Не удалось прочитать или проверить эту карьеру.')
     : problem === 'checkpoint' ? t('This live checkpoint could not be resumed. You can use the canonical result.', 'Не удалось продолжить живой сет. Можно выбрать обычный результат.')
+    : problem === 'rejected' && unifiedCareerWorldV1 && (snapshot?.save.rankedWorldV1?.active || snapshot?.save.rankedCupV1?.active) ? 'Finish or leave your event first.'
     : problem === 'rejected' ? t('This action is unavailable right now.', 'Это действие сейчас недоступно.') : '';
   const save = snapshot?.save;
   const state = save?.delta;
