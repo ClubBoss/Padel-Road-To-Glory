@@ -216,9 +216,10 @@ export function settleWorld(h: Host, world: WorldBlock, renownRank: number, prio
   const form = h.result?.record ? forms.get(h.result.record) : undefined;
   next = { ...next, ...rememberMoments(world, fact, d, path?.[1], form) };
   const met = d.world?.rivals && Object.hasOwn(d.world.rivals, fact.rival) ? d.world.rivals[fact.rival]!.played : 0;
-  const voice = voiceFor(fact, { rival: before, slump: world.slump ?? 0, run: world.streak?.[0] ?? 0, ...(said ? { said } : {}) }, { met, gap: path && fact.won ? closedGap(path[1]) : 0, lead: path && !fact.won ? lostLead(path[1]) : 0 });
-  next = { ...next, slump: slumpAfter(world, fact.won), ...(voice ? { said: remember(fact.seq, voice) } : {}) };
   const title = firstTitleHere(h, fact, prior);
+  const voice = voiceFor(fact, { rival: before, slump: world.slump ?? 0, run: world.streak?.[0] ?? 0, ...(said ? { said } : {}) }, { met, gap: path && fact.won ? closedGap(path[1]) : 0, lead: path && !fact.won ? lostLead(path[1]) : 0,
+    crown: Boolean(title && !world.titles.some(t => t[0] === title) && fact.partner), together: fact.partner ? d.athlete.story.pairHistory?.[fact.partner]?.played ?? 0 : 0 });
+  next = { ...next, slump: slumpAfter(world, fact.won), ...(voice ? { said: remember(fact.seq, voice) } : {}) };
   if (title && !world.titles.some(t => t[0] === title))
     next = { ...next, titles: [...world.titles, [title, fact.seq, fact.rival, fact.gamesFor, fact.gamesAgainst]], ...(fact.partner ? { mates: { ...world.mates, [title]: fact.partner } } : {}) };
   if (fact.partner) next = { ...next, pairs: rememberPair(world.pairs, fact, d.athlete.story.pairHistory?.[fact.partner]?.played === 1) };
