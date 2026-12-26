@@ -1876,8 +1876,11 @@ export function WaveX2CareerView({
   const living2 = state.livingV1 && incremental?.inc, livingStage = living2 && state.cleared >= FRONTIERS.length ? nextStage(rankedCup?.titles, rankedCompetition?.view.road?.div) : undefined;
   const livingReady = living2 ? clubReadiness(state) ?? (livingStage && readiness(state, stageAsk(livingStage))) : undefined;
   const livingBusy = Boolean(state.draft || state.tour?.active || competitionActive), livingWins = state.cleared < FRONTIERS.length ? { have: Math.min(2, state.localWins), need: 2 } : undefined;
-  const livingGear = livingReady && !livingBusy ? gearGuidance(state,livingReady.ask.gear,plan) : undefined;
-  const gearHint = livingGear?.kind==='compare'
+  const livingGear = livingReady && !livingBusy ? gearGuidance(known,livingReady.ask.gear,plan,sealed.length) : undefined;
+  const gearHint = livingGear?.kind==='waiting'
+    ? t(`${livingGear.count} earned case${livingGear.count===1?'':'s'} ready. Reveal before comparing gear.`,
+      `Заработанные кейсы: ${livingGear.count}. Откройте перед сравнением снаряжения.`)
+    : livingGear?.kind==='compare'
     ? t(`Compare ${archiveModelName(t,livingGear.model)} (+${livingGear.gain} kit points; strength ${livingGear.after}).`,
       `Сравнить: ${archiveModelName(t,livingGear.model)} (+${livingGear.gain} к комплекту; сила ${livingGear.after}).`)
     : livingGear?.kind==='case' ? t(
@@ -1891,7 +1894,7 @@ export function WaveX2CareerView({
   ):undefined;
   const readyCard = livingReady && !livingReady.ready && !livingBusy ? <ReadyCard title={livingStage ? STAGE_NAME(livingStage) : `Title of ${FRONTIERS[state.cleared]!.name.split(' · ').pop()}`} ready={livingReady} {...(livingWins ? { wins: livingWins } : {})} onTrain={openLivingTraining}
     gearHelp={gearHint} earn={livingEarn}
-    onGear={keyboard => { if(livingGear?.kind==='compare')setFocusSlot(livingGear.slot); goFromControl('athlete', keyboard, 'equipment'); }} {...(tab === 'home' && sectionOpen('goals') ? { onGoals: () => { openDeck('cw-home-deck', 'goals'); } } : {})} {...(tab === 'matchday' ? {} : { onPlay: (keyboard: boolean) => goFromControl('matchday', keyboard) })} /> : undefined;
+    onGear={keyboard => { if(livingGear?.kind==='waiting' && sealed[0]) { if (!worldBlocked) openOne(sealed[0]); return; } if(livingGear?.kind==='compare')setFocusSlot(livingGear.slot); goFromControl('athlete', keyboard, 'equipment'); }} {...(tab === 'home' && sectionOpen('goals') ? { onGoals: () => { openDeck('cw-home-deck', 'goals'); } } : {})} {...(tab === 'matchday' ? {} : { onPlay: (keyboard: boolean) => goFromControl('matchday', keyboard) })} /> : undefined;
   const livingBody: Body | undefined = state.livingV1 && { level: bodyOf(state)!, train: openLivingTraining };
   const livingSheet = living2 && <TrainingSheet state={state} inc={living2} act={incremental?.act} disabled={disabled || pendingPlay || Boolean(onReopen || problemText)} />;
   const livingNow = drillOf(state.livingV1?.now?.drill);

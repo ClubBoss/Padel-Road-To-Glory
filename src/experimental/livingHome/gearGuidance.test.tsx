@@ -1,11 +1,12 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe,expect,it } from 'vitest';
-import { freshArchive,type ModelId } from '../bplus/archive';
+import { freshArchive,type ModelId,type ArchiveCase } from '../bplus/archive';
 import { canPlayChampion,createDelta,deltaFrontier,DELTA_ARENA_EVENTS,type DeltaState } from '../w19/deltaEngine';
 import { freshLiving } from './rules';
 import { gearGuidance,earnedGearRoute } from './gearGuidance';
 import { ReadyCard } from './LivingHome';
 import { gearStrength } from './demands';
+import { veiled } from '../careerWorld/sealedCases';
 
 const start=():DeltaState=>({...createDelta(123),livingV1:freshLiving(),archive:freshArchive('sport-stable')});
 /** Presentation projections only: no fixture is encoded, adopted, rewarded or claimed as a played career. */
@@ -25,6 +26,18 @@ describe('Living Home readiness guidance, no authority writes',()=>{
     expect(JSON.stringify(state)).toBe(control);
     expect(gearGuidance({...state,livingV1:undefined},19,'balanced')).toBeUndefined();
     expect(gearGuidance(state,0,'balanced')).toBeUndefined();
+  });
+  it('guides toward a banked reward without leaking its model or spending PP',()=>{
+    const d=start(),hidden='1:shoes:rare' as ModelId;
+    const receipt:ArchiveCase={kind:'earned',milestone:'milestone:first-win',seq:1,tier:1,draws:[{id:hidden,duplicate:false}],ppHalf:0,cashCents:0};
+    const state={...d,archive:{...d.archive!,owned:[hidden],cases:[receipt]}};
+    expect(gearGuidance(state,1,'balanced')).toMatchObject({kind:'compare',model:hidden});
+    const known=veiled(state,[receipt]);
+    expect(known.archive?.owned).not.toContain(hidden);
+    expect(gearGuidance(known,1,'balanced',1)).toEqual({kind:'waiting',count:1});
+    expect(gearGuidance(known,1,'balanced')).not.toMatchObject({kind:'compare'});
+    expect(state.archive.owned).toContain(hidden);
+    expect(gearGuidance(state,1,'balanced',0)).toMatchObject({kind:'compare',model:hidden});
   });
   it('shows current series price and real PP shortage rather than promising cases for repeats',()=>{
     const d=late(),state:DeltaState={...d,archive:{...d.archive!,ppHalf:8}};

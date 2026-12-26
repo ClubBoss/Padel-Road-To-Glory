@@ -9,6 +9,7 @@ const total = (kit: Parameters<typeof kitPoints>[0]) => Object.values(kitPoints(
 export type RewardRoute = { kind:'ordinary'; name:string; caseOnWin:boolean } | { kind:'medal'; event:DeltaArenaEvent } | { kind:'tour' };
 export type GearGuidance =
   | {kind:'compare'; slot:ArchiveSlot; model:ModelId; gain:number; after:number}
+  | {kind:'waiting'; count:number}
   | {kind:'case';tier:ArchiveTier;price:number;balance:number;route?:RewardRoute};
 
 /** Recommend only an existing, eligible sporting opportunity. The ordinary authority still decides
@@ -29,11 +30,14 @@ export function earnedGearRoute(d:DeltaState,plan:MatchPlan):RewardRoute|undefin
 
 /** Read-only fitting suggestion using the actual kit law including item levels and outfit bonuses.
  * Never writes equipment, spends PP or substitutes an alternate racket role. */
-export function gearGuidance(d:DeltaState,needed:number,plan:MatchPlan):GearGuidance|undefined{
+export function gearGuidance(d:DeltaState,needed:number,plan:MatchPlan,waitingCases=0):GearGuidance|undefined{
   const archive=d.archive;
   if(!d.livingV1||!archive||d.draft||d.tour?.active)return;
   const copies=masteryCopies(archive.cases),worn=kitItems(archive,archive.equipped,copies),before=total(worn);
   if(Math.floor(before)>=needed)return;
+  // Reveal earned prizes before comparing or shopping. The unopened receipt may
+  // have a new item or a Merge step whose discovery the player has banked.
+  if(waitingCases>0)return {kind:'waiting',count:waitingCases};
   const improvements=archive.owned.flatMap(model=>{
     const {slot}=archiveModel(model),current=archive.equipped[slot];
     if(current===model||current&&racketRoleOf(current)&&racketRoleOf(current)!==racketRoleOf(model))return [];
