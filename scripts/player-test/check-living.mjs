@@ -28,7 +28,7 @@ await calm(); await page.reload(); await id('wx-tab-home').waitFor(); await page
 assert.equal(new URL(page.url()).searchParams.get('career'), 'living', 'адрес пробной карьеры остаётся после перезагрузки');
 assert.deepEqual((await of(true)).map(r => [r.sets, r.living]), [[0, true]], 'пробная карьера новая и своя'); await shot('new');
 await play(); await open(TRIAL); await calm(); assert.equal((await of(true))[0].sets, 1, 'сет пробной карьеры сохранён');
-await id('wx-tab-home').tap(); await id('lh-hero').tap(); await id('lh-train').waitFor(); await page.locator('[data-testid^="lh-drill-"]:not([disabled])').first().tap(); await page.waitForTimeout(1500); await shot('train');
+await id('wx-tab-home').tap(); await id('lh-hero').tap(); await id('lh-train').waitFor(); await page.locator('button[data-testid^="lh-drill-"]:not([disabled])').first().tap(); if (await id('cn-lh-action').isVisible()) await id('cn-lh-action').tap(); await page.waitForTimeout(1500); await shot('train');
 const trial = await of(true); assert.ok(trial[0].drill, 'тренировка началась'); assert.deepEqual(await of(false), ordinary, 'обычная карьера не изменилась');
 await page.waitForFunction(async () => (await caches.keys()).length === 1); await page.waitForTimeout(8000);
 // Без сети: сервер выключен, обе карьеры открываются и помнят своё.

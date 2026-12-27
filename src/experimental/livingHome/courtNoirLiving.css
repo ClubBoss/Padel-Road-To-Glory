@@ -1,0 +1,86 @@
+/* Only the actual integrated Living Home trial uses this one selected-exercise
+ * surface; the ordinary training and previous isolated interfaces are untouched. */
+.x2[data-court-noir] [data-cn-living-training] {
+  color: var(--cn-text);
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-energy {
+  display:grid;
+  gap:5px;
+  padding: 0 2px 3px;
+}
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-energy > div {
+  display:flex; align-items:center; gap:9px;
+  color:var(--cn-teal); min-width:0;
+}
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-energy > div > span { display:grid; flex:1; min-width:0; gap:2px; }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-energy strong { font:700 16px/1.15 var(--cn-body); color:var(--cn-text); }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-energy > div > b { font:650 21px/1 var(--cn-display); color:var(--cn-gold); white-space:nowrap; }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-energy small { font:550 11px/1.2 var(--cn-body); color:var(--cn-muted); }
+.x2[data-court-noir] [data-cn-living-training] .lh-bar { height:7px; background:var(--cn-line); }
+.x2[data-court-noir] [data-cn-living-training] .lh-bar > i { background:var(--cn-teal); }
+.x2[data-court-noir] [data-cn-living-training][data-status='rest'] .cn-lh-energy > div { color:#95b5d9; }
+.x2[data-court-noir] [data-cn-living-training][data-status='rest'] .lh-bar > i { background:#95b5d9; }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-selected {
+  display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.4fr); gap:10px; padding:11px 12px;
+  background:radial-gradient(ellipse at 23% 42%,#35554c 0,transparent 64%),var(--cn-surface);
+  border:1px solid var(--cn-line); border-radius:var(--cn-radius); min-width:0; align-items:center;
+}
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-art {
+  position:relative; display:grid; place-items:center; min-width:0; aspect-ratio:1; gap:2px;
+}
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-frame {
+  width:100%; aspect-ratio:1; overflow:hidden; position:relative;
+}
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-frame > img {
+  position:absolute; top:0; left:0; width:400%; max-width:none; height:100%; object-fit:fill;
+}
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-art-accessory { position:absolute; width:40%; bottom:19px; right:0; filter:drop-shadow(1px 2px 3px #071015bb); }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-art-accessory > img { width:100%; height:auto; }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-equipment { display:flex; align-items:center; justify-content:center; width:100%; min-height:80px; }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-equipment > img { width:min(100%,110px); height:auto; object-fit:contain; filter:drop-shadow(0 3px 4px #07101588); }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-equipment:has(> img:nth-child(2)) > img { width:55%; }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-art > small { text-align:center; color:var(--cn-muted); font:550 10px/1.1 var(--cn-body); }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-selected-info { display:grid; min-width:0; gap:5px; }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-selected-info > .cn-kicker { color:var(--cn-teal); }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-selected-info > strong { font:650 clamp(23px,5.8vw,29px)/1.15 var(--cn-display); color:var(--cn-text); }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-axis { display:grid; gap:3px; min-width:0; }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-axis > div { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:2px 5px; color:var(--cn-text); font:650 12px/1.15 var(--cn-body); }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-axis > div > span { color:var(--cn-gold); }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-progress { height:4px; display:block; border-radius:3px; overflow:hidden; background:var(--cn-line); }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-progress > i { height:100%; display:block; background:var(--cn-teal); }
+.x2[data-court-noir] [data-cn-living-training] :is(.cn-lh-axis > small,.cn-lh-split,.cn-lh-hint) { font:550 11px/1.25 var(--cn-body); color:var(--cn-muted); }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-action { display:flex; align-items:center; justify-content:center; gap:8px; min-height:48px; width:100%; }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-action:disabled { background:var(--cn-raised); color:var(--cn-muted); border-color:var(--cn-line); box-shadow:none; cursor:default; }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-choice {
+ display:flex; align-items:center; gap:6px; width:100%; min-width:0; min-height:47px; padding:6px 7px; text-align:left;
+ color:var(--cn-text); background:var(--cn-surface); border:1px solid var(--cn-line); border-radius:9px; cursor:pointer;
+}
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-choice > svg { color:var(--cn-muted); flex-shrink:0; }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-choice > span:first-of-type { flex:1; display:grid; min-width:0; gap:2px; }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-choice b { font:650 12px/1.15 var(--cn-body); overflow-wrap:anywhere; }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-choice small { color:var(--cn-muted); font:550 10.5px/1.2 var(--cn-body); }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-choice[aria-pressed='true'] { border-color:var(--cn-gold); background:#24413c; color:var(--cn-gold); }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-choice[aria-pressed='true'] > svg { color:var(--cn-gold); }
+.x2[data-court-noir] [data-cn-living-training] :is(.cn-lh-running-dot,.cn-lh-needed-dot) { width:7px; height:7px; flex:none; border-radius:50%; background:var(--cn-teal); }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-needed-dot { background:var(--cn-gold); }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-more { color:var(--cn-muted); border-top:1px solid var(--cn-line); }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-more > summary { list-style:none; display:flex; align-items:center; gap:7px; min-height:44px; font:650 12px/1.25 var(--cn-body); cursor:pointer; }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-more > summary::-webkit-details-marker { display:none; }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-more > summary > svg:last-child { margin-left:auto; }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-more[open] > summary > svg:last-child { transform:rotate(90deg); }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-more ul { margin:0 0 8px; gap:3px; }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-more li { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 0; font-size:12px; border-bottom:1px solid var(--cn-line); }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-more li > span:first-child { display:grid; gap:2px; }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-more li b { color:var(--cn-text); }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-more p,.x2[data-court-noir] [data-cn-living-training] .lh-last { margin:0 0 7px; font:550 12px/1.35 var(--cn-body); color:var(--cn-muted); }
+.x2[data-court-noir] #court-noir-home .cn-lh-rail-status { display:block; color:var(--cn-teal); font:550 10px/1.1 var(--cn-body); margin-top:2px; }
+@media(max-width:350px) {
+  .x2[data-court-noir] [data-cn-living-training] { gap:8px; }
+  .x2[data-court-noir] [data-cn-living-training] .cn-lh-selected { padding:8px; gap:7px; grid-template-columns:minmax(0,.7fr) minmax(0,1.45fr); }
+  .x2[data-court-noir] [data-cn-living-training] .cn-lh-choice { padding:4px 5px; gap:4px; }
+  .x2[data-court-noir] [data-cn-living-training] .cn-lh-choice small { font-size:10px; }
+}

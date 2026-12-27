@@ -1943,7 +1943,8 @@ export function WaveX2CareerView({
   const livingNeeded = livingReady && livingReady.body < livingReady.ask.body && livingReadyTitle
     ? { axis: livingReady.weakest, target: livingReady.ask.body, title: livingReadyTitle } : undefined;
   const livingGearReq = livingReady && livingReadyTitle ? { title: livingReadyTitle, need: livingReady.ask.gear } : undefined;
-  const livingSheet = living2 && <TrainingSheet state={state} inc={living2} act={incremental?.act} disabled={disabled || pendingPlay || Boolean(onReopen || problemText)} needed={livingNeeded} suggested={livingSuggestedAxis} />;
+  const courtNoir = world && unifiedLife && visualPilot;
+  const livingSheet = living2 && <TrainingSheet courtNoir={courtNoir} onFreshStart={keyboard => goFromControl('home', keyboard)} state={state} inc={living2} act={incremental?.act} disabled={disabled || pendingPlay || Boolean(onReopen || problemText)} needed={livingNeeded} suggested={livingSuggestedAxis} />;
   // Replace the generic news slot with one actionable early development choice.
   // Read only the visible archive; a sealed case retains the existing CaseRow.
   const journeyStep = !ru && incremental?.inc.world && !worldBlocked && !modal && !showReward && !unboxed
@@ -2932,7 +2933,6 @@ export function WaveX2CareerView({
         optedInToLocalSetup.current && !preparedIntent) : undefined;
     writePreparationTarget(key, target);
   };
-  const courtNoir = world && unifiedLife && visualPilot;
   return (<BodyLevels value={livingBody}>
     {exhibitionActive && <Suspense fallback={<ExhibitionCourtWait t={t} onBack={returnFromExhibition}/>}>
     <ExhibitionCourt t={t} disposable={{

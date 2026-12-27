@@ -222,6 +222,8 @@
   gap: 8px;
 }
 .x2[data-court-noir] .cn-plan-heading .cn-kicker { color: var(--cn-teal); }
+.x2[data-court-noir] .cn-tour-scout { display:flex; justify-content:flex-end; margin-inline:var(--cn-gutter); }
+.x2[data-court-noir] .cn-tour-scout > button,
 .x2[data-court-noir] .cn-plan-heading button,
 .x2[data-court-noir] .cn-match-tools > button {
   display: flex;

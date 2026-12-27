@@ -945,6 +945,7 @@ export function WaveX2Matchday({
   const scoutTechnical = noirPlan && scouting && scoutRead?.tendency ? <div className="cn-scout-technical">
     <strong>{scoutRead.tendency.label}</strong>{scoutRead.tendency.stats && <small>{scoutRead.tendency.stats}</small>}
     {scoutNote && <small>{scoutNote}</small>}</div> : undefined;
+  const noirTourScout = noirPlan && Boolean((lateLive || tour && arenaEvent) && scouting);
   const scoutButton = calm && scouting && <button type="button" data-testid="cw-rival-open" aria-haspopup="dialog" onClick={() => openSheet(rivalSheet.current)}>
     <BarChart3 size={18} aria-hidden="true" />{noirPlan ? 'Scout rivals' : 'You and them'}</button>;
   const prepareButton = calm && prepared && <button type="button" data-testid="cw-prepare-open" aria-haspopup="dialog" onClick={() => openSheet(prepareSheet.current)}>
@@ -1246,13 +1247,14 @@ export function WaveX2Matchday({
         {matchupProgram}
       </div> : matchupProgram}
 
+      {noirTourScout && <div className="cn-tour-scout">{scoutButton}</div>}
       {!showMatch && <p role="status" className="x2-small">{t('That match is no longer available. Choose another opponent.', 'Этот матч больше недоступен. Выберите другого соперника.')}</p>}
       {!premiumOrdinary && !premiumTitlePrep && !called && opponentPreparation}
 
       <section className="x2-card is-flat matchday-game-plan" style={noirPlan ? { border: 0 } : { padding: 0, border: 0 }}>
         {!premiumOrdinary && !called && longerPrepCues}
         {!planFirst && scouting}
-        {noirPlan ? <div className="cn-plan-heading"><span className="cn-kicker">{frozenLivePreparation ? t('Saved for this set', 'План закреплён на этот сет') : t('Game plan', 'План на игру')}</span>{scoutButton}</div>
+        {noirPlan ? <div className="cn-plan-heading"><span className="cn-kicker">{frozenLivePreparation ? t('Saved for this set', 'План закреплён на этот сет') : t('Game plan', 'План на игру')}</span>{!noirTourScout && scoutButton}</div>
           : <span className={premiumOrdinary ? "x2-eyebrow pv-match-plan-label" : "x2-eyebrow"}>{frozenLivePreparation ? t('Saved for this set', 'План закреплён на этот сет') : t('Game plan', 'План на игру')}</span>}
         {frozenLivePreparation ? <div className="matchday-frozen-card" data-testid="wx-frozen-live-preparation">
           <strong>{PLAN_LABELS[lang][displayPlan]}</strong>
