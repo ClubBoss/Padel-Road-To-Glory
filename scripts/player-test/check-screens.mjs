@@ -61,7 +61,15 @@ async function run(sets, width, height, tabsOnly) {
     shift += hours * 3_600_000; await context.clock.setSystemTime(Date.now() + shift);
     await open(); await id('return-summary').waitFor(); await page.waitForTimeout(500); await look('return-' + name);
     mark(`возвращение ${name}: ` + (await id('return-summary').innerText()).replace(/\s+/g, ' ').slice(0, 170));
-    await id('return-summary-play').tap(); await page.getByRole('button', { name: /^(play|quick)/i }).last().waitFor(); await page.close();
+    if (await id('return-summary').getAttribute('data-return-compact') !== null) {
+      // В ранней карьере одна основная кнопка на Доме, а не две.
+      assert.equal(await id('return-summary-play').count(), 0);
+      assert.equal(await id('return-summary-collect').count(), 0);
+      await id('wx-home-play').waitFor();
+      // Matchday verifies the route without starting another saved set.
+      await id('wx-tab-matchday').tap();
+    } else await id('return-summary-play').tap();
+    await page.getByRole('button', { name: /^(play|quick)/i }).last().waitFor(); await page.close();
   }
   await context.close();
 }
