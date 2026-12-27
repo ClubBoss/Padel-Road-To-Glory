@@ -1,0 +1,61 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CollectionMasteryProvider, earnedRecord } from '../collectionMastery/context';
+import { careerWorldUrl } from '../../../scripts/career-world-profile.mjs';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import { freshRpg } from '../../lib/legacies/progression';
+import { WaveX2Athlete } from './WaveX2Athlete';
+
+// Disposable presentation fixture: not a saved career or earned-progress claim.
+const noop=()=>{};
+const fresh=createArchiveCareer(1000,'sport-stable');
+const state={...fresh,archive:{...fresh.archive!,equipmentMastery:1 as const,owned:['1:jersey:common' as const],equipped:{jersey:'1:jersey:common' as const}}};
+const rpg=freshRpg();
+function render(tab:'equipment'|'training',full=true){
+  vi.stubGlobal('window',{location:full?careerWorldUrl():{pathname:'/playtest',hostname:'127.0.0.1',search:'?visualPilot1=1'}});
+  return renderToStaticMarkup(<CollectionMasteryProvider value={{variant:2,record:earnedRecord('fixture',undefined)}}>
+    <WaveX2Athlete state={state} playtest gearTiles={full} premiumAthlete clubhouse living convergence experience curve={{requirement:()=>40,bonus:()=>0}} playingRpg={rpg}
+      tab={tab} disabled={false} ru={false} t={en=>en} focusSlot="jersey" earthTraining={<span data-testid="earth-drill-fixture"/>}
+      progressionPanel={<section data-testid="wx-athlete-progression">Actual attributes</section>} equipmentMasteryPanel={<div>merge</div>}
+      onTab={noop} onEquip={noop} onBuyCase={noop} onTrainAxis={noop} onToggleHomeProgram={noop} onCancelHomeProgram={noop}
+      onStartCoach={noop} onImproveAxis={noop} onSelectSide={noop} onInviteTrial={noop} onSwitchPartner={noop} onChoosePerk={noop}
+      onConfirmKitFitting={async()=>false}/></CollectionMasteryProvider>);
+}
+afterEach(()=>vi.unstubAllGlobals());
+describe('Court Noir athlete presentation',()=>{
+  it('keeps cases, collection and workshop discoverable and nests the real fitting, Merge and stats in the isolated workshop',()=>{
+    const html=render('equipment');
+    expect(html).toContain('data-court-noir-athlete="true"');
+    expect(html).toContain('data-testid="cn-gear-workshop"');
+    expect(html).toContain('data-testid="cw-tool-cases"');
+    expect(html).toContain('data-testid="wx-collection-shortcut"');
+    expect(html).toContain('data-testid="cw-tool-upgrade"');
+    expect(html).toContain('data-testid="equipment-mastery"');
+    expect(html).toContain('data-testid="wx-kit-fit-unavailable"');
+    expect(html).toContain('data-testid="cw-tool-fit"');
+    expect(html).toContain('data-testid="cw-tool-stats"');
+    expect(html).toContain('data-testid="wx-buy-case"');
+  });
+  it('shows the exact same copy ledger as a selected-item progress meter; not a synthetic merge action',()=>{
+    const html=render('equipment');
+    expect(html).toMatch(/data-testid="cn-merge-progress"[^>]+value="0"[^>]+max="1"|data-testid="cn-merge-progress"[^>]+max="1"[^>]+value="0"/);
+    expect(html).toContain('0/1 copies to II');
+  });
+  it('retains all four axis controls, actual training and earned points while using exercise art',()=>{
+    const html=render('training');
+    for(const axis of ['power','agility','control','endurance'])expect(html).toContain(`data-testid="wx-axis-${axis}"`);
+    expect(html).toContain('data-testid="cn-drill-art"');
+    expect(html).toContain('/assets/career-art/gym/power-0.webp');
+    expect(html).toContain('data-testid="wx-train-power"');
+    expect(html).toContain('data-testid="cw-tool-drills"');
+    expect(html).toContain('data-testid="wx-athlete-progression"');
+  });
+  it('does not add any Court Noir markup to the older visual-only profile',()=>{
+    for(const tab of ['equipment','training'] as const){
+      const html=render(tab,false);
+      expect(html).not.toContain('data-court-noir-athlete');
+      expect(html).not.toContain('cn-gear-workshop');
+      expect(html).not.toContain('cn-drill-art');
+    }
+  });
+});
