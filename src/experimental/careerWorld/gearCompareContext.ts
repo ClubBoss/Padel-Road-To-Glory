@@ -43,10 +43,10 @@ export function gearCompareContext(
   const wornRole = wornId ? racketRoleOf(wornId) : undefined;
   if (candRole && (!wornRole || candRole !== wornRole)) {
     const trait = candRole === 'drive'
-      ? 'Drive role · trades Control for stronger overheads & drives'
-      : 'Precision role · trades Power for tighter placement & glass control';
+      ? 'Drive role · racket bonus leans toward Power'
+      : 'Precision role · racket bonus leans toward Control';
     const sameBudget = Boolean(worn && wornRole && worn.tier === candidate.tier && worn.grade === candidate.grade);
-    roleNote = sameBudget ? `${trait} (same tier budget)` : trait;
+    roleNote = sameBudget ? `${trait} (same tier and rarity budget before Merge)` : trait;
   }
 
   let mergeValueNote: string | undefined;

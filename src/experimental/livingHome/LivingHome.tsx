@@ -68,7 +68,7 @@ export function TrainingSheet({ state, inc, act, disabled, needed, suggested }: 
         const lvl = livingLevel(state, 'endurance');
         const [r1, r2] = ENDURANCE_RANKS;
         return lvl >= r2
-          ? `Court stamina capped at ${r2} (−19% tiring) · higher levels count for event entry only`
+          ? `Court stamina capped at ${r2} (−19% tiring) · higher levels can meet event entry requirements without raising this stamina bonus`
           : lvl >= r1
             ? `Court stamina rank II (cap) at ${r2} (−19% tiring)`
             : `Court stamina rank I at ${r1} (−9.5% tiring)`;

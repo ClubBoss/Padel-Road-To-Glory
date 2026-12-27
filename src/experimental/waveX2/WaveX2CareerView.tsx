@@ -942,7 +942,7 @@ export function WaveX2CareerView({
   const reputationCups=useMemo<CupProgress|undefined>(()=>cupKeys===undefined||!cupTitleKey?undefined:{titles:JSON.parse(cupTitleKey) as CupTitles,open:cupKeys?cupKeys.split(',') as RankedCupTier[]:[],...(cupLeague?{league:true as const}:{}),...(worldRoadKey?JSON.parse(worldRoadKey) as Pick<CupProgress,'begun'|'defended'|'gate'|'division'>:{})},[cupKeys,cupTitleKey,cupLeague,worldRoadKey]);
   /** Career World reads the ranked layer's own decisions; it never admits or draws an event itself. */
   const openTour=state.tour?.active?arenaStep(state)?.tour:undefined;
-  const seasonBlocker:SeasonSources['blocker']=state.draft?'draft':state.trialPartner?'trial':(state.development?.home||state.development?.coach||state.training||convergence?.earth!==undefined)?'drill':undefined;
+  const seasonBlocker:SeasonSources['blocker']=ru?undefined:state.draft?'draft':state.trialPartner?'trial':(state.development?.home||state.development?.coach||state.training||convergence?.earth!==undefined)?'drill':undefined;
   const worldSeason:SeasonSources|undefined=rankedCup?.titles&&incremental?.inc.world?{...(reputationCups?.defended!==undefined?{road:reputationCups}:{}),...(rankedCompetition?.view.field?{league:rankedCompetition.view.field}:{}),...(openTour?{tour:openTour}:{}),...(seasonBlocker?{blocker:seasonBlocker}:{}),...(state.livingV1?{asks:Object.fromEntries((['open','regional','national','world','league'] as const).flatMap(id=>{const stage=id==='league'?leagueStage?.div||undefined:id;if(!stage||stageReady(state,stage as Stage))return [];const r=readiness(state,stageAsk(stage as Stage));return [[id,r.body<r.ask.body?`Train ${AXIS_WORD[r.weakest]} to ${r.ask.body}`:`Gear strength ${r.gear}/${r.ask.gear}`]];}))}:{}),titles:rankedCup.titles,history:rankedCup.history??[],
     access:{open:rankedCup.access,regional:rankedCup.regionalAccess,...(rankedCup.nationalAccess?{national:rankedCup.nationalAccess}:{}),...(rankedCup.worldAccess?{world:rankedCup.worldAccess}:{})},
     can:(['league','open','regional','national','world'] as const).filter(rankedEntryAvailable),
@@ -1756,6 +1756,7 @@ export function WaveX2CareerView({
     },
     ...(incremental?.inc.world ? { tier: (tier, keyboard) => { if (competitionActive) goFromControl('matchday', keyboard); else browseRanked(keyboard, tier); }, panel: (panel, keyboard) => {
       if (state.livingV1 && panel === 'drill') { openLivingTraining(); return; }
+      if (panel === 'drill' && (convergence?.earth !== undefined || state.development?.coach || state.training)) { goFromControl('athlete', keyboard, 'training'); return; }
       goFromControl('home', keyboard);
       window.setTimeout(() => { const card = document.querySelector<HTMLElement>(`[data-testid="${panel === 'spend' ? 'cw-spend' : 'cw-drills'}"]`); if (card) { unfold(card); card.scrollIntoView({ block: 'center' }); } }, 80);
     } } : {}),
@@ -3980,7 +3981,7 @@ export function WaveX2CareerView({
             const drill = fixes.find(f => f.do === 'drill');
             const practice = fixes.find(f => f.do === 'practice');
             if (drill && drill.do === 'drill') {
-              if (!rankedResult) prepareFromResult(false);
+              if (!rankedResult) prepareFromResult(true, true);
               if (state.livingV1) { setLivingSuggestedAxis(drill.axis); goFromControl('home', keyboard); window.setTimeout(() => openLivingTraining(), 90); }
               else { applyWorldFix(drill, keyboard); homeLifeRoutes.panel?.('drill', keyboard); }
             }

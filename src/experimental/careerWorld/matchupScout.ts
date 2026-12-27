@@ -2,11 +2,11 @@ import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { PrimaryAxes } from '../../core/types';
 import type { RpgState } from '../../lib/legacies/progression';
 import { LAW_STYLES, planFit, type PlanFit } from '../livePractice/courtLaw';
-import { dressedCourt } from '../livePractice/kitLaw';
+import { dressedCourt, rivalKit } from '../livePractice/kitLaw';
 import { TOUR_GAP, tourRating, type TourKind } from '../livePractice/depthLaw';
 import { ratingOf, strengthOfCourt } from '../livePractice/playerFormula';
 import { PARTNER_TYPE } from '../livePractice/playerTypes';
-import type { Style } from '../livePractice/simulation';
+import { axis, type Style } from '../livePractice/simulation';
 import { CALL_FAR } from '../longTerm/callPair';
 import type { NpcStyle } from '../longTerm/npcWorld';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -158,7 +158,7 @@ const EVENT_TOUR_KIND = (id: SeasonEventId, division?: 1 | 2 | 3): TourKind =>
 
 /**
  * Distinguishes being eligible from being competitively ready for a ranked Cup or World League,
- * using only real court-law strength (`dressedCourt` + `ratingOf`) against the actual tour benchmark
+ * using a neutral fresh court-law reference against the tour benchmark
  * (`tourRating(seq) + TOUR_GAP[kind]`). Never predicts guaranteed outcomes or scales opponents.
  */
 export function seasonEventReadiness(
@@ -168,29 +168,31 @@ export function seasonEventReadiness(
   division?: 1 | 2 | 3,
 ): EventReadiness {
   const me = ordinaryAthlete(state, rpg);
-  const myRating = ratingOf(strengthOfCourt(dressedCourt(me.axes, me.gear ?? ZERO_KIT)));
+  const raw = dressedCourt(me.axes, me.gear ?? ZERO_KIT), worn = rivalKit(state.cleared, false);
+  const reference = (a: keyof PrimaryAxes) => axis(raw[a] + (me.lean?.[a] ?? 0) - worn) * 5 + 5;
+  const myRating = ratingOf(strengthOfCourt({ power:reference('power'),agility:reference('agility'),control:reference('control') }));
   const fieldRating = tourRating(state.matchSeq) + TOUR_GAP[EVENT_TOUR_KIND(eventId, division)];
   const gap = Math.round(myRating - fieldRating);
   if (gap >= 55) {
     return {
       band: 'edge',
-      label: 'Court form ahead of field pace',
-      detail: 'Your current attributes and kit compare well here; match plan still decides sets.',
+      label: 'Build above tour benchmark',
+      detail: 'Reference build only — specific rivals, teammate, tactics and stamina still matter.',
       gap,
     };
   }
   if (gap <= -55) {
     return {
       band: 'uphill',
-      label: 'Uphill matchup on court',
-      detail: 'Eligible to enter, but field pace is ahead — check gear or train first if you prefer.',
+      label: 'Build below tour benchmark',
+      detail: 'Reference build only — optionally compare kit or train. Not a prediction of the result.',
       gap,
     };
   }
   return {
     band: 'even',
-    label: 'Even court pace with the field',
-    detail: 'Eligible and closely matched on court form; tactics and execution will decide.',
+    label: 'Build near tour benchmark',
+    detail: 'Reference build only — individual rivals, teammate and execution still matter.',
     gap,
   };
 }

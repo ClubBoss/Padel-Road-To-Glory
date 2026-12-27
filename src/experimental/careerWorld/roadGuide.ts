@@ -120,12 +120,12 @@ export function roadGuide(d:DeltaState,world:WorldBlock|undefined,ctx:RoadGuideC
   }
   const qualified=tier==='league'?Boolean(division?.open):Boolean(season.access[tier]?.ready);
   if(qualified&&season.blocker==='drill'){
-    return goal(`${prefix}-drill`,`Finish or stop training for ${label}`,'home',0,1,{panel:'drill',brings:line('Ranked events open once home training ends')});
+    return goal(`${prefix}-drill`,`Finish or stop training for ${label}`,'home',0,1,{panel:'drill',brings:line('Training holds ranked entry; check qualification again when it ends')});
   }
   const acc=tier!=='league'?season.access[tier]:undefined;
-  if(tier!=='league'&&ctx.allowVeteran&&acc?.ready===false&&(acc.reason==='veteran-roster-required'||acc.reason==='veteran-unavailable')){
-    const vet=previouslyMetVeterans(d).find(v=>canPrepareClubRevisit(d,v.club,v.rival));
-    if(vet)return goal(`${prefix}-vet`,`Play ${vet.rival} to qualify for ${label}`,'match',0,1,{veteran:{club:vet.club,rival:vet.rival},brings:line(`Earlier-club pairs unlock the ${label} roster`)});
+  if(acc?.ready===false&&(acc.reason==='veteran-roster-required'||acc.reason==='veteran-unavailable')){
+    return goal(prefix,`Check ${label} qualification`,'cup',0,1,{tier,
+      brings:line('Not enough earlier-club pair records; revisits do not add new eligible pairs')});
   }
   // Admission may also wait for a veteran roster or another existing restriction. The actual
   // Season card carries the precise reason; don't tell a player that an unavailable event is open.

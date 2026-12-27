@@ -59,12 +59,14 @@ describe('authentic doubles and rival matchup scouting', () => {
     const base = { ...createDelta(1796800400000), cleared: 4, titles: 4, matchSeq: 120, archive: freshArchive('sport-stable') };
     const weak = seasonEventReadiness(base, undefined, 'world');
     expect(weak.band).toBe('uphill');
-    expect(weak.label).toContain('Uphill');
+    expect(weak.label).toContain('below tour benchmark');
     const strong = seasonEventReadiness({
       ...base,
       athlete: { ...base.athlete, axes: { power: 30, agility: 30, control: 30 } },
       archive: { ...base.archive, rarityOverlapV1: 1, owned: ['4:racket:legendary', '4:shoes:legendary'], equipped: { racket: '4:racket:legendary', shoes: '4:shoes:legendary' } },
     }, undefined, 'open');
-    expect(strong.band).toBe('edge');
+    expect(strong.label).toContain('tour benchmark');
+    expect(strong.gap).toBeGreaterThan(weak.gap);
+    expect(strong.detail).toContain('Reference build only');
   });
 });

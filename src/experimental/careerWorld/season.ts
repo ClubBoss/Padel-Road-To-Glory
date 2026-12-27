@@ -30,14 +30,14 @@ export type SeasonEvent = Readonly<{
 const NEED: Readonly<Record<string, Pair>> = {
   'mini-win-required': ['Win a set in the World League', 'Выиграть сет в Мировой лиге'], 'open-champion-required': ['Win the Open Cup', 'Выиграть Открытый кубок'],
   'regional-champion-required': ['Win the Regional Cup', 'Выиграть Региональный кубок'], 'national-champion-required': ['Win the National Cup', 'Выиграть Национальный кубок'],
-  'veteran-roster-required': ['Meet three pairs from earlier clubs', 'Встретиться с тремя парами прежних клубов'], 'veteran-unavailable': ['Meet a pair from an earlier club', 'Встретиться с парой прежнего клуба'],
+  'veteran-roster-required': ['Three previously-met earlier-club pairs required', 'Встретиться с тремя парами прежних клубов'], 'veteran-unavailable': ['A previously-met earlier-club pair required', 'Встретиться с парой прежнего клуба'],
 };
 const crownNeed = (left: number): Pair => { const text = `Win ${left} more set${left === 1 ? '' : 's'} for your Crown`; return [text, text]; };
 const tourNeed = (tour: NonNullable<SeasonSources['tour']>): Pair => { const text = `Finish the ${tour.name} (${tour.won}/${tour.of}) or leave it`; return [text, text]; };
 const BLOCKER: Readonly<Record<NonNullable<SeasonSources['blocker']>, Pair>> = {
-  drill: ['Finish or stop your running training', 'Завершите или остановите текущую тренировку'],
-  trial: ['Finish your trial partner set first', 'Сначала сыграйте пробный сет с напарником'],
-  draft: ['Finish your paused set first', 'Сначала доиграйте отложенный сет'],
+  drill: ['Finish or stop your running training', 'Finish or stop your running training'],
+  trial: ['Finish your trial partner set first', 'Finish your trial partner set first'],
+  draft: ['Finish your paused set first', 'Finish your paused set first'],
 };
 const BUSY: Pair = ['Finish your current event', 'Доиграть текущий турнир'];
 

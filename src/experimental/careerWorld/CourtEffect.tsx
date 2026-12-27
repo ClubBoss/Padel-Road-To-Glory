@@ -8,7 +8,6 @@ import type { CallPairV1 } from '../longTerm/callPair';
 import type { TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
 import type { ArchiveLoadout } from '../bplus/archive';
 import type { DeltaArenaEvent, DeltaState } from '../w19/deltaEngine';
-import { dressedCourt, rivalKit } from '../livePractice/kitLaw';
 import { LIVING_CAP, livingLevel } from '../livingHome/rules';
 import type { T } from '../waveX2/waveX2Model';
 import { courtDuel, courtForm, formOf, ordinaryAthlete, type CourtForm, type Duel } from './courtNumbers';
@@ -52,24 +51,20 @@ export function CourtBars({ now, then, them, rows = ['shot', 'run', 'spread'], r
     </div>; })}</dl>;
 }
 
-const COURT_BUILD_MAX = 20;
-const NO_GEAR = { power: 0, agility: 0, control: 0 } as const;
-
 /** Training: what the next rank of this attribute adds on court. */
 export function DrillEffect({ state, rpg, axis, ru, t }: { state: DeltaState; rpg?: RpgState; axis: PrimaryAxisId; ru: boolean; t: T }) {
-  const me = ordinaryAthlete(state, rpg), now = formOf(me), then = formOf(me, { [axis]: 1 }), row = AXIS_ROW[axis];
+  const me = ordinaryAthlete(state, rpg), now = formOf(me), row = AXIS_ROW[axis];
+  const atRankCap = state.livingV1 ? livingLevel(state, axis) >= LIVING_CAP : state.athlete.axes[axis] >= 30;
+  const then = atRankCap ? now : formOf(me, { [axis]: 1 });
   const moved = Math.abs(then[row] - now[row]) > 1e-9;
-  const courtVal = dressedCourt(me.axes, me.gear ?? NO_GEAR)[axis] + (me.lean?.[axis] ?? 0);
-  const arenaCap = COURT_BUILD_MAX + rivalKit(Math.min(3, state.cleared), true);
-  const capNote = !moved && !ru
-    ? courtVal < arenaCap
-      ? 'Solo reference at cap (20) · +1 rank still offsets rival gear in Arena/cups'
-      : 'At court scale cap — +1 rank adds no speed or accuracy on court'
-    : undefined;
+  const capNote = !ru && (atRankCap
+    ? 'Training rank at maximum (30). Review equipment or tactics.'
+    : !moved ? 'No gain in this reference shot at court scale cap. Match context may leave room.' : undefined);
   return <>
-    <CourtBars now={now} then={then} rows={[row]} ru={ru} label={t('On court after the next rank', 'На корте после следующего ранга')} />
+    <CourtBars now={now} then={then} rows={[row]} ru={ru} label={atRankCap && !ru ? 'Current court reference' : t('On court after the next rank', 'На корте после следующего ранга')} />
     {capNote && <p className="x2-small cw-cap-note" data-testid="cw-drill-cap-note">{capNote}</p>}
   </>;
+
 }
 /** Gear: what the worn kit gives, or what changes if the reviewed item is put on. */
 export function KitEffect({ state, rpg, kit, ru, t }: { state: DeltaState; rpg?: RpgState; kit?: ArchiveLoadout; ru: boolean; t: T }) {

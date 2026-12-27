@@ -103,7 +103,7 @@ describe('one lawful post-Crown road',()=>{
    expect(guide).toMatchObject({route:'home',panel:'drill'});
    expect(guide?.title[0]).toContain('Finish or stop training');
  });
- it('routes directly to an earlier-club veteran pair when Regional Cup awaits a veteran roster',()=>{
+ it('does not promise qualification from replaying an already-known veteran when the roster is incomplete',()=>{
    const vet = FRONTIERS[0]!.ordinaryRivals[0]!;
    const base = d0();
    const d: DeltaState = {
@@ -118,6 +118,7 @@ describe('one lawful post-Crown road',()=>{
    };
    const c=ctx({titles:{open:1},access:{regional:{ready:false,reason:'veteran-roster-required'}}});
    const guide=roadGuide(d,freshWorldBlock(d),{...c,allowVeteran:true},'regional');
-   expect(guide).toMatchObject({veteran:{club:0,rival:vet.name}});
+   expect(guide?.veteran).toBeUndefined();
+   expect(guide?.brings?.[0]).toContain('revisits do not add');
  });
 });

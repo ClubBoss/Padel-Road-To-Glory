@@ -96,6 +96,8 @@ describe('Court effect on screen', () => {
     } as never;
     const drillHtml = renderToStaticMarkup(<DrillEffect state={maxed} rpg={s.rpg} axis="power" ru={false} t={t} />);
     expect(drillHtml).toContain('data-testid="cw-drill-cap-note"');
+    expect(drillHtml).toContain("Training rank at maximum");
+    expect(drillHtml).not.toContain("+1 rank");
     const duelHtml = renderToStaticMarkup(<CourtDuel state={maxed} rpg={s.rpg} rival={rival} plan="balanced" title={false} onDrill={() => {}} ru={false} t={t} />);
     expect(duelHtml).not.toContain('data-testid="cw-duel-drill"');
   });
