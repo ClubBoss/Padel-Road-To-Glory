@@ -85,4 +85,20 @@ describe('Court effect on screen', () => {
   it('has a court scene for every technique', () => {
     for (const id of TECHNIQUE_IDS_V1) expect(renderToStaticMarkup(<TechniqueCourt id={id} />)).toContain(`data-scene="${id}"`);
   });
+  it('explains court-scale saturation on DrillEffect and hides dead drills at rank 30 on CourtDuel', () => {
+    const s = saves.get(70)!, rival = prepareDeltaMatch(s.delta, false, 'balanced').draft!.rivalName;
+    const maxed = {
+      ...s.delta,
+      training: null,
+      development: { ...s.delta.development!, home: undefined, coach: undefined },
+      athlete: { ...s.delta.athlete, axes: { power: 30, agility: 30, control: 30 } },
+      archive: { ...s.delta.archive!, rarityOverlapV1: 1 as const, owned: ['4:racket:legendary', '4:shoes:legendary', '4:jersey:legendary', '4:shorts:legendary', '4:overgrip:legendary', '4:wristband:legendary'], equipped: { racket: '4:racket:legendary', shoes: '4:shoes:legendary', jersey: '4:jersey:legendary', shorts: '4:shorts:legendary', overgrip: '4:overgrip:legendary', wristband: '4:wristband:legendary' } },
+    } as never;
+    const drillHtml = renderToStaticMarkup(<DrillEffect state={maxed} rpg={s.rpg} axis="power" ru={false} t={t} />);
+    expect(drillHtml).toContain('data-testid="cw-drill-cap-note"');
+    expect(drillHtml).toContain("Training rank at maximum");
+    expect(drillHtml).not.toContain("+1 rank");
+    const duelHtml = renderToStaticMarkup(<CourtDuel state={maxed} rpg={s.rpg} rival={rival} plan="balanced" title={false} onDrill={() => {}} ru={false} t={t} />);
+    expect(duelHtml).not.toContain('data-testid="cw-duel-drill"');
+  });
 });

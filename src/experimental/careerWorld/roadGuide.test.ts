@@ -93,4 +93,32 @@ describe('one lawful post-Crown road',()=>{
    expect(vetGoal?.brings?.[0]).toContain('Veteran rivalry');
    expect(vetGoal?.brings?.[0]).toContain('no new case promised');
  });
+ it('identifies running training as the real blocker instead of claiming another event is active',()=>{
+   const d=d0(),c=ctx({access:{open:{ready:true,roster:[]}},can:[],blocker:'drill'});
+   const openEv=seasonEvents(c.season).find(e=>e.id==='open')!;
+   expect(openEv.blocker).toBe('drill');
+   expect(openEv.need?.[0]).toContain('running training');
+   expect(openEv.need?.[0]).not.toContain('current event');
+   const guide=roadGuide(d,freshWorldBlock(d),c,'open');
+   expect(guide).toMatchObject({route:'home',panel:'drill'});
+   expect(guide?.title[0]).toContain('Finish or stop training');
+ });
+ it('does not promise qualification from replaying an already-known veteran when the roster is incomplete',()=>{
+   const vet = FRONTIERS[0]!.ordinaryRivals[0]!;
+   const base = d0();
+   const d: DeltaState = {
+     ...base,
+     development: { home: 0, coach: 0 } as unknown as DeltaState['development'],
+     athlete: { ...base.athlete, economy: { ...base.athlete.economy, ledgerVersion: 2 } },
+     world: {
+       functional: true,
+       importedSets: 0,
+       rivals: { ...base.world!.rivals, [vet.name]: { won: 1, played: 1 } },
+     } as unknown as DeltaState['world'],
+   };
+   const c=ctx({titles:{open:1},access:{regional:{ready:false,reason:'veteran-roster-required'}}});
+   const guide=roadGuide(d,freshWorldBlock(d),{...c,allowVeteran:true},'regional');
+   expect(guide?.veteran).toBeUndefined();
+   expect(guide?.brings?.[0]).toContain('revisits do not add');
+ });
 });

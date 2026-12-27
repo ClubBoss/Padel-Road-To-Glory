@@ -8,6 +8,7 @@ import type { CallPairV1 } from '../longTerm/callPair';
 import type { TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
 import type { ArchiveLoadout } from '../bplus/archive';
 import type { DeltaArenaEvent, DeltaState } from '../w19/deltaEngine';
+import { LIVING_CAP, livingLevel } from '../livingHome/rules';
 import type { T } from '../waveX2/waveX2Model';
 import { courtDuel, courtForm, formOf, ordinaryAthlete, type CourtForm, type Duel } from './courtNumbers';
 import { CALL_HABITS, HABITS } from './scouting';
@@ -52,8 +53,18 @@ export function CourtBars({ now, then, them, rows = ['shot', 'run', 'spread'], r
 
 /** Training: what the next rank of this attribute adds on court. */
 export function DrillEffect({ state, rpg, axis, ru, t }: { state: DeltaState; rpg?: RpgState; axis: PrimaryAxisId; ru: boolean; t: T }) {
-  const me = ordinaryAthlete(state, rpg);
-  return <CourtBars now={formOf(me)} then={formOf(me, { [axis]: 1 })} rows={[AXIS_ROW[axis]]} ru={ru} label={t('On court after the next rank', 'На корте после следующего ранга')} />;
+  const me = ordinaryAthlete(state, rpg), now = formOf(me), row = AXIS_ROW[axis];
+  const atRankCap = state.livingV1 ? livingLevel(state, axis) >= LIVING_CAP : state.athlete.axes[axis] >= 30;
+  const then = atRankCap ? now : formOf(me, { [axis]: 1 });
+  const moved = Math.abs(then[row] - now[row]) > 1e-9;
+  const capNote = !ru && (atRankCap
+    ? 'Training rank at maximum (30). Review equipment or tactics.'
+    : !moved ? 'No gain in this reference shot at court scale cap. Match context may leave room.' : undefined);
+  return <>
+    <CourtBars now={now} then={then} rows={[row]} ru={ru} label={atRankCap && !ru ? 'Current court reference' : t('On court after the next rank', 'На корте после следующего ранга')} />
+    {capNote && <p className="x2-small cw-cap-note" data-testid="cw-drill-cap-note">{capNote}</p>}
+  </>;
+
 }
 /** Gear: what the worn kit gives, or what changes if the reviewed item is put on. */
 export function KitEffect({ state, rpg, kit, ru, t }: { state: DeltaState; rpg?: RpgState; kit?: ArchiveLoadout; ru: boolean; t: T }) {
@@ -77,12 +88,14 @@ export function CourtDuel({ state, you = state.athlete.athleteName, rpg, rival, 
   const duel: Duel | undefined = courtDuel(state, rpg, { rival, plan, title, ...(club === undefined ? {} : { club }), ...(cup ? { cup, elite: Boolean(elite) } : {}), ...(call ? { call } : {}) });
   if (!duel) return null;
   const busy = Boolean(state.development?.home || state.development?.coach || state.training);
+  const gapCapped = duel.gap ? (state.livingV1 ? livingLevel(state, duel.gap) >= LIVING_CAP : state.athlete.axes[duel.gap] >= 30) : false;
   return <section className="cw-court-effect" data-testid="cw-court-duel">
     <h3><b>{you}</b><span>{rival}</span></h3>
     <CourtBars now={duel.me} them={duel.them} ru={ru} label={t(`${you} and ${rival} on court`, `${you} и ${rival} на корте`)} />
     <RivalHabits rival={rival} call={call} ru={ru} />
-    {duel.gap && onDrill && !busy && <button type="button" className="x2-btn is-small is-quiet" data-testid="cw-duel-drill" data-axis={duel.gap} disabled={disabled} onClick={e => onDrill(duel.gap!, e.detail === 0)}>
-      <Dumbbell size={16} aria-hidden="true" />{t(`Train ${AXIS_NAME[duel.gap][0]} · 1 min`, `Тренировать: ${AXIS_NAME[duel.gap][1]} · 1 мин`)}</button>}
+    {duel.gap && onDrill && !busy && !gapCapped && <button type="button" className="x2-btn is-small is-quiet" data-testid="cw-duel-drill" data-axis={duel.gap} disabled={disabled} onClick={e => onDrill(duel.gap!, e.detail === 0)}>
+      <Dumbbell size={16} aria-hidden="true" />{state.livingV1 && !ru ? `Train ${AXIS_NAME[duel.gap][0]}` : t(`Train ${AXIS_NAME[duel.gap][0]} · 1 min`, `Тренировать: ${AXIS_NAME[duel.gap][1]} · 1 мин`)}</button>}
+    {duel.gap && gapCapped && !ru && <p className="x2-small cw-cap-note" data-testid="cw-duel-capped">{AXIS_NAME[duel.gap][0]} is at max rank (30) · adjust kit or game plan</p>}
   </section>;
 }
 

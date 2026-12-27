@@ -9,9 +9,10 @@
 .lh-energy[data-tired] .lh-bar i { background: #8fc7e8; }
 .x2 .lh-drill { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 66px; padding: 8px 12px 8px 8px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, .07); color: #fff; font: inherit; text-align: left; cursor: pointer; }
 .lh-drill > i { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; color: #ffe3a0; background: radial-gradient(closest-side, #14293a 84%, transparent 86%), conic-gradient(#ffd447 var(--part), rgba(255, 255, 255, .16) 0); }
-.lh-drill > span { display: grid; gap: 1px; min-width: 0; } .lh-drill strong { font-size: 16px; } .lh-drill small { font-size: 14px; color: #c3d0d7; } .lh-drill .lh-soon { color: #8fe3a6; }
+.lh-drill > span { display: grid; gap: 1px; min-width: 0; } .lh-drill strong { font-size: 16px; } .lh-drill small { font-size: 14px; color: #c3d0d7; } .lh-drill .lh-soon { color: #8fe3a6; } .lh-drill .lh-cap { font-size: 12px; color: #ffe3a0; } .lh-drill .lh-tag { font-style: normal; font-size: 13px; font-weight: 600; color: #ffd447; }
+.x2 .lh-drill[data-needed], .x2 .lh-drill[data-suggested] { box-shadow: inset 0 0 0 1.5px rgba(255, 212, 71, .55); }
 .lh-drill > b { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; color: #ffd447; }
-.x2 .lh-drill[data-on] { background: #ffd447; color: #14202c; } .lh-drill[data-on] :is(small, b, .lh-soon) { color: #14202c; }
+.x2 .lh-drill[data-on] { background: #ffd447; color: #14202c; } .lh-drill[data-on] :is(small, b, .lh-soon, .lh-cap, .lh-tag) { color: #14202c; }
 .lh-drill:disabled { cursor: default; } .lh-drill:disabled:not([data-on]) { opacity: .62; }
 .lh-last { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; color: #c3d0d7; } .lh-last svg { flex: none; color: #8fe3a6; }
 

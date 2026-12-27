@@ -1,4 +1,5 @@
-import type { SportingSetup } from '../livePractice/sportingSetup';
+import { CONVERGENCE_SCALE, setupBuilds, type SportingSetup } from '../livePractice/sportingSetup';
+import { axis as kernelAxis } from '../livePractice/simulation';
 import { OrdinaryKitComparison } from './OrdinaryKitComparison';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import './sportChoiceCards.css';
@@ -18,8 +19,13 @@ import { OwnWarmupDialog } from './OwnWarmupDialog';
 import { compareSportingKitContacts, type kitWarmup, type sportingKitWarmup } from './kitWarmup';
 
 /** Only the guarded ordinary Matchday mount offers a one-slot fitting. */
-/** Attribute plus worn equipment, as the frozen set holds them. */
-const startingAxis = (setup: SportingSetup, axis: typeof DELTA_AXES[number]) => (setup.kitLawV1 ? setup.kitLawV1.bare[axis] + setup.kitLawV1.points[axis] : setup.athletes[0].effective[axis]).toFixed(2);
+ /** The actual court-law input used by the kernel, including the rival-kit deduction,
+ * the plan, talent lean and any frozen Prime form. Show the same bounded scale as its shot functions. */
+export const startingAxis = (setup: SportingSetup, axis: typeof DELTA_AXES[number]) => {
+  if (!setup.kitLawV1) return setup.athletes[0].effective[axis].toFixed(2);
+  const value = setupBuilds(setup, CONVERGENCE_SCALE).alex![axis];
+  return (kernelAxis(value) * 5 + 5).toFixed(2);
+};
 export const MatchdayKitFittingScope = createContext<{
   warmup?: { key: string; project: (fitting: KitFitting) => ReturnType<typeof kitWarmup> | ReturnType<typeof sportingKitWarmup> };
 } | undefined>(undefined);
@@ -220,7 +226,9 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
             <dl style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:4}} className="x2-small">
               {DELTA_AXES.map(axis=><div key={axis}><dt>{AXIS[lang][axis]}</dt><dd>{preview.before[axis]} → {preview.projected[axis]} · {signedGear(gearValue(preview.projected[axis]-preview.before[axis]))}</dd></div>)}
             </dl>
-            <p className="x2-small">{t('Actual starting match attributes, including Merge and outfit effects.','Фактические стартовые характеристики матча с усилением вещей и бонусом комплекта.')}</p>
+            <p className="x2-small">{sportingCompare.worn.setup.kitLawV1
+              ? t('Starting court scale (max 20), after kit, opponent kit, talent lean and the current plan. Fresh conditions, not a win prediction.', 'Фактические стартовые характеристики матча с усилением вещей и бонусом комплекта.')
+              : t('Actual starting match attributes, including Merge and outfit effects.', 'Фактические стартовые характеристики матча с усилением вещей и бонусом комплекта.')}</p>
             <dl data-testid="wx-kit-match-effective" className="x2-small" style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:4}}>
               {DELTA_AXES.map(axis=><div key={axis}><dt>{AXIS[lang][axis]}</dt><dd>
                 {startingAxis(sportingCompare.worn.setup, axis)} → {startingAxis(sportingCompare.proposed.setup, axis)}

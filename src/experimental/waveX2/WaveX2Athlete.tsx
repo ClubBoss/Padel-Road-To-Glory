@@ -56,6 +56,7 @@ import { PartnerLevel } from '../careerWorld/PartnerLevel';
 import { DrillEffect, KitEffect } from '../careerWorld/CourtEffect';
 import { gearStrength } from '../livingHome/demands';
 import { GearTile } from '../careerWorld/GearTile';
+import { gearCompareContext, type LivingGearRequirement } from '../careerWorld/gearCompareContext';
 import { closeSheets } from '../careerWorld/Sheet';
 import { bringTool, MoreTools, Tool } from '../careerWorld/Tool';
 import { MergeShelf } from '../careerWorld/MergeShelf';
@@ -156,6 +157,7 @@ export function WaveX2Athlete({
   detailedKitTotals = false,
   truthfulTrainingDraft = false,
   livingTraining,
+  livingGearReq,
   drillReceipt,
   trainingMatch,
   developmentMatch,
@@ -250,6 +252,7 @@ export function WaveX2Athlete({
   detailedKitTotals?: boolean;
   truthfulTrainingDraft?: boolean;
   /** Living Home TEST: the one training sheet of the career, in the place of drills, coach and XP. */ livingTraining?: ReactNode;
+  /** Living Home TEST: next kit-strength requirement so Gear compare shows real gate impact. */ livingGearReq?: LivingGearRequirement;
   drillReceipt?: DrillReceipt;
   trainingMatch?: TrainingMatchTarget;
   developmentMatch?: TrainingMatchTarget;
@@ -1043,14 +1046,21 @@ export function WaveX2Athlete({
                       } : {})}>
                       {clubhouse && kit && <KitComparisonStage slot={m.slot} worn={equippedId} alternative={m.id} t={t}/>}
                       {gearTiles && <KitEffect state={state} rpg={playingRpg} kit={proposed} ru={ru} t={t} />}
-                      {!ru && gearTiles && state.livingV1 && archive && (() => {
-                        const beforeStr = gearStrength(state);
-                        const afterStr = gearStrength({ ...state, archive: { ...archive, equipped: proposed } });
-                        const diffStr = afterStr - beforeStr;
-                        return <p className="cw-living-kit-delta x2-num" data-testid="cw-living-kit-delta" data-dir={diffStr > 0 ? 'up' : diffStr < 0 ? 'down' : 'same'}>
-                          <strong>Kit strength</strong>
-                          <span>{beforeStr} → <b>{afterStr}</b>{diffStr > 0 ? ` (+${diffStr})` : diffStr < 0 ? ` (${diffStr})` : ' (same)'}</span>
-                        </p>;
+                      {!ru && gearTiles && (() => {
+                        const ctx = gearCompareContext(state, m.id, shown, livingGearReq);
+                        return <>
+                          {ctx?.roleNote && <p className="x2-small cw-gear-context" data-testid="cw-gear-role-note">{ctx.roleNote}</p>}
+                          {ctx?.mergeValueNote && <p className="x2-small cw-gear-context" data-testid="cw-gear-merge-note">{ctx.mergeValueNote}</p>}
+                          {state.livingV1 && archive && (() => {
+                            const beforeStr = gearStrength(state);
+                            const afterStr = gearStrength({ ...state, archive: { ...archive, equipped: proposed } });
+                            const diffStr = afterStr - beforeStr;
+                            return <p className="cw-living-kit-delta x2-num" data-testid="cw-living-kit-delta" data-dir={diffStr > 0 ? 'up' : diffStr < 0 ? 'down' : 'same'}>
+                              <strong>Kit strength</strong>
+                              <span>{beforeStr} → <b>{afterStr}</b>{diffStr > 0 ? ` (+${diffStr})` : diffStr < 0 ? ` (${diffStr})` : ' (same)'}{ctx?.livingGateNote ? ` · ${ctx.livingGateNote}` : ''}</span>
+                            </p>;
+                          })()}
+                        </>;
                       })()}
                       {!gearTiles && ordinaryComparison && ordinaryTotals && <div className="x2-small" data-testid="pv-ordinary-kit-choice">
                         <strong>{t('Whole kit if equipped','Комплект после замены')}</strong>
@@ -1094,6 +1104,10 @@ export function WaveX2Athlete({
                         }}>
                         {equipAttempt?.model === m.id && equipAttempt.phase === 'saving'
                           ? t('Saving…','Сохраняется…') : t('Equip','Надеть')}</button>
+                      {!ru && gearTiles && <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
+                        data-testid="cw-gear-keep" disabled={equipAttempt?.phase === 'saving'} onClick={() => setCompareId(undefined)}>
+                        Keep worn
+                      </button>}
                       {collectionReview === m.id && <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
                         data-testid="wx-back-to-collection" disabled={disabled || equipAttempt?.phase === 'saving'} onClick={backToCollection}>
                         {t('Back to collection','Обратно в коллекцию')}

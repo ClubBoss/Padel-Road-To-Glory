@@ -1,4 +1,4 @@
-import { drillOf } from '../livingHome/rules';
+import { drillOf, LIVING_CAP, livingLevel } from '../livingHome/rules';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { LAW_STYLES, planFit, type PlanFit } from '../livePractice/courtLaw';
 import type { Style } from '../livePractice/simulation';
@@ -164,10 +164,11 @@ export function readLoss(d: DeltaState, world: WorldBlock, fact: SetFact, direct
   if (best && best.plan !== used) advice.push({ id: 'plan', plan: best.plan, why: [`${best.won}–${best.lost} against them on this plan`, `С этим планом против них ${best.won}–${best.lost}`], ...(choice ? { choice } : {}) });
   else if (untried) advice.push({ id: 'plan', ...untried, ...(choice ? { choice } : {}) });
   // A drill for the fact that fell, else for the attribute where the pair is ahead; the chosen direction wins a tie.
+  const canTrain = (axis: PrimaryAxisId) => d.livingV1 ? livingLevel(d, axis) < LIVING_CAP : d.athlete.axes[axis] < 30;
   if (!d.development?.home && !d.training && !d.development?.coach) {
-    const gap = rivalGap(d, fact.rival), own = AXES.find(a => direction.includes(a) && d.athlete.axes[a] < 30 && gap && gap.theirs - gap.yours <= 1);
-    const axis = weak?.axis ?? own ?? gap?.axis;
-    if (axis && d.athlete.axes[axis] < 30) advice.push({ id: 'drill', axis, why: weak ? ['This is what fell in the set', 'Именно это просело в сете'] : axis === own ? ['Your chosen direction', 'Ваше направление'] : ['They have trained this more than you', 'Они тренировали это больше'] });
+    const gap = rivalGap(d, fact.rival), own = AXES.find(a => direction.includes(a) && canTrain(a) && gap && gap.theirs - gap.yours <= 1);
+    const axis = (weak?.axis && canTrain(weak.axis) ? weak.axis : undefined) ?? own ?? (gap?.axis && canTrain(gap.axis) ? gap.axis : undefined);
+    if (axis && canTrain(axis)) advice.push({ id: 'drill', axis, why: weak?.axis === axis ? ['This is what fell in the set', 'Именно это просело в сете'] : axis === own ? ['Your chosen direction', 'Ваше направление'] : ['They have trained this more than you', 'Они тренировали это больше'] });
   }
   const other = otherPair(d, world, fact.champion || fact.event ? undefined : fact.rival);
   if (other) advice.push(other);
