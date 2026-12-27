@@ -23,6 +23,11 @@ export function writeTouches(learned: Learned, storage?: Pick<Storage, 'setItem'
 }
 export const nextTouch = (learned: Learned): Touch | undefined => ORDER.find(t => !learned[t]);
 
+/** A first match can volunteer the lesson. Later matches stay quiet until the player
+ * tries Manual or asks for help; an explicit choice wins for the rest of that court. */
+export const touchLessonVisible = (format: string | undefined, requested: boolean | undefined, tried: boolean) =>
+  requested ?? (format === 'points3' || tried);
+
 /** `made` is the gesture the court has just accepted from the player's thumb. */
 export function useFirstTouch(active: boolean, made: Touch | undefined): Readonly<{ show?: Touch; done?: Touch }> {
   const [learned, setLearned] = useState<Learned>(() => readTouches()), [done, setDone] = useState<Touch>();

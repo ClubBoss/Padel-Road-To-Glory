@@ -5,6 +5,9 @@ import { HOME_NAMES } from '../incrementalV02/IncHomePanel';
 import { WaveX2Home } from './WaveX2Home';
 import { CollectionMasteryProvider, earnedRecord } from '../collectionMastery/context';
 import { archivePrice, archiveTier } from '../bplus/archive';
+import { initializeFunctionalWorld, recordCareerWorld } from '../v10d/career';
+import { deltaFrontier } from '../w19/deltaEngine';
+import type { DeltaState } from '../w19/deltaEngine';
 vi.mock('../collectionMastery/ChapterBanner', () => ({ ChapterBanner: () => null }));
 vi.mock('../premiumVisualPilot/flag', () => ({ usePremiumVisualPilot: () => true }));
 
@@ -107,4 +110,39 @@ it('keeps the next move outside closed folds in the interactive World room witho
     expect(html).toContain('data-testid="wx-next-ticket"');
     expect(room).not.toContain('data-testid="cw-room-trophies"');
   }
+});
+
+
+it('keeps a lawful alternate club set alongside the title retry after two unanswered defeats in Career World', () => {
+  let career = initializeFunctionalWorld(state);
+  const club = deltaFrontier(career), champion = club.champion.name, alternate = club.ordinaryRivals[1]!.name;
+  const meet = (d: DeltaState, rival: string, won: boolean) => ({ ...d, world: recordCareerWorld(d, rival, false, won), matchSeq: d.matchSeq + 1 });
+  career = meet(meet(meet(career, champion, false), champion, false), alternate, true);
+  const html = (d: DeltaState, active = false) => renderToStaticMarkup(
+    <WaveX2Home state={d} playtest living experience premium2 clubhouse ru={false} t={en => en}
+      disabled={false} busyPlay={false} onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop}
+      onOpenTraining={noop} onUpgradeHome={noop} onCollect={noop} onChooseOpponent={noop}
+      intent={{champion: true, live: true, rivalName: champion}}
+      incremental={{tier:0,tiers:8,world:{titles:[],bankCents:0},panel:null}}
+      activeCompetition={active ? <button>Continue cup</button> : undefined}/>);
+  expect(html(career)).toContain('data-testid="pv-home-build-up"');
+  expect(html(career)).toContain(`aria-label="Or a club set · ${alternate.replace("&", "&amp;")} · you lead 1–0"`);
+  expect(html(career)).toContain('data-testid="wx-home-play"');
+  expect(html(meet(career, champion, true))).not.toContain('data-testid="pv-home-build-up"');
+  expect(html(career, true)).not.toContain('data-testid="pv-home-build-up"');
+});
+
+
+it('keeps an already earned title invitation reachable while the optional ordinary rematch is prepared', () => {
+  const d = {...initializeFunctionalWorld(state), matchSeq:11, localWins:2, wins:5};
+  const club = deltaFrontier(d), ordinary = club.ordinaryRivals[0]!.name;
+  const html = renderToStaticMarkup(<WaveX2Home state={d} playtest living experience premium2 clubhouse ru={false} t={en => en}
+    disabled={false} busyPlay={false} preparedRematch
+    onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop} onOpenTraining={noop} onUpgradeHome={noop} onCollect={noop} onChooseOpponent={noop}
+    intent={{champion:false, live:true, ordinaryName:ordinary,rivalName:ordinary}}
+    incremental={{tier:0,tiers:8,world:{titles:[],bankCents:0},panel:null}} />);
+  expect(html).toContain('data-testid="pv-home-title-return"');
+  expect(html).toContain('Title set is open');
+  expect(html).not.toContain('1 win to the title set');
+  expect(html).toContain('Rematch');
 });

@@ -175,3 +175,19 @@ describe('return summary (presentation memory only)', () => {
     expect(quiet).not.toContain('return-summary-collect');
   });
 });
+
+
+it('keeps the early World return to one earned achievement and leaves Play to the real Home ticket', () => {
+  const html = renderToStaticMarkup(<ReturnSummaryCard compact awayMs={24*3_600_000}
+    lines={[{id:'income',en:'Earned while away: $12',ru:'',value:'$12'},
+      {id:'sets',en:'7 sets played, 0 won',ru:''},
+      {id:'items',en:'+1 new item in the collection',ru:''},
+      {id:'titles',en:'+1 club title',ru:''}]}
+    collectable={1200} onCollect={noop} onPlay={noop} onClose={noop} t={t} ru={false}/>);
+  expect(html).toContain('data-return-compact');
+  expect(html).toContain('+1 club title');
+  expect(html).not.toContain('7 sets played, 0 won');
+  expect(html).not.toContain('new item in the collection');
+  expect(html).not.toContain('return-summary-play');
+  expect(html).not.toContain('return-summary-collect');
+});

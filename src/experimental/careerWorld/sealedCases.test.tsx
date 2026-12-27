@@ -3,10 +3,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { ArchiveCase } from '../bplus/archive';
 import type { DeltaState } from '../w19/deltaEngine';
+import { createArchiveCareer } from '../v10g/sportFirst';
 import { CaseHero, CaseOpening, CaseRow, CaseSaved, caseRevealPages } from './CaseOpening';
 import { openCase, readNote, sealedIn, veiled } from './sealedCases';
 
-const shirt = '1:jersey:common', shoes = '1:shoes:rare';
+const shirt = '1:jersey:common' as const, shoes = '1:shoes:rare' as const;
 const won = (id: string, duplicate = false) => ({ kind: 'earned', milestone: 'milestone:first-win', seq: 1, tier: 1, draws: [{ id, duplicate }], ppHalf: 14, cashCents: 25 }) as unknown as ArchiveCase;
 const career = (cases: ArchiveCase[], owned: string[], equipped = {}) => ({ archive: { cases, owned, equipped } }) as unknown as DeltaState;
 
@@ -82,6 +83,16 @@ describe('a won case stays closed until it is opened', () => {
     state.archive!.equipmentMastery = 1;
     const html = renderToStaticMarkup(<CaseOpening receipt={boxes[11]!} state={state} onWear={() => {}} onClose={() => {}} />);
     expect(html).toContain('Maximum level · no extra power'); expect(html).not.toContain('<progress');
+  });
+  it('first earned case shows a real next-court reference and a single explicit wear-and-continue action', () => {
+    const receipt = won(shirt), initial = createArchiveCareer(1700000000000, 'sport-stable');
+    const state = { ...initial, matchSeq: 1, archive: {...initial.archive!, owned: [shirt], cases: [receipt], equipped: {}} };
+    const render = (d: DeltaState) => renderToStaticMarkup(<CaseOpening receipt={receipt} state={d} firstJourney onWear={() => {}} onClose={() => {}} />);
+    const html = render(state);
+    expect(html).toContain('data-testid="cw-case-court-effect"');
+    expect(html).toMatch(/Reference (drive|running|placed-shot spread)/);
+    expect(html).toContain('Wear &amp; continue');
+    expect(render({...state,archive:{...state.archive,equipped:{jersey:shirt}}})).not.toContain('cw-case-court-effect');
   });
   it('gives the item, the points and one button to wear it', () => {
     const box = won(shirt), html = renderToStaticMarkup(<CaseOpening receipt={box} state={career([box], [shirt])} onWear={() => {}} onClose={() => {}} />);

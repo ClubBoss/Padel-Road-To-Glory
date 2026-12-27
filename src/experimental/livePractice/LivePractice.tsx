@@ -120,7 +120,7 @@ import { ComfortCourt } from '../careerWorld/ComfortCourt';
 import { HandBack, readControl, useControl } from '../careerWorld/controlMode';
 import { calmMotion, canBuzz, readComfort } from '../careerWorld/comfort';
 import { CourtSpectacle, crowdReaction, type PointEnd } from '../careerWorld/courtSpectacle';
-import { FirstTouch, useFirstTouch } from '../careerWorld/firstTouch';
+import { FirstTouch, useFirstTouch, touchLessonVisible } from '../careerWorld/firstTouch';
 import { pointWords } from '../careerWorld/pointWords';
 import { aimSpread } from '../careerWorld/aimForecast';
 import { leadingElement } from '../careerWorld/courtElements';
@@ -608,6 +608,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const isProof = !personalWarmup && !clubRivalChoices && new URLSearchParams(location.search).get('proof') === '1';
   const rendererLocale = useRef(locale);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [touchTips, setTouchTips] = useState<boolean>();
+  const [triedManual, setTriedManual] = useState(false);
   const settingsBeforeCourtControls = useRef(false);
   const menuTrigger = useRef<HTMLButtonElement>(null);
   const menuClose = useRef<HTMLButtonElement>(null);
@@ -1972,10 +1974,15 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const zoneGuide = experience && disposable?.aimVersion === HELD_FAMILY_V2;
   const guideVisible = playtest && live && (hud.firstPoint || (zoneGuide && hud.phase==='ready')) && authority==='auto' && !pacing.locked;
   const ownServiceGuide = Boolean(zoneGuide && manualServiceCareer && hud.manualServeWindow && guideVisible);
-  // The three-point matches that open a career show the two drags with a moving finger instead of the written legend.
-  const teaching = phoneCourt && Boolean(playtest && zoneGuide) && hud.set?.format === 'points3';
-  const firstTouch = useFirstTouch(teaching, hud.manualServeWindow ? undefined : hud.aimHolding || authority === 'shot' ? 'aim' : authority === 'manual' && !stick.current?.hidden ? 'run' : undefined);
-  const touchVisible = teaching && live && !hud.manualServeWindow && !menuOpen && !hud.set?.winner && Boolean(firstTouch.show || firstTouch.done);
+  // Keep the same two accepted gestures across the career, not just the three-point opener.
+  // Later Auto-only sets stay quiet; the player can explicitly request the missing hint.
+  const teaching = phoneCourt && Boolean(playtest && zoneGuide);
+  const madeTouch = !live || hud.manualServeWindow || menuOpen || hud.set?.winner ? undefined
+    : hud.aimHolding || authority === 'shot' ? 'aim' : authority === 'manual' && !stick.current?.hidden ? 'run' : undefined;
+  useEffect(() => { if (teaching && madeTouch) setTriedManual(true); }, [teaching, madeTouch]);
+  const firstTouch = useFirstTouch(teaching, madeTouch);
+  const touchTipsOpen = touchLessonVisible(hud.set?.format, touchTips, triedManual);
+  const touchVisible = teaching && touchTipsOpen && live && !hud.manualServeWindow && !menuOpen && !hud.set?.winner && Boolean(firstTouch.show || firstTouch.done);
   const catalogueLegend = !ownServiceGuide && manualTechniqueLegend(disposable?.loaded.setup.manualServiceCareerV1,
     disposable?.loaded.setup.techniqueLoadoutV1,Boolean(rankedCourt) && !wholeCourt,locale==='ru');
   const serviceGestureHelp = aimOnLeft
@@ -2696,6 +2703,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             {aimOnLeft ? translated('Aim: left · Move: right','Прицел слева · Ход справа')
               : translated('Move: left · Aim: right','Ход слева · Прицел справа')}
           </button>
+        </fieldset>}
+        {teaching && (firstTouch.show || firstTouch.done) && <fieldset className="live-practice-sound">
+          <legend>Control tips</legend>
+          <button type="button" role="switch" data-testid="court-touch-tips" aria-label="Show control tips" aria-checked={touchTipsOpen}
+            onClick={() => setTouchTips(!touchTipsOpen)}>{touchTipsOpen ? 'On' : 'Off'}</button>
+          <p className="live-practice-help">Learn the remaining drag on court. Auto is always available.</p>
         </fieldset>}
         {phoneCourt && <ComfortCourt ownSet={ownSet} />}
         {allowCourtContrast && <fieldset className="live-practice-sound">

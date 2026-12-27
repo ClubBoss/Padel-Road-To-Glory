@@ -89,7 +89,8 @@ export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, route
   const caseLed = Boolean(useLongTerm());
   const next: HorizonGoal | undefined = useMemo(() => careerGoals(state, rpg, inc, veteranProgress, caseLed, cups).goals[0], [state, rpg, inc, veteranProgress, caseLed, cups]);
   const bank = inc ? collectable(inc, state) : 0;
-  if (!summary || (!summary.lines.length && bank < 100)) return null;
+  const compact = !ru && Boolean(inc?.world) && state.matchSeq > 0 && state.matchSeq <= 30;
+  if (!summary || (!compact && !summary.lines.length && bank < 100)) return null;
   const last = state.livingV1 ? undefined : inc?.world?.lastDrill, d = state.development, trained = state.livingV1?.last, again = trained && !state.livingV1!.now && !state.livingV1!.tired ? drillOf(trained.drill) : undefined;
   const repeat = last && act && d && !d.home && !d.coach && !state.training && (state.athlete.axes[last[0]] < 30 || peakDrillsAllowed(state.archive))
     ? { label: `${AXIS_NAME[last[0]][ru ? 1 : 0]} · ${last[1] ? t('5 min', '5 мин') : t('1 min', '1 мин')}`, run: () => { void act(inc?.world?.singleDrillOnly ? { op: 'world-drill', drill: last } : { op: 'world-queue', queue: [last] }); } } : again && act && again.axes.some(a => livingLevel(state, a) < LIVING_CAP) ? { label: again.name, run: () => { void act({ op: 'home-train', drill: again.id }); } } : undefined;
@@ -98,7 +99,13 @@ export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, route
   const word = !ru && inc?.world && morningOf(inc.world, rival, summary.awayMs, home) ? <MorningWord state={state} world={inc.world} rival={rival} awayMs={summary.awayMs} home={home} /> : undefined;
   // A training that ended while nobody was looking says in one line what it gave.
   const lines = trained?.end === 'tired' && trained.ms <= summary.awayMs + ENERGY_MS ? [{ id: 'training', en: trainingLine(trained), ru: trainingLine(trained) }, ...summary.lines.filter(l => l.id !== 'drills' && !/^(axis|rank)-/.test(l.id))] : summary.lines;
-  return <ReturnSummaryCard word={word} awayMs={summary.awayMs} lines={lines}
+  // On a quiet return, orient the player with the actual career total, not a
+  // made-up new milestone. A closed case still reveals its own contents later.
+  const progress = { id:'progress', en: state.cleared > 0
+    ? `${state.cleared} club title${state.cleared === 1 ? '' : 's'} earned`
+    : state.wins > 0 ? `${state.wins} career win${state.wins === 1 ? '' : 's'} so far`
+    : `${state.matchSeq} sets played · your first win is ahead`, ru:'' };
+  return <ReturnSummaryCard compact={compact} word={word} awayMs={summary.awayMs} lines={compact ? [...summary.lines,progress] : lines}
     collectable={bank} onCollect={act ? () => { void act({ op: 'collect' }); } : undefined}
     next={next} onNext={next ? keyboard => { returning.close(); followGoal(next, routes, keyboard); } : undefined}
     {...(inc?.world && routes.match ? { onPlay: (keyboard: boolean) => { returning.close(); routes.match!(keyboard); } } : {})} {...(repeat ? { onRepeat: repeat } : {})}

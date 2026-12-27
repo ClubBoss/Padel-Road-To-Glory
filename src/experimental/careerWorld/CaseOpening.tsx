@@ -5,6 +5,9 @@ import { archiveIdentityName, archiveModelName, archiveRarityName, archiveSeries
 import { EQUIPMENT_MASTERY_THRESHOLDS, MASTERY_ROMAN, masteryDuplicateOutcome, masteryItemRate } from '../bplus/equipmentMastery';
 import { visualWorldChestArt } from '../visualWorld/visualWorldAssets';
 import type { DeltaState } from '../w19/deltaEngine';
+import type { RpgState } from '../../lib/legacies/progression';
+import { formOf, ordinaryAthlete } from './courtNumbers';
+import { courtValue } from './CourtEffect';
 import { CollectionItemArt } from '../waveX2/CollectionItemIdentity';
 import { compareToEquipped, gearDeltaText } from '../waveX2/gearCompare';
 import { receiptAction } from '../waveX2/resultReceipt';
@@ -55,11 +58,39 @@ export function caseRevealPages(receipt: ArchiveCase) {
   ];
 }
 
+/** One honest reference from the same court model as Gear. Nothing is applied here. */
+export function caseCourtEffect(state: DeltaState, id: ModelId, rpg?: RpgState): string | undefined {
+  if (!state.archive?.owned.includes(id) || !state.athlete) return undefined;
+  const before = formOf(ordinaryAthlete(state, rpg)), after = formOf(ordinaryAthlete(state, rpg, { ...state.archive.equipped, [archiveModel(id).slot]: id }));
+  const rows = [
+    { row: 'shot', label: 'drive', unit: 'm/s', gain: (after.shot - before.shot) / before.shot },
+    { row: 'run', label: 'running', unit: 'm/s', gain: (after.run - before.run) / before.run },
+    { row: 'spread', label: 'placed-shot spread', unit: 'cm', gain: (before.spread - after.spread) / before.spread },
+  ] as const;
+  const best = [...rows].sort((a,b) => b.gain-a.gain)[0]!;
+  if (best.gain <= 1e-9) return undefined;
+  const a = courtValue(best.row, before[best.row], false, after[best.row]), b = courtValue(best.row, after[best.row], false, before[best.row]);
+  return a === b ? undefined : `Reference ${best.label}: ${a} → ${b} ${best.unit}`;
+}
+
 /** The opening is a tap-through of already-earned items. Skip always goes directly to the summary. */
-export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining = 0, disabled }: { receipt: ArchiveCase; state: DeltaState; onWear: (id: ModelId) => unknown; onClose: () => void; onNext?: () => void; remaining?: number; disabled?: boolean }) {
+export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining = 0, disabled, firstJourney = false, rpg }: { receipt: ArchiveCase; firstJourney?: boolean; rpg?: RpgState; state: DeltaState; onWear: (id: ModelId) => unknown; onClose: () => void; onNext?: () => void; remaining?: number; disabled?: boolean }) {
   const box = useRef<HTMLDialogElement>(null), done = useRef<HTMLButtonElement>(null), next = useRef<HTMLButtonElement>(null);
   const [step, setStep] = useState(() => typeof window === 'undefined' || typeof window.matchMedia !== 'function' || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches ? STEPS.length : 0);
   const pages = caseRevealPages(receipt);
+  const wearWrite = useRef(false), [wearing, setWearing] = useState(false), [wearFailed, setWearFailed] = useState(false);
+  const wearOne = async (id: ModelId) => {
+    if (wearWrite.current || disabled) return;
+    wearWrite.current = true;
+    setWearing(true);
+    setWearFailed(false);
+    let success = false;
+    try { success = await onWear(id) === true; } catch { /* Show the optional retry; never close on a failed write. */ }
+    wearWrite.current = false;
+    setWearing(false);
+    if (success && firstJourney) onClose();
+    else if (!success && firstJourney) setWearFailed(true);
+  };
   const [pageIndex, setPageIndex] = useState(() => typeof window === 'undefined' ? pages.length - 1 : 0);
   const page = pages[pageIndex] ?? pages[pages.length - 1]!;
   const open = step >= STEPS.length, summary = open && page.kind === 'summary';
@@ -98,9 +129,13 @@ export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining
                 : <small>{copy.kind === 'max' ? 'Maximum level · no extra power' : 'Maximum level reached'}</small>}
             </div>;
           })() : <span>You already have it</span>}
+        {firstJourney && rows.length === 1 && fit === 'equip' && (() => {
+          const effect = caseCourtEffect(state, draw.id, rpg);
+          return effect && <small className="cw-case-court-effect" data-testid="cw-case-court-effect">{effect}</small>;
+        })()}
         {summary && rows.length > 1 && fit === 'equip' && <button type="button" className="x2-btn is-small" disabled={disabled} aria-label={`Wear it: ${archiveModelName(en, draw.id, true)}`} onClick={() => onWear(draw.id)}>Wear it</button>}
       </li>;
-  return <dialog ref={box} className={`cw-case x2-r-${rank}`} data-testid="cw-case" data-open={open || undefined} data-step={step} data-page={open ? page.kind : 'opening'} aria-label={open ? 'Case rewards' : 'Opening the case'} onCancel={e => { e.preventDefault(); onClose(); }} onClick={advance}>
+  return <dialog ref={box} className={`cw-case x2-r-${rank}`} data-testid="cw-case" data-open={open || undefined} data-step={step} data-page={open ? page.kind : 'opening'} aria-label={open ? 'Case rewards' : 'Opening the case'} onCancel={e => { e.preventDefault(); if (!wearWrite.current) onClose(); }} onClick={advance}>
     <div className="cw-case-preload" aria-hidden="true">{receipt.draws.map((draw, index) => <CollectionItemArt key={index} id={draw.id} />)}</div>
     <header className="cw-reveal-heading">
       <small>{!open ? 'Earned case' : summary ? 'Case rewards' : `Reward ${pageIndex + 1} of ${pages.length - 1}`}</small>
@@ -120,9 +155,9 @@ export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining
           {(receipt.ppHalf > 0 || receipt.cashCents > 0) && <p className="cw-case-extra" aria-label="Rewards from this case">{receipt.cashCents > 0 && <span><Coins aria-hidden="true" size={19} /><b>+{formatResultCash(receipt.cashCents, false)}</b><small>Cash</small></span>}{receipt.ppHalf > 0 && <span><Sparkles size={19} aria-hidden="true" /><b>+{receipt.ppHalf / 2} Padel Points</b></span>}</p>}</>}
       </div>
       {!summary ? <footer><button ref={next} type="button" className="x2-cta is-block" data-testid="cw-case-advance" onClick={event => { event.stopPropagation(); advance(); }}>{pageIndex + 1 === pages.length - 1 ? 'See summary' : 'Next'}</button></footer>
-        : <footer>{wear && <button type="button" className="x2-cta is-block" data-testid="cw-case-wear" disabled={disabled} onClick={() => onWear(wear)}>Wear it</button>}
-          {onNext && remaining > 0 && <button type="button" className="x2-cta is-block" data-testid="cw-case-next" disabled={disabled} onClick={onNext}>Next case · {remaining} left</button>}
-          <button ref={done} type="button" className={wear || remaining > 0 ? 'cw-case-later' : 'x2-cta is-block'} data-testid="cw-case-done" onClick={onClose}>{wear && !remaining ? 'Later' : 'Done'}</button></footer>}
+        : <footer>{wearFailed && <small role="status">Could not wear it. Try again or continue without changing your kit.</small>}{wear && <button type="button" className="x2-cta is-block" data-testid="cw-case-wear" disabled={disabled || wearing} onClick={() => firstJourney ? void wearOne(wear) : onWear(wear)}>{firstJourney ? 'Wear & continue' : 'Wear it'}</button>}
+          {onNext && remaining > 0 && <button type="button" className="x2-cta is-block" data-testid="cw-case-next" disabled={disabled || wearing} onClick={onNext}>Next case · {remaining} left</button>}
+          <button ref={done} type="button" className={wear || remaining > 0 ? 'cw-case-later' : 'x2-cta is-block'} data-testid="cw-case-done" disabled={wearing} onClick={onClose}>{wear && !remaining ? 'Later' : 'Done'}</button></footer>}
     </>}
   </dialog>;
 }
