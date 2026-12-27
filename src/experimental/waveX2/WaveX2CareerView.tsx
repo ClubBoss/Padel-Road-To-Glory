@@ -216,6 +216,7 @@ import './commercialPolish.css';
 import '../artDirection/clubhouseArtDirection.css';
 import '../visualWorld/visualWorld.css';
 import '../road7Experience/road7Experience.css';
+import '../careerWorld/courtNoir.css';
 import { HomeDrill, confirmedHomeDrillStart, useDrillReceipt } from './HomeDrill';
 import { fundedHomeRepeatAxis, fundedHomeRepeatEnabled, IncHomePanel, sponsorMatchGoal, type IncrementalProp } from '../incrementalV02/IncHomePanel';
 import { lateEarthEffect, lateEarthMark, readLateEarth, rememberLateEarth } from './lateEarthReview';
@@ -2931,6 +2932,7 @@ export function WaveX2CareerView({
         optedInToLocalSetup.current && !preparedIntent) : undefined;
     writePreparationTarget(key, target);
   };
+  const courtNoir = world && unifiedLife && visualPilot;
   return (<BodyLevels value={livingBody}>
     {exhibitionActive && <Suspense fallback={<ExhibitionCourtWait t={t} onBack={returnFromExhibition}/>}>
     <ExhibitionCourt t={t} disposable={{
@@ -2950,6 +2952,7 @@ export function WaveX2CareerView({
       data-alpha-art={unifiedLife || undefined}
       data-premium-visual-pilot={visualPilot || undefined}
       data-career-world={incremental?.inc.world ? '' : undefined}
+      data-court-noir={courtNoir ? 'core-v1' : undefined}
       data-premium-visual-route={visualPilot ? tab : undefined}
       data-ux-direction={clubhouse ? "clubhouse" : undefined}
       data-alpha-rewards={typeof location!=='undefined' && careerLifeEnabled(location) || undefined}
@@ -2968,6 +2971,7 @@ export function WaveX2CareerView({
       data-jersey={state.archive?.equipped.jersey ?? 'starter'}
     >
       <header inert={modal || undefined} className="x2-top">
+        {courtNoir && <span className="cn-wordmark" aria-label="Padel: Road to Glory">PADEL</span>}
         <div className="x2-wallet" aria-label={t('Balances', 'Баланс')}>
           <span
             className="x2-coin"
@@ -3048,7 +3052,7 @@ export function WaveX2CareerView({
       {comfort && !modal && <ComfortSheet muted={muted} files={careerFiles} trial={trial} onSound={toggleMute} onClose={() => setComfort(false)}
         {...(living2 ? { onMore: () => { setComfort(false); go('home'); window.setTimeout(() => openDeck('cw-home-deck', 'more'), 80); } } : {})}
         language={<a href={languageHref} lang={ru ? 'en' : 'ru'} data-testid="cw-comfort-language" onClick={changeLanguage}>{ru ? 'English' : 'Русский (unfinished)'}</a>} />}
-      {unboxedReceipt && <CaseOpening key={unboxedReceipt.seq} receipt={unboxedReceipt} state={state} disabled={worldBlocked} onClose={() => setUnboxed(current => current?.seq === unboxedReceipt.seq ? undefined : current)}
+      {unboxedReceipt && <CaseOpening courtNoir={courtNoir} key={unboxedReceipt.seq} receipt={unboxedReceipt} state={state} disabled={worldBlocked} onClose={() => setUnboxed(current => current?.seq === unboxedReceipt.seq ? undefined : current)}
         firstJourney={state.matchSeq <= 12 && unboxedReceipt.kind === 'earned' && unboxedReceipt.milestone === 'milestone:first-win'} rpg={convergence?.rpg}
         remaining={!showReward ? sealed.length : 0} onNext={!showReward && sealed.length > 0 ? () => openOne(sealed[0]!) : undefined}
         onWear={async id => (await onDevelop(s => s.archive ? equipArchiveModel(s, id, s.archive.revision) : s))?.archive?.equipped[archiveModel(id).slot] === id} />}
@@ -3068,7 +3072,7 @@ export function WaveX2CareerView({
           <ReturnCarryNotice notice={carryNotice} ru={ru} t={t} onDismiss={() => setCarryNotice(undefined)} />}
         {!visualPilot && rankedHomeEntry}
         {tab === 'home' && (
-          <WaveX2Home
+          <WaveX2Home courtNoir={courtNoir}
             competitionEntry={visualPilot ? rankedHomeEntry : undefined}
             onChooseOpponent={visualPilot ? homeLifeRoutes.choose : undefined}
             displayName={athleteName.value} athleteKitColor={athleteKit.value}
@@ -3167,7 +3171,8 @@ export function WaveX2CareerView({
                 ...(living2 ? { living: { pose: state.livingV1!.tired ? 'rest' : livingNow?.id ?? 'idle', part: state.livingV1!.energyMs / ENERGY_MS, badge: <LivingBadge state={state} />, kit: <Equipment inc={living2} />,
                   says: state.livingV1!.tired ? 'Resting. Open training' : livingNow ? `${livingNow.name} goes on. Open training` : 'Open training', ...(sectionOpen('goals') && dealsOpen(state) ? { onDeals: () => { openDeck('cw-home-deck', 'deals'); } } : {}) },
                   ...(livingReady && !livingReady.ready && !livingBusy && livingWins?.have === 2 ? { objective: 'Get ready for the title set' } : {}) } : {}),
-                story: <>{living2 && !state.draft && (readyCard ?? (worldNext && sectionOpen('goals') && <GoalBar goal={worldNext} onOpen={() => { if(!ru&&state.cleared>=FRONTIERS.length&&!worldBlocked&&!competitionDisabled)followGoal(worldNext,homeLifeRoutes,false);else openDeck('cw-home-deck', 'goals'); }} />))}{caseRow ?? homePair ?? homeNews}{!caseRow && !homePair && !homeNews && nextLine && <NextTimeLine line={nextLine} />}{worldChapter && <QuestCard inc={incremental.inc} chapter={worldChapter} unread={newChapter !== undefined} person={waiting[0]} onScene={setWorldScene}
+                ...(courtNoir && caseRow ? { reward: caseRow } : {}),
+                story: <>{living2 && !state.draft && (readyCard ?? (worldNext && sectionOpen('goals') && <GoalBar goal={worldNext} onOpen={() => { if(!ru&&state.cleared>=FRONTIERS.length&&!worldBlocked&&!competitionDisabled)followGoal(worldNext,homeLifeRoutes,false);else openDeck('cw-home-deck', 'goals'); }} />))}{courtNoir && caseRow ? null : caseRow ?? homePair ?? homeNews}{!caseRow && !homePair && !homeNews && nextLine && <NextTimeLine line={nextLine} />}{worldChapter && <QuestCard inc={incremental.inc} chapter={worldChapter} unread={newChapter !== undefined} person={waiting[0]} onScene={setWorldScene}
                   onGo={worldBlocked || state.draft ? undefined : followStep} ru={ru} />}</>, ...(storySeen > 0 ? { keepsake: { peel: peelAfter(storySeen), given: storySeen >= GIVEN_AWAY, onOpen: () => setWorldScene(storySeen >= GIVEN_AWAY ? GIVEN_AWAY - 1 : PEEL_CHAPTER[peelAfter(storySeen)]) } } : {}),
                 saving: saving && <SavingChip saving={saving} disabled={worldBlocked} onOpen={state.draft ? undefined : keyboard => { if (saving.short === 0 && saving.cash < saving.left) void incremental.act({ op: 'collect' });
                   else if (saving.short > 0 || saving.kind === 'project') homeLifeRoutes.panel?.('spend', keyboard); else homeLifeRoutes.buy?.(saving.kind as 'home' | 'wing', undefined, keyboard); }} />,
@@ -3175,7 +3180,7 @@ export function WaveX2CareerView({
                 ...(state.development?.home ? { drill: { axis: state.development.home.axis, part: 1 - state.development.home.remainingMs / state.development.home.durationMs, leftMs: state.development.home.remainingMs } } : {}),
                 more: <>{homeLife && !state.draft && <TrophyShelf mantel state={state} rpg={convergence?.rpg} inc={incremental.inc} veteranWins={clubRevisitWins} t={t} ru={ru} />}{buildStrip}</> } } : {}),
               panel: (athlete: ReactNode, more: ReactNode) => <>{homeLifeShown &&
-                <HomeLifeSection onLook={id => { if (id === 'invest' || id === 'goals') noteSection(id); }} athlete={incremental.inc.world && athlete} gym={incremental.inc.world && worldGym} more={more} open={sectionOpen} onAwards={openAwards} season={worldSeason} record={liveRecord} direction={worldDirection} rival={state.cleared < FRONTIERS.length ? next?.rivalName : undefined} cups={reputationCups} clubhouse={clubhouse} activeArena={activeArenaHomeReadOnly && tourShut} state={known} rpg={convergence?.rpg} inc={incremental.inc} act={incremental.act} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} veteranWins={clubRevisitWins}
+                <HomeLifeSection courtNoir={courtNoir} onLook={id => { if (id === 'invest' || id === 'goals') noteSection(id); }} athlete={incremental.inc.world && athlete} gym={incremental.inc.world && worldGym} more={more} open={sectionOpen} onAwards={openAwards} season={worldSeason} record={liveRecord} direction={worldDirection} rival={state.cleared < FRONTIERS.length ? next?.rivalName : undefined} cups={reputationCups} clubhouse={clubhouse} activeArena={activeArenaHomeReadOnly && tourShut} state={known} rpg={convergence?.rpg} inc={incremental.inc} act={incremental.act} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} veteranWins={clubRevisitWins}
                   disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} t={t} ru={ru} />}
                 {!rankedWorldContext?.actualCompetitionWorld && sectionOpen('pairs') && !state.draft && !state.tour?.active && <WorldCard t={t} you={t('You', 'Вы')} />}
                 {!rankedWorldContext?.actualCompetitionWorld && revisitAvailable() && <WorldChallengeCard state={state} t={t} disabled={disabled || pendingPlay || matchdayKitSaving}
@@ -3514,7 +3519,7 @@ export function WaveX2CareerView({
         </>}
         {(tab === 'matchday' && !openArena || tab === 'career') && readyCard}
         {tab === 'matchday' && !competitionActive && (
-          <WaveX2Matchday crownDue={calledIntent && crownDue} quickRunning={quickRunning} liveBuild={incremental?.inc.world ? liveBuild : undefined}
+          <WaveX2Matchday courtNoir={courtNoir} crownDue={calledIntent && crownDue} quickRunning={quickRunning} liveBuild={incremental?.inc.world ? liveBuild : undefined}
             planRecords={incremental?.inc.world ? rival => planRecord(incremental.inc.world!, rival) : undefined}
             rivalHistory={incremental?.inc.world ? rival => Object.hasOwn(incremental.inc.world!.rivals, rival) ? incremental.inc.world!.rivals[rival] : undefined : undefined}
             rivalStars={rivalStars}
@@ -4010,7 +4015,7 @@ export function WaveX2CareerView({
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
         <Suspense fallback={<div className="x2-sheet-backdrop"><section className="x2-sheet" role="status" aria-live="polite">{t('Opening your result…','Открываем результат…')}</section></div>}>
-        <ResultPresentation caseRow={wonNow?.kind === 'earned' && (wonNow.milestone === 'milestone:first-win' ? <CaseHero disabled={resultBusy} onOpen={() => openOne(wonNow)} /> : <CaseSaved count={sealed.length} />)} worldSteps={worldChapter ? <ResultSteps chapter={worldChapter} scene={resultScene} onScene={id => { onDismissReward(); setWorldScene(id); }} busy={worldBlocked || resultBusy} onGo={rankedResult ? undefined : (goal, keyboard) => { onDismissReward(); followStep(goal, keyboard); }} ru={ru} /> : undefined} worldCareer={worldCareer} onWorldGoal={worldBlocked || resultBusy ? undefined : (goal, keyboard) => { onDismissReward(); followGoal(goal, homeLifeRoutes, keyboard); }} careerInc={incremental?.inc} worldDirection={worldDirection} onWorldFix={incremental?.inc.world && !worldBlocked && !resultBusy ? (fixes, keyboard) => {
+        <ResultPresentation courtNoir={courtNoir} caseRow={wonNow?.kind === 'earned' && (wonNow.milestone === 'milestone:first-win' ? <CaseHero disabled={resultBusy} onOpen={() => openOne(wonNow)} /> : <CaseSaved count={sealed.length} />)} worldSteps={worldChapter ? <ResultSteps chapter={worldChapter} scene={resultScene} onScene={id => { onDismissReward(); setWorldScene(id); }} busy={worldBlocked || resultBusy} onGo={rankedResult ? undefined : (goal, keyboard) => { onDismissReward(); followStep(goal, keyboard); }} ru={ru} /> : undefined} worldCareer={worldCareer} onWorldGoal={worldBlocked || resultBusy ? undefined : (goal, keyboard) => { onDismissReward(); followGoal(goal, homeLifeRoutes, keyboard); }} careerInc={incremental?.inc} worldDirection={worldDirection} onWorldFix={incremental?.inc.world && !worldBlocked && !resultBusy ? (fixes, keyboard) => {
             onDismissReward();
             const drill = fixes.find(f => f.do === 'drill');
             const practice = fixes.find(f => f.do === 'practice');
@@ -4451,7 +4456,7 @@ export function WaveX2CareerView({
         </div>
       )}
 
-      <nav inert={modal || undefined} className="x2-dock" aria-label={t('Career', 'Карьера')}>
+      <nav inert={modal || undefined} className="x2-dock" aria-label={courtNoir && !ru ? 'Main navigation' : t('Career', 'Карьера')}>
         {([
           ['home', Home, t('Home', 'Дом')],
           ['athlete', User, t('Athlete', 'Атлет')],

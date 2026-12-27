@@ -113,7 +113,8 @@ export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, route
 }
 
 /** Trophy shelf and career horizon: success shown at home, and goals for this season and the long term. */
-export function HomeLifeSection({ onLook, open = () => true, athlete, gym, more, onAwards, season, record, cups, state, rpg, inc, act, routes, t, ru, disabled, veteranProgress, veteranWins, rival, direction, activeArena = false, clubhouse = false }: {
+export function HomeLifeSection({ courtNoir = false, onLook, open = () => true, athlete, gym, more, onAwards, season, record, cups, state, rpg, inc, act, routes, t, ru, disabled, veteranProgress, veteranWins, rival, direction, activeArena = false, clubhouse = false }: {
+  /** Court Noir distinguishes queue/development from the room drill action. */ courtNoir?: boolean;
   /** Career World: a section of Home was opened. */ onLook?: (id: string) => void;
   /** Career World TEST: sections this career has met. */ open?: (section: 'goals' | 'invest') => boolean; /** Career World TEST: opens the awards of this career. */ onAwards?: (keyboard: boolean) => void;
   /** Career World TEST: the ranked season and the last Live set, for the album. */ season?: SeasonSources; record?: LiveMatchRecord;
@@ -130,7 +131,7 @@ export function HomeLifeSection({ onLook, open = () => true, athlete, gym, more,
   const titles = inc?.world ? cabinetTitleIds(state, cups?.titles, inc.world.titles) : [];
   const living = Boolean(state.livingV1);
   const sections: readonly (DeckCard & { id: HomeCard })[] = inc?.world ? [
-      { id: 'train', label: t('Train', 'Тренировка'), icon: Dumbbell, off: living || activeArena || !drillsOpen(state) && !athlete, mark: Boolean(rpg && availableSp(rpg) > 0),
+      { id: 'train', label: t(courtNoir ? 'Development' : 'Train', 'Тренировка'), icon: Dumbbell, off: living || activeArena || !drillsOpen(state) && !athlete, mark: Boolean(rpg && availableSp(rpg) > 0),
         panel: <>{!activeArena && <DrillQueueCard own={rpg && { power: permanentRank(rpg, 'power'), agility: permanentRank(rpg, 'agility'), control: permanentRank(rpg, 'control') }} state={state} inc={inc} act={act} disabled={disabled} rival={rival} direction={direction} t={t} ru={ru} />}{athlete}</> },
       { id: 'goals', label: t('Goals', 'Цели'), icon: Target, off: !open('goals'), mark: Boolean(careerView(state, inc)?.choice),
         panel: <><HomeGoals career={career} state={state} inc={inc} routes={activeArena ? {} : routes} t={t} ru={ru} disabled={disabled || activeArena} />
