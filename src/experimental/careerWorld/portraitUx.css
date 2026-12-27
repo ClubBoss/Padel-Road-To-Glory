@@ -683,12 +683,15 @@
 
   .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-gear > .x2-card:not([data-open]) .cw-gear-tile > b {
     top: 4px;
-    right: 6px;
-    font-size: 11px;
+    left: 40px;
+    right: auto;
+    font-size: 10.5px;
     padding: 0 4px;
     border-radius: 5px;
-    background: rgba(255, 212, 71, 0.16);
-    color: #ffe38f;
+    background: #ffd447;
+    color: #161104;
+    font-weight: 800;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
   }
 
   .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-gear > .x2-card:not([data-open]) .cw-gear-tile .cw-moves {
