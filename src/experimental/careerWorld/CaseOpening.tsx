@@ -13,6 +13,7 @@ import { compareToEquipped, gearDeltaText } from '../waveX2/gearCompare';
 import { receiptAction } from '../waveX2/resultReceipt';
 import { formatResultCash } from '../waveX2/resultNumbers';
 import './caseOpening.css';
+import './courtNoirResult.css';
 
 const en = (word: string) => word;
 const RANK = ['common', 'rare', 'epic', 'legendary'] as const;
@@ -74,7 +75,7 @@ export function caseCourtEffect(state: DeltaState, id: ModelId, rpg?: RpgState):
 }
 
 /** The opening is a tap-through of already-earned items. Skip always goes directly to the summary. */
-export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining = 0, disabled, firstJourney = false, rpg }: { receipt: ArchiveCase; firstJourney?: boolean; rpg?: RpgState; state: DeltaState; onWear: (id: ModelId) => unknown; onClose: () => void; onNext?: () => void; remaining?: number; disabled?: boolean }) {
+export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining = 0, disabled, firstJourney = false, rpg, courtNoir = false }: { receipt: ArchiveCase; firstJourney?: boolean; courtNoir?: boolean; rpg?: RpgState; state: DeltaState; onWear: (id: ModelId) => unknown; onClose: () => void; onNext?: () => void; remaining?: number; disabled?: boolean }) {
   const box = useRef<HTMLDialogElement>(null), done = useRef<HTMLButtonElement>(null), next = useRef<HTMLButtonElement>(null);
   const [step, setStep] = useState(() => typeof window === 'undefined' || typeof window.matchMedia !== 'function' || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches ? STEPS.length : 0);
   const pages = caseRevealPages(receipt);
@@ -131,15 +132,22 @@ export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining
           })() : <span>You already have it</span>}
         {firstJourney && rows.length === 1 && fit === 'equip' && (() => {
           const effect = caseCourtEffect(state, draw.id, rpg);
-          return effect && <small className="cw-case-court-effect" data-testid="cw-case-court-effect">{effect}</small>;
+          if (!effect) return undefined;
+          const reference = <small className="cw-case-court-effect" data-testid="cw-case-court-effect">{effect}</small>;
+          // Keep the precise measured reference, but keep the reveal about the
+          // prize. Reading it is voluntary and must not advance the reveal.
+          return courtNoir ? summary && <details className="cn-case-numbers" onClick={event => event.stopPropagation()}>
+            <summary>Court numbers</summary>{reference}
+          </details> : reference;
         })()}
         {summary && rows.length > 1 && fit === 'equip' && <button type="button" className="x2-btn is-small" disabled={disabled} aria-label={`Wear it: ${archiveModelName(en, draw.id, true)}`} onClick={() => onWear(draw.id)}>Wear it</button>}
       </li>;
-  return <dialog ref={box} className={`cw-case x2-r-${rank}`} data-testid="cw-case" data-open={open || undefined} data-step={step} data-page={open ? page.kind : 'opening'} aria-label={open ? 'Case rewards' : 'Opening the case'} onCancel={e => { e.preventDefault(); if (!wearWrite.current) onClose(); }} onClick={advance}>
+  return <dialog ref={box} className={`cw-case x2-r-${rank}`} data-testid="cw-case" data-court-noir-reveal={courtNoir || undefined} data-open={open || undefined} data-step={step} data-page={open ? page.kind : 'opening'} aria-label={open ? 'Case rewards' : 'Opening the case'} onCancel={e => { e.preventDefault(); if (!wearWrite.current) onClose(); }} onClick={advance}>
     <div className="cw-case-preload" aria-hidden="true">{receipt.draws.map((draw, index) => <CollectionItemArt key={index} id={draw.id} />)}</div>
     <header className="cw-reveal-heading">
       <small>{!open ? 'Earned case' : summary ? 'Case rewards' : `Reward ${pageIndex + 1} of ${pages.length - 1}`}</small>
       {!summary && <button type="button" className="cw-case-skip" data-testid="cw-case-skip" onClick={event => { event.stopPropagation(); skip(); }}>Skip to summary</button>}
+      {courtNoir && open && <div className="cn-case-steps" aria-hidden="true">{pages.slice(0, -1).map((_, index) => <i key={index} data-seen={open && (summary || index < pageIndex) || undefined} data-current={open && index === pageIndex || undefined} />)}</div>}
     </header>
     <div className="cw-case-scene" aria-hidden="true"><i className="cw-case-rays" /><i className="cw-case-glow" />
       {/* All three pictures are here from the start, so none loads in the middle of the show. */}

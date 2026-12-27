@@ -94,6 +94,16 @@ describe('a won case stays closed until it is opened', () => {
     expect(html).toContain('Wear &amp; continue');
     expect(render({...state,archive:{...state.archive,equipped:{jersey:shirt}}})).not.toContain('cw-case-court-effect');
   });
+  it('Court Noir keeps the earned receipt facts and exposes the exact reference on demand', () => {
+    const receipt = won(shirt), initial = createArchiveCareer(1700000000000, 'sport-stable');
+    const state = { ...initial, matchSeq: 1, archive: {...initial.archive!, owned: [shirt], cases: [receipt], equipped: {}} };
+    const html = renderToStaticMarkup(<CaseOpening receipt={receipt} state={state} courtNoir firstJourney onWear={() => {}} onClose={() => {}} />);
+    expect(html).toContain('data-court-noir-reveal="true"');
+    expect(html).toMatch(/<details class="cn-case-numbers"><summary>Court numbers<\/summary><small[^>]+data-testid="cw-case-court-effect"[^>]*>Reference (drive|running|placed-shot spread)/);
+    expect(html).toContain('+7 Padel Points');
+    expect(html).toContain('Wear &amp; continue');
+    expect(html).not.toContain('<details class="cn-case-numbers" open');
+  });
   it('gives the item, the points and one button to wear it', () => {
     const box = won(shirt), html = renderToStaticMarkup(<CaseOpening receipt={box} state={career([box], [shirt])} onWear={() => {}} onClose={() => {}} />);
     expect(html).toContain('Backyard Rally Jersey'); expect(html).toContain('+7 Padel Points'); expect(html).toContain('data-testid="cw-case-wear"');

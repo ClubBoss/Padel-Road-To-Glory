@@ -97,6 +97,7 @@ import { blockedRecordedSet, savedSetCopy, savedSetPhase } from './savedSetPrese
 import { livePairPlan } from './livePairPlan';
 import './livingMatchday.css';
 import './premiumPilotMatchday.css';
+import '../careerWorld/courtNoirMatch.css';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { premiumSport4Enabled } from '../longTerm/flag';
 import { activePartner, cupNeedsCourt, ARENA_NAMES, firstWinCaseGoal, livingArenaAvailable, CALL_STYLE_NAME, pairStyle, titleProgress, styleTail, venueName, type MatchChoice, type MatchSelection, type NextMatch, type T } from './waveX2Model';
@@ -119,6 +120,7 @@ const LIVE_STRENGTH = {
 export { livingArenaAvailable } from './waveX2Model';
 
 export function WaveX2Matchday({
+  courtNoir = false,
   clubRevisitPicker,
   rivalMemory, rivalStars, groundCard,
   planRecords,
@@ -185,6 +187,7 @@ export function WaveX2Matchday({
   onStartTour,
   onCancelTour,
 }: {
+  courtNoir?: boolean;
   clubRevisitPicker?: ReactNode;
   /** Career World TEST: what the shown pair means to the career. */ rivalMemory?: (rival: string) => ReactNode; /** How that pair has been beaten so far. */ rivalStars?: (rival: string) => ReactNode; /** The club court of a set after the Crown. */ groundCard?: (rival: string, ground: Ground) => ReactNode;
   /** Career World: own sets on each plan against the shown pair. */ planRecords?: (rival: string) => Parameters<typeof LivingPlans>[0]['records'];
@@ -936,6 +939,24 @@ export function WaveX2Matchday({
   </>;
   // Career World: the one choice of this screen comes first, what is known about the rivals right under it.
   const planFirst = careerWorldPage(), calm = planFirst && Boolean(rivalMemory), called = Boolean(call) && calm, prepared = premiumOrdinary || premiumTitlePrep || called, scouting = !invalid && !draft && rivalName && rivalMemory?.(rivalName);
+  const noirPlan = courtNoir && calm && showMatch;
+  const scoutRead = careerWorldPage() && !ru && rivalName ? planMatchupRead(rivalName, displayPlan, rivalHistory?.(rivalName)) : undefined;
+  const scoutNote = scoutRead?.historyNote ?? scoutRead?.fitNote;
+  const scoutTechnical = noirPlan && scouting && scoutRead?.tendency ? <div className="cn-scout-technical">
+    <strong>{scoutRead.tendency.label}</strong>{scoutRead.tendency.stats && <small>{scoutRead.tendency.stats}</small>}
+    {scoutNote && <small>{scoutNote}</small>}</div> : undefined;
+  const scoutButton = calm && scouting && <button type="button" data-testid="cw-rival-open" aria-haspopup="dialog" onClick={() => openSheet(rivalSheet.current)}>
+    <BarChart3 size={18} aria-hidden="true" />{noirPlan ? 'Scout rivals' : 'You and them'}</button>;
+  const prepareButton = calm && prepared && <button type="button" data-testid="cw-prepare-open" aria-haspopup="dialog" onClick={() => openSheet(prepareSheet.current)}>
+    <Users size={18} aria-hidden="true" />Match preparation</button>;
+  const practiceAction = careerWorldPage() && !quickRunning && !finished && livePairRpg && <button type="button" className="cw-practice-open" data-testid="cw-practice-open" ref={practiceButton} disabled={disabled || pending} onClick={openPractice}>
+    <Target size={18} aria-hidden="true" />Practice <small>30 s · no score</small></button>;
+  const tacticAction = (premiumOrdinary || premiumTitlePrep && careerWorldPage()) && <p className="pv-tactic-action" aria-live="polite" data-testid="pv-tactic-action">
+    {careerWorldPage() ? WORLD_PLAN_HINT[lang][displayPlan] : displayPlan === 'net_pressure' ? t('Look to move up and take the net.', 'Старайтесь занять позицию у сетки.')
+      : displayPlan === 'patient_defense' ? t('Stay deeper and work the rally.', 'Оставайтесь глубже и держите мяч в игре.')
+      : t('Split time between net and baseline.', 'Чередуйте игру у сетки и задней линии.')}
+  </p>;
+
   const preparationDetails = <>
         {compactScouting ? <div className="alpha-matchup" data-testid="wx-tactic-hint">
           <p className="x2-small" id="living-plan-hint" aria-live="polite">
@@ -1197,6 +1218,7 @@ export function WaveX2Matchday({
     <div
       className={`x2-match x2-enter${living ? " living-matchday" : ""}`}
       data-testid="wx-matchday-view"
+      data-court-noir-match={courtNoir && showMatch || undefined}
       data-premium-matchday={premiumScene || undefined}
       data-premium-ordinary-match={premiumOrdinary || undefined}
       data-club-biome={clubhouse && displayedVenue ? clubBiomeForStage(displayedVenue.index) : undefined}
@@ -1227,10 +1249,11 @@ export function WaveX2Matchday({
       {!showMatch && <p role="status" className="x2-small">{t('That match is no longer available. Choose another opponent.', 'Этот матч больше недоступен. Выберите другого соперника.')}</p>}
       {!premiumOrdinary && !premiumTitlePrep && !called && opponentPreparation}
 
-      <section className="x2-card is-flat matchday-game-plan" style={{ padding: 0, border: 0 }}>
+      <section className="x2-card is-flat matchday-game-plan" style={noirPlan ? { border: 0 } : { padding: 0, border: 0 }}>
         {!premiumOrdinary && !called && longerPrepCues}
         {!planFirst && scouting}
-        <span className={premiumOrdinary ? "x2-eyebrow pv-match-plan-label" : "x2-eyebrow"}>{frozenLivePreparation ? t('Saved for this set', 'План закреплён на этот сет') : t('Game plan', 'План на игру')}</span>
+        {noirPlan ? <div className="cn-plan-heading"><span className="cn-kicker">{frozenLivePreparation ? t('Saved for this set', 'План закреплён на этот сет') : t('Game plan', 'План на игру')}</span>{scoutButton}</div>
+          : <span className={premiumOrdinary ? "x2-eyebrow pv-match-plan-label" : "x2-eyebrow"}>{frozenLivePreparation ? t('Saved for this set', 'План закреплён на этот сет') : t('Game plan', 'План на игру')}</span>}
         {frozenLivePreparation ? <div className="matchday-frozen-card" data-testid="wx-frozen-live-preparation">
           <strong>{PLAN_LABELS[lang][displayPlan]}</strong>
           <p className="x2-small" data-testid="wx-frozen-lineup">
@@ -1259,28 +1282,18 @@ export function WaveX2Matchday({
             const previous=titleRematchScoutingRecord(state,rivalName,lastTitleScouting,latestSetCredit);
             return previous?<TitleRematchScouting key={previous.matchId} record={previous} plan={displayPlan} select={onSelectPlan} t={t} ru={ru}/>:null;
           })()}
-        {careerWorldPage() && !ru && rivalName && (() => {
-          const scout = planMatchupRead(rivalName, displayPlan, rivalHistory?.(rivalName));
-          if (!scout) return null;
-          return <p className="cw-matchup-scout" data-testid="cw-matchup-scout" data-fit={scout.fit} aria-live="polite">
-            {scout.tendency && <strong>{scout.tendency.label}</strong>}
-            {scout.tendency?.stats && <span>{scout.tendency.stats}</span>}
-            {(scout.historyNote || scout.fitNote) && <em>{scout.historyNote ?? scout.fitNote}</em>}
-          </p>;
-        })()}
-        {(premiumOrdinary || premiumTitlePrep && careerWorldPage()) && <p className="pv-tactic-action" aria-live="polite" data-testid="pv-tactic-action">
-          {careerWorldPage() ? WORLD_PLAN_HINT[lang][displayPlan] : displayPlan === 'net_pressure' ? t('Look to move up and take the net.', 'Старайтесь занять позицию у сетки.')
-            : displayPlan === 'patient_defense' ? t('Stay deeper and work the rally.', 'Оставайтесь глубже и держите мяч в игре.')
-            : t('Split time between net and baseline.', 'Чередуйте игру у сетки и задней линии.')}
+        {scoutRead && <p className="cw-matchup-scout" data-testid="cw-matchup-scout" data-fit={scoutRead.fit} aria-live="polite">
+          {!scoutTechnical && scoutRead.tendency && <strong>{scoutRead.tendency.label}</strong>}
+          {!scoutTechnical && scoutRead.tendency?.stats && <span>{scoutRead.tendency.stats}</span>}
+          {scoutNote && <em>{scoutNote}</em>}
         </p>}
+        {!(noirPlan && scoutNote && prepared) && tacticAction}
         {planFirst && !calm && <>{!premiumOrdinary && receiveSetup}{scouting}</>}
         {calm && sideDoor?.other && sideRow}
-        {calm && (scouting || prepared) && <div className="cw-match-more">
-          {scouting && <button type="button" data-testid="cw-rival-open" aria-haspopup="dialog" onClick={() => openSheet(rivalSheet.current)}><BarChart3 size={18} aria-hidden="true" />You and them</button>}
-          {prepared && <button type="button" data-testid="cw-prepare-open" aria-haspopup="dialog" onClick={() => openSheet(prepareSheet.current)}><Users size={18} aria-hidden="true" />Match preparation</button>}
-        </div>}
-        {calm && scouting && <Sheet ref={rivalSheet} id="cw-rival-sheet" title={rivalName}>{scouting}</Sheet>}
+        {!noirPlan && calm && (scouting || prepared) && <div className="cw-match-more">{scoutButton}{prepareButton}</div>}
+        {calm && scouting && <Sheet ref={rivalSheet} id="cw-rival-sheet" title={rivalName}>{scoutTechnical}{scouting}</Sheet>}
         {calm && prepared ? <Sheet ref={prepareSheet} id={premiumOrdinary ? 'pv-match-prepare' : 'pv-title-prepare'} title="Match preparation">
+          {noirPlan && scoutNote && tacticAction}
           {!premiumTitlePrep && <>{programStakes}{firstLiveGuide}{sessionNote}</>}
           {opponentPreparation}
           {gearDoor && !draft && !invalid && !disabled && !pending && <button type="button" className="x2-btn is-quiet"
@@ -1509,9 +1522,9 @@ export function WaveX2Matchday({
         )}
       </div>
       {/* The rest of the ways to play stand under the main button, so that it stays on the first screen. */}
+      {noirPlan && (practiceAction || prepareButton) && <div className="cn-match-tools">{practiceAction}{prepareButton}</div>}
       {careerWorldPage() && !draft && clubRevisitPicker}
-      {careerWorldPage() && !quickRunning && !finished && livePairRpg && <button type="button" className="cw-practice-open" data-testid="cw-practice-open" ref={practiceButton} disabled={disabled || pending} onClick={openPractice}>
-        <Target size={18} aria-hidden="true" />Practice <small>30 s · no score</small></button>}
+      {!noirPlan && practiceAction}
       {practice && <OwnWarmupDialog loaded={practice} locale={lang} notice="" close={() => { setPractice(undefined); requestAnimationFrame(() => practiceButton.current?.focus({ preventScroll: true })); }} />}
       {draft && !finished && needsDiscardConfirmation && (
         <dialog ref={discardDialog} className="living-discard-set" data-testid="wx-discard-dialog"

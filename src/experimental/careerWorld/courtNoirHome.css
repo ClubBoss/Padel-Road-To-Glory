@@ -1,0 +1,254 @@
+/* Court Noir: original room, actor and travel routes. The unique Home scope
+ * deliberately overrides the older portrait presentation without changing it. */
+.x2[data-court-noir] #court-noir-home {
+  background: var(--cn-ink);
+  color: var(--cn-text);
+  gap: 8px;
+}
+.x2[data-court-noir] #court-noir-home .x2-room {
+  background: radial-gradient(ellipse at 50% 48%, #22363b 0, var(--cn-ink) 74%);
+  overflow: visible;
+}
+.x2[data-court-noir] #court-noir-home .x2-room::after {
+  background: linear-gradient(transparent, var(--cn-ink));
+  height: 18px;
+}
+.x2[data-court-noir] #court-noir-home .premium-home-stage {
+  width: min(100%, 460px);
+  margin: 0 auto;
+  aspect-ratio: 1;
+}
+.x2[data-court-noir] #court-noir-home .cw-room-heading {
+  padding: 8px var(--cn-gutter);
+  background: none;
+  align-items: start;
+}
+.x2[data-court-noir] #court-noir-home .cw-room-heading .x2-room-plaque {
+  background: none;
+  text-shadow: 0 1px 3px #101c22;
+}
+.x2[data-court-noir] #court-noir-home .cw-room-heading .hl-resident {
+  font-size: 26px;
+  color: var(--cn-text);
+  line-height: 1.05;
+  padding: 0;
+  font-weight: 750;
+}
+.x2[data-court-noir] #court-noir-home .cw-room-heading .x2-title {
+  font-size: 13px;
+  color: var(--cn-muted);
+  display: inline;
+}
+.x2[data-court-noir] #court-noir-home .cn-home-tier {
+  font-size: 11px;
+  color: var(--cn-gold);
+  margin-inline-start: 7px;
+  border: 1px solid var(--cn-line);
+  padding: 2px 5px;
+  border-radius: 999px;
+}
+.x2[data-court-noir] #court-noir-home .cn-room-object {
+  pointer-events: none;
+  cursor: default;
+}
+/* Keep active authored corners and the rest/exercise sprite untouched. */
+.x2[data-court-noir] #court-noir-home .cw-room-shop {
+  background: var(--cn-surface);
+  border-color: var(--cn-line);
+  color: var(--cn-teal);
+  box-shadow: none;
+}
+.x2[data-court-noir] #court-noir-home .x2-ticket {
+  margin-inline: var(--cn-gutter);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  gap: 6px 8px;
+}
+.x2[data-court-noir] #court-noir-home .pv-home-rival {
+  grid-template-columns: 66px minmax(0, 1fr);
+  padding: 0;
+  min-height: 47px;
+  align-items: center;
+}
+.x2[data-court-noir] #court-noir-home .pv-home-rival > strong {
+  color: var(--cn-text);
+  font-family: var(--x2-display, inherit);
+  font-size: 24px;
+  line-height: 1.02;
+  white-space: normal;
+  display: block;
+  padding: 3px 0 3px 10px;
+  border-left: 2px solid var(--cn-gold);
+}
+.x2[data-court-noir] #court-noir-home .cn-ticket-venue {
+  display: block;
+  color: var(--cn-muted);
+  font: 700 10px/1.2 system-ui, sans-serif;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+.x2[data-court-noir] #court-noir-home .pv-home-rival + .pv-home-objective {
+  color: var(--cn-muted);
+  padding: 0 0 0 84px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.x2[data-court-noir] #court-noir-home .x2-ticket .x2-cta {
+  color: var(--cn-ink);
+  border: 0;
+  border-radius: var(--cn-radius);
+  background: linear-gradient(115deg, var(--cn-gold), var(--cn-gold-deep));
+  box-shadow: 0 3px #9e783e;
+  min-height: 50px;
+}
+.x2[data-court-noir] #court-noir-home .x2-ticket .pv-home-build-up {
+  background: var(--cn-surface);
+  border-color: var(--cn-line);
+  color: var(--cn-text);
+}
+.x2[data-court-noir] #court-noir-home .cn-home-rail {
+  display: flex;
+  justify-content: space-evenly;
+  align-items: stretch;
+  gap: 4px;
+  margin-inline: var(--cn-gutter);
+  padding: 5px 0;
+  border-bottom: 1px solid var(--cn-line);
+}
+.x2[data-court-noir] #court-noir-home .cn-home-rail > button {
+  min-width: var(--cn-hit);
+  min-height: var(--cn-hit);
+  flex: 1 1 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  border: 0;
+  padding: 3px 1px;
+  background: none;
+  font: 650 12px/1.2 system-ui, sans-serif;
+  color: var(--cn-text);
+  cursor: pointer;
+}
+.x2[data-court-noir] #court-noir-home .cn-home-rail > button:disabled { opacity: .5; }
+.x2[data-court-noir] #court-noir-home .cn-home-rail > button > img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+.x2[data-court-noir] #court-noir-home .cn-home-rail > button > svg { color: var(--cn-teal); margin-block: 5px; }
+.x2[data-court-noir] #court-noir-home .cn-home-rail > button > span { position: relative; }
+.x2[data-court-noir] #court-noir-home .cn-action-dot {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  right: -7px;
+  top: 0;
+  border-radius: 50%;
+  background: var(--cn-teal);
+}
+.x2[data-court-noir] #court-noir-home .cn-work-body { display: grid; gap: 10px; }
+.x2[data-court-noir] #court-noir-home .cn-work-body > button { min-height: var(--cn-hit); justify-content: flex-start; }
+.x2[data-court-noir] #court-noir-home .cn-work-income {
+  display: flex; align-items: center; gap: 12px; color: var(--cn-teal); margin: 0;
+}
+.x2[data-court-noir] #court-noir-home .cn-work-income small { display: block; color: var(--cn-muted); }
+.x2[data-court-noir] #court-noir-home .cn-work-income strong { display: block; font-size: 22px; color: var(--cn-text); }
+.x2[data-court-noir] #court-noir-home .cw-story-row {
+  margin-inline: var(--cn-gutter);
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--cn-line);
+  background: transparent;
+  box-shadow: none;
+  color: var(--cn-text);
+}
+.x2[data-court-noir] #court-noir-home > :is(.cw-case-row, .cw-opened) {
+  margin-inline: var(--cn-gutter);
+  background: var(--cn-surface);
+  border-color: var(--cn-line);
+  border-radius: var(--cn-radius);
+  box-shadow: none;
+}
+.x2[data-court-noir] #court-noir-home > .cw-case-row > b {
+  border: 1px solid #526761;
+  background: var(--cn-raised);
+  color: var(--cn-gold);
+  min-height: var(--cn-hit);
+}
+.x2[data-court-noir] #court-noir-home > .cw-launch {
+  margin-inline: var(--cn-gutter);
+}
+.x2[data-court-noir] #court-noir-home > .cw-launch .cw-launch-row > button > i {
+  background: var(--cn-surface);
+  border-color: var(--cn-line);
+  color: var(--cn-teal);
+  box-shadow: none;
+}
+@media (max-height: 660px) and (orientation: portrait) {
+  .x2[data-court-noir] #court-noir-home .premium-home-stage {
+    /* More room than the old 196px plate, while retaining Play above the dock. */
+    width: min(100%, max(196px, calc(100svh - 340px)));
+    margin-top: 20px;
+    margin-bottom: 0;
+  }
+  .x2[data-court-noir] #court-noir-home .cw-room-heading { padding: 4px 10px; }
+  .x2[data-court-noir] #court-noir-home .cw-room-heading .hl-resident { font-size: 21px; }
+  .x2[data-court-noir] #court-noir-home .pv-home-rival { grid-template-columns: 48px minmax(0, 1fr); min-height: 40px; }
+  .x2[data-court-noir] #court-noir-home .pv-home-rival > strong { font-size: 20px; }
+  .x2[data-court-noir] #court-noir-home .pv-home-rival + .pv-home-objective { padding-inline-start: 66px; font-size: 12px; }
+  .x2[data-court-noir] #court-noir-home .cn-home-rail > button { font-size: 11px; gap: 2px; }
+  .x2[data-court-noir] #court-noir-home .cn-home-rail > button > img { width: 32px; height: 32px; }
+  .x2[data-court-noir] #court-noir-home .cn-home-rail > button > svg { width: 24px; height: 24px; margin-block: 4px; }
+  .x2[data-court-noir] #court-noir-home .x2-ticket .x2-cta { min-height: 46px; }
+}
+@media (orientation: landscape) {
+  .x2[data-court-noir] #court-noir-home .premium-home-stage { width: min(100%, 460px, 58svh); }
+}
+/* Improve is the named shortcut to the existing Invest deck button. Its
+ * original handler remains mounted (including the section's viewed note). */
+.x2[data-court-noir] #court-noir-home:has([data-testid='cn-home-improve']) [data-testid='cw-home-deck-invest'] {
+  display: none;
+}
+/* The old ticket overlays its short objective in the same cell as the pair.
+ * Noir has a larger title and venue; give each line its own intrinsic row. */
+.x2[data-court-noir] #court-noir-home .pv-home-rival {
+  grid-area: 1 / 1;
+}
+.x2[data-court-noir] #court-noir-home .pv-home-rival + .pv-home-objective {
+  grid-area: 2 / 1;
+  align-self: start;
+  margin-top: -5px;
+}
+.x2[data-court-noir] #court-noir-home .cw-ticket-versus {
+  grid-area: 1 / 2 / 3;
+}
+.x2[data-court-noir] #court-noir-home .cn-home-alternates {
+  display: grid;
+  gap: 5px;
+  margin-inline: var(--cn-gutter);
+}
+.x2[data-court-noir] #court-noir-home .cn-home-alternates .pv-home-build-up {
+  width: 100%;
+  background: var(--cn-surface);
+  border-color: var(--cn-line);
+  color: var(--cn-text);
+}
+.x2[data-court-noir] #court-noir-home .cw-room .x2-room-plate {
+  /* Fade opaque plate edges into the shell; keep the original room pixels and
+   * geometry, so the character, trophy and furniture remain aligned. */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 94%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 5%, #000 95%, transparent), linear-gradient(to bottom, transparent, #000 7%, #000 94%, transparent);
+  mask-composite: intersect;
+}
+@media (max-height: 660px) and (orientation: portrait) {
+  .x2[data-court-noir] #court-noir-home .premium-home-stage {
+    width: min(100%, max(196px, calc(100svh - 348px)));
+    margin-top: 14px;
+  }
+}

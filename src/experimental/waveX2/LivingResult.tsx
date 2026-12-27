@@ -81,10 +81,12 @@ import { ResultHistoryLine } from '../livingCareer8/CareerLife';
 import { careerLifeEnabled, REACTION_ALIASES } from '../livingCareer8/lifeModel';
 import { openSheet, Sheet } from '../careerWorld/Sheet';
 import '../careerWorld/calm.css';
+import '../careerWorld/courtNoirResult.css';
 
 type ModelId = ArchiveCase['draws'][number]['id'];
 
 interface LivingResultProps {
+  courtNoir?: boolean;
   athleteDisplayName?: string;
   athleteKitColor?: AthleteKitColor;
   clubhouse?: boolean;
@@ -376,7 +378,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
 
 export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps, caseRow, worldCareer, onWorldGoal,
   athleteDisplayName, athleteKitColor,
-  premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
+  courtNoir = false, premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, freshReward, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstGlassPractice, firstWinFreeTraining, trainerInvestment, onDevelopment, onReviewCase, t, ru, busy, equipping, equipFailed, problemText,
   onEquip, onViewGear, onReviewUpgrade, trialDecision, postCrownTacticalReview, lateJourneyOutcome, crownMasteryProgress, onReviewCrownSeries, onReviewArena, onReturnClubRevisit, onChooseClubRevisit, veteranProgress, onNextVeteran, onVeteranRematch, onRematch, crownLiveRematchReview, onTrain, onCounterPreparation, counterPractice, changeoverReview, liveLossSetupReview, liveWinSetupReview, quickControlReview, onNext, rankedEvent, nextLive, nextIntent, onHome, story, buildStep, clubGoalNote,
 }: LivingResultProps) {
@@ -1010,6 +1012,11 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
   </>;
   // Career World: one screen, no scrolling. Score, reward, one piece of news and one button; everything else waits in Details.
   const calm = worldResult && premiumVisualResult;
+  const noirScene = courtNoir && calm && !ru;
+  const noirCasePayoff = noirScene && sealed && premiumVisualResult;
+  // Present an already-derived reaction once. Do not fabricate a milestone
+  // or add a second story/action to the result receipt.
+  const visibleReaction = noirScene && reward.won && careerReaction?.kind !== 'rival' ? careerReaction : undefined;
   const pointWaits = (newPoint || waitingPoints > 0) && unifiedAlphaVisualWorldEnabled();
   const itemNews = Boolean(firstGearId) || Boolean(spotlightDraw && (!spotlightDraw.duplicate || spotlightMerge?.kind === 'promoted'));
   const news = !calm ? undefined : sealed ? 'case' : itemNews ? 'item' : pointWaits ? 'point' : undefined;
@@ -1081,7 +1088,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
                 {t('Your profile:', 'Ваш профиль:')} <strong data-testid="wx-result-athlete-name">{athleteDisplayName ?? state.athlete.athleteName}</strong>{' '}
                 <AthleteKitAccent color={athleteKitColor} t={t} />
               </p>}
-            {careerReaction && !(careerReaction.kind === 'rival' && careerInc?.world?.said?.[0] === state.matchSeq) && (
+            {!visibleReaction && careerReaction && !(careerReaction.kind === 'rival' && careerInc?.world?.said?.[0] === state.matchSeq) && (
               <p
                 className="living-result-career-reaction"
                 data-testid="wx-result-career-reaction"
@@ -1324,7 +1331,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
   return (
     <div ref={dialog} onKeyDown={keyboardSafe ? keepFocus : undefined} className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
       <section ref={adaptiveReceipt ? receiptSheet : undefined} className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone} data-result-recognition={arenaRecognition?.kind ?? (firstCareerWin ? 'first-win' : titleArt ? 'club-title' : undefined)} data-club-result={clubhouse || undefined} data-alpha-art={typeof location !== 'undefined' &&
-        unifiedAlphaEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)) || undefined} data-payoff-first={showPayoffBeforeReview || undefined} data-receipt-adaptive={adaptiveReceipt || undefined} data-first-win-gear={prioritizeFirstWinGear || undefined} data-premium-result-pilot={premiumVisualResult || undefined} data-calm={calm || undefined} data-news={news}>
+        unifiedAlphaEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)) || undefined} data-payoff-first={showPayoffBeforeReview || undefined} data-receipt-adaptive={adaptiveReceipt || undefined} data-first-win-gear={prioritizeFirstWinGear || undefined} data-premium-result-pilot={premiumVisualResult || undefined} data-calm={calm || undefined} data-court-noir-result={noirScene || undefined} data-news={news}>
         <div className="living-result-main" ref={adaptiveReceipt ? receiptBody : undefined} {...(adaptiveReceipt && !accessibleSummary ? { tabIndex: -1 } : undefined)} {...(accessibleSummary && {
           'data-testid': 'next-result-summary',
           tabIndex: 0,
@@ -1396,9 +1403,11 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
                 <strong>{reward.rival}</strong>
               </div>
             </div>}
+            {visibleReaction && <p className="cn-result-reaction living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind={visibleReaction.kind}>{visibleReaction.text}</p>}
             {(!calm || news === 'item') && spotlight}
+            {noirCasePayoff && earnedPayoff}
             {sealed && caseRow}
-            {premiumVisualResult && !unifiedRewardSpotlight && earnedPayoff}
+            {premiumVisualResult && !unifiedRewardSpotlight && !noirCasePayoff && earnedPayoff}
             {firstGearId && <button type="button" className={`x2-btn is-quiet${worldFirstReward ? " wf-first-gear" : ""}`} style={{minHeight:44,maxWidth:'100%',whiteSpace:'normal'}}
               data-testid="result-first-reward-jump" onClick={()=>{
                 const target=firstEarnedGear.current;
@@ -1414,7 +1423,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
               </> : <>{t('View earned gear','К полученной вещи')} · {archiveModelName(t,firstGearId,true)}</>}
             </button>}
             {wearPrize}
-            {premiumVisualResult && unifiedRewardSpotlight && earnedPayoff}
+            {premiumVisualResult && unifiedRewardSpotlight && !noirCasePayoff && earnedPayoff}
             {!premiumVisualResult && showPayoffBeforeReview && earnedPayoff}
             {calm ? <ResultWorld part="advice" {...worldFacts} /> : setStory}
             {!compactAnalysis && seriesOutcome}

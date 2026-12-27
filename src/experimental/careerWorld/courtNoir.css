@@ -1,0 +1,176 @@
+/* Court Noir: shared presentation contract for the current Career World.
+   Keep original art, authority and old profile styling. Component sheets use
+   these tokens rather than inventing new palettes. */
+.x2[data-court-noir], .live-practice[data-court-noir] {
+  --cn-ink: #101c22;
+  --cn-surface: #192a30;
+  --cn-raised: #22363b;
+  --cn-text: #f0f0e6;
+  --cn-muted: #acbdb8;
+  --cn-line: #34464b;
+  --cn-gold: #f1d477;
+  --cn-gold-deep: #e8b84e;
+  --cn-teal: #8fe0c8;
+  --cn-loss: #e4ac91;
+  --cn-radius: 12px;
+  --cn-gutter: 16px;
+  --cn-hit: 44px;
+  --cn-display: var(--x2-display, 'Arial Narrow', system-ui, sans-serif);
+  --cn-body: var(--x2-body, system-ui, -apple-system, sans-serif);
+  color-scheme: dark;
+}
+.x2[data-court-noir] {
+  --x2-ink: var(--cn-ink);
+  --x2-bg: var(--cn-ink);
+  --x2-panel: var(--cn-surface);
+  --x2-navy: var(--cn-surface);
+  --x2-raised: var(--cn-raised);
+  --x2-line: var(--cn-line);
+  --x2-line-strong: #526761;
+  --x2-text: var(--cn-text);
+  --x2-text-2: var(--cn-muted);
+  --x2-text-3: var(--cn-muted);
+  --x2-optic: var(--cn-teal);
+  --x2-gold: var(--cn-gold);
+  --x2-ally: var(--cn-teal);
+  --x2-rival: var(--cn-loss);
+  --x2-radius: var(--cn-radius);
+  --x2-dock-h: 58px;
+  --pv-gold: var(--cn-gold);
+  --pv-gold-depth: #ad8331;
+  --pv-radius: var(--cn-radius);
+  --pv-border: var(--cn-line);
+  --pv-panel: var(--cn-surface);
+}
+/* The existing unified shell has several high-specificity historical visual
+   routes. These narrowly-scoped paint overrides are the one current shell. */
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world][data-ux-direction] {
+  background: var(--cn-ink);
+  color: var(--cn-text);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .x2-main {
+  background-color: var(--cn-ink);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] :is(.x2-top, .x2-dock) {
+  background: #111e24;
+  box-shadow: none;
+  backdrop-filter: none;
+  border-color: var(--cn-line);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .x2-top {
+  border-bottom: 1px solid var(--cn-line);
+  min-height: 52px;
+  gap: 7px;
+  padding-inline: var(--cn-gutter);
+  padding-block: max(3px, env(safe-area-inset-top)) 3px;
+}
+.x2[data-court-noir] .cn-wordmark {
+  flex-shrink: 0;
+  color: var(--cn-text);
+  font: 650 18px/1 var(--cn-display);
+  letter-spacing: .08em;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .x2-wallet {
+  margin-left: auto;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .x2-top .x2-coin {
+  background: none;
+  padding-inline: 2px;
+  color: var(--cn-text);
+  font-size: 16px !important; /* historical wallet uses an important size */
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .x2-top .x2-coin b { color: var(--cn-teal); font-size: 12px; }
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .x2-top-actions .x2-icon-btn {
+  min-width: var(--cn-hit);
+  min-height: var(--cn-hit);
+  border-radius: var(--cn-radius);
+  background: var(--cn-surface);
+  border: 1px solid var(--cn-line);
+  color: var(--cn-text);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .x2-dock {
+  border-top: 1px solid var(--cn-line);
+  padding-inline: 3px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .x2-dock > button {
+  min-height: var(--cn-hit);
+  margin: 3px 2px;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--cn-muted);
+  font: 600 12px/1.1 var(--cn-body);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .x2-dock > button[aria-current='page'] {
+  background: var(--cn-raised);
+  color: var(--cn-gold);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .x2-dock > button[aria-current='page']::before {
+  background: var(--cn-gold);
+  height: 2px;
+  left: 32%;
+  right: 32%;
+}
+/* Primary, secondary, and panel grammar for the shared menus; the current
+   page determines what is primary. Don't make every secondary action gold. */
+.x2[data-court-noir] :is(.cn-primary, .cn-secondary, .x2-btn.is-small) {
+  min-height: var(--cn-hit);
+  touch-action: manipulation;
+}
+.x2[data-court-noir] .cn-primary {
+  min-height: 50px;
+  background: linear-gradient(115deg, #f6dfa0, var(--cn-gold-deep));
+  color: #18251d;
+  border: 1px solid var(--cn-gold);
+  border-radius: var(--cn-radius);
+  font: 650 18px/1.15 var(--cn-display);
+  box-shadow: 0 2px 0 #a77d31;
+}
+.x2[data-court-noir] .cn-secondary {
+  border: 1px solid #526761;
+  background: var(--cn-surface);
+  color: var(--cn-text);
+  border-radius: var(--cn-radius);
+  font: 650 14px/1.2 var(--cn-body);
+}
+.x2[data-court-noir] .cn-kicker {
+  color: var(--cn-muted);
+  font: 650 11px/1.2 var(--cn-body);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] :is(dialog.cw-sheet, section.cw-comfort) {
+  background: var(--cn-surface);
+  border: 1px solid #526761;
+  border-bottom: 0;
+  border-radius: 17px 17px 0 0;
+  color: var(--cn-text);
+  box-shadow: 0 -8px 32px #0005;
+}
+.x2[data-court-noir] dialog.cw-sheet::backdrop { background: #071015b3; }
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cw-sheet-box > header > h2 {
+  font: 650 23px/1.1 var(--cn-display);
+  color: var(--cn-text);
+  letter-spacing: 0;
+}
+.x2[data-court-noir] .cw-sheet-box > header { border-bottom: 1px solid var(--cn-line); }
+.x2[data-court-noir] .cw-sheet-body { padding-top: 12px; }
+.x2[data-court-noir] .cw-sheet-close { min-width: var(--cn-hit); min-height: var(--cn-hit); }
+.x2[data-court-noir] :is(button, a, summary):focus-visible {
+  outline-color: var(--cn-teal);
+}
+@media (max-width: 350px) {
+  .x2[data-court-noir], .live-practice[data-court-noir] { --cn-gutter: 12px; }
+  .x2[data-court-noir] .cn-wordmark { font-size: 16px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .x2-top .x2-coin { font-size: 15px !important; }
+}
+@media (max-height: 660px) {
+  .x2[data-court-noir] { --x2-dock-h: 54px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .x2-top { min-height: 48px; padding-block: max(2px, env(safe-area-inset-top)) 2px; }
+}

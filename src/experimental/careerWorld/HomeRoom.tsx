@@ -27,6 +27,8 @@ export type HomeRoomLife = Readonly<{
   /** Living Home TEST: what the athlete is doing, the equipment as its trainers' levels draw it, and the sponsors behind the income. */ living?: Readonly<{ pose: 'idle' | 'rest' | DrillId; part: number; badge?: ReactNode; says: string; kit: ReactNode; onDeals?: () => void }>;
   /** Living Home TEST: the line over Play while the title set waits for more than wins. */ objective?: string;
   /** What the career is saving for, under the name of the home. */ saving?: ReactNode;
+  /** Court Noir: existing earned case access, placed directly under Play. */
+  reward?: ReactNode;
   /** The current chapter and its steps, right under the next match. */ story?: ReactNode;
   /** Which sections this career has met; an object of a closed one is only furniture. */ open?: (section: 'gear' | 'clips' | 'invest' | 'goals') => boolean;
 }>;
@@ -107,8 +109,8 @@ export function openCabinet(from: HTMLElement, keyboard: boolean) {
  * The whole room with the athlete at true size inside it: feet on the floor, head below the door frame.
  * Earned trophies stand on the ledge of the wall and a running drill is shown above the athlete.
  */
-export function HomeRoom({ tier, plate, details, hero, kitColor, life, equipped, disabled, onGear, onTrain, t }: {
-  tier: number; plate: ReactNode; details?: ReactNode; hero: ReactNode; kitColor?: string; life: HomeRoomLife; equipped?: ArchiveLoadout; disabled: boolean; onGear: (keyboard: boolean) => void; onTrain: () => void; t: T;
+export function HomeRoom({ tier, plate, details, hero, kitColor, life, equipped, disabled, onGear, onTrain, t, noir = false }: {
+  noir?: boolean; tier: number; plate: ReactNode; details?: ReactNode; hero: ReactNode; kitColor?: string; life: HomeRoomLife; equipped?: ArchiveLoadout; disabled: boolean; onGear: (keyboard: boolean) => void; onTrain: () => void; t: T;
 }) {
   const spot = homeSpot(tier), shown = onLedge(life.titles, spot.places), [x0, y0, x1, y1] = spot.ledge;
   const Drill = life.drill && AXIS_ICON[life.drill.axis], living = life.living, plateTier = Math.max(0, Math.min(THINGS.length - 1, tier));
@@ -127,10 +129,14 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, equipped,
     {life.keepsake && <button type="button" className="cw-nail" data-testid="cw-room-keepsake" disabled={disabled || !life.keepsake.onOpen} aria-label={life.keepsake.given ? 'The raffle ticket' : 'The racket with a duck'}
       style={{ left: `${nail[0]}%`, top: `${nail[1]}%` }} onClick={life.keepsake.onOpen}>{life.keepsake.given ? <RaffleTicket /> : <DuckRacket peel={life.keepsake.peel} />}</button>}
     {things.filter(({ does }) => does === 'train' || !life.open || life.open(does)).map(({ does, x, y, w, h, art }) => { const [Icon, en, ru] = JOB[does];
-      return <button key={does} type="button" className="cw-thing" data-testid={`cw-room-${does}`} data-art={art} disabled={disabled} aria-label={t(en, ru)}
-        style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%`, zIndex: art || living && does === 'train' ? Math.round(y + h / 2) : undefined }}
-        onClick={e => does === 'gear' ? onGear(e.detail === 0) : does === 'train' ? onTrain() : openClips(e.currentTarget, e.detail === 0)}>
-        {living && does === 'train' && living.kit}{art && <img src={paintedArt(`/assets/visual-world/home/${art}.webp`)} alt="" draggable={false} decoding="async" />}<i><Icon size={13} aria-hidden="true" /></i></button>; })}
+      const style = { left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%`, zIndex: art || living && does === 'train' ? Math.round(y + h / 2) : undefined };
+      const object = <>{living && does === 'train' && living.kit}{art && <img src={paintedArt(`/assets/visual-world/home/${art}.webp`)} alt="" draggable={false} decoding="async" />}</>;
+      // Court Noir puts the named actions below the artwork. Preserve the real
+      // room equipment and placement without a second visible hotspot button.
+      return noir ? <span key={does} className="cw-thing cn-room-object" data-art={art} style={style} aria-hidden="true">{object}</span>
+        : <button key={does} type="button" className="cw-thing" data-testid={`cw-room-${does}`} data-art={art} disabled={disabled} aria-label={t(en, ru)}
+        style={style} onClick={e => does === 'gear' ? onGear(e.detail === 0) : does === 'train' ? onTrain() : openClips(e.currentTarget, e.detail === 0)}>
+        {object}<i><Icon size={13} aria-hidden="true" /></i></button>; })}
     {life.lived}
     {shown.length > 0 && <button type="button" className="cw-ledge" data-testid="cw-room-trophies" onClick={e => openCabinet(e.currentTarget, e.detail === 0)}
       aria-label={t(`Trophy cabinet: ${life.titles.length}`, `Витрина титулов: ${life.titles.length}`)}
@@ -148,11 +154,11 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, equipped,
       style={lying ? { left: `${bedX}%`, top: `${bedY}%`, width: '26%', height: '18%' } : { left: `${feet[0]}%`, top: `${(feet[1] + exerciseTop) / 2}%`, width: isExercise ? `${tall}%` : '16%', height: `${feet[1] - exerciseTop}%` }} />}
     {living?.badge && <span className="cw-room-drill" data-testid="lh-badge" aria-hidden="true"
       style={{ left: `${lying ? bedX : feet[0]}%`, top: `${lying ? bedY - 9 : exerciseTop - 2}%`, '--part': `${Math.round(living.part * 100)}%` } as CSSProperties}>{living.badge}</span>}
-    {life.bankCents >= 100 && life.onCollect && <button type="button" className="cw-room-bank" data-testid="cw-room-bank" disabled={disabled} onClick={life.onCollect}
+    {!noir && life.bankCents >= 100 && life.onCollect && <button type="button" className="cw-room-bank" data-testid="cw-room-bank" disabled={disabled} onClick={life.onCollect}
       aria-label={t(`Collect ${formatCashCents(life.bankCents)}`, `Забрать ${formatCashCents(life.bankCents)}`)}>
       <Coins size={18} aria-hidden="true" /><b className="x2-num">+{formatCashCents(Math.floor(life.bankCents / 100) * 100).replace(/\.00$/, '')}</b></button>}
-    {living?.onDeals && <button type="button" className="lh-deals" data-testid="lh-deals" disabled={disabled} aria-label="Sponsors" onClick={living.onDeals}><Handshake size={22} aria-hidden="true" /></button>}
-    {life.bankCents < 100 && Boolean(life.hourCents) && <p className="cw-room-hour" data-testid="cw-room-hour"><Coins size={16} aria-hidden="true" /><b className="x2-num">{life.full ? `+${formatCashCents(Math.floor(life.full.cents / 100) * 100).replace(/\.00$/, '')}` : `${formatCashCents(life.hourCents!).replace(/\.00$/, '')}/h`}</b><Moon size={14} aria-hidden="true" />
+    {!noir && living?.onDeals && <button type="button" className="lh-deals" data-testid="lh-deals" disabled={disabled} aria-label="Sponsors" onClick={living.onDeals}><Handshake size={22} aria-hidden="true" /></button>}
+    {!noir && life.bankCents < 100 && Boolean(life.hourCents) && <p className="cw-room-hour" data-testid="cw-room-hour"><Coins size={16} aria-hidden="true" /><b className="x2-num">{life.full ? `+${formatCashCents(Math.floor(life.full.cents / 100) * 100).replace(/\.00$/, '')}` : `${formatCashCents(life.hourCents!).replace(/\.00$/, '')}/h`}</b><Moon size={14} aria-hidden="true" />
       {life.full && <span className="x2-num" aria-hidden="true">{life.full.hours} h</span>}<span className="cw-sr">{life.full ? `waits for you in ${life.full.hours} hours, also while you are away` : 'Earned even while you are away'}</span></p>}
   </div>;
 }
