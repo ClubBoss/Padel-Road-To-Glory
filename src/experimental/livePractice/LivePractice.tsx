@@ -1736,7 +1736,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       if (unchangedFrame) return;
       lastFrame = key;
       lastHighContrast = highContrastRef.current;
-      const flightActive = Boolean(flight && !reducedMotion);
+      // Respect a deliberately selected legacy Path. Landing and Off retain their
+      // usual meaning: the floor marker is optional; observed light is not a forecast.
+      const flightActive = Boolean(flight && !reducedMotion && (reading.flight==='forecast' || guideRef.current!=='path'));
       const ballGuide = flightActive && (reading.flight==='forecast' || guideRef.current==='path') ? 'off' : guideRef.current;
       const frame = practiceFrame(shown, rehearsal ? 0 : display.near + display.far - Number(Boolean(point.result)), pack, contacts, locale,
         resolveAll(tracker, shown), tracker.ballTrail(shown, visualModeRef.current ? 11 : 9), ballGuide, exhibitionRef.current, visualModeRef.current, Boolean(aimVersion), reducedMotion, experience, continuousCourt, clubhousePresentation, Boolean(renderedVenue), athleteIdentity, premiumVisualStamina);
