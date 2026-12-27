@@ -58,6 +58,7 @@ import { GearTile } from '../careerWorld/GearTile';
 import { closeSheets } from '../careerWorld/Sheet';
 import { bringTool, MoreTools, Tool } from '../careerWorld/Tool';
 import { MergeShelf } from '../careerWorld/MergeShelf';
+import { partnerFitNote } from '../careerWorld/matchupScout';
 import { WaveX3AthleteHero } from '../waveX3/WaveX3AthleteHero';
 import { HeroFace } from '../heroLook/HeroFace';
 import { resolveX3EquipmentSlotArt } from '../waveX3/waveX3Assets';
@@ -1577,6 +1578,7 @@ export function WaveX2Athlete({
                           </div>
                           <details className="pv-disclosure pv-pair-detail">
                             <summary>{gearTiles ? t('Details','Подробнее') : t('Player details','Подробнее о напарнике')}</summary>
+                            {!ru && gearTiles && partnerFitNote(p.id, state.athlete.axes) && <p className="x2-small" data-testid={`cw-partner-fit-${p.id}`}>{partnerFitNote(p.id, state.athlete.axes)}</p>}
                             {otherVitals}{matchupNote}{storyLink}
                           </details>
                         </> : <>{otherVitals}{matchupNote}{storyLink}</>}

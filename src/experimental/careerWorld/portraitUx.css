@@ -140,6 +140,45 @@
     margin-top: 2px;
   }
 
+  /* Truthful one-line rival scouting strip under Matchday plan selector */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .cw-matchup-scout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px 8px;
+    margin: 2px 0 0;
+    padding: 5px 10px;
+    border-radius: 12px;
+    background: rgba(16, 36, 52, 0.72);
+    border: 1px solid rgba(160, 210, 225, 0.16);
+    font-size: 12px;
+    line-height: 1.25;
+    color: #cfe0ea;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .cw-matchup-scout strong {
+    color: #ffe9ad;
+    font-weight: 700;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .cw-matchup-scout em {
+    font-style: normal;
+    color: #9ee8c4;
+    font-weight: 600;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .cw-matchup-scout[data-fit='-1'] em {
+    color: #f4b08e;
+  }
+
+  .cw-book-meta {
+    display: block;
+    font-size: 12px;
+    color: #b7ccd8;
+    line-height: 1.2;
+  }
+
   .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .cw-match-more > button {
     min-height: 44px;
     padding: 6px 10px;
