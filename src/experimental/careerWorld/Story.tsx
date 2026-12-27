@@ -83,7 +83,7 @@ export function StoryScene({ inc, scene, onClose, ru }: { inc: IncState | undefi
   return <dialog ref={box} className="cw-scene" data-court={court || beat.place ? '' : undefined} data-testid="cw-scene" data-chapter={person ? undefined : chapter} data-scene={scene} aria-label={title} style={place} onCancel={e => { e.preventDefault(); onClose(); }}>
     <header><ol aria-hidden="true">{beats.map((b, i) => <li key={b.text[0]} data-on={i <= at || undefined} />)}</ol>
       <div><span><small>{person ? (ru ? `Сцена ${person[1]} из 3` : `Scene ${person[1]} of 3`) : ru ? `Глава ${chapter + 1}` : `Chapter ${chapter + 1}`}</small><strong>{title}</strong></span>
-        <button type="button" className="cw-scene-x" data-testid="cw-scene-close" aria-label={ru ? 'Пропустить сцену' : 'Skip the scene'} onClick={onClose}><X size={22} aria-hidden="true" /></button></div></header>
+        <button type="button" className="cw-scene-x" data-testid="cw-scene-close" aria-label={ru ? 'Пропустить сцену' : 'Skip the scene'} onClick={onClose}>{chapter === 0 && !ru ? 'Skip' : <X size={22} aria-hidden="true" />}</button></div></header>
     <div className="cw-scene-stage" key={at} data-prop={beat.prop} onClick={forward}>
       {beat.prop && <PropArt prop={beat.prop} inc={inc} chapter={chapter} ru={ru} />}
       {beat.who.length > 0 && <div className="cw-scene-cast" data-many={beat.who.length > 1 || undefined}>{beat.who.map(who => <figure key={who}><img src={FACE[who]()} alt="" decoding="async" /><figcaption>{l(NAMES[who])}</figcaption></figure>)}</div>}

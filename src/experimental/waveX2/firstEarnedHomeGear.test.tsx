@@ -5,7 +5,7 @@ import { initEquipmentMastery, type ArchiveCase } from '../bplus/archive';
 import { lockDeltaTactic,prepareDeltaMatch,settleDeltaMatch } from '../w19/deltaEngine';
 import { enableExpandedLedgerOnFreshDelta } from '../incrementalV02/ledgerMigration';
 import { deserializeDelta,serializeDelta } from '../w19/deltaStorage';
-import { firstEarnedHomeGear } from './firstEarnedHomeGear';
+import { firstEarnedHomeGear, firstJourneyStep } from './firstEarnedHomeGear';
 import { WaveX2Home } from './WaveX2Home';
 
 const initial=createArchiveCareer(1000,'sport-stable');
@@ -40,4 +40,14 @@ it('does not resurface a spent, already-worn or invalid first-win receipt or int
  expect(firstEarnedHomeGear({...earned,draft:{} as NonNullable<typeof earned.draft>})).toBeUndefined();
  expect(firstEarnedHomeGear({...earned,cleared:1})).toBeUndefined();
  expect(render(before)).not.toContain('wx-home-earned-gear');
+});
+
+it('chooses only one actionable early step, and does not reveal an unopened receipt',()=>{
+ const archive=earned.archive!,slot=gear.split(':')[1]!;
+ expect(firstJourneyStep(earned,1,2)).toBeUndefined();
+ expect(firstJourneyStep(earned,0,2)).toEqual({kind:'gear',model:gear});
+ expect(firstJourneyStep({...earned,archive:{...archive,equipped:{[slot]:gear}}},0,2)).toEqual({kind:'points',count:2});
+ expect(firstJourneyStep({...earned,archive:{...archive,owned:[]}},0,0)).toBeUndefined();
+ expect(firstJourneyStep({...earned,matchSeq:13},0,2)).toBeUndefined();
+ expect(firstJourneyStep({...earned,draft:{} as NonNullable<typeof earned.draft>},0,2)).toBeUndefined();
 });

@@ -144,7 +144,7 @@ import type { CareerFiles } from '../liveSettlement/careerFile';
 import { tideSoftAngleDecision } from './LegacyPier';
 import { LegacyAthlete } from './LegacyAthlete';
 import { LEGACIES_DB } from "./livingSession";
-import { Award, Dumbbell, Home, Layers, Map as MapIcon, Play, RotateCcw, Settings, Shield, Swords, Trophy, User, Volume2, VolumeX } from 'lucide-react';
+import { Award, ChevronRight, Dumbbell, Home, Layers, Shirt, Star, Map as MapIcon, Play, RotateCcw, Settings, Shield, Swords, Trophy, User, Volume2, VolumeX } from 'lucide-react';
 import { careerWorldPage } from '../careerWorld/flag';
 import { lazy, Suspense, useCallback, useMemo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { HomeStorySheet, LivingStoryJournal, LivingStoryTeaser } from '../livingStory/LivingStory';
@@ -157,7 +157,7 @@ import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { CourtSide, PrimaryAxisId } from '../../core/types';
 import { archiveModelName, archiveSeriesName } from '../bplus/archiveLabels';
 import { archiveModel, archiveTier, buyArchiveCase, commissionArchiveModel, equipArchiveModel, type ArchiveCase, type ArchiveSlot, type ArchiveRequest } from '../bplus/archive';
-import { firstEarnedHomeGear } from './firstEarnedHomeGear';
+import { firstEarnedHomeGear, firstJourneyStep } from './firstEarnedHomeGear';
 import type { LiveMatchRecord, RecorderCheckpoint } from '../liveSettlement/record';
 import { AXES, DEVELOPMENT_CAP, effortProgress, startCoach, startHomeProgram, toggleHomeProgram } from '../v10c/development';
 import {
@@ -1820,7 +1820,7 @@ export function WaveX2CareerView({
   /** Before the first line of the story the player says who they are. A career that has been played keeps its look and can change it in the profile. */
   const [heroEdit, setHeroEdit] = useState(false);
   const heroIntro = raffle && Boolean(displayNameScope) && !heroLook.chosen;
-  // Then the start is told in order: the next page opens by itself once the result is closed, until the first title.
+  // Only the prologue opens on its own. Later scenes wait for the player to open the story.
   const nextPage = pageToTell(worldChapter?.id, storySeen, state.matchSeq);
   const told = (tab === 'home' || tab === 'matchday') && !modal && !worldBlocked && !state.draft && !heroIntro && !unboxed ? nextPage : undefined;
   useEffect(() => { if (told !== undefined) setWorldScene(at => at ?? told); }, [told]);
@@ -1937,7 +1937,31 @@ export function WaveX2CareerView({
     ? { axis: livingReady.weakest, target: livingReady.ask.body, title: livingReadyTitle } : undefined;
   const livingGearReq = livingReady && livingReadyTitle ? { title: livingReadyTitle, need: livingReady.ask.gear } : undefined;
   const livingSheet = living2 && <TrainingSheet state={state} inc={living2} act={incremental?.act} disabled={disabled || pendingPlay || Boolean(onReopen || problemText)} needed={livingNeeded} suggested={livingSuggestedAxis} />;
-  const homeNews = !nextFirst && freshSection && !['invest', 'goals', storyAsks].includes(freshSection) ? worldStrip : undefined;
+  // Replace the generic news slot with one actionable early development choice.
+  // Read only the visible archive; a sealed case retains the existing CaseRow.
+  const journeyStep = !ru && incremental?.inc.world && !worldBlocked && !modal && !showReward && !unboxed
+    && !competitionActive && !state.draft && !state.tour?.active
+    ? firstJourneyStep(known, sealed.length, premiumAthlete && convergence ? availableSp(convergence.rpg) : 0) : undefined;
+  const journeyAction = journeyStep && <button type="button" className="cw-opened" data-testid="cw-journey-action" data-action={journeyStep.kind}
+    onClick={e => {
+      if (quickBusy.current || matchdayKitWrite.current || worldBlocked || state.draft || state.tour?.active || competitionActive) return;
+      if (journeyStep.kind === 'gear') {
+        if (firstEarnedHomeGear(known) !== journeyStep.model) return;
+        if (gearReady && trainingTarget?.live && !trainingTarget.arenaEvent && !trainingTarget.elite)
+          setGearReturn({model:journeyStep.model, keyboard:e.detail===0, career:state.athlete.createdAtMs, seq:state.matchSeq,
+            frontier:state.cleared, rival:trainingTarget.rivalName, champion:trainingTarget.champion});
+        setFocusSlot(archiveModel(journeyStep.model).slot);
+        goFromControl('athlete', e.detail === 0, 'equipment');
+      } else if (convergence && availableSp(convergence.rpg) > 0) {
+        openAllocationFromResult.current = true;
+        resultFocus.current = 'attributes';
+        goFromControl('athlete', e.detail === 0, 'training');
+      }
+    }}><i>{journeyStep.kind === 'gear' ? <Shirt size={22} aria-hidden="true" /> : <Star size={22} aria-hidden="true" />}</i>
+      <span>{journeyStep.kind === 'gear' ? <><small>First-win gear · review</small><strong>{archiveModelName(en => en, journeyStep.model, true)}</strong></>
+        : <><small>Ready to develop</small><strong>Use {journeyStep.count} earned skill point{journeyStep.count === 1 ? '' : 's'}</strong></>}</span>
+      <ChevronRight size={20} aria-hidden="true" /></button>;
+  const homeNews = journeyAction ?? (!nextFirst && freshSection && !['invest', 'goals', storyAsks].includes(freshSection) ? worldStrip : undefined);
   const academyQuery = new URLSearchParams(location.search);
   const academyPractice = clubhouseV2 && academyQuery.getAll('academy1').length === 1 && academyQuery.get('academy1') === '1';
   const academyOnline = academyPractice && premium2 && courtSideEnabled && Boolean(convergence?.rpg) && !academyQuery.has('offline') && !academyQuery.has('localoffline') && !(completeRpg && convergence?.earth);
@@ -3018,9 +3042,10 @@ export function WaveX2CareerView({
       {comfort && !modal && <ComfortSheet muted={muted} files={careerFiles} trial={trial} onSound={toggleMute} onClose={() => setComfort(false)}
         {...(living2 ? { onMore: () => { setComfort(false); go('home'); window.setTimeout(() => openDeck('cw-home-deck', 'more'), 80); } } : {})}
         language={<a href={languageHref} lang={ru ? 'en' : 'ru'} data-testid="cw-comfort-language" onClick={changeLanguage}>{ru ? 'English' : 'Русский (unfinished)'}</a>} />}
-      {unboxedReceipt && <CaseOpening key={unboxedReceipt.seq} receipt={unboxedReceipt} state={state} disabled={worldBlocked} onClose={() => setUnboxed(undefined)}
+      {unboxedReceipt && <CaseOpening key={unboxedReceipt.seq} receipt={unboxedReceipt} state={state} disabled={worldBlocked} onClose={() => setUnboxed(current => current?.seq === unboxedReceipt.seq ? undefined : current)}
+        firstJourney={state.matchSeq <= 12 && unboxedReceipt.kind === 'earned' && unboxedReceipt.milestone === 'milestone:first-win'} rpg={convergence?.rpg}
         remaining={!showReward ? sealed.length : 0} onNext={!showReward && sealed.length > 0 ? () => openOne(sealed[0]!) : undefined}
-        onWear={id => onDevelop(s => s.archive ? equipArchiveModel(s, id, s.archive.revision) : s)} />}
+        onWear={async id => (await onDevelop(s => s.archive ? equipArchiveModel(s, id, s.archive.revision) : s))?.archive?.equipped[archiveModel(id).slot] === id} />}
       {homeShop && !modal && tab === 'home' && incremental?.inc.world && <HomeShop state={state} inc={incremental.inc} act={incremental.act} disabled={disabled} onClose={() => setHomeShop(false)} />}
       {(heroIntro || heroEdit && tab === 'home' && !modal) && <HeroIntro name={athleteName.value ?? state.athlete.athleteName} look={heroIntro ? undefined : heroLook.chosen ?? PAINTED} place={worldStage(0, 0)} onDone={(look, name) => {
         if (name && name !== (athleteName.value ?? state.athlete.athleteName)) void athleteName.save(athleteName.value, name === state.athlete.athleteName ? '' : name);
@@ -3093,7 +3118,7 @@ export function WaveX2CareerView({
               resultFocus.current='cases';
               goFromControl('athlete',keyboard,'equipment');
             }:undefined}
-            onReviewEarnedGear={gearReady && !modal && !trialPick && trainingTarget?.live && !trainingTarget.champion && !trainingTarget.arenaEvent && !trainingTarget.elite
+            onReviewEarnedGear={gearReady && !modal && !trialPick && (!incremental?.inc.world || Boolean(firstEarnedHomeGear(known))) && trainingTarget?.live && !trainingTarget.champion && !trainingTarget.arenaEvent && !trainingTarget.elite
               ? (model, keyboard) => {
                 if (matchdayKitWrite.current || quickBusy.current || firstEarnedHomeGear(state) !== model) return;
                 setGearReturn({model, keyboard, career:state.athlete.createdAtMs, seq:state.matchSeq, frontier:state.cleared,

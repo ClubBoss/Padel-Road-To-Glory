@@ -12,12 +12,25 @@ const TILE: Readonly<Record<string, readonly [LucideIcon, string, string]>> = { 
  * looked, offers the existing Collect action and one route to the next goal. It never collects, trains or
  * starts a match by itself.
  */
-export function ReturnSummaryCard({ awayMs, lines, collectable, onCollect, next, onNext, onPlay, onRepeat, onClose, t, ru, disabled = false, word }: {
+export function ReturnSummaryCard({ awayMs, lines, collectable, onCollect, next, onNext, onPlay, onRepeat, onClose, t, ru, disabled = false, word, compact = false }: {
+  /** Early World: Home itself already owns collect and the one Play button. */ compact?: boolean;
   /** Career World: the partner's first words after hours away. They lead back to the court, so the other goal steps aside. */ word?: ReactNode;
   awayMs: number; lines: readonly ReturnLine[]; collectable: number; onCollect?: () => void;
   next?: HorizonGoal; onNext?: (keyboard: boolean) => void; onPlay?: (keyboard: boolean) => void; onRepeat?: { label: string; run: () => void }; onClose: () => void; t: T; ru: boolean; disabled?: boolean;
 }) {
   const [en, rus] = awayLabel(awayMs);
+  if (compact) {
+    // Prefer a saved sporting or developing achievement. Never imply a new
+    // title after a loss; the original earned/session facts are the authority.
+    const achievement = ['titles', 'medals', 'home', 'rank', 'training', 'points', 'level', 'partner', 'axis-power', 'axis-agility', 'axis-control', 'drills', 'sets', 'income', 'progress']
+      .map(id => lines.find(line => line.id === id)).find(Boolean);
+    if (!achievement) return null;
+    return <section className="x2-card cw-return" data-return-compact="" data-testid="return-summary" aria-label="Welcome back">
+      <header><p><History size={16} aria-hidden="true" />Welcome back</p>
+        <button type="button" className="x2-btn is-small is-quiet" data-testid="return-summary-close" aria-label={t('Close summary','Закрыть сводку')} onClick={onClose}><X size={16} aria-hidden="true" /></button></header>
+      <p data-testid={`return-line-${achievement.id}`}>{achievement.en}</p>
+    </section>;
+  }
   const tiles = onPlay ? lines.filter(line => line.value && TILE[line.id]) : [], rest = lines.filter(line => !tiles.includes(line));
   // In Career World money and the way back to the court come first; the list of changes stands below them.
   const changes = rest.length > 0 && <ul className="x2-small" style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 2 }}>

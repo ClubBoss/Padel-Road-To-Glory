@@ -57,7 +57,7 @@ import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
 import { PairArt } from './PairArt';
 import { HOUSING_TITLES, resolveX2RoomPlate } from './waveX2Assets';
-import { cupNeedsCourt, ARENA_NAMES, AXIS, activePartner, currentObjective, firstWinCaseGoal, nextMatch, pairStyle, sportingGoal, styleTail, titleProgress, trainingClock, venueName, type NextMatch, type T } from './waveX2Model';
+import { cupNeedsCourt, ARENA_NAMES, AXIS, activePartner, currentObjective, firstWinCaseGoal, matchIntent, nextMatch, pairStyle, sportingGoal, styleTail, titleProgress, trainingClock, venueName, type NextMatch, type T } from './waveX2Model';
 
 /**
  * Home is the living room itself (no framed card) plus one match ticket that carries
@@ -348,6 +348,11 @@ export function WaveX2Home({
           </button>
   </>;
   const world = visualPilot && evolution ? incremental?.world : undefined;
+  // An optional ordinary rematch must not make a qualified title disappear.
+  const titleOption = world && next?.live && !next.champion && !state.draft && !state.tour?.active
+    && onChooseOpponent && !disabled && !busyPlay && !activeCompetition ? matchIntent(state, {kind:'title'}) : undefined;
+  const titleReturn = titleOption?.live && titleOption.champion ? titleOption : undefined;
+  const compactReturn = !ru && Boolean(world) && state.matchSeq > 0 && state.matchSeq <= 30;
   const ticketSets = world ? recordedSets(state, rival) : undefined, buildSets = world ? recordedSets(state, buildUp?.name) : undefined;
   const plateImage = <img src={plate.src} ref={roomImage} width={tier===0?768:900} height={tier===0?768:900} alt={roomName} className="x2-room-plate" data-testid="wx-room-plate"
     style={evolution && !evolution.authored ? {filter:homePlateFinish(evolution.tier)} : undefined} draggable={false} decoding="async"
@@ -630,7 +635,7 @@ export function WaveX2Home({
       </section>
 
       {/* Welcome-back summary: shown in place, not folded away, so a return opens on what changed. */}
-      {returnPanel}
+      {!compactReturn && returnPanel}
       {!visualPilot && clubhouse && !activeCompetition && !state.tour?.active && <ChapterBanner state={state} t={t} ru={ru} />}
       {activeCompetition ?? <section className="x2-ticket" data-testid="wx-next-ticket" data-club-biome={clubhouse && !next?.arenaEvent ? clubBiomeForStage(state.draft?.frontierIndex ?? frontier.index) : undefined} aria-label={tourGoal ?? (draftOpen && savedSetLabel ? goal : t('Next match', 'Следующий матч'))}>
         {visualPilot && rival && !hideLineup && !activeTour && (!eventChoice || quickOnly) && <div className="pv-home-rival">
@@ -640,7 +645,7 @@ export function WaveX2Home({
         {visualPilot ? <><p className="pv-home-objective">{next?.call && !draftOpen ? next.guest ? `${next.rivalName} have come to see you` : `${next.rivalName} ${next.crownTaken ? 'hold' : 'want'} your Crown` : arena && next && !quickOnly && (tourGoal || arenaWinGoal || next.arenaEvent) ? `${arena.tour ? `${arena.tour.name} · ` : ''}${arena.winsLeft ? arena.line : `${arena.cup} · ${next.call ? DELTA_ARENA_RIVALS[arena.event].name : next.rivalName}`}` : tourGoal ?? arenaWinGoal ??
           (firstWinGoal ? t('Win your first set', 'Выиграйте первый сет')
             : !draftOpen && !eventChoice ? next?.champion ? t('Win the club title','Выиграть титул клуба')
-              : world ? world.objective ?? `${winsToGo(Math.max(1, progress.needed - progress.wins))} to the title set` : t(`Title set · ${progress.wins}/${progress.needed}`, `Титульный сет · ${progress.wins}/${progress.needed}`) : goal)}</p>
+              : world ? titleReturn && !ru ? 'Title set is open' : world.objective ?? `${winsToGo(Math.max(1, progress.needed - progress.wins))} to the title set` : t(`Title set · ${progress.wins}/${progress.needed}`, `Титульный сет · ${progress.wins}/${progress.needed}`) : goal)}</p>
           {world && ticketLine && ticketSets ? <div className="cw-ticket-versus" data-testid="pv-home-record" data-tone={ticketLine.tone}><Versus won={ticketSets.won} lost={ticketSets.lost} label={ticketLine.text} /></div> : ticketLine && <p className="pv-home-record" data-testid="pv-home-record" data-tone={ticketLine.tone}>{ticketLine.text}</p>}</> : <div className="x2-ticket-head">
           {playtest ? (
             <div>
@@ -676,9 +681,14 @@ export function WaveX2Home({
         </div>}
 
         {actionBeforeLineup && actions}
-        {buildUp && !world && <button type="button" className="x2-btn is-quiet pv-home-build-up" data-testid="pv-home-build-up"
+        {buildUp && <button type="button" className="x2-btn is-quiet pv-home-build-up" data-testid="pv-home-build-up" aria-label={buildUp.text}
           style={{ minHeight: 44, whiteSpace: 'normal' }} onClick={event => onChooseOpponent?.({ kind: 'ordinary', name: buildUp.name }, event.detail === 0)}>
-          {world && buildSets ? <span className="cw-ticket-other"><X3PairArt name={buildUp.name} /><span className="cw-sr">{buildUp.text}</span><strong aria-hidden="true">{buildUp.name}</strong><Versus won={buildSets.won} lost={buildSets.lost} label="" /></span> : buildUp.text}</button>}
+          {world && buildSets ? <span className="cw-ticket-other"><X3PairArt name={buildUp.name} /><span className="cw-sr">{buildUp.text}</span><span aria-hidden="true">{!ru && <small>Club set</small>}<strong>{buildUp.name}</strong></span><Versus won={buildSets.won} lost={buildSets.lost} label="" /></span> : buildUp.text}</button>}
+        {titleReturn && <button type="button" className="x2-btn is-quiet pv-home-build-up" data-testid="pv-home-title-return"
+          aria-label={`${t('Play title set','Играть за титул')} · ${titleReturn.rivalName}`}
+          style={{minHeight:44,whiteSpace:'normal'}} onClick={event => onChooseOpponent?.({kind:'title'}, event.detail===0)}>
+          <span className="cw-ticket-other"><X3PairArt name={titleReturn.rivalName} /><span aria-hidden="true"><small>{t('Title set','Титульный сет')}</small><strong>{titleReturn.rivalName}</strong></span><Trophy size={20} aria-hidden="true" /></span>
+        </button>}
         {!visualPilot && rewardActions}
         {!visualPilot && actionBeforeLineup && !draftOpen && storyPin}
         {!visualPilot && collectionMastery && next && onReviewMatchupAxis && !disabled && !busyPlay && !earth && !active && <MatchupEdge state={state} next={next} {...(last?{last}:{})} t={t} onReview={onReviewMatchupAxis}/>}
@@ -704,6 +714,7 @@ export function WaveX2Home({
       </section>}
       {visualPilot && !world && (firstGear || (!activeTour && onOpenCases && collectionMastery && caseReadiness(state))) &&
         <div className="pv-home-reward-action" data-testid="pv-home-reward-action">{rewardActions}</div>}
+      {compactReturn && returnPanel}
       {world?.story}
       {visualPilot && !world && <nav className="pv-home-rail" aria-label={t('Clubhouse shortcuts','Быстрый доступ')}>
         {roomActions}

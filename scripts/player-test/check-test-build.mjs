@@ -32,15 +32,26 @@ await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForTime
 await context.close();
 ({ context, page, id } = await open());
 await id('wx-tab-career').waitFor();
-// После первой победы сама открывается вторая глава, один раз. Первая глава и выбор героя значили бы, что карьера пропала.
+// После первой победы новая глава доступна, но продолжение не блокирует сценой.
 await page.waitForTimeout(3000); assert.equal(await id('hero-intro').count(), 0, 'героя не спрашивают заново');
+assert.equal(await id('cw-scene').count(), 0, 'после пролога новая сцена не открывается сама');
 if (OUT) await page.screenshot({ path: join(OUT, 'reopened.jpg'), type: 'jpeg', quality: 85 });
-const told = await id('cw-scene').count(); if (told) { assert.equal(await id('cw-scene').getAttribute('data-chapter'), '1', 'карьера на месте после закрытия'); await id('cw-scene-close').tap(); await page.waitForTimeout(3000); }
-const before = await record(id); assert.match(before, /YOUR ATHLETE · (1–0|0–1)/i, 'сыгранный сет записан'); assert.equal(told > 0, /YOUR ATHLETE · 1–0/i.test(before), 'вторая глава открывается после победы'); console.log('После перезапуска:', before.slice(0, 260));
+await id('wx-tab-home').tap();
+const chapter = await id('cw-quests').getAttribute('data-chapter');
+if (chapter === '1') {
+  await id('cw-story-row').tap(); await id('cw-story-open').tap();
+  await page.locator('[data-testid="cw-scene"][data-chapter="1"]').waitFor();
+  await id('cw-scene-close').tap(); await page.waitForTimeout(350);
+  const openedSheet = page.locator('[data-testid="cw-story-sheet"][open] .cw-sheet-close');
+  if (await openedSheet.isVisible()) await openedSheet.tap();
+}
+const before = await record(id); assert.match(before, /YOUR ATHLETE · (1–0|0–1)/i, 'сыгранный сет записан');
+assert.equal(chapter === '1', /YOUR ATHLETE · 1–0/i.test(before), 'вторая глава доступна после победы');
+console.log('После перезапуска:', before.slice(0, 260));
 if (OUT) await page.screenshot({ path: join(OUT, 'records.jpg'), type: 'jpeg', quality: 85 });
 await context.setOffline(true); server.close(); server.closeAllConnections();
 await page.reload(); await id('wx-tab-career').waitFor(); await page.waitForTimeout(1500);
-assert.equal(await id('cw-scene').count(), 0, 'просмотренная глава не открывается снова');
+assert.equal(await id('cw-scene').count(), 0, 'сцена не открывается сама даже без сети');
 assert.equal(await record(id), before, 'без сети та же карьера');
 await context.close();
 assert.deepEqual([...outside], [], 'никаких запросов на чужие адреса'); assert.deepEqual(errors, []);

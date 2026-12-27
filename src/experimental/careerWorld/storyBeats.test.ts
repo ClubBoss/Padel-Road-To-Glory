@@ -15,8 +15,8 @@ describe('Story scenes', () => {
       ['The square for the final score is empty', 'writes 4:6'], ['an empty square for the score', 'writes 3:2'], ['“An old rule of the house.”', 'Dad’s favourite'], ['Never at the bread', 'You pin her name']] as const)
       expect(at(first), `${first} < ${then}`).toBeLessThan(at(then));
   });
-  it('opens the pages of the start by themselves, in order and once', () => {
-    expect([pageToTell(0, 0, 0), pageToTell(0, 1, 1), pageToTell(1, 1, 3), pageToTell(2, 1, 9), pageToTell(2, 2, 9), pageToTell(2, 3, 9)]).toEqual([0, undefined, 1, 1, 2, undefined]);
+  it('offers the prologue once and never blocks a played career with another scene', () => {
+    expect([pageToTell(0, 0, 0), pageToTell(0, 1, 1), pageToTell(1, 1, 3), pageToTell(2, 1, 9), pageToTell(2, 2, 9), pageToTell(2, 3, 9)]).toEqual([0, undefined, undefined, undefined, undefined, undefined]);
     // An older career, or one that went on without the story, is not interrupted.
     expect([pageToTell(0, 0, 4), pageToTell(5, 2, 40), pageToTell(undefined, 0, 0)]).toEqual([undefined, undefined, undefined]);
   });

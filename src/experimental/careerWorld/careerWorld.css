@@ -400,3 +400,7 @@ img[src*='/career-art/'], [style*='/career-art/'] { image-rendering: auto !impor
 .cw-event-readiness[data-band='uphill'] { box-shadow: inset 3px 0 #e8a44a; }
 .cw-event-readiness[data-band='even'] { box-shadow: inset 3px 0 #7ec0e6; }
 .cw-event-readiness strong { font-size: 14px; } .cw-event-readiness small { opacity: .85; }
+
+/* Two unanswered defeats: optional existing same-club set, not a competing primary CTA. */
+.cw-ticket-other > span[aria-hidden="true"] { display: grid; gap: 1px; min-width: 0; }
+.cw-ticket-other > span[aria-hidden="true"] small { font-size: 11px; color: var(--x2-muted); }

@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { FirstTouch, nextTouch, readTouches, writeTouches } from './firstTouch';
+import { FirstTouch, nextTouch, readTouches, writeTouches, touchLessonVisible } from './firstTouch';
 import { pointWords } from './pointWords';
 import { HomeRoom, type HomeRoomLife } from './HomeRoom';
 
@@ -13,6 +13,14 @@ describe('the first touches', () => {
     expect(nextTouch(readTouches(box))).toBe('aim');
     writeTouches({ run: true, aim: true }, box);
     expect(nextTouch(readTouches(box))).toBeUndefined();
+  });
+  it('keeps Auto-only later sets quiet but starts the missing lesson when Manual is tried or requested', () => {
+    expect(touchLessonVisible('points3', undefined, false)).toBe(true);
+    expect(touchLessonVisible('games2', undefined, false)).toBe(false);
+    expect(touchLessonVisible('games2', undefined, true)).toBe(true);
+    expect(touchLessonVisible('full', true, false)).toBe(true);
+    expect(touchLessonVisible('points3', false, true)).toBe(false);
+    expect(touchLessonVisible('games2', false, true)).toBe(false);
   });
   it('is shown again when the phone keeps nothing, and never throws', () => {
     const broken = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } };

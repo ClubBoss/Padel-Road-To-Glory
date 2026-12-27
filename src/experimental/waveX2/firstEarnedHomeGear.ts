@@ -12,3 +12,12 @@ export function firstEarnedHomeGear(state:DeltaState):ModelId|undefined {
   if(receipts.length!==1)return;
   return receipts[0]!.draws.find(d=>!d.duplicate&&archive.owned.includes(d.id)&&archiveModel(d.id).tier===1&&!archive.equipped[archiveModel(d.id).slot])?.id;
 }
+
+export type FirstJourneyStep = {kind:'gear';model:ModelId} | {kind:'points';count:number};
+/** An opened, unused first-win item is the most concrete development choice;
+ * otherwise use earned points. A closed case retains its own truthful reveal. */
+export function firstJourneyStep(state:DeltaState,waitingCases:number,points:number):FirstJourneyStep|undefined {
+  if(state.matchSeq<1||state.matchSeq>12||state.draft||state.tour?.active||state.trialPartner||waitingCases>0)return;
+  const model=firstEarnedHomeGear(state);
+  return model ? {kind:'gear',model} : points>0 ? {kind:'points',count:points} : undefined;
+}

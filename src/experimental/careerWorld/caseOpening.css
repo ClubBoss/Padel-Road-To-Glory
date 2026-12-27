@@ -127,3 +127,5 @@
   @keyframes cw-case-late { from { transform: translateY(14px); opacity: 0; } }
 }
 @media (max-height: 500px) { .x2 .living-result[data-outcome='milestone'] .cw-case-stage { width: 88px; height: 70px; } .x2.x2.x2 .cw-case-hero > strong { min-height: 44px; } }
+
+.cw-case-court-effect { color: #c7d9e4; font-size: 13px; line-height: 1.3; }
