@@ -61,19 +61,31 @@ function FeatRow({ feat, shelf, inc, onGo, ru }: { feat: Feat; shelf: ShelfId; i
   return <li data-done={feat.done || undefined}>{!feat.done && feat.goal && onGo ? <button type="button" data-testid={`cw-feat-${feat.id}`} onClick={e => onGo(feat.goal!, e.detail === 0)}>{body}<ChevronRight size={18} aria-hidden="true" /></button>
     : <div>{body}{feat.done ? <Check size={18} strokeWidth={3} aria-label={ru ? 'Сделано' : 'Done'} /> : <Lock size={15} aria-hidden="true" />}</div>}</li>;
 }
-function Feats({ shelves, inc, onGo, ru }: { shelves: readonly Shelf[]; inc: IncState; onGo?: Go; ru: boolean }) {
-  const [picked, pick] = useState<ShelfId>(), shown = shelves.find(s => s.id === picked), back = useRef<HTMLButtonElement>(null), l = (p: Pair) => p[ru ? 1 : 0], from = useRef<ShelfId>(undefined), grid = useRef<HTMLUListElement>(null);
+function Feats({ courtNoir = false, shelves, inc, onGo, ru }: { courtNoir?: boolean; shelves: readonly Shelf[]; inc: IncState; onGo?: Go; ru: boolean }) {
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [picked, pick] = useState<ShelfId>(), shown = shelves.find(s => s.id === picked), back = useRef<HTMLButtonElement>(null), l = (p: Pair) => p[ru ? 1 : 0], from = useRef<ShelfId>(undefined), grid = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     if (picked) { from.current = picked; back.current?.focus({ preventScroll: true }); }
-    else if (from.current) { grid.current?.querySelector<HTMLElement>(`[data-testid="cw-shelf-${from.current}"]`)?.focus({ preventScroll: true }); from.current = undefined; }
+    else if (from.current) { const prior = grid.current?.querySelector<HTMLElement>(`[data-testid="cw-shelf-${from.current}"]`);
+      if (courtNoir && !ru) prior?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      prior?.focus({ preventScroll: true }); from.current = undefined; }
   }, [picked]);
   if (shown) return <div className="cw-feats-open" data-testid="cw-feats-open"><button ref={back} type="button" className="cw-feats-back" data-testid="cw-feats-back" onClick={() => pick(undefined)}><ChevronLeft size={20} aria-hidden="true" /><strong>{l(shown.name)}</strong><span className="x2-num">{shown.done}/{shown.total}</span></button>
     <ul className="cw-feat-list">{[...shown.next, ...shown.latest].map(f => <FeatRow key={f.id} feat={f} shelf={shown.id} inc={inc} onGo={onGo} ru={ru} />)}</ul></div>;
-  return <ul className="cw-medals" ref={grid}>{shelves.map(s => <li key={s.id}><button type="button" data-testid={`cw-shelf-${s.id}`} data-metal={s.metal} style={part(s.done / s.total) as CSSProperties} onClick={() => pick(s.id)}>
-    <i>{s.id === 'life' ? <ThingArt id="dog" /> : <img src={awardArt(s.id)} alt="" width={42} height={42} decoding="async" />}</i><strong>{l(s.name)}</strong><span className="x2-num">{s.done}/{s.total}</span></button></li>)}</ul>;
+  const started = shelves.filter(s => s.done > 0), untouched = shelves.filter(s => s.done === 0);
+  const renderShelf = (s: Shelf) => <li key={s.id}><button type="button" data-testid={`cw-shelf-${s.id}`} data-metal={s.metal} style={part(s.done / s.total) as CSSProperties} onClick={() => { if (!s.done) setMoreOpen(true); pick(s.id); }}>
+    <i>{s.id === 'life' ? <ThingArt id="dog" /> : <img src={awardArt(s.id)} alt="" width={42} height={42} decoding="async" />}</i><strong>{l(s.name)}</strong><span className="x2-num">{s.done}/{s.total}</span></button></li>;
+  if (!courtNoir || ru || !started.length || !untouched.length) return <ul ref={e => { grid.current = e; }} className="cw-medals">{shelves.map(renderShelf)}</ul>;
+  return <div style={{ display: 'grid', gap: 10 }} ref={e => { grid.current = e; }}>
+    <ul className="cw-medals">{started.map(renderShelf)}</ul>
+    <details className="cw-medals-more" data-testid="cw-shelves-unstarted" open={moreOpen} onToggle={e => setMoreOpen(e.currentTarget.open)}>
+      <summary><span>More categories ({untouched.length} not started)</span><ChevronRight size={16} aria-hidden="true" /></summary>
+      <ul className="cw-medals">{untouched.map(renderShelf)}</ul>
+    </details>
+  </div>;
 }
 
-export function StoryBoard({ state, inc, cups, chapter, seen, tab, onTab, onScene, onGo, ru }: { state: DeltaState; inc: IncState | undefined; cups?: CupProgress; chapter?: Chapter; seen: number; tab: BoardTab; onTab: (tab: BoardTab) => void; onScene: (scene: SceneId) => void; onGo?: Go; ru: boolean }) {
+export function StoryBoard({ courtNoir = false, state, inc, cups, chapter, seen, tab, onTab, onScene, onGo, ru }: { courtNoir?: boolean; state: DeltaState; inc: IncState | undefined; cups?: CupProgress; chapter?: Chapter; seen: number; tab: BoardTab; onTab: (tab: BoardTab) => void; onScene: (scene: SceneId) => void; onGo?: Go; ru: boolean }) {
   const tabs = useRef<HTMLDivElement>(null);
   if (!inc?.world) return null;
   const count = storyCount(state, cups), people = peopleOf(state, inc.world), shelves = achievements(state, inc, cups), total = tally(shelves), stars = starTally(rivalBook(state, inc.world));
@@ -90,7 +102,7 @@ export function StoryBoard({ state, inc, cups, chapter, seen, tab, onTab, onScen
   const page: Readonly<Record<BoardTab, ReactNode>> = {
     chapters: <Chapters inc={inc} count={count} chapter={chapter} seen={seen} onScene={onScene} onGo={onGo} ru={ru} />,
     rivals: <RivalBook state={state} world={inc.world} onGo={onGo} />,
-    people: <People state={state} inc={inc} onScene={onScene} ru={ru} />, feats: <Feats shelves={shelves} inc={inc} onGo={onGo} ru={ru} /> };
+    people: <People state={state} inc={inc} onScene={onScene} ru={ru} />, feats: <Feats courtNoir={courtNoir} shelves={shelves} inc={inc} onGo={onGo} ru={ru} /> };
   return <section className="x2-card cw-club-board" data-testid="cw-story-shelf" aria-label={ru ? 'Доска клуба' : 'Club board'}>
     <div className="cw-tabs" data-tabs={TABS.length} role="tablist" aria-label={ru ? 'Доска клуба' : 'Club board'} ref={tabs} onKeyDown={move}>{TABS.map(([id, name, n, fresh]) => <button key={id} type="button" role="tab" id={`cw-tab-${id}`} aria-controls="cw-board-page" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} data-testid={`cw-board-${id}`} data-fresh={fresh || undefined} onClick={() => onTab(id)}><strong>{name[ru ? 1 : 0]}</strong><span className="x2-num">{n}</span></button>)}</div>
     <div role="tabpanel" id="cw-board-page" aria-labelledby={`cw-tab-${tab}`}>{page[tab]}</div>
