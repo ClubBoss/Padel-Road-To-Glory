@@ -2,7 +2,7 @@ import { Check, Coins, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { archiveModel, racketRoleOf, type ArchiveCase, type ModelId } from '../bplus/archive';
 import { archiveIdentityName, archiveModelName, archiveRarityName, archiveSeriesName, localize, racketRoleName, slots } from '../bplus/archiveLabels';
-import { EQUIPMENT_MASTERY_THRESHOLDS, MASTERY_ROMAN, masteryDuplicateOutcome } from '../bplus/equipmentMastery';
+import { EQUIPMENT_MASTERY_THRESHOLDS, MASTERY_ROMAN, masteryDuplicateOutcome, masteryItemRate } from '../bplus/equipmentMastery';
 import { visualWorldChestArt } from '../visualWorld/visualWorldAssets';
 import type { DeltaState } from '../w19/deltaEngine';
 import { CollectionItemArt } from '../waveX2/CollectionItemIdentity';
@@ -86,14 +86,18 @@ export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining
         <small className="cw-reveal-status">{draw.duplicate ? 'Duplicate' : 'New item'}</small>
         <strong>{archiveSeriesName(en, model.tier)} {archiveIdentityName(en, model.grade)} {localize(en, slots[model.slot])}{racketRoleOf(draw.id) ? racketRoleName(en, racketRoleOf(draw.id)!) : ''}</strong>
         {fit === 'worn' ? <span data-good><Check size={16} strokeWidth={3} aria-hidden="true" />On you now</span>
-          : better ? better.verdict !== 'equal' && <span data-good={fit === 'equip' || undefined}>{gearDeltaText(better, false).split(' · ').filter(v => !/^0\s/.test(v)).map(v => v.replace(/PWR|AGI|CTL/, k => FULL[k]!)).join(' · ')}</span>
-          : copy ? <div className="cw-merge-prize" data-testid="cw-case-merge" data-level={copy.level} data-kind={copy.kind}>
-              <b>{copy.kind === 'promoted' ? `Upgraded to level ${MASTERY_ROMAN[copy.level - 1]}` : `Level ${MASTERY_ROMAN[copy.level - 1]}`}</b>
+          : better ? better.verdict !== 'equal' && <span data-good={fit === 'equip' || undefined}>{fit === 'equip' ? 'Upgrade · ' : better.verdict === 'mixed' ? 'Trade-off · ' : ''}{gearDeltaText(better, false).split(' · ').filter(v => !/^0\s/.test(v)).map(v => v.replace(/PWR|AGI|CTL/, k => FULL[k]!)).join(' · ')}</span>
+          : copy ? (() => {
+            const rate = archive ? Math.round(masteryItemRate(archive, draw.id, copy.copies) * 10) / 10 : 0;
+            const bonus = rate > 0 ? ` · +${rate}% stats` : '';
+            return <div className="cw-merge-prize" data-testid="cw-case-merge" data-level={copy.level} data-kind={copy.kind}>
+              <b>{copy.kind === 'promoted' ? `Upgraded to level ${MASTERY_ROMAN[copy.level - 1]}${bonus}` : `Level ${MASTERY_ROMAN[copy.level - 1]}${bonus}`}</b>
               {copy.level < 5 ? <><progress aria-label={`Level ${MASTERY_ROMAN[Math.min(copy.level, 4)]} progress after this case`}
                 value={copy.copies - EQUIPMENT_MASTERY_THRESHOLDS[copy.level - 1]!} max={copy.next - EQUIPMENT_MASTERY_THRESHOLDS[copy.level - 1]!} />
                 <small>{copy.copies - EQUIPMENT_MASTERY_THRESHOLDS[copy.level - 1]!}/{copy.next - EQUIPMENT_MASTERY_THRESHOLDS[copy.level - 1]!} copies toward {MASTERY_ROMAN[Math.min(copy.level, 4)]}</small></>
                 : <small>{copy.kind === 'max' ? 'Maximum level · no extra power' : 'Maximum level reached'}</small>}
-            </div> : <span>You already have it</span>}
+            </div>;
+          })() : <span>You already have it</span>}
         {summary && rows.length > 1 && fit === 'equip' && <button type="button" className="x2-btn is-small" disabled={disabled} aria-label={`Wear it: ${archiveModelName(en, draw.id, true)}`} onClick={() => onWear(draw.id)}>Wear it</button>}
       </li>;
   return <dialog ref={box} className={`cw-case x2-r-${rank}`} data-testid="cw-case" data-open={open || undefined} data-step={step} data-page={open ? page.kind : 'opening'} aria-label={open ? 'Case rewards' : 'Opening the case'} onCancel={e => { e.preventDefault(); onClose(); }} onClick={advance}>

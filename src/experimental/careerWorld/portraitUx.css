@@ -741,6 +741,46 @@
     gap: 5px;
   }
 
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-gear-tile .cw-tile-badge {
+    position: absolute;
+    top: 4px;
+    left: 6px;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: rgba(74, 222, 128, 0.94);
+    color: #052e16;
+    font-size: 9.5px;
+    font-weight: 800;
+    font-style: normal;
+    line-height: 1.25;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.42);
+    pointer-events: none;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-living-kit-delta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 6px 0 8px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(8, 20, 32, 0.72);
+    font-size: 13px;
+    color: #dbe8f0;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-living-kit-delta[data-dir='up'] b {
+    color: #8fe3a6;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-living-kit-delta[data-dir='down'] b {
+    color: #fca5a5;
+  }
+
   .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-gear-upgrade-target'] {
     border-radius: 12px;
     border: 1px solid rgba(255, 255, 255, 0.2);
