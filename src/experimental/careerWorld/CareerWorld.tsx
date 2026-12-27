@@ -43,6 +43,7 @@ import { CrownResult } from './CrownCard';
 import { freshStars } from './rivalStars';
 import { ClubsWon, GROUND_NAME } from './GroundStrip';
 import { netTimeOf, type NetTime } from './netTime';
+import { diagnosisOf, type MatchDiagnosis } from './matchDiagnosis';
 import { albumPage, pairPage } from './albumPage';
 import { ambitionChoices, chosen, type CareerGoals } from './ambition';
 import { lessonNeeds, lessonStart, lessonWaits, runLost, tourHoldsLesson, readLoss, type Fix, type LossRead, type Need, type Setup } from './coach';
@@ -474,15 +475,21 @@ export function OtherPairRow({ pair, disabled, onFix }: { pair: Extract<LossRead
     <span><strong>Play {pair.rival}</strong><small>{pair.why[0]}</small></span><Play size={16} aria-hidden="true" /></button>;
 }
 /** Result after a defeat: what happened by the numbers, and one or two things to change. The lesson is never marked as done here. */
-function LossCoach({ read, part, onFix, busy, ru }: { read: LossRead; /** Result shows the first advice; its details show the rest. */ part?: 'advice' | 'rest'; onFix?: (fix: readonly Fix[], keyboard: boolean) => void; busy?: boolean; ru: boolean }) {
+function LossCoach({ read, part, onFix, busy, ru, living = false, diagnosis }: { read: LossRead; /** Result shows the first advice; its details show the rest. */ part?: 'advice' | 'rest'; onFix?: (fix: readonly Fix[], keyboard: boolean) => void; busy?: boolean; ru: boolean; living?: boolean; diagnosis?: MatchDiagnosis }) {
   const l = (p: Pair) => p[ru ? 1 : 0], rest = part !== 'advice', advice = part ? read.advice.filter((a, i) => (i === 0 || a.id === 'pair') === (part === 'advice')) : read.advice, face = read.lesson && clubMentor(read.lesson.lesson.mentor, ru)?.face;
+  const showDiagnosis = !ru && Boolean(diagnosis);
+  const practiceFix = showDiagnosis && diagnosis!.action.kind === 'practice' && (!part || part === 'advice') && onFix;
   return <div className="cw-loss" data-testid="cw-result-loss">
+    {showDiagnosis && (!part || part === 'advice') && <p className="cw-loss-diagnosis" data-testid="cw-loss-diagnosis"><strong>{diagnosis!.fact}</strong><small>{diagnosis!.cue}</small></p>}
     {rest && read.facts.length > 0 && <ul>{read.facts.map(f => <li key={f[0]}>{l(f)}</li>)}</ul>}
     {advice.map(a => { if (a.id === 'pair') return onFix ? <OtherPairRow key={a.id} pair={a} disabled={busy} onFix={onFix} /> : null;
       const Icon = a.id === 'plan' ? PLAN_ICON[a.plan] : AXIS_ICON[a.axis], fixes: readonly Fix[] | undefined = a.id === 'drill' ? [{ do: 'drill', axis: a.axis }] : a.choice ? [{ do: 'choose', choice: a.choice }, { do: 'plan', plan: a.plan }] : undefined;
-      const what = a.id === 'plan' ? (ru ? `Реванш · ${l(PLAN_NAME[a.plan])}` : `Rematch · ${l(PLAN_NAME[a.plan])}`) : `${l(AXIS_NAME[a.axis])} · ${ru ? '1 мин' : '1 min'}`;
+      const what = a.id === 'plan' ? (ru ? `Реванш · ${l(PLAN_NAME[a.plan])}` : `Rematch · ${l(PLAN_NAME[a.plan])}`) : living && !ru ? `Train ${l(AXIS_NAME[a.axis])}` : `${l(AXIS_NAME[a.axis])} · ${ru ? '1 мин' : '1 min'}`;
       const body = <><Icon size={22} aria-hidden="true" /><span><strong>{what}</strong><small>{l(a.why)}</small></span></>;
       return fixes && onFix ? <button key={a.id} type="button" data-testid={`cw-loss-${a.id}`} disabled={busy} onClick={e => onFix(fixes, e.detail === 0)}>{body}<Play size={16} aria-hidden="true" /></button> : <p key={a.id} data-testid={`cw-loss-${a.id}`}>{body}</p>; })}
+    {practiceFix && !advice.some(a => a.id === 'plan') && <button type="button" data-testid="cw-loss-practice" disabled={busy} onClick={e => onFix([{ do: 'practice' }], e.detail === 0)}>
+      <Crosshair size={22} aria-hidden="true" /><span><strong>Try in Practice</strong><small>30s live rally · no score, returns to Matchday</small></span><Play size={16} aria-hidden="true" />
+    </button>}
     {rest && read.lesson && <p className="cw-loss-lesson" data-testid="cw-loss-lesson">{face?.src && <img className="cw-face" src={face.src} alt="" width={36} height={36} />}<span><strong>{l(read.lesson.lesson.title)}</strong><small>{l(read.lesson.note)}</small></span></p>}
   </div>;
 }
@@ -523,18 +530,20 @@ export function ResultWorld({ part: piece, road, state, inc, record, direction, 
   const lost = fact && !fact.won && Object.hasOwn(world.rivals, fact.rival) ? world.rivals[fact.rival] : undefined;
   const net = live ? netTimeOf(record?.matchId) : undefined, plans = fact && Object.hasOwn(world.rivals, fact.rival) ? world.rivals[fact.rival]!.plans : undefined, tried = Object.keys(plans ?? {}).length > 1;
   const grew = live ? growthOfSet(record, world.grown) : undefined;
+  const diagnosis = live && !wonNow ? diagnosisOf(record) : undefined;
+  const living = Boolean(state.livingV1);
   const deal = world.deals?.now && world.deals.now.from < seq, voice = world.said?.[0] === seq;
-  if (!stars.length && !world.crown && here === undefined && !deal && !voice && !path && !lost && !moments.length && !lesson && !counted && !turned && !shown && !loss && !club && !signed && !net && !tried && !grew) return null;
+  if (!stars.length && !world.crown && here === undefined && !deal && !voice && !path && !lost && !moments.length && !lesson && !counted && !turned && !shown && !loss && !diagnosis && !club && !signed && !net && !tried && !grew) return null;
   // The first screen of the result holds one line: what to do after a defeat, the Crown, the club where this pair was beaten for the first time, or what growth has won.
   const clubLine = fact && here !== undefined && <p data-testid="cw-result-ground"><strong>First win over them at {GROUND_NAME[here]}</strong><ClubsWon rival={fact.rival} memory={world.rivals[fact.rival]} here={here} /></p>;
   const crownLine = CrownResult({ state, world, fact, road }), entry = club && state.cleared === FRONTIERS.length && <WorldEntry state={state} inc={inc} />;
   if (piece === 'advice' && entry) return entry;
-  if (piece === 'advice') { const first = loss?.advice.length ? <LossCoach read={loss} part="advice" onFix={onFix} busy={busy} ru={ru} /> : crownLine ? null : clubLine || (grew && <GrowthLine growth={grew} />); return crownLine || first ? <div className="cw-result">{crownLine}{first}</div> : null; }
+  if (piece === 'advice') { const first = loss && (loss.advice.length || diagnosis) ? <LossCoach read={loss} part="advice" onFix={onFix} busy={busy} ru={ru} living={living} diagnosis={diagnosis} /> : crownLine ? null : clubLine || (grew && <GrowthLine growth={grew} />); return crownLine || first ? <div className="cw-result">{crownLine}{first}</div> : null; }
   const top = shown ? Math.max(shown.before, shown.after) * 1.15 : 1;
   return <div className="cw-result" data-testid="cw-result">
     {!piece && entry}
     {/* A defeat asks "what now": the advice first, the course of the set after it. */}
-    {loss && <LossCoach read={loss} part={piece} onFix={onFix} busy={busy} ru={ru} />}
+    {loss && <LossCoach read={loss} part={piece} onFix={onFix} busy={busy} ru={ru} living={living} diagnosis={diagnosis} />}
     {path && <SetFlow path={path} ru={ru} />}
     {lost && <ClosestSet memory={lost} fresh={lost.near?.[0] === seq} />}
     {grew && (piece !== 'rest' || Boolean(loss?.advice.length || crownLine || clubLine)) && <GrowthLine growth={grew} />}

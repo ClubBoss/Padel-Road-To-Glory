@@ -1,4 +1,5 @@
 import { rememberNetTime, type NetTime } from './netTime';
+import { rememberDiagnosis } from './matchDiagnosis';
 import { rememberGrown, rememberLuck, validGrown, type GrownRow } from './growthShot';
 import type { OwnLuck } from '../livePractice/simulation';
 import { rememberMoments, validMoments, type MomentRow, type Peaks, type Streak } from './moments';
@@ -175,6 +176,7 @@ const forms = new WeakMap<LiveMatchRecord, SetForm>();
 export const rememberSetForm = (record: LiveMatchRecord, points: readonly LivePoint[]) => {
   forms.set(record, readSetForm(points));
   rememberNetTime(record.matchId, points as readonly (LivePoint & { net?: NetTime })[]);
+  rememberDiagnosis(record, points as readonly (LivePoint & { net?: NetTime })[]);
   rememberLuck(record.matchId, (points as readonly (LivePoint & { luck?: readonly OwnLuck[] })[]).flatMap(p => p.luck ?? []));
   paths.set(record, pathOf((points as readonly (LivePoint & { scoreAfter?: MatchScoreState })[]).map(p => ({ ours: p.result.winner === 'near', games: (p.scoreAfter?.gamesPlayer ?? 0) + (p.scoreAfter?.gamesOpponent ?? 0) }))));
 };
