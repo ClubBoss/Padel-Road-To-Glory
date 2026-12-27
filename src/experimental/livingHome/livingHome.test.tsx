@@ -110,10 +110,15 @@ it('holds a technique at the level the body allows and says what is missing', as
 });
 
 it('names the next level on the sheet, stops the running exercise and says which home opens the rest', async () => {
-  const on = at((await career(5)).at(-1)!, 'wall'), html = renderToStaticMarkup(<TrainingSheet state={on.delta} inc={on.inc!} act={() => undefined} disabled={false} />);
+  const on = at((await career(5)).at(-1)!, 'wall'), html = renderToStaticMarkup(<TrainingSheet state={on.delta} inc={on.inc!} act={() => undefined} disabled={false} needed={{ axis: 'control', target: 8, title: 'Club 2' }} />);
   const row = (id: string) => html.split(`lh-drill-${id}`)[1]!.split('</li>')[0]!;
   expect(row('wall')).toMatch(/Control \d+ in .*Stop/); expect(row('rope')).toContain('Switch'); expect(row('rope')).not.toContain('disabled=""');
+  expect(row('wall')).toContain('Needed (8)');
+  expect(row('rope')).toContain('data-testid="lh-endurance-note"');
   expect(row('overheads')).toContain('Opens in home 7'); expect(row('overheads')).toContain('disabled=""');
+  const capped = { ...on.delta, livingV1: { ...on.delta.livingV1!, endurance: { level: 18, effort: 0 } } };
+  const capHtml = renderToStaticMarkup(<TrainingSheet state={capped} inc={on.inc!} act={() => undefined} disabled={false} />);
+  expect(capHtml).toContain('Court stamina capped at 18');
 });
 
 it('turns every missing demand into a button that names the need', async () => {

@@ -6,7 +6,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
 import { AXIS_WORD } from './body';
 import { timesOf } from './hook';
-import { drillOf, ENERGY_MS, HOME_DRILLS, LIVING_AXES, LIVING_CAP, livingLevel, perMinute, REST_MS, type HomeDrill, type LivingAxis, type TrainingNote } from './rules';
+import { drillOf, ENDURANCE_RANKS, ENERGY_MS, HOME_DRILLS, LIVING_AXES, LIVING_CAP, livingLevel, perMinute, REST_MS, type HomeDrill, type LivingAxis, type TrainingNote } from './rules';
 import type { Readiness } from './demands';
 import './living.css';
 
@@ -39,7 +39,13 @@ export function trainingStartCommitted(previouslyTraining: boolean, op: IncOp, s
 }
 
 /** The one training sheet of the career. Home, Athlete, a lesson and a closed title all open it. */
-export function TrainingSheet({ state, inc, act, disabled }: { state: DeltaState; inc: IncState; act?: (op: IncOp) => unknown; disabled: boolean }) {
+export function TrainingSheet({ state, inc, act, disabled, needed, suggested }: {
+  state: DeltaState; inc: IncState; act?: (op: IncOp) => unknown; disabled: boolean;
+  /** Next event body requirement, if not yet met, so the matching exercise is clearly marked. */
+  needed?: Readonly<{ axis: LivingAxis; target: number; title: string }>;
+  /** Axis recommended after a recent defeat, when no active demand supersedes it. */
+  suggested?: LivingAxis;
+}) {
   const [busy, setBusy] = useState(false), living = state.livingV1;
   if (!living) return null;
   const run = async (op: IncOp, sheet?: HTMLDialogElement | null) => {
@@ -55,12 +61,26 @@ export function TrainingSheet({ state, inc, act, disabled }: { state: DeltaState
   const row = (drill: HomeDrill) => {
     const locked = drill.home > inc.tier, on = now?.id === drill.id, full = drill.axes.every(a => livingLevel(state, a) >= LIVING_CAP), Icon = LIVING_ICON[drill.axes[0]!];
     const next = drill.axes.map(a => ({ a, ...standing(state, inc, a) })), soon = next.filter(n => n.level < LIVING_CAP).map(n => ({ a: n.a, to: n.level + 1, ms: n.left / perMinute(drill, n.a, times) * 60_000 })).sort((x, y) => x.ms - y.ms)[0];
-    return <li key={drill.id}><button type="button" className="lh-drill" data-testid={`lh-drill-${drill.id}`} data-on={on || undefined} disabled={locked || full || !on && !ready || on && off}
+    const isNeeded = !locked && !full && Boolean(needed && drill.axes.includes(needed.axis));
+    const isSuggested = !locked && !full && !isNeeded && Boolean(suggested && drill.axes.includes(suggested));
+    const enduranceNote = drill.id === 'rope' && !locked
+      ? (() => {
+        const lvl = livingLevel(state, 'endurance');
+        const [r1, r2] = ENDURANCE_RANKS;
+        return lvl >= r2
+          ? `Court stamina capped at ${r2} (−19% tiring) · higher levels count for event entry only`
+          : lvl >= r1
+            ? `Court stamina rank II (cap) at ${r2} (−19% tiring)`
+            : `Court stamina rank I at ${r1} (−9.5% tiring)`;
+      })()
+      : undefined;
+    return <li key={drill.id}><button type="button" className="lh-drill" data-testid={`lh-drill-${drill.id}`} data-on={on || undefined} data-needed={isNeeded || undefined} data-suggested={isSuggested || undefined} disabled={locked || full || !on && !ready || on && off}
       aria-pressed={on} onClick={e => void run(on ? { op: 'home-stop' } : { op: 'home-train', drill: drill.id }, e.currentTarget.closest<HTMLDialogElement>('dialog[data-testid="living-training"]'))}>
       <i style={share(next[0]!.part)}>{locked ? <Lock size={20} aria-hidden="true" /> : <Icon size={22} aria-hidden="true" />}</i>
-      <span><strong>{drill.name}</strong>
+      <span><strong>{drill.name}{isNeeded && <em className="lh-tag" data-testid="lh-drill-needed"> · Needed ({needed!.target})</em>}{isSuggested && <em className="lh-tag" data-testid="lh-drill-suggested"> · Suggested</em>}</strong>
         <small>{locked ? `Opens in home ${drill.home + 1}` : next.map(n => `${AXIS_WORD[n.a]} ${n.level}`).join(' · ')}</small>
-        {!locked && !full && soon && <small className="lh-soon">{`${AXIS_WORD[soon.a]} ${soon.to} in ${spell(soon.ms)}`}</small>}</span>
+        {!locked && !full && soon && <small className="lh-soon">{`${AXIS_WORD[soon.a]} ${soon.to} in ${spell(soon.ms)}`}</small>}
+        {enduranceNote && <small className="lh-cap" data-testid="lh-endurance-note">{enduranceNote}</small>}</span>
       <b>{locked ? '' : full ? 'Max' : on ? <><Square size={14} fill="currentColor" aria-hidden="true" />Stop</> : now ? 'Switch' : 'Start'}</b></button></li>;
   };
   return <section className="lh-train" data-testid="lh-train">

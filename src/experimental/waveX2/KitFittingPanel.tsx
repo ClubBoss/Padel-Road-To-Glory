@@ -1,4 +1,6 @@
 import type { SportingSetup } from '../livePractice/sportingSetup';
+import { dressedCourt } from '../livePractice/kitLaw';
+import { talentLean } from '../livePractice/depthLaw';
 import { OrdinaryKitComparison } from './OrdinaryKitComparison';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import './sportChoiceCards.css';
@@ -18,8 +20,14 @@ import { OwnWarmupDialog } from './OwnWarmupDialog';
 import { compareSportingKitContacts, type kitWarmup, type sportingKitWarmup } from './kitWarmup';
 
 /** Only the guarded ordinary Matchday mount offers a one-slot fitting. */
-/** Attribute plus worn equipment, as the frozen set holds them. */
-const startingAxis = (setup: SportingSetup, axis: typeof DELTA_AXES[number]) => (setup.kitLawV1 ? setup.kitLawV1.bare[axis] + setup.kitLawV1.points[axis] : setup.athletes[0].effective[axis]).toFixed(2);
+/** Actual court-law build when `kitLawV1` is active (attributes on the curve + kit points after it + talent lean),
+ * never mixing pre-curve bare ranks with post-curve kit points. Legacy setups show `effective` as frozen. */
+export const startingAxis = (setup: SportingSetup, axis: typeof DELTA_AXES[number]) => {
+  if (!setup.kitLawV1) return setup.athletes[0].effective[axis].toFixed(2);
+  const court = dressedCourt(setup.kitLawV1.bare, setup.kitLawV1.points)[axis];
+  const lean = setup.depthLawV1 ? talentLean(setup.depthLawV1.ranks)[axis] : 0;
+  return (court + lean).toFixed(2);
+};
 export const MatchdayKitFittingScope = createContext<{
   warmup?: { key: string; project: (fitting: KitFitting) => ReturnType<typeof kitWarmup> | ReturnType<typeof sportingKitWarmup> };
 } | undefined>(undefined);
@@ -220,7 +228,9 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
             <dl style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:4}} className="x2-small">
               {DELTA_AXES.map(axis=><div key={axis}><dt>{AXIS[lang][axis]}</dt><dd>{preview.before[axis]} → {preview.projected[axis]} · {signedGear(gearValue(preview.projected[axis]-preview.before[axis]))}</dd></div>)}
             </dl>
-            <p className="x2-small">{t('Actual starting match attributes, including Merge and outfit effects.','Фактические стартовые характеристики матча с усилением вещей и бонусом комплекта.')}</p>
+            <p className="x2-small">{sportingCompare.worn.setup.kitLawV1
+              ? t('Actual court-law build (scale max 20.00 before rival kit), including Merge and outfit effects.', 'Фактическая сборка по правилам корта (макс. 20,00 до экипировки соперников) с учётом Merge и стиля.')
+              : t('Actual starting match attributes, including Merge and outfit effects.', 'Фактические стартовые характеристики матча с усилением вещей и бонусом комплекта.')}</p>
             <dl data-testid="wx-kit-match-effective" className="x2-small" style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:4}}>
               {DELTA_AXES.map(axis=><div key={axis}><dt>{AXIS[lang][axis]}</dt><dd>
                 {startingAxis(sportingCompare.worn.setup, axis)} → {startingAxis(sportingCompare.proposed.setup, axis)}
