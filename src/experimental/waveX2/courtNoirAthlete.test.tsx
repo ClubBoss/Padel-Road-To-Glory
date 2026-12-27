@@ -50,6 +50,17 @@ describe('Court Noir athlete presentation',()=>{
     expect(html).toContain('data-testid="cw-tool-drills"');
     expect(html).toContain('data-testid="wx-athlete-progression"');
   });
+  it('presents an authored case shop with actual readable base odds, cost and existing disabled purchase',()=>{
+    const html=render('equipment');
+    expect(html).toContain('data-testid="cn-shop-hero"');
+    expect(html).toContain('data-testid="cn-case-odds"');
+    expect(html).toContain('Base rarity odds');
+    for(const grade of ['common','rare','epic'])expect(html).toContain(`data-grade="${grade}"`);
+    expect(html).toContain('80%');
+    expect(html).toContain('19%');
+    expect(html).toMatch(/data-testid="wx-buy-case"[^>]+disabled/);
+    expect(html).toContain('data-testid="cn-workshop-focus"');
+  });
   it('does not add any Court Noir markup to the older visual-only profile',()=>{
     for(const tab of ['equipment','training'] as const){
       const html=render(tab,false);

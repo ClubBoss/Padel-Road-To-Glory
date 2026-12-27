@@ -136,8 +136,8 @@ export function revealGearCollection(surface: HTMLElement | null, keyboard: bool
   if (keyboard) summary.focus({preventScroll:true});
 }
 
-export function CollectionPanel({ reveal = false, living = false, state, ru, t, disabled, onEquip, onSeeCases, onReviewOwned, onUpgradeTarget, openPastSeriesCase, onCommission, onFitCollection, reviewSlot, initialOpen = false, initialView = 'slot', initialPicked, recordedHistory = false, receiptTarget, onReceiptTargetApplied, seriesTarget, onSeriesTargetApplied }: {
-  reveal?: boolean; living?: boolean; state: DeltaState; ru: boolean; t: T; disabled: boolean; onEquip: (id: ModelId) => void; onSeeCases?: () => void;
+export function CollectionPanel({ reveal = false, living = false, courtNoir = false, state, ru, t, disabled, onEquip, onSeeCases, onReviewOwned, onUpgradeTarget, openPastSeriesCase, onCommission, onFitCollection, reviewSlot, initialOpen = false, initialView = 'slot', initialPicked, recordedHistory = false, receiptTarget, onReceiptTargetApplied, seriesTarget, onSeriesTargetApplied }: {
+  reveal?: boolean; living?: boolean; courtNoir?: boolean; state: DeltaState; ru: boolean; t: T; disabled: boolean; onEquip: (id: ModelId) => void; onSeeCases?: () => void;
   openPastSeriesCase?: OpenPastSeriesCase;
   /** RPG & Incremental 3.0 TEST: buy a chosen missing model for Cash after the Crown. */
   onCommission?: (id: ModelId,revision:number) => Promise<boolean> | void;
@@ -378,13 +378,15 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
         <p className="x2-small" data-testid="wx-col-basic" data-count={basic}>
           {t(`Basic set · any rarity, Tier ${shownTier}: ${basic}/6`, `Базовый набор · любая редкость, уровень ${shownTier}: ${basic}/6`)}{basic === 6 ? ' ✓' : ''}
         </p>
-        {state.archive?.incremental3V1 === 1 && shownTier <= current && <CollectionFacts state={state} tier={shownTier} t={t}/>}
+        {state.archive?.incremental3V1 === 1 && shownTier <= current && (courtNoir
+          ? <details className="cn-set-facts"><summary>Collection chances</summary><CollectionFacts state={state} tier={shownTier} t={t}/></details>
+          : <CollectionFacts state={state} tier={shownTier} t={t}/>)}
         {onCommission && shownTier <= current && commissionOptions(state, shownTier).length > 0 && <p className="x2-small" data-testid="wx-col-commission-facts">
           {t(`Commission: choose a missing non-Legendary model here from ${formatCashCents(commissionPrice(commissionOptions(state,shownTier)[0]!))} of earned Cash (${commissionOptions(state, shownTier).length} left)`,
             `Заказ: недостающая модель, кроме легендарных, от ${formatCashCents(commissionPrice(commissionOptions(state,shownTier)[0]!))} заработанных денег (осталось ${commissionOptions(state, shownTier).length})`)}
         </p>}
         {living && openPastSeriesCase && shownTier < current && <PastSeriesCasePanel key={`${state.athlete.createdAtMs}:${shownTier}`}
-          state={state} tier={shownTier} disabled={disabled} ru={ru} t={t} openCase={openPastSeriesCase}
+          state={state} tier={shownTier} disabled={disabled} ru={ru} t={t} courtNoir={courtNoir} openCase={openPastSeriesCase}
           initialHandoff={caseHandoff?.quote.tier === shownTier ? caseHandoff : undefined}
           onInspectReceipt={inspectReceiptTarget} onFitCollection={onFitCollection}
           onKeepTarget={(target,keyboard) => {
@@ -432,10 +434,10 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
   };
 
   return (
-    <details className={`x2-card x2-collection${living ? " collection-shelf" : ""}`} data-testid="wx-collection" ref={shelf} open={open} onToggle={e => setOpen(e.currentTarget.open)}>
+    <details className={`x2-card x2-collection${living ? " collection-shelf" : ""}`} data-testid="wx-collection" data-cn-collection={courtNoir||undefined} ref={shelf} open={open} onToggle={e => setOpen(e.currentTarget.open)}>
       <summary data-testid="wx-collection-summary">
         <span>
-          <span className="x2-eyebrow">{t('Collection', 'Коллекция')}</span>{' '}
+          {!courtNoir&&<span className="x2-eyebrow">{t('Collection', 'Коллекция')}</span>}{' '}
           {living
             ? <span className="x2-num" data-testid="wx-col-owned">{t(`${sum.owned} owned`, `В наличии: ${sum.owned}`)}</span>
             : <><span className="x2-num">{sum.owned}/{sum.total}</span>
@@ -461,7 +463,7 @@ export function CollectionPanel({ reveal = false, living = false, state, ru, t, 
               {pools ? t('Hide other series', 'Скрыть другие серии') : t('Browse other series', 'Другие серии')}
             </button>
             {collectionPick && (pools ? tier !== collectionPick.tier : true) && <button type="button" className="x2-btn is-small is-quiet lc-col-pools"
-              data-testid="wx-col-best-series" onClick={() => { setPools(true); setTier(collectionPick.tier); setPicked(undefined); setCaseHandoff(undefined); }}>
+              data-testid="wx-col-best-series" onClick={() => { setPools(true); setTier(collectionPick.tier); if(courtNoir)setView('set'); setPicked(undefined); setCaseHandoff(undefined); }}>
               {t(`Best for the collection: ${archiveSeriesName(t, collectionPick.tier)} · at least ${collectionPick.newChance}% a new model`,
                 `Лучше всего для коллекции: ${archiveSeriesName(t, collectionPick.tier)} · новая модель с шансом от ${collectionPick.newChance}%`)}
             </button>}
