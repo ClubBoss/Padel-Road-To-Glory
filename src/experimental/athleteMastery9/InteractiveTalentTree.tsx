@@ -32,6 +32,7 @@ import { TechniqueCourt } from '../careerWorld/CourtEffect';
 import { careerWorldPage } from '../careerWorld/flag';
 import { AXIS_WORD, techniqueStand, useBodyLevels } from '../livingHome/body';
 import { closeSheets } from '../careerWorld/Sheet';
+import { unifiedAlphaEnabled } from './techniqueMasteryFlag';
 import { bringTool, MoreTools, Tool } from '../careerWorld/Tool';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { ordinaryTechniqueDescription, ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
@@ -105,6 +106,8 @@ export function InteractiveTalentTree({
   const visualPilot = usePremiumVisualPilot();
   const body = useBodyLevels();
   const courtScenes = careerWorldPage(), moreTools = useContext(MoreTools);
+  const courtNoir = visualPilot && courtScenes && Boolean(moreTools) && typeof window !== 'undefined' &&
+    unifiedAlphaEnabled(window.location.pathname, window.location.hostname, new URLSearchParams(window.location.search));
   const heading = useId();
   const [chosenId, setSelectedId] = useState<TechniqueIdV1>();
   const [branchFilter, setBranchFilter] = useState<'all' | Axis | 'hybrid'>('all');
@@ -606,8 +609,8 @@ export function InteractiveTalentTree({
       {courtScenes ? <div className="cw-launch-row cw-tool-row">
         <Tool id="cw-tool-loadout" label="Equipped" title="Equipped techniques" icon={BookOpenCheck} badge={`${used}/${TECHNIQUE_ACTIVE_CAP_V1}`} hint={`${used} of ${TECHNIQUE_ACTIVE_CAP_V1}`}>{loadout}</Tool>
         <Tool id="cw-tool-all" label="All" title="All techniques" icon={LayoutGrid}>{filterStrip}<div className="cw-technique-list" data-testid="ad-talent-all-list">{others.map(info => renderNodeCard(info, false))}</div></Tool>
-        <Tool id="cw-tool-how" label="Guide" title="How techniques and points work" icon={CircleHelp}>{rules}</Tool>
-        {moreTools}
+        <Tool id="cw-tool-how" label="Guide" title="How techniques and points work" icon={CircleHelp}>{rules}{courtNoir && <div className="cn-athlete-workshop">{moreTools}</div>}</Tool>
+        {!courtNoir && moreTools}
       </div> : <>
       {visualPilot ? <>
         <details className="am9-pv-loadout pv-disclosure" data-testid="am9-pv-loadout-disclosure">

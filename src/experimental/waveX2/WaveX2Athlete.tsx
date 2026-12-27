@@ -1,5 +1,6 @@
 import { CaseInside, seriesOwned } from '../careerWorld/CaseInside';
 import { careerWorldPage } from '../careerWorld/flag';
+import { unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
 import { Pips, SideCourt } from '../careerWorld/MiniCourt';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import './premiumWardrobe.css';
@@ -30,6 +31,7 @@ import './maxAthlete.css';
 import './freezeExperience.css';
 import './em2Athlete.css';
 import './clubhouseAthlete.css';
+import './courtNoirAthlete.css';
 import { athleteTabFromKey } from './athleteTabNavigation';
 import { LegacyGearSummary } from '../../components/LegacyGearSummary';
 import { BarChart3, Boxes, Check, ClipboardList, Flame, Hourglass, IdCard, SlidersHorizontal, ChevronsUp, Dumbbell, Mountain, Zap, Footprints, Package, Pause, Play, Shirt, Sparkles, Target, Trophy, UserCheck, Users, X } from 'lucide-react';
@@ -284,6 +286,10 @@ export function WaveX2Athlete({
   const tabId = useId();
   const lang = ru ? 'ru' : 'en';
   const premiumWardrobe = usePremiumVisualPilot();
+  // Only the real unified Career World visual profile uses the new composition.
+  // The ancestor data-court-noir is supplied by the shared shell; no save/profile flag is added.
+  const courtNoir = gearTiles && premiumWardrobe && careerWorldPage() && typeof window !== 'undefined' &&
+    unifiedAlphaEnabled(window.location.pathname, window.location.hostname, new URLSearchParams(window.location.search));
   const wardrobeCollectionRef = useRef<HTMLDetailsElement>(null);
   const wardrobeTargetRef = useRef<HTMLDetailsElement>(null);
   const [selectedUpgradeTarget,setSelectedUpgradeTarget]=useState<ModelId>();
@@ -357,10 +363,13 @@ export function WaveX2Athlete({
     const directReview = collectionReview === compareId || (gearMatch?.focusComparison && gearMatch.model === compareId);
     const strip = comparePanel.current?.closest<HTMLElement>('.cw-gear'), card = comparePanel.current?.closest<HTMLElement>('.x2-card');
     if (strip && card) strip.scrollLeft += card.getBoundingClientRect().left - strip.getBoundingClientRect().left;
-    if (premiumAthlete || directReview) comparePanel.current?.scrollIntoView({block:'center', behavior:'instant'});
+    if (premiumAthlete || directReview) comparePanel.current?.scrollIntoView({block:courtNoir ? 'nearest' : 'center', behavior:'instant'});
+    if (courtNoir && typeof window !== 'undefined' && window.innerHeight <= 690) {
+      comparePanel.current?.querySelector<HTMLElement>('button[data-testid^="wx-equip-"]')?.scrollIntoView({block:'nearest',behavior:'instant'});
+    }
     if (directReview && comparePanel.current !== document.activeElement &&
       !comparePanel.current?.contains(document.activeElement)) comparePanel.current?.focus({ preventScroll: true });
-  }, [compareId, premiumAthlete, gearMatch?.focusComparison, gearMatch?.model, collectionReview]);
+  }, [compareId, premiumAthlete, gearMatch?.focusComparison, gearMatch?.model, collectionReview, courtNoir]);
   const [slot, setSlot] = useState<ArchiveSlot>(focusSlot ?? 'racket');
   const [chosenAxis, setAxis] = useState<PrimaryAxisId | 'endurance'>(earthActive && !elementActive ? 'endurance' : (clubhouse && tab === 'training' ? state.development?.coach?.axis : undefined)
     ?? state.development?.home?.axis ?? focusAxis ?? 'power');
@@ -374,6 +383,7 @@ export function WaveX2Athlete({
     if (!details) return;
     bringTool(details);
     details.open = true;
+    if (courtNoir) for (let outer = details.parentElement?.closest('details'); outer; outer = outer.parentElement?.closest('details')) outer.open = true;
     control.focus();
   }
   useLayoutEffect(() => {
@@ -656,6 +666,12 @@ export function WaveX2Athlete({
 
   /** Career World keeps the page for the choice at hand: everything else is a round picture that opens a sheet. */
   const profileTool = () => (athleteProfileCard || training) && <Tool id="cw-tool-profile" label="Profile" title="Athlete profile" icon={IdCard}>{trainingIdentity}{athleteProfileCard}</Tool>;
+  const unfoldContext = (node: HTMLDetailsElement) => {
+    if (!node.open) return;
+    for (const fold of node.querySelectorAll<HTMLDetailsElement>(':scope > div > details')) fold.open = true;
+  };
+  const profileDetail = (athleteProfileCard || training) && <details className="cn-athlete-fold" onToggle={event => { if (event.target === event.currentTarget) unfoldContext(event.currentTarget); }}><summary data-testid="cw-tool-profile"><IdCard size={19} aria-hidden="true" />Profile</summary><div>{trainingIdentity}{athleteProfileCard}</div></details>;
+  const attributesDetail = progressionPanel && <details className="cn-athlete-fold" onToggle={event => { if (event.target === event.currentTarget) unfoldContext(event.currentTarget); }}><summary data-testid="cw-tool-attributes"><SlidersHorizontal size={19} aria-hidden="true" />Attributes{freeSp > 0 && <b>+{freeSp}</b>}</summary><div>{progressionPanel}</div></details>;
   /** What is worn in the chosen slot. Career World shows the other choices first: the worn item is already on the figure above. */
   const wornItem = <>
             {experience && kit ? <EquippedKitSpotlight slot={slot} id={equippedId} ru={ru} t={t}
@@ -682,11 +698,13 @@ export function WaveX2Athlete({
             {premiumWardrobe && kit && equippedId && copies && (() => {
               const count=copies.get(equippedId)??0, level=masteryLevel(count), next=level === 5 ? undefined : EQUIPMENT_MASTERY_THRESHOLDS[level];
               const wornRate = !ru && level > 1 && mastery ? masteryItemRate(mastery, equippedId, count) : 0;
-              return <p className="pv-wardrobe-merge" data-testid="pv-wardrobe-merge">
+              const MergeReadout = courtNoir ? 'div' : 'p';
+              return <MergeReadout className="pv-wardrobe-merge" data-testid="pv-wardrobe-merge">
                 <strong>{careerWorldPage() ? t('Merge', 'Слияние') : 'Merge'} {MASTERY_ROMAN[level-1]}{wornRate > 0 ? ` · +${displayMasteryRate(wornRate, false)}%` : ''}</strong>
                 <span>{next === undefined ? t('Maximum level','Максимальный уровень') :
                   t(`${count}/${next} copies to ${MASTERY_ROMAN[Math.min(level,4)]}`, `${count}/${next} копий до ${MASTERY_ROMAN[Math.min(level,4)]}`)}</span>
-              </p>;
+                {courtNoir && next !== undefined && <progress className="cn-merge-progress" data-testid="cn-merge-progress" aria-label="Copies toward the next Merge level" value={Math.min(count,next)} max={next} />}
+              </MergeReadout>;
             })()}
             {equippedId && canOpenTarget(equippedId) && <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
               data-testid="wx-gear-upgrade-target" data-model={equippedId} onClick={()=>openUpgradeTarget(equippedId)}>
@@ -710,6 +728,7 @@ export function WaveX2Athlete({
             onUpgradeTarget={archive?.upgradeTargetV1&&!gearReturn&&!gearMatch?(id)=>openUpgradeTarget(id):undefined}
             onSeeCases={convergence ? () => {
               const panel = casesRef.current;
+              if (courtNoir) bringTool(panel);
               panel?.focus({preventScroll:true});
               panel?.scrollIntoView({block:'nearest'});
             } : undefined} />;
@@ -755,6 +774,7 @@ export function WaveX2Athlete({
               </button>
             </div>
             {olderCase && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="wx-older-case" onClick={() => {
+              if (courtNoir) bringTool(wardrobeCollectionRef.current);
               if (wardrobeCollectionRef.current) wardrobeCollectionRef.current.open = true;
               setSeriesTarget(olderCase.tier);
             }}><Package size={15} aria-hidden="true" /> {archiveSeriesName(t, olderCase.tier)} case · {olderCase.price} PP</button>}
@@ -841,7 +861,7 @@ export function WaveX2Athlete({
           </section>;
   const targetOpen = !gearReturn && !gearMatch && state.archive?.upgradeTargetV1;
   return (
-    <div ref={athleteView} className={pairing ? 'x2-enter x6 x7-pairing' : training || kit ? 'x2-enter x6' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: panelSpacing }} data-testid="wx-equipment-view" data-athlete-tab={tab} data-premium-wardrobe={premiumWardrobe && tab === 'equipment' ? 'true' : undefined} data-premium-athlete={premiumWardrobe || undefined} lang={lang}>
+    <div ref={athleteView} className={pairing ? 'x2-enter x6 x7-pairing' : training || kit ? 'x2-enter x6' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: panelSpacing }} data-testid="wx-equipment-view" data-athlete-tab={tab} data-premium-wardrobe={premiumWardrobe && tab === 'equipment' ? 'true' : undefined} data-premium-athlete={premiumWardrobe || undefined} data-court-noir-athlete={courtNoir || undefined} lang={lang}>
       {!premiumWardrobe && athleteProfileCard}
       <div className={`x2-seg${worldFirst && talentWorkbench ? " wf-athlete-tabs" : ""}`} role="tablist" aria-label={t('Athlete', 'Атлет')}>
         {subTabs.map(k => {
@@ -883,7 +903,7 @@ export function WaveX2Athlete({
       {/* The same allocation authority and confirmation as Training, without a tab detour. */}
       {premiumWardrobe && !gearTiles && tab === 'talents' && talentWorkbench &&
         playingRpg?.techniqueProfileV1 === 'ordinary-techniques-v1' && progressionPanel}
-      {tab === 'talents' && talentWorkbench ? gearTiles ? <MoreTools.Provider value={ordinaryTree ? <>{attributesTool}{profileTool()}</> : undefined}>{talentWorkbench}</MoreTools.Provider> : talentWorkbench : (experience && kit) || (premiumAthlete && pairing) || livingTraining && training ? null : beta && archive && !training ? <AthleteRibbon state={state} t={t} ru={ru}/> :
+      {tab === 'talents' && talentWorkbench ? gearTiles ? <MoreTools.Provider value={ordinaryTree ? courtNoir ? <>{attributesDetail}{profileDetail}</> : <>{attributesTool}{profileTool()}</> : undefined}>{talentWorkbench}</MoreTools.Provider> : talentWorkbench : (experience && kit) || (premiumAthlete && pairing) || livingTraining && training ? null : beta && archive && !training ? <AthleteRibbon state={state} t={t} ru={ru}/> :
       <div className={training && earthTraining ? "x2-stats max-rpg-axes" : "x2-stats"} data-testid="wx-stat-ribbon">
         {DELTA_AXES.map(a => {
           if (training) {
@@ -892,7 +912,8 @@ export function WaveX2Athlete({
               <button key={a} type="button" className="x6-axis" aria-pressed={axis === a}
                 data-testid={`wx-axis-${a}`} onClick={() => setAxis(a)}>
                 <Icon size={16} aria-hidden="true" /> <span className="club-axis-name">{AXIS[lang][a]}</span>
-                {!premiumAthlete && <strong>{beta ? <><small>{t('Base','База')}</small> {gearValue(perm[a] + (convergenceGearRanks?.[a] ?? 0))}</> : perm[a].toFixed(1)}</strong>}
+                {courtNoir && <strong className="cn-stat-value x2-num">{gearValue(perm[a] + (convergenceGearRanks?.[a] ?? 0))}</strong>}
+                {!premiumAthlete && !courtNoir && <strong>{beta ? <><small>{t('Base','База')}</small> {gearValue(perm[a] + (convergenceGearRanks?.[a] ?? 0))}</> : perm[a].toFixed(1)}</strong>}
               </button>
             );
           }
@@ -910,6 +931,7 @@ export function WaveX2Athlete({
         {training && earthTraining && <button type="button" className="x6-axis"
           aria-pressed={axis === 'endurance'} data-testid="wx-axis-endurance" onClick={() => setAxis('endurance')}>
           <Mountain size={16} aria-hidden="true"/> <span className="club-axis-name">{t('Endurance','Выносливость')}</span>
+          {courtNoir && playingRpg && <strong className="cn-stat-value x2-num">{permanentRank(playingRpg,'endurance')}</strong>}
         </button>}
       </div>}
 
@@ -938,6 +960,7 @@ export function WaveX2Athlete({
           {!premiumWardrobe && experience && !premiumAthlete && <div className="freeze-gear-head"><strong>{t('Match kit','Комплект на матч')}</strong><small>{t('Choose a slot to compare','Выберите слот для сравнения')}</small></div>}
           <section className={`x2-hero ${experience ? 'freeze-hero' : ''} ${isX3 ? 'is-x3-stage' : ''}`} data-testid="wx-paperdoll" data-club-stage={clubhouse && unifiedAlphaVisualWorldEnabled() ? Math.min(3, state.cleared) : undefined}>
             <div className="x2-hero-court" aria-hidden="true" />
+            {courtNoir && <div className="cn-wardrobe-ident"><span>{t('Match kit','Комплект на матч')}</span><strong>{displayName || state.athlete.athleteName}</strong></div>}
             {clubhouse && !premiumWardrobe && <AthleteShowcasePlate state={state} displayName={displayName} kitColor={athleteKitColor} rpg={playingRpg} ru={ru} t={t} />}
             <div className="x2-hero-grid">
               <div className="x2-hero-col">{LEFT.map(slotTile)}</div>
@@ -975,7 +998,7 @@ export function WaveX2Athlete({
           </section>
 
           <section className={`x2-card ${equippedId ? `x2-r-${archiveModel(equippedId).grade}` : ''}`} data-testid="wx-slot-detail" data-club-kit={experience && kit ? (alternatives > 0 ? 'alternatives' : 'worn') : undefined} ref={detailRef} key={kit ? slot : undefined}>
-            {!gearTiles && wornItem}
+            {(!gearTiles || courtNoir) && wornItem}
             {convergence && slotItems.length > 0 && <p className="x2-eyebrow club-owned-list-title" data-testid="wx-owned-list-title">
               <span className="club-owned-total">{t('Owned options', 'В коллекции')} · {slotItems.length}</span>
               {experience && kit && alternatives > 0 && <span className="club-other-kit">
@@ -1170,7 +1193,7 @@ export function WaveX2Athlete({
                 {gearReturn.mode === 'quick' ? t('Quick set setup', 'Подготовка к быстрому сету') : t('Match setup', 'Подготовка к матчу')}
               </button>
             </div>}
-            {gearTiles && wornItem}
+            {gearTiles && !courtNoir && wornItem}
           </section>
           {premiumWardrobe && !gearTiles && !caseReturn && athleteMatchCard}
 
@@ -1180,6 +1203,23 @@ export function WaveX2Athlete({
             {living && <Tool id="wx-collection-shortcut" label="Collection" icon={Boxes} ring={collection.owned / collection.total} hint={`${collection.owned} of ${collection.total}`}>
               <details className="pv-wardrobe-disclosure" ref={wardrobeCollectionRef}><summary>Collection</summary>{collectionPanel}</details>
               <OutfitInsigniaShelf state={state} t={t} /></Tool>}
+            {courtNoir ? <Tool id="cw-tool-upgrade" label="Workshop" title="Kit workshop" icon={ChevronsUp}>
+              <div className="cn-athlete-workshop" data-testid="cn-gear-workshop">
+                {targetOpen && <details className="cn-athlete-fold" ref={wardrobeTargetRef}><summary><Target size={19} aria-hidden="true" />Upgrade target</summary><div>{targetPanel}</div></details>}
+                {(equipmentMasteryPanel || (!gearReturn && !gearMatch)) && <details className="cn-athlete-fold">
+                  <summary><ChevronsUp size={19} aria-hidden="true" />Merge &amp; copies</summary><div>
+                    {!gearReturn && !gearMatch && duplicatePanel}
+                    {equipmentMasteryPanel && (archive?.equipmentMastery === 1 ? <MergeShelf archive={archive} t={t} ru={ru} /> : equipmentMasteryPanel)}
+                  </div>
+                </details>}
+                {clubhouse && convergence && onConfirmKitFitting && !gearReturn && <details className="cn-athlete-fold" onToggle={event => { if (event.target === event.currentTarget) unfoldContext(event.currentTarget); }}><summary data-testid="cw-tool-fit"><Shirt size={19} aria-hidden="true" />Fit kit</summary><div>{fittingPanel}</div></details>}
+                <details className="cn-athlete-fold"><summary data-testid="cw-tool-stats"><BarChart3 size={19} aria-hidden="true" />Kit &amp; athlete</summary><div>
+                  {wornBonus && DELTA_AXES.some(key => wornBonus[key]) && <KitEffect state={state} rpg={playingRpg} ru={ru} t={t} />}
+                  {convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />}
+                  {athleteProfileCard}
+                </div></details>
+              </div>
+            </Tool> : <>
             {(equipmentMasteryPanel || targetOpen) && <Tool id="cw-tool-upgrade" label="Upgrade" title="Upgrade gear" icon={ChevronsUp}>
               {targetOpen && <details className="pv-wardrobe-disclosure" ref={wardrobeTargetRef}><summary>Upgrade target</summary>{targetPanel}</details>}
               {!gearReturn && !gearMatch && duplicatePanel}
@@ -1189,6 +1229,7 @@ export function WaveX2Athlete({
               {wornBonus && DELTA_AXES.some(key => wornBonus[key]) && <KitEffect state={state} rpg={playingRpg} ru={ru} t={t} />}
               {convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />}
               {athleteProfileCard}</Tool>
+            </>}
           </div> : <>
           {kit && clubhouse && convergence && onConfirmKitFitting && !gearReturn && wardrobeDisclosure(t('Fit equipment', 'Подбор экипировки'),
             fittingPanel)}
@@ -1399,7 +1440,7 @@ export function WaveX2Athlete({
                 <div key={a} className={training ? `x2-axis-card club-selected-drill${premiumWardrobe ? ' pv-base-drill' : ''}` : "x2-axis-card"}>
                   {training ? <>
                     <div className={premiumAthlete ? "x6-stage em2-drill-stage" : "x6-stage"} data-athlete-kit-color={athleteKitColor} data-club-stage={clubhouse && unifiedAlphaVisualWorldEnabled() ? Math.min(3, state.cleared) : undefined}>
-                      <WaveX3AthleteHero equipped={equipped} pose="showcase" className="" testId="wx-drill-athlete" />
+                      {courtNoir ? <img data-testid="cn-drill-art" className="cn-drill-art" src={`/assets/career-art/gym/${a}-0.webp`} alt="" width={128} height={128} decoding="async" draggable={false} /> : <WaveX3AthleteHero equipped={equipped} pose="showcase" className="" testId="wx-drill-athlete" />}
                       <div>
                         <span className="x2-eyebrow">{earthTraining ? ({power:t('Shot pace','Скорость удара'),agility:t('Court coverage','Движение по корту'),control:t('Shot placement','Точность удара')}[a]) : t('Permanent', 'Навык')}</span>
                         <h3>{AXIS[lang][a]} <span className="club-drill-ranks">{capped ? t('MAX', 'МАКС') : beta ? `${shownRank} → ${shownRank+1}` : '+1'}</span></h3>
@@ -1770,9 +1811,9 @@ export function WaveX2Athlete({
       {premiumWardrobe && <>
         {!kit && !gearTiles && athleteMatchCard}
         {gearTiles && !kit && !pairing && !ordinaryTree && <div className="cw-launch-row cw-tool-row">
-          {training && !elementFirst && elementTraining && <Tool id="cw-tool-elements" label="Elements" title="Element training" icon={Flame}>{elementTraining}</Tool>}
+          {training && !courtNoir && !elementFirst && elementTraining && <Tool id="cw-tool-elements" label="Elements" title="Element training" icon={Flame}>{elementTraining}</Tool>}
           {training && attributesTool}
-          {training && <Tool id="cw-tool-goals" label="Goals" title="Training goals and plans" icon={ClipboardList}>{trainingContext}</Tool>}
+          {training && <Tool id="cw-tool-goals" label="Goals" title="Training goals and plans" icon={ClipboardList}>{trainingContext}{courtNoir && !elementFirst && elementTraining && <details className="cn-athlete-fold"><summary data-testid="cw-tool-elements"><Flame size={19} aria-hidden="true" />Element training</summary><div>{elementTraining}</div></details>}</Tool>}
           {profileTool()}
         </div>}
         {!gearTiles && training && <details className="pv-panel pv-disclosure pv-athlete-more">
