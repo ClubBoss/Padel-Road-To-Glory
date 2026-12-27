@@ -1,0 +1,678 @@
+/* Portrait-first premium UX layer for Career World.
+ * Scoped strictly to [data-career-world] in portrait orientation so horizontal/landscape
+ * orientation (paused test) and other profiles remain untouched.
+ * Uses existing artwork, copy, and interactions — zero gameplay/economy/save changes.
+ */
+
+@media (orientation: portrait) {
+  /* =========================================================
+   * 1. MATCHDAY — Heroic portrait VS stage, calm rhythm, clean 320px fit
+   * ========================================================= */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] {
+    gap: clamp(12px, 2.2svh, 20px);
+    padding-top: clamp(4px, 1.2svh, 12px);
+    padding-bottom: calc(var(--x2-dock-h, 64px) + env(safe-area-inset-bottom) + 14px);
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-match-program'] {
+    padding: 4px 16px 2px;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-match-program'] .x2-title {
+    font-size: clamp(20px, 5.4vw, 24px);
+    letter-spacing: 0.01em;
+    color: #fff6df;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .cw-match-tags {
+    gap: 8px;
+    align-items: center;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] :is(.cw-format, .cw-win-prize) {
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(255, 224, 140, 0.12);
+    border: 1px solid rgba(255, 224, 140, 0.22);
+    color: #ffe8ad;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  /* Taller, breathable portrait VS stage on 390x844+ instead of crushed 92px strip */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] {
+    margin: 10px 14px 0;
+    border-radius: 22px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.34), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] > .x2-side {
+    position: relative;
+    display: grid;
+    align-content: end;
+    height: clamp(136px, 22svh, 198px);
+    min-height: clamp(136px, 22svh, 198px);
+    overflow: hidden;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] > .x2-side.is-rival {
+    text-align: right;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] > .x2-side .x2-side-art {
+    inset: 0 !important;
+    height: 100%;
+    width: 100%;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] > .x2-side .x2-side-art img {
+    object-fit: cover;
+    object-position: center top;
+  }
+
+  /* Bottom gradient scrim keeps pair names legible at the lower edge, off faces */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] > .x2-side::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 54%;
+    background: linear-gradient(transparent, rgba(7, 16, 26, 0.92));
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] > .x2-side > div:not(.x2-side-art) {
+    position: relative;
+    z-index: 2;
+    top: auto;
+    bottom: 0;
+    padding: 0 10px 8px;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] > .x2-side .x2-side-name {
+    font-size: clamp(16px, 4.4vw, 20px);
+    line-height: 1.08;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] > .x2-side.is-rival .x2-side-name {
+    text-align: right;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] > .x2-vs-mark {
+    position: absolute;
+    z-index: 3;
+    inset: auto 0 10px;
+    margin-inline: auto;
+    transform: none;
+    width: 36px;
+    height: 36px;
+    font-size: 12.5px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(255, 212, 71, 0.78);
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .matchday-game-plan {
+    padding-inline: 14px;
+    gap: 10px;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .living-plans {
+    gap: 10px;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .living-plans > button {
+    min-height: 112px;
+    padding: 10px 6px 9px;
+    border-radius: 18px;
+    background: rgba(20, 42, 60, 0.68);
+    border: 1px solid rgba(160, 210, 225, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .living-plans > button:is([aria-checked='true'], [aria-pressed='true']) {
+    background: linear-gradient(180deg, rgba(35, 102, 198, 0.94), rgba(20, 71, 148, 0.96));
+    border-color: rgba(255, 212, 71, 0.9);
+    box-shadow: 0 8px 20px rgba(22, 95, 196, 0.36), inset 0 0 0 1.5px #ffd447;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .cw-match-more {
+    gap: 8px;
+    margin-top: 2px;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .cw-match-more > button {
+    min-height: 44px;
+    padding: 6px 10px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #e4eef4;
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .x2-dock-action {
+    margin-inline: 14px;
+    padding: 0;
+    background: none;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .x2-dock-action > .x2-cta.is-block {
+    min-height: 56px;
+    font-size: 16px;
+    border-radius: 16px;
+    box-shadow: 0 10px 26px rgba(255, 196, 62, 0.28);
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .cw-practice-open {
+    width: auto;
+    align-self: center;
+    padding: 6px 18px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    min-height: 44px;
+    color: #d8e5ec;
+    font-size: 14px;
+  }
+
+  /* Compact short-portrait Matchday (320x568) */
+  @media (max-height: 660px) {
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] {
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] {
+      margin: 4px 10px 0;
+      border-radius: 16px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] > .x2-side {
+      height: 88px;
+      min-height: 88px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] > .x2-side > div:not(.x2-side-art) {
+      padding: 0 7px 6px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] > .x2-side .x2-side-name {
+      font-size: 14px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] [data-testid='wx-vs-stage'] > .x2-vs-mark {
+      inset-block-end: 6px;
+      width: 30px;
+      height: 30px;
+      font-size: 11px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .living-plans > button {
+      min-height: 84px;
+      padding: 6px 4px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .cw-match-more > button {
+      min-height: 44px;
+      padding: 4px 6px;
+      font-size: 12px;
+      gap: 4px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .x2-dock-action > .x2-cta.is-block {
+      min-height: 48px;
+      font-size: 14.5px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-matchday-view'] .cw-practice-open {
+      min-height: 44px;
+      font-size: 12.5px;
+    }
+  }
+
+  /* =========================================================
+   * 2. CAREER — Keep road, goal card, GO & full shortcut row above bottom dock
+   * ========================================================= */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-career-hub'] {
+    gap: 10px;
+    padding-bottom: calc(var(--x2-dock-h, 64px) + env(safe-area-inset-bottom) + 12px);
+  }
+
+  /* Size the road map so the entire goal + GO + Choose goal + launch row fits on 390x844 */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-map {
+    height: clamp(190px, calc(100svh - 482px), 362px);
+    margin: -12px -12px 0;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-road-goal .cw-goal.cw-goal {
+    gap: 8px 8px;
+    margin-top: -18px;
+    padding: 12px 14px 8px;
+    border-radius: 22px;
+    background: linear-gradient(180deg, rgba(16, 36, 52, 0.88), rgba(10, 24, 38, 0.92));
+    border: 1px solid rgba(160, 210, 225, 0.14);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-road-goal .cw-goal-now {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-road-goal .cw-goal-art > :not(em) {
+    width: 68px;
+    height: 68px;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-road-goal .cw-goal.cw-goal > .x2-cta.lc-play {
+    min-height: 50px;
+    border-radius: 15px;
+    box-shadow: 0 8px 22px rgba(255, 196, 62, 0.25);
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-road-goal .cw-goal.cw-goal > .cw-wide {
+    min-height: 44px;
+    margin-block: -4px;
+    font-size: 14px;
+    color: #cde0ea;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='cw-career-deck'] {
+    padding-top: 2px;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='cw-career-deck'] .cw-launch-row > button > i {
+    width: 44px;
+    height: 44px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+  }
+
+  /* Compact short-portrait Career (320x568) */
+  @media (max-height: 660px) {
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-map {
+      height: 154px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-stop > strong {
+      max-width: 122px;
+      padding: 2px 7px;
+      font-size: 11.5px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-road-goal .cw-goal.cw-goal {
+      margin-top: -10px;
+      padding: 7px 10px 4px;
+      gap: 6px 6px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-road-goal .cw-goal-now {
+      grid-template-columns: 50px minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-road-goal .cw-goal-art > :not(em) {
+      width: 48px;
+      height: 48px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-road-goal .cw-goal-now strong {
+      font-size: 14.5px;
+      line-height: 1.18;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-road-goal .cw-goal.cw-goal > .x2-cta.lc-play {
+      min-height: 44px;
+      font-size: 14px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-road-goal .cw-goal.cw-goal > .cw-wide {
+      min-height: 44px;
+      margin-block: -6px -4px;
+      font-size: 12.5px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='cw-career-deck'] .cw-launch-row > button {
+      min-height: 52px;
+      gap: 2px;
+      font-size: 11px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='cw-career-deck'] .cw-launch-row > button > i {
+      width: 38px;
+      height: 38px;
+    }
+  }
+
+  /* =========================================================
+   * 3. PARTNER — Sleek hero duo card, clean available partners, 320px fit
+   * ========================================================= */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-partner-panel'] {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-pair-path {
+    gap: 8px;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .x7-duo {
+    border-radius: 20px;
+    border: 1px solid rgba(130, 210, 200, 0.22);
+    background: linear-gradient(135deg, rgba(22, 68, 76, 0.72), rgba(14, 34, 48, 0.88));
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .x7-duo .club-current-pair {
+    padding: 6px 10px 4px 4px;
+    gap: 2px 8px;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .x7-duo .club-current-pair > h3 {
+    font-size: 16px;
+    letter-spacing: 0.02em;
+    color: #fff6df;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .x7-duo .club-current-pair button.cw-pair-open {
+    min-height: 44px;
+    padding: 6px 14px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    font-size: 13.5px;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .x7-duo .x7-axes {
+    background: rgba(6, 16, 26, 0.55);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 5px 12px;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-own-side button {
+    min-height: 46px;
+    border-radius: 14px;
+    background: rgba(20, 42, 60, 0.68);
+    border: 1px solid rgba(160, 210, 225, 0.14);
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-own-side button[aria-checked='true'] {
+    background: linear-gradient(180deg, rgba(35, 102, 198, 0.94), rgba(20, 71, 148, 0.96));
+    border-color: rgba(255, 212, 71, 0.9);
+    box-shadow: inset 0 0 0 1.5px #ffd447;
+  }
+
+  /* Available partner cards: compact, crisp, zero bloat */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-partner-row > .x2-partner {
+    border-radius: 18px;
+    background: rgba(16, 36, 52, 0.8);
+    border: 1px solid rgba(160, 210, 225, 0.16);
+    padding: 8px 12px;
+    gap: 4px 10px;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-partner-row .pv-pair-tradeoff span {
+    background: rgba(255, 255, 255, 0.075);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-partner-row > .x2-partner button.x2-btn {
+    min-height: 44px;
+    border-radius: 13px;
+    font-weight: 700;
+    background: rgba(255, 212, 71, 0.16);
+    border: 1px solid rgba(255, 212, 71, 0.45);
+    color: #ffe9ad;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-partner-row > .x2-partner > .pv-pair-detail > summary {
+    min-height: 30px;
+    font-size: 12.5px;
+    color: #bfd4df;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-partner-row > .x2-partner p.x2-small {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.3;
+    color: #c8dce6;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-athlete-tab='partner'] .cw-tool-row {
+    margin-top: 2px;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-athlete-tab='partner'] .cw-tool-row > button {
+    min-height: 52px;
+    gap: 2px;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-athlete-tab='partner'] .cw-tool-row > button > i {
+    width: 38px;
+    height: 38px;
+  }
+
+  /* Compact short-portrait Partner (320x568) */
+  @media (max-height: 660px) {
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .x7-duo {
+      grid-template-columns: 64px minmax(0, 1fr);
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .x7-duo > .x3-duo-stack {
+      max-width: 64px;
+      height: 64px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .x7-duo .club-current-pair > h3 {
+      font-size: 14px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .x7-duo .club-current-pair button.cw-pair-open {
+      min-height: 44px;
+      padding: 4px 10px;
+      font-size: 12.5px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-own-side button {
+      min-height: 44px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-partner-row > .x2-partner {
+      padding: 7px 10px;
+    }
+  }
+
+  /* =========================================================
+   * 4. GEAR — Fix badge collision (T1 vs II), lighter tiles, sleek inspector
+   * ========================================================= */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-paperdoll'] {
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1px solid rgba(160, 210, 225, 0.14);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
+  }
+
+  /* Lighter, refined equipment slot tiles so the painted athlete breathes */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-paperdoll'] .x2-slot {
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: linear-gradient(180deg, rgba(16, 36, 54, 0.62), rgba(10, 24, 38, 0.8));
+    backdrop-filter: blur(4px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.26);
+    border-radius: 14px;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-paperdoll'] .x2-slot[aria-pressed='true'],
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-paperdoll'] .x2-slot.is-selected {
+    border: 2px solid #ffd447;
+    background: linear-gradient(180deg, rgba(30, 62, 92, 0.78), rgba(14, 32, 50, 0.88));
+    box-shadow: 0 0 0 2px rgba(255, 212, 71, 0.22), 0 6px 16px rgba(0, 0, 0, 0.35);
+  }
+
+  /* Fix level pill collision with T1 badge: place II cleanly centered under T1 on the right side opposite T1 */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .x2-slot .rx-slot-lv-pill {
+    top: 4px !important;
+    right: 4px !important;
+    bottom: auto !important;
+    left: auto !important;
+    padding: 0 5px;
+    border-radius: 6px;
+    line-height: 16px;
+    font-size: 11px !important;
+    background: #ffd447;
+    color: #161104;
+    font-weight: 800;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+  }
+
+  /* Compact alternate gear card & sleek inspector frame */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-slot-detail'] {
+    padding: 10px 12px;
+    border-radius: 18px;
+    background: rgba(16, 36, 52, 0.72);
+    border: 1px solid rgba(160, 210, 225, 0.14);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.26);
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-gear {
+    margin-inline: 0;
+    padding: 2px 2px 6px;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-gear > .x2-card {
+    flex: 0 0 92px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(12, 28, 42, 0.72);
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-gear-upgrade-target'] {
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.08);
+    font-weight: 700;
+    color: #f4f8fb;
+  }
+
+  /* =========================================================
+   * 5. TRAINING & TALENTS — Richer portrait feel + zero 320x568 clipping
+   * ========================================================= */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-training-panel'] .x2-card,
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-training-panel'] > .x2-list > :first-child {
+    border-radius: 20px;
+    border-color: rgba(160, 210, 225, 0.16);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-equipment-view'] .max-rpg-axes .x6-axis {
+    border-radius: 14px;
+    background: rgba(16, 36, 52, 0.68);
+    border: 1px solid rgba(160, 210, 225, 0.14);
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-equipment-view'] .max-rpg-axes .x6-axis[aria-pressed='true'] {
+    background: linear-gradient(180deg, rgba(35, 102, 198, 0.94), rgba(20, 71, 148, 0.96));
+    border-color: rgba(255, 212, 71, 0.9);
+    box-shadow: inset 0 0 0 1.5px #ffd447;
+  }
+
+  /* Talents: softer, cleaner borders on selected card & nodes */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .am9-pv-selected {
+    border-radius: 18px;
+    background: rgba(16, 36, 52, 0.78);
+    border: 1px solid rgba(160, 210, 225, 0.16);
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .am9-pv-tree .am9-map-node {
+    border-radius: 14px;
+    border-color: rgba(160, 210, 225, 0.15);
+  }
+
+  /* Short-portrait (320x568) vertical rhythm so tool rows sit above bottom dock */
+  @media (max-height: 660px) {
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-equipment-view'] .wf-athlete-tabs > button {
+      min-height: 44px;
+      padding: 4px 2px;
+      gap: 2px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-training-panel'] .x2-cta.is-block {
+      min-height: 46px;
+      font-size: 14px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-tool-row {
+      margin-top: 2px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-tool-row > button {
+      min-height: 56px;
+      gap: 3px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-tool-row > button > i {
+      width: 38px;
+      height: 38px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-athlete-tab='talents'] .am9-pv-selected {
+      padding: 6px 8px;
+      gap: 3px 10px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-athlete-tab='talents'] .am9-pv-selected p {
+      font-size: 12px;
+      line-height: 1.25;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-athlete-tab='talents'] .am9-pv-tree {
+      padding: 4px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-athlete-tab='talents'] .am9-pv-tree .am9-constellation {
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-paperdoll'] {
+      max-height: 214px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-slot-detail'] {
+      padding: 7px 10px;
+      gap: 6px;
+    }
+
+    /* Compact horizontal alternate gear tile on 320x568 so equipped inspector stays visible above dock */
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-gear > .x2-card:not([data-open]) {
+      flex: 0 0 156px;
+      display: grid;
+      grid-template-columns: 48px minmax(0, 1fr);
+      align-items: center;
+      gap: 2px 8px;
+      padding: 5px 8px;
+      text-align: left;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-gear > .x2-card:not([data-open]) .alpha-item-frame:has([data-art='career']) {
+      width: 46px;
+      height: 46px;
+    }
+  }
+
+  /* =========================================================
+   * 6. SHARED BOTTOM DOCK & TOP BAR REFINEMENT
+   * ========================================================= */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .x2-dock {
+    border-top: 1px solid rgba(160, 210, 225, 0.12);
+    background: rgba(7, 16, 25, 0.94);
+    backdrop-filter: blur(10px);
+  }
+}

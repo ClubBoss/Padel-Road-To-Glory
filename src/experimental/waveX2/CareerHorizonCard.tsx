@@ -10,12 +10,16 @@ export type HorizonRoutes = Partial<Record<HorizonRoute, (keyboard: boolean) => 
   veteran?: (pair: {club:number; rival:string}, keyboard:boolean) => void;
   /** Home, scrolled to one of its own cards. */
   panel?: (panel: 'drill' | 'spend', keyboard: boolean) => void;
+  arena?: (mode: NonNullable<HorizonGoal['arena']>, keyboard:boolean)=>void;
+  gearSlot?: (slot: NonNullable<HorizonGoal['gearSlot']>, keyboard:boolean)=>void;
   /** Career, on the entry of one ranked event. It never enters the event. */
   tier?: (tier: NonNullable<HorizonGoal['tier']>, keyboard: boolean) => void;
 };
 /** Opens the screen a goal names. It never starts a match. */
 export function followGoal(goal: HorizonGoal, routes: HorizonRoutes, keyboard: boolean) {
-  if (goal.panel && routes.panel) routes.panel(goal.panel, keyboard);
+  if (goal.arena && routes.arena) routes.arena(goal.arena,keyboard);
+  else if (goal.gearSlot && routes.gearSlot) routes.gearSlot(goal.gearSlot,keyboard);
+  else if (goal.panel && routes.panel) routes.panel(goal.panel, keyboard);
   else if (goal.veteran) routes.veteran?.(goal.veteran, keyboard);
   else if (goal.route === 'cup' && goal.tier && routes.tier) routes.tier(goal.tier, keyboard);
   else if (goal.choice && routes.choose) routes.choose(goal.choice, keyboard);

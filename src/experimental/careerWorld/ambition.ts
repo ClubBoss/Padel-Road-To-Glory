@@ -1,3 +1,4 @@
+import { roadGuide,resumableRoad,type RoadGuideContext } from './roadGuide';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import type { PrimaryAxisId } from '../../core/types';
 import { deedGoal, withDeeds } from '../careerReputation/ReputationCard';
@@ -23,7 +24,7 @@ import { AXIS_NAME, DIVISION_ROMAN, withLesson } from './view';
  * has, survives defeats and reloads, and can be changed or dropped at any time. It pays nothing and unlocks nothing.
  */
 export type Ambition = Readonly<{ id: AmbitionId; name: Pair; /** The step that is open now, or undefined once everything there is reached. */ goal?: HorizonGoal }>;
-type Sources = Readonly<{ state: DeltaState; rpg?: RpgState; inc: IncState; cups?: CupProgress; goals: readonly HorizonGoal[] }>;
+type Sources = Readonly<{ state: DeltaState; rpg?: RpgState; inc: IncState; cups?: CupProgress; road?: RoadGuideContext; goals: readonly HorizonGoal[] }>;
 
 const NAME: Readonly<Record<string, Pair>> = { home: ['My home', 'Мой дом'], project: ['Build up the clubs', 'Развивать клубы'], collection: ['The collection', 'Коллекция'], sport: ['Titles and cups', 'Титулы и кубки'] };
 /** The pair with the longest run against you that a set can still be arranged with. */
@@ -72,6 +73,7 @@ function projectGoal(x: Sources): HorizonGoal | undefined {
 const TIER = ['world', 'national', 'regional', 'open'] as const;
 function sportGoal(x: Sources): HorizonGoal | undefined {
   if (x.state.cleared < FRONTIERS.length) return x.goals.find(g => g.id === 'club-title' || g.id === 'first-win');
+  const next=x.road&&roadGuide(x.state,x.inc.world,x.road);if(next)return next;
   // The highest cup the player may enter and has not won; then medals and the entry to them; then what the best open cup still keeps.
   const unwon = TIER.find(tier => x.cups?.open.includes(tier) && !x.cups.titles[tier]);
   if (unwon) return deedOf(x, s => s.deed.cup === unwon) ?? { id: `cup-${unwon}`, term: 'season', route: 'cup', have: 0, need: 1, title: CUP[unwon]!, brings: ['permanent ranking points', 'очки постоянного рейтинга'] };
@@ -80,7 +82,8 @@ function sportGoal(x: Sources): HorizonGoal | undefined {
 const CUP: Readonly<Record<string, Pair>> = { open: ['Win the Open Cup', 'Выиграть Открытый кубок'], regional: ['Win the Regional Cup', 'Выиграть Региональный кубок'], national: ['Win the National Cup', 'Выиграть Национальный кубок'], world: ['Win the World Cup', 'Выиграть Кубок мира'] };
 
 /** A chosen cup, one lawful step at a time: sets won for the Crown, then each cup that opens the next. Older test careers begin with a League win. */
-function cupGoal(tier: (typeof CUP_CHAIN)[number], { cups }: Sources): HorizonGoal | undefined {
+function cupGoal(tier: (typeof CUP_CHAIN)[number], { cups,state,inc,road }: Sources): HorizonGoal | undefined {
+  if(road&&state.cleared>=FRONTIERS.length)return roadGuide(state,inc.world,road,tier);
   const step = cups && cupStep(tier, cups.titles, cups.open);
   if (!cups || !step) return undefined;
   const at = CUP_CHAIN.indexOf(tier), won = CUP_CHAIN.slice(0, at + 1).filter(x => cups.titles[x]).length;
@@ -137,13 +140,15 @@ function arenaGoal(state: DeltaState, goals: readonly HorizonGoal[]): HorizonGoa
   return { id: `${step.tour ? 'tour' : 'arena-medal'}-${step.event}`, term: 'season', route: 'match', have, need: DELTA_ARENA_EVENTS.length, title: [title, title], ...(own?.brings && !step.tour ? { brings: own.brings } : {}), ...(own?.choice && !step.tour ? { choice: own.choice } : {}) };
 }
 
-export function careerGoals(state: DeltaState, rpg: RpgState | undefined, inc: IncState | undefined, veteran?: ClubRevisitProgress, caseLed = false, cups?: CupProgress, lesson = true): CareerGoals {
+export function careerGoals(state: DeltaState, rpg: RpgState | undefined, inc: IncState | undefined, veteran?: ClubRevisitProgress, caseLed = false, cups?: CupProgress, lesson = true, roadContext?:RoadGuideContext): CareerGoals {
   const plain = careerHorizon(state, rpg, inc, veteran, caseLed), base = inc?.world ? plain.map(g => homeStep(g, inc)) : plain, usual = withDeeds(base, state, inc, cups), rest = lesson ? withLesson(usual, state, inc) : usual;
   if (!inc?.world) return { goals: rest };
-  const sources: Sources = { state, ...(rpg ? { rpg } : {}), inc, ...(cups ? { cups } : {}), goals: base }, id = chosen(inc), mine = id && ambition(id, sources), goal = mine?.goal;
+  const sources: Sources = { state, ...(rpg ? { rpg } : {}), inc, ...(cups ? { cups } : {}),...(roadContext?{road:roadContext}:{}), goals: base }, id = chosen(inc), mine = id && ambition(id, sources), goal = mine?.goal;
+  const active=roadContext&&resumableRoad(state,roadContext);
+  if(active)return {goals:[active,...rest.filter(g=>g.id!==active.id)],sources,...(mine?{mine}:{})};
   if (!goal) {
     // After the last club the career has one road left: the cups, the World Cup and the World League. Counters and small awards stand behind it.
-    const road = state.cleared >= FRONTIERS.length ? arenaGoal(state, base) ?? cupGoal('world', sources) ?? leagueGoal(sources) : undefined;
+    const road = state.cleared >= FRONTIERS.length ? (roadContext?roadGuide(state,inc.world,roadContext):undefined) ?? arenaGoal(state, base) ?? cupGoal('world', sources) ?? leagueGoal(sources) : undefined;
     return { goals: road ? [road, ...rest.filter(g => g.id !== road.id && !(road.route === 'match' && g.id.startsWith('arena-')) && g.title[0] !== road.title[0])] : rest, sources, ...(mine ? { mine } : {}) };
   }
   const same = (g: HorizonGoal) => g.id === goal.id || g.title[0] === goal.title[0] || Boolean(goal.choice && g.choice && JSON.stringify(g.choice) === JSON.stringify(goal.choice));

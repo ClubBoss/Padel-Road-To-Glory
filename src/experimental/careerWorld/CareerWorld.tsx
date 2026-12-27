@@ -60,6 +60,7 @@ import { AXIS_NAME, chronicle, drillGain, factText, PLAN_NAME, rankOf, rivalGap,
 import './careerWorld.css';
 import './careerUx.css';
 import './rarity.css';
+import './portraitUx.css';
 
 type T = (en: string, ru: string) => string;
 type Act = (op: IncOp) => unknown;
@@ -195,7 +196,8 @@ function AmbitionArt({ id, goal, state, inc, ru }: { id: AmbitionId; goal: Horiz
 /** The trophy a sporting goal is played for. */
 function goalTitle(goal: HorizonGoal, state: DeltaState): string {
   const event = goal.choice && 'event' in goal.choice ? String(goal.choice.event) : /(glass|overhead|precision)/.exec(goal.id)?.[1], cup = /(?:cup|crown)-(open|regional|national|world)/.exec(goal.id)?.[1];
-  return /^league-[123]$/.test(goal.id) ? goal.id : event ? `medal-${event}` : cup ? `cup-${cup}` : state.cleared < FRONTIERS.length ? `club-${state.cleared}` : 'cup-open';
+  const league = /^(?:resume-)?(league-[123])$/.exec(goal.id)?.[1];
+  return league ? league : event ? `medal-${event}` : cup ? `cup-${cup}` : state.cleared < FRONTIERS.length ? `club-${state.cleared}` : 'cup-open';
 }
 const amount = (goal: HorizonGoal) => { const from = goal.from ?? 0; return (goal.have - from) / Math.max(1, goal.need - from); };
 /** Choose what this career is for. Every tile is a goal that is open today; changing it costs nothing. */
@@ -210,7 +212,7 @@ function AmbitionPicker({ career, state, inc, act, onDone, disabled, t, ru }: { 
 }
 /** Result: where the player's own goal stands after this set, and the way to its next step. */
 export function ResultAmbition({ career, onGo, busy, ru }: { career?: CareerGoals; onGo?: (goal: HorizonGoal, keyboard: boolean) => void; busy?: boolean; ru: boolean }) {
-  const mine = career?.mine, goal = mine?.goal;
+  const mine = career?.mine, primary=career?.goals[0], goal = !ru&&primary?.id.startsWith('resume-')?primary:mine?.goal;
   if (!mine) return null;
   const l = (p: Pair) => p[ru ? 1 : 0];
   if (!goal) return <p className="cw-ambition-line" data-testid="cw-result-ambition" data-done><Check size={20} strokeWidth={3} aria-hidden="true" /><strong>{l(mine.name)}</strong><span>{ru ? 'Цель достигнута' : 'Goal reached'}</span></p>;
@@ -240,8 +242,8 @@ export function CareerGoal({ onResume, state, inc, act, career, disabled = false
         <span className="cw-bar" style={part((next.have - from) / Math.max(1, next.need - from))} aria-hidden="true"><i /></span></div>
     </div>}
     {/* A ranked event cannot be entered during an Arena tour; the tour's own button stands above. */}
-    {next && !state.draft && !(next.route === 'cup' && state.tour?.active) && <button type="button" className="x2-cta is-block lc-play" data-testid="cw-goal-go" disabled={!onNext} onClick={e => onNext?.(e.detail === 0)}><Play size={18} aria-hidden="true" />{t('Go', 'Вперёд')}</button>}
-    {onResume && (state.draft || !next || next.route === 'cup') && <button type="button" className="x2-cta is-block lc-play" data-testid="cw-goal-resume" disabled={disabled} onClick={e => onResume(e.detail === 0)}><Play size={18} aria-hidden="true" />{t('To the match', 'К матчу')}</button>}
+    {next && !state.draft && !(next.route === 'cup' && state.tour?.active) && <button type="button" className="x2-cta is-block lc-play" data-testid="cw-goal-go" disabled={!onNext} onClick={e => onNext?.(e.detail === 0)}><Play size={18} aria-hidden="true" />{!ru&&next.id.startsWith('resume-')?'Continue event':t('Go', 'Вперёд')}</button>}
+    {onResume && (state.draft || !next || next.route === 'cup' && !next.id.startsWith('resume-')) && <button type="button" className="x2-cta is-block lc-play" data-testid="cw-goal-resume" disabled={disabled} onClick={e => onResume(e.detail === 0)}><Play size={18} aria-hidden="true" />{t('To the match', 'К матчу')}</button>}
     {mine && !mine.goal && <p className="cw-ambition-line" data-testid="cw-ambition-done" data-done><Check size={20} strokeWidth={3} aria-hidden="true" /><strong>{l(mine.name)}</strong><span>{t('Goal reached', 'Цель достигнута')}</span></p>}
     {may && <button type="button" className="x2-btn is-quiet cw-wide" data-testid="cw-ambition-open" aria-expanded={open} disabled={disabled} onClick={() => setOpen(!open)}>{mine?.goal ? t('Change my goal', 'Сменить цель') : t('Choose my goal', 'Выбрать свою цель')}<ChevronDown size={16} aria-hidden="true" /></button>}
     {open && may && inc && career && <AmbitionPicker career={career} state={state} inc={inc} act={act} onDone={() => setOpen(false)} disabled={disabled} t={t} ru={ru} />}
@@ -303,16 +305,17 @@ export function TourBoard({ state, inc, act, season, disabled = false, t, ru, on
   if (state.cleared < FRONTIERS.length || !long?.actualCompetitionWorld) return null;
   const view = long.actualRank, plan = tourPlan(view, season?.road?.division?.div), at = 20 - plan.seasonLeft;
   const rank = listOf(long, state, inc, ru), list = rank ? around(rank) : [], best = Math.max(1, ...list.map(p => p.points));
-  const events = season ? seasonEvents(season) : [], mine = chosen(inc), prizeArt = (id: SeasonEventId) => id === 'league' && season?.road?.division ? `league-${season.road.division.div || 1}` : id;
+  const events = season ? seasonEvents(season) : [], mine = chosen(inc), prizeArt = (id: SeasonEventId) => id === 'league' && season?.road?.division ? `league-${season.active?.division || season.road.division.div || 1}` : id;
   // The event being played, the player's own cup, then the next stage of the road, open or not.
-  const at0 = events.find(e => e.id === picked) ?? events.find(e => e.state === 'playing') ?? events.find(e => mine === `cup:${e.id}`) ?? events.find(e => !e.titles) ?? events[0];
+  const leagueGoalOpen=!ru&&Boolean(season?.road?.division?.open&&season.road.division.div);
+  const at0 = events.find(e => e.id === picked) ?? events.find(e => e.state === 'playing') ?? events.find(e => mine === `cup:${e.id}` || leagueGoalOpen&&mine==='sport'&&e.id==='league') ?? events.find(e => !e.titles) ?? events[0];
   return <Fold id="cw-tour" open icon={<CalendarDays size={20} aria-hidden="true" />} title={t(`Season ${view?.season ?? 1}`, `Сезон ${view?.season ?? 1}`)} aside={rank ? `#${rank.you.place}` : undefined}>
     <div><ol className="cw-track" aria-label={t(`${plan.seasonLeft} events left in the season`, `До конца сезона: ${ruCount(plan.seasonLeft, 'турнир', 'турнира', 'турниров')}`)}>{Array.from({ length: 20 }, (_, i) => <li key={i} data-state={i < at ? 'done' : i === at ? 'now' : undefined} data-major={i % 5 === 4 || undefined}>{i % 5 === 4 && <Trophy size={15} aria-hidden="true" />}</li>)}</ol>
       <p className="cw-caption"><Trophy size={14} aria-hidden="true" />{l(EVENT[plan.major.name]!)} · {plan.major.events === 1 ? t('next event', 'следующий турнир') : t(`in ${plan.major.events} events`, `через ${ruCount(plan.major.events, 'турнир', 'турнира', 'турниров')}`)}</p></div>
     {list.length > 0 && <ol className="cw-ladder" data-testid="cw-tour-ladder" aria-label={t('Personal world list. Each player keeps their own points.', 'Личный мировой рейтинг. Очки у каждого свои.')}>{list.map((p, i) => <li key={p.key} data-you={p.you} data-mate={p.partner} data-join={list[i - 1]?.place === p.place || undefined} data-gap={(i > 0 && rank!.people.indexOf(p) !== rank!.people.indexOf(list[i - 1]!) + 1) || undefined} style={part(p.points / best)}><b className="x2-num">{p.place}</b>
       <PersonFace person={p} /><strong>{p.name}</strong>{p.gain !== undefined && <em className="x2-num" title={t('Last event', 'Последний турнир')}>+{p.gain}</em>}<span className="x2-num">{p.points}</span></li>)}</ol>}
     <ul className="cw-prizes" aria-label={t('Ranking points for a title', 'Очки рейтинга за титул')}>{plan.worth.map(w => <li key={w.id}><SeasonPick event={events.find(e => e.id === w.id)} on={at0?.id === w.id} own={mine === `cup:${w.id}`} label={l(EVENT[w.id]!)} onPick={pick} t={t}>{tourCupArt(prizeArt(w.id)) ? <img src={tourCupArt(prizeArt(w.id))} alt="" width={40} height={40} loading="lazy" decoding="async" /> : <Medal size={28} strokeWidth={1.5} aria-hidden="true" />}<b className="x2-num">+{w.points}</b><small>{l(EVENT[w.id]!)}</small></SeasonPick></li>)}</ul>
-    {at0 && <SeasonCard event={at0} state={state} own={mine === `cup:${at0.id}`} act={act} disabled={disabled} onCompete={onCompete} onGear={onGear} onLeaveTour={onLeaveTour} t={t} ru={ru} />}
+    {at0 && <SeasonCard event={at0} state={state} own={mine === `cup:${at0.id}` || leagueGoalOpen&&mine==='sport'&&at0.id==='league'} leagueGoalOpen={leagueGoalOpen} act={act} disabled={disabled} onCompete={onCompete} onGear={onGear} onLeaveTour={onLeaveTour} t={t} ru={ru} />}
     <small className="cw-quiet">{t('Other pairs’ results are simulated', 'Результаты других пар моделируются')}</small>
   </Fold>;
 }
@@ -323,7 +326,7 @@ function SeasonPick({ event, on, own, label, onPick, t, children }: { event?: Se
     {(own || event.titles > 0 || event.state === 'locked') && <i>{own ? <Star size={12} fill="currentColor" aria-hidden="true" /> : event.titles > 0 ? <Check size={12} strokeWidth={3} aria-hidden="true" /> : <Lock size={12} aria-hidden="true" />}</i>}</button>;
 }
 /** One event of the season: the drawn pairs with your own score against each, how the last run ended and the one way on. */
-function SeasonCard({ event, state, own, act, disabled, onCompete, onGear, onLeaveTour, t, ru }: { onLeaveTour?: () => void; onGear?: (tier: SeasonEventId, keyboard: boolean) => void; event: SeasonEvent; state: DeltaState; own: boolean; act?: Act; disabled: boolean; onCompete?: (tier: SeasonEventId, keyboard: boolean) => void; t: T; ru: boolean }) {
+function SeasonCard({ event, state, own, leagueGoalOpen, act, disabled, onCompete, onGear, onLeaveTour, t, ru }: { onLeaveTour?: () => void; onGear?: (tier: SeasonEventId, keyboard: boolean) => void; event: SeasonEvent; state: DeltaState; own: boolean; leagueGoalOpen?:boolean; act?: Act; disabled: boolean; onCompete?: (tier: SeasonEventId, keyboard: boolean) => void; t: T; ru: boolean }) {
   const { run, note } = useCommand(act, t), l = (p: Pair) => p[ru ? 1 : 0], cup = event.id !== 'league' && !event.titles;
   return <div className="cw-event" data-testid="cw-event" data-state={event.state}>
     <strong>{l(EVENT_NAME[event.id])}{event.now && <small>{l(event.now)}</small>}</strong>
@@ -334,7 +337,7 @@ function SeasonCard({ event, state, own, act, disabled, onCompete, onGear, onLea
     <div className="cw-event-go">
       {event.state !== 'locked' && onCompete && <button type="button" className="x2-cta is-block" data-testid="cw-tour-go" disabled={disabled} onClick={e => onCompete(event.id, e.detail === 0)}><Swords size={17} aria-hidden="true" />{event.state === 'playing' ? t('Continue', 'Продолжить') : t(`Enter ${EVENT_NAME[event.id][0]}`, 'К турниру')}</button>}
       {event.tour && onLeaveTour && <button type="button" className="x2-btn is-quiet" data-testid="cw-event-leave-tour" disabled={disabled} onClick={onLeaveTour}>Leave the tour</button>}
-      {(cup || own) && act && <button type="button" className="x2-btn is-quiet" aria-pressed={own} data-testid="cw-event-goal" disabled={disabled} onClick={() => run({ op: 'world-ambition', id: own ? null : `cup:${event.id}` })}><Star size={17} fill={own ? 'currentColor' : 'none'} aria-hidden="true" />{own ? t('My goal', 'Моя цель') : t('Set as goal', 'Сделать целью')}</button>}
+      {(cup || own || leagueGoalOpen&&event.id==='league') && act && <button type="button" className="x2-btn is-quiet" aria-pressed={own} data-testid="cw-event-goal" disabled={disabled} onClick={() => run({ op: 'world-ambition', id: own ? null : event.id==='league'?'sport':`cup:${event.id}` })}><Star size={17} fill={own ? 'currentColor' : 'none'} aria-hidden="true" />{own ? t('My goal', 'Моя цель') : t('Set as goal', 'Сделать целью')}</button>}
     </div>
     {event.state === 'open' && <p className="cw-event-prep">Gear, talents and partner stay as they are until the event ends.{onGear && <button type="button" data-testid="cw-event-gear" disabled={disabled} onClick={e => onGear(event.id, e.detail === 0)}>Check gear</button>}</p>}{note}
   </div>;
