@@ -7,6 +7,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 import { ReceiptCollectionPath, type CollectionReceiptTarget } from './ReceiptCollectionPath';
 import { ReceiptDraws } from './GearDecision';
 import { ChestRevealStage } from '../rewardExperience/ChestRevealStage';
+import { CaseInside, CaseShopHero } from '../careerWorld/CaseInside';
 import { careerWorldPage } from '../careerWorld/flag';
 import { isCurrentPastSeriesQuote, latestPastSeriesReceipt, pastSeriesCaseQuote, readPastSeriesReceipt, type PastSeriesQuote } from './pastSeriesCase';
 import type { T } from './waveX2Model';
@@ -15,9 +16,10 @@ import type { T } from './waveX2Model';
 
 export type OpenPastSeriesCase = (quote: PastSeriesQuote) => Promise<DeltaState | undefined>;
 
-export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHandoff,onKeepTarget,onInspectReceipt,onFitCollection}: {
+export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHandoff,onKeepTarget,onInspectReceipt,onFitCollection,courtNoir=false}: {
   state: DeltaState;
   tier: ArchiveTier;
+  courtNoir?: boolean;
   disabled: boolean;
   ru: boolean;
   t: T;
@@ -35,6 +37,12 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
   const inFlight = useRef(false);
   const panel = useRef<HTMLDivElement>(null);
   const handoff = useRef(admittedHandoff);
+  useEffect(() => {
+    if (!courtNoir || !review || submitted) return;
+    const quote = panel.current?.querySelector<HTMLElement>('[data-testid="wx-past-series-quote"]');
+    quote?.scrollIntoView({block:'start',behavior:'instant'});
+    quote?.focus({preventScroll:true});
+  },[courtNoir,review,submitted]);
   useEffect(() => {
     if (!handoff.current) return;
     panel.current?.scrollIntoView({block:'nearest'});
@@ -62,8 +70,9 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
     try { await openCase(review); } catch { /* Resolve through current career readback only. */ }
     finally { inFlight.current = false; setSaving(false); }
   }
-  return <div className="x2-list" data-testid="wx-past-series-case" ref={panel} tabIndex={admittedHandoff ? -1 : undefined}
+  return <div className="x2-list" data-cn-past-case={courtNoir||undefined} data-testid="wx-past-series-case" ref={panel} tabIndex={admittedHandoff ? -1 : undefined}
     role={admittedHandoff ? 'region' : undefined} aria-label={admittedHandoff ? t('Sport case review', 'Проверка спорт-кейса') : undefined}>
+    {courtNoir && !review && <div className="cn-past-preview"><img src="/assets/career-art/cases/common-closed.webp" alt="" width={72} height={72} decoding="async"/><div><small>Earlier series</small><strong>{selected}</strong><span>{pool.length} missing models</span></div></div>}
     {!review && <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
       data-testid="wx-past-series-review" disabled={!available || disabled} onClick={() => setReview(available)}>
       {t('Review Sport case', 'Проверить спорт-кейс')} · {price} PP
@@ -71,8 +80,8 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
     {!review && !available && archive.ppHalf < 2 * price && <p className="x2-small">
       {t('You need ', 'Не хватает: ')}{pp(2 * price - archive.ppHalf)}
     </p>}
-    {review && !submitted && current && <div className="x2-list" data-testid="wx-past-series-quote">
-      <strong>{selected} · {t('Tier', 'Уровень')} {tier} · {price} PP</strong>
+    {review && !submitted && current && <div className="x2-list" data-testid="wx-past-series-quote" tabIndex={courtNoir?-1:undefined}>
+      {courtNoir?<><CaseShopHero tier={tier} series={selected} pp={archive.ppHalf/2} price={price}/><CaseInside archive={archive} tier={tier} series={selected} courtNoir/></>:<strong>{selected} · {t('Tier', 'Уровень')} {tier} · {price} PP</strong>}
       <span className="x2-small">{archive.equipmentMastery?t('Balance after full price, before any PP bonus','Баланс после полной цены, до бонусных PP'):t('Balance', 'Баланс')}: {pp(review.balanceHalf)} → {pp(review.balanceHalf - 2 * review.cost)}</span>
       {target && <span className="x2-small" data-testid="wx-past-series-target">{t('You were looking for:', 'Вы искали:')} <strong>{archiveModelName(t,target,true)}</strong></span>}
       {target&&<CollectionDesiredChance state={state} id={target} t={t} ru={ru}/>}
@@ -84,7 +93,7 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
           `Один случайный предмет. В серии ещё не собрано: ${pool.length}; конкретный предмет не гарантирован. За дубликат начисляются деньги.`)
         : t('No new model remains in this series. This case can only return a duplicate.',
           'В этой серии уже собраны все модели. В кейсе будет только дубликат.')}</span>
-      <button type="button" className="x2-btn" style={{minHeight:44}} data-testid="wx-past-series-buy"
+      <button type="button" className={courtNoir?"x2-btn cn-primary":"x2-btn"} style={{minHeight:44}} data-testid="wx-past-series-buy"
         disabled={disabled} onClick={() => void confirm()}>{t('Buy and open', 'Купить и открыть')} · {price} PP</button>
       <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
         data-testid="wx-past-series-keep" onClick={event => {
@@ -104,13 +113,15 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
       }}>{t('Close review','Закрыть проверку')}</button>
     </div>}
     {saved && <div data-testid="wx-past-series-receipt">
-      <strong role="status">{selected} · {receipt ? t('Purchase saved','Покупка сохранена') : t('Latest saved case receipt','Последний сохранённый чек')} · {saved.masteryChest?t('price','цена')+' '+pp(saved.masteryChest.pricePpHalf):pp(-saved.ppHalf)}</strong>
+      {!courtNoir&&<strong role="status">{selected} · {receipt ? t('Purchase saved','Покупка сохранена') : t('Latest saved case receipt','Последний сохранённый чек')} · {saved.masteryChest?t('price','цена')+' '+pp(saved.masteryChest.pricePpHalf):pp(-saved.ppHalf)}</strong>}
       {/* Career World: a past-series case opens like any other case, with the prize as the hero. */}
-      <ChestRevealStage receipt={saved} archive={archive} enabled={careerWorldPage()} compact fresh={Boolean(receipt)} ru={ru} t={t} title={t('Sport case', 'Спорт-кейс')}>
+      <ChestRevealStage receipt={saved} archive={archive} enabled={careerWorldPage()} compact courtNoirPaid={courtNoir} fresh={Boolean(receipt)} ru={ru} t={t} title={t('Sport case', 'Спорт-кейс')}>
         <ReceiptDraws receipt={saved} archive={archive} equipped={archive.equipped} ru={ru} t={t} compact />
+        {courtNoir&&onInspectReceipt&&<ReceiptCollectionPath state={state} receipt={saved} t={t} inspect={onInspectReceipt} ru={ru} disabled={disabled||saving} confirm={onFitCollection}/>}
+        {courtNoir&&receipt&&<button type="button" className="x2-btn is-quiet" style={{minHeight:44}} onClick={()=>{if(!inFlight.current){setReview(undefined);setSubmitted(false);}}}>{t('Done','Готово')}</button>}
       </ChestRevealStage>
-      {onInspectReceipt&&<ReceiptCollectionPath state={state} receipt={saved} t={t} inspect={onInspectReceipt} ru={ru} disabled={disabled||saving} confirm={onFitCollection}/> }
-      {receipt && <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}} onClick={() => {
+      {!courtNoir&&onInspectReceipt&&<ReceiptCollectionPath state={state} receipt={saved} t={t} inspect={onInspectReceipt} ru={ru} disabled={disabled||saving} confirm={onFitCollection}/> }
+      {!courtNoir && receipt && <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}} onClick={() => {
         if (!inFlight.current) { setReview(undefined); setSubmitted(false); }
       }}>{t('Done','Готово')}</button>}
     </div>}

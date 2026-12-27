@@ -7,7 +7,7 @@ import { masteryChest } from '../bplus/equipmentMastery';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { canPlayChampion, lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/deltaEngine';
 import { ReceiptDraws } from '../waveX2/GearDecision';
-import { ChestRevealStage, isPaidChestRevealFresh, paidChestRevealRequest } from './ChestRevealStage';
+import { ChestRevealStage, isPaidChestRevealFresh, paidChestRevealRequest, paidCaseRevealPages } from './ChestRevealStage';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -128,4 +128,25 @@ it('lets a single saved case item tell its outcome without duplicating its badge
   expect(html).toContain('New gear');
   expect(html).toContain('Case price: 12 PP');
   expect(html.match(/Guaranteed chest Cash/g)).toHaveLength(1);
+});
+
+
+it('shows a historic paid receipt as a settled Court Noir summary rather than replaying a reward or spend',()=>{
+  const archive:ArchiveProgress={...freshArchive('sport-stable'),equipmentMastery:1,cases:[purchased],owned:[id]};
+  const html=renderToStaticMarkup(<ChestRevealStage receipt={purchased} archive={archive} title="Sport case" ru={false} t={t} compact courtNoirPaid fresh={false}>
+    <ReceiptDraws receipt={purchased} archive={archive} equipped={{}} ru={false} t={t} compact />
+    <button>Compare purchased gear</button>
+  </ChestRevealStage>);
+  expect(html).toContain('data-testid="cn-paid-receipt"');
+  expect(html).toContain('data-page="summary"');
+  expect(html).not.toContain('cn-paid-skip');
+  expect(html).toContain('Case price: 12 PP');
+  expect(html.match(/Guaranteed chest Cash/g)).toHaveLength(1);
+  expect(html).toContain('Compare purchased gear');
+});
+
+it('sequences the actual paid draw, gross Cash and bonus PP rather than the net payment',()=>{
+  const receipt:ArchiveCase={...purchased,ppHalf:-14,masteryChest:{...purchased.masteryChest!,bonusPpHalf:10,pricePpHalf:24}};
+  expect(paidCaseRevealPages(receipt)).toEqual([{kind:'item',index:0},{kind:'cash',amount:25},{kind:'pp',amount:10},{kind:'summary'}]);
+  expect(paidCaseRevealPages({...receipt,masteryChest:{...receipt.masteryChest!,bonusPpHalf:0},ppHalf:-24})).toEqual([{kind:'item',index:0},{kind:'cash',amount:25},{kind:'summary'}]);
 });
