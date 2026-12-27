@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PLAN_EDGE_SKILL, planFit, LAW_STYLES } from '../livePractice/courtLaw';
-import { partnerFitNote, planMatchupRead, rivalRecordSummary, rivalTendency } from './matchupScout';
+import { createDelta } from '../w19/deltaEngine';
+import { freshArchive } from '../bplus/archive';
+import { partnerFitNote, planMatchupRead, rivalRecordSummary, rivalTendency, seasonEventReadiness } from './matchupScout';
 import type { RivalMemory } from './model';
 
 describe('authentic doubles and rival matchup scouting', () => {
@@ -47,5 +49,22 @@ describe('authentic doubles and rival matchup scouting', () => {
     expect(partnerFitNote('partner_sofia', { power: 18, agility: 10, control: 10 })).toContain('Complements your Power');
     expect(partnerFitNote('partner_mateo', { power: 10, agility: 10, control: 18 })).toContain('Complements your Control');
     expect(partnerFitNote('partner_lucas', { power: 10, agility: 18, control: 10 })).toContain('Complements your Agility');
+  });
+
+  it('reads world-pair styles truthfully and distinguishes eligible from competitively ready on court', () => {
+    expect(rivalTendency('Generated Pair', 'power')?.label).toBe('Net rushers');
+    expect(rivalTendency('Generated Pair', 'agility')?.label).toBe('Deep lobbers');
+    expect(rivalTendency('Unknown Unscouted Pair')).toBeUndefined();
+
+    const base = { ...createDelta(1796800400000), cleared: 4, titles: 4, matchSeq: 120, archive: freshArchive('sport-stable') };
+    const weak = seasonEventReadiness(base, undefined, 'world');
+    expect(weak.band).toBe('uphill');
+    expect(weak.label).toContain('Uphill');
+    const strong = seasonEventReadiness({
+      ...base,
+      athlete: { ...base.athlete, axes: { power: 30, agility: 30, control: 30 } },
+      archive: { ...base.archive, rarityOverlapV1: 1, owned: ['4:racket:legendary', '4:shoes:legendary'], equipped: { racket: '4:racket:legendary', shoes: '4:shoes:legendary' } },
+    }, undefined, 'open');
+    expect(strong.band).toBe('edge');
   });
 });

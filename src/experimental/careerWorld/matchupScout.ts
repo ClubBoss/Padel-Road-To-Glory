@@ -1,10 +1,19 @@
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { PrimaryAxes } from '../../core/types';
+import type { RpgState } from '../../lib/legacies/progression';
 import { LAW_STYLES, planFit, type PlanFit } from '../livePractice/courtLaw';
+import { dressedCourt } from '../livePractice/kitLaw';
+import { TOUR_GAP, tourRating, type TourKind } from '../livePractice/depthLaw';
+import { ratingOf, strengthOfCourt } from '../livePractice/playerFormula';
 import { PARTNER_TYPE } from '../livePractice/playerTypes';
 import type { Style } from '../livePractice/simulation';
+import { CALL_FAR } from '../longTerm/callPair';
+import type { NpcStyle } from '../longTerm/npcWorld';
+import type { DeltaState } from '../w19/deltaEngine';
+import { ordinaryAthlete } from './courtNumbers';
 import type { RivalMemory } from './model';
-import { HABITS } from './scouting';
+import { CALL_HABITS, HABITS } from './scouting';
+import type { SeasonEventId } from './season';
 import { WORLD_PLAN } from './planNames';
 
 export interface RivalTendency {
@@ -33,12 +42,12 @@ const STYLE_LABEL: Readonly<Record<Style, string>> = {
 };
 
 /**
- * Authentic, read-only rival tendency read from measured court habits (`HABITS`) and `LAW_STYLES`.
- * Never fabricates opponent traits or artificial counters.
+ * Authentic, read-only rival tendency read from measured court habits (`HABITS`), `LAW_STYLES`,
+ * or an explicit world-pair style (`CALL_FAR` / `CALL_HABITS`). Never fabricates opponent traits.
  */
-export function rivalTendency(rival: string): RivalTendency | undefined {
-  const style = Object.hasOwn(LAW_STYLES, rival) ? LAW_STYLES[rival] : undefined;
-  const habits = Object.hasOwn(HABITS, rival) ? HABITS[rival] : undefined;
+export function rivalTendency(rival: string, worldStyle?: NpcStyle): RivalTendency | undefined {
+  const style = Object.hasOwn(LAW_STYLES, rival) ? LAW_STYLES[rival] : worldStyle ? CALL_FAR[worldStyle] : undefined;
+  const habits = Object.hasOwn(HABITS, rival) ? HABITS[rival] : worldStyle ? CALL_HABITS[worldStyle] : undefined;
   if (!style && !habits) return undefined;
   const label = style ? STYLE_LABEL[style] : habits![0] >= 48 ? 'Net rushers' : habits![1] >= 20 ? 'Deep lobbers' : 'All-round pair';
   const stats = habits
@@ -52,15 +61,16 @@ export function rivalTendency(rival: string): RivalTendency | undefined {
 }
 
 /**
- * Truthful tactical matchup summary for Matchday, combining real `courtLaw.planFit` with
- * the player's actual persisted plan record against this exact rival.
+ * Truthful tactical matchup summary for Matchday and ranked events, combining real `courtLaw.planFit`
+ * with the player's actual persisted plan record against this exact rival.
  */
 export function planMatchupRead(
   rival: string,
   plan: MatchPlan,
   memory?: RivalMemory,
+  worldStyle?: NpcStyle,
 ): MatchupRead | undefined {
-  const tendency = rivalTendency(rival);
+  const tendency = rivalTendency(rival, worldStyle);
   const style = tendency?.style;
   const fit: PlanFit = style ? planFit(PLAN_STYLE[plan], style) : 0;
   const planName = WORLD_PLAN[plan][0];
@@ -129,4 +139,58 @@ export function partnerFitNote(partnerId: string, ownAxes: PrimaryAxes): string 
       : 'Tactical playmaker — balanced pace and placement';
   }
   return undefined;
+}
+
+export interface EventReadiness {
+  readonly band: 'edge' | 'even' | 'uphill';
+  readonly label: string;
+  readonly detail: string;
+  readonly gap: number;
+}
+
+const ZERO_KIT: PrimaryAxes = { power: 0, agility: 0, control: 0 };
+const EVENT_TOUR_KIND = (id: SeasonEventId, division?: 1 | 2 | 3): TourKind =>
+  id === 'league'
+    ? division === 1 ? 'league1' : division === 2 ? 'league2' : 'league3'
+    : id === 'national' || id === 'world'
+      ? 'world'
+      : 'cup';
+
+/**
+ * Distinguishes being eligible from being competitively ready for a ranked Cup or World League,
+ * using only real court-law strength (`dressedCourt` + `ratingOf`) against the actual tour benchmark
+ * (`tourRating(seq) + TOUR_GAP[kind]`). Never predicts guaranteed outcomes or scales opponents.
+ */
+export function seasonEventReadiness(
+  state: DeltaState,
+  rpg: RpgState | undefined,
+  eventId: SeasonEventId,
+  division?: 1 | 2 | 3,
+): EventReadiness {
+  const me = ordinaryAthlete(state, rpg);
+  const myRating = ratingOf(strengthOfCourt(dressedCourt(me.axes, me.gear ?? ZERO_KIT)));
+  const fieldRating = tourRating(state.matchSeq) + TOUR_GAP[EVENT_TOUR_KIND(eventId, division)];
+  const gap = Math.round(myRating - fieldRating);
+  if (gap >= 55) {
+    return {
+      band: 'edge',
+      label: 'Court form ahead of field pace',
+      detail: 'Your current attributes and kit compare well here; match plan still decides sets.',
+      gap,
+    };
+  }
+  if (gap <= -55) {
+    return {
+      band: 'uphill',
+      label: 'Uphill matchup on court',
+      detail: 'Eligible to enter, but field pace is ahead — check gear or train first if you prefer.',
+      gap,
+    };
+  }
+  return {
+    band: 'even',
+    label: 'Even court pace with the field',
+    detail: 'Eligible and closely matched on court form; tactics and execution will decide.',
+    gap,
+  };
 }
