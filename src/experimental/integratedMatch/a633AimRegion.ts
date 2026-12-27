@@ -1,3 +1,4 @@
+import { ballFootprintQuad, landingWashTile, paintLandingWash } from './landingWash';
 import type { RehearsalAimRisk } from '../livePractice/simulation';
 import { RISKY } from '../careerWorld/aimForecast';
 import type { MatchRenderFrame } from './PadelMatchRenderer';
@@ -68,7 +69,7 @@ type AimPreview = NonNullable<MatchRenderFrame['aimPreview']>;
 /** Uncertainty is rectangular in the actual contact law. The wash is an
  * orientation cue, not a new probability contour: four brackets keep the full
  * lateral/depth bounds visible, including the portion outside the court. */
-export function renderLandingZone(ctx: CanvasRenderingContext2D, aim: AimPreview,
+function renderLandingZoneOutline(ctx: CanvasRenderingContext2D, aim: AimPreview,
   spread: NonNullable<AimPreview['spread']>, stage: StageRect, framing: CourtFramingMode, highContrast: boolean) {
   const {x,z}=aim.target, {x:rx,z:rz}=spread, fade=aim.rangeOpacity ?? 1;
   if (!(rx>0 && rz>0 && [x,z,rx,rz].every(Number.isFinite))) return;
@@ -100,6 +101,28 @@ export function renderLandingZone(ctx: CanvasRenderingContext2D, aim: AimPreview
     ctx.lineWidth=3;ctx.strokeStyle='#241923';ctx.strokeText(text,at,edge.y-5);ctx.fillStyle='#ffe2dc';ctx.fillText(text,at,edge.y-5);
   }
   ctx.restore();
+}
+
+/** A soft ball-shaped floor light for the ordinary aim. Calm motion uses the same static
+ * wash, while explicit High Contrast keeps the earlier full boundary treatment. */
+export function renderLandingZone(ctx:CanvasRenderingContext2D,aim:AimPreview,spread:NonNullable<AimPreview['spread']>,
+  stage:StageRect,framing:CourtFramingMode,highContrast:boolean) {
+  if(highContrast)return renderLandingZoneOutline(ctx,aim,spread,stage,framing,true);
+  const quad=ballFootprintQuad(aim.target,spread,stage,framing);
+  if(!quad)return;
+  const fade=aim.rangeOpacity??1,risky=spread.chance<RISKY;
+  const color=risky?'#ff8f78':spread.open===true?'#88f6c0':spread.open===false?'#d9e6f0':aim.color;
+  const tile=landingWashTile(color);
+  if(tile)paintLandingWash(ctx,quad,tile,fade*.52);
+  // Readable without relying on colour alone; uses the existing chance.
+  if(risky&&fade>.95){
+    const edge=projectCourtToStage(aim.target.x,0,aim.target.z-spread.z,stage,framing);
+    const at=Math.min(stage.x+stage.width-24,Math.max(stage.x+24,edge.x));
+    const text=Math.round(100*spread.chance)+'%';
+    ctx.save();ctx.globalAlpha=fade;ctx.font='800 14px system-ui, sans-serif';ctx.textAlign='center';ctx.lineJoin='round';
+    ctx.lineWidth=3;ctx.strokeStyle='#241923';ctx.strokeText(text,at,edge.y-5);ctx.fillStyle='#ffe2dc';ctx.fillText(text,at,edge.y-5);
+    ctx.restore();
+  }
 }
 
 /** A broken direction cue, not a path to a guaranteed point. Its end stays
