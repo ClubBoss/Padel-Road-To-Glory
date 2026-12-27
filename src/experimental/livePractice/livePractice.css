@@ -928,6 +928,7 @@
 }
 .live-practice[data-ux-direction="clubhouse"] .paired-score :is(.paired-score-own,.paired-score-left) { grid-column: 1; }
 .live-practice[data-ux-direction="clubhouse"] .paired-score :is(.paired-score-dash,.paired-score-point-label) { grid-column: 2; }
+.live-practice[data-ux-direction="clubhouse"] .paired-score .paired-score-until { grid-column: 1 / -1; justify-self: center; }
 .live-practice[data-ux-direction="clubhouse"] .paired-score .paired-score-right { grid-column: 3; }
 .live-practice[data-ux-direction="clubhouse"] .paired-score-own {
   color: var(--practice-accent);
@@ -945,7 +946,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: .65rem;
+  font-size: .62rem;
+  letter-spacing: -.01em;
   font-weight: 700;
 }
 .live-practice[data-ux-direction="clubhouse"] .paired-score[data-score-teams] .paired-score-opponents {

@@ -5,7 +5,7 @@ export interface BlendedPose { readonly sprite: ProcessedSprite; readonly weight
 
 /** Seconds from one painted pose to the next. */
 export const BLEND_SEC = .085;
-const BLUR_SEC = .05;
+const BLUR_SEC = .032;
 
 interface Memory { sprite: ProcessedSprite; from?: ProcessedSprite; since: number; at: number; handX: number; handY: number; rotation: number; startX: number; startY: number; startRotation: number }
 
@@ -25,7 +25,7 @@ export class PoseBlend {
     const t = (now - m.since) / BLEND_SEC;
     if (!m.from || t >= 1) { m.from = undefined; return undefined; }
     const weight = (1 - t * t * (3 - 2 * t)) * Math.max(0, Math.min(1, freedom));
-    return weight > .01 ? { sprite: m.from, weight, ghost: Math.max(0, .55 * (1 - (now - m.since) / BLUR_SEC)) * Math.min(1, freedom), handX: m.startX, handY: m.startY, rotation: m.startRotation } : undefined;
+    return weight > .01 ? { sprite: m.from, weight, ghost: Math.max(0, .22 * (1 - (now - m.since) / BLUR_SEC)) * Math.min(1, freedom), handX: m.startX, handY: m.startY, rotation: m.startRotation } : undefined;
   }
 
   /** The hand and the racket as drawn now. */

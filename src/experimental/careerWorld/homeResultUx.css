@@ -36,14 +36,30 @@
     margin-inline: auto;
   }
 
-  /* Keep Alex inline name-edit button easy to tap without distorting the plaque */
+  /* Keep Alex inline name-edit button >= 44px touch target without distorting the plaque */
   .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .cw-room-heading button.hl-resident,
   .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .cw-room-heading [data-testid='wx-athlete-name-edit'] {
-    min-height: 36px;
+    min-height: 44px;
     padding-block: 4px;
     display: inline-flex;
     align-items: center;
     gap: 5px;
+  }
+
+  /* Place Next-Home / saving chip cleanly in the top-right sky corner above the isometric roof — zero overlap with wall trophies */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .cw-room-heading .cw-saving {
+    left: auto;
+    right: 12px;
+    top: 8px;
+    justify-items: end;
+    text-align: right;
+  }
+
+  /* Ensure wall trophy shelf and keepsake nail always meet 44x44 touch targets */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-room .cw-ledge,
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-room .cw-nail {
+    min-width: 44px;
+    min-height: 44px;
   }
 
   /* Intuitive glowing interactive object pins inside the room */
@@ -74,16 +90,17 @@
     box-shadow: 0 3px 0 #8a560f, 0 8px 20px rgba(235, 175, 55, 0.34);
   }
 
+  /* Place Living Home sponsor handshake cleanly on the right above bank collect — never overlapping the left paw/keepsake button */
   .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .lh-deals {
     z-index: 105;
-    left: 12px;
-    right: auto;
-    bottom: 14px;
+    left: auto;
+    right: 12px;
+    bottom: 66px;
     width: 44px;
     height: 44px;
-    background: rgba(12, 24, 38, 0.82);
-    border: 1.5px solid rgba(255, 224, 138, 0.6);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+    background: rgba(12, 24, 38, 0.86);
+    border: 1.5px solid rgba(255, 224, 138, 0.65);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
   }
 
   /* Warm translucent Next-Match ticket sitting seamlessly under the room */
@@ -169,22 +186,28 @@
     }
 
     .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-room-bank {
-      right: 6px;
-      bottom: 6px;
-      min-height: 36px;
-      padding: 0 10px;
+      right: 8px;
+      bottom: 8px;
+      min-height: 44px;
+      padding: 0 12px;
       gap: 4px;
     }
 
     .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-room-bank b {
-      font-size: 13.5px;
+      font-size: 14px;
     }
 
     .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .lh-deals {
-      left: 6px;
-      bottom: 6px;
-      width: 36px;
-      height: 36px;
+      left: auto;
+      right: 8px;
+      bottom: 58px;
+      width: 44px;
+      height: 44px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .cw-room-heading .cw-saving {
+      right: 8px;
+      top: 6px;
     }
 
     .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .x2-ticket {
@@ -322,6 +345,14 @@
   .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm].is-defeat .living-result-heading h2 {
     color: #e2ecf6;
     text-shadow: 0 3px 18px rgba(120, 155, 200, 0.28);
+  }
+
+  /* Clear visual consequence cards on Result (world entry, division wins, ranking points) */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] :is([data-testid='cw-world-entry'], [data-testid='cw-division-line'], [data-testid='cw-rank-gain']) {
+    border-radius: 16px;
+    background: rgba(16, 36, 52, 0.72);
+    border: 1px solid rgba(255, 212, 71, 0.24);
+    padding: 8px 12px;
   }
 
   /* Symmetrical heroic scoreboard with clear pair portraits */

@@ -96,7 +96,10 @@ export class CourtGait {
       }
       const side = a.team === 'near' ? turned(a.id) ?? arm?.side : undefined;
       if (a.action !== 'ready' && a.action !== 'run_left' && a.action !== 'run_right') return a;
-      return { ...a, action: 'ready' as const, kinematics: { ...kinematics, shuffleStep: undefined, shufflePx: 0, legs, ...(side ? { pose: 'turned' as const, side } : {}), ...(arm ? { raise: arm.raise } : {}), ...(ahead ? { coming: ahead } : {}) } };
+      // Subtle split-step athletic compression as the ball approaches the hitter, grounding preparation without altering lean.
+      const coil = ahead && ahead.ticksToImpact > 0 && ahead.ticksToImpact <= 16 ? .035 * Math.sin(Math.min(1, (16 - ahead.ticksToImpact) / 16) * Math.PI) : 0;
+      const readyCompression = coil > 0 ? Math.max(kinematics.readyCompression ?? 0, coil) : kinematics.readyCompression;
+      return { ...a, action: 'ready' as const, kinematics: { ...kinematics, ...(readyCompression !== undefined ? { readyCompression } : {}), shuffleStep: undefined, shufflePx: 0, legs, ...(side ? { pose: 'turned' as const, side } : {}), ...(arm ? { raise: arm.raise } : {}), ...(ahead ? { coming: ahead } : {}) } };
     });
   }
 }

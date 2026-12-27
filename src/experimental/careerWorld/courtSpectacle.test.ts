@@ -79,6 +79,20 @@ describe('court spectacle', () => {
     expect(top).toBeGreaterThan(.2);
     expect(s.dress(frame, false).actors.every(a => a.position.mode === 'world-3d' && a.position.jumpY === 0)).toBe(true);
   });
+
+  it('keeps lob, volley, and long-rally presentation non-blocking and calm-safe', () => {
+    const s = new CourtSpectacle(0);
+    s.begin(true);
+    const lob = { kind: 'stroke', tick: 2, actor: 'mia', action: 'lob', x: -1, y: 1.2, z: -4, speed: 12, incoming: 10 } as unknown as PracticeEvent;
+    const volley = { kind: 'stroke', tick: 3, actor: 'alex', action: 'volley_fh', x: 1, y: 1.3, z: 2, speed: 18, incoming: 12 } as unknown as PracticeEvent;
+    s.event(lob, false);
+    expect(s.pace()).toBe(1);
+    s.event(volley, false);
+    expect(s.pace()).toBe(1);
+    // Floor bounce clears lob state cleanly without extending hit-stop.
+    s.event({ kind: 'surface', tick: 4, surface: 'floor', x: 0, y: 0, z: 3 } as unknown as PracticeEvent, false);
+    expect(s.pace()).toBe(1);
+  });
 });
 
 it('applause is finite, normalised, repeatable and ends in silence', () => {

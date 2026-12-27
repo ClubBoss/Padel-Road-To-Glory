@@ -25,3 +25,9 @@ dialog.hl-intro { position: fixed; inset: 0; overflow: hidden; width: min(100vw,
 .hl-resident::after { content: ''; position: absolute; inset: -12px -10px -14px; min-width: 44px; }
 .hl-resident:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 4px; }
 @media (max-width: 350px) { .hl-row { gap: 2px; } }
+@media (max-height: 600px) {
+  .hl-intro form { gap: 9px; padding: calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom)); }
+  .hl-intro h2 { font-size: 22px; }
+  .hl-rows { gap: 8px; }
+  .hl-name { margin-top: -26px; }
+}
