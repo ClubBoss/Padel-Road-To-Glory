@@ -355,6 +355,20 @@
     padding: 8px 12px;
   }
 
+  /* Keep calm Result footer balanced with 2 or 3 equal-width >= 44px controls (Home · Replay · Details) */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .cw-result-foot[data-has-replay] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .cw-result-foot[data-has-replay] > button {
+    min-width: 0;
+    padding-inline: 8px;
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+
   /* Symmetrical heroic scoreboard with clear pair portraits */
   .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-board {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);

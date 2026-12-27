@@ -29,8 +29,9 @@ export function paintRally(record:LiveMatchRecord, clip:RallyClip, pack:PadelSpr
     const loco=resolveAll(tracker,p);
     if(p.tick<start||((p.tick-start)%SAMPLE_TICKS!==0 && !p.result)) return;
     const contacts=p.events.filter((ev):ev is ContactEvent=>ev.kind==='surface' && ev.tick>=p.tick-25);
-    frames.push({tick:p.tick,frame:practiceFrame(p,clip.index,pack,contacts,locale,loco,tracker.ballTrail(p,11),'off',
-      exhibition,'premium-v1',true,reduced,true,true,true,true,undefined,true)});
+    const raw=practiceFrame(p,clip.index,pack,contacts,locale,loco,tracker.ballTrail(p,11),'off',
+      exhibition,'premium-v1',true,reduced,true,true,true,true,undefined,true);
+    frames.push({tick:p.tick,frame:{...raw,ballDepth:true}});
   });
   return point?.tick===clip.end && point.result?.winner===clip.winner ? frames : [];
 }

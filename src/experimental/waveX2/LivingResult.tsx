@@ -1481,8 +1481,9 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
             {promoteTraining ? trainAction : setupReviewAction}
           </div>}
           {!calm && compactOptions && directAllocation}
-          {calm ? <div className="cw-result-foot">
+          {calm ? <div className="cw-result-foot" data-has-replay={Boolean(inspectFinal) || undefined}>
             {homeButton}
+            {inspectFinal && <WatchRally record={inspectFinal} locale={ru ? 'ru' : 'en'} compact />}
             <button type="button" className="x2-btn is-quiet" data-testid="cw-result-more" aria-haspopup="dialog" onClick={() => openSheet(details.current)}><ListPlus size={17} aria-hidden="true" />Details</button>
           </div> : options}
         </footer>
