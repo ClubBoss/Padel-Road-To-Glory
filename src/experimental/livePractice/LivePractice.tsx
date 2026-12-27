@@ -111,6 +111,7 @@ import { readOrdinarySpeed, writeOrdinarySpeed } from './ordinarySpeedPref';
 import { AssistedManualTransition } from './assistedManualTransition';
 import { generatedPremium4ControlCourt, premium4ControlEnabled } from './premium4Control';
 import './livePractice.css';
+import { FlightReading, RangeHandoff, flightReadOptions } from './flightReading';
 import { AimDial, cornerLegend, towardCorner, forgivingAim } from '../careerWorld/aimGuide';
 import { careerWorldPage } from '../careerWorld/flag';
 import { PracticeEnd, PracticeHint } from '../careerWorld/PracticeCourt';
@@ -770,6 +771,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     const audit = proof.current;
     const abort = new AbortController();
     const renderer = new PadelMatchRenderer();
+    const reading = flightReadOptions(params(), ownSet && /^\/playtest\/?$/.test(location.pathname));
+    const rangeHandoff = reading.range ? new RangeHandoff() : undefined;
+    const flight = reading.flight !== 'current' ? new FlightReading() : undefined;
     // Asked anew each time: Calm motion can be switched while the set is paused.
     const asked = matchMedia('(prefers-reduced-motion: reduce)'), reduced = { get matches() { return calmMotion() || asked.matches; } };
     let pack: PadelSpritePack | null = null;
@@ -846,7 +850,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     const stake = spectacle && disposable?.onFinish && !disposable.kind ? titleAtStake(disposable.loaded.setup, ownedTitles()) : undefined;
     // A new title is celebrated in full at any pace, unless the phone asks for less motion.
     const calm = () => reduced.matches || (playback.speed !== 1 && !spectacle?.grand);
-    let foreseen: { point: PracticePoint; tick: number; risk?: RehearsalAimRisk } | undefined;
+    let foreseen: { point: PracticePoint; tick: number; x?:number; y?:number; risk?: RehearsalAimRisk } | undefined;
     const keepScreen = phoneCourt ? screenKeeper() : undefined;
     let raf = 0;
     let width = 0;
@@ -1349,6 +1353,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           if (!point.ready) spectacle?.feet(point.athletes, calm());
           spectacle?.prepare(point);
           growthWatch?.tick(point.lastOwnLuck);
+          flight?.observe(point);
           if (visualModeRef.current) tracker.recordBall(point, 11);
           if (continuousCourt) {
             for (const athlete of point.athletes) tracker.resolve(athlete, point.tick);
@@ -1731,9 +1736,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       if (unchangedFrame) return;
       lastFrame = key;
       lastHighContrast = highContrastRef.current;
+      const flightActive = Boolean(flight && !reducedMotion);
+      const ballGuide = flightActive && (reading.flight==='forecast' || guideRef.current==='path') ? 'off' : guideRef.current;
       const frame = practiceFrame(shown, rehearsal ? 0 : display.near + display.far - Number(Boolean(point.result)), pack, contacts, locale,
-        resolveAll(tracker, shown), tracker.ballTrail(shown, visualModeRef.current ? 11 : 9), guideRef.current, exhibitionRef.current, visualModeRef.current, Boolean(aimVersion), reducedMotion, experience, continuousCourt, clubhousePresentation, Boolean(renderedVenue), athleteIdentity, premiumVisualStamina);
-      const presented = selective ? courtFeel(frame, shown, guideRef.current, reducedMotion, wave1Readability, continuousPresentation, ballOnsetContrast, clubhousePresentation, presentationCourt, premiumVisualStamina) : frame;
+        resolveAll(tracker, shown), tracker.ballTrail(shown, visualModeRef.current ? 11 : 9), ballGuide, exhibitionRef.current, visualModeRef.current, Boolean(aimVersion), reducedMotion, experience, continuousCourt, clubhousePresentation, Boolean(renderedVenue), athleteIdentity, premiumVisualStamina);
+      const presented = selective ? courtFeel(frame, shown, ballGuide, reducedMotion, wave1Readability, continuousPresentation, ballOnsetContrast, clubhousePresentation, presentationCourt, premiumVisualStamina) : frame;
       const readyServer = readyServiceMarker(clubhouseHud && shown === point && !point.result,
         display.phase, point.ready, point.serve, display.set);
       const readyServeBox = (renderedVenue || manualServiceTest || manualServiceCareer) && shown === point && !point.result &&
@@ -1771,20 +1778,28 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       const stage = hall ? courtHallStage(height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus'))) : courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus'));
       // While the thumb holds an aim, the real rule is played ahead a few times a second: the drawn area is the one the ball gets.
       if (phoneCourt && presented.aimPreview && display.phase === 'live' && point.aimCommand?.phase === 'holding') {
-        if (!foreseen || foreseen.point !== point || point.tick - foreseen.tick >= 3) { const risk = point.foreseeAim(); foreseen = { point, tick: point.tick, ...(risk ? { risk } : {}) }; }
+        const held=point.aimCommand.aim;
+        if (!foreseen || foreseen.point!==point || point.tick-foreseen.tick>=3 ||
+            (reading.range && (held?.x!==foreseen.x || held?.y!==foreseen.y))) {
+          const risk=point.foreseeAim();foreseen={point,tick:point.tick,x:held?.x,y:held?.y,...(risk?{risk}:{})};
+        }
       } else if (point.aimCommand?.phase !== 'committed' || foreseen?.point !== point) foreseen = undefined;
       const spread = foreseen?.risk && presented.aimPreview ? aimSpread(foreseen.risk) : undefined;
       if (spread) courtCanvas.dataset.aimChance = `${spread.chance.toFixed(2)}${spread.open ? ' open' : ''}`; else delete courtCanvas.dataset.aimChance;
       const camera = spectacle?.view({ actors: presented.actors, ...(readyServer ? { readyServer } : {}) }, stage, width, height, calm()) ?? { zoom: 1, x: 0, y: 0 };
       ctx!.setTransform(dpr * camera.zoom, 0, 0, dpr * camera.zoom, dpr * camera.x, dpr * camera.y);
-      const dressed = spectacle?.dress(presented, calm()) ?? presented;
+      const baseDress = spectacle?.dress(presented, calm()) ?? presented;
+      const dressed = flightActive && flight ? flight.dress(baseDress, shown, reading.flight) : baseDress;
+      const heldAim = spread && foreseen?.risk && presented.aimPreview
+        ? {...presented.aimPreview,target:foreseen.risk.aim,spread} : presented.aimPreview;
+      const visibleAim = rangeHandoff ? rangeHandoff.apply(shown,heldAim,reducedMotion) : heldAim;
       renderer.render(ctx!, {
         ...dressed,
-        ...(spread && foreseen?.risk && presented.aimPreview ? { aimPreview: { ...presented.aimPreview, target: foreseen.risk.aim, spread } } : {}),
+        aimPreview:visibleAim,
         ...(earnedCourtGame ? {earnedCourtGame} : {}),
         ...(nearPairChaser ? {nearPairChaser} : {}),
-        ...(premiumVisualStamina && guideRef.current === 'path' && !shown.ready && !shown.result ? { projectedFlightGuide: true as const } : {}),
-        ...(a633ContactRisk ? {a633ContactRisk} : {}),
+        ...(premiumVisualStamina && ballGuide === 'path' && !shown.ready && !shown.result ? { projectedFlightGuide: true as const } : {}),
+        ...(a633ContactRisk && !reading.range ? {a633ContactRisk} : {}),
         // The Career World court shows the arc itself, from the strength that also lifts the arm.
         ...(a633Reach && !spectacle ? {a633Reach} : {}),
         ...(phoneCourt && careerStamina ? { energy: Object.fromEntries(shown.athletes.map(a => [a.id, a.staminaV1 ?? 1])) } : {}),
@@ -1795,7 +1810,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         ...(renderedVenue ? { venue: renderedVenue, ordinaryCourtFx: true } : {}),
         ...(presentationCourt ? { ordinaryContactReadability: true } : {}),
       }, pack, width, height, stage, {
-        ...(spectacle ? { spectacle: spectacle.layers(dressed, calm()) } : {}),
+        ...(spectacle ? { spectacle: spectacle.layers(dressed, calm(), !reading.range) } : {}),
         ...(hall ? { paintedHall: true, hallArt } : {}), locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP, ballNameplateGap, ballNameplateCutout: ballOnsetContrast, highContrastCourt: highContrastRef.current,
       });
       if (audit && auditTick !== point.tick) {

@@ -63,3 +63,59 @@ export function renderAimSpread(ctx: CanvasRenderingContext2D, aim: Readonly<{ t
   ctx.fillStyle = '#ffd9d4'; ctx.fillText(text, at, top - 5);
   ctx.restore();
 }
+
+type AimPreview = NonNullable<MatchRenderFrame['aimPreview']>;
+/** Uncertainty is rectangular in the actual contact law. The wash is an
+ * orientation cue, not a new probability contour: four brackets keep the full
+ * lateral/depth bounds visible, including the portion outside the court. */
+export function renderLandingZone(ctx: CanvasRenderingContext2D, aim: AimPreview,
+  spread: NonNullable<AimPreview['spread']>, stage: StageRect, framing: CourtFramingMode, highContrast: boolean) {
+  const {x,z}=aim.target, {x:rx,z:rz}=spread, fade=aim.rangeOpacity ?? 1;
+  if (!(rx>0 && rz>0 && [x,z,rx,rz].every(Number.isFinite))) return;
+  const risky=spread.chance<RISKY, color=risky?'#ff7762':spread.open===true?'#80f6b2':spread.open===false?'#d6e1eb':aim.color;
+  const project=(x:number,z:number)=>projectCourtToStage(x,0,z,stage,framing);
+  const q=(u:number,v:number)=>project(x+rx*u,z+rz*v);
+  const path=(factor:number)=>{
+    ctx.beginPath();
+    for(let k=0;k<32;k++){const a=k*Math.PI/16,p=q(factor*Math.cos(a),factor*Math.sin(a));if(k)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);}
+    ctx.closePath();
+  };
+  ctx.save();
+  path(1); ctx.fillStyle=color; ctx.globalAlpha=fade*(highContrast ? .25 : .14); ctx.fill();
+  ctx.globalAlpha=fade*.9; ctx.strokeStyle='#152330'; ctx.lineWidth=highContrast?3.3:2.7;ctx.stroke();
+  ctx.strokeStyle=color;ctx.lineWidth=highContrast?1.9:1.4;
+  if (risky) ctx.setLineDash([4,3]);ctx.stroke();ctx.setLineDash([]);
+  if(spread.open){path(.82);ctx.globalAlpha=fade*.65;ctx.lineWidth=.85;ctx.stroke();}
+  ctx.globalAlpha=fade*.72;ctx.lineWidth=1;
+  ctx.beginPath();
+  for(const sx of [-1,1])for(const sz of [-1,1]){
+    const corner=q(sx,sz),l=q(sx*.78,sz),r=q(sx,sz*.78);
+    ctx.moveTo(l.x,l.y);ctx.lineTo(corner.x,corner.y);ctx.lineTo(r.x,r.y);
+  }
+  ctx.stroke();
+  if(risky && fade>.95){
+    const edge=q(0,-1), at=Math.min(stage.x+stage.width-24,Math.max(stage.x+24,edge.x));
+    const text=Math.round(100*spread.chance)+'%';
+    ctx.globalAlpha=fade;ctx.font='800 14px system-ui, sans-serif';ctx.textAlign='center';ctx.lineJoin='round';
+    ctx.lineWidth=3;ctx.strokeStyle='#241923';ctx.strokeText(text,at,edge.y-5);ctx.fillStyle='#ffe2dc';ctx.fillText(text,at,edge.y-5);
+  }
+  ctx.restore();
+}
+
+/** A broken direction cue, not a path to a guaranteed point. Its end stays
+ * well short of the target. Still responds while no legal scatter is known. */
+export function renderAimDirection(ctx:CanvasRenderingContext2D, aim:AimPreview, stage:StageRect, framing:CourtFramingMode) {
+  const fade=aim.rangeOpacity ?? 1;
+  if (fade<1) return; // the held direction leaves immediately at contact
+  ctx.save();ctx.strokeStyle=aim.color;ctx.lineCap='round';ctx.setLineDash([3,5]);
+  ctx.globalAlpha=.55;ctx.lineWidth=1.4;
+  ctx.beginPath();
+  const end=aim.spread ? .55 : .32;
+  for(let j=0;j<=6;j++){
+    const t=.12+(end-.12)*j/6;
+    const y=aim.origin.y*(1-t)+4*t*(1-t)*Math.max(.4,aim.apexY-aim.origin.y*.5);
+    const p=projectCourtToStage(aim.origin.x+(aim.target.x-aim.origin.x)*t,y,aim.origin.z+(aim.target.z-aim.origin.z)*t,stage,framing);
+    if(j)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);
+  }
+  ctx.stroke();ctx.restore();
+}
