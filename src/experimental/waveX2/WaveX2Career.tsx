@@ -43,6 +43,7 @@ import { PairArt } from './PairArt';
 import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import './clubhouseCareer.css';
+import '../careerWorld/courtNoirCareer.css';
 import { crownSeriesCareerObjective, type ObjectiveCandidate } from '../livingWorld7/nextObjective';
 import type { DeckCard } from '../careerWorld/Deck';
 import { unfold } from '../careerWorld/HomeRoom';
@@ -455,7 +456,7 @@ export function WaveX2Career({
           testId="living5-story-arena-epilogue" />}
       </section></CareerDisclosure>
 
-      <details className="x2-details" data-testid="wx-sponsor-panel" open={bank > 0}>
+      <details className="x2-details" data-testid="wx-sponsor-panel" open={!worldPanel && bank > 0}>
         <summary>
           <span><Coins size={14} aria-hidden="true" style={{ verticalAlign: -2, marginRight: 6 }} />{t('Sponsor', 'Спонсор')} · <span className="x2-num">{formatCashCents(rate)}/{t('h', 'ч')}</span></span>
           <ChevronDown size={16} aria-hidden="true" />

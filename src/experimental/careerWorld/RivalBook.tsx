@@ -30,9 +30,9 @@ export function RivalBook({ state, world, onGo }: { state: DeltaState; world: Wo
       const a = pairFace(name, false), b = pairFace(name, true);
       const tendency = rivalTendency(name), mem = Object.hasOwn(world.rivals, name) ? world.rivals[name] : undefined, rec = rivalRecordSummary(mem);
       const streak = mem && mem.run <= -2
-        ? `${-mem.run} straight losses${mem.near?.[2] ? ` (closest ${mem.near[2]}:${mem.near[3]})` : ''}`
+        ? `${-mem.run} losses in a row${mem.near?.[2] ? ` · closest ${mem.near[2]}:${mem.near[3]}` : ''}`
         : undefined;
-      const meta = [tendency?.label ?? (!met ? 'Unscouted' : undefined), rec ? `${rec.won}–${rec.lost} fixed-plan sets` : (!met ? 'not met yet' : undefined), streak].filter(Boolean).join(' · ');
+      const meta = [tendency?.label ?? (!met ? 'Unscouted' : undefined), rec ? `${rec.won}–${rec.lost}` : (!met ? 'Not met yet' : undefined), streak].filter(Boolean).join(' · ');
       const body = <><span className="cw-book-faces" aria-hidden="true">{a && <img src={a} alt="" loading="lazy" decoding="async" />}{b && <img src={b} alt="" loading="lazy" decoding="async" />}</span>
         <span className="cw-book-text"><strong>{name}</strong>{meta && <small className="cw-book-meta" data-testid={`cw-book-meta-${name}`}>{meta}</small>}<RivalStars stars={stars} /></span></>;
       return <li key={name} data-testid={`cw-book-${name}`} data-met={met || undefined} data-full={stars.length === STARS.length || undefined}>{go && onGo

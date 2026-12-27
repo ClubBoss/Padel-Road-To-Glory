@@ -2,6 +2,8 @@ import { Check, Lock, Star } from 'lucide-react';
 import type { CupProgress } from '../careerReputation/model';
 import type { IncState } from '../incrementalV02/state';
 import type { DeltaState } from '../w19/deltaEngine';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
+import { venueName } from '../waveX2/waveX2Model';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import type { Chapter } from './quests';
 import { rivalBook } from './rivalStars';
@@ -11,7 +13,7 @@ import { CHAPTER_CLUB, CHAPTER_FACE } from './storyBeats';
 import { CHAPTER_COUNT, chapterTitle, storyCount } from './storyline';
 import './careerRoad.css';
 
-export type RoadProps = Readonly<{ state: DeltaState; inc: IncState; cups?: CupProgress; chapter?: Chapter; /** Chapters already watched. */ seen: number; onScene: (chapter: number) => void; onRivals: (keyboard: boolean) => void }>;
+export type RoadProps = Readonly<{ state: DeltaState; inc: IncState; cups?: CupProgress; chapter?: Chapter; /** Chapters already watched. */ seen: number; onScene: (chapter: number) => void; onRivals: (keyboard: boolean) => void; ru?: boolean }>;
 type Point = readonly [x: number, y: number];
 /** Seven stops across the court, in % of the picture. */
 const STOPS: readonly Point[] = [[10, 82], [27, 66], [44, 80], [67, 58], [41, 38], [68, 24], [90, 12]];
@@ -29,10 +31,12 @@ const line = (to: number) => STOPS.slice(0, to + 1).map(([x, y], i) => {
 }).join('');
 
 /** The career as one picture: the chapters behind, the one being lived, what waits ahead and the pairs beside the road. */
-export function CareerRoad({ state, inc, cups, chapter, seen, onScene, onRivals }: RoadProps) {
+export function CareerRoad({ state, inc, cups, chapter, seen, onScene, onRivals, ru = false }: RoadProps) {
   if (!inc.world) return null;
   const count = Math.max(1, storyCount(state, cups)), { from, now } = roadWindow(count), rivals = rivalBook(state, inc.world).slice(-BESIDE.length).reverse();
+  const club = state.cleared < FRONTIERS.length ? venueName(FRONTIERS[state.cleared]!.name, ru) : (ru ? 'Мировой тур' : 'World Circuit');
   return <section className="cw-map" data-testid="cw-career-road" aria-label={`Career road: chapter ${count} of ${CHAPTER_COUNT}`} style={stage(CHAPTER_CLUB[count - 1]!, inc.career?.projects ?? 0)}>
+    <div className="cw-map-stage" data-testid="cw-road-stage"><b>{club}</b><span className="x2-num">{ru ? `Глава ${count}/${CHAPTER_COUNT}` : `Ch. ${count}/${CHAPTER_COUNT}`}</span></div>
     <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d={line(STOPS.length - 1)} />{now > 0 && <path className="is-done" d={line(now)} />}</svg>
     <ol>{STOPS.map(([x, y], i) => {
       const id = from + i, at = { left: `${x}%`, top: `${y}%` }, sealed = chapter?.sealed.includes(id);

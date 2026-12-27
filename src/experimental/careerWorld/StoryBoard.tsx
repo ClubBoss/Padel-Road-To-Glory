@@ -62,15 +62,24 @@ function FeatRow({ feat, shelf, inc, onGo, ru }: { feat: Feat; shelf: ShelfId; i
     : <div>{body}{feat.done ? <Check size={18} strokeWidth={3} aria-label={ru ? 'Сделано' : 'Done'} /> : <Lock size={15} aria-hidden="true" />}</div>}</li>;
 }
 function Feats({ shelves, inc, onGo, ru }: { shelves: readonly Shelf[]; inc: IncState; onGo?: Go; ru: boolean }) {
-  const [picked, pick] = useState<ShelfId>(), shown = shelves.find(s => s.id === picked), back = useRef<HTMLButtonElement>(null), l = (p: Pair) => p[ru ? 1 : 0], from = useRef<ShelfId>(undefined), grid = useRef<HTMLUListElement>(null);
+  const [picked, pick] = useState<ShelfId>(), shown = shelves.find(s => s.id === picked), back = useRef<HTMLButtonElement>(null), l = (p: Pair) => p[ru ? 1 : 0], from = useRef<ShelfId>(undefined), grid = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (picked) { from.current = picked; back.current?.focus({ preventScroll: true }); }
     else if (from.current) { grid.current?.querySelector<HTMLElement>(`[data-testid="cw-shelf-${from.current}"]`)?.focus({ preventScroll: true }); from.current = undefined; }
   }, [picked]);
   if (shown) return <div className="cw-feats-open" data-testid="cw-feats-open"><button ref={back} type="button" className="cw-feats-back" data-testid="cw-feats-back" onClick={() => pick(undefined)}><ChevronLeft size={20} aria-hidden="true" /><strong>{l(shown.name)}</strong><span className="x2-num">{shown.done}/{shown.total}</span></button>
     <ul className="cw-feat-list">{[...shown.next, ...shown.latest].map(f => <FeatRow key={f.id} feat={f} shelf={shown.id} inc={inc} onGo={onGo} ru={ru} />)}</ul></div>;
-  return <ul className="cw-medals" ref={grid}>{shelves.map(s => <li key={s.id}><button type="button" data-testid={`cw-shelf-${s.id}`} data-metal={s.metal} style={part(s.done / s.total) as CSSProperties} onClick={() => pick(s.id)}>
-    <i>{s.id === 'life' ? <ThingArt id="dog" /> : <img src={awardArt(s.id)} alt="" width={42} height={42} decoding="async" />}</i><strong>{l(s.name)}</strong><span className="x2-num">{s.done}/{s.total}</span></button></li>)}</ul>;
+  const started = shelves.filter(s => s.done > 0), untouched = shelves.filter(s => s.done === 0);
+  const renderShelf = (s: Shelf) => <li key={s.id}><button type="button" data-testid={`cw-shelf-${s.id}`} data-metal={s.metal} style={part(s.done / s.total) as CSSProperties} onClick={() => pick(s.id)}>
+    <i>{s.id === 'life' ? <ThingArt id="dog" /> : <img src={awardArt(s.id)} alt="" width={42} height={42} decoding="async" />}</i><strong>{l(s.name)}</strong><span className="x2-num">{s.done}/{s.total}</span></button></li>;
+  if (!started.length || !untouched.length) return <div ref={grid}><ul className="cw-medals">{shelves.map(renderShelf)}</ul></div>;
+  return <div style={{ display: 'grid', gap: 10 }} ref={grid}>
+    <ul className="cw-medals">{started.map(renderShelf)}</ul>
+    <details className="cw-medals-more" data-testid="cw-shelves-unstarted">
+      <summary><span>{ru ? `Ещё категории (${untouched.length} не начато)` : `More categories (${untouched.length} not started)`}</span><ChevronRight size={16} aria-hidden="true" /></summary>
+      <ul className="cw-medals">{untouched.map(renderShelf)}</ul>
+    </details>
+  </div>;
 }
 
 export function StoryBoard({ state, inc, cups, chapter, seen, tab, onTab, onScene, onGo, ru }: { state: DeltaState; inc: IncState | undefined; cups?: CupProgress; chapter?: Chapter; seen: number; tab: BoardTab; onTab: (tab: BoardTab) => void; onScene: (scene: SceneId) => void; onGo?: Go; ru: boolean }) {
