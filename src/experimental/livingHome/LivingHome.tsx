@@ -1,14 +1,15 @@
 import { BedDouble, Check, ChevronRight, Crosshair, Dumbbell, Footprints, HeartPulse, Lock, Shirt, Square, Swords, Trophy } from 'lucide-react';
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { effortProgress } from '../v10c/development';
 import { configOf, incCurve, trackLevel, type IncOp, type IncState } from '../incrementalV02/state';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
 import { AXIS_WORD } from './body';
 import { timesOf } from './hook';
-import { drillOf, ENDURANCE_RANKS, ENERGY_MS, HOME_DRILLS, LIVING_AXES, LIVING_CAP, livingLevel, perMinute, REST_MS, type HomeDrill, type LivingAxis, type TrainingNote } from './rules';
+import { drillOf, ENDURANCE_RANKS, ENERGY_MS, HOME_DRILLS, LIVING_AXES, LIVING_CAP, livingLevel, perMinute, REST_MS, type DrillId, type HomeDrill, type LivingAxis, type TrainingNote } from './rules';
 import type { Readiness } from './demands';
 import './living.css';
+import './courtNoirLiving.css';
 
 export const LIVING_ICON = { power: Dumbbell, agility: Footprints, control: Crosshair, endurance: HeartPulse } as const;
 /** "1 h 40" or "12 min"; the last minute counts seconds. */
@@ -39,8 +40,9 @@ export function trainingStartCommitted(previouslyTraining: boolean, op: IncOp, s
 }
 
 /** The one training sheet of the career. Home, Athlete, a lesson and a closed title all open it. */
-export function TrainingSheet({ state, inc, act, disabled, needed, suggested }: {
+export function TrainingSheet({ state, inc, act, disabled, needed, suggested, courtNoir = false, onFreshStart }: {
   state: DeltaState; inc: IncState; act?: (op: IncOp) => unknown; disabled: boolean;
+  courtNoir?: boolean; onFreshStart?: (keyboard: boolean) => void;
   /** Next event body requirement, if not yet met, so the matching exercise is clearly marked. */
   needed?: Readonly<{ axis: LivingAxis; target: number; title: string }>;
   /** Axis recommended after a recent defeat, when no active demand supersedes it. */
@@ -48,16 +50,20 @@ export function TrainingSheet({ state, inc, act, disabled, needed, suggested }: 
 }) {
   const [busy, setBusy] = useState(false), living = state.livingV1;
   if (!living) return null;
-  const run = async (op: IncOp, sheet?: HTMLDialogElement | null) => {
+  const run = async (op: IncOp, sheet?: HTMLDialogElement | null, keyboard = false) => {
     if (!act || busy) return;
     setBusy(true);
     try {
       const saved = await act(op);
       // UnifiedCareer returns the delta of the applied durable snapshot only.
-      if (sheet?.open && trainingStartCommitted(Boolean(living.now), op, saved)) sheet.close();
+      if (trainingStartCommitted(Boolean(living.now), op, saved)) {
+        if (sheet?.open) sheet.close();
+        if (courtNoir) onFreshStart?.(keyboard);
+      }
     } finally { setBusy(false); }
   };
   const times = timesOf(inc), off = disabled || busy || !act || Boolean(state.draft), now = drillOf(living.now?.drill), ready = !off && !living.tired;
+  if (courtNoir) return <NoirTraining state={state} inc={inc} needed={needed} suggested={suggested} off={off} run={run} />;
   const row = (drill: HomeDrill) => {
     const locked = drill.home > inc.tier, on = now?.id === drill.id, full = drill.axes.every(a => livingLevel(state, a) >= LIVING_CAP), Icon = LIVING_ICON[drill.axes[0]!];
     const next = drill.axes.map(a => ({ a, ...standing(state, inc, a) })), soon = next.filter(n => n.level < LIVING_CAP).map(n => ({ a: n.a, to: n.level + 1, ms: n.left / perMinute(drill, n.a, times) * 60_000 })).sort((x, y) => x.ms - y.ms)[0];
@@ -92,6 +98,96 @@ export function TrainingSheet({ state, inc, act, disabled, needed, suggested }: 
     </div>
     <ul>{HOME_DRILLS.map(row)}</ul>
     {living.last && <p className="lh-last" data-testid="lh-last"><Check size={16} aria-hidden="true" />{trainingLine(living.last)}</p>}
+  </section>;
+}
+
+/** Only the explicit Living Home/Court Noir surface uses selection before a command.
+ * All rates/requirements and the commands themselves use the existing authority. */
+function NoirTraining({ state, inc, needed, suggested, off, run }: {
+  state: DeltaState; inc: IncState; needed?: Readonly<{ axis: LivingAxis; target: number; title: string }>; suggested?: LivingAxis;
+  off: boolean; run: (op: IncOp, sheet?: HTMLDialogElement | null, keyboard?: boolean) => Promise<void>;
+}) {
+  const life = state.livingV1!, now = drillOf(life.now?.drill), times = timesOf(inc);
+  const available = HOME_DRILLS.filter(d => d.home <= inc.tier);
+  const isFull = (d: HomeDrill) => d.axes.every(a => livingLevel(state, a) >= LIVING_CAP);
+  const fits = (d: HomeDrill, axis: LivingAxis | undefined) => !isFull(d) && Boolean(axis && d.axes.includes(axis));
+  const recommended = available.find(d => fits(d, needed?.axis)) ?? available.find(d => fits(d, suggested));
+  const [selection, choose] = useState<DrillId | undefined>(now?.id);
+  // Only a new actual running exercise resets the local preview selection.
+  useEffect(() => { if (now) choose(now.id); }, [now]); // HOME_DRILLS contains stable objects
+  const selected = available.find(d => d.id === selection) ?? now ?? recommended ?? available.find(d => !isFull(d)) ?? available[0]!;
+  const full = isFull(selected), stopping = now?.id === selected.id, switching = Boolean(now && !stopping);
+  const allowed = !off && (stopping || (!life.tired && life.energyMs > 0 && !full));
+  const locked = HOME_DRILLS.filter(d => d.home > inc.tier);
+  const selectedNeeded = fits(selected, needed?.axis), selectedSuggested = !needed && fits(selected, suggested);
+  const axes = selected.axes.map(a => ({ axis:a, ...standing(state, inc, a), rate:perMinute(selected, a, times) }));
+  const label = stopping ? 'Stop training' : life.tired ? 'Resting' : full ? 'Max level' : switching ? 'Switch training' : 'Start training';
+  const status = life.tired ? 'Resting' : now ? 'Training now' : 'Ready to train';
+  const Stance = life.tired ? BedDouble : now ? LIVING_ICON[now.axes[0]!] : HeartPulse;
+  const stamina = selected.id === 'rope' ? (() => {
+    const level = livingLevel(state,'endurance'), [one,two] = ENDURANCE_RANKS;
+    return level >= two ? `Court stamina capped at ${two} (−19% tiring); higher levels can meet event entry requirements.`
+      : level >= one ? `Court stamina rank II at ${two} (−19% tiring, cap).` : `Court stamina rank I at ${one} (−9.5% tiring).`;
+  })() : undefined;
+  const art = selected.id === 'pushups' || selected.id === 'rope';
+  const gear = (a: LivingAxis, key = a) => <img key={key} src={`/assets/career-art/gym/${a}-${equipmentStage(trackLevel(inc,a))}.webp`} alt="" width={104} height={104} loading="lazy" decoding="async" draggable={false}/>;
+  return <section className="lh-train cn-lh-train" data-testid="lh-train" data-cn-living-training data-status={life.tired ? 'rest' : now ? 'active' : 'ready'}>
+    <div className="cn-lh-energy" data-testid="cn-lh-status">
+      <div><Stance size={22} aria-hidden="true" /><span><strong>{status}</strong><small>{life.tired ? 'Matches stay open' : now ? now.name : 'Choose an exercise'}</small></span><b>{spell(life.tired ? restLeft(life.energyMs) : life.energyMs)}</b></div>
+      <span className="lh-bar" role="img" aria-label={`Energy ${Math.floor(life.energyMs / ENERGY_MS * 100)}%`} style={share(life.energyMs / ENERGY_MS)}><i/></span>
+      <small>{life.tired ? 'Until recovered' : now ? 'Training energy left' : 'Available training energy'}</small>
+    </div>
+    <div className="cn-lh-selected" data-testid="cn-lh-selected" data-drill={selected.id}>
+      <div className="cn-lh-art" data-art={art ? 'exercise-preview' : 'trainer-equipment'}>
+        {art ? <><div className="cn-lh-frame"><img src={`/assets/career-art/home/${selected.id}.webp`} alt="" width={1280} height={320} loading="lazy" decoding="async" draggable={false}/></div>
+          {selected.id === 'rope' && <span className="cn-lh-art-accessory">{gear('endurance')}</span>}</>
+          : <div className="cn-lh-equipment">{selected.axes.map(a=>gear(a))}</div>}
+        <small>{art ? 'Exercise preview' : 'Trainer equipment'}</small>
+      </div>
+      <div className="cn-lh-selected-info">
+        <span className="cn-kicker">{stopping ? 'Active exercise' : selectedNeeded ? `Needed · level ${needed!.target}` : selectedSuggested ? 'Suggested' : 'Selected exercise'}</span>
+        <strong>{selected.name}</strong>
+        {axes.map(a=><div className="cn-lh-axis" key={a.axis} data-testid={`cn-lh-axis-${a.axis}`}>
+          <div><b>{AXIS_WORD[a.axis]}</b><span>Lv {a.level}</span></div>
+          <span className="cn-lh-progress"><i style={{width:`${Math.round(Math.min(1,Math.max(0,a.part))*100)}%`}} /></span>
+          <small>{a.level >= LIVING_CAP ? 'Max level' : <>{Number(a.rate.toFixed(3))} Effort/min · next ~{spell(a.left / a.rate * 60_000)}</>}</small>
+        </div>)}
+        {selected.axes.length > 1 && <small className="cn-lh-split">Effort is split between both attributes</small>}
+      </div>
+    </div>
+    <button type="button" className="cn-primary cn-lh-action" data-testid="cn-lh-action" disabled={!allowed}
+      onClick={e=>void run(stopping ? {op:'home-stop'} : {op:'home-train', drill:selected.id}, e.currentTarget.closest<HTMLDialogElement>('dialog[data-testid="living-training"]'), e.detail===0)}>
+      {stopping ? <Square size={15} fill="currentColor" aria-hidden="true" /> : life.tired ? <BedDouble size={18} aria-hidden="true" /> : <ChevronRight size={19} aria-hidden="true"/>}{label}
+    </button>
+    {state.draft && <small className="cn-lh-hint">Training waits during this match.</small>}
+    <div className="cn-lh-choices" aria-label="Choose exercise" role="group">
+      {available.map(drill=>{
+        const Icon=LIVING_ICON[drill.axes[0]!], current=now?.id===drill.id, neededHere=fits(drill,needed?.axis), suggestedHere=!needed&&fits(drill,suggested);
+        return <button type="button" key={drill.id} className="cn-lh-choice" data-testid={`lh-drill-${drill.id}`} data-on={current||undefined} data-needed={neededHere||undefined} data-suggested={suggestedHere||undefined} aria-pressed={selected.id===drill.id} onClick={e=>{
+          choose(drill.id);
+          // A small sheet may have scrolled to the last drill. On touch, show
+          // the newly selected exercise and its command, not a clipped preview.
+          if (e.detail !== 0) {
+            const body=e.currentTarget.closest<HTMLElement>('.cw-sheet-body');
+            if (body?.scrollTop) body.scrollTop=0;
+          }
+        }}>
+          <Icon size={18} aria-hidden="true"/><span><b>{drill.name}</b><small>{drill.axes.map(a=>AXIS_WORD[a]).join(' · ')}</small></span>{current ? <span className="cn-lh-running-dot" aria-label="Running"/> : neededHere || suggestedHere ? <span className="cn-lh-needed-dot" aria-label={neededHere?'Needed':'Suggested'}/> : null}
+        </button>;
+      })}
+    </div>
+    {locked.length>0 && <details className="cn-lh-more" data-testid="cn-lh-locked"><summary><Lock size={16} aria-hidden="true"/>Later exercises · {locked.length}<ChevronRight size={16} aria-hidden="true"/></summary>
+      <ul>{locked.map(drill=><li key={drill.id} data-testid={`lh-drill-${drill.id}`}><span><b>{drill.name}</b><small>{drill.axes.map(a=>AXIS_WORD[a]).join(' · ')}</small></span><span>Opens in home {drill.home+1}</span></li>)}</ul>
+    </details>}
+    {life.last && <p className="lh-last" data-testid="lh-last"><Check size={16} aria-hidden="true"/>{trainingLine(life.last)}</p>}
+    <details className="cn-lh-more cn-lh-training-detail" data-testid="cn-lh-details">
+      <summary>How training works<ChevronRight size={16} aria-hidden="true"/></summary>
+      {needed && <p>For {needed.title}: {AXIS_WORD[needed.axis]} level {needed.target}.</p>}
+      {stamina && <p data-testid="lh-endurance-note">{stamina}</p>}
+      <p>Training energy lasts {spell(ENERGY_MS)} when full. It runs while the game is closed, pauses during matches, and recovers in {spell(REST_MS)} after exhaustion. Nothing starts again by itself.</p>
+      <p>Next-level estimates are active training time at current rates; long goals take more than one session.</p>
+      <p>Matches give effort to the training attributes, or one attribute in turn without training. Matches never require energy.</p>
+    </details>
   </section>;
 }
 

@@ -1,0 +1,58 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { createDelta, type DeltaState } from '../w19/deltaEngine';
+import { freshInc, type IncState } from '../incrementalV02/state';
+import { TrainingSheet } from './LivingHome';
+import { freshLiving, startLiving } from './rules';
+
+const state: DeltaState = { ...createDelta(0), livingV1: freshLiving() };
+const inc = freshInc(state);
+const render = (s: DeltaState = state, config: IncState = inc, noir = true) =>
+  renderToStaticMarkup(<TrainingSheet state={s} inc={config} courtNoir={noir} act={() => undefined} disabled={false} needed={{axis:'power',target:5,title:'Club title'}} />);
+const main = (html: string) => html.match(/<button[^>]+data-testid="cn-lh-action"[^>]*>[\s\S]*?<\/button>/)?.[0] ?? '';
+
+describe('Court Noir Living training presentation', () => {
+  it('selects the real needed drill with one explicit command and keeps all exercises discoverable', () => {
+    const html = render();
+    expect(html).toContain('data-testid="cn-lh-selected" data-drill="pushups"');
+    expect(html.match(/data-testid="cn-lh-action"/g)).toHaveLength(1);
+    expect(main(html)).toContain('Start training');
+    expect(html).toContain('Effort/min');
+    expect(html).toContain('home 3');
+    expect(html).toContain('home 5');
+    expect(html).toContain('home 7');
+    expect(html).toContain('/assets/career-art/home/pushups.webp');
+  });
+  it('defaults to the running drill and still offers a lawful Stop at the attribute cap', () => {
+    const active = startLiving(state,'wall',0)!;
+    const capped = {...active, athlete:{ ...active.athlete, axes:{ ...active.athlete.axes, control:30 } }};
+    for (const s of [active,capped]) {
+      const html=render(s);
+      expect(html).toContain('data-testid="cn-lh-selected" data-drill="wall"');
+      expect(main(html)).toContain('Stop training');
+      expect(main(html)).not.toMatch(/<button[^>]+ disabled/);
+      expect(html).toContain('Training now');
+    }
+  });
+  it('makes rest explicit and disables the command without promising an automatic restart', () => {
+    const html = render({ ...state, livingV1: { ...state.livingV1!, energyMs:0, tired:true } });
+    expect(html).toContain('Resting');
+    expect(main(html)).toMatch(/<button[^>]+ disabled/);
+    expect(html).toContain('Nothing starts again by itself');
+  });
+  it('shows both actual axes for a legally opened combined exercise', () => {
+    const active = startLiving(state,'ladder',2)!;
+    const html = render(active,{...inc,tier:2});
+    expect(html).toContain('data-testid="cn-lh-selected" data-drill="ladder"');
+    expect(html).toContain('data-testid="cn-lh-axis-agility"');
+    expect(html).toContain('data-testid="cn-lh-axis-control"');
+    expect(html).toContain('Effort is split between both attributes');
+    expect(main(html)).toContain('Stop training');
+  });
+  it('does not alter the old TrainingSheet rendering', () => {
+    const html=render(state,inc,false);
+    expect(html).not.toContain('cn-lh-action');
+    expect(html).toContain('data-testid="lh-drill-pushups"');
+    expect(html).toContain('data-testid="lh-drill-overheads"');
+  });
+});

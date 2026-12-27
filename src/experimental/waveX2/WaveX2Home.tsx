@@ -742,7 +742,7 @@ export function WaveX2Home({
       {noir && world?.reward}
       {noir && world && <nav className="cn-home-rail" aria-label="Clubhouse shortcuts">
         <button type="button" data-testid="cw-room-train" disabled={disabled || busyPlay} onClick={onOpenTraining}>
-          <img src={paintedArt("/assets/visual-world/home/weights.webp")} alt="" width={40} height={40} /><span>{t('Training','Тренировка')}</span>
+          <img src={paintedArt("/assets/visual-world/home/weights.webp")} alt="" width={40} height={40} /><span>{t('Training','Тренировка')}{world.living && <small className="cn-lh-rail-status" data-testid="cn-lh-home-status">{world.living.pose === 'rest' ? 'Resting' : world.living.pose === 'idle' ? 'Ready' : 'Active'}</small>}</span>
         </button>
         {noirWork && <button type="button" data-testid="cn-home-work" aria-haspopup="dialog" disabled={disabled || busyPlay} onClick={() => openSheet(workSheet.current)}>
           <img src={paintedArt("/assets/visual-world/home/camera.webp")} alt="" width={40} height={40} /><span>Work{noirCollect && <i className="cn-action-dot" aria-label="Income ready" />}</span>
