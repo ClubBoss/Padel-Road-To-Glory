@@ -136,7 +136,7 @@ export default function WatchRallyPlayer({record,locale}:{record:LiveMatchRecord
       <button type="button" data-testid="recorded-rally-play" className="x2-btn" style={{minHeight:44}} onClick={()=>{
         if(done){elapsed.current=0;setSecond(0)}setPlaying(!playing);
       }}>{playing?(ru?'Пауза':'Pause'):done?(ru?'Ещё раз':'Replay'):(ru?'Смотреть':'Play')}</button>
-      <button type="button" aria-label={ru?'Скорость воспроизведения':'Playback speed'} className="x2-btn is-quiet" style={{minHeight:44}}
+      <button type="button" aria-label={ru?'Скорость воспроизведения':'Playback speed'} className="x2-btn is-quiet" style={{minHeight:44,minWidth:44}}
         onClick={()=>setSpeed(s=>s===1?0.5:1)}>{speed}×</button>
       {duration>3.5 && !ru && <button type="button" data-testid="recorded-rally-finish" className="x2-btn is-quiet" style={{minHeight:44}}
         onClick={()=>{elapsed.current=Math.max(0,duration-3);setSecond(Math.floor(elapsed.current));setPlaying(!reduced);}}>Final 3s</button>}

@@ -51,6 +51,8 @@
     left: auto;
     right: 12px;
     top: 8px;
+    width: auto;
+    min-width: 68px;
     justify-items: end;
     text-align: right;
   }
