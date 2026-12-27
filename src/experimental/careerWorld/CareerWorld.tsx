@@ -475,12 +475,12 @@ export function OtherPairRow({ pair, disabled, onFix }: { pair: Extract<LossRead
     <span><strong>Play {pair.rival}</strong><small>{pair.why[0]}</small></span><Play size={16} aria-hidden="true" /></button>;
 }
 /** Result after a defeat: what happened by the numbers, and one or two things to change. The lesson is never marked as done here. */
-function LossCoach({ read, part, onFix, busy, ru, living = false, diagnosis }: { read: LossRead; /** Result shows the first advice; its details show the rest. */ part?: 'advice' | 'rest'; onFix?: (fix: readonly Fix[], keyboard: boolean) => void; busy?: boolean; ru: boolean; living?: boolean; diagnosis?: MatchDiagnosis }) {
+function LossCoach({ read, part, onFix, busy, ru, living = false, diagnosis, practiceAllowed = true }: { read: LossRead; /** Result shows the first advice; its details show the rest. */ part?: 'advice' | 'rest'; onFix?: (fix: readonly Fix[], keyboard: boolean) => void; busy?: boolean; ru: boolean; living?: boolean; diagnosis?: MatchDiagnosis; practiceAllowed?: boolean }) {
   const l = (p: Pair) => p[ru ? 1 : 0], rest = part !== 'advice', face = read.lesson && clubMentor(read.lesson.lesson.mentor, ru)?.face;
   const showDiagnosis = !ru && Boolean(diagnosis);
   // A measured weakness gets one primary action. Keep the original alternatives in Details.
   const action = showDiagnosis ? diagnosis!.action : undefined;
-  const specific = action?.kind === 'practice' ? true : action?.kind === 'drill' && (living || read.advice.some(a => a.id === 'drill' && a.axis === action.axis));
+  const specific = action?.kind === 'practice' ? practiceAllowed : action?.kind === 'drill' && (living || read.advice.some(a => a.id === 'drill' && a.axis === action.axis));
   const primary = specific && onFix && (!part || part === 'advice') ? action : undefined;
   const advice = specific && onFix
     ? (part === 'advice' ? [] : read.advice.filter(a => !(a.id === 'drill' && action?.kind === 'drill' && a.axis === action.axis)))
@@ -517,7 +517,7 @@ function PlanRead({ net, plan, plans, ru }: { net?: NetTime; plan?: MatchPlan; p
 /** A few sets against a stronger pair can read lower after training. That is the pair, not the training, so only a clear gain is shown. */
 const paidOff = (m: Transfer) => Math.round(m.after) > Math.round(m.before);
 /** Result: the lesson this set moved, the rivalry it turned and what training changed on court. Nothing when nothing did. */
-export function ResultWorld({ part: piece, road, state, inc, record, direction, onFix, busy, you, ru }: { /** `advice`: the one line of the first screen, what to do after a defeat or a first win at a club. `rest`: everything but that. */ part?: 'advice' | 'rest'; /** What wins for the Crown open. */ road?: Pick<CupProgress, 'gate' | 'open'>; /** Name on the fans' banners. */ you?: string; state: DeltaState; inc: IncState | undefined; record?: LiveMatchRecord; direction?: readonly PrimaryAxisId[]; onFix?: (fix: readonly Fix[], keyboard: boolean) => void; busy?: boolean; ru: boolean }) {
+export function ResultWorld({ part: piece, road, state, inc, record, direction, onFix, busy, you, ru, practiceAllowed }: { /** `advice`: the one line of the first screen, what to do after a defeat or a first win at a club. `rest`: everything but that. */ part?: 'advice' | 'rest'; /** What wins for the Crown open. */ road?: Pick<CupProgress, 'gate' | 'open'>; /** Name on the fans' banners. */ you?: string; state: DeltaState; inc: IncState | undefined; record?: LiveMatchRecord; direction?: readonly PrimaryAxisId[]; onFix?: (fix: readonly Fix[], keyboard: boolean) => void; busy?: boolean; ru: boolean; practiceAllowed?: boolean }) {
   const world = inc?.world;
   if (!world || world.seq !== state.matchSeq) return null;
   const l = (p: Pair) => p[ru ? 1 : 0], seq = state.matchSeq;
@@ -547,12 +547,12 @@ export function ResultWorld({ part: piece, road, state, inc, record, direction, 
   const clubLine = fact && here !== undefined && <p data-testid="cw-result-ground"><strong>First win over them at {GROUND_NAME[here]}</strong><ClubsWon rival={fact.rival} memory={world.rivals[fact.rival]} here={here} /></p>;
   const crownLine = CrownResult({ state, world, fact, road }), entry = club && state.cleared === FRONTIERS.length && <WorldEntry state={state} inc={inc} />;
   if (piece === 'advice' && entry) return entry;
-  if (piece === 'advice') { const first = loss && (loss.advice.length || diagnosis) ? <LossCoach read={loss} part="advice" onFix={onFix} busy={busy} ru={ru} living={living} diagnosis={diagnosis} /> : crownLine ? null : clubLine || (grew && <GrowthLine growth={grew} />); return crownLine || first ? <div className="cw-result">{crownLine}{first}</div> : null; }
+  if (piece === 'advice') { const first = loss && (loss.advice.length || diagnosis) ? <LossCoach read={loss} part="advice" onFix={onFix} busy={busy} ru={ru} living={living} diagnosis={diagnosis} practiceAllowed={practiceAllowed} /> : crownLine ? null : clubLine || (grew && <GrowthLine growth={grew} />); return crownLine || first ? <div className="cw-result">{crownLine}{first}</div> : null; }
   const top = shown ? Math.max(shown.before, shown.after) * 1.15 : 1;
   return <div className="cw-result" data-testid="cw-result">
     {!piece && entry}
     {/* A defeat asks "what now": the advice first, the course of the set after it. */}
-    {loss && <LossCoach read={loss} part={piece} onFix={onFix} busy={busy} ru={ru} living={living} diagnosis={diagnosis} />}
+    {loss && <LossCoach read={loss} part={piece} onFix={onFix} busy={busy} ru={ru} living={living} diagnosis={diagnosis} practiceAllowed={practiceAllowed} />}
     {path && <SetFlow path={path} ru={ru} />}
     {lost && <ClosestSet memory={lost} fresh={lost.near?.[0] === seq} />}
     {grew && (piece !== 'rest' || Boolean(loss?.advice.length || crownLine || clubLine)) && <GrowthLine growth={grew} />}

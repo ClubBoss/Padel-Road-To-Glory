@@ -1770,6 +1770,7 @@ export function WaveX2CareerView({
       return;
     }
     if (fix.do === 'practice') {
+      if (competitionActive || state.tour?.active) return;
       goFromControl('matchday', keyboard);
       window.setTimeout(() => { document.querySelector<HTMLButtonElement>('[data-testid="cw-practice-open"]')?.click(); }, 90);
       return;
