@@ -4,6 +4,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 import { deltaFrontier } from '../w19/deltaEngine';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { CUP_GATE } from '../longTerm/rankedCup';
+import { previouslyMetVeterans, canPrepareClubRevisit } from '../road8/clubRevisit';
 import { gearGuidance,earnedGearRoute,type RewardRoute } from '../livingHome/gearGuidance';
 import { readiness,stageAsk } from '../livingHome/demands';
 import { crownCall } from './crown';
@@ -24,6 +25,41 @@ const awardRoute=(reward:RewardRoute,base:HorizonGoal):HorizonGoal=>{
   if(reward.kind==='medal')return {...base,route:'match',choice:{kind:'cup',event:reward.event},brings:line('Win the unearned Arena medal and case')};
   return {...base,route:'match',choice:{kind:'ordinary',name:reward.name},brings:line(reward.caseOnWin?`Earn a case by beating ${reward.name}`:`Play ${reward.name} for career PP`)};
 };
+
+const starCount=(m:WorldBlock['rivals'][string]|undefined)=>
+  !m?0:Number((m.plans.balanced?.[0]??0)>0)+Number((m.plans.net_pressure?.[0]??0)>0)+Number((m.plans.patient_defense?.[0]??0)>0)+Number(m.best?.[3]===0);
+
+/** Lawful, worthwhile alternatives while waiting between Crown calls: never claims a repeat grants a new case. */
+function waitingAlternative(d:DeltaState,world:WorldBlock|undefined,waiting:HorizonGoal,waitingCases?:number):HorizonGoal{
+  if(waitingCases&&waitingCases>0){
+    return {...waiting,route:'gear',brings:line(`Open ${waitingCases} earned case${waitingCases===1?'':'s'} while waiting`)};
+  }
+  const ordinary=deltaFrontier(d).ordinaryRivals.map(r=>({name:r.name,veteran:undefined as {club:number;rival:string}|undefined}));
+  const veterans=previouslyMetVeterans(d).filter(v=>canPrepareClubRevisit(d,v.club,v.rival)).map(v=>({name:v.rival,veteran:{club:v.club,rival:v.rival}}));
+  const pool=[...veterans,...ordinary];
+  if(world){
+    const memOf=(name:string)=>Object.hasOwn(world.rivals,name)?world.rivals[name]:undefined;
+    // 1. Settle an active losing streak (2+ in a row) while the next Crown pair travels.
+    const grudge=pool.map(p=>({...p,mem:memOf(p.name)})).filter(p=>p.mem&&p.mem.run<=-2)
+      .sort((a,b)=>a.mem!.run-b.mem!.run||b.mem!.last[0]-a.mem!.last[0])[0];
+    if(grudge){
+      const note=`Answer ${grudge.name} while waiting (${-grudge.mem!.run} losses in a row) · no new case promised`;
+      return grudge.veteran?{...waiting,veteran:grudge.veteran,brings:line(note)}:{...waiting,choice:{kind:'ordinary',name:grudge.name},brings:line(note)};
+    }
+    // 2. Chase unfinished Rival Book stars across earlier-club veterans and Arena pairs.
+    const unfinished=pool.map(p=>({...p,stars:starCount(memOf(p.name))})).filter(p=>p.stars<4);
+    if(unfinished.length){
+      const bestStars=Math.min(...unfinished.map(p=>p.stars));
+      const tied=unfinished.filter(p=>p.stars===bestStars);
+      const pref=tied.some(p=>p.veteran)?tied.filter(p=>p.veteran):tied;
+      const pick=pref[d.matchSeq%pref.length]!;
+      const note=pick.veteran?`Veteran rivalry: ${pick.name} (${pick.stars}/4 stars) · no new case promised`:`Rival Book: ${pick.name} (${pick.stars}/4 stars) · no new case promised`;
+      return pick.veteran?{...waiting,veteran:pick.veteran,brings:line(note)}:{...waiting,choice:{kind:'ordinary',name:pick.name},brings:line(note)};
+    }
+  }
+  const rivals=deltaFrontier(d).ordinaryRivals, name=rivals[d.matchSeq%rivals.length]!.name;
+  return {...waiting,choice:{kind:'ordinary',name},brings:line(`Play ${name} while waiting · no new case promised`)};
+}
 
 /** Finish the sporting event already entered instead of proposing an unrelated locked action.
  * A saved ambition remains untouched, and takes precedence again at the next free selection. */
@@ -61,12 +97,12 @@ export function roadGuide(d:DeltaState,world:WorldBlock|undefined,ctx:RoadGuideC
     if(call?.wait===0&&!call.guest)return {...base,choice:{kind:'call'},brings:line(`Defend the Crown against ${call.pair.name}`)};
     // The player can train or earn rewards while waiting; don't pretend a repeat is a new case.
     const useful=earnedGearRoute(d,plan);
+    const richReward=useful&&(useful.kind!=='ordinary'||useful.caseOnWin)?useful:undefined;
     const wait=call?.wait??0,crown=wait?`Next challenger in ${wait} set${wait===1?'':'s'}`:'Advance toward the next Crown challenge';
     const waiting={...base,title:line(crown)};
-    if(useful)return awardRoute(useful,waiting);
+    if(richReward)return awardRoute(richReward,waiting);
     if(call?.guest)return {...waiting,title:line(`A returning pair: ${call.pair.name}`),choice:{kind:'call'},brings:line('An optional visit while the next Crown challenger arrives; no Crown win or new case promised')};
-    const rivals=deltaFrontier(d).ordinaryRivals, name=rivals[d.matchSeq%rivals.length]!.name;
-    return {...waiting,choice:{kind:'ordinary',name},brings:line(`Play ${name} while waiting · no new case promised`)};
+    return waitingAlternative(d,world,waiting,ctx.waitingCases);
   }
   if(d.livingV1){
     const stage=tier==='league'?division!.div as 1|2|3:tier, r=readiness(d,stageAsk(stage));

@@ -1723,8 +1723,11 @@ export function WaveX2CareerView({
   };
   const selectVeteranGoal = (pair:{club:number;rival:string},keyboard:boolean,fromResult=false) => {
     const current = fromResult ? resultVeteranProgress : revisitAvailable() ? clubRevisitProgress(state,clubRevisitWins) : undefined;
-    const next = nextClubRevisit(current);
-    if (!next || next.club!==pair.club || next.rival!==pair.rival || disabled || pendingPlay ||
+    if (fromResult) {
+      const next = nextClubRevisit(current);
+      if (!next || next.club!==pair.club || next.rival!==pair.rival) return;
+    }
+    if (!current || disabled || pendingPlay ||
       quickBusy.current || matchdayKitWrite.current || resultBusy || !canPrepareClubRevisit(state,pair.club,pair.rival)) return;
     setChoice(undefined);
     setOpenArena(false);
@@ -1889,13 +1892,21 @@ export function WaveX2CareerView({
   const livingReady = living2 ? clubReadiness(state) ?? (livingStage && readiness(state, stageAsk(livingStage))) : undefined;
   const livingBusy = Boolean(state.draft || state.tour?.active || competitionActive), livingWins = state.cleared < FRONTIERS.length ? { have: Math.min(2, state.localWins), need: 2 } : undefined;
   const livingGear = livingReady && !livingBusy ? gearGuidance(known,livingReady.ask.gear,plan,sealed.length) : undefined;
+  const livingNow = drillOf(state.livingV1?.now?.drill);
   // Living Home's new directions are English-only, including names in the hints.
+  const bodyHint = livingReady && state.livingV1 && livingReady.body < livingReady.ask.body ? (() => {
+    const w = livingReady.weakest, label = w[0]!.toUpperCase() + w.slice(1), gap = livingReady.ask.body - livingReady.body;
+    if (state.livingV1.tired) return `Train ${label} to ${livingReady.ask.body} (+${gap}) · resting now, matches stay open.`;
+    if (livingNow?.axes.includes(w)) return `Training ${label} (${livingNow.name}) toward ${livingReady.ask.body} (${livingReady.body}/${livingReady.ask.body}).`;
+    if (livingNow) return `${label} ${livingReady.body}/${livingReady.ask.body} (+${gap}) · switch from ${livingNow.name} to train it.`;
+    return `Train ${label} to ${livingReady.ask.body} (+${gap}): every attribute must reach ${livingReady.ask.body}.`;
+  })() : undefined;
   const gearHint = livingGear?.kind==='waiting'
     ? `${livingGear.count} earned case${livingGear.count===1?'':'s'} ready. Reveal before comparing gear.`
     : livingGear?.kind==='compare'
     ? `Compare ${archiveModelName(en=>en,livingGear.model)} (+${livingGear.gain} kit points; strength ${livingGear.after}).`
     : livingGear?.kind==='case'
-    ? `${archiveSeriesName(en=>en,livingGear.tier)} case: ${livingGear.balance}/${livingGear.price} PP.${livingGear.balance<livingGear.price?` Need ${livingGear.price-livingGear.balance} more PP.`:''}` : undefined;
+    ? `${archiveSeriesName(en=>en,livingGear.tier)} case: ${livingGear.balance}/${livingGear.price} PP.${livingGear.balance<livingGear.price?` Need ${livingGear.price-livingGear.balance} more PP.`:' Ready to open in Gear.'}` : undefined;
   const earnRoute=livingGear?.kind==='case'?livingGear.route:undefined;
   const livingEarn=earnRoute && !disabled && !pendingPlay && !problemText && !onReopen ? (
     earnRoute.kind==='tour' ? {label:'Earn PP · Arena tours',open:openArenaDrawer}
@@ -1903,11 +1914,10 @@ export function WaveX2CareerView({
       : {label:earnRoute.caseOnWin?`Win a case · ${earnRoute.name}`:`Earn PP · ${earnRoute.name}`,open:(keyboard:boolean)=>homeLifeRoutes.choose?.({kind:'ordinary',name:earnRoute.name},keyboard)}
   ):undefined;
   const readyCard = livingReady && !livingReady.ready && !livingBusy ? <ReadyCard title={livingStage ? STAGE_NAME(livingStage) : `Title of ${FRONTIERS[state.cleared]!.name.split(' · ').pop()}`} ready={livingReady} {...(livingWins ? { wins: livingWins } : {})} onTrain={openLivingTraining}
-    gearHelp={gearHint} earn={livingEarn}
+    bodyHelp={bodyHint} gearHelp={gearHint} earn={livingEarn}
     onGear={keyboard => { if(livingGear?.kind==='waiting' && sealed[0]) { if (!worldBlocked) openOne(sealed[0]); return; } if(livingGear?.kind==='compare')setFocusSlot(livingGear.slot); goFromControl('athlete', keyboard, 'equipment'); }} {...(tab === 'home' && sectionOpen('goals') ? { onGoals: () => { openDeck('cw-home-deck', 'goals'); } } : {})} {...(tab === 'matchday' ? {} : { onPlay: (keyboard: boolean) => goFromControl('matchday', keyboard) })} /> : undefined;
   const livingBody: Body | undefined = state.livingV1 && { level: bodyOf(state)!, train: openLivingTraining };
   const livingSheet = living2 && <TrainingSheet state={state} inc={living2} act={incremental?.act} disabled={disabled || pendingPlay || Boolean(onReopen || problemText)} />;
-  const livingNow = drillOf(state.livingV1?.now?.drill);
   const homeNews = !nextFirst && freshSection && !['invest', 'goals', storyAsks].includes(freshSection) ? worldStrip : undefined;
   const academyQuery = new URLSearchParams(location.search);
   const academyPractice = clubhouseV2 && academyQuery.getAll('academy1').length === 1 && academyQuery.get('academy1') === '1';
