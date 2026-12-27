@@ -12,5 +12,9 @@ export const careerWorldUrl = ({ port = 6306, lang = 'en' } = {}) => localCareer
 export function careerWorldMarks() {
   const marks = careerWorldUrl().searchParams;
   marks.delete('lang');
+  // Presentation for this player-test archive only. No rule/save profile mark changes.
+  marks.set('flightRead','comet');
+  marks.set('aimRead','range');
+  marks.set('guide','off'); // No predictive floor marker by default; the actual trail is not an assist.
   return marks.toString();
 }

@@ -55,3 +55,10 @@ test('the page shows the game before its code and speaks of today\'s game', () =
   for (const { src } of releaseManifest().icons) expect(existsSync('public' + src), src).toBe(true);
   for (const file of ['share.jpg', 'boot.webp']) expect(existsSync('public/assets/release/' + file), file).toBe(true);
 });
+
+test('the packaged local court chooses the observed stroke and bounded held aim, never the experiment predicting flight', () => {
+  for (const entry of ['/', '/?career=living', '/?flightRead=forecast']) {
+    const q=new URLSearchParams(open('https://game.example'+entry).page.search);
+    expect([q.get('flightRead'),q.get('aimRead'),q.get('guide')]).toEqual(['comet','range','off']);
+  }
+});

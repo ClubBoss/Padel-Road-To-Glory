@@ -258,6 +258,8 @@ export interface IntegratedMatchFrame {
     /** Serve target: no schematic lob/drive arc before the service bounce. */
     readonly targetOnly?: true;
     readonly careerServiceTarget?: true;
+    readonly rangeOnly?: true;
+    readonly rangeOpacity?: number;
     /** Career World: half sides of the area the ball can really come down in, in metres, and the chance that it stays in play. */
     readonly spread?: { readonly x: number; readonly z: number; readonly chance: number; readonly open?: boolean };
   };

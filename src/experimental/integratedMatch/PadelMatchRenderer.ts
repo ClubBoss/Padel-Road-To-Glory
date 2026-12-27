@@ -1,5 +1,5 @@
 import { nearPairRoleLabel, type NearPairChaser, type NearPairRole } from '../livePractice/nearPairRole';
-import { renderA633AimRegion, renderAimSpread } from './a633AimRegion';
+import { renderA633AimRegion, renderAimDirection, renderLandingZone, renderAimSpread } from './a633AimRegion';
 import type { SettledCourtMark } from '../livePractice/settledCourtMark';
 import { renderSettledCourtGlyph } from './settledCourtGlyph';
 import type { RehearsalAimRisk } from '../livePractice/simulation';
@@ -92,6 +92,7 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
   readonly trailWeight?: number;
   /** Local visual pilot: the guide projects future flight, not observed path. */
   readonly projectedFlightGuide?: true;
+  readonly flightRead?: 'comet' | 'forecast';
   readonly coveringPartnerId?: string;
   /** The current receiving pair assignment, never a predicted landing or guaranteed contact. */
   readonly nearPairChaser?: NearPairChaser;
@@ -1858,6 +1859,11 @@ export class PadelMatchRenderer {
     framing: CourtFramingMode,
     options: RendererOptions,
   ): void {
+    if (aim.rangeOnly && !aim.targetOnly) {
+      renderAimDirection(ctx, aim, stage, framing);
+      if (aim.spread) renderLandingZone(ctx, aim, aim.spread, stage, framing, Boolean(options.highContrastCourt));
+      return;
+    }
     const dest = projectCourtToStage(aim.target.x, 0, aim.target.z, stage, framing);
     ctx.save();
 
@@ -2636,16 +2642,16 @@ export class PadelMatchRenderer {
   }
 
   private trailSegmentCount(frame: MatchRenderFrame, options: RendererOptions): number {
-    return Math.min(frame.ball.trail.length - 1, frame.readingDepth && options.reducedMotion ? 3 : frame.visualMode ? 10 : 8);
+    return Math.min(frame.ball.trail.length - 1, options.reducedMotion && (frame.readingDepth || frame.flightRead) ? 3 : frame.flightRead ? 36 : frame.visualMode ? 10 : 8);
   }
 
   private renderTrailStroke(ctx: CanvasRenderingContext2D, frame: MatchRenderFrame,
     a: ProjectedPoint, b: ProjectedPoint, fraction: number, scale: number, guideDistance = 0): void {
     const enhanced = Boolean(frame.visualMode);
     const alpha = (frame.ball.opacity ?? 1) * fraction;
-    const weight = frame.projectedFlightGuide ? 1 : frame.trailWeight ?? 1;
+    const weight = frame.flightRead || frame.projectedFlightGuide ? 1 : frame.trailWeight ?? 1;
     // A trail as wide as the ball was there: it narrows into the distance and towards its end.
-    const width = frame.ballDepth ? Math.max(1, ballRadius({ width: 390 }, scale, 0) * 1.15 * fraction) * Math.min(2, weight) : Math.max(1, (enhanced ? 4.1 : 3.8) * scale * fraction) * weight;
+    const width = frame.flightRead ? Math.max(.65,(frame.flightRead === 'comet' ? 2.5 : 1.55) * scale * (.35 + .65 * fraction)) : frame.ballDepth ? Math.max(1, ballRadius({ width: 390 }, scale, 0) * 1.15 * fraction) * Math.min(2, weight) : Math.max(1, (enhanced ? 4.1 : 3.8) * scale * fraction) * weight;
     ctx.save();
     ctx.lineCap = frame.projectedFlightGuide ? 'butt' : 'round';
     if (frame.projectedFlightGuide) {
@@ -2664,7 +2670,7 @@ export class PadelMatchRenderer {
       ctx.stroke();
     }
     ctx.strokeStyle = frame.ball.trailColor;
-    ctx.globalAlpha = Math.min(1, alpha * (frame.readingDepth ? 0.48 : enhanced ? 0.58 : 0.42) * weight);
+    ctx.globalAlpha = Math.min(1, alpha * (frame.flightRead ? .82 : frame.readingDepth ? 0.48 : enhanced ? 0.58 : 0.42) * weight);
     ctx.lineWidth = width;
     ctx.stroke();
     ctx.restore();

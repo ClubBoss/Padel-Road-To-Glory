@@ -295,10 +295,10 @@ export class CourtSpectacle {
       : { ...a, position: { ...a.position, jumpY: hop(winner++) } }) : actors };
   }
 
-  layers(frame: MatchRenderFrame, calm: boolean): NonNullable<RendererOptions['spectacle']> {
+  layers(frame: MatchRenderFrame, calm: boolean, showPastAim = true): NonNullable<RendererOptions['spectacle']> {
     return {
       backdrop: (ctx, stage, court) => this.drawCrowd(ctx, stage, court, frame, calm),
-      ground: (ctx, stage) => { this.drawBounces(ctx, stage, calm); this.drawAimed(ctx, stage); this.drawMarks(ctx, stage, true); this.drawBits(ctx, stage, true); },
+      ground: (ctx, stage) => { this.drawBounces(ctx, stage, calm); if (showPastAim) this.drawAimed(ctx, stage); this.drawMarks(ctx, stage, true); this.drawBits(ctx, stage, true); },
       air: (ctx, stage) => { this.drawNet(ctx, stage); this.drawGrown(ctx, stage, calm); this.drawTaps(ctx, stage); this.drawRipples(ctx, stage, calm); this.drawMarks(ctx, stage, false); this.drawBits(ctx, stage, false); this.drawHits(ctx, stage); this.drawTrophy(ctx, stage, frame, calm); },
       stepped: (id, x, z) => { this.steps.set(id, { x, z }); },
     };
