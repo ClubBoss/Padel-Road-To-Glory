@@ -1,4 +1,4 @@
-import { landingWashQuad, landingWashTile, paintLandingWash } from './landingWash';
+import { ballFootprintQuad, landingWashTile, paintLandingWash } from './landingWash';
 import type { RehearsalAimRisk } from '../livePractice/simulation';
 import { RISKY } from '../careerWorld/aimForecast';
 import type { MatchRenderFrame } from './PadelMatchRenderer';
@@ -103,17 +103,17 @@ function renderLandingZoneOutline(ctx: CanvasRenderingContext2D, aim: AimPreview
   ctx.restore();
 }
 
-/** Soft court lighting for the ordinary aim. Calm motion uses the same static
+/** A soft ball-shaped floor light for the ordinary aim. Calm motion uses the same static
  * wash, while explicit High Contrast keeps the earlier full boundary treatment. */
 export function renderLandingZone(ctx:CanvasRenderingContext2D,aim:AimPreview,spread:NonNullable<AimPreview['spread']>,
   stage:StageRect,framing:CourtFramingMode,highContrast:boolean) {
   if(highContrast)return renderLandingZoneOutline(ctx,aim,spread,stage,framing,true);
-  const quad=landingWashQuad(aim.target,spread,stage,framing);
+  const quad=ballFootprintQuad(aim.target,spread,stage,framing);
   if(!quad)return;
   const fade=aim.rangeOpacity??1,risky=spread.chance<RISKY;
   const color=risky?'#ff8f78':spread.open===true?'#88f6c0':spread.open===false?'#d9e6f0':aim.color;
   const tile=landingWashTile(color);
-  if(tile)paintLandingWash(ctx,quad,tile,fade*.58);
+  if(tile)paintLandingWash(ctx,quad,tile,fade*.52);
   // Readable without relying on colour alone; uses the existing chance.
   if(risky&&fade>.95){
     const edge=projectCourtToStage(aim.target.x,0,aim.target.z-spread.z,stage,framing);

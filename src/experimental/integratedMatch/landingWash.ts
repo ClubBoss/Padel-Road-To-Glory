@@ -12,33 +12,49 @@ export function landingWashQuad(target:Extent,spread:Extent,stage:StageRect,fram
   return [p(x-rx,z-rz),p(x+rx,z-rz),p(x+rx,z+rz),p(x-rx,z+rz)];
 }
 
-// Small, read-only paint masks reused by hue. No artwork, shadowBlur or
-// per-tick image allocation. Center stays a broad flat wash, never a pip.
+/** A relative circular mark whose area follows both authoritative half-spans.
+ * The outline is deliberately absent: the kernel's scatter remains rectangular,
+ * and High Contrast can show those full, independent bounds. */
+export function landingBallRadius(spread:Extent):number|undefined {
+  const area=4*spread.x*spread.z;
+  return spread.x>0&&spread.z>0&&Number.isFinite(area)?Math.sqrt(area/Math.PI):undefined;
+}
+export function ballFootprintQuad(target:Extent,spread:Extent,stage:StageRect,framing:CourtFramingMode):Quad|undefined {
+  const radius=landingBallRadius(spread);
+  if(radius!==undefined)return landingWashQuad(target,{x:radius,z:radius},stage,framing);
+}
+
+// Cached 96 px ball light/soft seams; no asset or per-frame shadow blur.
 const tiles=new Map<string,HTMLCanvasElement>();
 export function landingWashTile(color:string):HTMLCanvasElement|undefined {
   const prior=tiles.get(color);
   if(prior)return prior;
   if(typeof document==='undefined')return;
-  const canvas=document.createElement('canvas'),n=64;
+  const canvas=document.createElement('canvas'),n=96;
   canvas.width=canvas.height=n;
   const c=canvas.getContext('2d');
   if(!c)return;
-  const gradient=(vertical:boolean)=>{
-    const g=c.createLinearGradient(0,0,vertical?0:n,vertical?n:0);
-    for(const [stop,alpha] of [[0,0],[.10,.075],[.22,.38],[.38,.88],[.48,1],[.52,1],[.62,.88],[.78,.38],[.90,.075],[1,0]])
-      g.addColorStop(stop!,`rgba(255,255,255,${alpha})`);
-    return g;
-  };
-  c.fillStyle=gradient(false);c.fillRect(0,0,n,n);
-  c.globalCompositeOperation='destination-in';
-  c.fillStyle=gradient(true);c.fillRect(0,0,n,n);
+  const halo=c.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);
+  for(const [stop,alpha] of [[0,.94],[.5,.92],[.7,.75],[.88,.27],[1,0]])
+    halo.addColorStop(stop!,`rgba(255,255,255,${alpha})`);
+  c.fillStyle=halo;c.fillRect(0,0,n,n);
   c.globalCompositeOperation='source-in';c.fillStyle=color;c.fillRect(0,0,n,n);
+  c.globalCompositeOperation='source-over';
+  // Two quiet curved seams, not an aiming reticle or a sharp boundary.
+  const thread=c.createLinearGradient(0,n*.12,0,n*.88);
+  for(const [stop,alpha] of [[0,0],[.14,.48],[.5,.73],[.86,.48],[1,0]])
+    thread.addColorStop(stop!,`rgba(255,251,225,${alpha})`);
+  c.strokeStyle=thread;c.lineWidth=n*.032;c.lineCap='round';
+  c.beginPath();
+  c.moveTo(n*.25,n*.13);c.bezierCurveTo(n*.47,n*.32,n*.47,n*.68,n*.25,n*.87);
+  c.moveTo(n*.75,n*.13);c.bezierCurveTo(n*.53,n*.32,n*.53,n*.68,n*.75,n*.87);
+  c.stroke();
   if(tiles.size<12)tiles.set(color,canvas);
   return canvas;
 }
 
 /** Small bands of the cached feather mask follow the projected taper.
- * Clip only to the physical extent, not to the court lines. Out-risk remains
+ * Clip only to the painted cue's support, not to the court lines. Out-risk remains
  * visible. The transparent edges hide band joins; no outline or exact dot. */
 export function paintLandingWash(ctx:CanvasRenderingContext2D,quad:Quad,tile:HTMLCanvasElement,alpha:number) {
   const [farL,farR,nearR,nearL]=quad;

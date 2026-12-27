@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { projectCourtToStage, type StageRect } from './courtProjection';
-import { landingWashQuad, paintLandingWash } from './landingWash';
+import { landingBallRadius, ballFootprintQuad, landingWashQuad, paintLandingWash } from './landingWash';
 
 const stage: StageRect = { x: 3, y: 40, width:320,height:440 };
 describe('soft aim paint', () => {
@@ -22,4 +22,15 @@ describe('soft aim paint', () => {
     expect(ctx.stroke).not.toHaveBeenCalled();
     expect(ctx.restore).toHaveBeenCalledTimes(1);
   });
+});
+
+it('sizes a round relative-accuracy cue from the full two-axis area, not a new landing law',()=>{
+  const t={x:2,z:-6};
+  const a=landingBallRadius({x:.5,z:1.5}),b=landingBallRadius({x:1,z:3});
+  expect(b).toBeCloseTo(a!*2);
+  expect(landingBallRadius({x:0,z:3})).toBeUndefined();
+  const r=landingBallRadius({x:1,z:3})!;
+  const q=ballFootprintQuad(t,{x:1,z:3},stage,'Cplus');
+  expect(q).toEqual(landingWashQuad(t,{x:r,z:r},stage,'Cplus'));
+  expect(Math.PI*r*r).toBeCloseTo(4*1*3);
 });
