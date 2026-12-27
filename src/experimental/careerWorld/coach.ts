@@ -22,7 +22,7 @@ import { AXIS_NAME, factText, PLAN_NAME, rivalGap, ruCount } from './view';
  * pays anything or changes a sporting value.
  */
 export type Fix = Readonly<{ do: 'plan'; plan: MatchPlan } | { do: 'side'; side: 'left' | 'right' } | { do: 'partner'; id: string; met: boolean }
-  | { do: 'drill'; axis: PrimaryAxisId } | { do: 'choose'; choice: MatchChoice } | { do: 'revisit' } | { do: 'cups' }>;
+  | { do: 'drill'; axis: PrimaryAxisId } | { do: 'practice' } | { do: 'choose'; choice: MatchChoice } | { do: 'revisit' } | { do: 'cups' }>;
 /** `wait` is a condition already under way, such as the drill that is running. */
 export type Need = Readonly<{ id: 'plan' | 'side' | 'partner' | 'drill' | 'rival' | 'stage' | 'live'; ok: boolean; wait?: true; label: Pair; plan?: MatchPlan; fix?: Fix }>;
 /** What Matchday is set to right now. */

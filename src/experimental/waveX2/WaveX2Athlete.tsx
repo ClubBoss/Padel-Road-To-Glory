@@ -54,10 +54,12 @@ import { resolveEquipmentSlotArt } from '../waveX/waveXAssets';
 import { partnerForm } from '../careerWorld/courtNumbers';
 import { PartnerLevel } from '../careerWorld/PartnerLevel';
 import { DrillEffect, KitEffect } from '../careerWorld/CourtEffect';
+import { gearStrength } from '../livingHome/demands';
 import { GearTile } from '../careerWorld/GearTile';
 import { closeSheets } from '../careerWorld/Sheet';
 import { bringTool, MoreTools, Tool } from '../careerWorld/Tool';
 import { MergeShelf } from '../careerWorld/MergeShelf';
+import { partnerFitNote } from '../careerWorld/matchupScout';
 import { WaveX3AthleteHero } from '../waveX3/WaveX3AthleteHero';
 import { HeroFace } from '../heroLook/HeroFace';
 import { resolveX3EquipmentSlotArt } from '../waveX3/waveX3Assets';
@@ -676,8 +678,9 @@ export function WaveX2Athlete({
 
             {premiumWardrobe && kit && equippedId && copies && (() => {
               const count=copies.get(equippedId)??0, level=masteryLevel(count), next=level === 5 ? undefined : EQUIPMENT_MASTERY_THRESHOLDS[level];
+              const wornRate = !ru && level > 1 && mastery ? masteryItemRate(mastery, equippedId, count) : 0;
               return <p className="pv-wardrobe-merge" data-testid="pv-wardrobe-merge">
-                <strong>{careerWorldPage() ? t('Merge', 'Слияние') : 'Merge'} {MASTERY_ROMAN[level-1]}</strong>
+                <strong>{careerWorldPage() ? t('Merge', 'Слияние') : 'Merge'} {MASTERY_ROMAN[level-1]}{wornRate > 0 ? ` · +${displayMasteryRate(wornRate, false)}%` : ''}</strong>
                 <span>{next === undefined ? t('Maximum level','Максимальный уровень') :
                   t(`${count}/${next} copies to ${MASTERY_ROMAN[Math.min(level,4)]}`, `${count}/${next} копий до ${MASTERY_ROMAN[Math.min(level,4)]}`)}</span>
               </p>;
@@ -1040,6 +1043,15 @@ export function WaveX2Athlete({
                       } : {})}>
                       {clubhouse && kit && <KitComparisonStage slot={m.slot} worn={equippedId} alternative={m.id} t={t}/>}
                       {gearTiles && <KitEffect state={state} rpg={playingRpg} kit={proposed} ru={ru} t={t} />}
+                      {!ru && gearTiles && state.livingV1 && archive && (() => {
+                        const beforeStr = gearStrength(state);
+                        const afterStr = gearStrength({ ...state, archive: { ...archive, equipped: proposed } });
+                        const diffStr = afterStr - beforeStr;
+                        return <p className="cw-living-kit-delta x2-num" data-testid="cw-living-kit-delta" data-dir={diffStr > 0 ? 'up' : diffStr < 0 ? 'down' : 'same'}>
+                          <strong>Kit strength</strong>
+                          <span>{beforeStr} → <b>{afterStr}</b>{diffStr > 0 ? ` (+${diffStr})` : diffStr < 0 ? ` (${diffStr})` : ' (same)'}</span>
+                        </p>;
+                      })()}
                       {!gearTiles && ordinaryComparison && ordinaryTotals && <div className="x2-small" data-testid="pv-ordinary-kit-choice">
                         <strong>{t('Whole kit if equipped','Комплект после замены')}</strong>
                         <dl className="pv-kit-choice-values" aria-label={t('Ordinary Live kit bonuses: worn to proposed','Бонусы обычного Live: надето и примерка')}>
@@ -1577,6 +1589,7 @@ export function WaveX2Athlete({
                           </div>
                           <details className="pv-disclosure pv-pair-detail">
                             <summary>{gearTiles ? t('Details','Подробнее') : t('Player details','Подробнее о напарнике')}</summary>
+                            {!ru && gearTiles && partnerFitNote(p.id, state.athlete.axes) && <p className="x2-small" data-testid={`cw-partner-fit-${p.id}`}>{partnerFitNote(p.id, state.athlete.axes)}</p>}
                             {otherVitals}{matchupNote}{storyLink}
                           </details>
                         </> : <>{otherVitals}{matchupNote}{storyLink}</>}

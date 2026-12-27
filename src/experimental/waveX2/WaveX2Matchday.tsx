@@ -7,6 +7,8 @@ import { CrownBand } from '../careerWorld/CrownCard';
 import type { CrownCall } from '../careerWorld/crown';
 import { isGuestId } from '../longTerm/callPair';
 import { practiceRally } from '../careerWorld/practiceRally';
+import { planMatchupRead } from '../careerWorld/matchupScout';
+import type { RivalMemory } from '../careerWorld/model';
 import { useControl } from '../careerWorld/controlMode';
 import { SideCourt } from '../careerWorld/MiniCourt';
 import { WORLD_PLAN_HINT } from '../careerWorld/planNames';
@@ -120,6 +122,7 @@ export function WaveX2Matchday({
   clubRevisitPicker,
   rivalMemory, rivalStars, groundCard,
   planRecords,
+  rivalHistory,
   clubRevisitSelection,
   crownDue,
   combinedSportingWarmup = false,
@@ -185,6 +188,7 @@ export function WaveX2Matchday({
   clubRevisitPicker?: ReactNode;
   /** Career World TEST: what the shown pair means to the career. */ rivalMemory?: (rival: string) => ReactNode; /** How that pair has been beaten so far. */ rivalStars?: (rival: string) => ReactNode; /** The club court of a set after the Crown. */ groundCard?: (rival: string, ground: Ground) => ReactNode;
   /** Career World: own sets on each plan against the shown pair. */ planRecords?: (rival: string) => Parameters<typeof LivingPlans>[0]['records'];
+  /** Career World: persisted head-to-head memory for truthful Matchday scouting. */ rivalHistory?: (rival: string) => RivalMemory | undefined;
   /** Career World TEST: the pair that came for the Crown and can be played now. */
   crownDue?: CrownCall;
   clubRevisitSelection?: {club:number;rival:string;fixedReview?:LiveMatchRecord;plan:MatchPlan;side?:'left'|'right';
@@ -1253,6 +1257,15 @@ export function WaveX2Matchday({
             const previous=titleRematchScoutingRecord(state,rivalName,lastTitleScouting,latestSetCredit);
             return previous?<TitleRematchScouting key={previous.matchId} record={previous} plan={displayPlan} select={onSelectPlan} t={t} ru={ru}/>:null;
           })()}
+        {careerWorldPage() && !ru && rivalName && (() => {
+          const scout = planMatchupRead(rivalName, displayPlan, rivalHistory?.(rivalName));
+          if (!scout) return null;
+          return <p className="cw-matchup-scout" data-testid="cw-matchup-scout" data-fit={scout.fit} aria-live="polite">
+            {scout.tendency && <strong>{scout.tendency.label}</strong>}
+            {scout.tendency?.stats && <span>{scout.tendency.stats}</span>}
+            {(scout.historyNote || scout.fitNote) && <em>{scout.historyNote ?? scout.fitNote}</em>}
+          </p>;
+        })()}
         {(premiumOrdinary || premiumTitlePrep && careerWorldPage()) && <p className="pv-tactic-action" aria-live="polite" data-testid="pv-tactic-action">
           {careerWorldPage() ? WORLD_PLAN_HINT[lang][displayPlan] : displayPlan === 'net_pressure' ? t('Look to move up and take the net.', 'Старайтесь занять позицию у сетки.')
             : displayPlan === 'patient_defense' ? t('Stay deeper and work the rally.', 'Оставайтесь глубже и держите мяч в игре.')
