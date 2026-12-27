@@ -710,6 +710,37 @@
     color: #f4f8fb;
   }
 
+  /* A second owned racket can halve the tile width without changing the viewport.
+     Keep the name above its deltas on compact cards; a lone card keeps the wide strip. */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-gear > .x2-card:not([data-open]) {
+    container: owned-option / inline-size;
+  }
+
+  @container owned-option (max-width: 215px) {
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-gear > .x2-card:not([data-open]) .cw-gear-tile {
+      grid-template-columns: 42px minmax(0, 1fr);
+      grid-template-rows: auto auto;
+      column-gap: 6px;
+      padding-inline: 5px;
+    }
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-gear > .x2-card:not([data-open]) .cw-gear-tile > span:first-child,
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-gear > .x2-card:not([data-open]) .cw-gear-tile .alpha-item-frame {
+      width: 40px;
+      height: 40px;
+    }
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-gear > .x2-card:not([data-open]) .cw-gear-tile > b {
+      left: 27px;
+    }
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-gear > .x2-card:not([data-open]) .cw-gear-tile strong {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-gear > .x2-card:not([data-open]) .cw-gear-tile .cw-moves {
+      grid-column: 2;
+      grid-row: 2;
+    }
+  }
+
   /* =========================================================
    * 5. TRAINING & TALENTS — Richer portrait feel + zero 320x568 clipping
    * ========================================================= */
