@@ -52,8 +52,8 @@ export function frameOn(focus: { x: number; y: number }, zoom: number, width: nu
 const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
 interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; color: string; ground: boolean; paper: boolean; /** Pull of the ground, 1 when absent. */ fall?: number }
 interface Hit { x: number; y: number; z: number; age: number; power: number; kmh?: number; smash?: boolean }
-/** A light touch of the racket on any returned ball, larger with its speed. */
-interface Tap { x: number; y: number; z: number; age: number; power: number }
+/** A light touch of the racket on any returned ball, larger with its speed and tinted by volley/lob readability. */
+interface Tap { x: number; y: number; z: number; age: number; power: number; kind?: 'volley' | 'lob' | 'plain' }
 /** Where a ball with an element left the racket or came down. */
 interface Mark { x: number; y: number; z: number; age: number; element: CourtElement; floor: boolean }
 interface Ripple { x: number; y: number; z: number; age: number; side: boolean; power: number }
@@ -125,7 +125,7 @@ export class CourtSpectacle {
   private taps: Tap[] = [];
   /** The net where the ball ran into it, still swinging. */
   private netHit?: { x: number; age: number; power: number };
-  private rally = 0; private heavy: Weight = 'plain'; private kept = 1;
+  private rally = 0; private heavy: Weight = 'plain'; private kept = 1; private lobActive = false;
 
   /** A stroke of the finished point and the miss it would have been some sets ago. */
   private grown?: GrowthTrace & { age: number };
@@ -136,7 +136,7 @@ export class CourtSpectacle {
   begin(key = false): void {
     this.trophy = undefined; this.papers = false; this.aimed = undefined; this.grown = undefined;
     this.ended = undefined; this.tension = key ? 0 : undefined; this.stop = 0; this.flight = 0; this.charged = undefined;
-    this.rally = 0; this.heavy = 'plain'; this.netHit = undefined; this.taps = [];
+    this.rally = 0; this.heavy = 'plain'; this.netHit = undefined; this.taps = []; this.lobActive = false;
     this.from = this.camera; this.away = 0;
     this.speeds.clear(); this.gait.reset(); this.windup.reset(); this.steps.clear(); this.server = undefined;
   }
@@ -152,7 +152,9 @@ export class CourtSpectacle {
     if (e.kind === 'stroke') {
       this.flight = e.incoming > 0 ? e.speed : 0;
       this.rally++; this.kept = 1; this.heavy = e.incoming > 0 ? weightOf(e.speed, e.action) : 'plain';
-      if (!calm && e.incoming > 0) this.taps = [{ x: e.x, y: e.y, z: e.z, age: 0, power: force(e.speed) }];
+      const tapKind = e.action === 'lob' ? 'lob' : e.action === 'volley_fh' || e.action === 'volley_bh' ? 'volley' : 'plain';
+      this.lobActive = tapKind === 'lob';
+      if (!calm && e.incoming > 0) this.taps = [{ x: e.x, y: e.y, z: e.z, age: 0, power: force(e.speed), kind: tapKind }];
       this.aimed = e.actor === 'alex' && e.target && e.resolved && e.resolved !== 'auto' ? { x: e.target.x, z: e.target.z } : undefined;
       const played = strokeElement(e), element = played ?? (e.actor === 'alex' && e.incoming > 0 ? this.own : undefined);
       this.charged = element && { element, full: Boolean(played), due: 0 };
@@ -166,7 +168,7 @@ export class CourtSpectacle {
       this.punch = 0; this.punchPower = smash ? .8 + .5 * power : 0.4 + 0.4 * power;
       this.throwBits(7 + Math.round(power * 6), () => { const a = this.random() * Math.PI * 2, v = 2.4 + this.random() * 4;
         return { x: e.x, y: e.y, z: e.z, vx: Math.cos(a) * v, vy: Math.sin(a) * v + 1, vz: 0, life: 260 + this.random() * 180, size: 1.6, color: this.pick(element ? ELEMENT_LOOK[element].bits : ['#ffd9a0', '#ff9957']), ground: false, paper: false }; });
-    } else if (e.kind === 'surface' && e.surface === 'floor') { this.aimed = undefined; this.bounces.push({ x: e.x, z: e.z, age: 0, power: force(this.flight * this.kept) }); if (this.bounces.length > 2) this.bounces.shift(); }
+    } else if (e.kind === 'surface' && e.surface === 'floor') { this.aimed = undefined; this.lobActive = false; this.bounces.push({ x: e.x, z: e.z, age: 0, power: force(this.flight * this.kept) }); if (this.bounces.length > 2) this.bounces.shift(); }
     if (e.kind === 'surface') { this.landed = this.flight * this.kept; this.kept *= .72; }
     if (e.kind === 'surface' && !calm) {
       if (e.surface === 'floor') {
@@ -297,8 +299,8 @@ export class CourtSpectacle {
 
   layers(frame: MatchRenderFrame, calm: boolean, showPastAim = true): NonNullable<RendererOptions['spectacle']> {
     return {
-      backdrop: (ctx, stage, court) => this.drawCrowd(ctx, stage, court, frame, calm),
-      ground: (ctx, stage) => { this.drawBounces(ctx, stage, calm); if (showPastAim) this.drawAimed(ctx, stage); this.drawMarks(ctx, stage, true); this.drawBits(ctx, stage, true); },
+      backdrop: (ctx, stage, court) => { this.drawCrowd(ctx, stage, court, frame, calm); this.drawAmbience(ctx, stage, calm); },
+      ground: (ctx, stage) => { this.drawBounces(ctx, stage, calm); this.drawLobHalo(ctx, stage, frame, calm); if (showPastAim) this.drawAimed(ctx, stage); this.drawMarks(ctx, stage, true); this.drawBits(ctx, stage, true); },
       air: (ctx, stage) => { this.drawNet(ctx, stage); this.drawGrown(ctx, stage, calm); this.drawTaps(ctx, stage); this.drawRipples(ctx, stage, calm); this.drawMarks(ctx, stage, false); this.drawBits(ctx, stage, false); this.drawHits(ctx, stage); this.drawTrophy(ctx, stage, frame, calm); },
       stepped: (id, x, z) => { this.steps.set(id, { x, z }); },
     };
@@ -356,6 +358,40 @@ export class CourtSpectacle {
       const cloth = bannerCloth(fame.name, i), wave = calm ? 0 : Math.sin(this.clock / (joy ? 90 : 900) + i * 2) * (joy ? 3 : 1);
       if (cloth) ctx.drawImage(cloth, X(at - wide / 2), Y(GLASS.floor - BANNER_HIGH - 2 - (joy ? 44 : 0) + wave), wide * kx, BANNER_HIGH * ky);
     }
+  }
+
+  /** Subtle hall spotlight warmth during deciding points or long rallies — ambience only, disabled in calm mode. */
+  private drawAmbience(ctx: CanvasRenderingContext2D, stage: StageRect, calm: boolean): void {
+    if (calm || this.ended) return;
+    const stake = this.tension !== undefined ? .1 : 0;
+    const epic = this.rally >= LONG_RALLY ? Math.min(.11, .05 + (this.rally - LONG_RALLY) * .005) : 0;
+    const strength = Math.max(stake, epic);
+    if (strength <= 0) return;
+    const pulse = .85 + .15 * Math.sin(this.clock / 650);
+    const cx = stage.x + stage.width * .5, cy = stage.y + stage.height * .48;
+    const grad = ctx.createRadialGradient(cx, cy, stage.width * .32, cx, cy, stage.height * .7);
+    grad.addColorStop(0, 'rgba(255, 226, 150, 0)');
+    grad.addColorStop(1, `rgba(12, 18, 28, ${(strength * pulse).toFixed(3)})`);
+    ctx.save();
+    ctx.fillStyle = grad;
+    ctx.fillRect(stage.x, stage.y, stage.width, stage.height);
+    ctx.restore();
+  }
+
+  /** High-lob floor elevation halo: keeps deep high lobs instantly readable against the turf shadow. */
+  private drawLobHalo(ctx: CanvasRenderingContext2D, stage: StageRect, frame: MatchRenderFrame, calm: boolean): void {
+    if (calm || !this.lobActive || !frame.ball.visible || frame.ball.position.mode !== 'world-3d') return;
+    const pos = frame.ball.position;
+    if (pos.y < 1.95) return;
+    const p = projectCourtToStage(pos.x, 0, pos.z, stage, FRAMING), r = ballRadius(stage, p.scale, 0);
+    const loft = Math.min(1, (pos.y - 1.95) / 2.2);
+    ctx.save();
+    ctx.translate(p.x, p.y); ctx.scale(1, .44);
+    ctx.strokeStyle = '#c8f1ff';
+    ctx.globalAlpha = (.24 + .26 * loft) * (frame.ball.opacity ?? 1);
+    ctx.lineWidth = Math.max(1, r * .28);
+    ctx.beginPath(); ctx.arc(0, 0, r * (1.8 + 1.15 * loft), 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
   }
 
   /** A ring that opens flat on the turf and a spot that stays a little longer, both as large as that part of the court is near. */
@@ -444,12 +480,24 @@ export class CourtSpectacle {
   }
 
   /** A short ring where the racket met the ball: hardly there for a touch, clear for a drive. */
+  /** A light touch of the racket on any returned ball: crisp teal punch for net volleys, soft sky loft arc for lobs, warm cream for drives. */
   private drawTaps(ctx: CanvasRenderingContext2D, stage: StageRect): void {
     for (const h of this.taps) {
       const p = projectCourtToStage(h.x, h.y, h.z, stage, FRAMING), t = h.age / TAP_MS, unit = stage.width / 390 * p.scale;
       ctx.save();
-      ctx.strokeStyle = '#fff6d8'; ctx.globalAlpha = (1 - t) * (.25 + .6 * h.power); ctx.lineWidth = (.8 + 2.4 * h.power) * (1 - t * .7) * unit;
-      ctx.beginPath(); ctx.arc(p.x, p.y, (8 + (6 + 16 * h.power) * ease(t)) * unit, 0, Math.PI * 2); ctx.stroke();
+      if (h.kind === 'volley') {
+        ctx.strokeStyle = '#b9f7ef'; ctx.globalAlpha = (1 - t) * (.45 + .5 * h.power); ctx.lineWidth = (1.3 + 2.2 * h.power) * (1 - t * .65) * unit;
+        ctx.beginPath(); ctx.arc(p.x, p.y, (6 + (7 + 12 * h.power) * ease(t)) * unit, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#eafffc'; ctx.globalAlpha = (1 - t) * .45;
+        ctx.beginPath(); ctx.arc(p.x, p.y, (3.2 * (1 - t * .5)) * unit, 0, Math.PI * 2); ctx.fill();
+      } else if (h.kind === 'lob') {
+        ctx.strokeStyle = '#d6f3ff'; ctx.lineCap = 'round'; ctx.globalAlpha = (1 - t) * .65; ctx.lineWidth = (1.4 + 1.2 * h.power) * (1 - t * .5) * unit;
+        const rad = (9 + 14 * ease(t)) * unit;
+        ctx.beginPath(); ctx.arc(p.x, p.y - 3 * t * unit, rad, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+      } else {
+        ctx.strokeStyle = '#fff6d8'; ctx.globalAlpha = (1 - t) * (.25 + .6 * h.power); ctx.lineWidth = (.8 + 2.4 * h.power) * (1 - t * .7) * unit;
+        ctx.beginPath(); ctx.arc(p.x, p.y, (8 + (6 + 16 * h.power) * ease(t)) * unit, 0, Math.PI * 2); ctx.stroke();
+      }
       ctx.restore();
     }
   }

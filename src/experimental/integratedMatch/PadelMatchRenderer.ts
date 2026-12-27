@@ -1733,7 +1733,7 @@ export class PadelMatchRenderer {
       if (l.blend?.ghost && l.feet) {
         const from = l.blend.sprite, size = (l.drawH / sprite.height) / sprite.heightScale * sprite.height * from.heightScale / from.height;
         ctx.globalAlpha *= l.blend.ghost;
-        drawStepping(ctx, dressed(from), -from.anchorX * size, l.localDrawY + l.drawH - from.height * size, from.width * size, from.height * size, l.feet);
+        ctx.drawImage(dressed(from).canvas, -from.anchorX * size, l.localDrawY + l.drawH - from.height * size, from.width * size, from.height * size);
       }
       ctx.restore();
     };

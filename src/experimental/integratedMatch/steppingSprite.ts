@@ -15,10 +15,17 @@ const HINGE = .665, ANKLE = .915;
  */
 export function drawStepping(ctx: CanvasRenderingContext2D, sprite: ProcessedSprite, x: number, y: number, w: number, h: number, feet: SteppingFeet): void {
   const { canvas } = sprite, sw = canvas.width, sh = canvas.height;
+  // When both feet rest near their painted stance, draw the uncut sprite so no seam or sheared pixel can appear.
+  if (Math.hypot(feet.left.x, feet.left.y, feet.right.x, feet.right.y) < .45) {
+    ctx.drawImage(canvas, x, y, w, h);
+    return;
+  }
   const hinge = Math.round(sh * HINGE), ankle = Math.round(sh * ANKLE), split = Math.round(sw * sprite.anchorX / sprite.width);
-  const kx = w / sw, ky = h / sh, leg = (ankle - hinge) * ky;
-  const draw = (from: number, to: number, foot: { x: number; y: number }) => {
+  const kx = w / sw, ky = h / sh, leg = Math.max(1, (ankle - hinge) * ky);
+  const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+  const draw = (from: number, to: number, raw: { x: number; y: number }) => {
     if (to <= from) return;
+    const foot = { x: clamp(raw.x, -leg * .65, leg * .65), y: clamp(raw.y, -leg * .42, leg * .42) };
     ctx.drawImage(canvas, from, ankle, to - from, sh - ankle, x + from * kx + foot.x, y + ankle * ky + foot.y, (to - from) * kx, (sh - ankle) * ky);
     ctx.save();
     // One pixel of overlap at both ends hides the joins.
