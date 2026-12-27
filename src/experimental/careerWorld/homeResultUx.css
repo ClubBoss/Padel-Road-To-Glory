@@ -510,3 +510,40 @@
     }
   }
 }
+
+/* Keep the short-screen room's own name clear of the keepsake on the wall.
+ * Reserve space for the heading rather than moving the illustrated racket. */
+@media (max-width: 350px) and (max-height: 660px) {
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world][data-ux-direction='clubhouse'] .pv-home[data-world] .premium-home-stage:has(.cw-room[data-tier='0']) {
+    margin-top: 22px;
+  }
+}
+
+/* The Studio's mat is a wide touch target. Keep the sponsor shortcut beside
+ * the window instead of placing its hit area on the lower-right mat. */
+.x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-room[data-tier='2'] > .lh-deals {
+  top: 49%;
+  bottom: auto;
+}
+@media (max-width: 350px) and (max-height: 660px) {
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-room[data-tier='2'] > .lh-deals {
+    right: max(-56px, calc((100% - min(100vw, 480px)) / 2 + 8px));
+  }
+}
+
+/* Keep the Studio bank below the training mat at full room scale. */
+.x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-room[data-tier='2']:has(> .lh-hero) > .cw-room-bank {
+  bottom: 0;
+}
+
+/* When the Studio income is ready, keep the collection button in its own
+ * row below the compact room, not over the gear or training hit targets. */
+@media (max-width: 350px) and (max-height: 660px) {
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world][data-ux-direction='clubhouse'] .pv-home[data-world] .premium-home-stage:has(.cw-room[data-tier='2']:has(> .lh-hero) > .cw-room-bank) {
+    margin-bottom: 48px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-room[data-tier='2']:has(> .lh-hero) > .cw-room-bank {
+    right: max(-56px, calc((100% - min(100vw, 480px)) / 2 + 8px));
+    bottom: -46px;
+  }
+}

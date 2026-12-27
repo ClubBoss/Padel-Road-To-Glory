@@ -58,7 +58,9 @@ export function SportingKitCards({fitting,matched,t,ru,onTry}:{fitting:KitFittin
   </div>;
 }
 
-export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespace, confirm, preferAxis, initialFitting, effect }: {
+export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespace, confirm, preferAxis, initialFitting, effect, explainUnavailable = false }: {
+  /** Gear launches a sheet even when its slot choices are still limited. */
+  explainUnavailable?: boolean;
   /** Career World: what the whole kit gives on court, drawn instead of the bonus tables. */
   effect?: (kit: ArchiveLoadout) => ReactNode;
   /** The build chosen on the Athlete tab: its kit goal is listed first. Only reorders and labels. */
@@ -117,7 +119,11 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
     setWarmupSession(undefined);
     requestAnimationFrame(() => warmupOpener.current?.focus({preventScroll:true}));
   };
-  if (slots.length < 2 && !singleMatchdaySlot && !request) return null;
+  if (slots.length < 2 && !singleMatchdaySlot && !request) return explainUnavailable
+    ? <p className="x2-small" data-testid="wx-kit-fit-unavailable">{state.draft || state.tour?.active
+      ? 'Finish your prepared set or active event before fitting a kit.'
+      : 'A kit fitting needs unworn choices in two different equipment slots. Review individual items in Gear until then.'}</p>
+    : null;
   const wornLean = kitLean(state.archive?.equipped ?? {});
   const leanText = wornLean.lean === 'empty' ? t('Worn kit has no recorded bonuses.', 'У надетого комплекта нет учтённых бонусов.')
     : wornLean.lean === 'balanced' ? t('No single bonus dominates the worn kit.', 'В надетом комплекте нет явно ведущего бонуса.')

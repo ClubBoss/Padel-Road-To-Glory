@@ -30,3 +30,8 @@
 @media (max-width: 350px) { .cw-stop[data-now] { width: 64px; height: 64px; margin: -32px; } .cw-stop { width: 44px; height: 44px; margin: -22px; } .cw-stop > strong { max-width: 140px; font-size: 13px; } .x2 :is(.cw-map-rival, .cw-map-rival .x2-pair) { width: 66px; height: 48px; } .x2 .cw-map-rival { margin: -24px -33px; } }
 @media (max-height: 520px) { .cw-map { height: 138px; } .cw-map-rival, .cw-stop > strong { display: none; } .cw-stop, .cw-stop[data-ahead] { width: 34px; height: 34px; margin: -17px; } .cw-stop[data-now] { width: 54px; height: 54px; margin: -27px; }
   .x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-road-goal .cw-goal-now { grid-template-columns: 64px minmax(0, 1fr); } .x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-road-goal .cw-goal-art > :not(em) { width: 60px; height: 60px; } .x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-road-goal .cw-goal-now strong { font-size: 16px; } }
+
+/* Keep the first chapter's label inside the left edge. The fourth stop
+ * shares its right side with the rival portrait; offset only that label. */
+.cw-stop[data-now]:first-child > strong { left: 12px; transform: none; }
+.cw-stop[data-ahead]:nth-child(4) > strong { transform: translateX(calc(-50% - 18px)); }

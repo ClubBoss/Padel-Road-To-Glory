@@ -291,6 +291,12 @@ const loadResultPresentation=()=>import('./LivingResult').then(m=>{
   return {default:m.LivingResult};
 });
 const LivingResult=piece(loadResultPresentation);
+/** Keep the chosen component stable for this receipt, including genuine cold
+ * loads. A successfully prewarmed result never enters the lazy fallback. */
+function ResultPresentation(props: Parameters<NonNullable<typeof loadedResult>>[0]) {
+  const [Presentation] = useState(() => loadedResult ?? LivingResult);
+  return <Presentation {...props} />;
+}
 // These opt-in deep athlete and world tools are not rendered on Home, Matchday or Gear.
 // Delay their independent presentation bundles until their actual screen is opened.
 const loadTalentWorkbench=()=>import('../talentV03/TalentWorkbench').then(m=>({default:m.TalentWorkbench}));
@@ -3552,6 +3558,9 @@ export function WaveX2CareerView({
             schoolPrepCue={schoolPrepCue}
             earthRemainingMs={completeRpg && !onReopen && !problemText ? earthRemaining : undefined}
             formation={courtSideEnabled ? {side: state.draft?.courtSideV1 ?? courtSide, select: selectMatchdaySide} : undefined}
+            gearDoor={world && sectionOpen('gear') && !worldBlocked && !competitionActive &&
+              !state.draft && !state.tour?.active && !trialPick && !currentVeteranPick() && !matchdayKitSaving
+              ? keyboard => goFromControl('athlete', keyboard, 'equipment') : undefined}
             sideDoor={courtSideEnabled && sectionOpen('partner') ? { other: Boolean(ownSide && courtSide !== ownSide), go: keyboard => goFromControl('athlete', keyboard, 'partner') } : undefined}
             livePairRpg={courtSideEnabled ? convergence?.rpg : undefined}
             latestSetCredit={convergence?.rpg.earnedSets.at(-1)}
@@ -4001,7 +4010,7 @@ export function WaveX2CareerView({
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
         <Suspense fallback={<div className="x2-sheet-backdrop"><section className="x2-sheet" role="status" aria-live="polite">{t('Opening your result…','Открываем результат…')}</section></div>}>
-        <LivingResult caseRow={wonNow?.kind === 'earned' && (wonNow.milestone === 'milestone:first-win' ? <CaseHero disabled={resultBusy} onOpen={() => openOne(wonNow)} /> : <CaseSaved count={sealed.length} />)} worldSteps={worldChapter ? <ResultSteps chapter={worldChapter} scene={resultScene} onScene={id => { onDismissReward(); setWorldScene(id); }} busy={worldBlocked || resultBusy} onGo={rankedResult ? undefined : (goal, keyboard) => { onDismissReward(); followStep(goal, keyboard); }} ru={ru} /> : undefined} worldCareer={worldCareer} onWorldGoal={worldBlocked || resultBusy ? undefined : (goal, keyboard) => { onDismissReward(); followGoal(goal, homeLifeRoutes, keyboard); }} careerInc={incremental?.inc} worldDirection={worldDirection} onWorldFix={incremental?.inc.world && !worldBlocked && !resultBusy ? (fixes, keyboard) => {
+        <ResultPresentation caseRow={wonNow?.kind === 'earned' && (wonNow.milestone === 'milestone:first-win' ? <CaseHero disabled={resultBusy} onOpen={() => openOne(wonNow)} /> : <CaseSaved count={sealed.length} />)} worldSteps={worldChapter ? <ResultSteps chapter={worldChapter} scene={resultScene} onScene={id => { onDismissReward(); setWorldScene(id); }} busy={worldBlocked || resultBusy} onGo={rankedResult ? undefined : (goal, keyboard) => { onDismissReward(); followStep(goal, keyboard); }} ru={ru} /> : undefined} worldCareer={worldCareer} onWorldGoal={worldBlocked || resultBusy ? undefined : (goal, keyboard) => { onDismissReward(); followGoal(goal, homeLifeRoutes, keyboard); }} careerInc={incremental?.inc} worldDirection={worldDirection} onWorldFix={incremental?.inc.world && !worldBlocked && !resultBusy ? (fixes, keyboard) => {
             onDismissReward();
             const drill = fixes.find(f => f.do === 'drill');
             const practice = fixes.find(f => f.do === 'practice');

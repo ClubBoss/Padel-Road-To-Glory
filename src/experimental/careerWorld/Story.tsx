@@ -143,5 +143,5 @@ export function OpeningStrip({ opening, onLook, onAll, t, ru }: { opening: Openi
   if (!next) return null;
   const Icon = FEATURE[next.id];
   return <div className="cw-ahead" data-testid="cw-ahead" data-feature={next.id}><i><Icon size={18} aria-hidden="true" /><Lock size={11} aria-hidden="true" /></i><span><strong>{l(next.name)}</strong><small>{l(next.after)}</small></span>
-    {onAll && <button type="button" className="x2-btn is-small is-quiet" data-testid="cw-open-all" onClick={onAll}>{t('Open all', 'Открыть всё')}</button>}</div>;
+    {onAll && <button type="button" className="x2-btn is-small is-quiet" data-testid="cw-open-all" onClick={onAll}>{t('Show all sections', 'Открыть всё')}</button>}</div>;
 }
