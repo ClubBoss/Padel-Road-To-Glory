@@ -61,6 +61,7 @@ import './careerWorld.css';
 import './careerUx.css';
 import './rarity.css';
 import './portraitUx.css';
+import './homeResultUx.css';
 
 type T = (en: string, ru: string) => string;
 type Act = (op: IncOp) => unknown;

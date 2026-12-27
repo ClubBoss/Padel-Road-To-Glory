@@ -1,0 +1,442 @@
+/* Premium Home & Result Mega-Wave — portrait-first layer.
+ * Strictly scoped to [data-career-world] inside @media (orientation: portrait).
+ * Uses existing artwork, copy, and interactions only.
+ * Preserves full-screen case reveal, hidden receipt rules, routing, economy, and save schemas.
+ */
+
+@media (orientation: portrait) {
+  /* =========================================================
+   * 1. LIVING HOME — Warm athlete world, intuitive pins, clean 320px fit
+   * ========================================================= */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] {
+    gap: 10px;
+    padding-bottom: calc(var(--x2-dock-h, 64px) + env(safe-area-inset-bottom) + 8px);
+    background: linear-gradient(180deg, #071019 0%, #0b1926 52%, #08131d 100%);
+  }
+
+  /* Seamless warm vignette under the isometric room so it melts into the world below */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world][data-ux-direction='clubhouse'] .pv-home[data-world] .x2-room {
+    background:
+      radial-gradient(90% 70% at 50% 42%, rgba(235, 165, 92, 0.14), transparent 72%),
+      linear-gradient(180deg, #071019 0%, #0a141f 84%, #0b1926 100%);
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world][data-ux-direction='clubhouse'] .pv-home[data-world] .x2-room::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 36px;
+    background: linear-gradient(transparent, rgba(11, 25, 38, 0.92));
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world][data-ux-direction='clubhouse'] .pv-home[data-world] .premium-home-stage {
+    width: min(100%, 460px, max(216px, calc(100svh - 422px)));
+    margin-inline: auto;
+  }
+
+  /* Keep Alex inline name-edit button easy to tap without distorting the plaque */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .cw-room-heading button.hl-resident,
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .cw-room-heading [data-testid='wx-athlete-name-edit'] {
+    min-height: 36px;
+    padding-block: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* Intuitive glowing interactive object pins inside the room */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-room .cw-thing > i {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: rgba(12, 24, 38, 0.82);
+    color: #ffe9ad;
+    border: 1.5px solid rgba(255, 224, 138, 0.8);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55), 0 0 0 3px rgba(255, 212, 71, 0.16);
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-room .cw-thing:active > i {
+    transform: scale(0.9);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6), 0 0 0 5px rgba(255, 212, 71, 0.28);
+  }
+
+  /* Tasteful room-corner controls (bank collect + sponsor handshake + upgrade badge) */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-room-bank {
+    z-index: 105;
+    right: 12px;
+    bottom: 14px;
+    min-height: 44px;
+    padding: 0 15px;
+    background: linear-gradient(180deg, #ffe594, #e5a730);
+    box-shadow: 0 3px 0 #8a560f, 0 8px 20px rgba(235, 175, 55, 0.34);
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .lh-deals {
+    z-index: 105;
+    left: 12px;
+    right: auto;
+    bottom: 14px;
+    width: 44px;
+    height: 44px;
+    background: rgba(12, 24, 38, 0.82);
+    border: 1.5px solid rgba(255, 224, 138, 0.6);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  }
+
+  /* Warm translucent Next-Match ticket sitting seamlessly under the room */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .x2-ticket {
+    margin-inline: 14px;
+    padding: 10px 12px 12px;
+    border-radius: 22px;
+    background: linear-gradient(180deg, rgba(18, 39, 58, 0.78), rgba(11, 26, 40, 0.9));
+    border: 1px solid rgba(160, 210, 225, 0.14);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
+    gap: 10px 10px;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .x2-ticket .x2-cta {
+    min-height: 54px;
+    border-radius: 15px;
+    font-size: 16px;
+    box-shadow: 0 8px 22px rgba(255, 196, 62, 0.28);
+  }
+
+  /* Story & Mentor rows: softer cohesive glass cards instead of flat heavy slabs */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .cw-story-row {
+    margin-inline: 14px;
+    border-radius: 18px;
+    background: rgba(18, 39, 58, 0.72);
+    border: 1px solid rgba(160, 210, 225, 0.13);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] > :is(.cw-case-row, .cw-opened) {
+    margin-inline: 14px;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 212, 71, 0.36);
+    background: linear-gradient(90deg, rgba(255, 212, 71, 0.18), rgba(255, 212, 71, 0.08));
+    box-shadow: 0 6px 18px rgba(255, 196, 62, 0.16);
+  }
+
+  /* Home shortcut launch row: crisp circular glass badges */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] > .cw-launch {
+    margin: 2px 10px 0;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] > .cw-launch .cw-launch-row > button:not([data-fresh]) > i {
+    width: 44px;
+    height: 44px;
+    background: rgba(255, 255, 255, 0.075);
+    border: 1px solid rgba(160, 210, 225, 0.14);
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] > .cw-launch .cw-launch-row > button[data-fresh] > i {
+    width: 44px;
+    height: 44px;
+    background: #ffd447;
+    color: #14202c;
+    box-shadow: 0 6px 18px rgba(255, 212, 71, 0.35);
+  }
+
+  /* Short-portrait Home (320x568): full legible room, zero overlap, all 6 shortcut labels visible */
+  @media (max-height: 660px) {
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] {
+      gap: 6px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world][data-ux-direction='clubhouse'] .pv-home[data-world] .premium-home-stage {
+      width: min(100%, 196px);
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .cw-room-heading {
+      padding: 4px 10px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .cw-room-heading .hl-resident {
+      font-size: 16px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .cw-room-heading .x2-title {
+      font-size: 12px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-room .cw-thing > i {
+      width: 21px;
+      height: 21px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-room-bank {
+      right: 6px;
+      bottom: 6px;
+      min-height: 36px;
+      padding: 0 10px;
+      gap: 4px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-room-bank b {
+      font-size: 13.5px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .lh-deals {
+      left: 6px;
+      bottom: 6px;
+      width: 36px;
+      height: 36px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .x2-ticket {
+      margin-inline: 10px;
+      padding: 7px 10px 8px;
+      border-radius: 16px;
+      gap: 6px 8px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .pv-home-rival {
+      grid-template-columns: 44px minmax(0, 1fr);
+      gap: 1px 8px;
+      min-height: 40px;
+      padding: 0 0 14px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .pv-home-rival strong {
+      font-size: 14.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .pv-home-rival + .pv-home-objective {
+      padding: 0 0 1px 52px;
+      font-size: 12px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .x2-ticket .x2-cta {
+      min-height: 44px;
+      font-size: 14px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .cw-story-row {
+      margin-inline: 10px;
+      min-height: 46px;
+      padding: 3px 10px 3px 5px;
+      grid-template-columns: 38px minmax(0, 1fr) 16px;
+      gap: 8px;
+      border-radius: 14px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .cw-story-row > img {
+      width: 38px;
+      height: 38px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .cw-story-row small {
+      font-size: 11px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] .cw-story-row strong {
+      font-size: 13.5px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] > .cw-launch {
+      margin: 0 6px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] > .cw-launch .cw-launch-row > button {
+      min-height: 46px;
+      gap: 2px;
+      font-size: 10.5px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world] > .cw-launch .cw-launch-row > button > i {
+      width: 34px;
+      height: 34px;
+    }
+  }
+
+  /* =========================================================
+   * 2. EMOTIONAL RESULT SCENE — Victory / Milestone / Defeat
+   *    Preserves full-screen case reveal and hidden receipt rules.
+   * ========================================================= */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result-backdrop,
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .x2-overlay:has(.living-result[data-calm]) {
+    background: radial-gradient(120% 70% at 50% 18%, rgba(28, 72, 88, 0.72), rgba(5, 11, 18, 0.94));
+    backdrop-filter: blur(12px);
+    align-items: flex-end;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: clamp(460px, 66svh, 548px);
+    max-height: 92svh;
+    border-radius: 28px 28px 0 0;
+    border-top: 1px solid rgba(255, 224, 140, 0.24);
+    background:
+      radial-gradient(100% 52% at 50% 0%, rgba(44, 128, 126, 0.56), transparent 72%),
+      linear-gradient(180deg, #132c3a 0%, #0b1925 62%, #08131d 100%);
+    box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.55);
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm][data-outcome='milestone'] {
+    border-top-color: rgba(255, 212, 71, 0.52);
+    background:
+      radial-gradient(110% 56% at 50% 0%, rgba(196, 138, 32, 0.58), transparent 72%),
+      linear-gradient(180deg, #242116 0%, #111c26 60%, #08131d 100%);
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm].is-defeat {
+    border-top-color: rgba(145, 178, 212, 0.26);
+    background:
+      radial-gradient(100% 52% at 50% 0%, rgba(68, 86, 122, 0.52), transparent 72%),
+      linear-gradient(180deg, #172030 0%, #0c1622 62%, #08111a 100%);
+  }
+
+  /* Soften harsh geometric polygons in ResultHeroSpotlight into a cinematic arena glow */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .ad-result-spotlight {
+    opacity: 0.42;
+    filter: blur(8px);
+    -webkit-mask-image: radial-gradient(75% 85% at 50% 10%, #000 18%, transparent 88%);
+    mask-image: radial-gradient(75% 85% at 50% 10%, #000 18%, transparent 88%);
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-scorecard {
+    flex: 1 1 auto;
+    align-content: space-evenly;
+    gap: clamp(14px, 2.8svh, 24px);
+    padding: clamp(24px, 4.4svh, 38px) 18px 8px;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-heading h2 {
+    font-size: clamp(32px, 6.2svh, 42px);
+    letter-spacing: 0.01em;
+    color: #fff3cf;
+    text-shadow: 0 4px 24px rgba(255, 206, 92, 0.36), 0 2px 0 rgba(0, 0, 0, 0.45);
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm].is-defeat .living-result-heading h2 {
+    color: #e2ecf6;
+    text-shadow: 0 3px 18px rgba(120, 155, 200, 0.28);
+  }
+
+  /* Symmetrical heroic scoreboard with clear pair portraits */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-board {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 12px;
+    padding: 8px 0 4px;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-board .x2-pair {
+    width: 100%;
+    max-width: 96px;
+    border-radius: 14px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-score-pair {
+    font-size: clamp(50px, 9svh, 68px);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+    text-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] :is(.living-result-own-label, .living-result-rival) strong,
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] :is(.living-result-own-label, .living-result-rival) span {
+    font-size: 12.5px;
+    line-height: 1.25;
+  }
+
+  /* Earned reward & banked case card (preserves hidden receipt wording/flow) */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-scorecard > :is(.living-result-item-spotlight, .wf-first-gear, .cw-case-row, .cw-opened, .cw-case-saved, [data-testid='cw-case-saved']) {
+    border-radius: 18px;
+    border: 1px solid rgba(255, 212, 71, 0.34);
+    background: linear-gradient(90deg, rgba(255, 212, 71, 0.16), rgba(255, 255, 255, 0.06));
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+    padding: 8px 14px 8px 10px;
+  }
+
+  /* Clean earned Cash / XP / PP strip */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .x2-gains {
+    padding: 12px 6px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .x2-gain > strong {
+    font-size: 26px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Primary next action & roomy secondary footer */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-actions {
+    padding: 12px 18px calc(14px + env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-actions > .x2-cta.is-block {
+    min-height: 56px;
+    border-radius: 16px;
+    font-size: 16.5px;
+    box-shadow: 0 10px 26px rgba(255, 196, 62, 0.3);
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .cw-result-foot > button {
+    min-height: 48px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .cw-result-foot {
+    gap: 10px;
+  }
+
+  /* Short-portrait Result (320x568) */
+  @media (max-height: 660px) {
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] {
+      min-height: clamp(390px, 84svh, 520px);
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-scorecard {
+      gap: 10px;
+      padding: 16px 12px 4px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-heading h2 {
+      font-size: 26px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-score-pair {
+      font-size: 42px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .x2-gains {
+      padding: 8px 4px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .x2-gain > strong {
+      font-size: 21px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-actions {
+      padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+      gap: 4px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-actions > .x2-cta.is-block {
+      min-height: 48px;
+      font-size: 15px;
+    }
+
+    .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .cw-result-foot > button {
+      min-height: 44px;
+      font-size: 14px;
+    }
+  }
+}
