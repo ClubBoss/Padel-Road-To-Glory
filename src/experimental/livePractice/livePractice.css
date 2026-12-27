@@ -1841,3 +1841,12 @@
   line-height: 1.35;
   white-space: normal;
 }
+
+/* The ordinary phone set ends on its own court. Full portraits and a receipt
+   belong to Result, so let the final score and point reason breathe here. */
+.live-practice[data-playtest][data-premium2] .live-practice-result[data-result-handoff] .playtest-final {
+  font-size: clamp(20px, 5.7vw, 24px);
+}
+.live-practice[data-playtest][data-premium2] .live-practice-result[data-result-handoff] .playtest-final::before {
+  display: none;
+}

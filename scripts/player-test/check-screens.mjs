@@ -36,7 +36,7 @@ async function run(sets, width, height, tabsOnly) {
     await box.locator('.cw-sheet-close').tap(); await box.waitFor({ state: 'hidden' }); };
   const decks = async name => {
     for (const one of await page.locator('.cw-launch-row button:visible').evaluateAll(all => all.map(e => e.dataset.testid))) { await id(one).tap(); await sheet(`${name}-${one}`); }
-    if (name === 'matchday') for (const label of ['You and them', 'Opponents and kit']) { await page.getByRole('button', { name: label }).first().tap(); await sheet(`${name}-${label.replaceAll(' ', '-')}`); }
+    if (name === 'matchday') for (const label of ['You and them', 'Match preparation']) { await page.getByRole('button', { name: label }).first().tap(); await sheet(`${name}-${label.replaceAll(' ', '-')}`); }
   };
   for (const name of ['home', 'career', 'matchday']) { await id('wx-tab-' + name).tap(); await page.locator(`[data-testid="wx-tab-${name}"][aria-current="page"]`).waitFor(); await page.waitForTimeout(350); await look(name); await decks(name); }
   await id('wx-tab-athlete').tap(); await page.waitForTimeout(350);

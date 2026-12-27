@@ -7,3 +7,21 @@
 .cw-result .cw-ground-won { grid-template-columns: repeat(4, 24px); }
 .x2 .cw-cup-home { display: block; font-size: 12px; font-weight: 500; opacity: .85; }
 @media (max-width: 350px) { .x2 .cw-ground { grid-template-columns: 52px minmax(0, 1fr) auto; gap: 8px; padding: 4px 8px; } .cw-ground .cw-bounce { width: 52px; } .cw-ground-text small { font-size: 12px; } }
+
+/* Give all four existing venue thumbnails distinct cells; the map artwork
+ * behind the strip must not look like an extra, overlapping thumbnail. */
+.x2[data-career-world] .cw-ground > .cw-ground-won {
+  flex: none;
+  align-content: center;
+  gap: 4px;
+  padding: 2px;
+  border-radius: 7px;
+  background: rgba(8, 18, 30, .82);
+}
+.x2[data-career-world] .cw-ground > .cw-ground-won i {
+  box-sizing: border-box;
+  border: 1px solid rgba(230, 240, 245, .24);
+  box-shadow: none;
+}
+.x2[data-career-world] .cw-ground > .cw-ground-won i[data-won] { border-color: #ffd447; }
+.x2[data-career-world] .cw-ground > .cw-ground-won i[data-here]:not([data-won]) { border-color: rgba(230, 240, 245, .8); }

@@ -22,11 +22,11 @@ export function courtResultStage(input: {
   return input.rewardReady ? 'ready' : 'pending';
 }
 
-export function SetResultAction({ stage, ru, onOpen }: { stage: Stage; ru: boolean; onOpen: () => void }) {
+export function SetResultAction({ stage, ru, onOpen, opening = false }: { stage: Stage; ru: boolean; opening?: boolean; onOpen: () => void }) {
   if (stage === 'pending') return <span data-testid="live-set-saving-result">
     {ru ? 'Сохраняем результат сета…' : 'Saving set result…'}
   </span>;
-  return <button type="button" data-testid="live-set-open-result" onClick={onOpen}>
-    {ru ? 'Посмотреть результат' : 'View result'}
+  return <button type="button" data-testid="live-set-open-result" disabled={opening} onClick={onOpen}>
+    {ru ? 'Посмотреть результат' : opening ? 'Opening result…' : 'View result'}
   </button>;
 }

@@ -437,6 +437,8 @@ export interface DisposableLiveSet {
   acceleratedHandoff?:boolean;
   playtest?: boolean;
   rewardReady?: boolean;
+  /** Presentation only: verify the finished receipt before leaving the court. */
+  openingResult?: boolean;
   experience?: boolean;
   premium2?: boolean;
   onExplicitFeedback?: (enabled: boolean) => void;
@@ -2074,6 +2076,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const resultStage = courtResultStage({ eligible: ordinaryRecordedCourt && Boolean(scoreSides),
     winner: Boolean(hud.set?.winner), rewardReady: Boolean(disposable?.rewardReady), phase: hud.phase,
     recovering: Boolean(finishing || menuOpen || disposable?.notice) });
+  const compactResultHandoff = phoneCourt && Boolean(resultStage && scoreSides);
   const settledOutcome = announceSettledScore
     ? ordinaryLiveOutcome({ feedback: feedbackLine, setWinner: hud.set?.winner, resultStage, format: hud.set?.format }, translated)
     : undefined;
@@ -2339,6 +2342,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         </span>}
         {freeRally && hud.practiceOver && !menuOpen && <PracticeEnd onAgain={() => controls.current?.practiceAgain()} onBack={() => controls.current?.back()} />}
         {!freeRally && !hud.changeover && !academy && hud.result && outcomeSurface === 'court' && <div className="live-practice-result" data-final={playtest ? hud.set?.winner : undefined}
+          data-result-handoff={compactResultHandoff || undefined}
           data-set-outcome={renderedVenue && hud.set?.winner ? (hud.set.winner === 'near' ? 'win' : 'loss') : undefined}
           data-point-winner={ordinarySignalClarity && !hud.set?.winner && hud.set?.fault !== 'fault' ? hud.result.winner : undefined}
           data-point-fault={premiumHud && !hud.set?.winner ? hud.set?.fault : undefined}
@@ -2430,7 +2434,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             {hud.set?.winner && <strong className="playtest-final" data-title={titleWord ? true : undefined} data-testid="live-set-result">
               {titleWord ?? outcomeWord(hud.set.winner === 'near', hud.set.format, translated)} · {score}
             </strong>}
-            {renderedVenue && hud.set?.winner && exhibitionSetup && (
+            {!compactResultHandoff && renderedVenue && hud.set?.winner && exhibitionSetup && (
               <span className="live-set-meta" data-testid="live-set-summary-meta">
                 {frozenCast ? <>{courtVenuePill && <span>{courtVenuePill}</span>}<FrozenCourtCast cast={frozenCast} winner={hud.set.winner} t={translated}/></>
                   : <>{courtVenuePill ? `${courtVenuePill} · ` : ''}{nearName} vs {farName}</>}
@@ -2457,7 +2461,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             {translated('Back to rival profile', 'К профилю соперников')}
           </button>}
           {scoreSides
-            ? disposable && resultStage && <SetResultAction stage={resultStage} ru={locale === 'ru'} onOpen={disposable.onBack} />
+            ? disposable && resultStage && <SetResultAction stage={resultStage} opening={disposable?.openingResult} ru={locale === 'ru'} onOpen={disposable.onBack} />
             : disposable?.rewardReady && hud.set?.winner && <button type="button" onClick={disposable.onBack}>
               {translated('View reward', 'Посмотреть награду')}
             </button>}
@@ -2691,9 +2695,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         </fieldset>}
         {fixedCourtPreferenceNote && <p className="live-practice-help" data-testid="court-preference-settings">{fixedCourtPreferenceNote}</p>}
         {touchLayoutEnabled && <fieldset className="live-practice-sound">
-          <legend>{translated('Touch controls','Сенсорное управление')}</legend>
+          <legend>{phoneCourt && locale === 'en' ? 'Left-handed aim' : translated('Touch controls','Сенсорное управление')}</legend>
           <button type="button" role="switch" data-testid="court-aim-left-switch"
-            aria-label={translated('Aim with left thumb','Прицел левым пальцем')} aria-checked={aimOnLeft}
+            aria-label={phoneCourt && locale === 'en' ? 'Left-handed aim' : translated('Aim with left thumb','Прицел левым пальцем')} aria-checked={aimOnLeft}
             onClick={() => {
               const next=!aimOnLeft;
               aimOnLeftRef.current=next;
@@ -2712,12 +2716,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         </fieldset>}
         {phoneCourt && <ComfortCourt ownSet={ownSet} />}
         {allowCourtContrast && <fieldset className="live-practice-sound">
-          <legend>{translated('High-contrast court', 'Высокий контраст корта')}</legend>
+          <legend>{phoneCourt && locale === 'en' ? 'Clearer ball and pairs' : translated('High-contrast court', 'Высокий контраст корта')}</legend>
           <button
             type="button"
             role="switch"
             data-testid="court-high-contrast-switch"
-            aria-label={translated('High-contrast court', 'Высокий контраст корта')}
+            aria-label={phoneCourt && locale === 'en' ? 'Clearer ball and pairs' : translated('High-contrast court', 'Высокий контраст корта')}
             aria-checked={highContrastCourt}
             onClick={() => {
               const next = !highContrastCourt;

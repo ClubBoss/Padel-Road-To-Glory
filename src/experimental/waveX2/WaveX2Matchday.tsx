@@ -166,7 +166,7 @@ export function WaveX2Matchday({
   sessionPace,
   onQuick,
   liveOnly = false,
-  formation, sideDoor,
+  formation, sideDoor, gearDoor,
   livePairRpg,
   latestSetCredit,
   lastLiveScouting,
@@ -240,6 +240,8 @@ export function WaveX2Matchday({
   liveOnly?: boolean;
   formation?: {side?: 'left' | 'right'; select: (side: 'left' | 'right' | undefined) => void};
   /** Career World: the side is chosen on the partner page. `other`: this set is prepared on the other side, for a lesson. */ sideDoor?: { other: boolean; go: (keyboard: boolean) => void };
+  /** Open the existing Gear tab without selecting or equipping anything. */
+  gearDoor?: (keyboard: boolean) => void;
   livePairRpg?: RpgState;
   latestSetCredit?: string;
   lastLiveScouting?: LiveMatchRecord;
@@ -1275,12 +1277,14 @@ export function WaveX2Matchday({
         {calm && sideDoor?.other && sideRow}
         {calm && (scouting || prepared) && <div className="cw-match-more">
           {scouting && <button type="button" data-testid="cw-rival-open" aria-haspopup="dialog" onClick={() => openSheet(rivalSheet.current)}><BarChart3 size={18} aria-hidden="true" />You and them</button>}
-          {prepared && <button type="button" data-testid="cw-prepare-open" aria-haspopup="dialog" onClick={() => openSheet(prepareSheet.current)}><Users size={18} aria-hidden="true" />Opponents and kit</button>}
+          {prepared && <button type="button" data-testid="cw-prepare-open" aria-haspopup="dialog" onClick={() => openSheet(prepareSheet.current)}><Users size={18} aria-hidden="true" />Match preparation</button>}
         </div>}
         {calm && scouting && <Sheet ref={rivalSheet} id="cw-rival-sheet" title={rivalName}>{scouting}</Sheet>}
-        {calm && prepared ? <Sheet ref={prepareSheet} id={premiumOrdinary ? 'pv-match-prepare' : 'pv-title-prepare'} title="Opponents and kit">
+        {calm && prepared ? <Sheet ref={prepareSheet} id={premiumOrdinary ? 'pv-match-prepare' : 'pv-title-prepare'} title="Match preparation">
           {!premiumTitlePrep && <>{programStakes}{firstLiveGuide}{sessionNote}</>}
           {opponentPreparation}
+          {gearDoor && !draft && !invalid && !disabled && !pending && <button type="button" className="x2-btn is-quiet"
+            data-testid="cw-match-gear-door" onClick={e => gearDoor(e.detail === 0)}>Review gear</button>}
           {!premiumTitlePrep && <>{longerPrepCues}{partnerReview}{paceSetup}</>}{!sideDoor?.other && sideRow}
           {preparationDetails}{liveBuild}
         </Sheet> : premiumOrdinary ? <details className="pv-panel pv-disclosure pv-match-prepare" data-testid="pv-match-prepare">

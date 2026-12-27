@@ -509,10 +509,16 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   }
 
   function leaveCourt() {
+    // The finished court is the stable surface while the receipt owner is
+    // checked. No interim Home mount, only one explicit return request.
+    const holdForResult = unifiedCareerWorldV1 === 1 && Boolean(court?.returnOwner &&
+      !latest.current?.save.delta.draft && latest.current?.save.result?.source === 'live' &&
+      latest.current.save.result.receipt.reservation === court.reservation);
+    if (holdForResult && locked.current) return;
     setFocusDraftReturn(pexNext && !!document.activeElement?.matches(':focus-visible'));
     locked.current = true;
     setBusy(true);
-    setCourt(undefined);
+    if (!holdForResult) setCourt(undefined);
     if (!court?.returnOwner) {
       void queue.current.then(async () => {
         await reopen();
@@ -541,6 +547,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
         setProblem(trouble(error));
         setReward(false);
       } finally {
+        if (holdForResult) setCourt(undefined);
         locked.current = false;
         setBusy(false);
       }
@@ -634,7 +641,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
           return 'failed';
         } finally { locked.current = false; }
       } : undefined,
-      unified: true, assistedManual,controlJourney,...(visionControlJourney?{acceleratedHandoff:true}:{}), playtest, rewardReady, changeoverPilot: liveChangeover,
+      unified: true, assistedManual,controlJourney,...(visionControlJourney?{acceleratedHandoff:true}:{}), playtest, rewardReady, openingResult: unifiedCareerWorldV1 === 1 && busy && rewardReady, changeoverPilot: liveChangeover,
       allowChangeover: isCombinedRpgMark(court.loaded.setup.heroMasteryV1),
       club4ChangeoverTest:club4ChangeoverV1===1,
 

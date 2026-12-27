@@ -119,3 +119,16 @@ it('shows real item identifiers and same-feed observed contact in compact cards 
   }
   expect(onTry).not.toHaveBeenCalled();
 });
+
+it('explains an unavailable Gear fitting without pretending to offer a usable fit', () => {
+  const base=createArchiveCareer(1000,'sport-stable');
+  const state:DeltaState={...base,archive:{...base.archive!,owned:['1:racket:common'],equipped:{racket:'1:racket:common'}}};
+  const confirm=vi.fn(async()=>true);
+  const render=(current:DeltaState)=>renderToStaticMarkup(<KitFittingPanel state={current} disabled={false} ru={false} t={en=>en}
+    confirm={confirm} explainUnavailable />);
+  expect(render(state)).toContain('data-testid="wx-kit-fit-unavailable"');
+  expect(render(state)).toContain('two different equipment slots');
+  expect(render({...state,draft:{} as NonNullable<DeltaState['draft']>})).toContain('Finish your prepared set');
+  expect(render(state)).not.toContain('wx-kit-fit-confirm');
+  expect(confirm).not.toHaveBeenCalled();
+});

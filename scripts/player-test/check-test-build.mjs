@@ -26,7 +26,25 @@ assert.ok(!/[А-Яа-яЁё]/.test(await text(page)), 'английский с �
 await id('hero-intro-go').tap(); await id('cw-scene').waitFor(); await id('cw-scene-close').tap(); await id('wx-tab-matchday').tap();
 await page.getByRole('button', { name: /^play/i }).last().tap();
 await id('match-speed').tap();
-await id('live-set-open-result').waitFor({ timeout: 100_000 }); await id('live-set-open-result').tap();
+await id('live-set-open-result').waitFor({ timeout: 100_000 });
+assert.equal(await page.locator('.live-practice-result[data-final] .live-frozen-cast').count(), 0);
+await page.evaluate(() => {
+  const states = [];
+  const check = () => {
+    const state = document.querySelector('.living-result[data-testid="unified-result"]') ? 'result'
+      : document.querySelector('.live-practice') ? 'court'
+      : document.querySelector('[data-testid="wx-tab-home"]') ? 'interim-career' : 'other';
+    if (states.at(-1) !== state) states.push(state);
+  };
+  const observer = new MutationObserver(check);
+  observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+  check();
+  window.resultHandoff = () => { observer.disconnect(); return states; };
+});
+await id('live-set-open-result').tap();
+await id('wx-reward-home').waitFor();
+assert.deepEqual(await page.evaluate(() => window.resultHandoff()), ['court', 'result'],
+  'finished court connects directly to the prewarmed, settled result');
 await page.waitForTimeout(3000);
 await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForTimeout(27_000);
 await context.close();

@@ -65,3 +65,10 @@ describe('Clubhouse ordinary court to result', () => {
     expect(ready).toContain('live-set-open-result');
   });
 });
+
+it('keeps a blocked repeat confirmation visible while the already saved Result is opening', () => {
+  const markup=renderToStaticMarkup(<SetResultAction stage="ready" opening ru={false} onOpen={()=>{}} />);
+  expect(markup).toContain('disabled=""');
+  expect(markup).toContain('Opening result');
+  expect(markup).toContain('live-set-open-result');
+});

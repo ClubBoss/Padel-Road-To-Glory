@@ -972,3 +972,47 @@
     }
   }
 }
+
+/* Keep the gear labels in their own tap columns and give the inner
+ * Collection heading an inset (the rounded panel otherwise cuts its C). */
+@media (max-width: 350px) {
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-equipment-view'][data-athlete-tab='equipment'] .cw-tool-row {
+    gap: 4px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-equipment-view'][data-athlete-tab='equipment'] .cw-tool-row > button {
+    font-size: 11px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-equipment-view'][data-athlete-tab='equipment'] .cw-tool-row > button > span {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='wx-collection-shortcut-sheet'] [data-testid='wx-collection-summary'] {
+  padding: 6px 10px;
+  box-sizing: border-box;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='cw-tool-upgrade-sheet'] [data-testid='wx-collection-summary'] {
+  padding: 6px 10px;
+  box-sizing: border-box;
+}
+
+/* Six or more career sections remain visible instead of an unmarked,
+ * scrollbar-free overflow. The existing sheet for each button is unchanged. */
+@media (max-width: 400px) {
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='cw-career-deck'] .cw-launch-row:has(> button:nth-child(6)) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding-inline: 0;
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='cw-career-deck'] .cw-launch-row:has(> button:nth-child(7)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 351px) and (max-width: 400px) {
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='cw-career-deck'] .cw-launch-row:has(> button:nth-child(6)):not(:has(> button:nth-child(7))) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
