@@ -43,7 +43,6 @@ import { PairArt } from './PairArt';
 import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import './clubhouseCareer.css';
-import '../careerWorld/courtNoirCareer.css';
 import { crownSeriesCareerObjective, type ObjectiveCandidate } from '../livingWorld7/nextObjective';
 import type { DeckCard } from '../careerWorld/Deck';
 import { unfold } from '../careerWorld/HomeRoom';
@@ -95,7 +94,7 @@ export function WaveX2Career({
   partnershipControls,
   crownTraining,
   crownMasteryPanel,
-  worldPanel, ranked, pairsOpen = true, journeyPanel,
+  courtNoir = false, worldPanel, ranked, pairsOpen = true, journeyPanel,
   afterCrownAthlete,
   afterCrownMastery,
   afterCrownPrepared,
@@ -155,7 +154,7 @@ export function WaveX2Career({
   crownSeries?: CrownSeriesControls;
   crownMasteryPanel?: ReactNode;
   /** Career World TEST: whether pairs and challenges have opened yet. */ pairsOpen?: boolean;
-  /** Career World TEST: mentors, season calendar and chronicle. */ worldPanel?: (extra: readonly DeckCard[]) => ReactNode; /** Career World TEST: ranked competitions, among the pictures of Career. */ ranked?: ReactNode; journeyPanel?: ReactNode;
+  /** Career World TEST: mentors, season calendar and chronicle. */ courtNoir?: boolean; worldPanel?: (extra: readonly DeckCard[]) => ReactNode; /** Career World TEST: ranked competitions, among the pictures of Career. */ ranked?: ReactNode; journeyPanel?: ReactNode;
   /** Athlete development rows for the After the Crown list (athlete layer). */
   afterCrownAthlete?: { rows: ReactNode; open: boolean; next?: ObjectiveCandidate };
   afterCrownMastery?: ObjectiveCandidate;
@@ -456,7 +455,7 @@ export function WaveX2Career({
           testId="living5-story-arena-epilogue" />}
       </section></CareerDisclosure>
 
-      <details className="x2-details" data-testid="wx-sponsor-panel" open={!worldPanel && bank > 0}>
+      <details className="x2-details" data-testid="wx-sponsor-panel" open={!courtNoir && bank > 0}>
         <summary>
           <span><Coins size={14} aria-hidden="true" style={{ verticalAlign: -2, marginRight: 6 }} />{t('Sponsor', 'Спонсор')} · <span className="x2-num">{formatCashCents(rate)}/{t('h', 'ч')}</span></span>
           <ChevronDown size={16} aria-hidden="true" />

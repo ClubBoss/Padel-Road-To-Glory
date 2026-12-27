@@ -19,46 +19,64 @@ const makeState = (patch: Partial<ReturnType<typeof createDelta>> = {}) => {
 };
 
 describe('Court Noir Career World convergence', () => {
-  it('renders current club and chapter stage pill on CareerRoad in EN and RU', () => {
+  it('renders the actual club and chapter in the English Court Noir road only', () => {
     const { state, inc } = makeState();
     const enHtml = renderToStaticMarkup(
-      <CareerRoad state={state} inc={inc} seen={0} onScene={() => {}} onRivals={() => {}} ru={false} />,
+      <CareerRoad courtNoir state={state} inc={inc} seen={0} onScene={() => {}} onRivals={() => {}} ru={false} />,
     );
     const ruHtml = renderToStaticMarkup(
-      <CareerRoad state={state} inc={inc} seen={0} onScene={() => {}} onRivals={() => {}} ru={true} />,
+      <CareerRoad courtNoir state={state} inc={inc} seen={0} onScene={() => {}} onRivals={() => {}} ru={true} />,
     );
     expect(enHtml).toContain('data-testid="cw-road-stage"');
     expect(enHtml).toContain('Municipal Club');
     expect(enHtml).toContain('Ch. 1/12');
-    expect(ruHtml).toContain('Глава 1/12');
+    expect(enHtml).toContain('cn-career-map-caption');
+    expect(ruHtml).not.toContain('cw-road-stage');
+    const legacy = renderToStaticMarkup(<CareerRoad state={state} inc={inc} seen={0} onScene={() => {}} onRivals={() => {}} />);
+    expect(legacy).not.toContain('cw-road-stage');
   });
 
-  it('uses concise sporting CTA labels in English while preserving Russian', () => {
+  it('labels the actual preparation destination rather than promising a match start', () => {
     const { state, inc } = makeState();
     const titleGoal: HorizonGoal = {
       id: 'club-title',
       term: 'season',
       route: 'match',
       title: ['Win the Municipal Club title set', 'Выиграйте титульный сет'],
+      choice: { kind: 'title' },
       have: 2,
       need: 3,
     };
     const enHtml = renderToStaticMarkup(
-      <CareerGoal state={state} inc={inc} next={titleGoal} onNext={() => {}} t={t} ru={false} />,
+      <CareerGoal courtNoir state={state} inc={inc} next={titleGoal} onNext={() => {}} t={t} ru={false} />,
     );
     const ruHtml = renderToStaticMarkup(
-      <CareerGoal state={state} inc={inc} next={titleGoal} onNext={() => {}} t={tRu} ru={true} />,
+      <CareerGoal courtNoir state={state} inc={inc} next={titleGoal} onNext={() => {}} t={tRu} ru={true} />,
     );
-    expect(enHtml).toContain('Play title set');
+    expect(enHtml).toContain('Prepare title set');
+    const legacy = renderToStaticMarkup(<CareerGoal state={state} inc={inc} next={titleGoal} onNext={() => {}} t={t} ru={false} />);
+    expect(legacy).not.toContain('Prepare title set');
+    expect(legacy).toMatch(/>Go<\/button>/);
     expect(ruHtml).toContain('Вперёд');
   });
 
+  it('uses actual destination for development or case routes', () => {
+    const { state, inc } = makeState();
+    const goal: HorizonGoal = {id:'development',term:'season',route:'athlete',title:['Develop your athlete',''],have:0,need:1,panel:'spend'};
+    const html = (next:HorizonGoal) => renderToStaticMarkup(<CareerGoal courtNoir state={state} inc={inc} next={next} onNext={() => {}} t={t} ru={false} />);
+    expect(html(goal)).toContain('Home gym');
+    expect(html({...goal,route:'gear',earnedCase:true})).toContain('Open case');
+    expect(html({...goal,panel:'drill'})).toContain('Training');
+  });
   it('keeps all 16 achievement shelves accessible while separating unstarted shelves once progress exists', () => {
     const { state, inc } = makeState({ matchSeq: 3, wins: 2, cleared: 1 });
     const html = renderToStaticMarkup(
-      <StoryBoard state={state} inc={inc} seen={1} tab="feats" onTab={() => {}} onScene={() => {}} ru={false} />,
+      <StoryBoard courtNoir state={state} inc={inc} seen={1} tab="feats" onTab={() => {}} onScene={() => {}} ru={false} />,
     );
     expect(html.match(/data-testid="cw-shelf-/g)?.length).toBe(16);
     expect(html).toContain('data-testid="cw-shelves-unstarted"');
+    const legacy=renderToStaticMarkup(<StoryBoard state={state} inc={inc} seen={1} tab="feats" onTab={() => {}} onScene={() => {}} ru={false} />);
+    expect(legacy.match(/data-testid="cw-shelf-/g)?.length).toBe(16);
+    expect(legacy).not.toContain('cw-shelves-unstarted');
   });
 });
