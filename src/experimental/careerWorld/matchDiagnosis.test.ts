@@ -38,6 +38,31 @@ describe('real match weakness diagnosis', () => {
     expect(diag?.action).toEqual({ kind: 'drill', axis: 'control' });
   });
 
+  it('never calls a legal winning out/net ball a mistake or a serve a stretched return', () => {
+    const events = Array.from({ length: 10 }, (_, i) => ({
+      kind: 'stroke', tick: 20 + i * 10, actor: 'alex', action: 'forehand', speed: 15, stretch: 0.9, incoming: 0, offGlass: false,
+    }));
+    const p = pt([...events, { kind: 'point', tick: 140, winner: 'near', reason: 'net', terminal: { actor: 'alex', kind: 'forced_error' } }]);
+    expect(diagnoseLiveSet([{ ...p, result: { ...p.result, winner: 'near' } }])).toBeUndefined();
+  });
+
+  it('does not attribute intervening glass bounces to an ordinary return', () => {
+    const p = pt([
+      { kind: 'surface', tick: 29, surface: 'glass' },
+      { kind: 'stroke', tick: 30, actor: 'alex', action: 'forehand', speed: 14, stretch: 0.2, offGlass: false, incoming: 12 },
+      { kind: 'point', tick: 50, terminal: { actor: 'alex', kind: 'unforced_error' } },
+    ]);
+    expect(diagnoseLiveSet([p,p])?.kind).toBe('errors');
+  });
+
+  it('does not advise a weakness in partner shot types from the player alone', () => {
+    const events = Array.from({ length: 10 }, (_, i) => ({
+      kind: 'stroke', tick: 20 + i * 10, actor: 'alex', action: 'forehand', speed: 15, stretch: 0.1, incoming: 12, offGlass: false,
+    }));
+    const diag = diagnoseLiveSet([pt(events)]);
+    expect(diag?.fact).toBe('You played no lobs or volleys on returns');
+  });
+
   it('returns undefined when no real weakness threshold was crossed', () => {
     const clean = pt([
       { kind: 'stroke', tick: 20, actor: 'alex', action: 'volley_fh', x: 0, y: 1.2, z: 2, speed: 20, stretch: 0.1, offGlass: false, incoming: 12 },

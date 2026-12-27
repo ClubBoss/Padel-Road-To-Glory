@@ -74,7 +74,7 @@ describe('one lawful post-Crown road',()=>{
    const wBase = { ...freshWorldBlock(d), crown: { n: 0, from: d.matchSeq + 2, run: 0, best: 0, met: {} } };
    // When earnedGearRoute is unavailable (localWins = 0, ordinary rivals already beaten), waitingCases routes to Gear first.
    const sealed = roadGuide(d, wBase, { ...c, waitingCases: 2 }, 'world');
-   expect(sealed).toMatchObject({ route: 'gear', title: ['Next challenger in 2 sets', 'Next challenger in 2 sets'] });
+   expect(sealed).toMatchObject({ route: 'gear', earnedCase: true, title: ['Next challenger in 2 sets', 'Next challenger in 2 sets'] });
    expect(sealed?.brings?.[0]).toContain('Open 2 earned cases');
    // With no waiting cases and a 2-loss streak against an Arena rival, offers to settle the grudge.
    const ord = deltaFrontier(d).ordinaryRivals[0]!.name;
@@ -87,7 +87,8 @@ describe('one lawful post-Crown road',()=>{
    expect(grudge?.brings?.[0]).toContain('2 losses in a row');
    expect(grudge?.brings?.[0]).toContain('no new case promised');
    // Without a grudge, offers an unfinished earlier-club veteran rivalry for Rival Book variety.
-   const vetGoal = roadGuide(d, wBase, c, 'world');
+   expect(roadGuide(d, wBase, c, 'world')?.veteran).toBeUndefined();
+   const vetGoal = roadGuide(d, wBase, {...c,allowVeteran:true}, 'world');
    expect(vetGoal).toMatchObject({ veteran: { club: 0, rival: vet.name } });
    expect(vetGoal?.brings?.[0]).toContain('Veteran rivalry');
    expect(vetGoal?.brings?.[0]).toContain('no new case promised');

@@ -34,8 +34,13 @@ describe('authentic doubles and rival matchup scouting', () => {
     const same = planMatchupRead('Inez & Dani', 'net_pressure', memory);
     const fresh = planMatchupRead('Inez & Dani', 'patient_defense', memory);
     expect(same?.historyNote).toBe('Aggression: 0–2');
-    expect(fresh?.historyNote).toContain('Fresh plan after 2 losses on Aggression');
+    expect(fresh?.historyNote).toContain('Untried plan · 2 straight losses vs them');
     expect(rivalRecordSummary(memory)).toEqual({ won: 0, lost: 2 });
+  });
+
+  it('does not convert lifetime plan records into the current loss streak or a total match count', () => {
+    const memory: RivalMemory = { first: [2,0,2,4], last: [40,0,2,4], run: -2, plans: { net_pressure: [4,12], balanced:[8,1] } };
+    expect(planMatchupRead('Inez & Dani', 'patient_defense', memory)?.historyNote).toBe('Untried plan · 2 straight losses vs them');
   });
 
   it('describes authentic complementary doubles fit for Mateo, Sofia, and Lucas', () => {

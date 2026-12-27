@@ -21,7 +21,7 @@ export default function WatchRallyPlayer({record,locale}:{record:LiveMatchRecord
   const [playing,setPlaying]=useState(!reduced),[speed,setSpeed]=useState(1),[focusFinish,setFocusFinish]=useState(false);
   const [contrastPref]=useState(()=>readHighContrastCourt());
   const highContrastCourt=replayCourtContrast(contrastPref,record.setup);
-  const [second,setSecond]=useState(0);
+  const [second,setSecond]=useState(0), [seekRevision,setSeekRevision]=useState(0);
   const elapsed=useRef(0), canvas=useRef<HTMLCanvasElement>(null), renderer=useRef<PadelMatchRenderer|null>(null);
   const clip=clips?.[selected];
   const [hallTest]=useState(()=>replayHallEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
@@ -56,11 +56,11 @@ export default function WatchRallyPlayer({record,locale}:{record:LiveMatchRecord
       worker=new Worker(new URL('./rallyVerifier.worker.ts',import.meta.url),{type:'module'});
       worker.onmessage=(e:MessageEvent<RallyClip[]>)=>{if(alive){if(!e.data.length)setFailed(true);else {readyClips=e.data;publish();}}worker?.terminate();};
       worker.onerror=()=>{if(alive)setFailed(true);worker?.terminate();};
-      worker.postMessage({record, showCritical:location.pathname==='/playtest' && ['localhost','127.0.0.1','[::1]'].includes(location.hostname) && unifiedPremiumSignature(q), includeMoments:true});
+      worker.postMessage({record, showCritical:location.pathname==='/playtest' && ['localhost','127.0.0.1','[::1]'].includes(location.hostname) && unifiedPremiumSignature(q), includeMoments:!ru});
       void loadPadelSpritePack(recordedKit(record)).then(v=>{if(alive){basePack=v;publish();}}).catch(()=>{if(alive)setFailed(true)});
     }catch{setFailed(true)}
     return ()=>{alive=false;worker?.terminate()};
-  },[record,venue]);
+  },[record,venue,ru]);
   const frames=useMemo(()=>{if(!clip||!pack)return;try{return paintRally(record,clip,pack,locale,reduced)}catch{return []}},[record,clip,pack,locale,reduced]);
   const duration=frames?.length ? (frames[frames.length-1]!.tick-frames[0]!.tick)/60 : 0;
   useEffect(()=>{
@@ -108,12 +108,12 @@ export default function WatchRallyPlayer({record,locale}:{record:LiveMatchRecord
     const hide=()=>{if(document.hidden)setPlaying(false)};
     document.addEventListener('visibilitychange',hide);
     return ()=>{cancelAnimationFrame(id);ro.disconnect();document.removeEventListener('visibilitychange',hide)};
-  },[frames,pack,duration,speed,reduced,locale,playing,venue,hallArt,highContrastCourt,focusFinish]);
+  },[frames,pack,duration,speed,reduced,locale,playing,venue,hallArt,highContrastCourt,focusFinish,seekRevision]);
   if(failed || (frames&&!frames.length))return <p role="status">{ru?'Запись не удалось воспроизвести.':'This recording could not be played.'}</p>;
   if(!clip||!frames||!clips)return <p role="status">{ru?'Готовим запись розыгрыша…':'Preparing the recorded rally…'}</p>;
   const select=(i:number)=>{elapsed.current=0;setSecond(0);setSelected(i);setPlaying(!reduced)};
   const done=elapsed.current>=duration;
-  const labelOf=(kind:RallyClip['kind'])=>kind==='decider'?(ru?'Решающее очко':'Set point'):kind==='critical'?(ru?'Ваш ключевой мяч':'Your key point'):kind==='glass'?(ru?'От стекла':'Glass recovery'):kind==='winner'?(ru?'Лучший удар':'Best winner'):(ru?'Длинный розыгрыш':'Longest rally');
+  const labelOf=(kind:RallyClip['kind'])=>kind==='decider'?(ru?'Решающее очко':'Set point'):kind==='critical'?(ru?'Ваш ключевой мяч':'Your key point'):kind==='glass'?'Glass recovery':kind==='winner'?'Best winner':(ru?'Длинный розыгрыш':'Longest rally');
   return <div data-testid="recorded-rally-player">
     <div style={{display:'flex',flexWrap:'wrap',gap:6}}>{clips.map((item,i)=>
       <button type="button" key={`${item.kind}-${item.index}`} aria-pressed={i===selected} disabled={i===selected} className="x2-btn is-quiet" style={{minHeight:44}}
@@ -139,9 +139,9 @@ export default function WatchRallyPlayer({record,locale}:{record:LiveMatchRecord
       <button type="button" aria-label={ru?'Скорость воспроизведения':'Playback speed'} className="x2-btn is-quiet" style={{minHeight:44,minWidth:44}}
         onClick={()=>setSpeed(s=>s===1?0.5:1)}>{speed}×</button>
       {duration>3.5 && !ru && <button type="button" data-testid="recorded-rally-finish" className="x2-btn is-quiet" style={{minHeight:44}}
-        onClick={()=>{elapsed.current=Math.max(0,duration-3);setSecond(Math.floor(elapsed.current));setPlaying(!reduced);}}>Final 3s</button>}
+        onClick={()=>{elapsed.current=Math.max(0,duration-3);setSecond(Math.floor(elapsed.current));setSeekRevision(n=>n+1);setPlaying(!reduced);}}>Final 3s</button>}
       {!reduced && !ru && <button type="button" data-testid="recorded-rally-framing" aria-pressed={focusFinish} className="x2-btn is-quiet" style={{minHeight:44}}
-        onClick={()=>setFocusFinish(f=>!f)}>{focusFinish?'Focus finish':'Full court'}</button>}
+        onClick={()=>setFocusFinish(f=>!f)}>Focus finish</button>}
       <span style={{marginLeft:'auto',fontSize:13}}>{second}s / {Math.ceil(duration)}s</span>
     </div>
   </div>;

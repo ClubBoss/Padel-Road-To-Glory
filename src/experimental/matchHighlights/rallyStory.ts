@@ -1,5 +1,5 @@
 import type { PracticeEvent } from '../livePractice/simulation';
-import type { Team } from '../livePractice/ball';
+import type { Finish, Team } from '../livePractice/ball';
 
 export type MomentTag = 'glass' | 'winner' | 'error' | 'exchange';
 
@@ -38,43 +38,28 @@ const ACTOR_NAME = (actor: string, names?: Readonly<Record<string, string>>): st
 export function analyzePointMoment(
   events: readonly PracticeEvent[],
   winner: Team,
-  reason: string,
+  reason: Finish,
   names?: Readonly<Record<string, string>>,
 ): RallyStory {
   const strokes = events.filter((e): e is Extract<PracticeEvent, { kind: 'stroke' }> => e.kind === 'stroke');
-  let glassSeen = false;
-  let glassRecoveries = 0;
-  let glassBounces = 0;
-  let peakSpeed = 0;
-  for (const e of events) {
-    if (e.kind === 'surface' && e.surface === 'glass') {
-      glassSeen = true;
-      glassBounces++;
-    } else if (e.kind === 'stroke') {
-      if (e.speed > peakSpeed) peakSpeed = e.speed;
-      if (glassSeen || e.offGlass) {
-        glassRecoveries++;
-        glassSeen = false;
-      }
-    }
-  }
+  // Only offGlass on an actual stroke attests a returned ball after legal glass contact.
+  const glassRecoveries = strokes.filter(e => e.offGlass).length;
+  const peakSpeed = Math.max(0, ...strokes.map(e => e.speed));
 
   const last = strokes.at(-1);
   const peakKmh = Math.round(peakSpeed * 3.6);
   const lastKmh = last ? Math.round(last.speed * 3.6) : 0;
   const actor = last ? ACTOR_NAME(last.actor, names) : undefined;
-  const action = last ? ACTION_LABEL[last.action] ?? 'Shot' : undefined;
+  const action = last ? last.incoming === 0 ? 'Serve' : ACTION_LABEL[last.action] ?? 'Shot' : undefined;
   const stretchedFinal = Boolean(last && last.stretch >= 0.7);
   const wonBy = winner === 'near' ? 'Your pair' : 'Opponents';
   const lastHitByNear = last ? last.actor === 'alex' || last.actor === 'mateo' : false;
 
-  // Clean decisive winner (opponent could not return a live stroke)
-  const isCleanWinner =
-    reason === 'winner' ||
-    reason === 'double_bounce' && Boolean(last && (lastHitByNear === (winner === 'near')));
+  // The actual scoring side is authoritative: a ball that bounced legally can win via net/out.
+  const isCleanWinner = reason !== 'service_fault' && Boolean(last && lastHitByNear === (winner === 'near'));
 
   if (isCleanWinner && last && actor && action) {
-    const isGlassFinish = glassRecoveries > 0 && (last.action === 'glass_recover_fh' || last.action === 'glass_recover_bh' || glassBounces >= 2);
+    const isGlassFinish = last.offGlass && last.incoming > 0;
     const speedPart = lastKmh >= 65 ? ` · ${lastKmh} km/h` : '';
     if (isGlassFinish) {
       return {
@@ -90,7 +75,7 @@ export function analyzePointMoment(
     return {
       tag: 'winner',
       headline: `${actor} · ${action} winner${speedPart}`,
-      detail: reason === 'double_bounce'
+      detail: reason === 'second_bounce'
         ? `${wonBy} forced a double bounce after ${strokes.length} shots.`
         : `${wonBy} closed the point cleanly (${strokes.length} shots).`,
       glassRecoveries,
@@ -101,10 +86,11 @@ export function analyzePointMoment(
   }
 
   // Point lost to an error (net, out, fault)
-  if (reason === 'net' || reason === 'out' || reason === 'fault') {
-    const errWord = reason === 'net' ? 'Into the net' : reason === 'out' ? 'Missed long/wide' : 'Fault';
+  if (last && lastHitByNear !== (winner === 'near')) {
+    const words: Record<Finish, string> = { second_bounce: 'Point lost', own_floor: 'Own-side bounce', direct_wall: 'Direct wall', own_mesh: 'Own fence', net: 'Into the net', out: 'Out', service_fault: 'Service fault' };
+    const errWord = words[reason];
     const stretchNote = stretchedFinal ? ' on a stretched reach' : '';
-    const glassNote = glassSeen ? ' right off the glass' : '';
+    const glassNote = last.offGlass ? ' off the glass' : '';
     const who = actor && action ? `${actor} (${action.toLowerCase()}${stretchNote}${glassNote})` : `${errWord}`;
     return {
       tag: 'error',

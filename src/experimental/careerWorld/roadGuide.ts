@@ -13,7 +13,7 @@ import { CUP_CHAIN,seasonEvents,type SeasonSources,type SeasonEventId } from './
 import type { WorldBlock } from './model';
 import { DIVISION_ROMAN } from './view';
 
-type GuideContext=Readonly<{ season:SeasonSources; plan:MatchPlan; waitingCases?:number }>;
+type GuideContext=Readonly<{ season:SeasonSources; plan:MatchPlan; waitingCases?:number; allowVeteran?:boolean }>;
 export type RoadGuideContext=GuideContext;
 const NAME={open:'Open Cup',regional:'Regional Cup',national:'National Cup',world:'World Cup',league:'World League'} as const;
 const line=(text:string)=>[text,text] as const;
@@ -30,12 +30,12 @@ const starCount=(m:WorldBlock['rivals'][string]|undefined)=>
   !m?0:Number((m.plans.balanced?.[0]??0)>0)+Number((m.plans.net_pressure?.[0]??0)>0)+Number((m.plans.patient_defense?.[0]??0)>0)+Number(m.best?.[3]===0);
 
 /** Lawful, worthwhile alternatives while waiting between Crown calls: never claims a repeat grants a new case. */
-function waitingAlternative(d:DeltaState,world:WorldBlock|undefined,waiting:HorizonGoal,waitingCases?:number):HorizonGoal{
+function waitingAlternative(d:DeltaState,world:WorldBlock|undefined,waiting:HorizonGoal,waitingCases?:number,allowVeteran=false):HorizonGoal{
   if(waitingCases&&waitingCases>0){
-    return {...waiting,route:'gear',brings:line(`Open ${waitingCases} earned case${waitingCases===1?'':'s'} while waiting`)};
+    return {...waiting,route:'gear',earnedCase:true,brings:line(`Open ${waitingCases} earned case${waitingCases===1?'':'s'} while waiting`)};
   }
   const ordinary=deltaFrontier(d).ordinaryRivals.map(r=>({name:r.name,veteran:undefined as {club:number;rival:string}|undefined}));
-  const veterans=previouslyMetVeterans(d).filter(v=>canPrepareClubRevisit(d,v.club,v.rival)).map(v=>({name:v.rival,veteran:{club:v.club,rival:v.rival}}));
+  const veterans=allowVeteran?previouslyMetVeterans(d).filter(v=>canPrepareClubRevisit(d,v.club,v.rival)).map(v=>({name:v.rival,veteran:{club:v.club,rival:v.rival}})):[];
   const pool=[...veterans,...ordinary];
   if(world){
     const memOf=(name:string)=>Object.hasOwn(world.rivals,name)?world.rivals[name]:undefined;
@@ -102,7 +102,7 @@ export function roadGuide(d:DeltaState,world:WorldBlock|undefined,ctx:RoadGuideC
     const waiting={...base,title:line(crown)};
     if(richReward)return awardRoute(richReward,waiting);
     if(call?.guest)return {...waiting,title:line(`A returning pair: ${call.pair.name}`),choice:{kind:'call'},brings:line('An optional visit while the next Crown challenger arrives; no Crown win or new case promised')};
-    return waitingAlternative(d,world,waiting,ctx.waitingCases);
+    return waitingAlternative(d,world,waiting,ctx.waitingCases,ctx.allowVeteran);
   }
   if(d.livingV1){
     const stage=tier==='league'?division!.div as 1|2|3:tier, r=readiness(d,stageAsk(stage));

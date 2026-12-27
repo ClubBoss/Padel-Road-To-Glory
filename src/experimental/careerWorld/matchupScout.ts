@@ -80,12 +80,8 @@ export function planMatchupRead(
       historyNote = `${planName}: ${rec[0]}–${rec[1]}`;
     } else if (memory.run <= -1) {
       const lostCount = Math.abs(memory.run);
-      const lastTried = (Object.entries(memory.plans) as [MatchPlan, readonly [number, number]][])
-        .filter(([, [, l]]) => l > 0)
-        .sort((a, b) => b[1][1] - a[1][1])[0]?.[0];
-      historyNote = lastTried && lastTried !== plan
-        ? `Fresh plan after ${lostCount} loss${lostCount === 1 ? '' : 'es'} on ${WORLD_PLAN[lastTried][0]}`
-        : `${lostCount} straight loss${lostCount === 1 ? '' : 'es'} vs them`;
+      // The by-plan totals omit mixed-plan sets and cannot describe the latest streak by plan.
+      historyNote = `Untried plan · ${lostCount} straight loss${lostCount === 1 ? '' : 'es'} vs them`;
     }
   }
 
@@ -115,7 +111,8 @@ export function rivalRecordSummary(memory?: RivalMemory): { readonly won: number
 export function partnerFitNote(partnerId: string, ownAxes: PrimaryAxes): string | undefined {
   const type = PARTNER_TYPE[partnerId];
   if (!type) return undefined;
-  const top = (['power', 'agility', 'control'] as const).reduce((a, b) => (ownAxes[b] > ownAxes[a] ? b : a));
+  const axes = ['power', 'agility', 'control'] as const;
+  const top = axes.find(a => axes.every(b => a === b || ownAxes[a] > ownAxes[b]));
   if (type === 'hammer') {
     return top === 'control'
       ? 'Complements your Control — finishes openings you build'

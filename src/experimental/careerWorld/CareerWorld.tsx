@@ -476,9 +476,15 @@ export function OtherPairRow({ pair, disabled, onFix }: { pair: Extract<LossRead
 }
 /** Result after a defeat: what happened by the numbers, and one or two things to change. The lesson is never marked as done here. */
 function LossCoach({ read, part, onFix, busy, ru, living = false, diagnosis }: { read: LossRead; /** Result shows the first advice; its details show the rest. */ part?: 'advice' | 'rest'; onFix?: (fix: readonly Fix[], keyboard: boolean) => void; busy?: boolean; ru: boolean; living?: boolean; diagnosis?: MatchDiagnosis }) {
-  const l = (p: Pair) => p[ru ? 1 : 0], rest = part !== 'advice', advice = part ? read.advice.filter((a, i) => (i === 0 || a.id === 'pair') === (part === 'advice')) : read.advice, face = read.lesson && clubMentor(read.lesson.lesson.mentor, ru)?.face;
+  const l = (p: Pair) => p[ru ? 1 : 0], rest = part !== 'advice', face = read.lesson && clubMentor(read.lesson.lesson.mentor, ru)?.face;
   const showDiagnosis = !ru && Boolean(diagnosis);
-  const practiceFix = showDiagnosis && diagnosis!.action.kind === 'practice' && (!part || part === 'advice') && onFix;
+  // A measured weakness gets one primary action. Keep the original alternatives in Details.
+  const action = showDiagnosis ? diagnosis!.action : undefined;
+  const specific = action?.kind === 'practice' ? true : action?.kind === 'drill' && (living || read.advice.some(a => a.id === 'drill' && a.axis === action.axis));
+  const primary = specific && onFix && (!part || part === 'advice') ? action : undefined;
+  const advice = specific && onFix
+    ? (part === 'advice' ? [] : read.advice.filter(a => !(a.id === 'drill' && action?.kind === 'drill' && a.axis === action.axis)))
+    : part ? read.advice.filter((a, i) => (i === 0 || a.id === 'pair') === (part === 'advice')) : read.advice;
   return <div className="cw-loss" data-testid="cw-result-loss">
     {showDiagnosis && (!part || part === 'advice') && <p className="cw-loss-diagnosis" data-testid="cw-loss-diagnosis"><strong>{diagnosis!.fact}</strong><small>{diagnosis!.cue}</small></p>}
     {rest && read.facts.length > 0 && <ul>{read.facts.map(f => <li key={f[0]}>{l(f)}</li>)}</ul>}
@@ -487,8 +493,11 @@ function LossCoach({ read, part, onFix, busy, ru, living = false, diagnosis }: {
       const what = a.id === 'plan' ? (ru ? `Реванш · ${l(PLAN_NAME[a.plan])}` : `Rematch · ${l(PLAN_NAME[a.plan])}`) : living && !ru ? `Train ${l(AXIS_NAME[a.axis])}` : `${l(AXIS_NAME[a.axis])} · ${ru ? '1 мин' : '1 min'}`;
       const body = <><Icon size={22} aria-hidden="true" /><span><strong>{what}</strong><small>{l(a.why)}</small></span></>;
       return fixes && onFix ? <button key={a.id} type="button" data-testid={`cw-loss-${a.id}`} disabled={busy} onClick={e => onFix(fixes, e.detail === 0)}>{body}<Play size={16} aria-hidden="true" /></button> : <p key={a.id} data-testid={`cw-loss-${a.id}`}>{body}</p>; })}
-    {practiceFix && !advice.some(a => a.id === 'plan') && <button type="button" data-testid="cw-loss-practice" disabled={busy} onClick={e => onFix([{ do: 'practice' }], e.detail === 0)}>
+    {primary?.kind === 'practice' && onFix && <button type="button" data-testid="cw-loss-practice" disabled={busy} onClick={e => onFix([{ do: 'practice' }], e.detail === 0)}>
       <Crosshair size={22} aria-hidden="true" /><span><strong>Try in Practice</strong><small>30s live rally · no score, returns to Matchday</small></span><Play size={16} aria-hidden="true" />
+    </button>}
+    {primary?.kind === 'drill' && onFix && <button type="button" data-testid="cw-loss-drill" disabled={busy} onClick={e => onFix([{ do: 'drill', axis: primary.axis }], e.detail === 0)}>
+      <span><strong>Train {l(AXIS_NAME[primary.axis])}</strong><small>{living ? 'Choose your exercise' : '1 min at home'}</small></span><Play size={16} aria-hidden="true" />
     </button>}
     {rest && read.lesson && <p className="cw-loss-lesson" data-testid="cw-loss-lesson">{face?.src && <img className="cw-face" src={face.src} alt="" width={36} height={36} />}<span><strong>{l(read.lesson.lesson.title)}</strong><small>{l(read.lesson.note)}</small></span></p>}
   </div>;

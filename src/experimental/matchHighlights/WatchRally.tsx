@@ -18,7 +18,7 @@ export function WatchRally({record,locale,back,compact=false}:{record:LiveMatchR
   },[open]);
   return <>
     <button ref={anchor} type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid={compact?'watch-recorded-rally-compact':'watch-recorded-rally'}
-      onClick={()=>setSelected(capturePlayback(record))}>{compact?(ru?'▶ Повтор':'▶ Replay'):(ru?'▶ Смотреть розыгрыш':'▶ Watch a rally')}</button>
+      onClick={()=>setSelected(capturePlayback(record))}>{compact?'▶ Replay':(ru?'▶ Смотреть розыгрыш':'▶ Watch a rally')}</button>
     {open && selected && <dialog ref={dialog} data-testid="recorded-rally-dialog" aria-labelledby={title} onCancel={e=>{e.preventDefault();setSelected(undefined)}}
       style={{width:'min(94vw, 30rem)', maxWidth:'94vw',maxHeight:'92dvh',overflowY:'auto',boxSizing:'border-box',margin:'auto',padding:12,background:'#0b1925',color:'#f1f4e8',border:'1px solid rgba(255,212,71,0.34)',borderRadius:18,boxShadow:'0 18px 48px rgba(0,0,0,0.65)'}}>
       <header style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,marginBottom:6}}>

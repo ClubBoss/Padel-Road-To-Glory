@@ -40,27 +40,23 @@ export function diagnoseLiveSet(points: readonly (LivePoint & { readonly net?: N
       theirNet += point.net.theirs[0];
       theirAll += point.net.theirs[1];
     }
-    let glassRecent = false;
-    let alexLastOffGlass = false;
+    let lastStroke: Extract<LivePoint['events'][number], { kind: 'stroke' }> | undefined;
     for (const e of point.events) {
-      if (e.kind === 'surface' && e.surface === 'glass') {
-        glassRecent = true;
-      } else if (e.kind === 'stroke') {
-        if (e.actor === 'alex') {
+      if (e.kind === 'stroke') {
+        lastStroke = e;
+        if (e.actor === 'alex' && e.incoming > 0) {
           strokes++;
           if (e.stretch >= FULL_STRETCH) stretched++;
           if (e.action === 'lob') lobs++;
           if (e.action === 'volley_fh' || e.action === 'volley_bh') volleys++;
-          alexLastOffGlass = glassRecent || Boolean(e.offGlass);
         }
-        glassRecent = false;
-      } else if (e.kind === 'point' && e.terminal?.actor === 'alex') {
-        if (e.terminal.kind === 'winner') {
+      } else if (e.kind === 'point' && e.terminal?.actor === 'alex' && point.result.reason !== 'service_fault') {
+        if (point.result.winner === 'near') {
           winners++;
-        } else if (e.terminal.kind !== 'service_fault') {
+        } else if (lastStroke?.actor === 'alex' && lastStroke.incoming > 0) {
           errors++;
           if (point.result.reason === 'net') netErrors++;
-          if (alexLastOffGlass || glassRecent) glassLosses++;
+          if (lastStroke.offGlass) glassLosses++;
         }
       }
     }
@@ -80,7 +76,7 @@ export function diagnoseLiveSet(points: readonly (LivePoint & { readonly net?: N
     return {
       kind: 'late',
       fact: `Stretched on ${pct}% of your returns`,
-      cue: 'Arriving late shrinks your margin — Agility training speeds up court recovery.',
+      cue: 'A stretched reach shrinks your margin — Agility training helps court recovery.',
       action: { kind: 'drill', axis: 'agility' },
     };
   }
@@ -110,7 +106,7 @@ export function diagnoseLiveSet(points: readonly (LivePoint & { readonly net?: N
   if (strokes >= 10 && lobs === 0 && volleys === 0 && winners <= 1) {
     return {
       kind: 'predictable',
-      fact: 'No lobs or net volleys in this set',
+      fact: 'You played no lobs or volleys on returns',
       cue: 'Mixing height and net pressure breaks opponent rhythm — try a quick Practice rally.',
       action: { kind: 'practice' },
     };

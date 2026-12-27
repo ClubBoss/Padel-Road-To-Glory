@@ -30,7 +30,7 @@ export function RivalBook({ state, world, onGo }: { state: DeltaState; world: Wo
       const a = pairFace(name, false), b = pairFace(name, true);
       const tendency = rivalTendency(name), mem = Object.hasOwn(world.rivals, name) ? world.rivals[name] : undefined, rec = rivalRecordSummary(mem);
       const body = <><span className="cw-book-faces" aria-hidden="true">{a && <img src={a} alt="" loading="lazy" decoding="async" />}{b && <img src={b} alt="" loading="lazy" decoding="async" />}</span>
-        <span className="cw-book-text"><strong>{name}</strong>{(tendency || rec) && <small className="cw-book-meta" data-testid={`cw-book-meta-${name}`}>{[tendency?.label, rec ? `${rec.won}–${rec.lost}` : undefined].filter(Boolean).join(' · ')}</small>}<RivalStars stars={stars} /></span></>;
+        <span className="cw-book-text"><strong>{name}</strong>{(tendency || rec) && <small className="cw-book-meta" data-testid={`cw-book-meta-${name}`}>{[tendency?.label, rec ? `${rec.won}–${rec.lost} fixed-plan sets` : undefined].filter(Boolean).join(' · ')}</small>}<RivalStars stars={stars} /></span></>;
       return <li key={name} data-testid={`cw-book-${name}`} data-met={met || undefined} data-full={stars.length === STARS.length || undefined}>{go && onGo
         ? <button type="button" aria-label={`Play ${name}. Stars: ${stars.length} of ${STARS.length}`} onClick={e => onGo({ id: `book-${name}`, term: 'season', title: [name, name], have: stars.length, need: STARS.length, ...go }, e.detail === 0)}>{body}<ChevronRight size={18} aria-hidden="true" /></button> : <div>{body}</div>}</li>; })}</ul>
     {!open && sorted.length > 6 && <button type="button" className="cw-book-all" data-testid="cw-book-all" onClick={() => setOpen(true)}>All {sorted.length} pairs</button>}

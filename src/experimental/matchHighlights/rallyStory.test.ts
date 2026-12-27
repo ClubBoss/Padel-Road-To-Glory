@@ -12,7 +12,7 @@ describe('truthful recorded point moment analysis', () => {
       { kind: 'stroke', tick: 60, actor: 'mia', action: 'lob', x: -1, y: 1.1, z: -6, speed: 12, incoming: 12 },
       { kind: 'stroke', tick: 120, actor: 'alex', action: 'smash', x: 0.5, y: 2.3, z: 2, speed: 30, incoming: 11 },
     ] as unknown as PracticeEvent[];
-    const story = analyzePointMoment(events, 'near', 'winner', { alex: 'Alex', mia: 'Mia' });
+    const story = analyzePointMoment(events, 'near', 'second_bounce', { alex: 'Alex', mia: 'Mia' });
     expect(story.tag).toBe('winner');
     expect(story.headline).toContain('Alex · Smash winner');
     expect(story.headline).toContain('108 km/h');
@@ -33,6 +33,23 @@ describe('truthful recorded point moment analysis', () => {
     expect(story.stretchedFinal).toBe(true);
   });
 
+  it('distinguishes valid winning out/net contacts from a fault, and only counts real glass returns', () => {
+    const stroke = { kind: 'stroke', tick: 10, actor: 'alex', action: 'forehand', x: 1, y: 1, z: 7, speed: 24, incoming: 12, offGlass: false, stretch: 0.2 };
+    const glass = { kind: 'surface', tick: 11, surface: 'glass', x: 1, y: 1, z: 7 };
+    const other = { ...stroke, tick: 15, actor: 'mia' };
+    const events = [stroke, glass, other] as unknown as PracticeEvent[];
+    for (const reason of ['out', 'net'] as const) {
+      expect(analyzePointMoment(events, 'far', reason)).toMatchObject({ tag: 'winner', glassRecoveries: 0 });
+      expect(analyzePointMoment(events, 'near', reason)).toMatchObject({ tag: 'error', glassRecoveries: 0 });
+    }
+    expect(analyzePointMoment(events, 'near', 'direct_wall').tag).toBe('error');
+  });
+
+  it('does not label a serve as a forehand winner', () => {
+    const events = [{ kind: 'stroke', tick: 20, actor: 'alex', action: 'forehand', speed: 15, incoming: 0 }] as unknown as PracticeEvent[];
+    expect(analyzePointMoment(events, 'near', 'second_bounce').headline).toContain('Serve winner');
+  });
+
   it('preserves default recordedHighlights count while offering glass/winner moments when requested', () => {
     const record = carrier as unknown as LiveMatchRecord;
     const base = recordedHighlights(record);
@@ -44,5 +61,6 @@ describe('truthful recorded point moment analysis', () => {
     // No duplicate point indices across selected highlight pills
     const indices = new Set(expanded.map(c => c.index));
     expect(indices.size).toBe(expanded.length);
+    expect(expanded.some(c => c.story?.tag === 'winner')).toBe(true);
   });
 });

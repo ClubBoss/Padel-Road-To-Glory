@@ -89,7 +89,7 @@ export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining
           : better ? better.verdict !== 'equal' && <span data-good={fit === 'equip' || undefined}>{fit === 'equip' ? 'Upgrade · ' : better.verdict === 'mixed' ? 'Trade-off · ' : ''}{gearDeltaText(better, false).split(' · ').filter(v => !/^0\s/.test(v)).map(v => v.replace(/PWR|AGI|CTL/, k => FULL[k]!)).join(' · ')}</span>
           : copy ? (() => {
             const rate = archive ? Math.round(masteryItemRate(archive, draw.id, copy.copies) * 10) / 10 : 0;
-            const bonus = rate > 0 ? ` · +${rate}% stats` : '';
+            const bonus = rate > 0 ? ` · total +${rate}% item stats` : '';
             return <div className="cw-merge-prize" data-testid="cw-case-merge" data-level={copy.level} data-kind={copy.kind}>
               <b>{copy.kind === 'promoted' ? `Upgraded to level ${MASTERY_ROMAN[copy.level - 1]}${bonus}` : `Level ${MASTERY_ROMAN[copy.level - 1]}${bonus}`}</b>
               {copy.level < 5 ? <><progress aria-label={`Level ${MASTERY_ROMAN[Math.min(copy.level, 4)]} progress after this case`}

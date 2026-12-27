@@ -1742,6 +1742,7 @@ export function WaveX2CareerView({
     gear: keyboard => goFromControl('athlete', keyboard, 'equipment'), career: keyboard => goFromControl('career', keyboard),
     home: keyboard => openHomeUpgrades(keyboard), buy: (id, track, keyboard) => openHomePurchase(id, track, keyboard), cup: keyboard => browseRanked(keyboard, 'cup'), partner: keyboard => goFromControl('athlete', keyboard, 'partner'),
     arena:(mode,keyboard)=>mode==='resume'?resumeActiveArenaTour(keyboard):openArenaDrawer(keyboard),
+    earnedCase: () => { if (!worldBlocked && !resultBusy && sealed[0] && !state.draft) openOne(sealed[0]); },
     gearSlot:(slot,keyboard)=>{setFocusSlot(slot);goFromControl('athlete',keyboard,'equipment');},
     // Same as the Career cup cards: preselect a lawful opponent or cup on Matchday; the match starts only from there.
     choose: (pick, keyboard) => {
@@ -1798,7 +1799,7 @@ export function WaveX2CareerView({
     ? state.archive?.cases.find(c => c.kind === 'earned' && c.seq === unboxed.seq && c.milestone === unboxed.milestone)
     : undefined;
   const caseRow = !showReward && sealed.length > 0 && !state.draft ? <CaseRow count={sealed.length} disabled={worldBlocked} onOpen={() => openOne(sealed[0]!)} /> : undefined;
-  const worldCareer = incremental?.inc.world ? careerGoals(state, convergence?.rpg, incremental.inc, homeVeteranProgress, Boolean(rankedWorldContext), reputationCups, false,!ru&&worldSeason?{season:worldSeason,plan,waitingCases:sealed.length}:undefined) : undefined;
+  const worldCareer = incremental?.inc.world ? careerGoals(state, convergence?.rpg, incremental.inc, homeVeteranProgress, Boolean(rankedWorldContext), reputationCups, false,!ru&&worldSeason?{season:worldSeason,plan,waitingCases:sealed.length,allowVeteran:Boolean(homeVeteranProgress)}:undefined) : undefined;
   const worldNext = worldCareer?.goals[0];
   // Career World: which sections this career has met, the chapter it is living and the scene being watched.
   // A section that opened with the last set is told first; one the player has passed by for a while may wait.
