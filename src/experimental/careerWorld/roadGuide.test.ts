@@ -1,5 +1,6 @@
 import { describe,it,expect,vi } from 'vitest';
 import { createDelta,DELTA_ARENA_EVENTS,deltaFrontier,type DeltaState } from '../w19/deltaEngine';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { freshArchive } from '../bplus/archive';
 import { freshLiving } from '../livingHome/rules';
 import { freshWorldBlock } from './model';
@@ -50,5 +51,46 @@ describe('one lawful post-Crown road',()=>{
    followGoal({...common,route:'match',arena:'resume'},routes,false);
    followGoal({...common,route:'gear',gearSlot:'shoes'},routes,true);
    expect(choose).toHaveBeenCalledWith({kind:'call'},true);expect(arena).toHaveBeenCalledWith('resume',false);expect(gearSlot).toHaveBeenCalledWith('shoes',true);
+ });
+ it('offers varied lawful waiting alternatives (sealed cases, active rivalry, veteran Rival Book) without changing Crown cadence',()=>{
+   const vet = FRONTIERS[0]!.ordinaryRivals[0]!;
+   const base = d0();
+   const d: DeltaState = {
+     ...base,
+     localWins: 0,
+     arenaMedals: [...DELTA_ARENA_EVENTS],
+     development: { home: 0, coach: 0 } as unknown as DeltaState['development'],
+     athlete: { ...base.athlete, economy: { ...base.athlete.economy, ledgerVersion: 2 } },
+     world: {
+       functional: true,
+       importedSets: 0,
+       rivals: {
+         ...base.world!.rivals,
+         [vet.name]: { won: 1, played: 1 },
+       },
+     } as unknown as DeltaState['world'],
+   };
+   const c = ctx({ access: { open: { ready: false, reason: 'defences-required' } }, road: { defended: 1 } });
+   const wBase = { ...freshWorldBlock(d), crown: { n: 0, from: d.matchSeq + 2, run: 0, best: 0, met: {} } };
+   // When earnedGearRoute is unavailable (localWins = 0, ordinary rivals already beaten), waitingCases routes to Gear first.
+   const sealed = roadGuide(d, wBase, { ...c, waitingCases: 2 }, 'world');
+   expect(sealed).toMatchObject({ route: 'gear', earnedCase: true, title: ['Next challenger in 2 sets', 'Next challenger in 2 sets'] });
+   expect(sealed?.brings?.[0]).toContain('Open 2 earned cases');
+   // With no waiting cases and a 2-loss streak against an Arena rival, offers to settle the grudge.
+   const ord = deltaFrontier(d).ordinaryRivals[0]!.name;
+   const grudgeWorld = {
+     ...wBase,
+     rivals: { [ord]: { won: 0, lost: 2, run: -2, first: [d.matchSeq - 1, 0, 3, 6] as const, last: [d.matchSeq, 0, 2, 6] as const, plans: {} } },
+   };
+   const grudge = roadGuide(d, grudgeWorld, c, 'world');
+   expect(grudge).toMatchObject({ choice: { kind: 'ordinary', name: ord } });
+   expect(grudge?.brings?.[0]).toContain('2 losses in a row');
+   expect(grudge?.brings?.[0]).toContain('no new case promised');
+   // Without a grudge, offers an unfinished earlier-club veteran rivalry for Rival Book variety.
+   expect(roadGuide(d, wBase, c, 'world')?.veteran).toBeUndefined();
+   const vetGoal = roadGuide(d, wBase, {...c,allowVeteran:true}, 'world');
+   expect(vetGoal).toMatchObject({ veteran: { club: 0, rival: vet.name } });
+   expect(vetGoal?.brings?.[0]).toContain('Veteran rivalry');
+   expect(vetGoal?.brings?.[0]).toContain('no new case promised');
  });
 });

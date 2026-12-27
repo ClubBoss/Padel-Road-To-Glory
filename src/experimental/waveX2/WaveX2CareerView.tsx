@@ -1723,8 +1723,11 @@ export function WaveX2CareerView({
   };
   const selectVeteranGoal = (pair:{club:number;rival:string},keyboard:boolean,fromResult=false) => {
     const current = fromResult ? resultVeteranProgress : revisitAvailable() ? clubRevisitProgress(state,clubRevisitWins) : undefined;
-    const next = nextClubRevisit(current);
-    if (!next || next.club!==pair.club || next.rival!==pair.rival || disabled || pendingPlay ||
+    if (fromResult) {
+      const next = nextClubRevisit(current);
+      if (!next || next.club!==pair.club || next.rival!==pair.rival) return;
+    }
+    if (!current || disabled || pendingPlay ||
       quickBusy.current || matchdayKitWrite.current || resultBusy || !canPrepareClubRevisit(state,pair.club,pair.rival)) return;
     setChoice(undefined);
     setOpenArena(false);
@@ -1739,6 +1742,7 @@ export function WaveX2CareerView({
     gear: keyboard => goFromControl('athlete', keyboard, 'equipment'), career: keyboard => goFromControl('career', keyboard),
     home: keyboard => openHomeUpgrades(keyboard), buy: (id, track, keyboard) => openHomePurchase(id, track, keyboard), cup: keyboard => browseRanked(keyboard, 'cup'), partner: keyboard => goFromControl('athlete', keyboard, 'partner'),
     arena:(mode,keyboard)=>mode==='resume'?resumeActiveArenaTour(keyboard):openArenaDrawer(keyboard),
+    earnedCase: () => { if (!worldBlocked && !resultBusy && sealed[0] && !state.draft) openOne(sealed[0]); },
     gearSlot:(slot,keyboard)=>{setFocusSlot(slot);goFromControl('athlete',keyboard,'equipment');},
     // Same as the Career cup cards: preselect a lawful opponent or cup on Matchday; the match starts only from there.
     choose: (pick, keyboard) => {
@@ -1760,7 +1764,17 @@ export function WaveX2CareerView({
   function openLivingTraining() { closeSheets(); openSheet(document.querySelector('[data-testid="living-training"]')); }
   function applyWorldFix(fix: Fix, keyboard: boolean) {
     if (worldBlocked || quickBusy.current || matchdayKitWrite.current || state.draft) return;
-    if (fix.do === 'drill') { void incremental?.act?.({ op: 'world-drill', drill: [fix.axis, 0] }); return; }
+    if (fix.do === 'drill') {
+      if (state.livingV1) { openLivingTraining(); return; }
+      void incremental?.act?.({ op: 'world-drill', drill: [fix.axis, 0] });
+      return;
+    }
+    if (fix.do === 'practice') {
+      if (competitionActive || state.tour?.active) return;
+      goFromControl('matchday', keyboard);
+      window.setTimeout(() => { document.querySelector<HTMLButtonElement>('[data-testid="cw-practice-open"]')?.click(); }, 90);
+      return;
+    }
     if (fix.do === 'partner') { if (fix.met) void onDevelop(s => switchDeltaPartner(s, fix.id)); else goFromControl('athlete', keyboard, 'partner'); return; }
     if (fix.do === 'plan') { selectMatchdayPlan(fix.plan); setVeteranPick(pick => pick && { ...pick, plan: fix.plan }); return; }
     if (fix.do === 'side') { selectMatchdaySide(fix.side); setVeteranPick(pick => pick && { ...pick, side: fix.side }); return; }
@@ -1786,7 +1800,7 @@ export function WaveX2CareerView({
     ? state.archive?.cases.find(c => c.kind === 'earned' && c.seq === unboxed.seq && c.milestone === unboxed.milestone)
     : undefined;
   const caseRow = !showReward && sealed.length > 0 && !state.draft ? <CaseRow count={sealed.length} disabled={worldBlocked} onOpen={() => openOne(sealed[0]!)} /> : undefined;
-  const worldCareer = incremental?.inc.world ? careerGoals(state, convergence?.rpg, incremental.inc, homeVeteranProgress, Boolean(rankedWorldContext), reputationCups, false,!ru&&worldSeason?{season:worldSeason,plan,waitingCases:sealed.length}:undefined) : undefined;
+  const worldCareer = incremental?.inc.world ? careerGoals(state, convergence?.rpg, incremental.inc, homeVeteranProgress, Boolean(rankedWorldContext), reputationCups, false,!ru&&worldSeason?{season:worldSeason,plan,waitingCases:sealed.length,allowVeteran:Boolean(homeVeteranProgress)}:undefined) : undefined;
   const worldNext = worldCareer?.goals[0];
   // Career World: which sections this career has met, the chapter it is living and the scene being watched.
   // A section that opened with the last set is told first; one the player has passed by for a while may wait.
@@ -1880,13 +1894,21 @@ export function WaveX2CareerView({
   const livingReady = living2 ? clubReadiness(state) ?? (livingStage && readiness(state, stageAsk(livingStage))) : undefined;
   const livingBusy = Boolean(state.draft || state.tour?.active || competitionActive), livingWins = state.cleared < FRONTIERS.length ? { have: Math.min(2, state.localWins), need: 2 } : undefined;
   const livingGear = livingReady && !livingBusy ? gearGuidance(known,livingReady.ask.gear,plan,sealed.length) : undefined;
+  const livingNow = drillOf(state.livingV1?.now?.drill);
   // Living Home's new directions are English-only, including names in the hints.
+  const bodyHint = livingReady && state.livingV1 && livingReady.body < livingReady.ask.body ? (() => {
+    const w = livingReady.weakest, label = w[0]!.toUpperCase() + w.slice(1), gap = livingReady.ask.body - livingReady.body;
+    if (state.livingV1.tired) return `Train ${label} to ${livingReady.ask.body} (+${gap}) · resting now, matches stay open.`;
+    if (livingNow?.axes.includes(w)) return `Training ${label} (${livingNow.name}) toward ${livingReady.ask.body} (${livingReady.body}/${livingReady.ask.body}).`;
+    if (livingNow) return `${label} ${livingReady.body}/${livingReady.ask.body} (+${gap}) · switch from ${livingNow.name} to train it.`;
+    return `Train ${label} to ${livingReady.ask.body} (+${gap}): every attribute must reach ${livingReady.ask.body}.`;
+  })() : undefined;
   const gearHint = livingGear?.kind==='waiting'
     ? `${livingGear.count} earned case${livingGear.count===1?'':'s'} ready. Reveal before comparing gear.`
     : livingGear?.kind==='compare'
     ? `Compare ${archiveModelName(en=>en,livingGear.model)} (+${livingGear.gain} kit points; strength ${livingGear.after}).`
     : livingGear?.kind==='case'
-    ? `${archiveSeriesName(en=>en,livingGear.tier)} case: ${livingGear.balance}/${livingGear.price} PP.${livingGear.balance<livingGear.price?` Need ${livingGear.price-livingGear.balance} more PP.`:''}` : undefined;
+    ? `${archiveSeriesName(en=>en,livingGear.tier)} case: ${livingGear.balance}/${livingGear.price} PP.${livingGear.balance<livingGear.price?` Need ${livingGear.price-livingGear.balance} more PP.`:' Ready to open in Gear.'}` : undefined;
   const earnRoute=livingGear?.kind==='case'?livingGear.route:undefined;
   const livingEarn=earnRoute && !disabled && !pendingPlay && !problemText && !onReopen ? (
     earnRoute.kind==='tour' ? {label:'Earn PP · Arena tours',open:openArenaDrawer}
@@ -1894,11 +1916,10 @@ export function WaveX2CareerView({
       : {label:earnRoute.caseOnWin?`Win a case · ${earnRoute.name}`:`Earn PP · ${earnRoute.name}`,open:(keyboard:boolean)=>homeLifeRoutes.choose?.({kind:'ordinary',name:earnRoute.name},keyboard)}
   ):undefined;
   const readyCard = livingReady && !livingReady.ready && !livingBusy ? <ReadyCard title={livingStage ? STAGE_NAME(livingStage) : `Title of ${FRONTIERS[state.cleared]!.name.split(' · ').pop()}`} ready={livingReady} {...(livingWins ? { wins: livingWins } : {})} onTrain={openLivingTraining}
-    gearHelp={gearHint} earn={livingEarn}
+    bodyHelp={bodyHint} gearHelp={gearHint} earn={livingEarn}
     onGear={keyboard => { if(livingGear?.kind==='waiting' && sealed[0]) { if (!worldBlocked) openOne(sealed[0]); return; } if(livingGear?.kind==='compare')setFocusSlot(livingGear.slot); goFromControl('athlete', keyboard, 'equipment'); }} {...(tab === 'home' && sectionOpen('goals') ? { onGoals: () => { openDeck('cw-home-deck', 'goals'); } } : {})} {...(tab === 'matchday' ? {} : { onPlay: (keyboard: boolean) => goFromControl('matchday', keyboard) })} /> : undefined;
   const livingBody: Body | undefined = state.livingV1 && { level: bodyOf(state)!, train: openLivingTraining };
   const livingSheet = living2 && <TrainingSheet state={state} inc={living2} act={incremental?.act} disabled={disabled || pendingPlay || Boolean(onReopen || problemText)} />;
-  const livingNow = drillOf(state.livingV1?.now?.drill);
   const homeNews = !nextFirst && freshSection && !['invest', 'goals', storyAsks].includes(freshSection) ? worldStrip : undefined;
   const academyQuery = new URLSearchParams(location.search);
   const academyPractice = clubhouseV2 && academyQuery.getAll('academy1').length === 1 && academyQuery.get('academy1') === '1';
@@ -3446,6 +3467,7 @@ export function WaveX2CareerView({
         {tab === 'matchday' && !competitionActive && (
           <WaveX2Matchday crownDue={calledIntent && crownDue} quickRunning={quickRunning} liveBuild={incremental?.inc.world ? liveBuild : undefined}
             planRecords={incremental?.inc.world ? rival => planRecord(incremental.inc.world!, rival) : undefined}
+            rivalHistory={incremental?.inc.world ? rival => Object.hasOwn(incremental.inc.world!.rivals, rival) ? incremental.inc.world!.rivals[rival] : undefined : undefined}
             rivalStars={rivalStars}
             groundCard={groundCard}
             rivalMemory={incremental?.inc.world ? name => { const pick = currentVeteranPick(), title = !pick && Boolean(matchdayIntent?.champion); return <>{(pick || (matchdayIntent?.arenaEvent ? matchdayIntent.lateLive : !title || matchdayIntent?.live)) && <CourtDuel state={state} you={athleteName.value} rpg={convergence?.rpg} rival={name} plan={pick?.plan ?? plan} title={title} club={pick?.club} cup={pick ? undefined : matchdayIntent?.arenaEvent} elite={matchdayIntent?.elite} call={pick ? undefined : matchdayIntent?.call}
@@ -3939,7 +3961,10 @@ export function WaveX2CareerView({
         <LivingResult caseRow={wonNow?.kind === 'earned' && (wonNow.milestone === 'milestone:first-win' ? <CaseHero disabled={resultBusy} onOpen={() => openOne(wonNow)} /> : <CaseSaved count={sealed.length} />)} worldSteps={worldChapter ? <ResultSteps chapter={worldChapter} scene={resultScene} onScene={id => { onDismissReward(); setWorldScene(id); }} busy={worldBlocked || resultBusy} onGo={rankedResult ? undefined : (goal, keyboard) => { onDismissReward(); followStep(goal, keyboard); }} ru={ru} /> : undefined} worldCareer={worldCareer} onWorldGoal={worldBlocked || resultBusy ? undefined : (goal, keyboard) => { onDismissReward(); followGoal(goal, homeLifeRoutes, keyboard); }} careerInc={incremental?.inc} worldDirection={worldDirection} onWorldFix={incremental?.inc.world && !worldBlocked && !resultBusy ? (fixes, keyboard) => {
             onDismissReward();
             const drill = fixes.find(f => f.do === 'drill');
-            if (drill) { applyWorldFix(drill, keyboard); goFromControl('home', keyboard); } else prepareWorldSet(fixes, keyboard);
+            const practice = fixes.find(f => f.do === 'practice');
+            if (drill) { if (state.livingV1) { goFromControl('home', keyboard); window.setTimeout(() => openLivingTraining(), 90); } else { applyWorldFix(drill, keyboard); goFromControl('home', keyboard); } }
+            else if (practice) { applyWorldFix(practice, keyboard); }
+            else prepareWorldSet(fixes, keyboard);
           } : undefined} freshReward={freshReward} athleteDisplayName={athleteName.value} athleteKitColor={athleteKit.value} clubhouse={clubhouse} cupAvailableAfterCrown={Boolean(convergence?.cup && !onReopen && !problemText)} preserveLossTraining={incremental?.inc.version === INC_VERSION_V2} explainRewardSource={Boolean(incremental)} conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)}
           firstGlassPractice={firstGlassTarget ? {rival:firstGlassTarget.rival, prepare:()=>{
             const target=getFirstGlassTarget();

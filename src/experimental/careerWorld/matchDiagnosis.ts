@@ -1,0 +1,126 @@
+import type { PrimaryAxisId } from '../../core/types';
+import type { LiveMatchRecord } from '../liveSettlement/record';
+import type { LivePoint } from '../livePractice/liveObjectives';
+import type { NetTime } from './netTime';
+
+export type WeaknessKind = 'glass' | 'late' | 'errors' | 'predictable' | 'net_ceded';
+
+export interface MatchDiagnosis {
+  readonly kind: WeaknessKind;
+  readonly fact: string;
+  readonly cue: string;
+  readonly action: { readonly kind: 'drill'; readonly axis: PrimaryAxisId } | { readonly kind: 'practice' };
+}
+
+/** Same threshold as `readSetForm` in model.ts so diagnostics match kernel telemetry exactly. */
+const FULL_STRETCH = 0.7;
+
+/**
+ * Pure, read-only diagnosis of an athlete's actual recorded points in a Live set.
+ * Returns at most one concrete padel weakness grounded strictly in recorded events.
+ */
+export function diagnoseLiveSet(points: readonly (LivePoint & { readonly net?: NetTime })[]): MatchDiagnosis | undefined {
+  let strokes = 0;
+  let stretched = 0;
+  let errors = 0;
+  let netErrors = 0;
+  let winners = 0;
+  let glassLosses = 0;
+  let lobs = 0;
+  let volleys = 0;
+  let ourNet = 0;
+  let ourAll = 0;
+  let theirNet = 0;
+  let theirAll = 0;
+
+  for (const point of points) {
+    if (point.net) {
+      ourNet += point.net.ours[0];
+      ourAll += point.net.ours[1];
+      theirNet += point.net.theirs[0];
+      theirAll += point.net.theirs[1];
+    }
+    let lastStroke: Extract<LivePoint['events'][number], { kind: 'stroke' }> | undefined;
+    for (const e of point.events) {
+      if (e.kind === 'stroke') {
+        lastStroke = e;
+        if (e.actor === 'alex' && e.incoming > 0) {
+          strokes++;
+          if (e.stretch >= FULL_STRETCH) stretched++;
+          if (e.action === 'lob') lobs++;
+          if (e.action === 'volley_fh' || e.action === 'volley_bh') volleys++;
+        }
+      } else if (e.kind === 'point' && e.terminal?.actor === 'alex' && point.result.reason !== 'service_fault') {
+        if (point.result.winner === 'near') {
+          winners++;
+        } else if (lastStroke?.actor === 'alex' && lastStroke.incoming > 0) {
+          errors++;
+          if (point.result.reason === 'net') netErrors++;
+          if (lastStroke.offGlass) glassLosses++;
+        }
+      }
+    }
+  }
+
+  if (glassLosses >= 2) {
+    return {
+      kind: 'glass',
+      fact: `Lost ${glassLosses} points off the glass`,
+      cue: 'Let deep rebounds pass before swinging, or warm up returns in Practice.',
+      action: { kind: 'practice' },
+    };
+  }
+
+  if (strokes >= 6 && stretched / strokes >= 0.35) {
+    const pct = Math.round((stretched / strokes) * 100);
+    return {
+      kind: 'late',
+      fact: `Stretched on ${pct}% of your returns`,
+      cue: 'A stretched reach shrinks your margin — Agility training helps court recovery.',
+      action: { kind: 'drill', axis: 'agility' },
+    };
+  }
+
+  if (netErrors >= 2 && errors > winners) {
+    return {
+      kind: 'errors',
+      fact: `${netErrors} net errors vs ${winners} winner${winners === 1 ? '' : 's'}`,
+      cue: 'Give your groundstrokes more height over the tape — Control tightens scatter.',
+      action: { kind: 'drill', axis: 'control' },
+    };
+  }
+
+  if (ourAll > 0 && theirAll > 0) {
+    const oursPct = Math.round((ourNet / ourAll) * 100);
+    const theirsPct = Math.round((theirNet / theirAll) * 100);
+    if (theirsPct >= 58 && oursPct <= 35) {
+      return {
+        kind: 'net_ceded',
+        fact: `Opponents held the net ${theirsPct}% of the set`,
+        cue: 'Use deep lobs to push them back, or rehearse timing in Practice.',
+        action: { kind: 'practice' },
+      };
+    }
+  }
+
+  if (strokes >= 10 && lobs === 0 && volleys === 0 && winners <= 1) {
+    return {
+      kind: 'predictable',
+      fact: 'You played no lobs or volleys on returns',
+      cue: 'Mixing height and net pressure breaks opponent rhythm — try a quick Practice rally.',
+      action: { kind: 'practice' },
+    };
+  }
+
+  return undefined;
+}
+
+const diagnoses = new WeakMap<LiveMatchRecord, MatchDiagnosis | undefined>();
+
+/** Store in-session diagnosis for a verified live record without touching save schema. */
+export const rememberDiagnosis = (record: LiveMatchRecord, points: readonly (LivePoint & { readonly net?: NetTime })[]): void => {
+  diagnoses.set(record, diagnoseLiveSet(points));
+};
+
+export const diagnosisOf = (record: LiveMatchRecord | undefined): MatchDiagnosis | undefined =>
+  record ? diagnoses.get(record) : undefined;

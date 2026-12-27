@@ -71,8 +71,8 @@ describe('a won case stays closed until it is opened', () => {
     const state = career(boxes, ['1:racket:epic:drive', '1:racket:epic:precision']);
     state.archive!.equipmentMastery = 1;
     const render = (receipt: ArchiveCase) => renderToStaticMarkup(<CaseOpening receipt={receipt} state={state} onWear={() => {}} onClose={() => {}} remaining={2} onNext={() => {}} />);
-    expect(render(promoted)).toMatch(/Epic · Tier 1.*Duplicate.*Racket Drive.*Upgraded to level II.*value="0" max="2".*0\/2 copies toward III/s);
-    expect(render(second)).toMatch(/data-kind="progress".*value="1" max="2".*1\/2 copies toward III/s);
+    expect(render(promoted)).toMatch(/Epic · Tier 1.*Duplicate.*Racket Drive.*Upgraded to level II · total \+\d+(\.\d+)?% item stats.*value="0" max="2".*0\/2 copies toward III/s);
+    expect(render(second)).toMatch(/data-kind="progress".*Level II · total \+\d+(\.\d+)?% item stats.*value="1" max="2".*1\/2 copies toward III/s);
     expect(render(second)).toContain('Next case · 2 left');
     expect(render(second)).not.toContain('data-testid="cw-case-wear"');
   });

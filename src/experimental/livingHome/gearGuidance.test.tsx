@@ -51,7 +51,7 @@ describe('Living Home readiness guidance, no authority writes',()=>{
   });
   it('shows the exact guidance and an optional next-action even while body is also missing',()=>{
     const ready={ask:{body:21,gear:16},body:20,weakest:'endurance' as const,gear:15,ready:false},open=()=>undefined;
-    const html=renderToStaticMarkup(<ReadyCard title="World Cup" ready={ready} onTrain={open} onGear={open} gearHelp="World case: 4/48 PP; need 44." earn={{label:'Earn PP · Arena tours',open}}/>);
-    expect(html).toContain('need 44.');expect(html).toContain('data-testid="lh-earn-gear"');expect(html).not.toContain('Sets bring cases');
+    const html=renderToStaticMarkup(<ReadyCard title="World Cup" ready={ready} onTrain={open} onGear={open} bodyHelp="Endurance 20/21 (+1) · switch from Medicine ball to train it." gearHelp="World case: 4/48 PP; need 44." earn={{label:'Earn PP · Arena tours',open}}/>);
+    expect(html).toContain('Endurance 20/21 (+1)');expect(html).toContain('need 44.');expect(html).toContain('data-testid="lh-earn-gear"');expect(html).not.toContain('Sets bring cases');
   });
 });

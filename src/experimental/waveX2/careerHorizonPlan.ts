@@ -41,7 +41,7 @@ export type HorizonGoal = Readonly<{
   /** Career World TEST: the exact Home card the step is done in, and whether the player chose this goal. */
   panel?: 'drill' | 'spend'; mine?: true;
   /** Presentation-only route to an existing Arena selector or exact owned-kit comparison. */
-  arena?: 'choose' | 'resume'; gearSlot?: ArchiveSlot;
+  arena?: 'choose' | 'resume'; gearSlot?: ArchiveSlot; earnedCase?: true;
   /** Career World TEST: the exact ranked event a cup goal is about. */ tier?: 'league' | 'open' | 'regional' | 'national' | 'world';
 }>;
 

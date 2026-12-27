@@ -1042,7 +1042,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
         data-testid="result-development">{waitingPoints > 1 ? 'Use them now' : t('Use earned point', 'Вложить очко')}</button>}
     </section>;
   const earnedPayoff = <>{gains}{(!calm || news === 'point') && pointCard}</>;
-  const worldFacts = { you: athleteDisplayName, state, inc: careerInc, record: liveRecord, direction: worldDirection, onFix: onWorldFix, busy, ru, road: worldCareer?.sources?.cups };
+  const worldFacts = { practiceAllowed: !rankedEvent?.active && !state.tour?.active, you: athleteDisplayName, state, inc: careerInc, record: liveRecord, direction: worldDirection, onFix: onWorldFix, busy, ru, road: worldCareer?.sources?.cups };
   const spotlight = spotlightId && <button type="button" className="x2-btn is-quiet living-result-item-spotlight"
               data-testid="result-earned-spotlight" data-model={spotlightId}
               data-outcome={spotlightDraw?.duplicate ? spotlightMerge?.kind ?? 'duplicate' : 'new'}
@@ -1481,8 +1481,9 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
             {promoteTraining ? trainAction : setupReviewAction}
           </div>}
           {!calm && compactOptions && directAllocation}
-          {calm ? <div className="cw-result-foot">
+          {calm ? <div className="cw-result-foot" data-has-replay={!ru && Boolean(inspectFinal) || undefined}>
             {homeButton}
+            {!ru && inspectFinal && <WatchRally record={inspectFinal} locale='en' compact />}
             <button type="button" className="x2-btn is-quiet" data-testid="cw-result-more" aria-haspopup="dialog" onClick={() => openSheet(details.current)}><ListPlus size={17} aria-hidden="true" />Details</button>
           </div> : options}
         </footer>
