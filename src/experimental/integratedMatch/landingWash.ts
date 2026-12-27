@@ -39,16 +39,28 @@ export function landingWashTile(color:string):HTMLCanvasElement|undefined {
     halo.addColorStop(stop!,`rgba(255,255,255,${alpha})`);
   c.fillStyle=halo;c.fillRect(0,0,n,n);
   c.globalCompositeOperation='source-in';c.fillStyle=color;c.fillRect(0,0,n,n);
+  // A very soft directional shade, held inside the existing feathered alpha.
+  // It lends the footprint a ball-like form without adding a perimeter.
+  c.globalCompositeOperation='source-atop';
+  const shade=c.createLinearGradient(n*.22,n*.18,n*.75,n*.96);
+  shade.addColorStop(0,'rgba(10,29,35,0)');
+  shade.addColorStop(.53,'rgba(10,29,35,0)');
+  shade.addColorStop(1,'rgba(10,29,35,.29)');
+  c.fillStyle=shade;c.fillRect(0,0,n,n);
   c.globalCompositeOperation='source-over';
   // Two quiet curved seams, not an aiming reticle or a sharp boundary.
   const thread=c.createLinearGradient(0,n*.12,0,n*.88);
-  for(const [stop,alpha] of [[0,0],[.14,.48],[.5,.73],[.86,.48],[1,0]])
+  for(const [stop,alpha] of [[0,0],[.14,.62],[.5,.92],[.86,.62],[1,0]])
     thread.addColorStop(stop!,`rgba(255,251,225,${alpha})`);
-  c.strokeStyle=thread;c.lineWidth=n*.032;c.lineCap='round';
+  c.lineCap='round';
   c.beginPath();
   c.moveTo(n*.25,n*.13);c.bezierCurveTo(n*.47,n*.32,n*.47,n*.68,n*.25,n*.87);
   c.moveTo(n*.75,n*.13);c.bezierCurveTo(n*.53,n*.32,n*.53,n*.68,n*.75,n*.87);
-  c.stroke();
+  const inset=c.createLinearGradient(0,n*.12,0,n*.88);
+  for(const [stop,alpha] of [[0,0],[.18,.26],[.5,.39],[.82,.26],[1,0]])
+    inset.addColorStop(stop!,`rgba(30,49,48,${alpha})`);
+  c.strokeStyle=inset;c.lineWidth=n*.067;c.stroke();
+  c.strokeStyle=thread;c.lineWidth=n*.035;c.stroke();
   if(tiles.size<12)tiles.set(color,canvas);
   return canvas;
 }
