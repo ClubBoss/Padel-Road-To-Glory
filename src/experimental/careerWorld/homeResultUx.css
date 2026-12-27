@@ -347,6 +347,14 @@
     text-shadow: 0 3px 18px rgba(120, 155, 200, 0.28);
   }
 
+  /* Clear visual consequence cards on Result (world entry, division wins, ranking points) */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] :is([data-testid='cw-world-entry'], [data-testid='cw-division-line'], [data-testid='cw-rank-gain']) {
+    border-radius: 16px;
+    background: rgba(16, 36, 52, 0.72);
+    border: 1px solid rgba(255, 212, 71, 0.24);
+    padding: 8px 12px;
+  }
+
   /* Symmetrical heroic scoreboard with clear pair portraits */
   .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .living-result[data-calm] .living-result-board {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);

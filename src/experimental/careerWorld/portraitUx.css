@@ -278,8 +278,46 @@
     color: #cde0ea;
   }
 
+  /* Post-Crown world stage distinctiveness: championship gold accents for world road & world ranking line */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-road-goal .cw-goal.cw-goal:has([data-testid='cw-world-road']) {
+    border-color: rgba(255, 212, 71, 0.34);
+    background:
+      radial-gradient(90% 45% at 50% 0%, rgba(255, 200, 64, 0.14), transparent 72%),
+      linear-gradient(180deg, rgba(20, 40, 58, 0.9), rgba(10, 24, 38, 0.94));
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='cw-world-place'] {
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(255, 212, 71, 0.1);
+    border: 1px solid rgba(255, 212, 71, 0.24);
+    justify-self: center;
+  }
+
   .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='cw-career-deck'] {
     padding-top: 2px;
+  }
+
+  /* Keep 6+ unlocked career shortcuts cleanly on one swipeable row above the bottom dock — zero clipped 2nd-row labels */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='cw-career-deck'] .cw-launch-row:has(> button:nth-child(6)) {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    padding-inline: 2px;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='cw-career-deck'] .cw-launch-row:has(> button:nth-child(6))::-webkit-scrollbar {
+    display: none;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='cw-career-deck'] .cw-launch-row:has(> button:nth-child(6)) > button {
+    flex: 0 0 64px;
+    scroll-snap-align: start;
   }
 
   .x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] [data-testid='cw-career-deck'] .cw-launch-row > button > i {
