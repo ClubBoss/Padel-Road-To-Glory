@@ -2,7 +2,7 @@ import { arenaStep, winsToGo } from '../careerWorld/arenaStep';
 import { recordedSets } from '../livingWorld7/worldModel';
 import { Versus } from '../careerWorld/Visual';
 import { homeBenefitText } from '../careerReputation/model';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { prewarmOrdinaryCourt } from '../liveSettlement/courtPrewarm';
 import { mobileRoomThumbnail } from './mobileRoomThumbnail';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
@@ -33,7 +33,7 @@ import './freezeExperience.css';
 import { ClubRunway } from '../convergenceCup/ClubRunway';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { rivalChapter } from '../livingCareerV05/livingV05';
-import { Pencil, ArrowUpRight, BookOpen, Coins, Dumbbell, History, Play, Shirt, Swords, Trophy, Video, House, Handshake } from 'lucide-react';
+import { Pencil, ArrowUpRight, BookOpen, Coins, Compass, Dumbbell, History, Layers, Play, Shirt, Swords, Target, Trophy, Video, House, Handshake } from 'lucide-react';
 import { livingHomeState, type RecentHomeSet } from './livingHomeModel';
 import './livingHome.css';
 import './premiumHome.css';
@@ -171,7 +171,7 @@ export function WaveX2Home({
   onUpgradeHome: () => void;
   onCollect: () => void;
   /** V0.2 incremental slice (flag-gated): its home tier drives the room art, and its panel replaces the cosmetic move and sponsor chip. */
-  incremental?: { tier: number; tiers: number; signature?: boolean; legacyWings?: number; /** Career World TEST places the athlete's next step inside the panel. */ panel: ReactNode | ((athlete: ReactNode, more?: ReactNode) => ReactNode); /** Career World TEST */ world?: HomeRoomLife };
+  incremental?: { tier: number; tiers: number; signature?: boolean; legacyWings?: number; /** Career World TEST places the athlete's next step inside the panel. */ panel: ReactNode | ((athlete: ReactNode, more?: ReactNode, onPanels?: (ids: readonly string[]) => void) => ReactNode); /** Career World TEST */ world?: HomeRoomLife };
   clubGoalLine?: string;
   crownSeriesResume?: { round:1 | 2; rival:string; open:(keyboard:boolean)=>void };
 }) {
@@ -356,10 +356,16 @@ export function WaveX2Home({
   const world = visualPilot && evolution ? incremental?.world : undefined;
   const noir = courtNoir && Boolean(world);
   const workSheet = useRef<HTMLDialogElement>(null);
+  const clubSheet = useRef<HTMLDialogElement>(null);
+  const [clubPanels, setClubPanels] = useState<readonly string[]>([]);
   const worldCan = (section: 'gear' | 'clips' | 'invest') => Boolean(world && (!world.open || world.open(section)));
   const noirCollect = Boolean(world?.onCollect && world.bankCents >= 100);
-  const noirWork = Boolean(worldCan('clips') || world?.living?.onDeals || noirCollect || world?.hourCents);
+  const noirDeals = Boolean(ru ? world?.living?.onDeals : clubPanels.includes('deals'));
+  const noirWork = Boolean(worldCan('clips') || noirDeals || noirCollect || world?.hourCents);
   const noirImprove = worldCan('invest') && !draftOpen && !activeTour && !activeCompetition;
+  const noirClub = Boolean(noir && !ru && clubPanels.some(id => id !== 'invest'));
+  const noirSpReady = Boolean(noirClub && clubPanels.includes('train') && athleteDevelopment && availableSp(athleteDevelopment.rpg) > 0 && !draftOpen);
+  const openClubhouse = () => openSheet(clubSheet.current);
   const showInvest = (event: MouseEvent<HTMLButtonElement>) => {
     const home = event.currentTarget.closest('.x2-home');
     const opener = home?.querySelector<HTMLButtonElement>('[data-testid="cw-home-deck-invest"]');
@@ -752,7 +758,10 @@ export function WaveX2Home({
           <img src={paintedArt("/assets/visual-world/home/bag.webp")} alt="" width={40} height={40} /><span>Wardrobe</span>
         </button>}
         {noirImprove && <button type="button" data-testid="cn-home-improve" disabled={disabled || busyPlay} onClick={showInvest}>
-          <House size={30} aria-hidden="true" /><span>Improve</span>
+          <House size={28} aria-hidden="true" /><span>Improve</span>
+        </button>}
+        {noirClub && <button type="button" data-testid="cn-home-clubhouse" aria-haspopup="dialog" disabled={disabled || busyPlay} onClick={openClubhouse}>
+          <Compass size={28} aria-hidden="true" /><span>Club{noirSpReady && <i className="cn-action-dot is-gold" aria-label="Skill points ready" />}</span>
         </button>}
       </nav>}
       {noir && (buildUp || titleReturn) && <div className="cn-home-alternates">{alternateTicket}</div>}
@@ -762,7 +771,25 @@ export function WaveX2Home({
           {world.full && <p className="x2-small">Home bank {formatCashCents(world.bankCents)} / {formatCashCents(world.full.cents)} · {world.full.hours} h capacity</p>}
           {noirCollect && world.onCollect && <button type="button" className="x2-btn" data-testid="cw-room-bank" disabled={disabled || busyPlay} onClick={world.onCollect}><Coins size={18} aria-hidden="true" />Collect {formatCashCents(world.bankCents)}</button>}
           {worldCan('clips') && <button type="button" className="x2-btn is-quiet" data-testid="cw-room-clips" disabled={disabled || busyPlay} onClick={e => { workSheet.current?.close(); openClips(e.currentTarget,e.detail === 0); }}><Video size={18} aria-hidden="true" />Record clips</button>}
-          {world.living?.onDeals && <button type="button" className="x2-btn is-quiet" data-testid="lh-deals" disabled={disabled || busyPlay} onClick={() => {workSheet.current?.close(); world.living?.onDeals?.();}}><Handshake size={18} aria-hidden="true" />Sponsors</button>}
+          {noirDeals && <button type="button" className="x2-btn is-quiet" data-testid="lh-deals" disabled={disabled || busyPlay} onClick={() => { workSheet.current?.close(); if (world.living?.onDeals) world.living.onDeals(); else openDeck('cw-home-deck', 'deals'); }}><Handshake size={18} aria-hidden="true" />Sponsors</button>}
+        </div>
+      </Sheet>}
+      {noir && world && noirClub && <Sheet ref={clubSheet} id="cn-home-clubhouse-sheet" title="Clubhouse">
+        <div className="cn-clubhouse-list">
+          {([
+            { id: 'goals', label: 'Goals & reputation', note: 'Season targets, renown and awards', icon: Target },
+            { id: 'deals', label: 'Sponsors', note: 'Active contracts and sponsor offers', icon: Handshake },
+            { id: 'titles', label: 'Titles & album', note: 'Won trophies and career milestones', icon: Trophy },
+            { id: 'train', label: 'Development', note: 'Drills, skills and athlete growth', icon: Dumbbell },
+            { id: 'more', label: 'Homes, trophies & style', note: 'Housing ladder, cabinet and playing build', icon: Layers },
+          ] as const).filter(item => clubPanels.includes(item.id)).map(item => (
+            <button key={item.id} type="button" className="cn-clubhouse-row" data-testid={`cn-club-open-${item.id}`}
+              onClick={() => { clubSheet.current?.close(); openDeck('cw-home-deck', item.id); }}>
+              <item.icon size={20} aria-hidden="true" />
+              <span><strong>{item.label}</strong><small>{item.note}</small></span>
+              <span className="cn-clubhouse-chev" aria-hidden="true">›</span>
+            </button>
+          ))}
         </div>
       </Sheet>}
       {(compactReturn || noir) && returnPanel}
@@ -777,7 +804,7 @@ export function WaveX2Home({
       {(!noir || ru) && !activeCompetition && showTrainingMatch && <TrainingMatchHandoff receipt={drillReceipt} target={trainingMatch} continuation={continuation || undefined} ru={ru} t={t} />}
       {!world && development}
       {cupRunway && <ClubRunway state={state} ru={ru} t={t} />}
-      {typeof incremental?.panel === 'function' ? incremental.panel(world && development, world && world.open?.('invest') !== false && <>{(firstGear || onOpenCases && collectionMastery && caseReadiness(state)) && <div className="pv-home-reward-action">{rewardActions}</div>}{world.more}{notes}</>) : incremental?.panel}
+      {typeof incremental?.panel === 'function' ? incremental.panel(world && development, world && world.open?.('invest') !== false && <>{(firstGear || onOpenCases && collectionMastery && caseReadiness(state)) && <div className="pv-home-reward-action">{rewardActions}</div>}{world.more}{notes}</>, setClubPanels) : incremental?.panel}
     </div>
   );
 }

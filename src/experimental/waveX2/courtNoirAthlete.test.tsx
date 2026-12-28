@@ -1,3 +1,4 @@
+import type { ArchiveCase, ModelId, ArchiveSlot } from '../bplus/archive';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CollectionMasteryProvider, earnedRecord } from '../collectionMastery/context';
@@ -11,11 +12,11 @@ const noop=()=>{};
 const fresh=createArchiveCareer(1000,'sport-stable');
 const state={...fresh,archive:{...fresh.archive!,equipmentMastery:1 as const,owned:['1:jersey:common' as const],equipped:{jersey:'1:jersey:common' as const}}};
 const rpg=freshRpg();
-function render(tab:'equipment'|'training',full=true){
+function render(tab:'equipment'|'training',full=true, fixture: typeof fresh = state, focusSlot: ArchiveSlot = 'jersey'){
   vi.stubGlobal('window',{location:full?careerWorldUrl():{pathname:'/playtest',hostname:'127.0.0.1',search:'?visualPilot1=1'}});
   return renderToStaticMarkup(<CollectionMasteryProvider value={{variant:2,record:earnedRecord('fixture',undefined)}}>
-    <WaveX2Athlete state={state} playtest gearTiles={full} premiumAthlete clubhouse living convergence experience curve={{requirement:()=>40,bonus:()=>0}} playingRpg={rpg}
-      tab={tab} disabled={false} ru={false} t={en=>en} focusSlot="jersey" earthTraining={<span data-testid="earth-drill-fixture"/>}
+    <WaveX2Athlete state={fixture} playtest gearTiles={full} premiumAthlete clubhouse living convergence experience curve={{requirement:()=>40,bonus:()=>0}} playingRpg={rpg}
+      tab={tab} disabled={false} ru={false} t={en=>en} focusSlot={focusSlot} earthTraining={<span data-testid="earth-drill-fixture"/>}
       progressionPanel={<section data-testid="wx-athlete-progression">Actual attributes</section>} equipmentMasteryPanel={<div>merge</div>}
       onTab={noop} onEquip={noop} onBuyCase={noop} onTrainAxis={noop} onToggleHomeProgram={noop} onCancelHomeProgram={noop}
       onStartCoach={noop} onImproveAxis={noop} onSelectSide={noop} onInviteTrial={noop} onSwitchPartner={noop} onChoosePerk={noop}
@@ -36,10 +37,27 @@ describe('Court Noir athlete presentation',()=>{
     expect(html).toContain('data-testid="cw-tool-stats"');
     expect(html).toContain('data-testid="wx-buy-case"');
   });
-  it('shows the exact same copy ledger as a selected-item progress meter; not a synthetic merge action',()=>{
+  it('shows the exact same copy ledger as a selected-item progress meter and separates named set progress',()=>{
     const html=render('equipment');
     expect(html).toMatch(/data-testid="cn-merge-progress"[^>]+value="0"[^>]+max="1"|data-testid="cn-merge-progress"[^>]+max="1"[^>]+value="0"/);
     expect(html).toContain('0/1 copies to II');
+    expect(html).toContain('data-testid="cn-set-progress"');
+    expect(html).toContain('1/6 slots');
+    expect(html).not.toContain('data-testid="wx-collection-summary"');
+    expect(html).not.toContain('cn-case-options');
+  });
+  it('counts six exact-rarity collection families separately from exact-model Merge copies',()=>{
+    const drive: ModelId='1:racket:common:drive', precision: ModelId='1:racket:common:precision';
+    const owned: ModelId[]=[drive,precision,'1:jersey:common','1:shorts:common','1:wristband:common','1:shoes:common','1:overgrip:rare','2:overgrip:common'];
+    const receipt=(id:ModelId,seq:number):ArchiveCase=>({kind:'sport',seq,tier:1,draws:[{id,duplicate:true}],ppHalf:0,cashCents:25,masteryChest:{version:1,pricePpHalf:24,bonusPpHalf:0}});
+    for (const [copies,label] of [[0,'0/1 copies to II'],[1,'1/3 copies to III'],[3,'3/6 copies to IV'],[10,'Maximum level']] as const) {
+      const fixture={...fresh,archive:{...fresh.archive!,equipmentMastery:1 as const,racketRolesV1:1 as const,owned,equipped:{racket:drive},cases:[receipt(precision,1),...Array.from({length:copies},(_,i)=>receipt(drive,2+i))]}};
+      const html=render('equipment',true,fixture,'racket');
+      expect(html).toContain('Common collection');
+      expect(html).toContain('5/6 slots');
+      expect(html).toContain(label);
+      if(copies===10) expect(html).not.toContain('data-testid="cn-merge-progress"');
+    }
   });
   it('retains all four axis controls, actual training and earned points while using exercise art',()=>{
     const html=render('training');

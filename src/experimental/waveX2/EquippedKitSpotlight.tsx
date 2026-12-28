@@ -49,12 +49,26 @@ export function EquippedKitSpotlight({ slot, id, mode, ru, t }: {
   </div>;
 }
 
+/** Compare the exact equipped court-render channels, not the rarity or collection image. */
+export function compareAppearanceNote(slot: ArchiveSlot, worn: ArchiveLoadout[ArchiveSlot], alternative: NonNullable<ArchiveLoadout[ArchiveSlot]>, t: T): string | undefined {
+  const renderChannel = (id: ArchiveLoadout[ArchiveSlot]) =>
+    buildEquipmentCoverageReport(mapNativeArchiveToEquipmentLoadout({[slot]: id})).find(row => row.channel === slot);
+  const before = renderChannel(worn), after = renderChannel(alternative);
+  return !before || !after ? undefined
+    : after.renderMode === 'unsupported' ? t('Stats only; court appearance stays the same.', 'Только характеристики; вид на корте не изменится.')
+      : before.visualId === after.visualId ? t('Same on-court appearance.', 'Вид на корте не изменится.')
+      : slot==='racket' && (racketRoleOf(alternative) || (worn && racketRoleOf(worn))) ? t('Different shape on court.', 'На корте изменится форма ракетки.')
+      : slot === 'racket' ? t('Racket shape changes; models can share a court sprite.', 'Форма ракетки изменится; у моделей может быть общий спрайт.')
+        : t('Equipment color changes.', 'Цвет снаряжения изменится.');
+}
+
 /** Only shown for the one open compare: collection art, not a speculative avatar. */
-export function KitComparisonStage({slot, worn, alternative, t}: {
+export function KitComparisonStage({slot, worn, alternative, t, compact = false}: {
   slot: ArchiveSlot;
   worn?: ArchiveLoadout[ArchiveSlot];
   alternative: NonNullable<ArchiveLoadout[ArchiveSlot]>;
   t: T;
+  compact?: boolean;
 }) {
   const premium = usePremiumVisualPilot();
   const modelName = (id: NonNullable<ArchiveLoadout[ArchiveSlot]>) => {
@@ -62,25 +76,18 @@ export function KitComparisonStage({slot, worn, alternative, t}: {
     const role=racketRoleOf(id);
     return premium ? `${archiveSeriesName(t,item.tier)} ${archiveIdentityName(t,item.grade)}${role ? racketRoleName(t, role) : ''}` : archiveModelName(t,id);
   };
-  // Compare the exact equipped channels, not the rarity or collection image.
-  const renderChannel = (id: ArchiveLoadout[ArchiveSlot]) =>
-    buildEquipmentCoverageReport(mapNativeArchiveToEquipmentLoadout({[slot]: id})).find(row => row.channel === slot);
-  const before = renderChannel(worn), after = renderChannel(alternative);
-  const appearance = !before || !after ? undefined
-    : after.renderMode === 'unsupported' ? t('Stats only; court appearance stays the same.', 'Только характеристики; вид на корте не изменится.')
-      : before.visualId === after.visualId ? t('Same on-court appearance.', 'Вид на корте не изменится.')
-      : slot==='racket' && (racketRoleOf(alternative) || (worn && racketRoleOf(worn))) ? t('Different shape on court.', 'На корте изменится форма ракетки.')
-      : slot === 'racket' ? t('Racket shape changes; models can share a court sprite.', 'Форма ракетки изменится; у моделей может быть общий спрайт.')
-        : t('Equipment color changes.', 'Цвет снаряжения изменится.');
+  const appearance = compact ? undefined : compareAppearanceNote(slot, worn, alternative, t);
+  const wornGrade = worn ? archiveModel(worn).grade : undefined;
+  const altGrade = archiveModel(alternative).grade;
   return <section className="equipped-compare-stage" data-testid="wx-compare-kit-art"
     aria-label={t('Compare item appearances', 'Сравнение внешнего вида предметов')}>
-    <figure className="equipped-compare-plate is-worn">
-      <span>{t('Worn now', 'Сейчас надето')}</span>
+    <figure className={`equipped-compare-plate is-worn${wornGrade ? ` x2-r-${wornGrade}` : ''}`}>
+      <span>{compact ? t('Worn', 'Надето') : t('Worn now', 'Сейчас надето')}</span>
       <div className="equipped-kit-art" aria-hidden="true">{premium && worn ? <CollectionItemArt id={worn} compact /> : <KitIcon slot={slot} id={worn}/>}</div>
       <figcaption>{worn ? modelName(worn) : t('Starter kit','Стартовый комплект')}</figcaption>
     </figure>
-    <figure className="equipped-compare-plate is-owned">
-      <span>{t('Owned alternative', 'В коллекции')}</span>
+    <figure className={`equipped-compare-plate is-owned x2-r-${altGrade}`}>
+      <span>{compact ? t('Switch to', 'Выбрано') : t('Owned alternative', 'В коллекции')}</span>
       <div className="equipped-kit-art" aria-hidden="true">{premium ? <CollectionItemArt id={alternative} compact /> : <KitIcon slot={slot} id={alternative}/>}</div>
       <figcaption>{modelName(alternative)}</figcaption>
     </figure>

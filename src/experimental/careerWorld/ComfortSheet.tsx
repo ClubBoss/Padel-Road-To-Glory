@@ -35,7 +35,6 @@ export function ComfortSheet({ muted, files, trial, onSound, language, onMore, o
   return <div className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="cw-comfort-title" onKeyDown={keys} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
     <section className="x2-sheet cw-comfort" data-testid="cw-comfort" ref={sheet}>
       <header><h2 id="cw-comfort-title">Settings</h2><button type="button" className="cw-shop-close" aria-label="Close" onClick={onClose}><X size={22} aria-hidden="true" /></button></header>
-      {trial !== undefined && <CareerSwitch trial={trial} />}
       <Row id="sound" icon={muted ? VolumeX : Volume2} name="Sound" on={!muted} onToggle={onSound} />
       {canGrow() && <Row id="big" icon={ALargeSmall} name="Bigger text" on={now.big} onToggle={() => flip('big')} />}
       <Row id="calm" icon={Waves} name="Calm motion" note="No shakes or flashes" on={now.calm} onToggle={() => flip('calm')} />
@@ -46,6 +45,7 @@ export function ComfortSheet({ muted, files, trial, onSound, language, onMore, o
       <Row id="clear" icon={CircleDot} name="Clearer ball and pairs" note="Bold ball, marked pairs" on={clear} onToggle={() => { writeHighContrastCourt(!clear); setClear(!clear); }} />
       {onMore && <button type="button" className="x2-btn is-quiet" data-testid="cw-comfort-more" onClick={onMore}><Layers size={18} aria-hidden="true" />Shelf, homes and notes</button>}
       {files && <CareerFile files={files} />}
+      {trial !== undefined && <CareerSwitch trial={trial} />}
       <footer><span><Languages size={18} aria-hidden="true" />{language}</span>{build && <small>Build {build}</small>}</footer>
     </section>
   </div>;

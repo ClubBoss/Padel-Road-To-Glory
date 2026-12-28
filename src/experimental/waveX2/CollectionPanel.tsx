@@ -126,7 +126,16 @@ export function focusCollectionInspection(inspection: HTMLElement | null, back: 
 /** Open the existing shelf after an explicit Career handoff, without changing any gear. */
 export function revealGearCollection(surface: HTMLElement | null, keyboard: boolean) {
   const shelf = surface?.querySelector<HTMLDetailsElement>('details[data-testid="wx-collection"]');
-  if (!shelf) return;
+  if (!shelf) {
+    const flat = surface?.querySelector<HTMLElement>('section[data-testid="wx-collection"]');
+    if (!flat) return;
+    if (careerWorldPage()) bringTool(flat);
+    const target = collectionCompareReturnTarget(undefined, flat);
+    if (!target) return;
+    target.scrollIntoView({block:'start', behavior:'instant'});
+    if (keyboard) target.focus({preventScroll:true});
+    return;
+  }
   if (careerWorldPage()) bringTool(shelf);
   const candidate = shelf.querySelector<HTMLElement>('summary');
   if (!candidate?.isConnected) return;
@@ -203,7 +212,7 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
   useEffect(()=>{
     if(receiptTarget){inspectReceiptTarget(receiptTarget);onReceiptTargetApplied?.();}
   },[receiptTarget]); // explicit one-shot receipt handoff
-  const shelf = useRef<HTMLDetailsElement>(null);
+  const shelf = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!seriesTarget) return;
     setOpen(true); setPools(seriesTarget !== current); setTier(seriesTarget); setView('set'); setPicked(undefined); setCaseHandoff(undefined);
@@ -470,26 +479,7 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
     );
   };
 
-  return (
-    <details className={`x2-card x2-collection${living ? " collection-shelf" : ""}`} data-testid="wx-collection" data-cn-collection={courtNoir||undefined} data-cn-library={gallery||undefined} ref={shelf} open={open} onToggle={e => setOpen(e.currentTarget.open)}>
-      <summary data-testid="wx-collection-summary">
-        <span>
-          {!courtNoir&&<span className="x2-eyebrow">{t('Collection', 'Коллекция')}</span>}{' '}
-          {living
-            ? <span className="x2-num" data-testid="wx-col-owned">{t(`${sum.owned} owned`, `В наличии: ${sum.owned}`)}</span>
-            : <><span className="x2-num">{sum.owned}/{sum.total}</span>
-              <span className="x2-small"> · {t('Basic sets', 'Базовые')} {sum.basic}/4 · {t('Prestige', 'Престиж')} {sum.prestige}/{sum.prestigeTotal}</span></>}
-          {road7Collection && !gallery && (
-            <span className="r7-col-progress" aria-hidden="true" data-testid="r7-col-progress">
-              <span className="r7-col-progress-bar">
-                <span style={{ width: `${Math.min(100, Math.round((sum.owned / Math.max(1, sum.total)) * 100))}%` }} />
-              </span>
-              <small className="x2-small x2-num">{sum.owned}/{sum.total}</small>
-            </span>
-          )}
-        </span>
-      </summary>
-      {open && (
+  const body = (
         <div className="x2-col-body">
           {gallery && picked ? <>
             <button type="button" className="cn-back-models" ref={backNav} data-testid="cn-back-models" onClick={e=>backToModels(e.detail===0)}>‹ Back to {view==='slot' ? SLOT[lang][slot] : 'set'}</button>
@@ -498,6 +488,7 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
           {living && <div className="lc-col-head">
             <p className="x2-small lc-col-current" data-testid="wx-col-current-series">
               {!gallery && <>{t('Current cases', 'Текущие кейсы')} · </>}{archiveSeriesName(t, current)} <strong className="x2-num">{activeSeries.owned}/{activeSeries.available}</strong>
+              {gallery && <span className="x2-num cn-col-owned-pill" data-testid="wx-col-owned">{sum.owned} owned</span>}
             </p>
             <button type="button" className="x2-btn is-small is-quiet lc-col-pools" data-testid="wx-col-pools" aria-expanded={pools}
               onClick={() => { setPools(!pools); setTier(current); setPicked(undefined); setCaseHandoff(undefined); }}>
@@ -589,7 +580,36 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
           </details>}
           </div></>}
         </div>
-      )}
+  );
+
+  if (gallery) {
+    return (
+      <section className={`x2-card x2-collection${living ? " collection-shelf" : ""} cn-collection-flat`} data-testid="wx-collection" data-cn-collection="true" data-cn-library="true" tabIndex={-1} aria-label="Collection" ref={shelf as React.RefObject<HTMLElement>}>
+        {body}
+      </section>
+    );
+  }
+
+  return (
+    <details className={`x2-card x2-collection${living ? " collection-shelf" : ""}`} data-testid="wx-collection" data-cn-collection={courtNoir||undefined} data-cn-library={gallery||undefined} ref={shelf as React.RefObject<HTMLDetailsElement>} open={open} onToggle={e => setOpen(e.currentTarget.open)}>
+      <summary data-testid="wx-collection-summary">
+        <span>
+          {!courtNoir&&<span className="x2-eyebrow">{t('Collection', 'Коллекция')}</span>}{' '}
+          {living
+            ? <span className="x2-num" data-testid="wx-col-owned">{t(`${sum.owned} owned`, `В наличии: ${sum.owned}`)}</span>
+            : <><span className="x2-num">{sum.owned}/{sum.total}</span>
+              <span className="x2-small"> · {t('Basic sets', 'Базовые')} {sum.basic}/4 · {t('Prestige', 'Престиж')} {sum.prestige}/{sum.prestigeTotal}</span></>}
+          {road7Collection && !gallery && (
+            <span className="r7-col-progress" aria-hidden="true" data-testid="r7-col-progress">
+              <span className="r7-col-progress-bar">
+                <span style={{ width: `${Math.min(100, Math.round((sum.owned / Math.max(1, sum.total)) * 100))}%` }} />
+              </span>
+              <small className="x2-small x2-num">{sum.owned}/{sum.total}</small>
+            </span>
+          )}
+        </span>
+      </summary>
+      {open && body}
     </details>
   );
 }

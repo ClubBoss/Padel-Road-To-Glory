@@ -23,7 +23,7 @@ import { drillOf, ENERGY_MS, LIVING_CAP, livingLevel } from '../livingHome/rules
 import { useLongTerm } from '../longTerm/context';
 import type { ClubRevisitProgress, ClubRevisitWin } from '../road8/clubRevisit';
 import { Coins, Dumbbell, Layers, Handshake, Target, Trophy } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { availableSp, permanentRank, type RpgState } from '../../lib/legacies/progression';
 import { collectable, type IncOp, type IncState } from '../incrementalV02/state';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -118,8 +118,9 @@ export function HomeArchiveFold({ id, label, detail, art, children }: { id: stri
     <span><strong>{label}</strong><small>{detail}</small></span></summary>{children}</details>;
 }
 /** Trophy shelf and career horizon: success shown at home, and goals for this season and the long term. */
-export function HomeLifeSection({ courtNoir = false, onLook, open = () => true, athlete, gym, more, onAwards, season, record, cups, state, rpg, inc, act, routes, t, ru, disabled, veteranProgress, veteranWins, rival, direction, activeArena = false, clubhouse = false }: {
+export function HomeLifeSection({ courtNoir = false, onLook, onPanels, open = () => true, athlete, gym, more, onAwards, season, record, cups, state, rpg, inc, act, routes, t, ru, disabled, veteranProgress, veteranWins, rival, direction, activeArena = false, clubhouse = false }: {
   /** Court Noir distinguishes queue/development from the room drill action. */ courtNoir?: boolean;
+  onPanels?: (ids: readonly string[]) => void;
   /** Career World: a section of Home was opened. */ onLook?: (id: string) => void;
   /** Career World TEST: sections this career has met. */ open?: (section: 'goals' | 'invest') => boolean; /** Career World TEST: opens the awards of this career. */ onAwards?: (keyboard: boolean) => void;
   /** Career World TEST: the ranked season and the last Live set, for the album. */ season?: SeasonSources; record?: LiveMatchRecord;
@@ -150,9 +151,16 @@ export function HomeLifeSection({ courtNoir = false, onLook, open = () => true, 
       { id: 'more', label: t('More', 'Ещё'), icon: Layers, off: !more, panel: living ? <>{athlete}{more}</> : more },
   ] : [];
   const { shown, fresh, look } = useHomeCards(state, inc, sections.filter(c => !c.off).map(c => c.id));
+  // All shortcut availability comes from the same actual deck that owns the panels.
+  // This covers the veteran guide, earlier titles, the trial and temporarily closed tours.
+  const panelKey = sections.filter(c => living ? !c.off : shown.includes(c.id)).map(c=>c.id).join(',');
+  useLayoutEffect(() => {
+    if (courtNoir && !ru) onPanels?.(panelKey ? panelKey.split(',') : []);
+  }, [courtNoir, ru, onPanels, panelKey]);
+  useLayoutEffect(() => () => onPanels?.([]), [onPanels]);
   if (inc?.world) return <>
     <HomeMoment inc={inc} t={t} ru={ru} />
-    <Deck sheet bare={living} id="cw-home-deck" label={t('Home', 'Дом')} onLook={id => { look(id); onLook?.(id); }}
+    <Deck sheet bare={living || (courtNoir && !ru)} id="cw-home-deck" label={t('Home', 'Дом')} onLook={id => { look(id); onLook?.(id); }}
       cards={sections.map(c => ({ ...c, off: living ? c.off : !shown.includes(c.id), fresh: fresh.includes(c.id) }))} />
     {activeArena && <p className="x2-small" data-testid="arena-home-goals-readonly">{t('Goals reopen after the Arena tour.','Цели снова откроются после тура Арены.')}</p>}
   </>;
