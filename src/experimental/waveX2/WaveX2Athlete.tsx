@@ -34,6 +34,7 @@ import './em2Athlete.css';
 import './clubhouseAthlete.css';
 import './courtNoirAthlete.css';
 import './road9Development.css';
+import './road13AthleteDevelopment.css';
 import './courtNoirCollection.css';
 import { athleteTabFromKey } from './athleteTabNavigation';
 import { LegacyGearSummary } from '../../components/LegacyGearSummary';
@@ -773,7 +774,8 @@ export function WaveX2Athlete({
   </>;
   const fittingPanel = onConfirmKitFitting && <KitFittingPanel state={state} disabled={disabled || equipAttempt?.phase === 'saving'} ru={ru} t={t}
               courtNoir={courtNoir && !ru} embedded={courtNoir && !ru && gearTiles} explainUnavailable={gearTiles} target={developmentMatch} presetNamespace={developmentMatch?.mode === 'live' ? ownedKitPresetNamespace : undefined} confirm={onConfirmKitFitting} preferAxis={preferKitAxis ?? buildChoice}
-              effect={careerWorldPage() ? kit => <KitEffect state={state} rpg={playingRpg} kit={kit} ru={ru} t={t} compactDecision={courtNoir&&!ru&&gearTiles} /> : undefined} />;
+              effect={careerWorldPage() ? kit => <KitEffect state={state} rpg={playingRpg} kit={kit} ru={ru} t={t} compactDecision={courtNoir&&!ru&&gearTiles} decisionPart={courtNoir&&!ru&&gearTiles?'glance':'all'} /> : undefined}
+              effectDetails={careerWorldPage()&&courtNoir&&!ru&&gearTiles ? kit=><KitEffect state={state} rpg={playingRpg} kit={kit} ru={ru} t={t} compactDecision decisionPart="details"/> : undefined} />;
   const duplicatePanel = <DuplicateFocusPanel state={state} t={t} disabled={disabled} buy={id=>void buyCase({kind:'sport',mergeTarget:id})}/>;
   const targetPanel = <UpgradeTargetPanel openedCases={seenCases} courtNoir={courtNoir && !ru} state={state} t={t} ru={ru} disabled={disabled||equipAttempt?.phase==='saving'} picked={selectedUpgradeTarget}
             onPick={setSelectedUpgradeTarget} reviewFit={clubhouse&&convergence&&onConfirmKitFitting?reviewOwnedItem:undefined}
@@ -849,7 +851,7 @@ export function WaveX2Athlete({
                 <ChestRevealStage receipt={lastBought} archive={archive} enabled={alphaPresentation} compact courtNoirPaid={courtNoir}
                   fresh={isPaidChestRevealFresh(state, paidReveal, lastBought)} ru={ru} t={t}
                   title={lastBought.kind==='sport'&&lastBought.upgradeTarget ? t('Targeted Sport case','Спорт-кейс цели') : lastBought.kind === 'focus' || lastBought.kind==='sport'&&lastBought.mergeTarget ? t('Focused Sport case', 'Целевой спорт-кейс') : t('Sport case', 'Спорт-кейс')}>
-                <ReceiptDraws receipt={lastBought} archive={state.archive} equipped={equipped} ru={ru} t={t} compact
+                <ReceiptDraws receipt={lastBought} archive={state.archive} equipped={equipped} ru={ru} t={t} compact casualReceipt={courtNoir&&!ru}
                   action={!disabled && (onReviewPurchasedKit || (collectionMastery?.variant === 2 && onConfirmKitFitting)) ? draw => {
                     if (draw.id === gearReturn?.model || equipped[archiveModel(draw.id).slot] === draw.id ||
                       purchasedKitReview(state, draw.id) === undefined) return null;
@@ -949,9 +951,9 @@ export function WaveX2Athlete({
                     <summary><ChevronsUp size={19} aria-hidden="true" />Find copies</summary>{targetPanel}</details>}
                   {clubhouse && convergence && onConfirmKitFitting && !gearReturn && <details onToggle={chooseGearTask} className="cn-athlete-fold"><summary data-testid="cw-tool-fit"><Shirt size={19} aria-hidden="true" />Fit whole kit</summary><div>{fittingPanel}</div></details>}
                   <details onToggle={chooseGearTask} className="cn-athlete-fold"><summary data-testid="cw-tool-stats"><BarChart3 size={19} aria-hidden="true" />Kit stats &amp; all copies</summary><div>
-                    {wornBonus && DELTA_AXES.some(key => wornBonus[key]) && <KitEffect state={state} rpg={playingRpg} ru={ru} t={t} />}
+                    {equipmentMasteryPanel && (archive?.equipmentMastery === 1 ? <MergeShelf courtNoir selected={equippedId} archive={seenCases && seenCases !== archive.cases ? {...archive,cases:seenCases} : archive} t={t} ru={ru} canFindCopies={canOpenTarget} onFindCopies={openUpgradeTarget} /> : equipmentMasteryPanel)}
+                    {wornBonus && DELTA_AXES.some(key => wornBonus[key]) && <KitEffect state={state} rpg={playingRpg} ru={ru} t={t} compactStats/>}
                     {!gearReturn && !gearMatch && duplicatePanel}
-                    {equipmentMasteryPanel && (archive?.equipmentMastery === 1 ? <MergeShelf courtNoir selected={equippedId} archive={seenCases && seenCases !== archive.cases ? {...archive,cases:seenCases} : archive} t={t} ru={ru} /> : equipmentMasteryPanel)}
                     <details className="cn-library-more"><summary>Base attributes &amp; athlete profile</summary>
                       {convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />}
                       {athleteProfileCard}
@@ -1359,7 +1361,7 @@ export function WaveX2Athlete({
 
       {premiumWardrobe && training && playingRpg && availableSp(playingRpg)>0 && progressionPanel && !disabled && !state.draft &&
         <button type="button" className="x2-btn pv-primary" data-testid="pv-review-points" onClick={openAttributes}>
-          {t('Invest skill points', 'Вложить очки развития')} · {availableSp(playingRpg)}
+          {noirDevelop ? `Review ${freeSp} earned skill ${freeSp===1?'point':'points'}` : <>{t('Invest skill points', 'Вложить очки развития')} · {availableSp(playingRpg)}</>}
         </button>}
       {tab === 'training' && livingTraining}
       {tab === 'training' && !livingTraining && (
@@ -1555,8 +1557,9 @@ export function WaveX2Athlete({
                       {courtNoir ? <img data-testid="cn-drill-art" className="cn-drill-art" src={`/assets/career-art/gym/${a}-0.webp`} alt="" width={128} height={128} decoding="async" draggable={false} /> : <WaveX3AthleteHero equipped={equipped} pose="showcase" className="" testId="wx-drill-athlete" />}
                       <div>
                         <span className="x2-eyebrow">{earthTraining ? ({power:t('Shot pace','Скорость удара'),agility:t('Court coverage','Движение по корту'),control:t('Shot placement','Точность удара')}[a]) : t('Permanent', 'Навык')}</span>
-                        <h3>{AXIS[lang][a]} <span className="club-drill-ranks">{capped ? t('MAX', 'МАКС') : beta ? `${shownRank} → ${shownRank+1}` : '+1'}</span></h3>
-                        {!capped && <strong className="x2-num">{earthTraining ? t('Effort for +1','Усилия для +1') : t('Effort','Усилие')} {effort}/{goal}</strong>}
+                        <h3>{AXIS[lang][a]} <span className="club-drill-ranks">{noirDevelop ? <span data-testid="road13-drill-base-rank">Base {perm[a]}{capped ? ' · MAX' : ` → ${perm[a]+1}`}</span>
+                          : capped ? t('MAX', 'МАКС') : beta ? `${shownRank} → ${shownRank+1}` : '+1'}</span></h3>
+                        {!capped && <strong className="x2-num">{noirDevelop ? `${effort}/${goal} effort` : <>{earthTraining ? t('Effort for +1','Усилия для +1') : t('Effort','Усилие')} {effort}/{goal}</>}</strong>}
                         <div className="x2-meter" role="progressbar" aria-label={t('Earned effort', 'Накопленные усилия')}
                           aria-valuemax={goal || 1} aria-valuenow={capped ? goal || 1 : Math.min(effort, goal)}
                           style={pendingWidth > earnedWidth ? {position:'relative'} : undefined}>
@@ -1566,6 +1569,7 @@ export function WaveX2Athlete({
                             background:'repeating-linear-gradient(135deg, #e7bc81 0 2px, #624f38 2px 4px)',
                           }} />}
                         </div>
+                        {noirDevelop && developmentRank > 0 && <small className="road13-drill-development" data-testid="road13-drill-permanent">Development +{developmentRank} · unchanged</small>}
                         {gearTiles && !capped && <DrillEffect state={state} rpg={playingRpg} axis={a} ru={ru} t={t} />}
                         {convergence && !gearTiles && (premiumWardrobe || developmentRank > 0) && <small className="x2-small" data-testid="wx-drill-development-contribution">{t(
                           premiumWardrobe ? `Base ${perm[a]} · Development +${developmentRank} · Gear separate` : `${perm[a]} base rank + ${developmentRank} development rank. Gear is separate.`,

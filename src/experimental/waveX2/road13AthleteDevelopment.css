@@ -1,0 +1,13 @@
+/* Development: a permanent-point receipt only follows the saved rank.
+ * Keep the review choices and exact breakdown clearly distinct. */
+.x2[data-court-noir] .road13-saved-point {
+  display:grid; gap:4px; min-width:0; padding:9px 10px; border:1px solid #568e7d;
+  border-radius:10px; background:linear-gradient(105deg,#21423a,#172b30); color:var(--cn-text,#f1ede2);
+}
+.x2[data-court-noir] .road13-saved-point > strong { color:var(--cn-teal,#8fe0c8); }
+.x2[data-court-noir] .road13-saved-point > small { color:var(--cn-muted,#adbfba); line-height:1.35; }
+.x2[data-court-noir] .road13-saved-point > button { min-height:44px; justify-self:start; }
+.x2[data-court-noir] .road13-point-review [data-testid='road13-point-effect'] { color:var(--cn-teal,#8fe0c8); font-size:13px; }
+.x2[data-court-noir] .road13-point-review [data-testid='road13-point-unlocks'] > b { color:var(--cn-text,#f1ede2); }
+.x2[data-court-noir] .road13-drill-development { display:block; margin:3px 0; color:#d0e5df; font:650 11px/1.2 var(--cn-body,system-ui); }
+.x2[data-court-noir] [data-testid='road13-drill-base-rank'] { font-size:clamp(16px,4.5vw,21px); }

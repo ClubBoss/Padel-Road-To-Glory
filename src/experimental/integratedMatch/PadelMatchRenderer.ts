@@ -1514,7 +1514,7 @@ export class PadelMatchRenderer {
             // A wide coloured trail never covers the ball itself: next to it, on the same side of the net, it is painted first.
             const depth = (from.depthT + to.depthT) / 2, beside = frame.trailWeight !== undefined && i < 3 && !crossing;
             items.push({ key: beside ? Math.min(depth, ballKey) : depth, order: 0.5,
-              draw: () => this.renderTrailStroke(ctx, frame, from, to, frac, widthScale, phase) });
+              draw: () => this.renderTrailStroke(ctx, frame, from, to, frac, widthScale, phase, options.reducedMotion) });
           };
           if (crossing) {
             const net = projectCourtToStage(crossing.x, crossing.y, 0, stage, framing);
@@ -2642,16 +2642,32 @@ export class PadelMatchRenderer {
   }
 
   private trailSegmentCount(frame: MatchRenderFrame, options: RendererOptions): number {
-    return Math.min(frame.ball.trail.length - 1, options.reducedMotion && (frame.readingDepth || frame.flightRead) ? 3 : frame.flightRead ? 36 : frame.visualMode ? 10 : 8);
+    return Math.min(
+      frame.ball.trail.length - 1,
+      options.reducedMotion && (frame.readingDepth || frame.flightRead)
+        ? 3
+        : frame.flightRead
+          ? 36
+          : frame.visualMode === 'premium-v1' && !frame.projectedFlightGuide && !options.reducedMotion
+            ? 14
+            : frame.visualMode
+              ? 10
+              : 8,
+    );
   }
 
   private renderTrailStroke(ctx: CanvasRenderingContext2D, frame: MatchRenderFrame,
-    a: ProjectedPoint, b: ProjectedPoint, fraction: number, scale: number, guideDistance = 0): void {
+    a: ProjectedPoint, b: ProjectedPoint, fraction: number, scale: number, guideDistance = 0, reducedMotion = false): void {
     const enhanced = Boolean(frame.visualMode);
     const alpha = (frame.ball.opacity ?? 1) * fraction;
     const weight = frame.flightRead || frame.projectedFlightGuide ? 1 : frame.trailWeight ?? 1;
+    const observedRibbon = frame.visualMode === 'premium-v1' && !frame.projectedFlightGuide && !reducedMotion;
     // A trail as wide as the ball was there: it narrows into the distance and towards its end.
-    const width = frame.flightRead ? Math.max(.65,(frame.flightRead === 'comet' ? 2.5 : 1.55) * scale * (.35 + .65 * fraction)) : frame.ballDepth ? Math.max(1, ballRadius({ width: 390 }, scale, 0) * 1.15 * fraction) * Math.min(2, weight) : Math.max(1, (enhanced ? 4.1 : 3.8) * scale * fraction) * weight;
+    const width = frame.flightRead
+      ? Math.max(.65, (frame.flightRead === 'comet' ? 2.5 : 1.55) * scale * (.35 + .65 * fraction))
+      : frame.ballDepth
+        ? Math.max(observedRibbon ? 1.35 : 1, ballRadius({ width: 390 }, scale, 0) * (observedRibbon ? 1.48 * (.26 + .74 * fraction) : 1.15 * fraction)) * Math.min(observedRibbon ? 2.1 : 2, weight)
+        : Math.max(1, (observedRibbon ? 4.4 : enhanced ? 4.1 : 3.8) * scale * fraction) * weight;
     ctx.save();
     ctx.lineCap = frame.projectedFlightGuide ? 'butt' : 'round';
     if (frame.projectedFlightGuide) {
@@ -2664,13 +2680,19 @@ export class PadelMatchRenderer {
     ctx.moveTo(a.x, a.y);
     ctx.lineTo(b.x, b.y);
     if (enhanced) {
-      ctx.strokeStyle = '#0c1622';
-      ctx.globalAlpha = alpha * 0.24;
-      ctx.lineWidth = width + 1.4;
+      ctx.strokeStyle = observedRibbon ? '#07111a' : '#0c1622';
+      ctx.globalAlpha = observedRibbon ? Math.min(0.6, alpha * 0.34) : alpha * 0.24;
+      ctx.lineWidth = width + (observedRibbon ? 2.2 : 1.4);
+      ctx.stroke();
+    }
+    if (observedRibbon && !frame.flightRead) {
+      ctx.strokeStyle = frame.ball.trailColor;
+      ctx.globalAlpha = Math.min(0.45, alpha * 0.24 * weight);
+      ctx.lineWidth = width * 1.9;
       ctx.stroke();
     }
     ctx.strokeStyle = frame.ball.trailColor;
-    ctx.globalAlpha = Math.min(1, alpha * (frame.flightRead ? .82 : frame.readingDepth ? 0.48 : enhanced ? 0.58 : 0.42) * weight);
+    ctx.globalAlpha = Math.min(1, alpha * (frame.flightRead ? .82 : observedRibbon ? (frame.readingDepth ? 0.72 : 0.84) : frame.readingDepth ? 0.48 : enhanced ? 0.58 : 0.42) * weight);
     ctx.lineWidth = width;
     ctx.stroke();
     ctx.restore();
@@ -2702,7 +2724,7 @@ export class PadelMatchRenderer {
           b.mode === 'world-3d'
             ? projectCourtToStage(b.x, b.y, b.z, stage, framing)
             : projectNativeLogicalToStage(b.x, b.y, stage, framing);
-        this.renderTrailStroke(ctx, frame, pa, pb, 1 - i / maxSegments, pa.scale, guideDistance);
+        this.renderTrailStroke(ctx, frame, pa, pb, 1 - i / maxSegments, pa.scale, guideDistance, options.reducedMotion);
         if (frame.projectedFlightGuide) guideDistance += Math.hypot(pb.x - pa.x, pb.y - pa.y);
       }
     }

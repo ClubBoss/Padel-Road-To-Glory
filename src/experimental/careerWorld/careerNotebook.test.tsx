@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { initializeFunctionalWorld } from '../v10d/career';
 import { createDelta } from '../w19/deltaEngine';
@@ -8,9 +9,10 @@ import { freshWorldBlock } from './model';
 import { StoryBoard, chapterRailOffset } from './StoryBoard';
 import { CareerNumbers } from './Numbers';
 import { achievements } from './achievements';
-import { AmbitionPicker, MentorBoard } from './CareerWorld';
+import { AmbitionPicker, MentorBoard, Chronicle, TitleLog, TourBoard } from './CareerWorld';
 import { ambitionChoices, careerGoals } from './ambition';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
+import { LongTermProvider } from '../longTerm/context';
 import { WaveX2Career } from '../waveX2/WaveX2Career';
 
 const state = initializeFunctionalWorld(createDelta(0)), inc = {...freshInc(state), career:freshCareerBlock(), world:freshWorldBlock(state)};
@@ -77,6 +79,32 @@ describe('English career notebook',()=>{
     expect(html).toContain('First meeting');expect(html).not.toContain('Last set');
     expect(board('rivals',false)).not.toContain('cn-rival-prepare');
   });
+  it('features actual earned rivalry progress and keeps scouting behind disclosure',()=>{
+    const h=board('rivals');
+    expect(h).toContain('data-testid="cn-rival-progress"');
+    expect(h).toContain('0/4 stars');
+    expect(h).toContain('data-testid="cn-rival-scouting"');
+    expect(h).not.toContain('data-testid="cn-rival-record"');
+  });
+  it('awards emphasize earned total and next attainable milestone without fabricating a date',()=>{
+    const h=board('feats');
+    expect(h).toContain('data-testid="cn-awards-total"');
+    expect(h).toContain('data-testid="cn-awards-next"');
+    expect(h).not.toContain('cn-earned-highlight');
+  });
+  it('album and trophy cabinet focus on a true recorded title and keep undated earned trophies honest',()=>{
+    const i={...inc,world:{...inc.world!,seq:10,titles:[['club-0',8,'Inez & Dani',4,2] as const]}};
+    const h=renderToStaticMarkup(<Chronicle notebook inc={i} t={x=>x} ru={false}/>);
+    expect(h).toContain('data-testid="cn-album-feature"');
+    expect(h).toContain('4:2');
+    expect(h).toContain('Latest title');
+    const cabinet=renderToStaticMarkup(<TitleLog notebook owned={['club-0','medal-glass']} inc={i} t={x=>x} ru={false}/>);
+    expect(cabinet).toContain('data-testid="cn-cabinet-focus"');
+    expect(cabinet).toContain('Inez &amp; Dani');
+    expect(cabinet).toContain('data-testid="cw-undated-title"');
+    expect(cabinet).toContain('Match not recorded');
+    expect(cabinet).not.toContain('cup-world');
+  });
   it('never manufactures a dated award from an empty record',()=>{
     expect(board('feats')).not.toContain('cn-earned-highlight');
     expect(achievements(state,inc,undefined).every(s=>s.earned.length===s.done)).toBe(true);
@@ -104,6 +132,31 @@ describe('English career notebook',()=>{
     expect(factual).toMatch(/data-testid="cn-goal-focus"[^>]*data-spotlight="step"/);
     expect(factual).toContain('A real next action');
     expect(factual).not.toContain('Set this goal');
+  });
+  it('circuit shows actual club qualification and makes the one legal route prominent',()=>{
+    const noop=()=>{};
+    const html=renderToStaticMarkup(<WaveX2Career courtNoir playtest state={state} pilotInc={inc} ru={false} t={x=>x} worldPanel={extra=><>{extra.map(e=><div key={e.id}>{e.panel}</div>)}</>} disabled={false} muted={false} onToggleMute={noop} onCollectBank={noop} onStartStudy={noop} onPauseStudy={noop} onCancelStudy={noop} onDismissChapter={noop} onGoPlay={noop} onOpenMatchday={noop}/>);
+    expect(html).toContain('data-testid="cn-circuit-progress"');
+    expect(html).toContain('data-testid="cn-circuit-matchday"');
+    expect(html).not.toContain('data-testid="cn-circuit-prepare-title"');
+  });
+  it('post-Crown circuit features only the currently due caller, not a waiting future pair',()=>{
+    const noop=()=>{}, s={...state,matchSeq:60,cleared:4}, i={...inc,world:{...inc.world!,seq:60,titles:[['club-3',59,'Helena & Marco',4,2] as const]}};
+    const html=renderToStaticMarkup(<WaveX2Career courtNoir playtest state={s} pilotInc={i} ru={false} t={x=>x} worldPanel={extra=><>{extra.map(e=><div key={e.id}>{e.panel}</div>)}</>} disabled={false} muted={false} onToggleMute={noop} onCollectBank={noop} onStartStudy={noop} onPauseStudy={noop} onCancelStudy={noop} onDismissChapter={noop} onGoPlay={noop} onOpenMatchday={noop}/>);
+    expect(html).toContain('data-testid="cn-circuit-crown"');
+    expect(html).toContain('Crown challenger arrives in 1 set');
+    expect(html).not.toContain('data-testid="cn-circuit-caller"');
+  });
+  it('presents the actual personal world rank and a truthful locked season goal',()=>{
+    const s={...state,cleared:4};
+    const league={titles:{},history:[],access:{},can:[],road:{defended:0,gate:{tier:'open' as const,need:3}},asks:{open:'Win 3 more sets for your Crown'}};
+    const rank={ranking:[{id:'a',name:'Ahmed & Marta',points:90},{id:'you',name:'You',points:0}]} as unknown as NonNullable<ComponentProps<typeof LongTermProvider>['value']>['startRank'];
+    const html=renderToStaticMarkup(<LongTermProvider value={{active:true,crowned:true,rating:70,weekSets:0,actualCompetitionWorld:true,startRank:rank}}><TourBoard courtNoir state={s} inc={inc} season={league} act={()=>true} t={x=>x} ru={false}/></LongTermProvider>);
+    expect(html).toContain('data-testid="cn-world-rank"');
+    expect(html).toContain('World ranking');
+    expect(html).toContain('Win 3 more sets for your Crown');
+    expect(html).not.toContain('data-testid="cw-tour-go"');
+    expect(html).toContain('data-testid="cn-standings"');
   });
   it('shows only a recorded earned title and actual score, without inventing a title for an empty career',()=>{
     const noop=()=>{};

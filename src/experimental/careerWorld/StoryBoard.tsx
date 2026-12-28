@@ -143,12 +143,15 @@ function Feats({ courtNoir = false, shelves, inc, onGo, ru }: { courtNoir?: bool
   // A current-total milestone without a recorded set number is earned, but cannot honestly be called the latest.
   const dated=started.flatMap(s=>s.latest.filter(f=>f.seq!==undefined).map(f=>({s,f}))).sort((a,b)=>b.f.seq!-a.f.seq!)[0];
   const firstClub=!started.length?shelves.find(s=>s.id==='clubs'):undefined;
+  const summary=tally(shelves), nextAward=[...shelves.filter(s=>s.id==='clubs'),...shelves.filter(s=>s.id!=='clubs')].flatMap(s=>s.next.map(f=>({s,f}))).find(x=>x.f.goal);
   const ordered=[...started].sort((a,b)=>(b.latest[0]?.seq??0)-(a.latest[0]?.seq??0));
   const visible=ordered.slice(0,3), otherStarted=ordered.slice(3);
   const more=[...otherStarted,...untouched.filter(s=>s!==firstClub)];
   if (!notebook) return <ul ref={e => { grid.current = e; }} className="cw-medals">{shelves.map(renderShelf)}</ul>;
   return <div style={{ display: 'grid', gap: 10 }} ref={e => { grid.current = e; }}>
-    {dated&&<button type="button" className="cn-award-lead" data-testid="cn-earned-highlight" onClick={()=>{leadLink.current=true;pick(dated.s.id);}}><i><FeatArt id={dated.f.id} shelf={dated.s.id}/></i><span><small>{setLabel(inc.world!,dated.f.seq!,false)}</small><strong>{featName(dated.f)}</strong></span><ChevronRight size={18} aria-hidden="true"/></button>}
+    <div className="cn-awards-total" data-testid="cn-awards-total"><Trophy size={27} aria-hidden="true"/><span><small>Your achievements</small><strong>{summary.done} earned</strong><small>{summary.total-summary.done} still to discover</small></span><progress value={summary.done} max={Math.max(1,summary.total)} aria-label="Achievements earned"/></div>
+    {dated&&<button type="button" className="cn-award-lead" data-testid="cn-earned-highlight" onClick={()=>{leadLink.current=true;pick(dated.s.id);}}><i><FeatArt id={dated.f.id} shelf={dated.s.id}/></i><span><small>Latest recorded award</small><strong>{featName(dated.f)}</strong><small>{setLabel(inc.world!,dated.f.seq!,false)}</small></span><ChevronRight size={18} aria-hidden="true"/></button>}
+    {nextAward&&<section className="cn-awards-next" data-testid="cn-awards-next"><small>Next milestone</small><div><i><FeatArt id={nextAward.f.id} shelf={nextAward.s.id}/></i><span><strong>{featName(nextAward.f)}</strong><span className="cn-chapter-progress"><progress value={Math.min(nextAward.f.have,nextAward.f.need)} max={nextAward.f.need} aria-label={featName(nextAward.f)}/>{nextAward.f.have}/{nextAward.f.need}</span></span></div>{onGo&&<button className="x2-cta is-block" type="button" onClick={e=>onGo(nextAward.f.goal!,e.detail===0)} data-testid="cn-awards-go">Go to milestone <ChevronRight size={16} aria-hidden="true"/></button>}</section>}
     {firstClub&&<div className="cn-booklet"><h3>First club title</h3><ul className="cw-medals">{renderShelf(firstClub)}</ul></div>}
     {visible.length>0&&<ul className="cw-medals">{visible.map(renderShelf)}</ul>}
     {more.length>0&&<details className="cw-medals-more" data-testid="cw-shelves-unstarted" open={moreOpen} onToggle={e => setMoreOpen(e.currentTarget.open)}>

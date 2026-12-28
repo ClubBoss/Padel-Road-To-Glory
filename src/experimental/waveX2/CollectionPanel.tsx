@@ -329,7 +329,7 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
         <div>
           <strong className="x2-rarity">{archiveModelName(t, picked, true)}</strong>
           {living && <CollectionItemIdentity id={picked} t={t} />}
-          {mastery && <CollectionItemMastery archive={mastery} id={picked} copies={masteryCopies(history).get(picked) ?? 0} t={t} />}
+          {mastery && <CollectionItemMastery archive={mastery} id={picked} copies={masteryCopies(history).get(picked) ?? 0} t={t} compact={gallery} />}
           <span className="x2-small" style={{ display: 'block' }}>{stateText(st, m)}</span>
           {living&&(st==='missing'||st==='past')&&<CollectionDesiredChance state={state} id={picked} t={t} ru={ru}/>}
           {origin && <span className="x2-small" style={{ display: 'block' }} data-testid="wx-col-source">{origin}</span>}

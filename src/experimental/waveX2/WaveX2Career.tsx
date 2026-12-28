@@ -48,6 +48,8 @@ import './clubhouseCareer.css';
 import { crownSeriesCareerObjective, type ObjectiveCandidate } from '../livingWorld7/nextObjective';
 import type { DeckCard } from '../careerWorld/Deck';
 import { titleArt } from '../careerWorld/titleStake';
+import { crownCall, defended } from '../careerWorld/crown';
+import { crownWords } from '../careerWorld/CrownCard';
 import { titleName, setLabel } from '../careerWorld/view';
 import { unfold } from '../careerWorld/HomeRoom';
 import { AfterCrown, TitleMomentCard, WorldBook, openClubRivals, type PostCrownRivalPreparation } from '../livingWorld7/LivingWorld';
@@ -580,15 +582,18 @@ export function WaveX2Career({
     </div>:state.matchSeq===0?<strong>First set ahead</strong>:null}
     <span className="cn-record-totals">{state.matchSeq} {state.matchSeq === 1 ? 'set' : 'sets'} · {state.wins} won · {state.cleared}/{FRONTIERS.length} club titles</span>
   </header>;
-  const venueArt = notebook && current ? duetMatchdayBackdrop(current.index, true) : null;
+  const venueArt = notebook && current ? duetMatchdayBackdrop(current.index, true) : null, crown = !current&&world?crownCall(state,world):undefined;
   const pairFront = <header className="cn-folio-lead" data-testid="cn-career-circuit-line" style={venueArt ? {
     backgroundImage: `linear-gradient(90deg,#11241ef2 0%,#11241ed6 54%,#11241e80),url("${venueArt}")`,
     backgroundPosition: 'center', backgroundSize: 'cover' } : undefined}>
-    <small>{tour ? 'Tour in progress' : 'Club circuit'}</small>
-    <strong>{tour ? `${tour.elite ? 'Elite ' : ''}${tour.format === 'mastery' ? 'Mastery' : 'Styles'} tour` : current ? venueName(current.name,false) : 'After the Crown'}</strong>
-    <span>{tour ? `${tour.rounds.length} round${tour.rounds.length===1?'':'s'} won` : current ? `${current.champion.name} · ${progress.ready ? 'Title set open' : progress.wins+'/'+progress.needed+' club wins'}` : 'Four club titles earned'}</span>
-    {goalFirst && current && progress.ready && !disabled && onPrepareWorldPair && <button type="button" className="cn-circuit-primary" data-testid="cn-circuit-prepare-title" onClick={e => onPrepareWorldPair({kind:'title'}, e.detail === 0)}>Prepare title set</button>}
-    {tour && !disabled && onOpenMatchday && <button type="button" className="cn-circuit-primary" data-testid="cn-circuit-tour" onClick={e => onOpenMatchday(e.detail === 0)}>Open Matchday</button>}
+    <small>{tour ? 'Tour in progress' : current ? 'Club circuit' : 'After the Crown'}</small>
+    <strong>{tour ? `${tour.elite ? 'Elite ' : ''}${tour.format === 'mastery' ? 'Mastery' : 'Styles'} tour` : current ? venueName(current.name,false) : 'Four club titles earned'}</strong>
+    {tour?<span>{tour.rounds.length} round{tour.rounds.length===1?'':'s'} won</span>:current?<div className="cn-circuit-progress" data-testid="cn-circuit-progress"><span><small>Club title opponent</small><strong>{current.champion.name}</strong></span><span>{progress.ready?'Title set open':`${progress.wins}/${progress.needed} qualifying wins`}</span><progress max={Math.max(1,progress.needed)} value={Math.min(progress.needed,progress.wins)} aria-label="Club title qualification"/></div>:crown?<div className="cn-circuit-crown" data-testid="cn-circuit-crown">
+      <span><Trophy size={19} aria-hidden="true"/><strong>{crown.taken?'Win your Crown back':`${defended(world)} recorded Crown wins`}</strong></span>
+      {crown.wait>0?<small>Crown challenger arrives in {crown.wait} set{crown.wait===1?'':'s'}</small>:<div className="cn-circuit-caller" data-testid="cn-circuit-caller"><X3PairArt name={crown.pair.name}/><span><small>{crown.guest?'Old friends':crownWords(crown)[0]}</small><strong>{crown.pair.name}</strong></span></div>}
+    </div>:<span>Defend your Crown and earn Arena medals.</span>}
+    {goalFirst && current && progress.ready && !disabled && onPrepareWorldPair ? <button type="button" className="cn-circuit-primary" data-testid="cn-circuit-prepare-title" onClick={e => onPrepareWorldPair({kind:'title'}, e.detail === 0)}>Prepare title set</button>:!tour&&goalFirst&&!disabled&&onOpenMatchday?<button type="button" className="cn-circuit-primary" data-testid="cn-circuit-matchday" onClick={e=>onOpenMatchday(e.detail===0)}>Open Matchday</button>:null}
+    {tour && !disabled && onOpenMatchday && <button type="button" className="cn-circuit-primary" data-testid="cn-circuit-tour" onClick={e => onOpenMatchday(e.detail === 0)}>Continue tour</button>}
   </header>;
   return (
     <div ref={route} className={playtest ? 'x2-enter x6 x7-career' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="wx-career-hub" data-premium-career={premiumCareer || undefined}>
@@ -599,7 +604,7 @@ export function WaveX2Career({
       {worldPanel ? <>
         {worldPanel([
           ...(ranked ? [{ id: 'ranked', label: t('Ranked', 'Рейтинг'), icon: Trophy, panel: <div className="cw-rows" data-testid="pv-career-competitions">{ranked}</div> }] : []),
-          ...(pairsOpen ? [{ id: 'pairs', label: t('Pairs', 'Пары'), icon: Swords, panel: <div className="cw-rows" data-testid="cw-career-pairs">{notebook ? <div className="cn-folio cn-folio-circuit">{pairFront}{plans}{journeyPanel}{crownMasteryPanel && (tour ? bookFold('Crown Mastery · after this tour', crownMasteryPanel) : crownMasteryPanel)}{goalFirst && bookFold('Club map & title history', <>{header}{titleMoment}</>)}{bookFold(state.cleared >= FRONTIERS.length ? 'Post-Crown challenges' : 'Club goals & conversations',tasks)}{bookFold('Rivalries & scouting',<>{circle}{wall}</>)}</div> : <>{goalFirst && header}{titleMoment}{journeyPanel}{tasks}{plans}{circle}{wall}</>}</div> }] : []),
+          ...(pairsOpen ? [{ id: 'pairs', label: t('Pairs', 'Пары'), icon: Swords, panel: <div className="cw-rows" data-testid="cw-career-pairs">{notebook ? <div className="cn-folio cn-folio-circuit">{pairFront}{progress.ready||!current?bookFold(current?'Optional rival matches':'Choose other opponents',plans):plans}{journeyPanel&&bookFold('Athlete journey',journeyPanel)}{crownMasteryPanel && bookFold(tour?'Crown Mastery · after this tour':'Crown Mastery',crownMasteryPanel)}{goalFirst && bookFold('Club map & title history', <>{header}{titleMoment}</>)}{bookFold(state.cleared >= FRONTIERS.length ? 'Post-Crown challenges' : 'Club goals & conversations',tasks)}{bookFold('Rivalries & scouting',<>{circle}{wall}</>)}</div> : <>{goalFirst && header}{titleMoment}{journeyPanel}{tasks}{plans}{circle}{wall}</>}</div> }] : []),
           { id: 'archive', label: t('Records', 'Архив'), icon: Archive, panel: <div className="cw-rows" data-testid="cw-career-archive">{notebook ? <div className="cn-folio cn-folio-archive">{recordFront}{replay}{story8}{records}{bookFold('Club journal & school',around)}{tour ? deskTools : bookFold('Arena, sponsors & study',deskTools)}</div> : <>{records}{story8}{around}{desk}</>}</div> },
         ])}
       </> : <>{header}{records}{titleMoment}{tasks}{story8}{plans}{around}{circle}{desk}{wall}</>}

@@ -88,19 +88,30 @@ export function kitTradeoff(now:CourtForm, then:CourtForm) {
   return {gains,losses};
 }
 /** Gear: what the worn kit gives, or what changes if the reviewed item is put on. */
-export function KitEffect({ state, rpg, kit, ru, t, compactDecision=false }: { state: DeltaState; rpg?: RpgState; kit?: ArchiveLoadout; ru: boolean; t: T; compactDecision?:boolean }) {
+export function KitEffect({ state, rpg, kit, ru, t, compactDecision=false, compactStats=false, decisionPart='all' }: {
+  state: DeltaState; rpg?: RpgState; kit?: ArchiveLoadout; ru: boolean; t: T;
+  compactDecision?:boolean; compactStats?:boolean; decisionPart?:'all'|'glance'|'details';
+}) {
   const worn = formOf(ordinaryAthlete(state, rpg));
   const before=kit?worn:formOf(ordinaryAthlete(state,rpg,{})),after=kit?formOf(ordinaryAthlete(state,rpg,kit)):worn;
   const read=compactDecision&&kit&&!ru?kitTradeoff(before,after):undefined;
+  const exact=<details className="cn-library-more cn-fit-exact" data-testid="cn-fit-court-details"><summary>Exact court numbers</summary><CourtBars now={before} then={after} ru={ru} label={t('Before and after', 'До и после')}/></details>;
+  if(read&&decisionPart==='details')return exact;
+  const stats=compactStats&&!kit&&!ru;
   return <section className="cw-court-effect" data-testid={kit ? 'cw-kit-change' : 'cw-kit-effect'}>
-    <h3>{kit ? t('On court if you wear it', 'На корте, если надеть') : t('What the kit gives on court', 'Что комплект даёт на корте')}</h3>
+    <h3>{stats?'Equipped court stats':kit ? t('On court if you wear it', 'На корте, если надеть') : t('What the kit gives on court', 'Что комплект даёт на корте')}</h3>
     {read ? <>
       <div className="cn-fit-tradeoff" data-testid="cn-fit-tradeoff" aria-label="Court reference trade-off">
         {read.gains.length>0&&<p data-change="gain"><span>Gains</span><strong>{read.gains.join(' · ')}</strong></p>}
         {read.losses.length>0&&<p data-change="loss"><span>Trade-offs</span><strong>{read.losses.join(' · ')}</strong></p>}
         {!read.gains.length&&!read.losses.length&&<strong>No change in these court references</strong>}
       </div>
-      <details className="cn-library-more cn-fit-exact" data-testid="cn-fit-court-details"><summary>Exact court numbers</summary><CourtBars now={before} then={after} ru={ru} label={t('Before and after', 'До и после')}/></details>
+      {decisionPart!=='glance'&&exact}
+    </> : stats ? <>
+      <dl className="cn-kit-glance" data-testid="cn-kit-glance" aria-label="Equipped court reference values">
+        {(['shot','run','spread'] as const).map(row=>{const Icon=ROWS[row].icon;return <div key={row}><dt><Icon size={14} aria-hidden="true"/>{ROWS[row].en}</dt><dd><b>{courtValue(row,worn[row],false)}</b> <small>{unit(row,false)}</small></dd></div>;})}
+      </dl>
+      <details className="cn-library-more" data-testid="cn-kit-court-details"><summary>Without gear vs equipped</summary><CourtBars now={before} then={after} ru={false} label="Without gear and equipped"/></details>
     </> : <CourtBars now={before} then={after} ru={ru} label={t('Before and after', 'До и после')}/>}
   </section>;
 }

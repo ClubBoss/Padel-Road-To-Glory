@@ -27,7 +27,7 @@ export function ReturnSummaryCard({ awayMs, lines, collectable, onCollect, next,
     if (!achievement) return null;
     const bankReady = collectable >= 100 && Boolean(onCollect);
     const nextAction = next && onNext && next.route !== 'match' ? next : undefined;
-    return <section className="x2-card cw-return" data-return-compact="" data-testid="return-summary" aria-label={t(`Welcome back · away ${en}`, `С возвращением · вас не было ${rus}`)}>
+    return <section className="x2-card cw-return" data-return-compact="" data-bank-only={bankReady && !nextAction || undefined} data-testid="return-summary" aria-label={t(`Welcome back · away ${en}`, `С возвращением · вас не было ${rus}`)}>
       <header>
         <p><History size={15} aria-hidden="true" /><span>Welcome back</span><small className="cw-return-away" data-testid="cw-return-away">· {en}</small></p>
         <button type="button" className="x2-btn is-small is-quiet" data-testid="return-summary-close" aria-label={t('Close summary', 'Закрыть сводку')} onClick={onClose}><X size={16} aria-hidden="true" /></button>

@@ -55,9 +55,23 @@ export function AdjacentRarityLine({archive,id,copies,t}:{archive:ArchiveProgres
   </small>;
 }
 
-export function CollectionItemMastery({ archive, id, copies, t }: { archive: ArchiveProgress; id: ModelId; copies: number; t: T }) {
+export function CollectionItemMastery({ archive, id, copies, t, compact=false }: { archive: ArchiveProgress; id: ModelId; copies: number; t: T; compact?:boolean }) {
   const level = masteryLevel(copies);
   const rate = masteryItemRate(archive,id,copies);
+  if(compact) {
+    const next=level===5?undefined:EQUIPMENT_MASTERY_THRESHOLDS[level];
+    const description=next===undefined?'Maximum level':`${copies}/${next} exact copies to Merge ${(MASTERY_ROMAN as readonly string[])[level]}`;
+    return <div className="alpha-item-mastery x2-small cn-model-mastery" data-testid="alpha-item-mastery" data-level={level}>
+      <strong>Merge {MASTERY_ROMAN[level-1]}</strong>
+      <span data-testid="cn-model-copy-count">{description}</span>
+      {next!==undefined&&<progress aria-label={description} value={copies} max={next}/>}
+      <details className="cn-library-more" data-testid="cn-model-mastery-details"><summary>Exact upgrade benefits</summary>
+        {rate>0&&<p>+{displayMasteryRate(rate)}% to this item's base bonuses in ordinary Live</p>}
+        <p>{next===undefined?'Maximum level · extra copies add no power':`Next level: +${displayMasteryRate(masteryItemRate(archive,id,next))}% total · exact copies upgrade automatically`}</p>
+        <AdjacentRarityLine archive={archive} id={id} copies={copies} t={t}/>
+      </details>
+    </div>;
+  }
   return <div className="alpha-item-mastery x2-small" data-testid="alpha-item-mastery" data-level={level}>
     <strong>{t(`Item level ${MASTERY_ROMAN[level - 1]}`, `Уровень предмета ${MASTERY_ROMAN[level - 1]}`)}</strong>
     {rate > 0 && <span>{t(`+${displayMasteryRate(rate)}% to this item's base bonuses in ordinary Live`, `+${displayMasteryRate(rate,true)}% к базовым бонусам предмета в обычном Live`)}</span>}

@@ -30,14 +30,16 @@ function MatchNotebook({state,world,onGo,book}:BookProps & {book:readonly BookPa
   const available=book.filter(p=>p.go), priority=(p:BookPair)=>p.stars.length===STARS.length?2:p.met?0:1;
   const lead=[...available].sort((a,b)=>priority(a)-priority(b)||(get(b.name)?.last[0]??0)-(get(a.name)?.last[0]??0))[0];
   const featured=lead??[...book].filter(p=>get(p.name)).sort((a,b)=>get(b.name)!.last[0]-get(a.name)!.last[0])[0];
-  const rest=book.filter(p=>p!==featured);
+  const rest=book.filter(p=>p!==featured), featuredRecord=featured&&recordedSets(state,featured.name), featuredMemory=featured&&get(featured.name);
   const score=(p:BookPair)=>{const m=get(p.name), total=recordedSets(state,p.name);return m?`Last set · ${m.last[1]?'Won':'Lost'} ${m.last[2]}:${m.last[3]}`:total?`${total.won} won · ${total.lost} lost`:p.met?'Met before':'First meeting';};
   const pick=(p:BookPair,k:boolean)=>{const g=goalFor(p);if(g)onGo?.(g,k);};
   const detail=(p:BookPair)=>{const m=get(p.name),rec=rivalRecordSummary(m),all=recordedSets(state,p.name),streak=m&&m.run<=-2?`${-m.run} straight losses${m.near?.[2]!==undefined?` · closest ${m.near[2]}:${m.near[3]}`:''}`:undefined;
     return <li key={p.name}><strong>{p.name}</strong><span>{[rivalTendency(p.name)?.label,all&&`${all.won}–${all.lost} head-to-head`,rec&&`${rec.won}–${rec.lost} fixed-plan sets`,streak].filter(Boolean).join(' · ') || 'No scouting record'}</span><RivalStars stars={p.stars}/></li>;};
   return <div className="cn-booklet" data-testid="cw-rival-book">
-    {featured&&<article className="cn-matchup" data-testid={`cw-book-${featured.name}`}><small>{!lead?'Latest in this book':lead.met?'Meet again':'New matchup'}</small><div><Faces name={featured.name}/><strong>{featured.name}</strong></div><span>{score(featured)}</span>
-      {lead&&onGo&&<button type="button" className="x2-btn is-gold" data-name={lead.name} data-testid="cn-rival-prepare" onClick={e=>pick(lead,e.detail===0)}>Prepare set <ChevronRight size={16} aria-hidden="true"/></button>}</article>}
+    {featured&&<article className="cn-matchup" data-testid={`cw-book-${featured.name}`}><small>{!lead?'Latest in this book':lead.met?'Meet again':'New matchup'}</small><div><Faces name={featured.name}/><strong>{featured.name}</strong></div>{featuredRecord&&featuredRecord.played>0&&<div className="cn-rival-record" data-testid="cn-rival-record"><span><b>{featuredRecord.won}</b><small>Won</small></span><strong>Head-to-head</strong><span><b>{featuredRecord.lost}</b><small>Lost</small></span></div>}
+      <span>{score(featured)}{featuredMemory?.run!==undefined&&featuredMemory.run<=-2? ` · ${-featuredMemory.run} losses in a row`:''}</span>
+      <div className="cn-rival-progress" data-testid="cn-rival-progress"><RivalStars stars={featured.stars}/><b>{featured.stars.length}/{STARS.length} stars</b></div>
+      {lead&&onGo&&<button type="button" className="x2-cta is-block" data-name={lead.name} data-testid="cn-rival-prepare" onClick={e=>pick(lead,e.detail===0)}>Prepare set <ChevronRight size={16} aria-hidden="true"/></button>}</article>}
     {state.tour?.active?<p>New matches after the Arena tour</p>:state.draft?<p>Finish your current set first</p>:null}
     {rest.length>0&&<details className="cn-book-fold" open={!featured||undefined}><summary>{featured?'Other pairs':'Pairs'} · {rest.length}</summary><ul className="cn-contacts">{rest.map(p=>{
       const child=<><Faces name={p.name}/><span><strong>{p.name}</strong><small>{score(p)}</small></span></>;

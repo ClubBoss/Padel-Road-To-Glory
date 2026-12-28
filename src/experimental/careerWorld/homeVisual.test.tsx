@@ -119,3 +119,13 @@ describe('second glance detail without losing exact Home actions',()=>{
     expect(html.match(/<button[^>]+data-testid="cw-shop-do"[^>]*>/)?.[0]).toContain('disabled');
   });
 });
+
+describe('Home status communicates the real activity rather than a generic timer', () => {
+  it('names the active movement and opens existing training without another gameplay action', () => {
+    const active=room('rope');
+    expect(active).toContain('data-testid="cn-room-activity-name">Skipping rope');
+    expect(active.match(/<button[^>]+data-testid="lh-badge"[^>]*>/)?.[0]).toContain('aria-label="Open training"');
+    expect(room('rest')).toContain('data-testid="cn-room-activity-name">Resting');
+    expect(room('idle')).not.toContain('cn-room-activity-name');
+  });
+});

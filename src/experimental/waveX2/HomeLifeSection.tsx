@@ -156,7 +156,7 @@ export function HomeLifeSection({ courtNoir = false, onLook, onPanels, open = ()
       { id: 'deals', label: 'Sponsors', icon: Handshake, off: !open('goals') || !dealsOpen(state), mark: !inc.world.deals?.now || Boolean(inc.world.deals.now.end),
         panel: <DealCard noir={courtNoir && !ru} state={state} inc={inc} act={act} disabled={disabled} /> },
       { id: 'titles', label: t('Titles', 'Титулы'), icon: Trophy, off: titles.length === 0,
-        panel: <TitleLog owned={titles} inc={inc} album={{ state, season, record, onNext: disabled || activeArena ? undefined : (goal, keyboard) => followGoal(goal, routes, keyboard) }} t={t} ru={ru} /> },
+        panel: <TitleLog notebook={courtNoir&&!ru} owned={titles} inc={inc} album={{ state, season, record, onNext: disabled || activeArena ? undefined : (goal, keyboard) => followGoal(goal, routes, keyboard) }} t={t} ru={ru} /> },
       { id: 'more', label: t('More', 'Ещё'), icon: Layers, off: !more, panel: living ? <>{athlete}{more}</> : more },
   ] : [];
   const { shown, fresh, look } = useHomeCards(state, inc, sections.filter(c => !c.off).map(c => c.id));

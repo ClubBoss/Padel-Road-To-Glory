@@ -753,7 +753,7 @@ export function WaveX2Home({
           <img src={paintedArt("/assets/visual-world/home/weights.webp")} alt="" width={40} height={40} /><span>{t('Training','Тренировка')}{world.living && <small className="cn-lh-rail-status" data-testid="cn-lh-home-status">{world.living.pose === 'rest' ? 'Resting' : world.living.pose === 'idle' ? 'Ready' : 'Active'}</small>}</span>
         </button>
         {noirWork && <button type="button" data-testid="cn-home-work" aria-haspopup="dialog" disabled={disabled || busyPlay} onClick={() => openSheet(workSheet.current)}>
-          <img src={paintedArt("/assets/visual-world/home/camera.webp")} alt="" width={40} height={40} /><span>Work{noirCollect && <i className="cn-action-dot" aria-label="Income ready" />}</span>
+          <img src={paintedArt("/assets/visual-world/home/camera.webp")} alt="" width={40} height={40} /><span>Work{noirCollect && !returnPanel ? <small className="cn-home-work-ready" data-testid="cn-home-work-ready">{formatCashCents(world.bankCents)} ready</small> : noirCollect && <i className="cn-action-dot" aria-label="Income ready" />}</span>
         </button>}
         {worldCan('gear') && <button type="button" data-testid="cw-room-gear" disabled={disabled || busyPlay} onClick={e => onOpenWardrobe(e.detail === 0)}>
           <img src={paintedArt("/assets/visual-world/home/bag.webp")} alt="" width={40} height={40} /><span>Wardrobe</span>

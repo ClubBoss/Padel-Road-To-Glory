@@ -146,3 +146,14 @@ it('keeps an already earned title invitation reachable while the optional ordina
   expect(html).not.toContain('1 win to the title set');
   expect(html).toContain('Rematch');
 });
+
+it('shows real bank balance in the Work shortcut without collecting or returning a second Play action', () => {
+  const show = (bankCents: number, collectible: boolean) => renderToStaticMarkup(
+    <WaveX2Home state={state} playtest living experience premium2 clubhouse courtNoir ru={false} t={en=>en}
+      disabled={false} busyPlay={false} onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop} onOpenTraining={noop}
+      onUpgradeHome={noop} onCollect={noop} incremental={{tier:0,tiers:8,world:{titles:[],bankCents,hourCents:100, onCollect:collectible?noop:undefined},panel:null}} />);
+  expect(show(3398,true)).toContain('data-testid="cn-home-work-ready">$33.98 ready');
+  expect(show(3398,false)).not.toContain('cn-home-work-ready');
+  expect(show(99,true)).not.toContain('cn-home-work-ready');
+  expect(show(3398,true).match(/data-testid="wx-home-play"/g)).toHaveLength(1);
+});

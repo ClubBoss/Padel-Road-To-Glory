@@ -11,7 +11,7 @@ import type { T } from '../waveX2/waveX2Model';
 import { TitleArt } from './CareerWorld';
 import { dayLight } from './morning';
 import { BedCover, REST_SPOTS, Tucked } from '../livingHome/LivingHome';
-import type { DrillId } from '../livingHome/rules';
+import { drillOf, type DrillId } from '../livingHome/rules';
 import { DuckRacket, RaffleTicket, type Peel } from './Keepsake';
 
 /** What the living room shows of the career. Everything here is already saved; nothing is offered or invented. */
@@ -152,8 +152,13 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, equipped,
       <span className="cw-ring"><Drill size={16} aria-hidden="true" /></span><b className="x2-num">{clock(life.drill.leftMs)}</b></span>}
     {living && <button type="button" className="lh-hero" data-testid="lh-hero" disabled={disabled} aria-label={living.says} onClick={onTrain}
       style={lying ? { left: `${bedX}%`, top: `${bedY}%`, width: '26%', height: '18%' } : { left: `${feet[0]}%`, top: `${(feet[1] + exerciseTop) / 2}%`, width: isExercise ? `${tall}%` : '16%', height: `${feet[1] - exerciseTop}%` }} />}
-    {living && living.pose !== 'idle' && living.badge && <span className="cw-room-drill" data-testid="lh-badge" aria-hidden="true"
-      style={{ left: `${lying ? bedX : feet[0]}%`, top: `${lying ? bedY - 9 : exerciseTop - 2}%`, '--part': `${Math.round(living.part * 100)}%` } as CSSProperties}>{living.badge}</span>}
+    {living && living.pose !== 'idle' && living.badge && (noir
+      ? <button type="button" className="cw-room-drill cn-room-activity" data-testid="lh-badge" aria-label={living.says} disabled={disabled} onClick={onTrain}
+          style={{ '--part': `${Math.round(living.part * 100)}%` } as CSSProperties}>
+          <span className="cn-room-activity-label"><strong data-testid="cn-room-activity-name">{lying ? 'Resting' : drillOf(living.pose)?.name}</strong><span>{living.badge}</span></span>
+        </button>
+      : <span className="cw-room-drill" data-testid="lh-badge" aria-hidden="true"
+          style={{ left: `${lying ? bedX : feet[0]}%`, top: `${lying ? bedY - 9 : exerciseTop - 2}%`, '--part': `${Math.round(living.part * 100)}%` } as CSSProperties}>{living.badge}</span>)}
     {!noir && life.bankCents >= 100 && life.onCollect && <button type="button" className="cw-room-bank" data-testid="cw-room-bank" disabled={disabled} onClick={life.onCollect}
       aria-label={t(`Collect ${formatCashCents(life.bankCents)}`, `Забрать ${formatCashCents(life.bankCents)}`)}>
       <Coins size={18} aria-hidden="true" /><b className="x2-num">+{formatCashCents(Math.floor(life.bankCents / 100) * 100).replace(/\.00$/, '')}</b></button>}

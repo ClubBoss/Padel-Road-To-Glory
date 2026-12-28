@@ -4,7 +4,7 @@ import { useContext, useState } from 'react';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import '../athleteMastery9/athleteMastery9.css';
 import {
-  angleAccess, canTrainElementAtCap, effortRank, elementSessionAxis, ELEMENT_TRAINING_AXES, masteryTier, netRushAccess, permanentRank,
+  angleAccess, canTrainElementAtCap, effortRank, elementSessionAxis, ELEMENT_TRAINING_AXES, masteryTier, netRushAccess, permanentRank, techniqueAccessV1, techniqueLearnedV1,
   type ElementTrainingAxis, type RpgState, type TechniqueId,
 } from '../../lib/legacies/progression';
 import { EARTH_EFFORT, type CandidateAction } from '../liveSettlement/candidateCareer';
@@ -12,6 +12,8 @@ import type { DeltaState } from '../w19/deltaEngine';
 import { earthTrainingGoal, EARTH_SESSION_SECONDS } from './earthTrainingProgress';
 import { developmentBlock } from '../../lib/legacies/progression';
 import { advancedGoal, developmentStatus } from '../athleteMastery9/development';
+import { TECHNIQUE_PROFILE_V1, techniqueCatalogue } from '../athleteMastery9/techniqueRegistryV1';
+import { techniqueStand, useBodyLevels, type Body } from '../livingHome/body';
 import { ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
 
 const AXIS_NAME = { power: ['Power', 'Сила'], agility: ['Agility', 'Ловкость'], control: ['Control', 'Контроль'], endurance: ['Endurance', 'Выносливость'] } as const;
@@ -75,6 +77,37 @@ export function elementNextRank(rpg: RpgState, axis: ElementTrainingAxis, integr
     tier: technique && tierTo > tierFrom && permanentRank(rpg, axis) >= 1 ? { from: tierFrom, to: tierTo } : undefined } as const;
 }
 
+const tierLabel = (n:number) => ['','I','II','III'][n] ?? String(n);
+
+/** Use the same registry and Living body tier as Talents. The extra effort here
+ * only previews the next attained rank; no session starts or points are spent. */
+export function elementCourtConsequence(rpg: RpgState, axis: ElementTrainingAxis, integrated: boolean, body?:Body) {
+  const next = elementNextRank(rpg,axis,integrated);
+  if (next.goal === undefined) return 'Both training ranks earned';
+  if (rpg.techniqueProfileV1 === TECHNIQUE_PROFILE_V1) {
+    const projected = {...rpg,effort:{...rpg.effort,[axis]:next.goal}};
+    const catalogue = techniqueCatalogue(rpg);
+    const lesson = catalogue.find(id=>!techniqueLearnedV1(rpg,id) && !techniqueAccessV1(rpg,id) && techniqueAccessV1(projected,id));
+    if (lesson) return `Opens ${ordinaryTechniqueName(lesson,false)} to learn for free`;
+    for (const id of catalogue) {
+      if (!techniqueLearnedV1(rpg,id) || !techniqueAccessV1(projected,id)) continue;
+      const before = techniqueStand(rpg,id,body), after = techniqueStand(projected,id,body);
+      if (before.tier && after.tier && after.tier > before.tier) {
+        return `${ordinaryTechniqueName(id,false)} tier ${tierLabel(before.tier)} → ${tierLabel(after.tier)}`;
+      }
+      if (after.held && before.held?.tier !== after.held.tier) {
+        const missing = after.held.needs.map(n=>`${AXIS_NAME[n.axis][0]} ${n.need}`).join(' + ');
+        return `Also needs training level ${missing} for ${ordinaryTechniqueName(id,false)} tier ${tierLabel(after.held.tier)}`;
+      }
+    }
+  } else {
+    const technique = TECHNIQUE[axis];
+    if (next.opens && technique) return `Unlocks ${technique[1]} at rank ${next.rankAfter}`;
+    if (next.tier && technique) return `${technique[1]} tier ${next.tier.from} → ${next.tier.to}`;
+  }
+  return `+1 ${NAME[axis][2]} in Live sets`;
+}
+
 /**
  * Element training CHALLENGER (Long-Term Progression 2.0; isolated save, flag elementTraining1). The existing
  * free Earth session length and effort, aimed at Power, Agility or Control: the existing rank-from-effort rule
@@ -89,6 +122,7 @@ export function ElementTraining({ rpg, state, runningId, remaining, disabled, ac
 }) {
   const visualPilot = usePremiumVisualPilot();
   const noir = useContext(NoirDevelopment) && t('en', 'ru') !== 'ru';
+  const body = useBodyLevels();
   const [selected, setSelected] = useState<ElementTrainingAxis>();
   if (!canTrainElementAtCap(rpg)) return null;
   const running = elementSessionAxis(runningId);
@@ -109,12 +143,7 @@ export function ElementTraining({ rpg, state, runningId, remaining, disabled, ac
         onClick={() => setSelected(axis)}>{noir ? <><span>{NAME[axis][2]}</span><small>{NAME[axis][0]}</small></> : t(NAME[axis][0], NAME[axis][1])}</button>)}
     </div> : explanation}
     {noir && (() => {
-      const heroNext = elementNextRank(rpg, shown, integrated);
-      const heroTech = TECHNIQUE[shown];
-      const consequence = heroNext.goal === undefined ? 'Both training ranks earned'
-        : heroNext.opens && heroTech ? `Unlocks ${heroTech[1]} at rank ${heroNext.rankAfter}`
-        : heroNext.tier && heroTech ? `${heroTech[1]} tier ${heroNext.tier.from} → ${heroNext.tier.to}`
-        : `+1 ${NAME[shown][2]} in Live sets`;
+      const consequence = elementCourtConsequence(rpg,shown,integrated,body);
       return <div className="r8-element-hero">
         <img src={`/assets/career-art/gym/${shown}-0.webp`} alt="" width="56" height="56"/>
         <div>

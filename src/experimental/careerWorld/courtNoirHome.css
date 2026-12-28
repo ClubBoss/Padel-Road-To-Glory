@@ -615,3 +615,77 @@
   .x2[data-court-noir] #court-noir-home > .lh-goal strong { font-size:13px; line-height:1.1; }
   .x2[data-court-noir] #court-noir-home > .lh-goal i { height:4px; }
 }
+
+/* ROAD13: keep the room art whole, but reserve the actual return actions at
+ * first glance even when a waiting case occupies its own row. */
+@media (min-height:661px) and (orientation:portrait) {
+  .x2[data-court-noir] #court-noir-home:has(> .cw-case-row):has(> .cw-return) .premium-home-stage {
+    width:min(100%,460px,max(220px,calc(100svh - 540px)));
+  }
+}
+.x2[data-court-noir] #court-noir-home > .cw-return[data-bank-only] {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(124px,auto);
+  align-items:center;
+  column-gap:8px;
+}
+.x2[data-court-noir] #court-noir-home > .cw-return[data-bank-only] > :is(header,.cw-voice) {
+  grid-column:1/-1;
+}
+.x2[data-court-noir] #court-noir-home > .cw-return[data-bank-only] .cw-return-fact {
+  min-width:0;
+  grid-column:1;
+}
+.x2[data-court-noir] #court-noir-home > .cw-return[data-bank-only] .cw-return-actions {
+  grid-column:2;
+  min-width:0;
+}
+.x2[data-court-noir] #court-noir-home > .cw-return[data-bank-only] .cw-return-bank {
+  flex-basis:auto;
+  white-space:nowrap;
+  padding-inline:8px;
+}
+@media (max-height:660px) and (orientation:portrait) {
+  .x2[data-court-noir] #court-noir-home:has(> .cw-return) .cw-room-shop {
+    bottom:0;
+    left:max(-60px,calc((100% - min(100vw,480px))/2 + 8px));
+  }
+  .x2[data-court-noir] #court-noir-home:has(> .cw-return) .cw-room-heading .x2-title {
+    font-size:12px;
+  }
+}
+.x2[data-court-noir] #court-noir-home .cw-ticket-versus::before {
+  content:'PAIR W–L';
+}
+.x2[data-court-noir] #court-noir-home .cn-home-rail > button .cn-home-work-ready {
+  display:block;
+  color:var(--cn-gold);
+  font-size:10px;
+  font-weight:650;
+  line-height:1.15;
+  white-space:normal;
+}
+.x2[data-court-noir] #court-noir-home .cw-room-drill.cn-room-activity[data-testid='lh-badge'] {
+  top:auto!important;
+  bottom:5%;
+  right:0;
+  z-index:110;
+  min-height:44px;
+  min-width:44px;
+  max-width:155px;
+  border:1px solid var(--cn-line);
+  border-radius:10px;
+  text-align:left;
+  pointer-events:auto;
+  cursor:pointer;
+  padding:5px 8px;
+}
+.cn-room-activity-label { display:grid; gap:3px; }
+.cn-room-activity-label > strong { font:650 11px/1.15 var(--cn-body,inherit); color:var(--cn-text); }
+.cn-room-activity-label > span { display:flex; align-items:center; gap:5px; }
+@media (max-height:660px) and (orientation:portrait) {
+  .x2[data-court-noir] #court-noir-home .cw-room-drill.cn-room-activity[data-testid='lh-badge'] {
+    right: max(-38px,calc((100% - min(100vw,480px))/2 + 8px));
+    bottom: 2%;
+  }
+}
