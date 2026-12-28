@@ -1936,7 +1936,7 @@ export function WaveX2CareerView({
       : earnRoute.kind==='medal' ? {label:'Play for a new Arena medal and case',open:(keyboard:boolean)=>homeLifeRoutes.choose?.({kind:'cup',event:earnRoute.event},keyboard)}
       : {label:earnRoute.caseOnWin?`Win a case · ${earnRoute.name}`:`Earn PP · ${earnRoute.name}`,open:(keyboard:boolean)=>homeLifeRoutes.choose?.({kind:'ordinary',name:earnRoute.name},keyboard)}
   ):undefined;
-  const readyCard = livingReady && !livingReady.ready && !livingBusy ? <ReadyCard title={livingStage ? STAGE_NAME(livingStage) : `Title of ${FRONTIERS[state.cleared]!.name.split(' · ').pop()}`} ready={livingReady} {...(livingWins ? { wins: livingWins } : {})} onTrain={openLivingTraining}
+  const readyCard = livingReady && !livingReady.ready && !livingBusy ? <ReadyCard compactHome={Boolean(tab==='home' && world && unifiedLife && visualPilot && !ru)} title={livingStage ? STAGE_NAME(livingStage) : `Title of ${FRONTIERS[state.cleared]!.name.split(' · ').pop()}`} ready={livingReady} {...(livingWins ? { wins: livingWins } : {})} onTrain={openLivingTraining}
     bodyHelp={bodyHint} gearHelp={gearHint} earn={livingEarn}
     onGear={keyboard => { if(livingGear?.kind==='waiting' && sealed[0]) { if (!worldBlocked) openOne(sealed[0]); return; } if(livingGear?.kind==='compare')setFocusSlot(livingGear.slot); goFromControl('athlete', keyboard, 'equipment'); }} {...(tab === 'home' && sectionOpen('goals') ? { onGoals: () => { openDeck('cw-home-deck', 'goals'); } } : {})} {...(tab === 'matchday' ? {} : { onPlay: (keyboard: boolean) => goFromControl('matchday', keyboard) })} /> : undefined;
   const livingBody: Body | undefined = state.livingV1 && { level: bodyOf(state)!, train: openLivingTraining };
@@ -3056,7 +3056,7 @@ export function WaveX2CareerView({
         firstJourney={state.matchSeq <= 12 && unboxedReceipt.kind === 'earned' && unboxedReceipt.milestone === 'milestone:first-win'} rpg={convergence?.rpg}
         remaining={!showReward ? sealed.length : 0} onNext={!showReward && sealed.length > 0 ? () => openOne(sealed[0]!) : undefined}
         onWear={async id => (await onDevelop(s => s.archive ? equipArchiveModel(s, id, s.archive.revision) : s))?.archive?.equipped[archiveModel(id).slot] === id} />}
-      {homeShop && !modal && tab === 'home' && incremental?.inc.world && <HomeShop state={state} inc={incremental.inc} act={incremental.act} disabled={disabled} onClose={() => setHomeShop(false)} />}
+      {homeShop && !modal && tab === 'home' && incremental?.inc.world && <HomeShop noir={courtNoir} state={state} inc={incremental.inc} act={incremental.act} disabled={disabled} onClose={() => setHomeShop(false)} />}
       {(heroIntro || heroEdit && tab === 'home' && !modal) && <HeroIntro name={athleteName.value ?? state.athlete.athleteName} look={heroIntro ? undefined : heroLook.chosen ?? PAINTED} place={worldStage(0, 0)} onDone={(look, name) => {
         if (name && name !== (athleteName.value ?? state.athlete.athleteName)) void athleteName.save(athleteName.value, name === state.athlete.athleteName ? '' : name);
         heroLook.choose(look); setHeroEdit(false);

@@ -387,3 +387,78 @@
 /* A funding plan already contains its exact gym requirement and breakdown.
  * The independent gym catalogue remains available through All investments. */
 #court-noir-home [data-deck-panel='invest']:has(> [data-testid='cw-next-home']) > :not([data-testid='cw-next-home']) { display:none; }
+
+/* A title is a quick progress glance on Home, not a second dashboard.
+ * The same, complete requirements/actions remain in a native sheet. */
+.x2[data-court-noir] #court-noir-home .lh-ready-home { margin-inline:var(--cn-gutter); }
+.x2[data-court-noir] #court-noir-home .lh-ready-summary {
+  width:100%; min-height:44px; display:flex; align-items:center; gap:9px; text-align:left;
+  padding:6px 10px; border:1px solid var(--cn-line); border-radius:12px; background:var(--cn-raised);
+  color:var(--cn-text); cursor:pointer; font:inherit;
+}
+.x2[data-court-noir] #court-noir-home .lh-ready-summary > svg { flex:none; color:var(--cn-gold); }
+.x2[data-court-noir] #court-noir-home .lh-ready-summary > svg:last-child { color:var(--cn-muted); margin-left:auto; }
+.x2[data-court-noir] #court-noir-home .lh-ready-summary > span { min-width:0; display:grid; gap:2px; }
+.x2[data-court-noir] #court-noir-home .lh-ready-summary strong { font:650 14px/1.15 var(--cn-body); }
+.x2[data-court-noir] #court-noir-home .lh-ready-counts { display:flex; align-items:center; gap:5px 10px; flex-wrap:wrap; font:650 12px/1.1 var(--cn-body); font-variant-numeric:tabular-nums; color:var(--cn-muted); }
+.x2[data-court-noir] #court-noir-home .lh-ready-counts > [data-ok] { color:var(--cn-green,#a3dfb5); }
+.x2[data-court-noir] #court-noir-home dialog[data-testid='lh-ready-sheet'] .lh-ready { margin:0; padding:0; background:none; }
+.x2[data-court-noir] #court-noir-home dialog[data-testid='lh-ready-sheet'] .lh-ready-title { margin:0; border-bottom:1px solid var(--cn-line); }
+.x2[data-court-noir] #court-noir-home dialog[data-testid='lh-ready-sheet'] .lh-ready > div button { background:var(--cn-raised); }
+.x2[data-court-noir] #court-noir-home dialog[data-testid='lh-ready-sheet'] .lh-ready > div button[data-ok] { background:transparent; }
+/* Status remains at the room's edge instead of covering the exercising actor. */
+.x2[data-court-noir] #court-noir-home .cw-room-drill[data-testid='lh-badge'] {
+  left:auto!important; right:5px; top:30%!important; translate:none;
+  padding:3px 7px 3px 3px; gap:5px; font-size:12px; background:#101f26ec;
+}
+.x2[data-court-noir] #court-noir-home .cw-room-drill[data-testid='lh-badge'] .cw-ring { width:24px; height:24px; }
+.x2[data-court-noir] #court-noir-home .cw-room-drill[data-testid='lh-badge'] .cw-ring svg { width:14px; height:14px; }
+@media (max-height:600px) and (orientation:portrait) {
+  .x2[data-court-noir] #court-noir-home:has(> .lh-ready-home):has(.cn-home-rail > button:only-child):not(:has(> :is(.cw-case-row,.cn-drill-return))) .premium-home-stage {
+    width:min(100%,max(208px,calc(100svh - 360px)));
+  }
+  .x2[data-court-noir] #court-noir-home:has(> .lh-ready-home) .cn-home-rail:has(> button:only-child) { padding-block:2px; }
+  .x2[data-court-noir] #court-noir-home:has(> .lh-ready-home) .cn-home-rail > button:only-child {
+    display:flex; align-items:center; justify-content:center; gap:9px; font-size:12px;
+  }
+  .x2[data-court-noir] #court-noir-home .lh-ready-counts { gap:5px 8px; font-size:11px; }
+}
+@media (min-height:661px) and (orientation:portrait) {
+  /* The progress summary no longer needs the 332px artwork compromise. */
+  .x2[data-court-noir] #court-noir-home:has(> .lh-ready-home):not(:has(> :is(.cw-case-row,.cn-drill-return))) .premium-home-stage {
+    width:min(100%,460px);
+  }
+}
+
+/* Match Career's art language and make the route a readable verb, instead
+ * of a generic Play icon suggesting that a tap starts a match or buys gear. */
+#court-noir-home .cw-goals[data-noir] .cw-goal-big { grid-template-columns:76px minmax(0,1fr); gap:10px; }
+#court-noir-home .cw-goals[data-noir] .cw-goal-big .cw-goal-art { width:76px; height:76px; scale:1; }
+#court-noir-home .cw-goals[data-noir] .cw-goal-big .cw-goal-art > :is(img,.cw-club,.cw-thumb) { width:74px; height:74px; }
+#court-noir-home .cw-goals[data-noir] .cn-home-goal-kicker { color:var(--cn-muted); font:650 12px/1.15 var(--cn-body); }
+#court-noir-home .cw-goals[data-noir] .cn-home-goal-route { grid-column:1 / -1; display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; background:var(--cn-gold); color:var(--cn-ink); border-radius:10px; font:700 14px/1.2 var(--cn-body); }
+#court-noir-home .cw-goals[data-noir] button:disabled .cn-home-goal-route { background:var(--cn-raised); color:var(--cn-muted); }
+#court-noir-home .cw-goals[data-noir] .cw-goal-art[data-ambition-kind] { border:1px solid #58746a; border-radius:50%; color:#a7d9c8; background:radial-gradient(circle at 36% 26%,#47615b,#203b39); box-shadow:inset 0 1px #ffffff18; }
+#court-noir-home .cw-goals[data-noir] .cw-goal-art[data-ambition-kind='skill-power'],
+#court-noir-home .cw-goals[data-noir] .cw-goal-art[data-ambition-kind='collection'] { border-color:#9e8054; color:#f0d187; background:radial-gradient(circle at 34% 24%,#705c3a,#3b352c); }
+#court-noir-home .cw-goals[data-noir] .cw-goal-shelf { display:grid; gap:0; overflow:visible; padding:0; }
+#court-noir-home .cw-goals[data-noir] .cw-goal-tile { display:grid; grid-template:1fr / 48px minmax(0,1fr); align-items:center; justify-items:stretch; text-align:left; gap:12px; min-height:58px; padding:5px 2px; border-radius:0; border-bottom:1px solid var(--cn-line); background:transparent; }
+#court-noir-home .cw-goals[data-noir] .cw-goal-tile .cw-goal-art { width:48px; height:48px; scale:1; }
+#court-noir-home .cw-goals[data-noir] .cw-goal-tile .cw-goal-art > :is(img,.cw-club,.cw-thumb) { width:46px; height:46px; }
+#court-noir-home .cw-goals[data-noir] .cw-goal-tile .cw-goal-art > svg { width:25px; height:25px; }
+#court-noir-home .cw-goals[data-noir] .cw-goal-tile .cw-goal-art .x2-pair { width:48px; height:42px; }
+#court-noir-home .cw-goals[data-noir] .cw-goal-tile .cw-goal-art > em { font-size:10px; right:0; padding:2px 4px; min-width:0; }
+
+/* Once body and kit are ready, give the actual next goal the same compact
+ * status-line treatment. It must remain usable after the five shortcuts. */
+@media (max-height:600px) and (orientation:portrait) {
+  .x2[data-court-noir] #court-noir-home:has(> .lh-goal):not(:has(> :is(.cw-case-row,.cn-drill-return))) .cn-home-rail { padding-block:2px; }
+  .x2[data-court-noir] #court-noir-home:has(> .lh-goal):not(:has(> :is(.cw-case-row,.cn-drill-return))) .cn-home-rail > button { padding-block:1px; gap:1px; }
+  .x2[data-court-noir] #court-noir-home:has(> .lh-goal):not(:has(> :is(.cw-case-row,.cn-drill-return))) .cn-home-rail > button > img { width:30px; height:30px; }
+  .x2[data-court-noir] #court-noir-home > .lh-goal {
+    min-height:44px; margin-inline:var(--cn-gutter); padding:4px 10px; gap:8px; border-radius:12px;
+  }
+  .x2[data-court-noir] #court-noir-home > .lh-goal > span { gap:3px; }
+  .x2[data-court-noir] #court-noir-home > .lh-goal strong { font-size:13px; line-height:1.1; }
+  .x2[data-court-noir] #court-noir-home > .lh-goal i { height:4px; }
+}

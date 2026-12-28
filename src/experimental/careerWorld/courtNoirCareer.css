@@ -1287,3 +1287,61 @@
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] :is(.cn-folio-archive,.cn-folio-circuit) > details[open] > summary::after {
   transform: rotate(90deg);
 }
+
+/* One goal on the road; all optional personal goals remain in a single native
+   disclosure. The hero is an actual current step or an explicitly chosen goal. */
+.x2[data-court-noir] [data-testid='cn-personal-goals'] .cn-goal-list { display:grid; gap:10px; }
+.x2[data-court-noir] [data-testid='cn-personal-goals'] .cn-goal-focus {
+  display:grid; gap:10px; padding:12px; border:1px solid #8b7650; border-radius:12px;
+  background:linear-gradient(145deg,#253c3b,#182a30); min-width:0;
+}
+.x2[data-court-noir] [data-testid='cn-personal-goals'] .cn-goal-focus > small { color:#f1d48a; font-weight:700; }
+.x2[data-court-noir] [data-testid='cn-personal-goals'] .cn-goal-focus-body { display:grid; grid-template-columns:60px minmax(0,1fr); gap:10px; align-items:center; }
+.x2[data-court-noir] [data-testid='cn-personal-goals'] .cn-goal-focus-body > i { width:60px; height:60px; background:transparent; }
+.x2[data-court-noir] [data-testid='cn-personal-goals'] .cn-goal-focus-body .cw-thumb { width:60px;height:60px; }
+.x2[data-court-noir] [data-testid='cn-personal-goals'] .cn-goal-focus-body > span { display:grid; gap:5px; min-width:0; }
+.x2[data-court-noir] [data-testid='cn-personal-goals'] .cn-goal-focus-body strong { font-size:17px;line-height:1.2; }
+.x2[data-court-noir] [data-testid='cn-personal-goals'] .cn-goal-focus .cw-bar { display:block; height:7px; }
+.x2[data-court-noir] [data-testid='cn-personal-goals'] .cn-goal-focus .cw-bar i { display:block; width:var(--part); height:100%; border:0; border-radius:3px; margin:0; background:#d7bb76; }
+.x2[data-court-noir] [data-testid='cn-personal-goals'] .cn-goal-focus > button { min-height:46px; width:100%; max-width:none; justify-content:center; }
+.x2.x2[data-court-noir] [data-testid='cn-personal-goals'] .cn-goal-options { border:1px solid #3b5559; border-radius:10px; }
+.x2.x2[data-court-noir] [data-testid='cn-personal-goals'] .cn-goal-options > summary {
+  display:flex; align-items:center; gap:8px; min-height:48px; padding:9px 12px; list-style:none; cursor:pointer; font-weight:700;
+}
+.x2[data-court-noir] [data-testid='cn-personal-goals'] .cn-goal-options > summary::-webkit-details-marker { display:none; }
+.x2.x2[data-court-noir] [data-testid='cn-personal-goals'] .cn-goal-options > summary > span { margin-left:auto; color:#bfd5ce; }
+.x2.x2[data-court-noir] [data-testid='cn-personal-goals'] .cn-goal-options > summary::after {
+  content:'›'; width:auto; height:auto; margin:0; border:0; rotate:none; transform:none; font-size:22px; opacity:1;
+}
+.x2.x2[data-court-noir] [data-testid='cn-personal-goals'] .cn-goal-options[open] > summary::after { transform:rotate(90deg); }
+.x2[data-court-noir] [data-testid='cn-personal-goals'] .cn-goal-options > ul { padding:0 6px 6px; }
+/* Short names describe each earned event. Keep chronological replay controls
+   legible at 320px, rather than forcing all titles into unwrappable pills. */
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-folio-people li[data-scene-count='1'] { grid-template-columns:40px minmax(0,1fr) minmax(88px,44%); }
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-folio-people li:is([data-scene-count='2'],[data-scene-count='3']) > .cn-folio-scenes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-folio-people .cn-folio-scenes button { max-width:100%; white-space:normal; text-align:start; gap:5px; line-height:1.25; }
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-folio-people li:is([data-scene-count='2'],[data-scene-count='3']) > .cn-folio-scenes > button { width:100%; min-width:0; }
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-folio-people .cn-folio-scenes button > svg { flex:none; }
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-folio-people .cn-folio-scenes button > span { overflow-wrap:anywhere; }
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-folio-people .cn-folio-scenes button[data-latest-scene][data-unread] { border-color:#ad9256; background:#34382d; }
+.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-scene-new { width:5px; height:5px; flex:none; border-radius:50%; background:#f0d188; }
+/* Records becomes the career's earned trophy and one meaningful replay action,
+   with the existing detailed record/achievement disclosures just underneath. */
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-record-lead { display:grid; gap:7px; min-width:0; }
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-record-title {
+  display:grid; grid-template-columns:70px minmax(0,1fr); gap:12px; align-items:center; padding:11px;
+  border:1px solid #8d754a; border-radius:11px; background:radial-gradient(ellipse at 0 25%,#51462b,#28342e 48%,#18272c);
+}
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-record-title > i { display:grid; place-items:center; width:70px; height:70px; color:var(--cnc-gold); }
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-record-title img { width:100%;height:100%;object-fit:contain; }
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-record-title > div { display:grid; gap:3px; min-width:0; }
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-record-title strong { font-size:18px; line-height:1.14; overflow-wrap:anywhere; }
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-record-title > div > span { color:#ecede0; font-size:13px; }
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-record-title b,.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-record-score b { color:#f0d18a; white-space:nowrap; }
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-record-totals { display:block; padding:2px 6px; color:var(--cnc-muted); font-size:12px; }
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-folio-archive > details.cn-record-replay > summary { align-items:center; gap:9px; justify-content:start; }
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-record-opponent { display:grid; place-items:center; flex:none; width:54px; height:48px; overflow:hidden; }
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-record-opponent .x2-pair { width:54px;height:46px;max-width:100%;min-height:0; }
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-record-score { display:grid; gap:3px; min-width:0; }
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-record-score strong { font-size:16px; line-height:1.2; overflow-wrap:anywhere; }
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-record-score > small:last-child { display:flex; align-items:center; gap:4px; color:#f0d18a; }

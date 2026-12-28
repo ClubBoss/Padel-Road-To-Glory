@@ -18,18 +18,22 @@ export function MergeShelf({ archive, t, ru, courtNoir=false, selected }: { arch
   }).sort((a, b) => Number(b.worn) - Number(a.worn) || b.level - a.level || b.copies - a.copies);
   const sets = ARCHIVE_TIERS.flatMap(tier => ARCHIVE_GRADES.map(grade => ({ key: `${tier}:${grade}`, name: archiveSeriesName(t, tier), grade,
     count: ARCHIVE_SLOTS.filter(slot => archive.owned.some(id => archiveFamilyId(id) === `${tier}:${slot}:${grade}`)).length }))).filter(set => set.count > 0);
+  const copyMeter=(item:typeof items[number],testId:string)=><span className="cn-copy-meter" data-testid={testId}>
+    <span><b>{item.next===undefined?'Max':`${item.copies}/${item.next}`}</b> {item.next===undefined?'':'copies'}</span>
+    {item.next!==undefined&&<progress aria-label={`${item.copies} of ${item.next} exact copies`} value={item.copies} max={item.next}/>}
+  </span>;
   const feature=items.find(item=>item.id===(chosen??selected))??items[0];
   if(courtNoir && feature){
-    const {id,copies,level,next,worn}=feature;
+    const {id,level,next,worn}=feature;
     return <div className="cw-merge" data-testid="equipment-mastery">
       <div className="cn-gear-feature" data-testid="cn-merge-feature" data-model={id}>
         <CollectionItemArt id={id} compact/><div><small>{worn?'Worn':'Owned spare'} · Merge {LEVEL[level-1]}</small><strong>{archiveModelName(t,id,true)}</strong></div></div>
-      <p>{next ? <><strong>{next-copies} more exact {next-copies===1?'copy':'copies'}</strong> for Merge {LEVEL[level]}.<progress aria-label="Exact copies" value={copies} max={next}/></> : 'Top level. Extra copies no longer add power.'}</p>
-      <p className="x2-small">Only copies of this exact model count. They add up automatically; nothing is consumed.</p>
+      <div className="cn-copy-feature"><strong>{next===undefined?'Maximum level':`Next: Merge ${LEVEL[level]}`}</strong>{copyMeter(feature,'cn-merge-copy-meter')}</div>
+      <p className="x2-small">{next!==undefined?'Exact copies upgrade automatically.':'Extra copies no longer add power.'}</p>
       {items.length>1 && <details className="cn-library-more"><summary>Other owned gear · {items.length-1}</summary><ul className="cn-merge-picker">{items.filter(it=>it.id!==id).map(it=>
         <li key={it.id}><button type="button" data-testid={`equipment-mastery-item-${it.id}`} onClick={e=>{
           const group=e.currentTarget.closest('details'); if(group) {group.open=false;group.querySelector('summary')?.focus({preventScroll:true});} setChosen(it.id);
-        }}><CollectionItemArt id={it.id} compact/><span>{archiveModelName(t,it.id,true)}<small>{it.worn?'Worn':'Spare'} · Merge {LEVEL[it.level-1]}</small></span></button></li>)}</ul></details>}
+        }}><CollectionItemArt id={it.id} compact/><span>{archiveModelName(t,it.id,true)}<small>{it.worn?'Worn':'Spare'} · Merge {LEVEL[it.level-1]}</small>{copyMeter(it,`cn-merge-copy-meter-${it.id}`)}</span></button></li>)}</ul></details>}
       {sets.length>0&&<details className="cn-library-more"><summary>Collection sets · {sets.length} started</summary><ul>{sets.map(set=><li key={set.key}>{set.name} · {set.grade}: {set.count}/6</li>)}</ul></details>}
     </div>;
   }

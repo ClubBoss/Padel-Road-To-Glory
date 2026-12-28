@@ -101,3 +101,25 @@
 .x2 .cw-sponsor-end p { flex-basis:100%; margin:8px 0 0; font-size:14px; }
 .x2 .cw-sponsor-end button { min-height:44px; padding:0 4px; border:0; color:var(--cn-muted); background:transparent; font-size:14px; text-decoration:underline; text-underline-offset:3px; }
 .x2 .cw-sponsor-end button[data-testid="cw-deal-keep"] { color:var(--cn-teal); font-weight:700; }
+
+/* All kinds of decor remain reachable, without invisible sideways shelves.
+ * Exact cash and purchase shortfall are visible before any command. */
+.cw-shop[data-noir] .cn-decor-categories { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; flex:none; }
+.cw-shop[data-noir] .cn-decor-categories > button {
+  min-height:44px; border:1px solid var(--cn-line); background:var(--cn-surface); border-radius:10px;
+  color:var(--cn-muted); font:650 13px/1.2 var(--cn-body); cursor:pointer;
+}
+.cw-shop[data-noir] .cn-decor-categories > button[aria-pressed='true'] { color:var(--cn-text); border-color:var(--cn-gold); background:var(--cn-raised); }
+.cw-shop[data-noir] .cw-shop-shelves { display:block; overflow-y:auto; min-height:0; scrollbar-width:thin; scrollbar-color:var(--cn-line) transparent; }
+.cw-shop[data-noir] .cw-shop-shelves > [hidden] { display:none; }
+.cw-shop[data-noir] ul { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:0; padding:2px 1px 4px; overflow:visible; }
+.cw-shop[data-noir] li { min-width:0; width:auto; }
+.cw-shop[data-noir] li > button { min-height:74px; width:100%; padding:5px 2px; gap:2px; }
+.cw-shop[data-noir] li > button > svg { width:52px; height:52px; }
+.cw-shop[data-noir] li small { font-size:12px; }
+.cw-shop[data-noir] .cn-decor-price { display:block; margin-top:4px; color:var(--cn-muted); font-size:12px; }
+@media (max-height:650px) {
+  .cw-shop[data-noir] li > button { min-height:64px; padding:3px 2px; }
+  .cw-shop[data-noir] li > button > svg { width:42px; height:42px; }
+  .cw-shop[data-noir] footer { gap:6px 9px; }
+}

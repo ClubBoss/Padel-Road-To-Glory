@@ -539,6 +539,20 @@ export function WaveX2Athlete({
     .sort((a, b) => (ordinaryWardrobe ? choicePriority(a.id) - choicePriority(b.id) : 0) || b.tier - a.tier || bonusSum(b.id) - bonusSum(a.id));
 
   const alternatives = slotItems.filter(item => item.id !== equippedId).length;
+  function compareOwnedFromCard(keyboard:boolean) {
+    const options=slotItems.filter(item=>item.id!==equippedId);
+    if(!options.length)return;
+    clearCollectionReview();
+    if(options.length===1){
+      const id=options[0]!.id;
+      if(compareId===id)comparePanel.current?.scrollIntoView({block:'nearest',behavior:'instant'});
+      else setCompareId(id);
+      if(keyboard)requestAnimationFrame(()=>comparePanel.current?.querySelector<HTMLButtonElement>('button[data-testid^="wx-equip-"]')?.focus({preventScroll:true}));
+    } else {
+      setCompareId(undefined);
+      requestAnimationFrame(()=>{const first=detailRef.current?.querySelector<HTMLButtonElement>('.cw-gear .cw-gear-tile');first?.scrollIntoView({block:'center',behavior:'instant'});if(keyboard)first?.focus({preventScroll:true});});
+    }
+  }
 
   const slotArt = (s: ArchiveSlot, id?: ModelId) =>
     kit ? { src: undefined, pilotPixelArt: Boolean(kitSource({ slot: s, id })) } :
@@ -697,7 +711,7 @@ export function WaveX2Athlete({
   /** What is worn in the chosen slot. Career World shows the other choices first: the worn item is already on the figure above. */
   const wornItem = <>
             {experience && kit ? <EquippedKitSpotlight slot={slot} id={equippedId} ru={ru} t={t}
-              mode={coverage.find(report => report.channel === slot)?.renderMode} compact={courtNoir&&!ru} /> : <div className="club-worn-item">
+              mode={coverage.find(report => report.channel === slot)?.renderMode} compact={courtNoir&&!ru} compareCount={alternatives} onCompare={compareOwnedFromCard} /> : <div className="club-worn-item">
               <span className="x2-eyebrow">{SLOT[lang][slot]} · {t('equipped', 'надето')}</span>
               <h3 className="x2-h3 x2-rarity" style={{ marginTop: 4 }}>
                 {equippedId ? archiveModelName(t, equippedId, true) : t('Starter kit', 'Стартовый комплект')}
@@ -759,7 +773,7 @@ export function WaveX2Athlete({
   </>;
   const fittingPanel = onConfirmKitFitting && <KitFittingPanel state={state} disabled={disabled || equipAttempt?.phase === 'saving'} ru={ru} t={t}
               courtNoir={courtNoir && !ru} embedded={courtNoir && !ru && gearTiles} explainUnavailable={gearTiles} target={developmentMatch} presetNamespace={developmentMatch?.mode === 'live' ? ownedKitPresetNamespace : undefined} confirm={onConfirmKitFitting} preferAxis={preferKitAxis ?? buildChoice}
-              effect={careerWorldPage() ? kit => <KitEffect state={state} rpg={playingRpg} kit={kit} ru={ru} t={t} /> : undefined} />;
+              effect={careerWorldPage() ? kit => <KitEffect state={state} rpg={playingRpg} kit={kit} ru={ru} t={t} compactDecision={courtNoir&&!ru&&gearTiles} /> : undefined} />;
   const duplicatePanel = <DuplicateFocusPanel state={state} t={t} disabled={disabled} buy={id=>void buyCase({kind:'sport',mergeTarget:id})}/>;
   const targetPanel = <UpgradeTargetPanel openedCases={seenCases} courtNoir={courtNoir && !ru} state={state} t={t} ru={ru} disabled={disabled||equipAttempt?.phase==='saving'} picked={selectedUpgradeTarget}
             onPick={setSelectedUpgradeTarget} reviewFit={clubhouse&&convergence&&onConfirmKitFitting?reviewOwnedItem:undefined}
@@ -1698,22 +1712,50 @@ export function WaveX2Athlete({
                     return <article className={`r9-pair-card${selected?' r9-current':''}`} key={p.id} data-testid={`wx-partner-${p.id}`} data-featured-trial={featuredTrial === p.id || undefined}>
                       <div className="r9-pair-person">
                         <div className="r9-pair-portraits"><img src={partnerPortrait(p.id,playtest)} alt=""/>{selected && <HeroFace alt=""/>}</div>
-                        <div><small>{selected ? 'Current pair' : trial ? 'Next regular set' : played ? 'Available partner' : 'Trial partner'}</small>
+                        <div><small>{selected ? 'Current pair' : trial ? 'Queued for next regular set' : played ? 'Ready to pair up' : 'Trial partner'}</small>
                           <strong>{selected ? `${displayName ?? state.athlete.athleteName} & ${name}` : name}</strong>
-                          {selected && <span data-testid="wx-current-partner-growth">Chemistry <b>{chem}</b>{growth && <> · Duo <b>{growth.rank}/4</b></>}</span>}
+                          {selected && <span className="r9-current-meta" data-testid="wx-current-partner-growth"><span>Chemistry <b>{chem}</b></span>{growth && <span>Duo <b>{growth.rank}/4</b></span>}</span>}
                         </div>
                       </div>
                       {!selected && <div className="r9-pair-delta" data-testid={`inc2-compare-${p.id}`}><small>vs {currentPartner?.name}</small>
-                        {DELTA_AXES.every(axis=>axes[axis]===nowAxes[axis]) ? <span>Same court stats</span> : DELTA_AXES.filter(axis=>axes[axis]!==nowAxes[axis]).map(axis=><span key={axis} data-up={axes[axis]>nowAxes[axis] || undefined} data-testid={`pv-partner-tradeoff-${axis}`}>{AXIS.en[axis]} <b>{signedGear(axes[axis]-nowAxes[axis])}</b></span>)}</div>}
+                        {DELTA_AXES.every(axis=>axes[axis]===nowAxes[axis]) ? <span className="r9-delta-chip is-even">Same court stats</span> : DELTA_AXES.filter(axis=>axes[axis]!==nowAxes[axis]).map(axis=><span key={axis} className="r9-delta-chip" data-up={axes[axis]>nowAxes[axis] || undefined} data-testid={`pv-partner-tradeoff-${axis}`}>{AXIS.en[axis]} <b>{signedGear(axes[axis]-nowAxes[axis])}</b></span>)}</div>}
                       {!selected && <div className="r9-pair-actions">
-                        {trial && onOpenTrial && !locked && <button type="button" className="x2-btn is-small is-gold" data-testid="wx-open-trial-match" onClick={onOpenTrial}>{trialMatchMode === 'quick' ? 'Open Quick set' : 'Open regular set'}</button>}
-                        <button type="button" className={`x2-btn is-small ${trial?'is-quiet':'r9-trial'}`} data-testid={`wx-${played?'switch':'trial'}-${p.id}`}
+                        {trial && onOpenTrial && !locked && <button type="button" className="x2-btn is-small is-gold r9-primary-action" data-testid="wx-open-trial-match" onClick={onOpenTrial}>{trialMatchMode === 'quick' ? 'Open Quick set' : 'Open regular set'}</button>}
+                        <button type="button" className={`x2-btn is-small ${played ? 'r9-pair-up' : trial ? 'is-quiet' : 'r9-trial'}`} data-testid={`wx-${played?'switch':'trial'}-${p.id}`}
                           disabled={locked} aria-pressed={played ? undefined : trial} onClick={()=>played?onSwitchPartner(p.id):onInviteTrial(p.id)}>
                           {played ? 'Pair up' : trial ? 'Cancel trial' : 'Trial set'}</button>
                       </div>}
                       {trial && <p className="r9-trial-note" data-testid="wx-queued-trial">Queued for a regular set. Title sets keep your usual partner.</p>}
                       {details}
                       {partnerComparison && !selected && played && !locked && <PartnerCourtComparison key={`${state.matchSeq}:${state.txSeq}:${state.athlete.selectedPartnerId}:${partnerComparison.target.rival}:${partnerComparison.side}:${partnerComparison.plan}:${JSON.stringify(partnerComparison.rpg)}`} context={partnerComparison} id={p.id} t={t}/>}
+                    </article>;
+                  }
+                  if (noirDevelop && pairing && !selected && !comparisonAvailable) {
+                    const rank = partnerRanks?.[p.id];
+                    const unlockLabel = !careerPartnerEligible(state, p.id)
+                      ? (state.world && p.id === 'partner_lucas' ? 'Unlocks after second club title' : 'Unlocks after first club title')
+                      : !state.cleared ? 'Unlocks after first club title' : state.draft ? 'Finish current set' : 'Unavailable right now';
+                    return <article className="r9-pair-card r9-future" key={p.id} data-testid={`wx-partner-${p.id}`} data-noir-future-partner="true">
+                      <div className="r9-pair-person">
+                        <div className="r9-pair-portraits"><img src={partnerPortrait(p.id, playtest)} alt={p.name}/></div>
+                        <div>
+                          <span className="r9-future-badge">{unlockLabel}</span>
+                          <strong>{p.name}</strong>
+                          {form && <span className="r9-future-role"><PartnerLevel step={form.step} ru={false}/></span>}
+                        </div>
+                      </div>
+                      <div className="r9-future-stats" aria-label="Partner court stats preview">
+                        {DELTA_AXES.map(axis => <span key={axis} className="r9-delta-chip is-stat">{AXIS.en[axis]} <b>{axes[axis]}</b></span>)}
+                        <span className="r9-delta-chip is-stat">Chemistry <b>{chem}</b></span>
+                      </div>
+                      <details className="r9-pair-more">
+                        <summary>Player details</summary>
+                        <div>
+                          {rank && <PartnerRank rank={rank} t={t}/>}
+                          {pairStory?.(p.id)}
+                          {matchupNote}{storyLink}
+                        </div>
+                      </details>
                     </article>;
                   }
                   if (playtest && selected) return (
@@ -1833,9 +1875,18 @@ export function WaveX2Athlete({
               const future = alternatives.filter(p => !available.includes(p));
               return <div className="x2-list pv-pair-path">
                 {active.map(renderPartner)}
-                {gearTiles && <section className="cw-own-side" data-testid="cw-own-side">
-                  <h3 id="cw-own-side-title">Your side</h3>
-                  <div role="radiogroup" aria-labelledby="cw-own-side-title">{(['left', 'right'] as const).map(side => <button key={side} type="button" role="radio" aria-checked={ownSide === side} data-testid={`wx-side-${side}`}
+                {gearTiles && <section className="cw-own-side" data-testid="cw-own-side" data-noir-side={noirDevelop || undefined}>
+                  <div className="cn-own-side-head">
+                    <h3 id="cw-own-side-title">Your side</h3>
+                    {noirDevelop && <small className="cn-own-side-state" data-testid="cn-own-side-state">
+                      {ownSide
+                        ? (ownSide === 'left' ? 'Pinned: Left' : 'Pinned: Right')
+                        : `Default: ${state.athlete.preferredSide === 'left' ? 'Left' : 'Right'}`}
+                    </small>}
+                  </div>
+                  <div role="radiogroup" aria-labelledby="cw-own-side-title">{(['left', 'right'] as const).map(side => <button key={side} type="button" role="radio" aria-checked={ownSide === side}
+                    data-default-side={noirDevelop && !ownSide && state.athlete.preferredSide === side ? 'true' : undefined}
+                    data-testid={`wx-side-${side}`}
                     disabled={disabled || Boolean(state.draft)} onClick={() => onSelectSide(side)}><SideCourt side={side} /><span>{side === 'left' ? 'Left' : 'Right'}</span></button>)}</div>
                 </section>}
                 {available.length > 0 && <strong className="pv-pair-available">{t('Available partners','Доступные напарники')}</strong>}

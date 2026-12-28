@@ -221,8 +221,32 @@ export function InteractiveTalentTree({
   /** Under a node: where the technique stands, or the ranks it still asks for. */
   function plainMeta(info: ReturnType<typeof evaluateTechnique>) {
     if (!courtScenes || !info.admitted) return undefined;
-    if (info.status === 'locked') return info.requirements.filter(([axis, rank]) => permanentRank(rpg, axis) < rank).map(([axis, rank]) => `${ROOT_PILLARS.find(p => p.axis === axis)!.en} ${rank}`).join(' · ') || (noirDeck ? '1 Live set' : 'Play 1 set');
+    if (info.status === 'locked') {
+      const missing = info.requirements
+        .filter(([axis, rank]) => permanentRank(rpg, axis) < rank)
+        .map(([axis, rank]) => `${noirDeck ? STAT_NAMES[axis][0] : ROOT_PILLARS.find(p => p.axis === axis)!.en} ${rank}`);
+      return missing.join(' · ') || (noirDeck ? '1 Live set' : 'Play 1 set');
+    }
+    if (noirDeck && info.status === 'ready-to-equip') return 'Equip · 1 SP';
     return info.equipped ? 'On court' : info.known ? 'Learned' : 'Learn free';
+  }
+
+  /** Concise truthful stat-branch + condition summary for the Court Noir All-techniques library. */
+  function libraryMeta(info: ReturnType<typeof evaluateTechnique>) {
+    const branch = info.requirements.map(([axis]) => STAT_NAMES[axis][0]).join(' + ');
+    if (!info.admitted) return `${branch} · Planned only`;
+    if (info.status === 'locked') {
+      const missing = info.requirements
+        .filter(([axis, need]) => permanentRank(rpg, axis) < need)
+        .map(([axis, need]) => `${STAT_NAMES[axis][0]} ${permanentRank(rpg, axis)}/${need}`);
+      return missing.length ? `${branch} · Needs ${missing.join(', ')}` : `${branch} · Finish 1 Live set`;
+    }
+    if (info.equipped) return info.tier > 0 ? `${branch} · On court · Lv ${info.tier}/3` : `${branch} · On court`;
+    if (info.status === 'ready-to-learn') return info.tier > 0 ? `${branch} · Free to learn · Lv ${info.tier}/3` : `${branch} · Free to learn`;
+    if (info.status === 'ready-to-equip') return `${branch} · Learned · 1 SP to equip`;
+    if (info.status === 'needs-point') return `${branch} · Learned · needs 1 SP`;
+    if (info.status === 'needs-slot') return `${branch} · Learned · 3/3 slots full`;
+    return `${branch} · ${info.badge}`;
   }
 
   function selectTreeNode(id: TechniqueIdV1, keyboard: boolean) {
@@ -285,10 +309,13 @@ export function InteractiveTalentTree({
           data-status={info.status}
           data-tier={info.tier}
           data-talent-primitive="node"
+          data-noir-talent-spotlight={noirDeck || undefined}
         >
           <header>
             <strong><AxisIcon axis={info.family} size={16} />{info.copy.name}</strong>
-            <small aria-live="polite">{info.badge}{info.tier > 0 && (courtScenes ? ` · Level ${info.tier} of 3` : ` · ${t('Tier','Уровень')} ${info.tier}/3`)}</small>
+            <small className={noirDeck ? 'cn-talent-status-pill' : undefined} data-tone={noirDeck ? info.tone : undefined} aria-live="polite">
+              {info.badge}{info.tier > 0 && (noirDeck ? ` · Lv ${info.tier}/3` : courtScenes ? ` · Level ${info.tier} of 3` : ` · ${t('Tier','Уровень')} ${info.tier}/3`)}
+            </small>
           </header>
           {info.admitted ? <>
             {courtScenes ? <div className="cw-technique-row"><TechniqueCourt id={info.id} /><p>{sportingChoiceContactHint(info.id,ru) ?? info.copy.contact}</p></div>
@@ -415,35 +442,63 @@ export function InteractiveTalentTree({
     libraryRef.current?.querySelector<HTMLSelectElement>('select')?.focus({preventScroll:true});
   };
   const library = noirDeck && <div className="r8-library" ref={libraryRef} data-testid="ad-talent-all-list">
-    <label className="r8-filter">School <select aria-label="Filter techniques by school" value={branchFilter}
+    <label className="r8-filter">Stat branch <select aria-label="Filter techniques by school" value={branchFilter}
       onChange={event => setBranchFilter(event.currentTarget.value as typeof branchFilter)}>
-      <option value="all">All schools</option>
-      {ROOT_PILLARS.map(p => <option key={p.axis} value={p.axis}>{p.en} · {STAT_NAMES[p.axis][0]}</option>)}
+      <option value="all">All branches</option>
+      {ROOT_PILLARS.map(p => <option key={p.axis} value={p.axis}>{STAT_NAMES[p.axis][0]} · {p.en}</option>)}
       <option value="hybrid">Hybrid</option>
     </select></label>
-    <div className="r8-tech-list">{allNodes.filter(matchesFilter).map(info => <button key={info.id} type="button"
-      className="r8-tech-row" data-noir-technique={info.id} data-testid={'r8-technique-'+info.id}
-      onClick={event => selectTreeNode(info.id,event.detail===0)}>
-      <TechniqueCourt id={info.id}/><span><strong>{info.copy.name}</strong><small>{info.badge}</small></span>
-      <span className="r8-tech-end" aria-hidden="true">{info.equipped ? <Check size={17}/> : '›'}</span>
-    </button>)}</div>
+    <div className="r8-tech-list">{allNodes.filter(matchesFilter).map(info => {
+      const pill = info.equipped ? 'On court' : info.status === 'ready-to-learn' || info.status === 'ready-to-equip' ? 'Ready' : info.known ? 'Learned' : info.admitted ? 'Locked' : 'Planned';
+      return <button key={info.id} type="button"
+        className="r8-tech-row" data-noir-technique={info.id} data-status={info.status} data-testid={'r8-technique-'+info.id}
+        onClick={event => selectTreeNode(info.id,event.detail===0)}>
+        <TechniqueCourt id={info.id}/>
+        <span><strong>{info.copy.name}</strong><small>{libraryMeta(info)}</small></span>
+        <span className="r8-tech-pill" data-tone={info.tone}>{pill}</span>
+        <span className="r8-tech-end" aria-hidden="true">{info.equipped ? <Check size={16}/> : '›'}</span>
+      </button>;
+    })}</div>
   </div>;
   const fieldKit = noirDeck && <div className="r8-field-kit" data-testid="am9-loadout-dock">
-    <p className="r8-kicker">{used} of {TECHNIQUE_ACTIVE_CAP_V1} on court</p>
+    <div className="r8-kit-head">
+      <p className="r8-kicker">{used} of {TECHNIQUE_ACTIVE_CAP_V1} on court</p>
+      <span className={`cn-talent-sp-pill${free > 0 ? ' is-ready' : ''}`}>{free} SP free</span>
+    </div>
     <ol>{Array.from({length:TECHNIQUE_ACTIVE_CAP_V1},(_,idx)=>{
       const target=byId.get(equippedIds[idx]!);
-      return <li key={idx} data-slot-index={idx+1}>{target ? <button type="button" className="r8-tech-row"
-        onClick={e=>selectTreeNode(target.id,e.detail===0)}><TechniqueCourt id={target.id}/><span><strong>{target.copy.name}</strong><small>Equipped · review</small></span><span aria-hidden="true">›</span></button>
-        : <span className="r8-empty"><b>{String(idx+1).padStart(2,'0')}</b>Open slot</span>}</li>;
+      return <li key={idx} data-slot-index={idx+1} data-filled={Boolean(target) || undefined}>{target ? <button type="button" className="r8-tech-row"
+        onClick={e=>selectTreeNode(target.id,e.detail===0)}><TechniqueCourt id={target.id}/><span><strong>{target.copy.name}</strong><small>{target.tier > 0 ? `Equipped · Lv ${target.tier}/3 · tap to review` : 'Equipped · tap to review'}</small></span><span className="r8-tech-end" aria-hidden="true">›</span></button>
+        : <span className="r8-empty"><b>{String(idx+1).padStart(2,'0')}</b><span>Open court slot</span></span>}</li>;
     })}</ol>
-    <p className="r8-foot">{used ? 'Selecting a technique lets you review it before making changes.' : 'Learn a technique, then equip it with a refundable point.'}</p>
-    <button className="x2-btn r8-open-library" type="button" data-testid="r8-browse-techniques" onClick={openCollection}>Browse techniques</button>
+    <p className="r8-foot">{used ? 'Selecting an equipped technique opens its card so you can review or unequip it.' : 'Learn a technique for free, then equip it with 1 refundable skill point.'}</p>
+    <button className={`x2-btn r8-open-library${used === 0 ? ' is-primary' : ''}`} type="button" data-testid="r8-browse-techniques" onClick={openCollection}>Browse techniques</button>
   </div>;
   const fieldGuide=noirDeck && <div className="r8-guide"><ol>
-    <li><b>01</b><div><strong>Unlock</strong><small>Finish an ordinary Live set and meet the permanent ranks. Gear does not count.</small></div></li>
-    <li><b>02</b><div><strong>Learn for free</strong><small>A learned technique stays yours.</small></div></li>
-    <li><b>03</b><div><strong>Equip for the match</strong><small>Up to {TECHNIQUE_ACTIVE_CAP_V1} at once. Unequip to return the point.</small></div></li>
-  </ol><p className="r8-foot">Auto may use equipped techniques when the shot fits. In Manual, you choose your shot.</p></div>;
+    <li><b>01</b><div><strong>Unlock</strong><small>Finish an ordinary Live set and reach the permanent ranks. Gear bonuses do not count.</small></div></li>
+    <li><b>02</b><div><strong>Learn for free</strong><small>Learning costs nothing and stays with your athlete permanently.</small></div></li>
+    <li><b>03</b><div><strong>Equip for the match</strong><small>Carry up to {TECHNIQUE_ACTIVE_CAP_V1} on court. Unequip any time to get your skill point back.</small></div></li>
+  </ol><div className="r8-guide-callout"><span className="r8-kicker">Auto vs Manual</span><p className="r8-foot">Auto may use equipped techniques when the shot fits. In Manual, every shot choice stays yours.</p></div></div>;
+  const statusStrip = noirDeck && <div className="cn-talent-status-bar" data-testid="cn-talent-status-bar">
+    <div className="cn-talent-status-head">
+      <span className="cn-talent-slots-label">On court {used}/{TECHNIQUE_ACTIVE_CAP_V1}</span>
+      <span className={`cn-talent-sp-pill${free > 0 ? ' is-ready' : ''}`} data-testid="cn-talent-sp-pill" role="status">
+        <strong>{free}</strong> SP free
+      </span>
+    </div>
+    <div className="cn-talent-slot-pills" role="group" aria-label={`Equipped techniques: ${used} of ${TECHNIQUE_ACTIVE_CAP_V1}`}>
+      {Array.from({ length: TECHNIQUE_ACTIVE_CAP_V1 }, (_, idx) => {
+        const id = equippedIds[idx];
+        if (!id) {
+          return <span key={idx} className="cn-talent-slot is-empty" aria-label={`Open slot ${idx + 1}`}>Slot {idx + 1}</span>;
+        }
+        const info = byId.get(id)!;
+        return <button key={id} type="button" className={`cn-talent-slot is-filled is-${info.family}`} onClick={event => selectTreeNode(id, event.detail === 0)}>
+          <AxisIcon axis={info.family} size={11} /><span>{info.copy.name}</span>
+        </button>;
+      })}
+    </div>
+  </div>;
   const loadout = (
     <div className="am9-loadout-dock" data-testid="am9-loadout-dock">
       <div className="am9-loadout-dock-meta" role="status">
@@ -509,6 +564,7 @@ export function InteractiveTalentTree({
         {!visualPilot && loadout}
       </header>
 
+      {statusStrip}
       {visualPilot && spotlightCard}
 
       {/* 2. Original Interactive Visual Tree Canvas (Roots -> Core -> Hybrid) */}
@@ -535,7 +591,7 @@ export function InteractiveTalentTree({
                 <span className="am9-root-icon">
                   <AxisIcon axis={pillar.axis} size={14} />
                 </span>
-                <span className="am9-root-name">{ru ? pillar.ru : pillar.en}</span>
+                <span className="am9-root-name">{noirDeck ? STAT_NAMES[pillar.axis][0] : ru ? pillar.ru : pillar.en}</span>
                 <strong className="am9-root-rank x2-num">{!courtScenes && t('R', 'Р')}{rank}</strong>
               </button>
             );

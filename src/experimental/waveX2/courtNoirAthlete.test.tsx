@@ -42,6 +42,12 @@ describe('Court Noir athlete presentation',()=>{
     expect(html).toContain('Exact base bonuses');
     expect(html).toContain('data-testid="wx-buy-case"');
   });
+  it('offers a direct compare control on the actual selected item only when owned alternatives exist',()=>{
+    const fixture={...state,archive:{...state.archive,owned:['1:jersey:common' as const,'1:jersey:rare' as const]}};
+    expect(render('equipment',true,fixture)).toContain('data-testid="cn-compare-owned"');
+    expect(render('equipment',true,fixture)).toContain('Compare 1 owned option');
+    expect(render('equipment')).not.toContain('data-testid="cn-compare-owned"');
+  });
   it('uses icon directions and accessible comparison verdict instead of an overlapping Better badge in Court Noir',()=>{
     const id:ModelId='1:jersey:common';
     const comparison=compareToEquipped({},id);
@@ -119,4 +125,35 @@ it('keeps a sealed earned duplicate out of the visible copy meter and collection
   expect(view).toContain('0/1 copies to II');
   expect(view).not.toContain('Recorded at set #42');
   expect(waited.archive.cases[0]?.draws).toHaveLength(1);
+});
+
+it('Wave B: renders truthful side default/pinned state and Court Noir later-partner preview without inventing unlock actions',()=>{
+  vi.stubGlobal('window',{location:careerWorldUrl()});
+  const stage1={...state,cleared:1,athlete:{...state.athlete,preferredSide:'right' as const}};
+  const renderPartner=(ownSide?:'left'|'right',ru=false,fixture=stage1)=>renderToStaticMarkup(
+    <CollectionMasteryProvider value={{variant:2,record:earnedRecord('fixture',undefined)}}>
+      <WaveX2Athlete state={fixture} playtest gearTiles premiumAthlete clubhouse living convergence experience curve={{requirement:()=>40,bonus:()=>0}} playingRpg={rpg}
+        tab="partner" ownSide={ownSide} disabled={false} ru={ru} t={(en,r)=>ru?r:en}
+        onTab={noop} onEquip={noop} onBuyCase={noop} onTrainAxis={noop} onToggleHomeProgram={noop} onCancelHomeProgram={noop}
+        onStartCoach={noop} onImproveAxis={noop} onSelectSide={noop} onInviteTrial={noop} onSwitchPartner={noop} onChoosePerk={noop}/>
+    </CollectionMasteryProvider>,
+  );
+  const unset=renderPartner(undefined,false);
+  expect(unset).toContain('data-noir-side="true"');
+  expect(unset).toContain('Default: Right');
+  expect(unset).toMatch(/data-default-side="true"[^>]*data-testid="wx-side-right"/);
+  expect(unset).toMatch(/aria-checked="false"[^>]*data-default-side="true"[^>]*data-testid="wx-side-right"/);
+  expect(unset).toContain('data-testid="cw-tool-later"');
+  expect(unset).toContain('data-noir-future-partner="true"');
+  expect(unset).toContain('Unlocks after second club title');
+  const fromStart=renderPartner(undefined,false,{...stage1,cleared:0});
+  const lucasCard=fromStart.split('data-testid="wx-partner-partner_lucas"')[1]?.split('</article>')[0];
+  expect(lucasCard).toContain('Unlocks after second club title');
+  expect(fromStart).toContain('Unlocks after first club title');
+  const pinned=renderPartner('left',false);
+  expect(pinned).toContain('Pinned: Left');
+  expect(pinned).toMatch(/aria-checked="true"[^>]*data-testid="wx-side-left"/);
+  const ruHtml=renderPartner(undefined,true);
+  expect(ruHtml).not.toContain('data-noir-future-partner');
+  expect(ruHtml).not.toContain('data-noir-side');
 });

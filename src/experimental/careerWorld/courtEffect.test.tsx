@@ -13,7 +13,7 @@ import { rivalKit } from '../livePractice/kitLaw';
 import { CONVERGENCE_SCALE, setupBuilds } from '../livePractice/sportingSetup';
 import { lockDeltaTactic, prepareDeltaMatch } from '../w19/deltaEngine';
 import { courtDuel, courtForm, formOf, ordinaryAthlete } from './courtNumbers';
-import { CourtBars, CourtDuel, courtValue, scoutFormRead, duelBarValues, DrillEffect, KitEffect, TechniqueCourt } from './CourtEffect';
+import { CourtBars, CourtDuel, courtValue, scoutFormRead, duelBarValues, scoutAxisLeads, DrillEffect, KitEffect, TechniqueCourt } from './CourtEffect';
 
 const saves = new Map<number, IncSave>(), t = (en: string) => en;
 beforeAll(async () => {
@@ -118,4 +118,11 @@ it('plots two reference values from one origin, preserving ratios and inverse ac
   expect(duelBarValues('spread',a,b)[1]).toBeCloseTo(.42/.54);
   expect(duelBarValues('saved',a,b)).toEqual([0,0]);
   expect(duelBarValues('shot',b,a)).toEqual([22.2/25.7,1]);
+});
+
+it('describes each actual relative quality, with lower landing uncertainty earning the accuracy edge', () => {
+  const a = { shot:25.7,run:5.65,spread:.42,saved:0,reach:1 };
+  expect(scoutAxisLeads(a,{...a,shot:22.2,run:5.651,spread:.4})).toEqual([
+    {label:'Drive',lead:'you'}, {label:'Movement',lead:'close'}, {label:'Accuracy',lead:'them'}
+  ]);
 });

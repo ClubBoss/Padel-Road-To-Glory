@@ -77,12 +77,31 @@ export function DrillEffect({ state, rpg, axis, ru, t }: { state: DeltaState; rp
   </>;
 
 }
+/** The same three reference values as CourtBars. Direction only, never a win forecast or automatic choice. */
+export function kitTradeoff(now:CourtForm, then:CourtForm) {
+  const rows = [
+    {key:'shot',value:then.shot-now.shot,gain:'Harder drive',loss:'Slower drive'},
+    {key:'run',value:then.run-now.run,gain:'Faster running',loss:'Slower running'},
+    {key:'spread',value:now.spread-then.spread,gain:'Tighter accuracy',loss:'Wider scatter'},
+  ] as const;
+  const gains=rows.filter(row=>row.value>1e-9).map(row=>row.gain),losses=rows.filter(row=>row.value< -1e-9).map(row=>row.loss);
+  return {gains,losses};
+}
 /** Gear: what the worn kit gives, or what changes if the reviewed item is put on. */
-export function KitEffect({ state, rpg, kit, ru, t }: { state: DeltaState; rpg?: RpgState; kit?: ArchiveLoadout; ru: boolean; t: T }) {
+export function KitEffect({ state, rpg, kit, ru, t, compactDecision=false }: { state: DeltaState; rpg?: RpgState; kit?: ArchiveLoadout; ru: boolean; t: T; compactDecision?:boolean }) {
   const worn = formOf(ordinaryAthlete(state, rpg));
+  const before=kit?worn:formOf(ordinaryAthlete(state,rpg,{})),after=kit?formOf(ordinaryAthlete(state,rpg,kit)):worn;
+  const read=compactDecision&&kit&&!ru?kitTradeoff(before,after):undefined;
   return <section className="cw-court-effect" data-testid={kit ? 'cw-kit-change' : 'cw-kit-effect'}>
     <h3>{kit ? t('On court if you wear it', 'На корте, если надеть') : t('What the kit gives on court', 'Что комплект даёт на корте')}</h3>
-    <CourtBars now={kit ? worn : formOf(ordinaryAthlete(state, rpg, {}))} then={kit ? formOf(ordinaryAthlete(state, rpg, kit)) : worn} ru={ru} label={t('Before and after', 'До и после')} />
+    {read ? <>
+      <div className="cn-fit-tradeoff" data-testid="cn-fit-tradeoff" aria-label="Court reference trade-off">
+        {read.gains.length>0&&<p data-change="gain"><span>Gains</span><strong>{read.gains.join(' · ')}</strong></p>}
+        {read.losses.length>0&&<p data-change="loss"><span>Trade-offs</span><strong>{read.losses.join(' · ')}</strong></p>}
+        {!read.gains.length&&!read.losses.length&&<strong>No change in these court references</strong>}
+      </div>
+      <details className="cn-library-more cn-fit-exact" data-testid="cn-fit-court-details"><summary>Exact court numbers</summary><CourtBars now={before} then={after} ru={ru} label={t('Before and after', 'До и после')}/></details>
+    </> : <CourtBars now={before} then={after} ru={ru} label={t('Before and after', 'До и после')}/>}
   </section>;
 }
 /** How this pair plays, in three counted habits. No advice: which plan answers them is the player's call. */
@@ -101,6 +120,14 @@ export function scoutFormRead(you: CourtForm, rival: CourtForm): string {
   return edge.length === 3 ? 'You lead in drive, speed and accuracy'
     : edge.length ? 'Your edge: ' + edge.join(' and ') : 'Similar drive, speed and accuracy';
 }
+/** Read a reference characteristic in plain language. Use the same
+ * small 0.4% cutoff as the existing duel summary; no win-odds estimate. */
+export function scoutAxisLeads(a: CourtForm,b: CourtForm): readonly {label:string;lead:'you'|'them'|'close'}[] {
+  const lead = (now: number, other: number) => now > other * 1.004 ? 'you' as const : other > now * 1.004 ? 'them' as const : 'close' as const;
+  return [{label:'Drive',lead:lead(a.shot,b.shot)}, {label:'Movement',lead:lead(a.run,b.run)},
+    {label:'Accuracy',lead:a.spread < b.spread * (1-.004) ? 'you' : b.spread < a.spread * (1-.004) ? 'them' : 'close'}];
+}
+
 /** Matchday: both sides on one scale and, where they lead, the one drill that answers it. */
 export function CourtDuel({ state, you = state.athlete.athleteName, rpg, rival, plan, title, club, cup, elite, call, onDrill, disabled, ru, t }: { /** The pair that came for the Crown. */ call?: CallPairV1; state: DeltaState; /** The player's own name. */ you?: string; rpg?: RpgState; rival: string; plan: MatchPlan; title: boolean; club?: number; cup?: DeltaArenaEvent; elite?: boolean;
   onDrill?: (axis: PrimaryAxisId, keyboard: boolean) => void; disabled?: boolean; ru: boolean; t: T }) {
@@ -119,6 +146,10 @@ export function CourtDuel({ state, you = state.athlete.athleteName, rpg, rival, 
   return <section className="cw-court-effect" data-testid="cw-court-duel">
     {brief && <p className="duel-edge"><b>{edge ?? scoutFormRead(duel.me, duel.them)}</b>
       {metric && <small>{rival}: {courtValue(metric, duel.them[metric], false, duel.me[metric])} {unit(metric, false)} · {you}: {courtValue(metric, duel.me[metric], false, duel.them[metric])} {unit(metric, false)}</small>}</p>}
+    {brief && <dl className="road11-scout-leads" data-testid="road11-scout-leads" aria-label="Reference court strengths, not match odds">
+      {scoutAxisLeads(duel.me,duel.them).map(({label,lead}) => <div key={label} data-lead={lead}><dt>{label}</dt>
+        <dd>{lead === 'you' ? 'Your edge' : lead === 'them' ? 'Rival edge' : 'Close'}</dd></div>)}
+    </dl>}
     {brief ? <MatchDisclosure id="road8-scout-compare" title="Compare court numbers">{comparisons}</MatchDisclosure> : comparisons}
     {duel.gap && onDrill && !busy && !gapCapped && <button type="button" className="x2-btn is-small is-quiet" data-testid="cw-duel-drill" data-axis={duel.gap} disabled={disabled} onClick={e => onDrill(duel.gap!, e.detail === 0)}>
       <Dumbbell size={16} aria-hidden="true" />{state.livingV1 && !ru ? `Train ${AXIS_NAME[duel.gap][0]}` : t(`Train ${AXIS_NAME[duel.gap][0]} · 1 min`, `Тренировать: ${AXIS_NAME[duel.gap][1]} · 1 мин`)}</button>}

@@ -115,3 +115,52 @@
   .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library-workshop] .cw-fit-slot .cw-pick-item {min-height:98px;padding:4px 4px;}
   .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library-workshop] .cw-fit-slot .alpha-item-frame {width:44px;height:44px;}
 }
+
+/* Collected equipment is a six-place shelf; exact families/models and odds are still the next tap. */
+[data-cn-library] .cn-earned-set {display:grid;gap:6px;min-width:0;}
+[data-cn-library] .cn-earned-set>header {display:flex;justify-content:space-between;align-items:center;gap:6px;}
+[data-cn-library] .cn-earned-set>header strong {font:650 15px/1.2 system-ui;color:#f0e9dc;}
+[data-cn-library] .cn-earned-set>header b {font:750 14px/1.1 system-ui;color:var(--cn-a-teal,#8fe0c8);white-space:nowrap;}
+[data-cn-library] .cn-earned-set>progress {appearance:none;width:100%;height:7px;border:0;border-radius:7px;overflow:hidden;accent-color:#8fe0c8;background:#102128;}
+[data-cn-library] .cn-earned-set>progress::-webkit-progress-bar {background:#102128;border-radius:7px;}
+[data-cn-library] .cn-earned-set>progress::-webkit-progress-value {background:#8fe0c8;border-radius:7px;}
+[data-cn-library] .cn-earned-set>p {font-size:12px;color:#b9c9c6;line-height:1.25;margin:0;}
+[data-cn-library] .cn-basic-slots {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .cn-basic-slot {display:grid;gap:3px;justify-items:center;align-content:center;min-height:88px;min-width:0;padding:6px 4px;background:#1c3033;border:1px solid #536d67;border-radius:10px;color:#ecf2ee;text-transform:none;}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .cn-basic-slot[data-collected='true'] {background:radial-gradient(ellipse at 50% 26%,#3b6255,#1b3034 80%);border-color:#78a899;}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .cn-basic-slot[data-collected='false'] {background:#14262b;border-color:#344950;color:#b5c6c2;}
+[data-cn-library] .cn-basic-art {display:grid;place-items:center;width:45px;height:45px;margin-bottom:3px;}
+[data-cn-library] .cn-basic-art .alpha-item-frame {width:42px;height:42px;}
+[data-cn-library] .cn-basic-art :is(img,svg) {max-width:100%;max-height:100%;object-fit:contain;}
+[data-cn-library] .cn-basic-slot[data-collected='false'] .cn-basic-art {filter:grayscale(1);opacity:.35;}
+[data-cn-library] .cn-basic-slot strong {font:650 13px/1.15 system-ui;}
+[data-cn-library] .cn-basic-slot small {font:550 11px/1.1 system-ui;color:#b7c5c2;}
+[data-cn-library] .cn-basic-slot[data-collected='true'] small {color:#8fe0c8;}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .cn-next-missing {min-height:44px;margin:2px 0 0;font:700 15px/1.15 system-ui;border:1px solid #b99856;color:#f3d17b;background:#293b36;border-radius:8px;}
+[data-cn-library] .cn-set-complete {font-size:14px;color:#8fe0c8;text-align:center;padding:5px 0;}
+[data-cn-library] .cn-rarity-details>summary {min-height:44px;padding:6px 0;color:var(--cn-a-teal,#8fe0c8);}
+[data-cn-library] .cn-rarity-slot-rule {margin:3px 0 8px;}
+[data-cn-library] .cn-col-copy {width:100%;display:grid;justify-items:center;gap:3px;font:600 10.5px/1.1 system-ui;color:#f3d17b;min-width:0;}
+[data-cn-library] .cn-col-copy progress {width:88%;height:4px;accent-color:#f3d17b;}
+/* A real selectable model comparison without adding another row to the 320px gear inspector. */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-compare-owned-art {display:grid;justify-items:center;align-items:center;gap:2px;grid-template-rows:44px 16px;min-width:44px;min-height:44px;width:100%;height:66px;padding:1px;border:1px solid #688d80;color:#9ddfcf;background:#172c32;border-radius:9px;}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-compare-owned-art .equipped-kit-art {width:44px;height:44px;max-width:44px;max-height:44px;}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-compare-owned-art>span:last-child {color:#f1d387;font:650 10px/1.15 system-ui;white-space:nowrap;padding-bottom:2px;}
+/* Short verdict first; the exact values use the established court bars on disclosure. */
+[data-cn-library-workshop] .cn-fit-tradeoff {display:grid;gap:5px;min-width:0;}
+[data-cn-library-workshop] .cn-fit-tradeoff p {display:grid;grid-template-columns:74px minmax(0,1fr);gap:5px;align-items:start;margin:0;font-size:12px;line-height:1.25;}
+[data-cn-library-workshop] .cn-fit-tradeoff p>span {font-size:11px;color:#afc5c0;}
+[data-cn-library-workshop] .cn-fit-tradeoff [data-change=gain] strong {color:#8fe0c8;}
+[data-cn-library-workshop] .cn-fit-tradeoff [data-change=loss] strong {color:#ffb09b;}
+[data-cn-library-workshop] .cn-fit-exact>summary {min-height:44px;}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library-workshop] .cw-fit-now :is([data-testid=wx-kit-fit-confirm],[data-testid=cw-fit-clear]) {min-height:44px;font-size:13px;}
+
+[data-cn-library-workshop] .cn-copy-feature{display:grid;gap:4px;margin:5px 0;}
+[data-cn-library-workshop] .cn-copy-meter{display:grid;gap:3px;color:var(--cn-a-muted,#bdd2c8);font:500 12px/1.2 system-ui;}
+[data-cn-library-workshop] .cn-copy-meter b{color:var(--cn-a-teal,#8fe0c8);font-size:15px;}
+[data-cn-library-workshop] .cn-copy-meter progress{accent-color:var(--cn-a-teal,#8fe0c8);width:100%;height:7px;}
+[data-cn-library-workshop] .cn-merge-picker button>span:last-child{flex:1;min-width:0;padding:4px 4px 4px 0;overflow-wrap:anywhere;}
+/* A six-slot set never leaves one stranded control on a narrow phone. */
+@media(max-width:350px){
+  [data-testid=cn-upgrade-slots]:has(>button:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr));}
+}

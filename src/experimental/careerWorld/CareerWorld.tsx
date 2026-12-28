@@ -48,7 +48,7 @@ import { netTimeOf, type NetTime } from './netTime';
 import { diagnosisAction, diagnosisOf, type MatchDiagnosis } from './matchDiagnosis';
 import { rivalTendency, seasonEventReadiness } from './matchupScout';
 import { albumPage, pairPage } from './albumPage';
-import { ambitionChoices, chosen, type CareerGoals } from './ambition';
+import { ambitionChoices, chosen, type Ambition, type CareerGoals } from './ambition';
 import { lessonNeeds, lessonStart, lessonWaits, runLost, tourHoldsLesson, readLoss, type Fix, type LossRead, type Need, type Setup } from './coach';
 import { lessonById, LESSONS, nextLessons, type LessonLock, type Pair } from './lessons';
 import { GrowthLine } from './GrowthNote';
@@ -170,12 +170,16 @@ const shortTitle = (goal: HorizonGoal, ru: boolean) => goal.title[ru ? 1 : 0].re
 export function HomeGoals({ noir = false, career, state, inc, routes, disabled = false, t, ru }: { noir?: boolean; career: CareerGoals; state: DeltaState; inc: IncState; routes: HorizonRoutes; disabled?: boolean; t: T; ru: boolean }) {
   const [next, ...rest] = career.goals, may = (g: HorizonGoal) => !disabled && Boolean(g.panel ? routes.panel : g.veteran ? routes.veteran : g.choice ? routes.choose : routes[g.route]);
   if (!next) return null;
-  const tile = (g: HorizonGoal, big: boolean) => <button type="button" className={big ? 'cw-goal-big' : 'cw-goal-tile'} data-testid={`career-horizon-go-${g.id}`} disabled={!may(g)} onClick={e => followGoal(g, routes, e.detail === 0)}>
-    <span className="cw-goal-art"><GoalArt goal={g} career={career} state={state} inc={inc} ru={ru} />{countOf(g, ru) && <em className="x2-num">{countOf(g, ru)}</em>}</span>
-    <span className="cw-goal-text">{big && g.mine && <small className="cw-mine"><Star size={13} fill="currentColor" aria-hidden="true" />{t('My goal', 'Моя цель')}</small>}<strong>{shortTitle(g, ru)}</strong>{big && <Chips text={g.brings} ru={ru} />}<span className="cw-bar" style={part(amount(g))} aria-hidden="true"><i /></span></span>
-    {big && <Play size={20} fill="currentColor" aria-hidden="true" />}</button>;
+  const tile = (g: HorizonGoal, big: boolean) => {
+    const axis=AXES.find(a=>g.id.includes(a));
+    const kind=g.mine&&career.mine?.id?career.mine.id:axis?`skill-${axis}`:g.route==='gear'?'collection':undefined;
+    return <button type="button" className={big ? 'cw-goal-big' : 'cw-goal-tile'} data-testid={`career-horizon-go-${g.id}`} disabled={!may(g)} onClick={e => followGoal(g, routes, e.detail === 0)}>
+      <span className="cw-goal-art" data-ambition-kind={noir&&(kind?.startsWith('skill-')||kind==='collection')?kind:undefined}><GoalArt goal={g} career={career} state={state} inc={inc} ru={ru} />{countOf(g, ru) && <em className="x2-num">{countOf(g, ru)}</em>}</span>
+      <span className="cw-goal-text">{big && (g.mine ? <small className="cw-mine"><Star size={13} fill="currentColor" aria-hidden="true" />{t('My goal', 'Моя цель')}</small> : noir && <small className="cn-home-goal-kicker">Next goal</small>)}<strong>{shortTitle(g, ru)}</strong>{big && <Chips text={g.brings} ru={ru} />}<span className="cw-bar" style={part(amount(g))} aria-hidden="true"><i /></span></span>
+      {big && (noir ? <span className="cn-home-goal-route">{may(g)?goalActionLabel(g):'View only'}{may(g)&&<ArrowRight size={18} aria-hidden="true"/>}</span> : <Play size={20} fill="currentColor" aria-hidden="true" />)}</button>;
+  };
   const shelf = <ul className="cw-goal-shelf" data-testid="career-horizon-more" aria-label={t('More goals', 'Другие цели')}>{rest.slice(0, 7).map(g => <li key={g.id}>{tile(g, false)}</li>)}</ul>;
-  return <section className="x2-card cw-goals" data-testid="career-horizon" aria-label={t('Career goals', 'Цели карьеры')}>
+  return <section className="x2-card cw-goals" data-noir={noir||undefined} data-testid="career-horizon" aria-label={t('Career goals', 'Цели карьеры')}>
     <div data-testid="career-horizon-next">{tile(next, true)}</div>
     {rest.length > 0 && (noir ? <details className="cn-home-fold" data-testid="cn-home-other-goals"><summary>Other goals <span>{Math.min(7, rest.length)}</span></summary>{shelf}</details> : shelf)}
   </section>;
@@ -209,7 +213,7 @@ function goalTitle(goal: HorizonGoal, state: DeltaState): string {
 }
 const amount = (goal: HorizonGoal) => { const from = goal.from ?? 0; return (goal.have - from) / Math.max(1, goal.need - from); };
 /** Choose what this career is for. Every tile is a goal that is open today; changing it costs nothing. */
-function AmbitionPicker({ notebook=false, career, state, inc, act, onDone, disabled, t, ru }: { notebook?:boolean; career: CareerGoals; state: DeltaState; inc: IncState; act?: Act; onDone: () => void; disabled: boolean; t: T; ru: boolean }) {
+export function AmbitionPicker({ notebook=false, next, career, state, inc, act, onDone, disabled, t, ru }: { notebook?:boolean; next?: HorizonGoal; career: CareerGoals; state: DeltaState; inc: IncState; act?: Act; onDone: () => void; disabled: boolean; t: T; ru: boolean }) {
   const { run, note } = useCommand(act, t), list = career.sources ? ambitionChoices(career.sources) : [], mine = chosen(inc);
   const [saving,setSaving]=useState(false),[failed,setFailed]=useState(false),lock=useRef(false);
   const commit=async(id:AmbitionId|null)=>{
@@ -219,14 +223,31 @@ function AmbitionPicker({ notebook=false, career, state, inc, act, onDone, disab
     try { if(await act({op:'world-ambition',id})===false){setFailed(true);return;}onDone(); }
     catch {setFailed(true);} finally {lock.current=false;setSaving(false);}
   };
-  if(notebook) return <div className="cn-goal-list" data-testid="cn-ambitions">
-    <ul>{list.map(a=><li key={a.id}><button type="button" data-testid={`cw-ambition-${a.id}`} disabled={disabled||saving||!act} aria-pressed={mine===a.id} onClick={()=>void commit(a.id)}>
-      <i data-ambition-kind={a.id.startsWith('skill-')||a.id==='collection'?a.id:undefined}><AmbitionArt id={a.id} goal={a.goal!} state={state} inc={inc} ru={ru}/></i><span><strong>{a.name[0]}</strong><small>{shortTitle(a.goal!,false)}</small></span>
-      {mine===a.id?<Check size={19} aria-hidden="true"/>:<ChevronDown size={15} style={{transform:'rotate(-90deg)'}} aria-hidden="true"/>}
-    </button></li>)}</ul>
-    {mine&&<button type="button" className="x2-btn is-quiet cw-wide" data-testid="cw-ambition-clear" disabled={disabled||saving||!act} onClick={()=>void commit(null)}>Clear personal goal</button>}
-    {failed&&<p role="status">Not saved. Try again.</p>}
-  </div>;
+  if(notebook) {
+    // This is a presentation of the existing road, not a new goal-selection rule.
+    // Highlight a choice only if its exact open step is the current one. A shared
+    // step (such as a title that also opens a club project) is not enough to guess.
+    const current=next??career.goals[0],selected=list.find(a=>a.id===mine);
+    const matches=current?list.filter(a=>a.goal&&a.goal.id===current.id&&a.goal.route===current.route&&a.goal.have===current.have&&a.goal.need===current.need&&a.goal.title[0]===current.title[0]&&JSON.stringify(a.goal.choice)===JSON.stringify(current.choice)&&JSON.stringify(a.goal.veteran)===JSON.stringify(current.veteran)&&a.goal.tier===current.tier&&a.goal.panel===current.panel):[];
+    const exact=matches.filter(a=>a.goal?.brings?.[0]===current?.brings?.[0]);
+    const suggested=!mine?(matches.length===1?matches[0]:exact.length===1?exact[0]:undefined):undefined;
+    const focus=selected??suggested, other=list.filter(a=>a!==focus), unavailable=disabled||saving||!act;
+    const art=(a:Ambition)=><i data-ambition-kind={a.id.startsWith('skill-')||a.id==='collection'?a.id:undefined}><AmbitionArt id={a.id} goal={a.goal!} state={state} inc={inc} ru={ru}/></i>;
+    const progress=(g:HorizonGoal)=>g.have<g.need?<span className="cw-bar" style={part(amount(g))} aria-hidden="true"><i /></span>:null;
+    const row=(a:Ambition)=> <li key={a.id}><button type="button" data-testid={`cw-ambition-${a.id}`} disabled={unavailable} aria-pressed={mine===a.id} onClick={()=>void commit(a.id)}>{art(a)}<span><strong>{a.name[0]}</strong><small>{a.goal!.title[0]}</small></span>{mine===a.id?<Check size={19} aria-hidden="true"/>:<ChevronDown size={15} style={{transform:'rotate(-90deg)'}} aria-hidden="true"/>}</button></li>;
+    return <div className="cn-goal-list" data-testid="cn-ambitions">
+      {focus?<section className="cn-goal-focus" data-testid="cn-goal-focus" data-spotlight={selected?'chosen':'suggested'}>
+        <small>{selected?'Your goal':'Next on your road'}</small>
+        <div className="cn-goal-focus-body">{art(focus)}<span><strong>{focus.goal!.title[0]}</strong>{!focus.goal!.title[0].startsWith(focus.name[0])&&<small>{focus.name[0]}</small>}{progress(focus.goal!)}</span></div>
+        <button className={selected?'x2-btn is-quiet':'x2-cta is-block'} type="button" data-testid={`cw-ambition-${focus.id}`} disabled={unavailable} aria-pressed={mine===focus.id} onClick={()=>void commit(focus.id)}>{selected?<><Check size={17} aria-hidden="true"/> Current goal</>:'Set this goal'}</button>
+      </section>:career.mine&&!career.mine.goal?<section className="cn-goal-focus" data-testid="cn-goal-focus" data-spotlight="reached"><small>Goal reached</small><strong>{career.mine.name[0]}</strong></section>:current?<section className="cn-goal-focus" data-testid="cn-goal-focus" data-spotlight="step">
+        <small>Next on your road</small><div className="cn-goal-focus-body"><i><GoalArt goal={current} state={state} inc={inc} career={career} ru={ru}/></i><span><strong>{current.title[0]}</strong>{progress(current)}</span></div>
+      </section>:null}
+      {other.length>0&&((focus||current||career.mine)?<details data-testid="cn-other-goals" className="cn-goal-options"><summary>Other goals <span className="x2-num">{other.length}</span></summary><ul>{other.map(row)}</ul></details>:<ul>{other.map(row)}</ul>)}
+      {mine&&<button type="button" className="x2-btn is-quiet cw-wide" data-testid="cw-ambition-clear" disabled={unavailable} onClick={()=>void commit(null)}>Clear personal goal</button>}
+      {failed&&<p role="status">Not saved. Try again.</p>}
+    </div>;
+  }
   return <div className="cw-ambitions" data-testid="cw-ambitions">
     <ul>{list.map(a => <li key={a.id}><button type="button" data-testid={`cw-ambition-${a.id}`} aria-pressed={mine === a.id} disabled={disabled || !act} onClick={() => { if (mine !== a.id) run({ op: 'world-ambition', id: a.id }); onDone(); }}>
       <span className="cw-ambition-art"><AmbitionArt id={a.id} goal={a.goal!} state={state} inc={inc} ru={ru} /></span><strong>{a.name[ru ? 1 : 0]}</strong>
@@ -294,7 +315,7 @@ export function CareerGoal({ courtNoir = false, onResume, state, inc, act, caree
     {onResume && (state.draft || !next || next.route === 'cup' && !next.id.startsWith('resume-')) && <button type="button" className="x2-cta is-block lc-play" data-testid="cw-goal-resume" disabled={disabled} onClick={e => onResume(e.detail === 0)}><Play size={18} aria-hidden="true" />{t('To the match', 'К матчу')}</button>}
     {mine && !mine.goal && <p className="cw-ambition-line" data-testid="cw-ambition-done" data-done><Check size={20} strokeWidth={3} aria-hidden="true" /><strong>{l(mine.name)}</strong><span>{t('Goal reached', 'Цель достигнута')}</span></p>}
     {may && <button type="button" className="x2-btn is-quiet cw-wide" data-testid="cw-ambition-open" aria-expanded={notebook?undefined:open} aria-haspopup={notebook?'dialog':undefined} disabled={disabled} onClick={() => {if(notebook){setOpen(true);openSheet(sheet.current);}else setOpen(!open);}}>{mine?.goal ? t('Change my goal', 'Сменить цель') : t('Choose my goal', 'Выбрать свою цель')}<ChevronDown size={16} aria-hidden="true" /></button>}
-    {notebook && may && inc && career && <Sheet id="cn-personal-goals" ref={sheet} title="My goal">{open&&<AmbitionPicker notebook career={career} state={state} inc={inc} act={act} onDone={()=>sheet.current?.close()} disabled={disabled} t={t} ru={ru}/>}</Sheet>}
+    {notebook && may && inc && career && <Sheet id="cn-personal-goals" ref={sheet} title="My goal">{open&&<AmbitionPicker notebook next={next} career={career} state={state} inc={inc} act={act} onDone={()=>sheet.current?.close()} disabled={disabled} t={t} ru={ru}/>}</Sheet>}
     {!notebook && open && may && inc && career && <AmbitionPicker career={career} state={state} inc={inc} act={act} onDone={() => setOpen(false)} disabled={disabled} t={t} ru={ru} />}
   </section>;
 }

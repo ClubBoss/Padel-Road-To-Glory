@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { CalendarDays, Check, Coins, Gift, Handshake, Heart, House, PawPrint, Star, Swords, X } from 'lucide-react';
+import { formatCashCents } from '../../core/economy/ledger';
 import { hourCents, type IncOp, type IncState } from '../incrementalV02/state';
 import { clubMentor } from '../livingWorld7/boardModel';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -84,7 +85,7 @@ export function RoomThings({ tier, world, disabled, onShop }: { tier: number; wo
 
 const SHELF: readonly (readonly [Place, string])[] = [['pet', 'Friends'], ['floor', 'Corner'], ['wall', 'Wall']];
 /** One sheet with everything for the home. A tap shows the thing; the button below buys it, puts it out or away, and the room shows it at once. */
-export function HomeShop({ state, inc, act, disabled = false, onClose }: { state: DeltaState; inc: IncState; act?: Act; disabled?: boolean; onClose: () => void }) {
+export function HomeShop({ noir = false, state, inc, act, disabled = false, onClose }: { noir?: boolean; state: DeltaState; inc: IncState; act?: Act; disabled?: boolean; onClose: () => void }) {
   const { run, note } = useSave(act), world = inc.world, cash = state.athlete.economy.cashCents, sheet = useRef<HTMLElement>(null), back = useRef<Element>(null);
   const things = world?.things, deals = world?.deals, own = (t: Thing) => thingOwned(t, things, deals);
   const [picked, pick] = useState(() => (HOME_THINGS.find(t => !t.from && !own(t) && t.cents <= cash) ?? HOME_THINGS[0]!).id);
@@ -94,20 +95,31 @@ export function HomeShop({ state, inc, act, disabled = false, onClose }: { state
   useEffect(() => { const esc = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') close.current(); }; document.addEventListener('keydown', esc); return () => document.removeEventListener('keydown', esc); }, []);
   if (!world || !thingsOpen(state)) return null;
   const thing = thingById(picked)!, mine = own(thing), out = things?.show[thing.place] === thing.id, sponsor = brandOf(thing.from), left = sponsor ? GIFT_AFTER - (deals?.kept[sponsor.id] ?? 0) : 0, busy = disabled || !act || Boolean(state.draft);
+  const price = noir ? formatCashCents : dollars;
+  const unaffordable=!mine&&!sponsor&&thing.cents>cash;
+  const category=(place:Place) => {
+    if (thing.place===place) return;
+    const shelf=HOME_THINGS.filter(t=>t.place===place);
+    const next=shelf.find(t=>!own(t)&&!t.from&&t.cents<=cash)??shelf.find(t=>own(t))??shelf[0];
+    if (next) pick(next.id);
+    const list=sheet.current?.querySelector<HTMLElement>('.cw-shop-shelves');
+    if (list) list.scrollTop=0;
+  };
   const keys = (e: KeyboardEvent) => {
     if (e.key !== 'Tab') return;
-    const all = [...sheet.current!.querySelectorAll<HTMLElement>('button:not(:disabled)')], edge = e.shiftKey ? all[0] : all.at(-1);
+    const all = [...sheet.current!.querySelectorAll<HTMLElement>('button:not(:disabled)')].filter(el=>el.getClientRects().length>0), edge = e.shiftKey ? all[0] : all.at(-1);
     if (document.activeElement === edge) { e.preventDefault(); (e.shiftKey ? all.at(-1) : all[0])?.focus(); }
   };
   return <div className="x2-sheet-backdrop cw-shop-wrap" role="dialog" aria-modal="true" aria-labelledby="cw-shop-title" onKeyDown={keys} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-    <section className="x2-sheet cw-shop" data-testid="cw-shop" ref={sheet}>
-      <header><h2 id="cw-shop-title">Make it yours</h2><b className="x2-num">{dollars(cash)}</b><button type="button" className="cw-shop-close" aria-label="Close" onClick={onClose}><X size={20} aria-hidden="true" /></button></header>
-      <div className="cw-shop-shelves">{SHELF.map(([place, name]) => <div key={place}><h3>{name}</h3><ul>{HOME_THINGS.filter(t => t.place === place).map(t => { const has = own(t), shown = things?.show[place] === t.id;
+    <section className="x2-sheet cw-shop" data-noir={noir||undefined} data-testid="cw-shop" ref={sheet}>
+      <header><h2 id="cw-shop-title">Make it yours</h2><b className="x2-num">{price(cash)}</b><button type="button" className="cw-shop-close" aria-label="Close" onClick={onClose}><X size={20} aria-hidden="true" /></button></header>
+      {noir && <nav className="cn-decor-categories" aria-label="Room decor categories">{SHELF.map(([place,name])=><button type="button" key={place} data-testid={`cn-decor-${place}`} aria-pressed={thing.place===place} onClick={()=>category(place)}>{name}</button>)}</nav>}
+      <div className="cw-shop-shelves">{SHELF.map(([place, name]) => <div key={place} hidden={noir&&thing.place!==place||undefined}>{!noir&&<h3>{name}</h3>}<ul>{HOME_THINGS.filter(t => t.place === place).map(t => { const has = own(t), shown = things?.show[place] === t.id;
         return <li key={t.id}><button type="button" data-testid={`cw-shop-${t.id}`} aria-pressed={picked === t.id} aria-label={`${t.name}${shown ? ', in the room' : has ? ', yours' : t.from ? ', a sponsor gift' : `, ${dollars(t.cents)}`}`} data-own={has || undefined} data-dear={!has && !t.from && t.cents > cash || undefined} onClick={() => pick(t.id)}>
           <ThingArt id={t.id} /><small className="x2-num">{shown ? <House size={14} /> : has ? <Check size={14} strokeWidth={3} /> : t.from ? <Gift size={14} /> : dollars(t.cents)}</small></button></li>; })}</ul></div>)}</div>
-      <footer data-testid="cw-shop-pick"><span className="cw-shop-art"><ThingArt id={thing.id} /></span><div><strong>{thing.name}</strong><p>{thing.line}</p></div>
+      <footer data-testid="cw-shop-pick"><span className="cw-shop-art"><ThingArt id={thing.id} /></span><div><strong>{thing.name}</strong><p>{thing.line}</p>{noir&&unaffordable&&<small className="cn-decor-price">Price {price(thing.cents)}</small>}</div>
         {sponsor && !mine ? <span className="cw-shop-gift"><BrandLogo id={sponsor.id} /><span><Marks have={GIFT_AFTER - left} need={GIFT_AFTER} /><small>A gift after {GIFT_AFTER} kept contracts</small></span></span>
-          : <button type="button" className={mine ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="cw-shop-do" disabled={busy || (!mine && thing.cents > cash)} onClick={() => run({ op: 'world-thing', id: thing.id }, out ? undefined : () => { onClose(); window.setTimeout(() => document.querySelector('.cw-room')?.scrollIntoView({ block: 'center' }), 0); })}>{mine ? out ? 'Put away' : 'Put in the room' : <>Bring home · {dollars(thing.cents)}</>}</button>}
+          : <button type="button" className={mine ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="cw-shop-do" disabled={busy || (!mine && thing.cents > cash)} onClick={() => run({ op: 'world-thing', id: thing.id }, out ? undefined : () => { onClose(); window.setTimeout(() => document.querySelector('.cw-room')?.scrollIntoView({ block: 'center' }), 0); })}>{mine ? out ? 'Put away' : 'Put in the room' : noir&&unaffordable ? <>Save {price(thing.cents-cash)} more</> : <>Bring home · {price(thing.cents)}</>}</button>}
       </footer>{note}
     </section></div>;
 }

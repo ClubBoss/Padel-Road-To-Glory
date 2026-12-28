@@ -8,6 +8,10 @@ import { freshWorldBlock } from './model';
 import { StoryBoard, chapterRailOffset } from './StoryBoard';
 import { CareerNumbers } from './Numbers';
 import { achievements } from './achievements';
+import { AmbitionPicker } from './CareerWorld';
+import { ambitionChoices, careerGoals } from './ambition';
+import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
+import { WaveX2Career } from '../waveX2/WaveX2Career';
 
 const state = initializeFunctionalWorld(createDelta(0)), inc = {...freshInc(state), career:freshCareerBlock(), world:freshWorldBlock(state)};
 const board = (tab:'rivals'|'feats'|'chapters',noir=true) => renderToStaticMarkup(<StoryBoard courtNoir={noir} state={state} inc={inc} tab={tab} seen={0} onTab={()=>{}} onScene={()=>{}} onGo={()=>{}} ru={false}/>);
@@ -30,6 +34,11 @@ describe('English career notebook',()=>{
     expect(html).toContain('data-testid="cw-person-rosa-1"');
     expect(html).toContain('data-testid="cw-person-rosa-2"');
     expect(html).not.toContain('data-testid="cw-person-rosa-3"');
+    expect(html).toContain('Three loaves');
+    expect(html).toContain('The rolling pin');
+    expect(html).not.toContain('The two aprons');
+    expect(html).not.toContain('Read 1');
+    expect(html).toMatch(/data-testid="cw-person-rosa-2"[^>]*data-latest-scene="true"/);
     const one=renderToStaticMarkup(<StoryBoard courtNoir state={{...state,matchSeq:6}} inc={inc} tab="people" seen={0} onTab={()=>{}} onScene={()=>{}} ru={false}/>);
     expect(one).toContain('data-scene-count="1"');
     expect(one).not.toContain('data-testid="cw-person-rosa-2"');
@@ -47,5 +56,37 @@ describe('English career notebook',()=>{
   it('keeps exact athlete growth accessible but out of the first glance in the new sheet only',()=>{
     const render=(notebook:boolean)=>renderToStaticMarkup(<CareerNumbers notebook={notebook} state={state} ru={false} t={x=>x}/>);
     expect(render(true)).toMatch(/cn-stats-growth[\s\S]*First set to today/);expect(render(false)).not.toContain('cn-stats-growth');
+  });
+  it('makes the chosen or unique actual next ambition prominent and retains every other choice',()=>{
+    const c=careerGoals(state,undefined,inc,undefined,false,undefined,false),list=ambitionChoices(c.sources!);
+    const sport=list.find(a=>a.id==='sport')!;
+    const markup=(step:HorizonGoal|undefined,chosenInc=inc)=>renderToStaticMarkup(<AmbitionPicker notebook career={careerGoals(state,undefined,chosenInc,undefined,false,undefined,false)} state={state} inc={chosenInc} next={step} act={()=>true} onDone={()=>{}} disabled={false} t={x=>x} ru={false}/>);
+    const suggested=markup(sport.goal);
+    expect(suggested).toMatch(/data-testid="cn-goal-focus"[^>]*data-spotlight="suggested"/);
+    expect(suggested).toContain('Set this goal');
+    expect(suggested.match(/data-testid="cw-ambition-sport"/g)).toHaveLength(1);
+    expect(suggested).toContain('data-testid="cn-other-goals"');
+    expect(suggested.match(/data-testid="cw-ambition-(?!clear)/g)).toHaveLength(list.length);
+    const selectedInc={...inc,world:{...inc.world!,ambition:'skill-control' as const}};
+    const selected=markup(sport.goal,selectedInc);
+    expect(selected).toMatch(/data-testid="cn-goal-focus"[^>]*data-spotlight="chosen"[\s\S]*data-testid="cw-ambition-skill-control"/);
+    expect(selected).toContain('data-testid="cw-ambition-clear"');
+    const unrelated={...sport.goal!,id:'actual-step',title:['A real next action',''] as const};
+    const factual=markup(unrelated);
+    expect(factual).toMatch(/data-testid="cn-goal-focus"[^>]*data-spotlight="step"/);
+    expect(factual).toContain('A real next action');
+    expect(factual).not.toContain('Set this goal');
+  });
+  it('shows only a recorded earned title and actual score, without inventing a title for an empty career',()=>{
+    const noop=()=>{};
+    const render=(s:typeof state,i:typeof inc)=>renderToStaticMarkup(<WaveX2Career courtNoir playtest state={s} pilotInc={i} ru={false} t={x=>x} worldPanel={extra=><>{extra.map(e=><div key={e.id}>{e.panel}</div>)}</>} disabled={false} muted={false} onToggleMute={noop} onCollectBank={noop} onStartStudy={noop} onPauseStudy={noop} onCancelStudy={noop} onDismissChapter={noop} onGoPlay={noop}/>);
+    const empty=render(state,inc); expect(empty).not.toContain('cn-record-title');expect(empty).toContain('First set ahead');
+    const earned={...inc,world:{...inc.world!,seq:10,titles:[['club-0',8,'Inez & Dani',4,2] as const]}};
+    const html=render({...state,matchSeq:10,wins:5,cleared:1},earned);
+    expect(html).toContain('data-testid="cn-record-title"');
+    expect(html).toContain('Latest recorded title');
+    expect(html).toContain('Set 8');
+    expect(html).toContain('4–2');
+    expect(html).not.toContain('club-1');
   });
 });

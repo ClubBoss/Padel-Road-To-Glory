@@ -1403,3 +1403,26 @@ it('offers a real alternate opening for a named Unified opponent, without exposi
   }
   expect(maxDepthDelta).toBeGreaterThan(0.25);
 });
+
+it('offers a direct launch in the existing ordinary or title match preparation sheet only when the same court action exists', async () => {
+  const {fresh} = await createCareer();
+  const state = fresh.save.delta;
+  const intent = matchIntent(state,{kind:'ordinary',name:'Mia & Leo'})!;
+  const props = { state,intent,clubhouse:true,premiumProgram:true,courtNoir:true,rivalMemory:()=> <div>Scout</div> };
+  try {
+    visualPilot.on=true;
+    vi.stubGlobal('window',{location:{pathname:'/playtest',hostname:'127.0.0.1',search:'?manualServiceCareer1=6&collectionMastery1=2&visualPilot1=1&unifiedPremiumTestV1=1&careerReputation1=1&authoredKitMotion1=1&racketRolesV1=1&rarityOverlapV1=1&regionalRotation1=1&worldDraw1=1&careerWorld1=1&unifiedCareerWorldV1=1&club4ChangeoverV1=1'}});
+    const en=render(props);
+    expect(en).toContain('data-testid="road11-prep-play"');
+    expect(en.match(/data-testid="wx-play-now"/g)).toHaveLength(1);
+    expect(render({...props,disabled:true})).toMatch(/data-testid="road11-prep-play"[^>]*disabled/);
+    expect(render({...props,pending:true})).toMatch(/data-testid="road11-prep-play"[^>]*disabled/);
+    expect(render({...props,intent:null})).not.toContain('road11-prep-play');
+    expect(render({...props,intent:{...intent,live:false}})).not.toContain('road11-prep-play');
+    expect(render({...props,quickRunning:true})).not.toContain('road11-prep-play');
+    expect(render({...props,ru:true,t:tRu})).not.toContain('road11-prep-play');
+    const title={...state,localWins:2};
+    expect(render({...props,state:title,intent:matchIntent(title,{kind:'title'})})).toContain('data-testid="road11-prep-play"');
+    expect(render({...props,state:prepareDeltaMatch(state,false,'balanced',undefined,false,'Mia & Leo')})).not.toContain('road11-prep-play');
+  } finally {visualPilot.on=false;vi.unstubAllGlobals();}
+});
