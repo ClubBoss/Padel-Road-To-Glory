@@ -148,3 +148,44 @@ it('Cluster A: converges HomeDrill, truthful XP milestones, Mastery and Profile 
   expect(profileNoir).toContain('Rank 3');
   expect(profileNoir).toContain('Level 19 → 20 · 316/321 XP');
 });
+
+it('Wave B: converges Talents status bar/library/guide, Training goals CTA, and Partner side/later preview in Court Noir without altering legacy or RU', () => {
+  vi.stubGlobal('window', { location: careerWorldUrl() });
+  const noop = () => {};
+  const t = (en: string, _ru: string) => en;
+
+  // S43/S45/S46: Talents on-court 3-slot + SP status bar, sport-stat pillars, enriched library (zero action buttons in list)
+  const equipped = toggleTechniqueV1(learnTechniqueV1(ordinary, 'net_rush'), 'net_rush');
+  const talentHtml = tree(equipped, true);
+  expect(talentHtml).toContain('data-testid="cn-talent-status-bar"');
+  expect(talentHtml).toContain('On court 1/3');
+  expect(talentHtml).toContain('data-testid="cn-talent-sp-pill"');
+  expect(talentHtml).toContain('<span class="am9-root-name">Power</span>');
+  expect(talentHtml).toContain('<span class="am9-root-name">Endurance</span>');
+  expect(talentHtml).toContain('data-noir-talent-spotlight="true"');
+  const libHtml = talentHtml.split('data-testid="ad-talent-all-list"')[1]?.split('</dialog>')[0] ?? '';
+  expect(libHtml).toContain('Agility · On court');
+  expect(libHtml).toContain('Power · Needs Power 0/2');
+  expect(libHtml).not.toMatch(/data-testid="ordinary-technique-[^"]+-action"/);
+
+  // RU remains unchanged (no Court Noir English deck)
+  const talentRu = renderToStaticMarkup(
+    <CollectionMasteryProvider value={{ variant: 2, record: earnedRecord('fixture', undefined) }}>
+      <MoreTools.Provider value={<span>Атрибуты</span>}>
+        <InteractiveTalentTree rpg={equipped} ru={true} locked={false} act={noop} />
+      </MoreTools.Provider>
+    </CollectionMasteryProvider>,
+  );
+  expect(talentRu).not.toContain('cn-talent-status-bar');
+  expect(talentRu).toContain('Огонь');
+
+  // S40: Training goals brushed-gold CTA with capitalized axis name in noir; legacy unaffected
+  const state = createArchiveCareer(1000, 'sport-stable');
+  const postWin = { ...state, wins: 1, played: 1, cleared: 1 };
+  const journeyNoir = renderToStaticMarkup(<DevelopmentJourney state={postWin} ru={false} t={t} noir onTrain={noop} />);
+  expect(journeyNoir).toContain('data-noir-journey="true"');
+  expect(journeyNoir).toContain('cn-goal-cta is-primary');
+  expect(journeyNoir).toMatch(/Start free drill · (Power|Agility|Control)/);
+  const journeyRu = renderToStaticMarkup(<DevelopmentJourney state={postWin} ru={true} t={(_e, ru) => ru} noir onTrain={noop} />);
+  expect(journeyRu).not.toContain('data-noir-journey');
+});

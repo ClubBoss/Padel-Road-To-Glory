@@ -65,7 +65,7 @@ export function CareerBuildCard({ state, rpg, build, onChoose, onTrain, onAlloca
       {hybrid.map(chip)}
     </div></>;
   const Surface = compact ? 'details' : 'section';
-  return <Surface className={compact ? "x2-card ad-build-drawer" : "x2-card"} data-testid="wx-career-build" data-build={build ?? 'none'} lang={lang} open={compact && Boolean(build) || undefined}>
+  return <Surface className={compact ? "x2-card ad-build-drawer" : "x2-card"} data-testid="wx-career-build" data-build={build ?? 'none'} data-noir-build={noir || undefined} lang={lang} open={compact && Boolean(build) || undefined}>
     {compact ? <summary className="ad-ledger-summary">
       <span className="x2-eyebrow">{t('Your build', 'Ваш билд')}</span>
       <span className="ad-ledger-chips">
