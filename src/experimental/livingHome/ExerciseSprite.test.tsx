@@ -7,7 +7,10 @@ import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract'
 it('chooses only delivered poses, leaving the existing idle, rest and missing exercise paths', () => {
   expect(paintedExercise('pushups')).toBe('pushups');
   expect(paintedExercise('rope')).toBe('rope');
-  for (const pose of ['idle','rest','ladder','wall','throws','overheads','footwork'] as const) expect(paintedExercise(pose)).toBeUndefined();
+  expect(paintedExercise('footwork')).toBe('footwork');
+  expect(paintedExercise('ladder')).toBe('footwork');
+  expect(paintedExercise('wall')).toBe('wall');
+  for (const pose of ['idle','rest','throws','overheads'] as const) expect(paintedExercise(pose)).toBeUndefined();
   const html=renderToStaticMarkup(<ExerciseSprite exercise="pushups" fallback={<b>Current athlete</b>} onReady={()=>{}} />);
   expect(html).toContain('Current athlete');
   expect(html).toContain('hidden=""');

@@ -7,7 +7,7 @@ import { originalPassiveIncome } from '../economyPilot/profileMarker';
 import { evenHomeFunding } from './homeFunding';
 import { PEAK_ROMAN, peakMastery } from '../peakMastery/peakMastery';
 import { TwoDrillPlan, type DrillPlanTarget } from './HomeDrillItinerary';
-import { ArrowUpRight, ChevronDown, Coins, Footprints, Monitor, Mountain, Star, Target, Users, Video, Zap } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Coins, Star, Users, Video } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import type { PrimaryAxisId } from '../../core/types';
 import { formatCashCents, formatCompactCashCents } from '../../core/economy/ledger';
@@ -46,7 +46,6 @@ export const HOME_NAMES = {
   ru: ['Снятая комната', 'Комната с соседом', 'Клубная студия', 'Лофт у корта', 'Дом тренера', 'Тренировочная вилла', 'Крыло академии', 'Усадьба чемпиона'],
 } as const;
 
-const ICON: Record<Track, typeof Zap> = { power: Zap, agility: Footprints, control: Target, endurance: Mountain, computer: Monitor };
 export const mult = (permille: number) => '×' + (permille / 1000).toFixed(2).replace(/\.?0+$/, '');
 
 function trackCopy(t: T, k: Track) {
@@ -640,7 +639,6 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
       {fundingUpFront && <EvenFundingOffer inc={inc} cashCents={cashCents} act={act} disabled={disabled} t={t} compact={compact} onFunded={onFunded} />}
       {trainerChoices(<ul className="inc2-tracks">
         {TRACKS.map(k => {
-          const Icon = ICON[k];
           const [name, benefit] = trackCopy(t, k);
           const lvl = trackLevel(inc, k), y = trackYield(inc, k);
           const one = quote(inc, cashCents, k, 1), max = quote(inc, cashCents, k, 'max');
@@ -703,10 +701,13 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
           const purchaseNote = !full && (!one.count || alternate)
             ? maxAlternate && maxAlternate === alternate ? maxNote : `inc2-buy-note-${k}`
             : undefined;
+          const trainerArt = k === 'computer'
+            ? '/assets/career-art/icons/home-camera.webp'
+            : `/assets/career-art/gym/${k}-${lvl >= 100 ? 3 : lvl >= 50 ? 2 : lvl >= 10 ? 1 : 0}.webp`;
           return (
             <li key={k} className={'inc2-track' + (full ? ' is-full' : '')} data-testid={`inc2-track-${k}`} tabIndex={gymScene || (moveChoice && lifestyleB) ? -1 : undefined}>
               <div className="inc2-track-top">
-                <Icon size={18} aria-hidden="true" />
+                <img className="inc2-track-art" src={trainerArt} alt="" width={36} height={36} loading="lazy" decoding="async" />
                 <div className="inc2-track-name">
                   <b>{name}</b>
                   {!computerBudgetId && <small id={finalHomeCapId}>{capped ? finalHomeCapId

@@ -25,7 +25,7 @@ const TECHNIQUE_CUE_META: Readonly<Record<EvidencedTechniqueId, TechniqueCourtCu
   soft_angle: {
     id: 'soft_angle',
     element: 'water',
-    glyph: '💧',
+    glyph: '◆',
     accent: '#67e8f9',
     enHint: 'Short diagonal',
     ruHint: 'Короткая диагональ',
@@ -33,7 +33,7 @@ const TECHNIQUE_CUE_META: Readonly<Record<EvidencedTechniqueId, TechniqueCourtCu
   net_rush: {
     id: 'net_rush',
     element: 'air',
-    glyph: '💨',
+    glyph: '▲',
     accent: '#86efac',
     enHint: 'Front-corner volley',
     ruHint: 'Угол у сетки',
@@ -41,7 +41,7 @@ const TECHNIQUE_CUE_META: Readonly<Record<EvidencedTechniqueId, TechniqueCourtCu
   flat_drive: {
     id: 'flat_drive',
     element: 'fire',
-    glyph: '🔥',
+    glyph: '✦',
     accent: '#fb923c',
     enHint: 'Flat pace drive',
     ruHint: 'Плоский драйв',
@@ -49,7 +49,7 @@ const TECHNIQUE_CUE_META: Readonly<Record<EvidencedTechniqueId, TechniqueCourtCu
   overhead_finish: {
     id: 'overhead_finish',
     element: 'fire_air',
-    glyph: '⚡',
+    glyph: '★',
     accent: '#fde047',
     enHint: 'Overhead smash',
     ruHint: 'Добивание сверху',
@@ -57,7 +57,7 @@ const TECHNIQUE_CUE_META: Readonly<Record<EvidencedTechniqueId, TechniqueCourtCu
   glass_counter: {
     id: 'glass_counter',
     element: 'air_earth',
-    glyph: '🛡️',
+    glyph: '◈',
     accent: '#5eead4',
     enHint: 'Deep glass counter',
     ruHint: 'Контратака от стекла',
@@ -65,7 +65,7 @@ const TECHNIQUE_CUE_META: Readonly<Record<EvidencedTechniqueId, TechniqueCourtCu
   reset_lob: {
     id: 'reset_lob',
     element: 'earth',
-    glyph: '⛰️',
+    glyph: '⬢',
     accent: '#d6b27c',
     enHint: 'Lob to recover',
     ruHint: 'Свеча: время вернуться',
@@ -73,7 +73,7 @@ const TECHNIQUE_CUE_META: Readonly<Record<EvidencedTechniqueId, TechniqueCourtCu
   patient_bandeja: {
     id: 'patient_bandeja',
     element: 'water_earth',
-    glyph: '🌊',
+    glyph: '◎',
     accent: '#93c5fd',
     enHint: 'Safe deep bandeja',
     ruHint: 'Бандеха в глубину',

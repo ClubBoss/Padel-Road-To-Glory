@@ -14,7 +14,7 @@ OUT = ROOT / 'public/assets/career-art/home'
 SIZE = 320
 # The reference sheets are 2 x 2, with one athlete per quadrant. A single common scale
 # per sheet, centered horizontally, aligns real pixels rather than transparent specks.
-DRILLS = ('pushups', 'rope')
+DRILLS = ('pushups', 'rope', 'footwork', 'wall')
 
 def frames(path, drill):
     image = Image.open(path).convert('RGBA')
@@ -58,6 +58,12 @@ def mask(frame, drill, number):
         shortsarea=polygon([(95,190),(164,166),(192,241),(165,283),(96,286)])
         wristarea=polygon([[(194,276),(219,276),(228,296),(189,301)],[(182,278),(207,275),(215,298),(184,301)],[(170,278),(194,277),(204,298),(167,301)],[(156,277),(178,277),(187,296),(154,301)]][number])
         wristarea |= polygon([[(250,267),(269,270),(274,293),(241,292)],[(249,269),(271,272),(277,291),(245,292)],[(238,273),(260,273),(268,292),(235,292)],[(234,274),(255,275),(266,292),(230,291)]][number])
+    elif drill in ('footwork', 'wall'):
+        face_box = (y >= 34) & (y <= 64) & (x >= 146) & (x <= 194)
+        hairarea = (y < 60) & (x > 104) & (x < 216) & ~face_box
+        shortsarea = (y >= 162) & (y <= 228) & (x >= 80) & (x <= 232)
+        shoearea = (y >= 274) & ~warm
+        wristarea = (y >= 96) & (y <= 166) & (x >= 72) & (x <= 246) & ~shortsarea
     else:
         hy=[0,-13,-4,-5][number]
         hairarea=polygon([(134,7+hy),(184,7+hy),(190,45+hy),(174,40+hy),(160,43+hy),(156,60+hy),(141,58+hy),(133,44+hy)])

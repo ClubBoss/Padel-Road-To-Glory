@@ -4,6 +4,7 @@
   gap: 12px;
   padding-top: 0;
   padding-inline: 0;
+  padding-bottom: calc(var(--x2-dock-h, 64px) + 18px);
   background: var(--cn-ink);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] .club-matchday-venue {
@@ -63,7 +64,7 @@
   text-transform: none;
   color: var(--cn-text);
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   text-shadow: 0 1px 6px #101c22;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] [data-testid='wx-match-program'] > div > .cw-match-tags {
@@ -177,7 +178,7 @@
   color: var(--cn-text);
   font: 750 16px/1.15 var(--cn-body);
   text-align: center;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] [data-testid='wx-vs-stage'] .pv-match-partner {
   display: inline;
@@ -295,6 +296,7 @@
 }
 .x2[data-court-noir] .cn-scout-technical small { color: var(--cn-muted); line-height: 1.35; }
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] .x2-dock-action {
+  position: static;
   margin: 0 var(--cn-gutter);
   padding: 0;
   background: none;

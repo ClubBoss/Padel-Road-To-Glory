@@ -26,15 +26,16 @@ export function crownWords(call: CrownCall): readonly [title: string, note: stri
 }
 /** Match: an old friend, which evening of their story this is and what they come with. */
 function GuestBand({ guest }: { guest: NonNullable<CrownCall['guest']> }) {
-  return <section className="cw-crown cw-guest" data-testid="cw-guest"><span className="cw-crown-text"><strong>Old friends</strong><small>{guest.come}</small></span><Evenings have={guest.evening - 1} /></section>;
+  return <section className="cw-crown cw-guest" data-testid="cw-guest"><img className="cw-crown-emblem" src="/assets/career-art/awards/team.webp" alt="" width={30} height={30} decoding="async" /><span className="cw-crown-text"><strong>Old friends</strong><small>{guest.come}</small></span><Evenings have={guest.evening - 1} /></section>;
 }
 const Evenings = ({ have }: { have: number }) => <span className="cw-evenings" role="img" aria-label={`${have} of ${EVENINGS} evenings of their story`}>{Array.from({ length: EVENINGS }, (_, i) => <i key={i} data-on={i < have || undefined} />)}</span>;
 /** Match: what is at stake in this set. */
 export function CrownBand({ call }: { call: CrownCall }) {
   if (call.guest) return <GuestBand guest={call.guest} />;
   const [title, note] = crownWords(call), run = call.crown.run;
+  const emblem = call.taken ? '/assets/career-art/awards/defence.webp' : '/assets/career-art/awards/arena.webp';
   return <section className="cw-crown" data-testid="cw-crown" data-taken={call.taken || undefined}>
-    <CrownIcon size={26} strokeWidth={2.2} aria-hidden="true" /><span className="cw-crown-text"><strong>{title}</strong><small>{note}</small></span>
+    <img className="cw-crown-emblem" src={emblem} alt="" width={30} height={30} decoding="async" /><span className="cw-crown-text"><strong>{title}</strong><small>{note}</small></span>
     {run > 0 && <span className="cw-crown-run" role="img" aria-label={`Crown defended ${run} in a row`}><b className="x2-num">{run}</b><small>in a row</small></span>}</section>;
 }
 /** What the wins for the Crown open: how many are left to the next cup, or that it has just opened. */
@@ -50,7 +51,8 @@ export function CrownResult({ state, world, fact, road }: { state: DeltaState; w
     const back = crown.run === 1 && crown.n > 1, moved = crown.holder && crown.holder.id !== fact.call.id ? crown.holder.name : undefined;
     const [title, note] = !fact.won ? moved ? ['The Crown has moved on', `${moved} took it from them`] : ['They have your Crown', 'Beat them to take it back'] : back ? ['The Crown is yours again', undefined] : ['Crown defended', crown.run > 1 ? `${crown.run} in a row${crown.run === crown.best && crown.n > crown.run ? ', your best' : ''}` : undefined];
     const way = fact.won ? roadWords(world, road) : undefined;
-    return <p className="cw-crown-line" data-testid="cw-result-crown" data-lost={!fact.won || undefined}><CrownIcon size={22} aria-hidden="true" /><span><strong>{title}</strong>{note && <small>{note}</small>}{way && <small data-testid="cw-crown-road">{way}</small>}</span></p>;
+    const emblem = fact.won ? '/assets/career-art/awards/arena.webp' : '/assets/career-art/awards/defence.webp';
+    return <p className="cw-crown-line" data-testid="cw-result-crown" data-lost={!fact.won || undefined}><img className="cw-crown-emblem" src={emblem} alt="" width={28} height={28} decoding="async" /><span><strong>{title}</strong>{note && <small>{note}</small>}{way && <small data-testid="cw-crown-road">{way}</small>}</span></p>;
   }
   const next = crownCall(state, world);
   return next && next.wait === 0 && !next.taken && (next.guest || next.crown.from === state.matchSeq)

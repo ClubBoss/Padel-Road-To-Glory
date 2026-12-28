@@ -9,6 +9,7 @@ import { timesOf } from './hook';
 import { drillOf, ENDURANCE_RANKS, ENERGY_MS, HOME_DRILLS, LIVING_AXES, LIVING_CAP, livingLevel, perMinute, REST_MS, type DrillId, type HomeDrill, type LivingAxis, type TrainingNote } from './rules';
 import type { Readiness } from './demands';
 import { Sheet, openSheet } from '../careerWorld/Sheet';
+import { paintedExercise } from './ExerciseSprite';
 import './living.css';
 import './courtNoirLiving.css';
 
@@ -139,12 +140,12 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
     return level >= two ? `Court stamina capped at ${two} (−19% tiring); higher levels can meet event entry requirements.`
       : level >= one ? `Court stamina rank II at ${two} (−19% tiring, cap).` : `Court stamina rank I at ${one} (−9.5% tiring).`;
   })() : undefined;
-  const art = selected.id === 'pushups' || selected.id === 'rope';
+  const artId = paintedExercise(selected.id);
   const gear = (a: LivingAxis, key = a) => <img key={key} src={`/assets/career-art/gym/${a}-${equipmentStage(trackLevel(inc,a))}.webp`} alt="" width={104} height={104} loading="lazy" decoding="async" draggable={false}/>;
   const workout = <>
     <div className="cn-lh-selected" data-testid="cn-lh-selected" data-drill={selected.id}>
-      <div className="cn-lh-art" data-art={art ? 'exercise-preview' : 'trainer-equipment'}>
-        {art ? <><div className="cn-lh-frame"><img src={`/assets/career-art/home/${selected.id}.webp`} alt="" width={1280} height={320} loading="lazy" decoding="async" draggable={false}/></div>
+      <div className="cn-lh-art" data-art={artId ? 'exercise-preview' : 'trainer-equipment'}>
+        {artId ? <><div className="cn-lh-frame"><img src={`/assets/career-art/home/${artId}.webp`} alt="" width={1280} height={320} loading="lazy" decoding="async" draggable={false}/></div>
           {selected.id === 'rope' && <span className="cn-lh-art-accessory">{gear('endurance')}</span>}</>
           : <div className="cn-lh-equipment">{selected.axes.map(a=>gear(a))}</div>}
       </div>
