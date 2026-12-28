@@ -7,7 +7,8 @@ import {UpgradeTargetPanel} from '../collectionMastery/UpgradeTargetPanel';
 import {MergeShelf} from '../careerWorld/MergeShelf';
 import {KitFittingPanel} from './KitFittingPanel';
 import {createKitFitting} from './kitFitting';
-import type {ArchiveProgress, ModelId} from '../bplus/archive';
+import {KitEffect} from '../careerWorld/CourtEffect';
+import type {ArchiveCase, ArchiveProgress, ModelId} from '../bplus/archive';
 
 const base=createArchiveCareer(1000,'sport-stable');
 const jersey:ModelId='1:jersey:common', spare:ModelId='1:jersey:rare';
@@ -44,6 +45,8 @@ it('keeps the actually recorded level for the selected model and offers all othe
   expect(html).toContain('data-testid="cn-merge-feature" data-model="1:jersey:rare"');
   expect(html).toContain('data-testid="equipment-mastery-item-1:jersey:common"');
   expect(html).not.toContain('data-testid="equipment-mastery-item-1:jersey:rare"');
+  expect(html).toContain('data-testid="cn-merge-copy-meter"');
+  expect(html).toContain('data-testid="cn-merge-copy-meter-1:jersey:common"');
 });
 
 it('aligns a model inspection at the back control (including keyboard/receipt handoffs), not after it',()=>{
@@ -78,4 +81,43 @@ it('shows each available fitting slot and worn/owned model directly as choices, 
   const withPreview=renderToStaticMarkup(<KitFittingPanel state={fixture} courtNoir embedded disabled={false} ru={false} t={en=>en} confirm={confirm} initialFitting={proposed} presetNamespace="fixture"/>);
   expect(withPreview.indexOf('data-testid="wx-kit-fit-confirm"')).toBeLessThan(withPreview.indexOf('data-testid="wx-owned-kit-presets"'));
   expect(confirm).not.toHaveBeenCalled();
+});
+
+it('defaults the English shelf to six collected slots, preserves separate racket models and offers one missing step',()=>{
+  vi.stubGlobal('window',{location:careerWorldUrl()});
+  const drive:ModelId='1:racket:common:drive', control:ModelId='1:racket:common:precision';
+  const receipt:ArchiveCase={kind:'sport',seq:1,tier:1,draws:[{id:drive,duplicate:true}],ppHalf:0,cashCents:25,masteryChest:{version:1,pricePpHalf:24,bonusPpHalf:0}};
+  const fixture={...state,archive:{...archive,racketRolesV1:1 as const,owned:[drive,control,jersey],equipped:{racket:drive,jersey},cases:[receipt]}};
+  const render=(initialView?:'slot'|'set')=>renderToStaticMarkup(<CollectionPanel courtNoir initialOpen living initialView={initialView} state={fixture} ru={false} t={en=>en} disabled={false} onEquip={()=>{}}/>);
+  const html=render();
+  expect(html).toContain('data-testid="cn-earned-set"');
+  expect(html.match(/data-testid="cn-basic-slot-/g)).toHaveLength(6);
+  expect(html).toContain('2/6 collected');
+  expect(html).toContain('Either racket shape');
+  expect(html).toContain('data-testid="cn-next-missing"');
+  expect(html).toContain('All models');
+  expect(html).toMatch(/<details[^>]*data-testid="cn-rarity-details"[^>]*>/);
+  expect(html).not.toMatch(/<details[^>]*data-testid="cn-rarity-details"[^>]*open/);
+  const models=render('slot');
+  expect(models).toContain('data-testid="wx-col-model-1:racket:common:drive"');
+  expect(models).toContain('data-testid="wx-col-model-1:racket:common:precision"');
+  expect(models).toMatch(/data-testid="cn-col-copy-1:racket:common:drive"[^>]*>[\s\S]*?1\/3/);
+  expect(models).toMatch(/data-testid="cn-col-copy-1:racket:common:precision"[^>]*>[\s\S]*?0\/1/);
+});
+it('offers a direct upgrade slot picker and only exact models from the selected slot, without buying',()=>{
+  vi.stubGlobal('window',{location:careerWorldUrl()});
+  const sh:ModelId='1:shorts:common';const fixture={...state,archive:{...archive,owned:[jersey,spare,sh]}};
+  const buy=vi.fn();
+  const html=renderToStaticMarkup(<UpgradeTargetPanel courtNoir state={fixture} picked={jersey} onPick={()=>{}} t={en=>en} disabled={false} buy={buy}/>);
+  expect(html).toContain('data-testid="cn-upgrade-slot-jersey"');expect(html).toContain('data-testid="cn-upgrade-slot-shorts"');
+  expect(html).toContain('data-testid="cn-change-target-1:jersey:common"');expect(html).toContain('data-testid="cn-change-target-1:jersey:rare"');
+  expect(html).not.toContain('data-testid="cn-change-target-1:shorts:common"');expect(buy).not.toHaveBeenCalled();
+});
+it('keeps exact court physics on demand beneath a truthful compact fitting decision',()=>{
+  vi.stubGlobal('window',{location:careerWorldUrl()});
+  const html=renderToStaticMarkup(<KitEffect state={state} kit={{jersey:spare}} ru={false} t={en=>en} compactDecision/>);
+  expect(html).toContain('data-testid="cn-fit-tradeoff"');
+  expect(html).toMatch(/<details[^>]*data-testid="cn-fit-court-details"[^>]*>/);
+  expect(html).not.toMatch(/<details[^>]*data-testid="cn-fit-court-details"[^>]*open/);
+  expect(html).toContain('Before and after');
 });

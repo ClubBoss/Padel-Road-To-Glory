@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import './upgradeTarget.css';
-import { racketRoleOf, archiveModel, archivePrice, archivePurchaseAllowed, archiveTier, upgradeTargetEligible, upgradeTargetState, UPGRADE_PITY, type ArchiveCase, type ModelId } from '../bplus/archive';
+import { racketRoleOf, ARCHIVE_SLOTS, archiveModel, archivePrice, archivePurchaseAllowed, archiveTier, upgradeTargetEligible, upgradeTargetState, UPGRADE_PITY, type ArchiveCase, type ModelId } from '../bplus/archive';
 import { archiveModelName, displayMasteryRate } from '../bplus/archiveLabels';
 import { EQUIPMENT_MASTERY_THRESHOLDS, MASTERY_ROMAN, masteryCopies, masteryLevel, masteryItemRate } from '../bplus/equipmentMastery';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -12,6 +12,7 @@ import { nextLevelGain, drawOdds } from './rules';
 import type { T } from '../waveX2/waveX2Model';
 import { careerWorldPage } from '../careerWorld/flag';
 import { ItemPick } from '../careerWorld/ItemPick';
+import { GearSlotPicker } from '../waveX2/GearSlotPicker';
 
 const GRADE_ORDER = { legendary: 0, epic: 1, rare: 2, common: 3 } as const;
 
@@ -36,6 +37,13 @@ export function UpgradeTargetPanel({ state, openedCases, t, disabled, buy, picke
   if (!target) return null;
   const visibleCopies = openedCases && openedCases !== p.cases ? masteryCopies(openedCases) : copies;
   const model = archiveModel(target), c = visibleCopies.get(target) ?? 0, level = masteryLevel(c);
+  const eligibleSlots=ARCHIVE_SLOTS.filter(slot=>eligible.some(id=>archiveModel(id).slot===slot));
+  const slotChoices=eligible.filter(id=>archiveModel(id).slot===model.slot);
+  const chooseSlot=(slot:typeof model.slot)=>{
+    if(disabled||active||slot===model.slot)return;
+    const ownedChoice=eligible.find(id=>archiveModel(id).slot===slot);
+    if(ownedChoice)(onPick??setPicked)(ownedChoice);
+  };
   const comparison=compareToEquipped(p.equipped,target,p);
   const differentRole = Boolean(racketRoleOf(target) && p.equipped.racket && racketRoleOf(p.equipped.racket) && racketRoleOf(p.equipped.racket)!==racketRoleOf(target));
   const before=ordinaryKitBonus(p,p.equipped),after=ordinaryKitBonus(p,{...p.equipped,[model.slot]:target});
@@ -69,8 +77,11 @@ export function UpgradeTargetPanel({ state, openedCases, t, disabled, buy, picke
     </div> </>}
     {active ? <p style={{ margin: 0 }} data-testid="upgrade-target-locked">
       {!courtNoir && <><strong>{archiveModelName(t, target, true)}</strong>{worn.has(target) ? t(' · worn', ' · надета') : t(' · in the collection', ' · в коллекции')}<br /></>}<small className="x2-small">{t('Locked until it reaches the next item level.', 'Закреплена, пока не получит следующий уровень.')}</small></p>
-      : courtNoir ? <div className="cn-target-picks"><small>Choose owned item · {eligible.length}</small><ItemPick label="Owned upgrade choices" testId="cn-change-target" picked={target} disabled={disabled} onPick={onPick??setPicked} t={t} compact showStatus
-          items={eligible.map(id=>({id,note:`${worn.has(id)?'Worn':'Owned'} · ${SLOT.en[archiveModel(id).slot]}`}))}/></div>
+      : courtNoir ? <div className="cn-target-picks" data-testid="cn-owned-targets">
+        {eligibleSlots.length>1&&<><small>Choose an owned slot</small><GearSlotPicker slots={eligibleSlots} picked={model.slot} testId="cn-upgrade-slots" itemPrefix="cn-upgrade-slot" onPick={chooseSlot} disabled={disabled}/></>}
+        {slotChoices.length>1&&<><small>{SLOT.en[model.slot]} · {slotChoices.length} eligible models</small><ItemPick label={`Owned ${SLOT.en[model.slot]} upgrade choices`} testId="cn-change-target" picked={target} disabled={disabled} onPick={onPick??setPicked} t={t} compact showStatus
+          items={slotChoices.map(id=>({id,note:`${worn.has(id)?'Worn':'Owned'} · ${roman(id)}`}))}/></>}
+        </div>
         : world ? <ItemPick label="Item to upgrade" testId="upgrade-target-pick" picked={target} disabled={disabled} onPick={onPick ?? setPicked} t={t}
           items={eligible.map(id => ({ id, note: `${worn.has(id) ? 'Worn' : 'Spare'} · ${roman(id)}` }))} />
       : <label className="x2-small collection-upgrade-target-picker">{t('Choose an owned item, worn or not', 'Выберите свою вещь, надетую или нет')}

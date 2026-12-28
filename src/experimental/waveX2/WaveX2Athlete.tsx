@@ -539,6 +539,20 @@ export function WaveX2Athlete({
     .sort((a, b) => (ordinaryWardrobe ? choicePriority(a.id) - choicePriority(b.id) : 0) || b.tier - a.tier || bonusSum(b.id) - bonusSum(a.id));
 
   const alternatives = slotItems.filter(item => item.id !== equippedId).length;
+  function compareOwnedFromCard(keyboard:boolean) {
+    const options=slotItems.filter(item=>item.id!==equippedId);
+    if(!options.length)return;
+    clearCollectionReview();
+    if(options.length===1){
+      const id=options[0]!.id;
+      if(compareId===id)comparePanel.current?.scrollIntoView({block:'nearest',behavior:'instant'});
+      else setCompareId(id);
+      if(keyboard)requestAnimationFrame(()=>comparePanel.current?.querySelector<HTMLButtonElement>('button[data-testid^="wx-equip-"]')?.focus({preventScroll:true}));
+    } else {
+      setCompareId(undefined);
+      requestAnimationFrame(()=>{const first=detailRef.current?.querySelector<HTMLButtonElement>('.cw-gear .cw-gear-tile');first?.scrollIntoView({block:'center',behavior:'instant'});if(keyboard)first?.focus({preventScroll:true});});
+    }
+  }
 
   const slotArt = (s: ArchiveSlot, id?: ModelId) =>
     kit ? { src: undefined, pilotPixelArt: Boolean(kitSource({ slot: s, id })) } :
@@ -697,7 +711,7 @@ export function WaveX2Athlete({
   /** What is worn in the chosen slot. Career World shows the other choices first: the worn item is already on the figure above. */
   const wornItem = <>
             {experience && kit ? <EquippedKitSpotlight slot={slot} id={equippedId} ru={ru} t={t}
-              mode={coverage.find(report => report.channel === slot)?.renderMode} compact={courtNoir&&!ru} /> : <div className="club-worn-item">
+              mode={coverage.find(report => report.channel === slot)?.renderMode} compact={courtNoir&&!ru} compareCount={alternatives} onCompare={compareOwnedFromCard} /> : <div className="club-worn-item">
               <span className="x2-eyebrow">{SLOT[lang][slot]} · {t('equipped', 'надето')}</span>
               <h3 className="x2-h3 x2-rarity" style={{ marginTop: 4 }}>
                 {equippedId ? archiveModelName(t, equippedId, true) : t('Starter kit', 'Стартовый комплект')}
@@ -759,7 +773,7 @@ export function WaveX2Athlete({
   </>;
   const fittingPanel = onConfirmKitFitting && <KitFittingPanel state={state} disabled={disabled || equipAttempt?.phase === 'saving'} ru={ru} t={t}
               courtNoir={courtNoir && !ru} embedded={courtNoir && !ru && gearTiles} explainUnavailable={gearTiles} target={developmentMatch} presetNamespace={developmentMatch?.mode === 'live' ? ownedKitPresetNamespace : undefined} confirm={onConfirmKitFitting} preferAxis={preferKitAxis ?? buildChoice}
-              effect={careerWorldPage() ? kit => <KitEffect state={state} rpg={playingRpg} kit={kit} ru={ru} t={t} /> : undefined} />;
+              effect={careerWorldPage() ? kit => <KitEffect state={state} rpg={playingRpg} kit={kit} ru={ru} t={t} compactDecision={courtNoir&&!ru&&gearTiles} /> : undefined} />;
   const duplicatePanel = <DuplicateFocusPanel state={state} t={t} disabled={disabled} buy={id=>void buyCase({kind:'sport',mergeTarget:id})}/>;
   const targetPanel = <UpgradeTargetPanel openedCases={seenCases} courtNoir={courtNoir && !ru} state={state} t={t} ru={ru} disabled={disabled||equipAttempt?.phase==='saving'} picked={selectedUpgradeTarget}
             onPick={setSelectedUpgradeTarget} reviewFit={clubhouse&&convergence&&onConfirmKitFitting?reviewOwnedItem:undefined}

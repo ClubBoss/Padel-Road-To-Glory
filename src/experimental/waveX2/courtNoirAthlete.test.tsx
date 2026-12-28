@@ -42,6 +42,12 @@ describe('Court Noir athlete presentation',()=>{
     expect(html).toContain('Exact base bonuses');
     expect(html).toContain('data-testid="wx-buy-case"');
   });
+  it('offers a direct compare control on the actual selected item only when owned alternatives exist',()=>{
+    const fixture={...state,archive:{...state.archive,owned:['1:jersey:common' as const,'1:jersey:rare' as const]}};
+    expect(render('equipment',true,fixture)).toContain('data-testid="cn-compare-owned"');
+    expect(render('equipment',true,fixture)).toContain('Compare 1 owned option');
+    expect(render('equipment')).not.toContain('data-testid="cn-compare-owned"');
+  });
   it('uses icon directions and accessible comparison verdict instead of an overlapping Better badge in Court Noir',()=>{
     const id:ModelId='1:jersey:common';
     const comparison=compareToEquipped({},id);

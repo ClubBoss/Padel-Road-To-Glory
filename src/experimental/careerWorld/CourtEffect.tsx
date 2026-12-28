@@ -77,12 +77,31 @@ export function DrillEffect({ state, rpg, axis, ru, t }: { state: DeltaState; rp
   </>;
 
 }
+/** The same three reference values as CourtBars. Direction only, never a win forecast or automatic choice. */
+export function kitTradeoff(now:CourtForm, then:CourtForm) {
+  const rows = [
+    {key:'shot',value:then.shot-now.shot,gain:'Harder drive',loss:'Slower drive'},
+    {key:'run',value:then.run-now.run,gain:'Faster running',loss:'Slower running'},
+    {key:'spread',value:now.spread-then.spread,gain:'Tighter accuracy',loss:'Wider scatter'},
+  ] as const;
+  const gains=rows.filter(row=>row.value>1e-9).map(row=>row.gain),losses=rows.filter(row=>row.value< -1e-9).map(row=>row.loss);
+  return {gains,losses};
+}
 /** Gear: what the worn kit gives, or what changes if the reviewed item is put on. */
-export function KitEffect({ state, rpg, kit, ru, t }: { state: DeltaState; rpg?: RpgState; kit?: ArchiveLoadout; ru: boolean; t: T }) {
+export function KitEffect({ state, rpg, kit, ru, t, compactDecision=false }: { state: DeltaState; rpg?: RpgState; kit?: ArchiveLoadout; ru: boolean; t: T; compactDecision?:boolean }) {
   const worn = formOf(ordinaryAthlete(state, rpg));
+  const before=kit?worn:formOf(ordinaryAthlete(state,rpg,{})),after=kit?formOf(ordinaryAthlete(state,rpg,kit)):worn;
+  const read=compactDecision&&kit&&!ru?kitTradeoff(before,after):undefined;
   return <section className="cw-court-effect" data-testid={kit ? 'cw-kit-change' : 'cw-kit-effect'}>
     <h3>{kit ? t('On court if you wear it', 'На корте, если надеть') : t('What the kit gives on court', 'Что комплект даёт на корте')}</h3>
-    <CourtBars now={kit ? worn : formOf(ordinaryAthlete(state, rpg, {}))} then={kit ? formOf(ordinaryAthlete(state, rpg, kit)) : worn} ru={ru} label={t('Before and after', 'До и после')} />
+    {read ? <>
+      <div className="cn-fit-tradeoff" data-testid="cn-fit-tradeoff" aria-label="Court reference trade-off">
+        {read.gains.length>0&&<p data-change="gain"><span>Gains</span><strong>{read.gains.join(' · ')}</strong></p>}
+        {read.losses.length>0&&<p data-change="loss"><span>Trade-offs</span><strong>{read.losses.join(' · ')}</strong></p>}
+        {!read.gains.length&&!read.losses.length&&<strong>No change in these court references</strong>}
+      </div>
+      <details className="cn-library-more cn-fit-exact" data-testid="cn-fit-court-details"><summary>Exact court numbers</summary><CourtBars now={before} then={after} ru={ru} label={t('Before and after', 'До и после')}/></details>
+    </> : <CourtBars now={before} then={after} ru={ru} label={t('Before and after', 'До и после')}/>}
   </section>;
 }
 /** How this pair plays, in three counted habits. No advice: which plan answers them is the player's call. */

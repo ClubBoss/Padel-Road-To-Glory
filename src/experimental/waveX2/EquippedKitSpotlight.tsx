@@ -14,11 +14,12 @@ import { CollectionItemArt, CollectionItemIdentity } from './CollectionItemIdent
 // Only glance labels are rounded. The exact base value remains available on tap.
 export const compactGearBonus = (n:number) => n<0.1 && n>0 ? '+<0.1' : `${Math.abs(n-Math.round(n*10)/10)>1e-9?'≈':''}+${Math.round(n*10)/10}`;
 
-export function EquippedKitSpotlight({ slot, id, mode, ru, t, compact = false }: {
+export function EquippedKitSpotlight({ slot, id, mode, ru, t, compact = false, compareCount=0, onCompare }: {
   slot: ArchiveSlot;
   id: ArchiveLoadout[ArchiveSlot];
   mode?: SlotRenderMode;
   compact?:boolean;
+  compareCount?:number; onCompare?:(keyboard:boolean)=>void;
   ru: boolean;
   t: T;
 }) {
@@ -41,7 +42,9 @@ export function EquippedKitSpotlight({ slot, id, mode, ru, t, compact = false }:
               ? t('Stats only. The court keeps its base look.', 'Только характеристики. Вид на корте не меняется.')
               : t('No court preview for this slot.', 'Нет предпросмотра этого слота на корте.')}</p>;
   return <div className="club-worn-item equipped-kit-spotlight" data-testid="equipped-kit-spotlight">
-    <div className="equipped-kit-art" aria-hidden="true">{id ? <CollectionItemArt id={id} /> : <KitIcon slot={slot} />}</div>
+    {compact&&compareCount>0&&onCompare ? <button type="button" className="cn-compare-owned-art" data-testid="cn-compare-owned" aria-label={`Compare ${compareCount} owned ${compareCount===1?'option':'options'} for ${SLOT.en[slot]}`} onClick={e=>onCompare(e.detail===0)}>
+      <span className="equipped-kit-art" aria-hidden="true">{id ? <CollectionItemArt id={id} /> : <KitIcon slot={slot} />}</span><span>Compare{compareCount>1?` ${compareCount}`:''}</span>
+    </button> : <div className="equipped-kit-art" aria-hidden="true">{id ? <CollectionItemArt id={id} /> : <KitIcon slot={slot} />}</div>}
     <div className="equipped-kit-detail">
       <span className="x2-eyebrow">{SLOT[lang][slot]} · {t('equipped', 'надето')}</span>
       <h3 className="x2-h3 x2-rarity">{item && premium

@@ -282,7 +282,7 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
             : request?.destination === 'alternate' ? t('Equip alternate kit', 'Надеть альтернативный комплект')
             : t('Apply this kit', 'Применить комплект')}
         </button>
-        {effect && !waiting && <button type="button" className="x2-btn is-small is-quiet" data-testid="cw-fit-clear" onClick={clear}>{t('Clear', 'Сбросить')}</button>}
+        {effect && !waiting && <button type="button" className="x2-btn is-small is-quiet" data-testid="cw-fit-clear" onClick={clear}>{embedded&&courtNoir&&!ru?'Keep current kit':t('Clear', 'Сбросить')}</button>}
       </div>}
       {request && <>
         {waiting && <p role="status">{t('Waiting for the saved kit…', 'Ждём сохранения комплекта…')}</p>}
@@ -303,7 +303,7 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
         {target && sameTarget && !disabled && !waiting && (saved || preview) &&
           <button type="button" className="x2-btn is-small is-quiet" style={{ minHeight: 44 }} data-testid="wx-kit-fit-setup"
             onClick={event => { if (!pending.current) target.open(event.detail === 0); }}>
-            {saved ? t('Review setup vs ', 'Подготовка к матчу: ') : effect ? t('Keep what I wear · vs ', 'Оставить надетое · против: ') : t('Keep worn kit; review setup vs ', 'Оставить комплект; подготовка к матчу: ')}{target.rival}
+            {saved ? t('Review setup vs ', 'Подготовка к матчу: ') : embedded&&courtNoir&&!ru?'Match setup · current kit vs ':effect ? t('Keep what I wear · vs ', 'Оставить надетое · против: ') : t('Keep worn kit; review setup vs ', 'Оставить комплект; подготовка к матчу: ')}{target.rival}
           </button>}
         {!waiting && !saved && !(effect && preview && sameTarget) && <button type="button" className="x2-btn is-small is-quiet" style={{ minHeight: 44 }}
           onClick={clear}>{t('Clear fitting', 'Сбросить примерку')}</button>}
