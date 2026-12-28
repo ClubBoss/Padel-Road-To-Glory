@@ -39,7 +39,7 @@ import { fetchPieces, piece } from './piece';
 import { verifiedSetExperience } from '../clubhouseTalk/setExperience';
 import { CourtDuel, RivalHabits } from '../careerWorld/CourtEffect';
 import { keepCareer } from '../careerWorld/phoneCourt';
-import { CareerWorldPanel, OtherPairRow, personalOf, MoreFold, PairStory, RivalMemoryCard } from '../careerWorld/CareerWorld';
+import { TitleArt, CareerWorldPanel, OtherPairRow, personalOf, MoreFold, PairStory, RivalMemoryCard } from '../careerWorld/CareerWorld';
 import { careerGoals, chosen } from '../careerWorld/ambition';
 import { otherPair, type Fix } from '../careerWorld/coach';
 import { unfold } from '../careerWorld/HomeRoom';
@@ -261,8 +261,8 @@ import { ComfortSheet } from '../careerWorld/ComfortSheet';
 import { HomeShop, RoomThings } from '../careerWorld/OffCourt';
 import { thingsOpen } from '../careerWorld/life';
 import { NextTimeLine, nextTimeOf } from '../careerWorld/nextTime';
-import { SavingChip, savingFor } from '../careerWorld/saving';
-import { HomeLifeSection, HomeReturnSummary, useReturnSummary } from './HomeLifeSection';
+import { openSavedHomePlan, SavingChip, savingFor } from '../careerWorld/saving';
+import { HomeArchiveFold, HomeLifeSection, HomeReturnSummary, useReturnSummary } from './HomeLifeSection';
 import type { HorizonRoutes } from './CareerHorizonCard';
 import { UNIFIED_A633_FLAG, unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
 import { schoolDrillOffer, type SchoolDrillOffer } from '../livingWorld7/schoolDrill';
@@ -3174,11 +3174,14 @@ export function WaveX2CareerView({
                 ...(courtNoir && caseRow ? { reward: caseRow } : {}),
                 story: <>{living2 && !state.draft && (readyCard ?? (worldNext && sectionOpen('goals') && <GoalBar goal={worldNext} onOpen={() => { if(!ru&&state.cleared>=FRONTIERS.length&&!worldBlocked&&!competitionDisabled)followGoal(worldNext,homeLifeRoutes,false);else openDeck('cw-home-deck', 'goals'); }} />))}{courtNoir && caseRow ? null : caseRow ?? homePair ?? homeNews}{!caseRow && !homePair && !homeNews && nextLine && <NextTimeLine line={nextLine} />}{worldChapter && <QuestCard inc={incremental.inc} chapter={worldChapter} unread={newChapter !== undefined} person={waiting[0]} onScene={setWorldScene}
                   onGo={worldBlocked || state.draft ? undefined : followStep} ru={ru} />}</>, ...(storySeen > 0 ? { keepsake: { peel: peelAfter(storySeen), given: storySeen >= GIVEN_AWAY, onOpen: () => setWorldScene(storySeen >= GIVEN_AWAY ? GIVEN_AWAY - 1 : PEEL_CHAPTER[peelAfter(storySeen)]) } } : {}),
-                saving: saving && <SavingChip saving={saving} disabled={worldBlocked} onOpen={state.draft ? undefined : keyboard => { if (saving.short === 0 && saving.cash < saving.left) void incremental.act({ op: 'collect' });
+                saving: saving && <SavingChip saving={saving} showGymStep={courtNoir && !ru} disabled={worldBlocked} onOpen={state.draft ? undefined : keyboard => { if (saving.short === 0 && saving.cash < saving.left) void incremental.act({ op: 'collect' });
+                  else if (courtNoir && !ru && saving.kind === 'home' && openSavedHomePlan()) return;
                   else if (saving.short > 0 || saving.kind === 'project') homeLifeRoutes.panel?.('spend', keyboard); else homeLifeRoutes.buy?.(saving.kind as 'home' | 'wing', undefined, keyboard); }} />,
                 titles: cabinetTitleIds(state,reputationCups?.titles,incremental.inc.world.titles), bankCents: collectable(incremental.inc, state), hourCents: sponsorCentsH(state) + audienceCentsH(incremental.inc), full: { cents: passiveCapacity(incremental.inc, state), hours: bankHours(incremental.inc) }, onCollect: () => { void incremental.act({ op: 'collect' }); },
                 ...(state.development?.home ? { drill: { axis: state.development.home.axis, part: 1 - state.development.home.remainingMs / state.development.home.durationMs, leftMs: state.development.home.remainingMs } } : {}),
-                more: <>{homeLife && !state.draft && <TrophyShelf mantel state={state} rpg={convergence?.rpg} inc={incremental.inc} veteranWins={clubRevisitWins} t={t} ru={ru} />}{buildStrip}</> } } : {}),
+                more: <>{homeLife && !state.draft && (courtNoir && !ru ? <HomeArchiveFold id="cn-home-record" label="Trophies & milestones" detail={`${state.cleared} club title${state.cleared === 1 ? '' : 's'}`} art={state.cleared > 0 ? <TitleArt id={`club-${state.cleared - 1}`} /> : <Trophy size={20} aria-hidden="true" />}>
+                  <TrophyShelf mantel state={state} rpg={convergence?.rpg} inc={incremental.inc} veteranWins={clubRevisitWins} t={t} ru={ru} /></HomeArchiveFold> :
+                  <TrophyShelf mantel state={state} rpg={convergence?.rpg} inc={incremental.inc} veteranWins={clubRevisitWins} t={t} ru={ru} />)}{courtNoir && !ru && buildStrip ? <HomeArchiveFold id="cn-home-build" label="Playing style" detail={careerBuild ? buildName(careerBuild,false) : 'Choose a build'} art={<User size={24} aria-hidden="true" />}>{buildStrip}</HomeArchiveFold> : buildStrip}</> } } : {}),
               panel: (athlete: ReactNode, more: ReactNode) => <>{homeLifeShown &&
                 <HomeLifeSection courtNoir={courtNoir} onLook={id => { if (id === 'invest' || id === 'goals') noteSection(id); }} athlete={incremental.inc.world && athlete} gym={incremental.inc.world && worldGym} more={more} open={sectionOpen} onAwards={openAwards} season={worldSeason} record={liveRecord} direction={worldDirection} rival={state.cleared < FRONTIERS.length ? next?.rivalName : undefined} cups={reputationCups} clubhouse={clubhouse} activeArena={activeArenaHomeReadOnly && tourShut} state={known} rpg={convergence?.rpg} inc={incremental.inc} act={incremental.act} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} veteranWins={clubRevisitWins}
                   disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} t={t} ru={ru} />}

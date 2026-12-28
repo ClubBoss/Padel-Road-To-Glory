@@ -1,3 +1,4 @@
+import { TrainingMatchHandoff } from './TrainingMatchHandoff';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
@@ -174,4 +175,13 @@ it('keeps the verified Coach credit visible beside the unchanged parked Focus an
   expect(sheet).toContain('Тренер: занятие завершено · Контроль: +24 усилий');
   expect(sheet).toContain('Продолжить');
   expect(sheet).not.toContain('hd-decline-practice');
+});
+
+it('keeps the concise Home return factual and its optional review separate from match setup', () => {
+  const render = (receipt: typeof ready | typeof effortOnly) => renderToStaticMarkup(<TrainingMatchHandoff compact receipt={receipt} target={handoff} continuation={{remaining: 5, open:noOp}} t={en} ru={false} />);
+  expect(render(ready)).toContain('Power +1 rank');
+  expect(render(ready)).toContain('aria-label="Match setup: Nora &amp; Sam"');
+  expect(render(ready)).toMatch(/<details>.*data-testid="training-review-axis".*<\/details><button.*data-testid="training-match-setup"/);
+  expect(render(effortOnly)).toContain('Control +12 effort');
+  expect(render(effortOnly)).not.toContain('Control +1 rank');
 });

@@ -252,3 +252,39 @@
     margin-top: 14px;
   }
 }
+/* Home investment is a choice between a single purchase and a longer housing plan. */
+#court-noir-home .cn-invest { display: grid; gap: 12px; }
+#court-noir-home .cn-invest header { display: flex; align-items: baseline; justify-content: space-between; color: var(--cn-muted,#bac9cf); }
+#court-noir-home .cn-invest header strong { color: var(--cn-text,#f4f7f8); font-variant-numeric: tabular-nums; }
+#court-noir-home .cn-invest ul { margin: 0; padding: 0; list-style: none; }
+#court-noir-home .cn-invest .cw-spend button > b { display: grid; justify-items: end; gap: 1px; }
+#court-noir-home .cn-invest .cw-spend button > b > small, #court-noir-home .cn-invest-benefit { font: 500 12px/1.3 var(--x2-body, sans-serif); color: #ccd8d8; }
+#court-noir-home .cn-invest .cw-spend button > b > svg { display: none; }
+#court-noir-home .cn-home-fold > summary { min-height:44px; display:flex; align-items:center; gap:8px; cursor:pointer; }
+#court-noir-home .cn-home-fold > summary::after { content:'▸'; margin-left:auto; }
+#court-noir-home .cn-home-fold[open] > summary::after { content:'▾'; }
+#court-noir-home .cn-home-fold > summary span { color:#c1d1d1; font-variant-numeric: tabular-nums; }
+#court-noir-home .cn-next-stage { margin:0 0 4px; color:#c1d1d1; font-size:12px; }
+@media (max-height:660px) { #court-noir-home .cw-next-home[data-noir] figure img { height:126px; } }
+#court-noir-home .cn-drill-return { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin:0 4px; color:var(--cn-text,#f4f7f8); }
+#court-noir-home .cn-drill-return details { flex:1; min-width:0; }
+#court-noir-home .cn-drill-return summary { position:relative; min-height:44px; padding:3px 18px 3px 0; display:grid; align-content:center; cursor:pointer; }
+#court-noir-home .cn-drill-return summary small { color:#b7c7c9; font-size:11px; }
+#court-noir-home .cn-drill-return summary strong { color:#d9efc7; font-size:15px; }
+#court-noir-home .cn-drill-return summary::after { content:'⌄'; position:absolute; right:4px; top:14px; color:#b7c7c9; }
+#court-noir-home .cn-drill-return summary::-webkit-details-marker { display:none; }
+#court-noir-home .cn-drill-return p { margin:2px 0; font-size:13px; }
+#court-noir-home .cn-drill-return button { min-height:44px; border:0; padding:4px 8px; color:inherit; background:none; font:600 13px/1.25 var(--x2-body,sans-serif); cursor:pointer; }
+/* One small index, not four separately framed dashboard panels. */
+#court-noir-home [data-deck-panel=more] .cn-archive-fold,
+#court-noir-home [data-deck-panel=more] > .pv-home-disclosure { margin:0; padding:0; border:0; border-bottom:1px solid #36474b; border-radius:0; background:transparent; box-shadow:none; }
+#court-noir-home .cn-archive-fold > summary { display:flex; align-items:center; gap:12px; min-height:56px; padding:2px 4px; cursor:pointer; }
+#court-noir-home .cn-archive-fold > summary::after { content:'⌄'; margin-left:auto; color:#bccece; }
+#court-noir-home .cn-archive-fold[open] > summary::after { transform:rotate(180deg); }
+#court-noir-home .cn-archive-fold > summary::-webkit-details-marker { display:none; }
+#court-noir-home .cn-archive-fold > summary strong,#court-noir-home .cn-archive-fold > summary small { display:block; }
+#court-noir-home .cn-archive-fold > summary small { color:#bed1cf; font-size:12px; }
+#court-noir-home .cn-archive-art { flex:none; width:38px; height:38px; display:grid; place-items:center; color:#d0dfd5; }
+#court-noir-home .cn-archive-art img { width:100%; height:100%; object-fit:contain; }
+#court-noir-home .cw-deals .cw-deal-sum small { display:block; font:500 11px/1.2 var(--x2-body,sans-serif); color:#c6d3d6; }
+#court-noir-home .cn-deal-progress { font-size:12px; color:#d6e6d8; }
