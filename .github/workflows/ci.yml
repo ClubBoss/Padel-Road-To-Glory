@@ -13,12 +13,12 @@ concurrency:
 
 jobs:
   unit:
-    name: unit (${{ matrix.shard }}/2)
+    name: unit (${{ matrix.shard }}/6)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -29,20 +29,13 @@ jobs:
       - name: Install dependencies (frozen lockfile)
         run: bun install --frozen-lockfile
       - name: Unit tests (complete suite partition)
-        run: bun run test --shard=${{ matrix.shard }}/2
+        run: bun run test --shard=${{ matrix.shard }}/6
 
-  # Keep the established CI / verify check as the fail-closed aggregate.
-  # In particular, GitHub must not report a skipped gate as a success when
-  # a unit shard has failed or was skipped.
-  verify:
-    needs: unit
-    if: ${{ always() && !cancelled() }}
+  # Independent static checks run alongside all six unit partitions. No
+  # browser or save/rule/asset/check coverage changes.
+  static:
     runs-on: ubuntu-latest
     steps:
-      - name: Require every unit shard
-        env:
-          UNIT_RESULT: ${{ needs.unit.result }}
-        run: test "$UNIT_RESULT" = success
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -67,6 +60,54 @@ jobs:
         run: bun run build
 
       - name: Verify distribution assets and notices
+        run: |
+          test ! -d dist/assets/aistudio
+          test ! -d dist/assets/sprites
+          test ! -d dist/assets/w17
+          test -s dist/assets/club-furniture/bed_t1.png
+          test -s dist/third-party-licenses.md
+
+  # Preserve CI / verify as the fail-closed final gate. Only an explicit
+  # success from both the complete unit matrix and static checks can pass.
+  verify:
+    needs: [unit, static]
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every unit shard and static check
+        env:
+          UNIT_RESULT: ${{ needs.unit.result }}
+          STATIC_RESULT: ${{ needs.static.result }}
+        run: test "$UNIT_RESULT" = success && test "$STATIC_RESULT" = success
+
+      # The old special Delta package must remain behind the full gate.
+      # Rebuild and recheck assets only on those rare branches, never upload
+      # a temporary or unverified package from the parallel static job.
+      - name: Check for verified Delta package
+        id: package-required
+        if: github.event_name == 'pull_request' && (github.head_ref == 'experiment/w19-delta' || (github.head_ref == 'experiment/masterclass-v6' && github.base_ref == 'experiment/masterclass-v5-integration' && github.event.pull_request.head.repo.full_name == github.repository) || (github.head_ref == 'experiment/masterclass-v7-development' && github.base_ref == 'experiment/masterclass-v6' && github.event.pull_request.head.repo.full_name == github.repository) || ((github.head_ref == 'experiment/masterclass-v8a-progression-home' || github.head_ref == 'experiment/masterclass-v8c-integration') && github.base_ref == 'experiment/masterclass-v7-development' && github.event.pull_request.head.repo.full_name == github.repository))
+        run: echo "required=true" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout repository
+        if: steps.package-required.outputs.required == 'true'
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        if: steps.package-required.outputs.required == 'true'
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+
+      - name: Install dependencies (frozen lockfile)
+        if: steps.package-required.outputs.required == 'true'
+        run: bun install --frozen-lockfile
+
+      - name: Production build
+        if: steps.package-required.outputs.required == 'true'
+        run: bun run build
+
+      - name: Verify distribution assets and notices
+        if: steps.package-required.outputs.required == 'true'
         run: |
           test ! -d dist/assets/aistudio
           test ! -d dist/assets/sprites
