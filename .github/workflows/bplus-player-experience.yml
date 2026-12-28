@@ -1,6 +1,10 @@
 name: B+ Player Experience Refinement
 on:
+  # Non-experiment base branches use the shared dispatcher, which keeps the
+  # exact same head guard and calls this workflow at the PR's own commit.
   pull_request:
+    branches: ['experiment/**']
+  workflow_call:
 jobs:
   candidate:
     if: (github.head_ref == 'experiment/bplus-player-experience-refinement' || github.head_ref == 'experiment/bplus-collection-accessibility' || github.head_ref == 'experiment/bplus-final-ux' || github.head_ref == 'experiment/bplus-art-slice' || github.head_ref == 'experiment/bplus-art-quality' || github.head_ref == 'experiment/bplus-motion-rig-pilot' || github.head_ref == 'experiment/bplus-formative-vfx' || github.head_ref == 'experiment/bplus-integrated-vertical-slice' || github.head_ref == 'experiment/bplus-art-acceptance' || github.head_ref == 'experiment/bplus-living-world-art' || github.head_ref == 'experiment/bplus-premium-diorama' || github.head_ref == 'experiment/bplus-canonical-home' || github.head_ref == 'experiment/bplus-premium-equipment' || github.head_ref == 'experiment/bplus-premium-racket' || github.head_ref == 'experiment/bplus-collection-identity' || github.head_ref == 'experiment/bplus-shoes-art' || github.head_ref == 'experiment/bplus-representative-kit' || github.head_ref == 'experiment/bplus-athlete-identity' || github.head_ref == 'experiment/bplus-hybrid-art') && github.event.pull_request.head.repo.full_name == github.repository

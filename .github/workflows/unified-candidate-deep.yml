@@ -1,7 +1,11 @@
 name: Unified candidate browser suite
 on:
+  # Preserve the historical experiment-base action and exact-head evidence.
+  # Other base branches enter through the shared candidate dispatcher.
   pull_request:
     types: [opened, synchronize, reopened]
+    branches: ['experiment/**']
+  workflow_call:
 jobs:
   deep:
     if: github.head_ref == 'experiment/unified-premium-playable' && github.event.pull_request.head.repo.full_name == github.repository
