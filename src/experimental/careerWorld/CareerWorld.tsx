@@ -428,25 +428,26 @@ function EntryArt({ row, ru }: { row: Entry; ru: boolean }) {
 export type AlbumProps = Readonly<{ state: DeltaState; season?: SeasonSources; record?: LiveMatchRecord; onNext?: (goal: HorizonGoal, keyboard: boolean) => void }>;
 /** One open page at a time, for the cabinet on Home and the story on Career. */
 function useAlbum(album: AlbumProps | undefined, world: WorldBlock | undefined, ru: boolean) {
-  const [row, setRow] = useState<Entry>();
+  const [selected, select] = useState<{ row: Entry; opener: HTMLButtonElement }>();
+  const row = selected?.row;
   if (!album || !world) return {};
-  const close = () => setRow(undefined);
+  const close = () => select(undefined);
   const page = row && albumPage(row, { state: album.state, world, cups: album.season?.history, cupOpen: row.kind === 'title' && album.season?.can.includes(row.id.slice(10) as SeasonEventId) });
-  return { open: setRow, page: page && <AlbumPage key={page.id} page={page} art={<EntryArt row={row} ru={ru} />} state={album.state} world={world} record={album.record} onClose={close} onNext={album.onNext} ru={ru} /> };
+  return { open: (row: Entry, opener: HTMLButtonElement) => select({ row, opener }), page: page && <AlbumPage key={page.id} page={page} art={<EntryArt row={row} ru={ru} />} state={album.state} world={world} record={album.record} returnFocus={selected?.opener} onClose={close} onNext={album.onNext} ru={ru} /> };
 }
 const MANNER: Readonly<Record<string, readonly [LucideIcon, string, string]>> = {
   partner_mateo: [Flame, 'Attacks first', 'Бьёт первым'], partner_sofia: [Shield, 'Keeps the ball', 'Держит мяч'], partner_lucas: [Star, 'Reads the game', 'Играет по ситуации'] };
 /** How this partner plays on court and, on tap, what the pair has been through together. */
 export function PairStory({ id, inc, state, ru }: { id: string; inc: IncState; state: DeltaState; ru: boolean }) {
-  const [open, setOpen] = useState(false), world = inc.world, page = world && pairPage(id, { state, world }), manner = MANNER[id], Icon = manner?.[0];
+  const [opener, setOpener] = useState<HTMLButtonElement>(), world = inc.world, page = world && pairPage(id, { state, world }), manner = MANNER[id], Icon = manner?.[0];
   const face = partnerPortrait(id, true), tale = world && peopleOf(state, world).find(p => p.person.key === id && p.open < 3);
   return <span className="cw-pair-story">{manner && Icon && <span className="cw-pair-manner" data-testid={`cw-manner-${id}`}><Icon size={14} aria-hidden="true" />{manner[ru ? 2 : 1]}</span>}
     {tale && <span className="cw-pair-tale" data-testid={`cw-tale-${id}`}><BookOpen size={14} aria-hidden="true" />Next story<b className="x2-num">{tale.have}/{tale.need} sets</b></span>}
-    {page && <button type="button" className="cw-pair-open" aria-haspopup="dialog" data-testid={`cw-pair-${id}`} onClick={() => setOpen(true)}><HeartHandshake size={16} aria-hidden="true" />{ru ? 'Наша история' : 'Our story'}</button>}
-    {open && page && world && <AlbumPage page={page} art={face ? <img className="cw-face" src={face} alt="" /> : null} titleArt={x => <TitleArt id={x} />} state={state} world={world} onClose={() => setOpen(false)} ru={ru} />}</span>;
+    {page && <button type="button" className="cw-pair-open" aria-haspopup="dialog" data-testid={`cw-pair-${id}`} onClick={e => setOpener(e.currentTarget)}><HeartHandshake size={16} aria-hidden="true" />{ru ? 'Наша история' : 'Our story'}</button>}
+    {opener && page && world && <AlbumPage page={page} art={face ? <img className="cw-face" src={face} alt="" /> : null} titleArt={x => <TitleArt id={x} />} state={state} world={world} returnFocus={opener} onClose={() => setOpener(undefined)} ru={ru} />}</span>;
 }
-function AlbumButton({ onOpen, children }: { onOpen?: () => void; children: ReactNode }) {
-  return onOpen ? <button type="button" className="cw-moment-open" aria-haspopup="dialog" onClick={onOpen}>{children}</button> : <>{children}</>;
+function AlbumButton({ onOpen, children }: { onOpen?: (opener: HTMLButtonElement) => void; children: ReactNode }) {
+  return onOpen ? <button type="button" className="cw-moment-open" aria-haspopup="dialog" onClick={e => onOpen(e.currentTarget)}>{children}</button> : <>{children}</>;
 }
 /** The newest moments first; the rest of a long career opens on tap. */
 const SHELF_FIRST = 10;
@@ -461,7 +462,7 @@ export function Chronicle({ inc, album, t, ru }: { inc: IncState | undefined; al
   if (!rows.length) return null; // An empty shelf says nothing on day one.
   return <Fold id="cw-chronicle" open icon={<BookOpen size={20} aria-hidden="true" />} title={t('Album', 'Летопись')} aside={rows.length || undefined}>
     <ol className="cw-shelf" tabIndex={0} aria-label={t('Career moments, newest first', 'Моменты карьеры, сначала новые')}>
-      {shown.map(row => <li key={row.id} data-kind={row.kind}><AlbumButton onOpen={open && (() => open(row))}><span className="cw-art"><EntryArt row={row} ru={ru} /></span>{row.score && <b className="x2-num">{row.score}</b>}<strong>{l(row.title)}</strong><small>{setDate(world, row.seq, ru)}</small></AlbumButton></li>)}
+      {shown.map(row => <li key={row.id} data-kind={row.kind}><AlbumButton onOpen={open && (opener => open(row, opener))}><span className="cw-art"><EntryArt row={row} ru={ru} /></span>{row.score && <b className="x2-num">{row.score}</b>}<strong>{l(row.title)}</strong><small>{setDate(world, row.seq, ru)}</small></AlbumButton></li>)}
     </ol>{shown.length < rows.length && <button type="button" className="x2-btn is-small is-quiet" data-testid="cw-chronicle-all" onClick={() => setAll(true)}>{t('Whole story', 'Вся история')}</button>}{page}
   </Fold>;
 }
@@ -693,8 +694,8 @@ export function TitleLog({ inc, owned, album, t, ru }: { inc: IncState | undefin
   const recorded = [...world.titles].reverse().filter(row => ids.has(row[0]));
   const undated = [...ids].filter(id => !recorded.some(row => row[0] === id));
   return <Fold id="cw-titles" open icon={<Trophy size={20} aria-hidden="true" />} title={t('Trophy cabinet', 'Витрина титулов')} aside={ids.size}>
-    <ol className="cw-cabinet" tabIndex={0} aria-label={t('Earned titles', 'Заработанные титулы')}>{recorded.map(row => <li key={row[0]} title={setLabel(world, row[1], ru)}><AlbumButton onOpen={open && (() => open({ id: `title-${row[0]}`, kind: 'title', seq: row[1], title: titleName(row[0]) }))}><TitleArt id={row[0]} /><b className="x2-num">{row[3]}:{row[4]}</b><strong>{titleName(row[0])[ru ? 1 : 0].split(':')[0]}</strong><small>{row[2]}</small><small>{setDate(world, row[1], ru)}</small></AlbumButton></li>)}
-      {undated.map(id => <li key={id} data-testid="cw-undated-title"><AlbumButton onOpen={open && (() => open({ id: `title-${id}`, kind: 'title', seq: 0, title: titleName(id) }))}><TitleArt id={id}/><strong>{titleName(id)[ru ? 1 : 0].split(':')[0]}</strong><small>{t('Match not recorded','Матч не записан')}</small></AlbumButton></li>)}</ol>{page}
+    <ol className="cw-cabinet" tabIndex={0} aria-label={t('Earned titles', 'Заработанные титулы')}>{recorded.map(row => <li key={row[0]} title={setLabel(world, row[1], ru)}><AlbumButton onOpen={open && (opener => open({ id: `title-${row[0]}`, kind: 'title', seq: row[1], title: titleName(row[0]) }, opener))}><TitleArt id={row[0]} /><b className="x2-num">{row[3]}:{row[4]}</b><strong>{titleName(row[0])[ru ? 1 : 0].split(':')[0]}</strong><small>{row[2]}</small><small>{setDate(world, row[1], ru)}</small></AlbumButton></li>)}
+      {undated.map(id => <li key={id} data-testid="cw-undated-title"><AlbumButton onOpen={open && (opener => open({ id: `title-${id}`, kind: 'title', seq: 0, title: titleName(id) }, opener))}><TitleArt id={id}/><strong>{titleName(id)[ru ? 1 : 0].split(':')[0]}</strong><small>{t('Match not recorded','Матч не записан')}</small></AlbumButton></li>)}</ol>{page}
   </Fold>;
 }
 

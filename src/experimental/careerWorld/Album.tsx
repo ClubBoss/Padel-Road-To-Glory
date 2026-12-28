@@ -13,9 +13,15 @@ import { Versus } from './Visual';
 import { setLabel, titleName } from './view';
 
 /** One page of the personal album: the object itself, who stood across the net, how it went and what can be played next. */
-export function AlbumPage({ page, art, state, world, record, titleArt, onClose, onNext, ru }: { titleArt?: (id: string) => ReactNode; page: Page; art: ReactNode; state: DeltaState; world: WorldBlock; record?: LiveMatchRecord; onClose: () => void; onNext?: (goal: HorizonGoal, keyboard: boolean) => void; ru: boolean }) {
-  const dialog = useRef<HTMLDialogElement>(null), title = useId(), l = (p: readonly [string, string]) => p[ru ? 1 : 0], t = (en: string, r: string) => ru ? r : en;
-  useLayoutEffect(() => { const d = dialog.current, from = document.activeElement as HTMLElement | null; d?.showModal?.(); return () => { d?.close?.(); from?.focus?.({ preventScroll: true }); }; }, []);
+export function AlbumPage({ page, art, state, world, record, titleArt, onClose, onNext, returnFocus, ru }: { returnFocus?: HTMLElement; titleArt?: (id: string) => ReactNode; page: Page; art: ReactNode; state: DeltaState; world: WorldBlock; record?: LiveMatchRecord; onClose: () => void; onNext?: (goal: HorizonGoal, keyboard: boolean) => void; ru: boolean }) {
+  const dialog = useRef<HTMLDialogElement>(null), closeButton = useRef<HTMLButtonElement>(null), title = useId(), l = (p: readonly [string, string]) => p[ru ? 1 : 0], t = (en: string, r: string) => ru ? r : en;
+  useLayoutEffect(() => {
+    const d = dialog.current, from = returnFocus ?? document.activeElement as HTMLElement | null;
+    d?.showModal?.(); closeButton.current?.focus({ preventScroll: true });
+    // The album may be nested in a native sheet. Restore the exact opener
+    // once the inner dialog has left the top layer (touch as well as keyboard).
+    return () => { d?.close?.(); queueMicrotask(() => { if (!d?.open && from?.isConnected) from.focus({ preventScroll: true }); }); };
+  }, [returnFocus]);
   // The page belongs to the moment it was opened for; a new set closes it.
   const at = useRef(state.matchSeq);
   useEffect(() => { if (state.matchSeq !== at.current) onClose(); });
@@ -23,7 +29,7 @@ export function AlbumPage({ page, art, state, world, record, titleArt, onClose, 
   const replay = record && page.sets.length > 0 && page.seq !== undefined && record.setup.seq === page.seq ? record : undefined, next = page.next;
   return <dialog ref={dialog} className="x2 cw-page" data-career-world data-testid="cw-album-page" data-kind={page.kind} aria-labelledby={title} onCancel={e => { if (e.target === e.currentTarget) { e.preventDefault(); onClose(); } }} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
     <div className="cw-page-in">
-      <button type="button" className="cw-page-x" autoFocus aria-label={t('Close', 'Закрыть')} onClick={onClose}><X size={20} aria-hidden="true" /></button>
+      <button type="button" className="cw-page-x" ref={closeButton} aria-label={t('Close', 'Закрыть')} onClick={onClose}><X size={20} aria-hidden="true" /></button>
       <div className="cw-page-art">{art}</div>
       <h2 id={title}>{l(page.title).split(': титул')[0]!.split(': club title')[0]}</h2>
       {page.seq !== undefined && <small>{setLabel(world, page.seq, ru)}</small>}
