@@ -188,5 +188,5 @@ it('suppresses only the insignia sibling during an active non-summary paid revea
 
 it('hides catalogue navigation during active paid case reveal despite the career tablist display rule',()=>{
   const css=readFileSync(new URL('./courtNoirCollection.css',import.meta.url),'utf8');
-  expect(css).toMatch(/\[data-cn-collection\]:has\(\[data-cn-past-case\] \.cn-paid-receipt:not\(\[data-page='summary'\]\)\) \.x2-col-body > \.x2-seg\[role='tablist'\]\s*\{\s*display\s*:\s*none\s*!important;/);
+  expect(css).toMatch(/\.x2\.x2\.x2\.x2\.x2\.x2\.x2\.x2\[data-court-noir\] \[data-court-noir-athlete\] \[data-cn-collection\]:has\(\[data-cn-past-case\] \.cn-paid-receipt:not\(\[data-page='summary'\]\)\) \.x2-col-body > \.x2-seg\[role='tablist'\]\s*\{\s*display\s*:\s*none\s*!important;/);
 });

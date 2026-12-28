@@ -137,4 +137,4 @@
 .x2[data-court-noir] [data-court-noir-athlete] .cn-collection-shell:has(.cn-paid-receipt:not([data-page='summary'])) + [data-testid='alpha-outfit-insignias'] {display:none;}
 /* Career tablists use an !important display override; the active reveal is
  * the sole scene, so collection tabs must remain hidden until its summary. */
-.x2[data-court-noir] [data-court-noir-athlete] [data-cn-collection]:has([data-cn-past-case] .cn-paid-receipt:not([data-page='summary'])) .x2-col-body > .x2-seg[role='tablist'] {display:none!important;}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-cn-collection]:has([data-cn-past-case] .cn-paid-receipt:not([data-page='summary'])) .x2-col-body > .x2-seg[role='tablist'] {display:none!important;}
