@@ -1,0 +1,46 @@
+name: Legacy candidate evidence
+# pull_request.branches filters the target, not the head. On ordinary
+# target branches this ONE dispatcher replaces seven otherwise-skipped runs.
+# Experiment-base PRs retain their original named workflows. A special
+# legacy head targeting main (or any other non-experiment base) still gets
+# its original jobs, scripts, checkout and artifacts through workflow_call.
+on:
+  pull_request:
+    branches: ['**', '!experiment/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: legacy-candidate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  bplus-isolated:
+    name: B+ isolated native candidate
+    if: github.head_ref == 'experiment/bplus-linear-archive' && github.event.pull_request.head.repo.full_name == github.repository
+    uses: ./.github/workflows/bplus-isolated.yml
+  bplus-player-experience:
+    name: B+ Player Experience Refinement
+    if: (github.head_ref == 'experiment/bplus-player-experience-refinement' || github.head_ref == 'experiment/bplus-collection-accessibility' || github.head_ref == 'experiment/bplus-final-ux' || github.head_ref == 'experiment/bplus-art-slice' || github.head_ref == 'experiment/bplus-art-quality' || github.head_ref == 'experiment/bplus-motion-rig-pilot' || github.head_ref == 'experiment/bplus-formative-vfx' || github.head_ref == 'experiment/bplus-integrated-vertical-slice' || github.head_ref == 'experiment/bplus-art-acceptance' || github.head_ref == 'experiment/bplus-living-world-art' || github.head_ref == 'experiment/bplus-premium-diorama' || github.head_ref == 'experiment/bplus-canonical-home' || github.head_ref == 'experiment/bplus-premium-equipment' || github.head_ref == 'experiment/bplus-premium-racket' || github.head_ref == 'experiment/bplus-collection-identity' || github.head_ref == 'experiment/bplus-shoes-art' || github.head_ref == 'experiment/bplus-representative-kit' || github.head_ref == 'experiment/bplus-athlete-identity' || github.head_ref == 'experiment/bplus-hybrid-art') && github.event.pull_request.head.repo.full_name == github.repository
+    uses: ./.github/workflows/bplus-player-experience.yml
+  bplus-stabilization:
+    name: B+ Sport stabilization
+    if: github.head_ref == 'experiment/bplus-sport-stabilization' && github.event.pull_request.head.repo.full_name == github.repository
+    uses: ./.github/workflows/bplus-stabilization.yml
+  consolidation-private-playtest:
+    name: Consolidation private playtest
+    if: github.head_ref == 'experiment/integrated-experience-consolidation' && github.event.pull_request.head.repo.full_name == github.repository
+    uses: ./.github/workflows/consolidation-private-playtest.yml
+  player-experience-refinement:
+    name: Player experience refinement
+    if: github.head_ref == 'experiment/player-experience-refinement' && github.event.pull_request.head.repo.full_name == github.repository
+    uses: ./.github/workflows/player-experience-refinement.yml
+  unified-candidate-deep:
+    name: Unified candidate browser suite
+    if: github.head_ref == 'experiment/unified-premium-playable' && github.event.pull_request.head.repo.full_name == github.repository
+    uses: ./.github/workflows/unified-candidate-deep.yml
+  w19-delta:
+    name: W19 Delta evidence
+    if: github.head_ref == 'experiment/w19-delta' || (github.head_ref == 'experiment/masterclass-v5-integration' && github.base_ref == 'experiment/w19-delta' && github.event.pull_request.head.repo.full_name == github.repository) || (github.head_ref == 'experiment/masterclass-v6' && github.base_ref == 'experiment/masterclass-v5-integration' && github.event.pull_request.head.repo.full_name == github.repository) || (github.head_ref == 'experiment/masterclass-v7-development' && github.base_ref == 'experiment/masterclass-v6' && github.event.pull_request.head.repo.full_name == github.repository) || (github.head_ref == 'experiment/masterclass-v8a-progression-home' && github.base_ref == 'experiment/masterclass-v7-development' && github.event.pull_request.head.repo.full_name == github.repository)
+    uses: ./.github/workflows/w19-delta.yml

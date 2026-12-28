@@ -3,6 +3,11 @@ name: Root entry browser smoke
 # survives a reload and a language switch. A skipped step fails the run. Runs the premium candidate entry too.
 on:
   pull_request:
+
+concurrency:
+  group: root-browser-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   root-smoke:
     runs-on: ubuntu-24.04

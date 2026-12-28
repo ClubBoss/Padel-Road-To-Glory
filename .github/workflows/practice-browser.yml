@@ -1,6 +1,11 @@
 name: Practice browser smoke
 on:
   pull_request:
+
+concurrency:
+  group: practice-browser-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   browser:
     runs-on: ubuntu-24.04
