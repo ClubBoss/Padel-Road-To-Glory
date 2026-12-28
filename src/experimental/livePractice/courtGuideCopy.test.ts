@@ -12,6 +12,8 @@ describe('read-only court guide', () => {
       const note = englishSetGuide(liveSetStatus(new LiveSet('near', format)));
       expect(note).toContain(phrase);
       expect(note).toContain('two serve attempts');
+      if (format === 'points3') expect(note).not.toContain('0, 15, 30, 40');
+      else expect(note).toContain('0, 15, 30, 40, game');
       if (format !== 'set') expect(note).not.toContain('4–4');
     }
     expect(englishSetGuide(liveSetStatus(new LiveSet()))).toContain('4–4');

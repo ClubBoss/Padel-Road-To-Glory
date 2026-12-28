@@ -1,4 +1,6 @@
 import type { RehearsalAimRisk } from '../livePractice/simulation';
+import type { MatchFormat } from '../livePractice/courtLaw';
+import { GAMES } from '../livePractice/liveSet';
 import { aimSpread, RISKY } from './aimForecast';
 
 /**
@@ -17,8 +19,12 @@ export const aimAgain = (aimOnLeft: boolean) => `Hold ${aimOnLeft ? 'left' : 'ri
 export const aimAdvice = (risk: RehearsalAimRisk | undefined): string | undefined =>
   !risk || aimSpread(risk).chance >= RISKY ? undefined : risk.overlapsSideWall ? 'Aim further from the side' : risk.overlapsRearWall ? 'Aim shorter' : undefined;
 
-/** A career starts with matches counted 1, 2, 3. The short matches in games that follow (one game, or two in the first title)
- * say how a game is counted, before the first serve only. */
-export const gameCount = (set: { format?: string; games: readonly number[]; points: readonly (string | number)[] } | undefined): string | undefined =>
-  (set?.format === 'games1' || set?.format === 'games2') && set.games.every(g => g === 0) && set.points.every(p => Number(p) === 0) ? '15 · 30 · 40 · game' : undefined;
+/** A career starts with matches counted 1, 2, 3. Before the first serve of a
+ * short game-format match, name the actual winning target using the score driver's
+ * rule. The detailed scoring sequence remains in the court guide. */
+export const gameCount = (set: { format?: MatchFormat; games: readonly number[]; points: readonly (string | number)[] } | undefined): string | undefined => {
+  const target = set?.format ? GAMES[set.format] : undefined;
+  if (!set || !target || !set.games.every(g => g === 0) || !set.points.every(p => Number(p) === 0)) return undefined;
+  return target === 1 ? 'One game wins' : `First to ${target} games`;
+};
 export const DECIDING = 'Next point wins the game', DECIDING_SHORT = 'Last';
