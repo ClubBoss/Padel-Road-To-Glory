@@ -22,3 +22,15 @@
 /* The other career: a way out of here, so it has an arrow where the switches have a track. */
 .cw-career-switch.cw-career-switch { box-shadow: inset 0 0 0 2px #ffd98a80; } .cw-career-switch > svg:last-child { justify-self: end; }
 .x2-top .cw-trial-tag { align-self: center; padding: 3px 8px; border-radius: 8px; background: #ffd447; color: #14202c; font-size: 13px; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+
+/* Use the browser's top layer so touch, keyboard and assistive navigation stay inside Settings. */
+dialog.cw-settings-dialog { box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: inherit; }
+dialog.cw-settings-dialog:not([open]) { display: none; }
+dialog.cw-settings-dialog::backdrop { background: transparent; }
+.cw-comfort .cw-backup-jump { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 10px; margin: -6px 4px -6px 0; color: var(--cn-teal, #92dfcf); font: inherit; font-size: 14px; font-weight: 700; border: 0; background: none; box-shadow: none; cursor: pointer; }
+.cw-comfort .cw-file h3 { scroll-margin-top: 66px; }
+.cw-comfort .cw-file h3:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.cw-comfort .cw-settings-group { display: grid; gap: 0; overflow: clip; border: 1px solid var(--cn-line, #465053); border-radius: 13px; background: var(--cn-raised, #263639); }
+.x2 section.cw-comfort .cw-settings-group.cw-settings-group .cw-comfort-row { border: 0; border-radius: 0; background: none; min-height: 48px; gap: 9px; padding: 5px 10px; }
+.x2 section.cw-comfort .cw-settings-group.cw-settings-group .cw-comfort-row + .cw-comfort-row { border-top: 1px solid var(--cn-line, #465053); }
+.x2 section.cw-comfort .cw-settings-group.cw-settings-group .cw-comfort-row:focus-visible { outline-offset: -3px; }

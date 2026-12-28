@@ -39,7 +39,7 @@ const SENT: Record<Sent, string> = { shared: 'Copy made. Keep it where you will 
 export function CareerFile({ files, recovery = false }: { files: CareerFiles; /** The career on this phone does not open: only the way back is offered. */ recovery?: boolean }) {
   const [busy, setBusy] = useState(false), [note, setNote] = useState<{ text: string; bad?: true }>();
   const [asked, setAsked] = useState<{ found: FoundCareer; now?: CareerGlance }>(), [before, setBefore] = useState<FoundCareer>();
-  const ready = useRef<{ name: string; text: string } | undefined>(undefined), picker = useRef<HTMLInputElement>(null), question = useRef<HTMLDivElement>(null), said = useRef<HTMLParagraphElement>(null);
+  const ready = useRef<{ name: string; text: string } | undefined>(undefined), picker = useRef<HTMLInputElement>(null), open = useRef<HTMLButtonElement>(null), previous = useRef<HTMLButtonElement>(null), origin = useRef<'open' | 'previous'>('open'), question = useRef<HTMLDivElement>(null), said = useRef<HTMLParagraphElement>(null);
   useEffect(() => { let on = true; void files.before().then(it => { if (on) setBefore(it); }).catch(() => {}); return () => { on = false; }; }, [files]);
   useEffect(() => { if (asked) { question.current?.scrollIntoView({ block: 'nearest' }); question.current?.focus({ preventScroll: true }); } }, [asked]);
 
@@ -67,13 +67,14 @@ export function CareerFile({ files, recovery = false }: { files: CareerFiles; /*
     if (!await files.restore(found)) { setAsked(undefined); setNote({ text: 'The career could not be restored. Nothing was changed.', bad: true }); }
   }, 'The career could not be restored. Nothing was changed.');
 
-  const replaces = asked?.now && asked.now.sets > 0 ? asked.now : undefined;
+  const replaces = asked?.now;
+  const cancel = () => { setAsked(undefined); requestAnimationFrame(() => ((origin.current === 'previous' ? previous.current : null) ?? open.current)?.focus()); };
   return <section className="cw-file" data-testid="cw-file" aria-label="Career copy" aria-busy={busy}>
-    <h3>{files.trial ? 'Living home trial copy' : 'Career copy'}</h3>
+    <h3 tabIndex={-1}>{files.trial ? 'Living home trial copy' : 'Career copy'}</h3>
     <p>{recovery ? 'Have a copy of your career in a file? Bring it back here.' : files.trial ? 'Keep the trial in a file of its own. Your main career is not in it.' : 'Keep your career in a file, or move it to another phone.'}</p>
     <div className="cw-file-row">
       {!recovery && <button type="button" data-testid="cw-file-save" disabled={busy} onClick={() => void save()}><Download size={20} aria-hidden="true" />Save a copy</button>}
-      <button type="button" data-testid="cw-file-open" disabled={busy} onClick={() => picker.current?.click()}><FolderOpen size={20} aria-hidden="true" />Restore</button>
+      <button type="button" data-testid="cw-file-open" ref={open} disabled={busy} onClick={() => { origin.current = 'open'; picker.current?.click(); }}><FolderOpen size={20} aria-hidden="true" />Restore</button>
     </div>
     <input ref={picker} type="file" hidden data-testid="cw-file-input" accept="application/json,.json,text/plain,.txt" onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; void pick(file); }} />
     <p role="status" ref={said} className={note?.bad ? 'is-bad' : undefined} hidden={!note}>{note?.text}</p>
@@ -81,14 +82,14 @@ export function CareerFile({ files, recovery = false }: { files: CareerFiles; /*
       <strong id="cw-file-question">{replaces ? files.trial ? 'Replace your trial career?' : 'Replace your career?' : 'Restore this career?'}</strong>
       <dl>
         <div><dt>From the copy</dt><dd><b>{asked.found.glance.name}</b>{glanceLine(asked.found.glance)}{day(asked.found.glance.savedAt) && <small>Saved {day(asked.found.glance.savedAt)}</small>}</dd></div>
-        {replaces && <div><dt>On this phone</dt><dd><b>{replaces.name}</b>{glanceLine(replaces)}<small>You can bring it back here later.</small></dd></div>}
+        {replaces && <div><dt>On this phone</dt><dd><b>{replaces.name}</b>{glanceLine(replaces)}<small>{replaces.sets > 0 ? 'You can bring it back here later.' : 'No undo for a career with no sets. Save a copy first to keep it.'}</small></dd></div>}
       </dl>
       <div className="cw-file-row">
-        <button type="button" disabled={busy} onClick={() => setAsked(undefined)}>Cancel</button>
+        <button type="button" data-testid="cw-file-cancel" disabled={busy} onClick={cancel}>Cancel</button>
         <button type="button" className="is-main" data-testid="cw-file-confirm" disabled={busy} onClick={() => void restore(asked.found)}>{replaces ? 'Replace' : 'Restore'}</button>
       </div>
     </div>}
-    {before && !asked && <button type="button" className="cw-file-before" data-testid="cw-file-before" disabled={busy} onClick={() => void run(() => ask(before), 'Try again.')}>
+    {before && !asked && <button type="button" className="cw-file-before" data-testid="cw-file-before" ref={previous} disabled={busy} onClick={() => { origin.current = 'previous'; void run(() => ask(before), 'Try again.'); }}>
       <Undo2 size={20} aria-hidden="true" /><span>Bring back the replaced career<small>{glanceLine(before.glance)}</small></span>
     </button>}
   </section>;
