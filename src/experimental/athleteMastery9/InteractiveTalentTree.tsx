@@ -1,3 +1,4 @@
+import { NoirPointEntry } from './noirDevelopmentContext';
 import { playerWords } from '../careerWorld/plainWords';
 import { sportingChoiceContactHint } from '../talentV03/ordinaryTechniqueCopy';
 import { BookOpenCheck, Check, ChevronDown, CircleHelp, Droplets, Flame, GitMerge, LayoutGrid, Lock, Mountain, Sparkles, Wind } from 'lucide-react';
@@ -110,6 +111,7 @@ export function InteractiveTalentTree({
   const courtNoir = visualPilot && courtScenes && Boolean(moreTools) && typeof window !== 'undefined' &&
     unifiedAlphaEnabled(window.location.pathname, window.location.hostname, new URLSearchParams(window.location.search));
   const noirDeck = courtNoir && !ru;
+  const pointsEntry = useContext(NoirPointEntry);
   const libraryRef = useRef<HTMLDivElement>(null);
   const heading = useId();
   const [chosenId, setSelectedId] = useState<TechniqueIdV1>();
@@ -209,13 +211,17 @@ export function InteractiveTalentTree({
     ? allNodes.find(n => n.status === 'ready-to-equip') ?? allNodes.find(n => n.status === 'ready-to-learn')
       ?? allNodes.find(n => n.equipped)
     : undefined;
-  const selectedId = chosenId ?? defaultNode?.id ?? 'flat_drive';
+  // No available actions: lead with the nearest *actual* unlock, not always the first registry entry.
+  const closest = noirDeck && !defaultNode ? allNodes.filter(n=>n.admitted).map(n=>({
+    id:n.id, missing:n.requirements.reduce((total,[axis,need])=>total + Math.max(0,need - permanentRank(rpg,axis)),0),
+  })).sort((a,b)=>a.missing-b.missing)[0] : undefined;
+  const selectedId = chosenId ?? defaultNode?.id ?? closest?.id ?? 'flat_drive';
   const selectedParents = new Set(Object.keys(TECHNIQUE_REQUIREMENTS_V1[selectedId]) as Axis[]);
 
   /** Under a node: where the technique stands, or the ranks it still asks for. */
   function plainMeta(info: ReturnType<typeof evaluateTechnique>) {
     if (!courtScenes || !info.admitted) return undefined;
-    if (info.status === 'locked') return info.requirements.filter(([axis, rank]) => permanentRank(rpg, axis) < rank).map(([axis, rank]) => `${ROOT_PILLARS.find(p => p.axis === axis)!.en} ${rank}`).join(' · ') || 'Play 1 set';
+    if (info.status === 'locked') return info.requirements.filter(([axis, rank]) => permanentRank(rpg, axis) < rank).map(([axis, rank]) => `${ROOT_PILLARS.find(p => p.axis === axis)!.en} ${rank}`).join(' · ') || (noirDeck ? '1 Live set' : 'Play 1 set');
     return info.equipped ? 'On court' : info.known ? 'Learned' : 'Learn free';
   }
 
@@ -647,6 +653,7 @@ export function InteractiveTalentTree({
       {courtScenes ? <div className="cw-launch-row cw-tool-row">
         <Tool id="cw-tool-loadout" label="Equipped" title="Equipped techniques" icon={BookOpenCheck} badge={`${used}/${TECHNIQUE_ACTIVE_CAP_V1}`} hint={`${used} of ${TECHNIQUE_ACTIVE_CAP_V1}`}>{noirDeck ? fieldKit : loadout}</Tool>
         <Tool id="cw-tool-all" label="All" title="All techniques" icon={LayoutGrid}>{noirDeck ? library : <>{filterStrip}<div className="cw-technique-list" data-testid="ad-talent-all-list">{others.map(info => renderNodeCard(info, false))}</div></>}</Tool>
+        {noirDeck && pointsEntry}
         <Tool id="cw-tool-how" label="Guide" title="How techniques and points work" icon={CircleHelp}>{noirDeck ? fieldGuide : rules}{courtNoir && <div className="cn-athlete-workshop">{moreTools}</div>}</Tool>
         {!courtNoir && moreTools}
       </div> : <>

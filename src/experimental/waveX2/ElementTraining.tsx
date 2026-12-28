@@ -101,7 +101,7 @@ export function ElementTraining({ rpg, state, runningId, remaining, disabled, ac
   return <section className={`x2-card x2-small${visualPilot ? ' am9-pv-element pv-panel' : ''}`} data-testid="wx-element-training"  aria-label={t('Element training', 'Тренировка стихий')}>
     <strong>{visualPilot ? t('Element training','Тренировка стихий') : development ? t('After level 8 · earned training deepens your build', 'После 8 уровня · заработанные тренировки углубляют сборку')
       : t('Element training · deepen a build without new points', 'Тренировка стихий · развитие сборки без новых очков')}</strong>
-    {development && <DevelopmentSummary rpg={rpg} crowned={development.crowned} t={t} compact={visualPilot} />}
+    {development && !noir && <DevelopmentSummary rpg={rpg} crowned={development.crowned} t={t} compact={visualPilot} />}
     {visualPilot ? <div className="am9-pv-element-picker" role="group" aria-label={t('Choose an element to train','Выберите стихию для тренировки')}
       data-testid="am9-pv-element-picker">
       {ELEMENT_TRAINING_AXES.map(axis => <button key={axis} type="button" aria-pressed={shown === axis}
@@ -123,10 +123,10 @@ export function ElementTraining({ rpg, state, runningId, remaining, disabled, ac
           `Следующий ранг (${n.effort}/${n.goal}, ${sessionsRu(n.sessions)}): ${nameRu} +1 в обычных Live-сетах.`);
       return <li key={axis} style={{ display: 'grid', gap: 6, justifyItems: 'start' }} data-testid={`wx-element-${axis}`} data-opens={n.opens ? 'technique' : n.tier ? 'mastery' : 'attribute'}>
         {visualPilot ? <div className="am9-pv-training-meter">
-          <strong>{t(`${name} · Rank ${n.rank}`, `${nameRu} · Ранг ${n.rank}`)}</strong>
+          <strong>{noir && n.goal !== undefined ? `Permanent rank ${n.rank} → ${n.rankAfter}` : t(`${name} · Rank ${n.rank}`, `${nameRu} · Ранг ${n.rank}`)}</strong>
           {n.goal !== undefined && <progress value={n.effort} max={n.goal}
             aria-label={t('Effort toward next rank','Усилия до следующего ранга')} />}
-          <small>{next}</small>
+          <small>{noir && n.goal !== undefined ? `${n.effort}/${n.goal} effort · ${n.sessions} ${n.sessions===1?'session':'sessions'}` : next}</small>
         </div> : <span><b>{label}.</b> {next}</span>}
         {running === axis && remaining !== undefined
           ? <><strong role="status">{state.draft ? t('Paused during match', 'Пауза на время матча') : t('Training', 'Тренировка')} · {Math.ceil(remaining / 1000)}{t('s', ' с')}</strong>
@@ -144,6 +144,7 @@ export function ElementTraining({ rpg, state, runningId, remaining, disabled, ac
           </button>}
       </li>;
     })}</ul>
+    {development && noir && <DevelopmentSummary rpg={rpg} crowned={development.crowned} t={t} compact/>}
     {visualPilot && <details className="am9-pv-training-rule pv-disclosure">
       <summary>{t('How training works','Как работает тренировка')}</summary>
       {explanation}

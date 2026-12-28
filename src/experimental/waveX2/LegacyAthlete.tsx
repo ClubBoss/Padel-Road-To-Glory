@@ -177,7 +177,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
         </button>;
       })}
     </div>
-    {selection && <PointAllocationReview choice={selection} t={t} onInvest={invest}
+    {selection && <PointAllocationReview compact={noir} choice={selection} t={t} onInvest={invest}
       onReviewTechnique={openTechniqueSection} netRush={integratedRpg} onReviewNetRush={reviewNetRush}
       onKeep={() => {
         setRushReview(undefined);
