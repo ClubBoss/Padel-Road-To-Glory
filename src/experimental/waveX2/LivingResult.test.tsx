@@ -1375,3 +1375,26 @@ it('uses the existing first-title reaction once to identify optional doors, neve
     for(const change of [{ru:true},{problemText:'Retry'},{state:{...state,cleared:2}},{reward:{...reward,won:false}},{careerInc:undefined}])expect(render(change)).not.toContain('data-first-champion-doors');
   }finally{vi.unstubAllGlobals();}
 });
+
+it('routes a completed contract from the existing Result reaction, never claiming it or duplicating Play',async()=>{
+ const {signDeal,settleDeal,closeDeal}=await import('../careerWorld/life');
+ const initial=createArchiveCareer(1000,'sport-stable');
+ const started={...initial,cleared:1,matchSeq:4,wins:3};
+ const state={...started,matchSeq:7,wins:6};
+ const signed=signDeal(started,undefined,1200,'rayo')!;
+ const done=[5,6,7].reduce((d,seq)=>settleDeal(d,seq,{seq,live:true,rival:'Lina & Hugo',won:true,gamesFor:3,gamesAgainst:0,champion:false,ranked:false,veteran:false,plan:'net_pressure',partner:'partner_mateo'})!,signed);
+ const careerInc={...freshInc(state),world:{...freshWorldBlock(state),deals:done}};
+ const reward={...loss,won:true,rival:'Lina & Hugo',scoreLabel:'3–0'};
+ const search='?manualServiceCareer1=6&collectionMastery1=2&visualPilot1=1&unifiedPremiumTestV1=1&careerReputation1=1&authoredKitMotion1=1&racketRolesV1=1&rarityOverlapV1=1&regionalRotation1=1&worldDraw1=1&careerWorld1=1&unifiedCareerWorldV1=1&club4ChangeoverV1=1';
+ try{
+  vi.stubGlobal('window',{location:{pathname:'/playtest',hostname:'localhost',search},matchMedia:()=>({matches:false})});
+  const render=(change:Partial<Parameters<typeof LivingResult>[0]>={})=>renderToStaticMarkup(<CollectionMasteryProvider value={{variant:2,record:earnedRecord('test',undefined)}}><LivingResult {...actions} clubhouse courtNoir explainRewardSource state={state} reward={reward} careerInc={careerInc} onReviewContract={noOp} nextIntent={matchIntent(state)} {...change}/></CollectionMasteryProvider>);
+  const h=render();
+  expect(h).toContain('data-testid="wx-result-contract-ready"');
+  expect(h).toContain('Sponsor reward ready · $60');
+  expect(h.match(/data-testid="wx-reward-next"/g)).toHaveLength(1);
+  expect(render({careerInc:{...careerInc,world:{...careerInc.world,deals:closeDeal(done)}}})).not.toContain('wx-result-contract-ready');
+  expect(render({ru:true})).not.toContain('wx-result-contract-ready');
+  expect(render({problemText:'Retry'})).not.toContain('wx-result-contract-ready');
+ }finally{vi.unstubAllGlobals();}
+});

@@ -283,3 +283,6 @@
 .x2[data-court-noir] .road12-result-review > [data-testid="result-final-point-details"] > strong:first-child { font-size:18px; line-height:1.25; color:var(--cn-text,#f1f4e8); }
 .x2[data-court-noir] .road12-result-review > [data-testid="result-final-point-details"] > section { border-top:1px solid var(--cn-line,#43616b); padding-top:8px; }
 .x2[data-court-noir] .road12-result-review > [data-testid="result-final-point-details"] p { margin:6px 0; }
+
+/* The contract uses the existing reaction slot, never a second large Play. */
+.x2[data-court-noir] .living-result .cn-result-contract { appearance:none; border:0; background:transparent; width:100%; text-align:center; cursor:pointer; min-height:44px; }

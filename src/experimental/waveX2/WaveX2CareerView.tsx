@@ -1,4 +1,4 @@
-import { firstChampionDoors } from './firstChampionDoors';
+import { contractChallenge, nextPartnerTrial } from './careerChallenge';
 import { gearGuidance } from '../livingHome/gearGuidance';
 import { planRecord } from '../careerWorld/model';
 import { planWord } from '../careerWorld/planNames';
@@ -1894,10 +1894,11 @@ export function WaveX2CareerView({
     chooseMatchday(trialChoice);
     goFromControl('matchday', keyboard);
   };
-  const championDoors=firstChampionDoors(state,incremental?.inc);
-  const homeChampionDoors=!worldBlocked&&!competitionDisabled&&!competitionActive&&!state.draft&&!state.tour?.active&&
-    (championDoors.sofia&&trialChoice || championDoors.sponsor&&sectionOpen('goals'))
-    ? { ...(championDoors.sofia&&trialChoice?{sofia:(keyboard:boolean)=>void playWith('partner_sofia',keyboard)}:{}), ...(championDoors.sponsor&&sectionOpen('goals')?{sponsor:true}:{}) } : undefined;
+  const sponsorChallenge=contractChallenge(state,incremental?.inc);
+  const trialDoor=nextPartnerTrial(state,incremental?.inc);
+  const sponsorDoor=sectionOpen('goals') && dealsOpen(state) && !incremental?.inc.world?.deals?.now && (incremental?.inc.world?.deals?.round??0)===0;
+  const homeChampionDoors=!worldBlocked&&!competitionDisabled&&!competitionActive&&!state.draft&&!state.tour?.active && Boolean(incremental?.inc.world)
+    ? { ...(trialDoor&&trialChoice?{[trialDoor==='partner_lucas'?'lucas':'sofia']:(keyboard:boolean)=>void playWith(trialDoor,keyboard)}:{}), ...(sponsorDoor?{sponsor:true}:{}), ...(sectionOpen('goals')&&sponsorChallenge?{challenge:sponsorChallenge}:{}) } : undefined;
   const followStep = (goal: HorizonGoal, keyboard: boolean) => { const mate = stepPartner(goal.id);
     return goal.id.startsWith('quest-lesson') ? lookAtSection('mentors', keyboard) : mate ? void playWith(mate, keyboard) : followGoal(goal, homeLifeRoutes, keyboard); };
   const stepMentor = Number([...(worldChapter?.quests ?? []), ...(worldChapter?.left ?? [])].find(q => q.kind === 'lesson' && !q.done && !q.wait)?.id.split('-')[1] ?? NaN);
@@ -3533,7 +3534,7 @@ export function WaveX2CareerView({
         </>}
         {(tab === 'matchday' && !openArena || tab === 'career') && readyCard}
         {tab === 'matchday' && !competitionActive && (
-          <WaveX2Matchday courtNoir={courtNoir} crownDue={calledIntent && crownDue} quickRunning={quickRunning} liveBuild={incremental?.inc.world ? liveBuild : undefined}
+          <WaveX2Matchday sponsorChallenge={sponsorChallenge} courtNoir={courtNoir} crownDue={calledIntent && crownDue} quickRunning={quickRunning} liveBuild={incremental?.inc.world ? liveBuild : undefined}
             planRecords={incremental?.inc.world ? rival => planRecord(incremental.inc.world!, rival) : undefined}
             rivalHistory={incremental?.inc.world ? rival => Object.hasOwn(incremental.inc.world!.rivals, rival) ? incremental.inc.world!.rivals[rival] : undefined : undefined}
             rivalStars={rivalStars}
@@ -4029,7 +4030,7 @@ export function WaveX2CareerView({
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
         <Suspense fallback={<div className="x2-sheet-backdrop"><section className="x2-sheet" role="status" aria-live="polite">{t('Opening your result…','Открываем результат…')}</section></div>}>
-        <ResultPresentation courtNoir={courtNoir} caseRow={wonNow?.kind === 'earned' && (wonNow.milestone === 'milestone:first-win' ? <CaseHero disabled={resultBusy} onOpen={() => openOne(wonNow)} /> : <CaseSaved count={sealed.length} />)} worldSteps={worldChapter ? <ResultSteps chapter={worldChapter} scene={resultScene} onScene={id => { onDismissReward(); setWorldScene(id); }} busy={worldBlocked || resultBusy} onGo={rankedResult ? undefined : (goal, keyboard) => { onDismissReward(); followStep(goal, keyboard); }} ru={ru} /> : undefined} worldCareer={worldCareer} onWorldGoal={worldBlocked || resultBusy ? undefined : (goal, keyboard) => { onDismissReward(); followGoal(goal, homeLifeRoutes, keyboard); }} careerInc={incremental?.inc} worldDirection={worldDirection} onWorldFix={incremental?.inc.world && !worldBlocked && !resultBusy ? (fixes, keyboard) => {
+        <ResultPresentation onReviewContract={!worldBlocked&&!resultBusy&&!competitionActive&&!state.draft&&sectionOpen('goals')&&sponsorChallenge?.status==='ready' ? keyboard=>{onDismissReward(state);goFromControl('home',keyboard);window.setTimeout(()=>openDeck('cw-home-deck','deals'),80);} : undefined} courtNoir={courtNoir} caseRow={wonNow?.kind === 'earned' && (wonNow.milestone === 'milestone:first-win' ? <CaseHero disabled={resultBusy} onOpen={() => openOne(wonNow)} /> : <CaseSaved count={sealed.length} />)} worldSteps={worldChapter ? <ResultSteps chapter={worldChapter} scene={resultScene} onScene={id => { onDismissReward(); setWorldScene(id); }} busy={worldBlocked || resultBusy} onGo={rankedResult ? undefined : (goal, keyboard) => { onDismissReward(); followStep(goal, keyboard); }} ru={ru} /> : undefined} worldCareer={worldCareer} onWorldGoal={worldBlocked || resultBusy ? undefined : (goal, keyboard) => { onDismissReward(); followGoal(goal, homeLifeRoutes, keyboard); }} careerInc={incremental?.inc} worldDirection={worldDirection} onWorldFix={incremental?.inc.world && !worldBlocked && !resultBusy ? (fixes, keyboard) => {
             onDismissReward();
             const drill = fixes.find(f => f.do === 'drill');
             const practice = fixes.find(f => f.do === 'practice');

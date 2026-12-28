@@ -1434,3 +1434,23 @@ it('offers a direct launch in the existing ordinary or title match preparation s
     expect(render({...props,state:prepareDeltaMatch(state,false,'balanced',undefined,false,'Mia & Leo')})).not.toContain('road11-prep-play');
   } finally {visualPilot.on=false;vi.unstubAllGlobals();}
 });
+
+it('shows the selected sponsor challenge in the current ordinary Matchday plan without changing Play or plan',async()=>{
+ const {fresh}=await createCareer();
+ const state={...fresh.save.delta,cleared:1,matchSeq:13};
+ const intent=matchIntent(state)!;
+ const challenge={status:'active' as const,badge:'Rayo 0/3',title:'Rayo Juice',detail:'Win 3 sets with Aggression · 18 sets left',task:'attack' as const,have:0,need:3,left:18};
+ const props={state,intent,clubhouse:true,premiumProgram:true,courtNoir:true,rivalMemory:()=> <div>Scout</div>,sponsorChallenge:challenge};
+ try{
+   visualPilot.on=true;
+   vi.stubGlobal('window',{location:{pathname:'/playtest',hostname:'127.0.0.1',search:'?manualServiceCareer1=6&collectionMastery1=2&visualPilot1=1&unifiedPremiumTestV1=1&careerReputation1=1&authoredKitMotion1=1&racketRolesV1=1&rarityOverlapV1=1&regionalRotation1=1&worldDraw1=1&careerWorld1=1&unifiedCareerWorldV1=1&club4ChangeoverV1=1'}});
+   const h=render({...props,plan:'balanced'});
+   expect(h).toContain('data-testid="wx-matchday-sponsor"');
+   expect(h).toContain('Needs Aggression wins');
+   expect(render({...props,plan:'net_pressure'})).toContain('Win with Aggression');
+   expect(h.match(/data-testid="wx-play-now"/g)).toHaveLength(1);
+   expect(render({...props,sponsorChallenge:undefined})).not.toContain('wx-matchday-sponsor');
+   expect(render({...props,sponsorChallenge:{...challenge,status:'ready'}})).not.toContain('wx-matchday-sponsor');
+   expect(render({...props,ru:true,t:tRu})).not.toContain('wx-matchday-sponsor');
+ }finally{visualPilot.on=false;vi.unstubAllGlobals();}
+});

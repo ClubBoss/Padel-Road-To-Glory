@@ -1,3 +1,4 @@
+import { contractMatchHint, type ContractChallenge } from './careerChallenge';
 import { MatchDisclosure } from './MatchDisclosure';
 import { ordinaryKitBonus } from './gearCompare';
 import { careerWorldPage } from '../careerWorld/flag';
@@ -123,6 +124,7 @@ export { livingArenaAvailable } from './waveX2Model';
 
 export function WaveX2Matchday({
   courtNoir = false,
+  sponsorChallenge,
   clubRevisitPicker,
   rivalMemory, rivalStars, groundCard,
   planRecords,
@@ -190,6 +192,7 @@ export function WaveX2Matchday({
   onCancelTour,
 }: {
   courtNoir?: boolean;
+  sponsorChallenge?: ContractChallenge;
   clubRevisitPicker?: ReactNode;
   /** Career World TEST: what the shown pair means to the career. */ rivalMemory?: (rival: string) => ReactNode; /** How that pair has been beaten so far. */ rivalStars?: (rival: string) => ReactNode; /** The club court of a set after the Crown. */ groundCard?: (rival: string, ground: Ground) => ReactNode;
   /** Career World: own sets on each plan against the shown pair. */ planRecords?: (rival: string) => Parameters<typeof LivingPlans>[0]['records'];
@@ -1306,6 +1309,7 @@ export function WaveX2Matchday({
           {!noirPlan && !scoutTechnical && scoutRead.tendency?.stats && <span>{scoutRead.tendency.stats}</span>}
           {scoutNote && <em>{scoutNote}</em>}
         </p>}
+        {courtNoir && !ru && sponsorChallenge?.status==='active' && !draft && !invalid && !disabled && !pending && live && !arenaEvent && !tour && !selectedVeteran && <p className="x2-small cw-matchup-scout" data-testid="wx-matchday-sponsor" aria-live="polite">{contractMatchHint(sponsorChallenge,displayPlan)}</p>}
         {!(noirPlan && scoutNote && prepared) && tacticAction}
         {planFirst && !calm && <>{!premiumOrdinary && receiveSetup}{scouting}</>}
         {calm && sideDoor?.other && sideRow}

@@ -364,8 +364,9 @@ export function WaveX2Home({
   const noirWork = Boolean(worldCan('clips') || noirDeals || noirCollect || world?.hourCents);
   const noirImprove = worldCan('invest') && !draftOpen && !activeTour && !activeCompetition;
   const doors = noir && !ru && !disabled && !busyPlay && !draftOpen && !activeTour && !activeCompetition ? world?.firstChampion : undefined;
-  const firstDoors = Boolean(doors?.sofia || doors?.sponsor);
-  const doorsLabel = doors?.sofia && doors.sponsor ? 'Sofia · offers' : doors?.sofia ? 'Try Sofia' : 'Sponsor offers';
+  const firstDoors = Boolean(doors?.sofia || doors?.lucas || doors?.sponsor || doors?.challenge);
+  const trialName = doors?.lucas ? 'Lucas' : doors?.sofia ? 'Sofia' : undefined;
+  const doorsLabel = doors?.challenge?.badge ?? (trialName && doors?.sponsor ? `${trialName} · offers` : trialName ? `Try ${trialName}` : 'Sponsor offers');
   const noirClub = Boolean(noir && !ru && (firstDoors || clubPanels.some(id => id !== 'invest')));
   const noirSpReady = Boolean(noirClub && clubPanels.includes('train') && athleteDevelopment && availableSp(athleteDevelopment.rpg) > 0 && !draftOpen);
   const openClubhouse = () => openSheet(clubSheet.current);
@@ -776,7 +777,7 @@ export function WaveX2Home({
           {world.full && <p className="x2-small">Home bank {formatCashCents(world.bankCents)} / {formatCashCents(world.full.cents)} · {world.full.hours} h capacity</p>}
           {noirCollect && world.onCollect && <button type="button" className="x2-btn" data-testid="cw-room-bank" disabled={disabled || busyPlay} onClick={world.onCollect}><Coins size={18} aria-hidden="true" />Collect {formatCashCents(world.bankCents)}</button>}
           {worldCan('clips') && <button type="button" className="x2-btn is-quiet" data-testid="cw-room-clips" disabled={disabled || busyPlay} onClick={e => { workSheet.current?.close(); openClips(e.currentTarget,e.detail === 0); }}><Video size={18} aria-hidden="true" />Record clips</button>}
-          {noirDeals && <button type="button" className="x2-btn is-quiet" data-testid="lh-deals" disabled={disabled || busyPlay} onClick={() => { workSheet.current?.close(); if (world.living?.onDeals) world.living.onDeals(); else openDeck('cw-home-deck', 'deals'); }}><Handshake size={18} aria-hidden="true" />Sponsors</button>}
+          {noirDeals && <button type="button" className="x2-btn is-quiet" data-testid="lh-deals" disabled={disabled || busyPlay} onClick={() => { workSheet.current?.close(); if (world.living?.onDeals) world.living.onDeals(); else openDeck('cw-home-deck', 'deals'); }}><Handshake size={18} aria-hidden="true" />{doors?.challenge?.status==='ready' ? doors.challenge.badge+' · Sponsor' : 'Sponsors'}</button>}
         </div>
       </Sheet>}
       {noir && world && noirClub && <Sheet ref={clubSheet} id="cn-home-clubhouse-sheet" title="Clubhouse">
@@ -785,8 +786,12 @@ export function WaveX2Home({
             <img src={partnerPortrait('partner_sofia',true)} alt="" width={36} height={36} decoding="async"/>
             <span><strong>Try Sofia</strong><small>Open a trial match setup</small></span><span className="cn-clubhouse-chev" aria-hidden="true">›</span>
           </button>}
-          {doors?.sponsor && <button type="button" className="cn-clubhouse-row cn-first-door" data-testid="cn-first-sponsors" onClick={()=>{clubSheet.current?.close();openDeck('cw-home-deck','deals');}}>
-            <Handshake size={20} aria-hidden="true"/><span><strong>Sponsor offers</strong><small>Optional playing contracts</small></span><span className="cn-clubhouse-chev" aria-hidden="true">›</span>
+          {doors?.lucas && <button type="button" className="cn-clubhouse-row cn-first-door" data-testid="cn-first-lucas" onClick={e=>{clubSheet.current?.close();doors.lucas?.(e.detail===0);}}>
+            <img src={partnerPortrait('partner_lucas',true)} alt="" width={36} height={36} decoding="async"/>
+            <span><strong>Try Lucas</strong><small>Open a trial match setup</small></span><span className="cn-clubhouse-chev" aria-hidden="true">›</span>
+          </button>}
+          {(doors?.sponsor || doors?.challenge) && <button type="button" className="cn-clubhouse-row cn-first-door" data-testid="cn-first-sponsors" onClick={()=>{clubSheet.current?.close();openDeck('cw-home-deck','deals');}}>
+            <Handshake size={20} aria-hidden="true"/><span><strong>{doors?.challenge?.title ?? 'Sponsor offers'}</strong><small>{doors?.challenge?.detail ?? 'Optional playing contracts'}</small></span><span className="cn-clubhouse-chev" aria-hidden="true">›</span>
           </button>}
           {([
             { id: 'goals', label: 'Goals & reputation', note: 'Season targets, renown and awards', icon: Target },
@@ -794,7 +799,7 @@ export function WaveX2Home({
             { id: 'titles', label: 'Titles & album', note: 'Won trophies and career milestones', icon: Trophy },
             { id: 'train', label: 'Development', note: 'Drills, skills and athlete growth', icon: Dumbbell },
             { id: 'more', label: 'Homes, trophies & style', note: 'Housing ladder, cabinet and playing build', icon: Layers },
-          ] as const).filter(item => clubPanels.includes(item.id) && !(item.id === 'deals' && doors?.sponsor)).map(item => (
+          ] as const).filter(item => clubPanels.includes(item.id) && !(item.id === 'deals' && (doors?.sponsor || doors?.challenge))).map(item => (
             <button key={item.id} type="button" className="cn-clubhouse-row" data-testid={`cn-club-open-${item.id}`}
               onClick={() => { clubSheet.current?.close(); openDeck('cw-home-deck', item.id); }}>
               <item.icon size={20} aria-hidden="true" />
