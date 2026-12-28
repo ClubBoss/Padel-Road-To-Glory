@@ -264,6 +264,67 @@
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-paid-summary > .x2-unlock [data-testid='pv-receipt-ordinary-scope'] {
   display: none;
 }
+.x2[data-court-noir] [data-court-noir-athlete] .cn-paid-prize[data-loot='cash'] { --cn-paid-accent: #f3ce74; }
+.x2[data-court-noir] [data-court-noir-athlete] .cn-paid-prize[data-loot='pp'] { --cn-paid-accent: #c7a4f7; }
+.x2[data-court-noir] [data-court-noir-athlete] .cn-item-pills {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 2px 0 4px;
+}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-item-pills > i {
+  font-style: normal;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, .07);
+  border: 1px solid rgba(255, 255, 255, .16);
+  color: var(--cn-muted);
+}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-item-pills > i[data-grade='rare'] { color: #8ad2f5; border-color: rgba(118, 190, 229, .45); background: rgba(118, 190, 229, .14); }
+.x2[data-court-noir] [data-court-noir-athlete] .cn-item-pills > i[data-grade='epic'] { color: #d5b8fa; border-color: rgba(196, 165, 242, .45); background: rgba(196, 165, 242, .14); }
+.x2[data-court-noir] [data-court-noir-athlete] .cn-item-pills > i[data-grade='legendary'] { color: #fae094; border-color: rgba(241, 212, 119, .5); background: rgba(241, 212, 119, .16); }
+.x2[data-court-noir] [data-court-noir-athlete] .cn-stat-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 3px 0 6px;
+}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid var(--cn-line);
+  color: var(--cn-text);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-stat-chip > svg {
+  width: 15px;
+  height: 15px;
+  min-width: 15px;
+  min-height: 15px;
+  flex: none;
+}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-stat-chip.is-gain {
+  color: #82f2cb;
+  background: rgba(127, 240, 200, .12);
+  border-color: rgba(127, 240, 200, .34);
+}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-stat-chip.is-loss {
+  color: #ffab94;
+  background: rgba(255, 171, 148, .1);
+  border-color: rgba(255, 171, 148, .3);
+}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-stat-chip > i { font-style: normal; font-size: 10px; }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-paid-summary > .x2-unlock > button {
   width: 100%;
   min-height: 46px;

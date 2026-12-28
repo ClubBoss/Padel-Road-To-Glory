@@ -273,14 +273,14 @@ function PaidReceiptStage({ receipt, archive, title, fresh, t, children }: Stage
       </div>
       :page.kind==='item'&&draw&&model?<div key={`item-${page.index}`} className="cn-paid-prize cn-paid-pop" aria-live="polite">
         <i className="cn-paid-rays" aria-hidden="true"/><i className="cn-paid-glow" aria-hidden="true"/>
-        <small className="cn-paid-rarity">{archiveRarityName(t,model.grade)} · Tier {model.tier}</small>
+        <small className="cn-paid-rarity">{archiveRarityName(t,model.grade)} · T{model.tier}</small>
         <CollectionItemArt id={draw.id}/>
-        <strong>{archiveModelName(t,draw.id,true)}</strong>
-        <small>{draw.duplicate?outcome?.kind==='promoted'? 'Merge level up!':outcome?.kind==='max'?'Max level':'Duplicate':'New item'}</small>
-      </div>:page.kind==='cash'?<div key="cash" className="cn-paid-prize cn-paid-pop" aria-live="polite">
+        <strong>{archiveModelName(t,draw.id,true).split(' · ')[0]}</strong>
+        <small>{draw.duplicate?outcome?.kind==='promoted'? 'Level up!':outcome?.kind==='max'?'Max level':'Duplicate':'New item'}</small>
+      </div>:page.kind==='cash'?<div key="cash" className="cn-paid-prize cn-paid-pop" data-loot="cash" aria-live="polite">
         <i className="cn-paid-rays" aria-hidden="true"/><i className="cn-paid-glow" aria-hidden="true"/>
         <Coins size={96} aria-hidden="true"/><strong>+{formatCashCents(page.amount)}</strong><small>Cash</small>
-      </div>:page.kind==='pp'?<div key="pp" className="cn-paid-prize cn-paid-pop" aria-live="polite">
+      </div>:page.kind==='pp'?<div key="pp" className="cn-paid-prize cn-paid-pop" data-loot="pp" aria-live="polite">
         <i className="cn-paid-rays" aria-hidden="true"/><i className="cn-paid-glow" aria-hidden="true"/>
         <Sparkles size={96} aria-hidden="true"/><strong>+{page.amount/2} PP</strong><small>Padel Points</small>
       </div>:<div className="cn-paid-summary" data-details-open={showDetails||undefined}>
