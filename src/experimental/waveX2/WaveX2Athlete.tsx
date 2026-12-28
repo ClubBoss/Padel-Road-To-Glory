@@ -22,10 +22,11 @@ import { masteryCopies, masteryLevel, masteryItemRate, MASTERY_ROMAN, EQUIPMENT_
 import { GrowthComparison, growthComparison, growthComparisonScope } from './GrowthComparison';
 import type { AthleteKitColor } from './athleteDisplayName';
 import { focusKitFitting } from './kitFocus';
+import { NoirDevelopment } from '../athleteMastery9/noirDevelopmentContext';
 import { DevelopmentJourney } from './JourneyGoalsCard';
 import { BuildChoiceCard } from './BuildChoiceCard';
 import type { BuildChoice } from './buildChoice';
-import { availableSp, permanentRank, type RpgState } from '../../lib/legacies/progression';
+import { availableSp, canTrainElementAtCap, permanentRank, type RpgState } from '../../lib/legacies/progression';
 import { choiceCopy } from '../incrementalV02/choiceCopy';
 import './maxAthlete.css';
 import './freezeExperience.css';
@@ -176,7 +177,7 @@ export function WaveX2Athlete({
   ownedKitPresetNamespace,
   buildChoice,
   onBuildChoice,
-  careerBuildCard,
+  careerBuildCard, careerPlanLabel,
   preferKitAxis,
   onBuyCase,
   onOpenPastSeriesCase,
@@ -220,6 +221,7 @@ export function WaveX2Athlete({
   onBuildChoice?: (choice: BuildChoice | undefined) => void;
   /** Optional career build card (careerBuild1); replaces the detached training-focus card when supplied. */
   careerBuildCard?: ReactNode;
+  careerPlanLabel?: string;
   /** Axis the career build asked the kit fitting to list first. */
   preferKitAxis?: PrimaryAxisId;
   onConfirmKitFitting?: (fitting: KitFitting) => Promise<boolean>;
@@ -656,20 +658,20 @@ export function WaveX2Athlete({
           </button>
         </div>;
   const freeSp = !disabled && !state.draft && playingRpg ? availableSp(playingRpg) : 0;
-  const attributesTool = progressionPanel && <Tool id="cw-tool-attributes" label="Attributes" icon={SlidersHorizontal} badge={freeSp > 0 ? `+${freeSp}` : undefined} hint={freeSp > 0 ? `${freeSp} to invest` : undefined}>{progressionPanel}</Tool>;
+  const attributesTool = progressionPanel && <Tool id="cw-tool-attributes" label="Attributes" icon={SlidersHorizontal} badge={freeSp > 0 ? `+${freeSp}` : undefined} hint={freeSp > 0 ? `${freeSp} to invest` : undefined}><NoirDevelopment.Provider value={courtNoir && !ru}>{progressionPanel}</NoirDevelopment.Provider></Tool>;
   const ordinaryTree = tab === 'talents' && playingRpg?.techniqueProfileV1 === 'ordinary-techniques-v1';
-  const trainingContext = <>{playtest && convergence && tab === 'training' && !livingTraining && <DevelopmentJourney state={state} t={t} ru={ru} curve={curve}
-        onTrain={disabled || earthActive || state.draft || state.tour?.active || state.training || !state.development || state.development.home || state.development.coach ? undefined : axis => onTrainAxis(axis, false)}/>}
-
-      {playtest && convergence && tab === 'training' && careerBuildCard}
-
-      {playtest && convergence && tab === 'training' && !careerBuildCard && onBuildChoice && <BuildChoiceCard choice={buildChoice} onChoose={onBuildChoice} ru={ru} t={t}
-        onTrain={disabled || earthActive || state.draft || state.tour?.active || state.training || !state.development || state.development.home || state.development.coach || (buildChoice && state.athlete.axes[buildChoice] >= DEVELOPMENT_CAP) ? undefined : axis => onTrainAxis(axis, false)}
-        onGear={buildChoice && onConfirmKitFitting && focusKitFitting(state, buildChoice) ? () => onTab('equipment') : undefined}/>}</>;
-  const trainingIdentity = <>{training && displayNameEditor}
-      {training && clubhouse && playingRpg?.techniqueProfileV1 === 'ordinary-techniques-v1' &&
-        <AthleteSpecializationCard rpg={playingRpg} delta={state} ru={ru} t={t} /> }</>;
-
+  const noirDevelop = courtNoir && !ru;
+  const journey = playtest && convergence && training && !livingTraining && <DevelopmentJourney state={state} t={t} ru={ru} curve={curve} noir={noirDevelop}
+    onTrain={disabled || earthActive || state.draft || state.tour?.active || state.training || !state.development || state.development.home || state.development.coach ? undefined : axis => onTrainAxis(axis, false)}/>;
+  const plan = playtest && convergence && training && (careerBuildCard || (onBuildChoice && <BuildChoiceCard choice={buildChoice} onChoose={onBuildChoice} ru={ru} t={t}
+    onTrain={disabled || earthActive || state.draft || state.tour?.active || state.training || !state.development || state.development.home || state.development.coach || (buildChoice && state.athlete.axes[buildChoice] >= DEVELOPMENT_CAP) ? undefined : axis => onTrainAxis(axis, false)}
+    onGear={buildChoice && onConfirmKitFitting && focusKitFitting(state, buildChoice) ? () => onTab('equipment') : undefined}/>));
+  const trainingContext = <>{journey}{plan}</>;
+  const specialization = training && clubhouse && playingRpg?.techniqueProfileV1 === 'ordinary-techniques-v1' && <AthleteSpecializationCard rpg={playingRpg} delta={state} ru={ru} t={t} />;
+  const trainingIdentity = noirDevelop && training ? <div className="r8-identity">
+    <div className="r8-profile-heading"><HeroFace alt="" width={60} height={60}/><div><small>Player profile</small><strong>{displayName || state.athlete.athleteName}</strong></div></div>
+    {specialization}{displayNameEditor && <details className="r8-fold"><summary>Name &amp; appearance</summary>{displayNameEditor}</details>}</div>
+    : <>{training && displayNameEditor}{specialization}</>;
   /** Career World keeps the page for the choice at hand: everything else is a round picture that opens a sheet. */
   const profileTool = () => (athleteProfileCard || training) && <Tool id="cw-tool-profile" label="Profile" title="Athlete profile" icon={IdCard}>{trainingIdentity}{athleteProfileCard}</Tool>;
   const unfoldContext = (node: HTMLDetailsElement) => {
@@ -677,7 +679,7 @@ export function WaveX2Athlete({
     for (const fold of node.querySelectorAll<HTMLDetailsElement>(':scope > div > details')) fold.open = true;
   };
   const profileDetail = (athleteProfileCard || training) && <details className="cn-athlete-fold" onToggle={event => { if (event.target === event.currentTarget) unfoldContext(event.currentTarget); }}><summary data-testid="cw-tool-profile"><IdCard size={19} aria-hidden="true" />Profile</summary><div>{trainingIdentity}{athleteProfileCard}</div></details>;
-  const attributesDetail = progressionPanel && <details className="cn-athlete-fold" onToggle={event => { if (event.target === event.currentTarget) unfoldContext(event.currentTarget); }}><summary data-testid="cw-tool-attributes"><SlidersHorizontal size={19} aria-hidden="true" />Attributes{freeSp > 0 && <b>+{freeSp}</b>}</summary><div>{progressionPanel}</div></details>;
+  const attributesDetail = progressionPanel && <details className="cn-athlete-fold" onToggle={event => { if (event.target === event.currentTarget) unfoldContext(event.currentTarget); }}><summary data-testid="cw-tool-attributes"><SlidersHorizontal size={19} aria-hidden="true" />Attributes{freeSp > 0 && <b>+{freeSp}</b>}</summary><div><NoirDevelopment.Provider value={noirDevelop}>{progressionPanel}</NoirDevelopment.Provider></div></details>;
   /** What is worn in the chosen slot. Career World shows the other choices first: the worn item is already on the figure above. */
   const wornItem = <>
             {experience && kit ? <EquippedKitSpotlight slot={slot} id={equippedId} ru={ru} t={t}
@@ -1831,7 +1833,13 @@ export function WaveX2Athlete({
         {gearTiles && !kit && !pairing && !ordinaryTree && <div className="cw-launch-row cw-tool-row">
           {training && !courtNoir && !elementFirst && elementTraining && <Tool id="cw-tool-elements" label="Elements" title="Element training" icon={Flame}>{elementTraining}</Tool>}
           {training && attributesTool}
-          {training && <Tool id="cw-tool-goals" label="Goals" title="Training goals and plans" icon={ClipboardList}>{trainingContext}{courtNoir && !elementFirst && elementTraining && <details className="cn-athlete-fold"><summary data-testid="cw-tool-elements"><Flame size={19} aria-hidden="true" />Element training</summary><div>{elementTraining}</div></details>}</Tool>}
+          {training && <Tool id="cw-tool-goals" label="Goals" title="Training goals and plans" icon={ClipboardList}>{noirDevelop ? <div className="r8-goals-sheet">
+            {state.development?.home && <p role="status" className="r8-kicker" data-testid="r8-active-drill">{state.development.home.axis} drill · {state.development.home.paused ? 'paused' : 'in progress'}</p>}
+            {!careerPlanLabel && journey}{plan && <details className="r8-fold" open={careerPlanLabel ? true : undefined} onToggle={event=>{if(event.target===event.currentTarget)unfoldContext(event.currentTarget);}}>
+              <summary data-testid="r8-change-plan">Training plan{careerPlanLabel && <> · <span>{careerPlanLabel}</span></>}</summary><div><NoirDevelopment.Provider value={true}>{plan}</NoirDevelopment.Provider></div></details>}
+            {careerPlanLabel && journey && <details className="r8-fold"><summary>Other career goals</summary>{journey}</details>}
+            {!elementFirst && elementTraining && playingRpg && canTrainElementAtCap(playingRpg) && <details className="r8-fold"><summary data-testid="cw-tool-elements">Element training</summary><div><NoirDevelopment.Provider value={true}>{elementTraining}</NoirDevelopment.Provider></div></details>}
+          </div> : <>{trainingContext}{courtNoir && !elementFirst && elementTraining && <details className="cn-athlete-fold"><summary data-testid="cw-tool-elements"><Flame size={19} aria-hidden="true" />Element training</summary><div>{elementTraining}</div></details>}</>}</Tool>}
           {profileTool()}
         </div>}
         {!gearTiles && training && <details className="pv-panel pv-disclosure pv-athlete-more">

@@ -28,6 +28,7 @@ import {
   type TalentVisualFamily,
   type TalentVisualStatus,
 } from '../rewardExperience/TalentTreePrimitives';
+import './noirDevelopment.css';
 import { TechniqueCourt } from '../careerWorld/CourtEffect';
 import { careerWorldPage } from '../careerWorld/flag';
 import { AXIS_WORD, techniqueStand, useBodyLevels } from '../livingHome/body';
@@ -108,6 +109,8 @@ export function InteractiveTalentTree({
   const courtScenes = careerWorldPage(), moreTools = useContext(MoreTools);
   const courtNoir = visualPilot && courtScenes && Boolean(moreTools) && typeof window !== 'undefined' &&
     unifiedAlphaEnabled(window.location.pathname, window.location.hostname, new URLSearchParams(window.location.search));
+  const noirDeck = courtNoir && !ru;
+  const libraryRef = useRef<HTMLDivElement>(null);
   const heading = useId();
   const [chosenId, setSelectedId] = useState<TechniqueIdV1>();
   const [branchFilter, setBranchFilter] = useState<'all' | Axis | 'hybrid'>('all');
@@ -400,6 +403,41 @@ export function InteractiveTalentTree({
           )}
         </p>
   </>;
+  const openCollection = () => {
+    setBranchFilter('all');
+    bringTool(libraryRef.current);
+    libraryRef.current?.querySelector<HTMLSelectElement>('select')?.focus({preventScroll:true});
+  };
+  const library = noirDeck && <div className="r8-library" ref={libraryRef} data-testid="ad-talent-all-list">
+    <label className="r8-filter">School <select aria-label="Filter techniques by school" value={branchFilter}
+      onChange={event => setBranchFilter(event.currentTarget.value as typeof branchFilter)}>
+      <option value="all">All schools</option>
+      {ROOT_PILLARS.map(p => <option key={p.axis} value={p.axis}>{p.en} · {STAT_NAMES[p.axis][0]}</option>)}
+      <option value="hybrid">Hybrid</option>
+    </select></label>
+    <div className="r8-tech-list">{allNodes.filter(matchesFilter).map(info => <button key={info.id} type="button"
+      className="r8-tech-row" data-noir-technique={info.id} data-testid={'r8-technique-'+info.id}
+      onClick={event => selectTreeNode(info.id,event.detail===0)}>
+      <TechniqueCourt id={info.id}/><span><strong>{info.copy.name}</strong><small>{info.badge}</small></span>
+      <span className="r8-tech-end" aria-hidden="true">{info.equipped ? <Check size={17}/> : '›'}</span>
+    </button>)}</div>
+  </div>;
+  const fieldKit = noirDeck && <div className="r8-field-kit" data-testid="am9-loadout-dock">
+    <p className="r8-kicker">{used} of {TECHNIQUE_ACTIVE_CAP_V1} on court</p>
+    <ol>{Array.from({length:TECHNIQUE_ACTIVE_CAP_V1},(_,idx)=>{
+      const target=byId.get(equippedIds[idx]!);
+      return <li key={idx} data-slot-index={idx+1}>{target ? <button type="button" className="r8-tech-row"
+        onClick={e=>selectTreeNode(target.id,e.detail===0)}><TechniqueCourt id={target.id}/><span><strong>{target.copy.name}</strong><small>Equipped · review</small></span><span aria-hidden="true">›</span></button>
+        : <span className="r8-empty"><b>{String(idx+1).padStart(2,'0')}</b>Open slot</span>}</li>;
+    })}</ol>
+    <p className="r8-foot">{used ? 'Selecting a technique lets you review it before making changes.' : 'Learn a technique, then equip it with a refundable point.'}</p>
+    <button className="x2-btn r8-open-library" type="button" data-testid="r8-browse-techniques" onClick={openCollection}>Browse techniques</button>
+  </div>;
+  const fieldGuide=noirDeck && <div className="r8-guide"><ol>
+    <li><b>01</b><div><strong>Unlock</strong><small>Finish an ordinary Live set and meet the permanent ranks. Gear does not count.</small></div></li>
+    <li><b>02</b><div><strong>Learn for free</strong><small>A learned technique stays yours.</small></div></li>
+    <li><b>03</b><div><strong>Equip for the match</strong><small>Up to {TECHNIQUE_ACTIVE_CAP_V1} at once. Unequip to return the point.</small></div></li>
+  </ol><p className="r8-foot">Auto may use equipped techniques when the shot fits. In Manual, you choose your shot.</p></div>;
   const loadout = (
     <div className="am9-loadout-dock" data-testid="am9-loadout-dock">
       <div className="am9-loadout-dock-meta" role="status">
@@ -607,9 +645,9 @@ export function InteractiveTalentTree({
       )}
 
       {courtScenes ? <div className="cw-launch-row cw-tool-row">
-        <Tool id="cw-tool-loadout" label="Equipped" title="Equipped techniques" icon={BookOpenCheck} badge={`${used}/${TECHNIQUE_ACTIVE_CAP_V1}`} hint={`${used} of ${TECHNIQUE_ACTIVE_CAP_V1}`}>{loadout}</Tool>
-        <Tool id="cw-tool-all" label="All" title="All techniques" icon={LayoutGrid}>{filterStrip}<div className="cw-technique-list" data-testid="ad-talent-all-list">{others.map(info => renderNodeCard(info, false))}</div></Tool>
-        <Tool id="cw-tool-how" label="Guide" title="How techniques and points work" icon={CircleHelp}>{rules}{courtNoir && <div className="cn-athlete-workshop">{moreTools}</div>}</Tool>
+        <Tool id="cw-tool-loadout" label="Equipped" title="Equipped techniques" icon={BookOpenCheck} badge={`${used}/${TECHNIQUE_ACTIVE_CAP_V1}`} hint={`${used} of ${TECHNIQUE_ACTIVE_CAP_V1}`}>{noirDeck ? fieldKit : loadout}</Tool>
+        <Tool id="cw-tool-all" label="All" title="All techniques" icon={LayoutGrid}>{noirDeck ? library : <>{filterStrip}<div className="cw-technique-list" data-testid="ad-talent-all-list">{others.map(info => renderNodeCard(info, false))}</div></>}</Tool>
+        <Tool id="cw-tool-how" label="Guide" title="How techniques and points work" icon={CircleHelp}>{noirDeck ? fieldGuide : rules}{courtNoir && <div className="cn-athlete-workshop">{moreTools}</div>}</Tool>
         {!courtNoir && moreTools}
       </div> : <>
       {visualPilot ? <>

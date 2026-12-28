@@ -86,7 +86,7 @@ import { earnedRacketTrial, earnedRacketTrialEnabled } from './earnedRacketTrial
 import { IntegratedLiveBuild } from './IntegratedLiveBuild';
 import { localTrainingFocusEnabled, readBuildChoice, writeBuildChoice, type BuildChoice } from './buildChoice';
 import { buildAxes, careerBuildEnabled, MATCH_PLANS, recipePreparationUpdate, reviewMatchRecipe, readCareerBuild, readMatchRecipes, sameRecipe, writeCareerBuild, type CareerBuild, type MatchRecipe } from './careerBuild';
-import { CareerBuildCard, HomeBuildStrip, ResultBuildStep } from './CareerBuildCard';
+import { buildName, CareerBuildCard, HomeBuildStrip, ResultBuildStep } from './CareerBuildCard';
 import { MatchBuildsPanel } from './MatchBuildsPanel';
 import { CrownAirComparisonCard } from './CrownAirComparisonCard';
 import { buildCrownAirComparison, saveNewCrownAirComparison, transferCrownAirComparison } from './crownAirComparison';
@@ -3360,6 +3360,7 @@ export function WaveX2CareerView({
             buildChoice={buildChoice}
             onBuildChoice={buildNamespace ? chooseBuild : undefined}
             preferKitAxis={careerBuild ? careerBuildKitAxis : undefined}
+            careerPlanLabel={careerBuild ? buildName(careerBuild,ru) : undefined}
             careerBuildCard={careerBuildNamespace && convergence ? <CareerBuildCard staminaCareer={staminaCareer} state={state} rpg={convergence.rpg}
               build={careerBuild} onChoose={chooseCareerBuild} disabled={careerBuildBusy} ru={ru} t={t}
               trainerBudget={careerBuildDrillOpen ? trainerBudget : undefined}

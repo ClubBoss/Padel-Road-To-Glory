@@ -3,7 +3,8 @@ import { gearValue } from './gearCompare';
 import { TechniqueMastery } from './techniqueMastery';
 import { staminaCareerBenefit } from './staminaCareerCopy';
 import { PointPlans, type ControlPlanReview } from './PointPlans';
-import { useEffect, useId, useRef, useState } from 'react';
+import { NoirDevelopment } from '../athleteMastery9/noirDevelopmentContext';
+import { useContext, useEffect, useId, useRef, useState } from 'react';
 import { hasLongAthlete, allocate, angleAccess, availableSp, axes, athleteLevel, nextAthleteXp, nextAthletePointXp, level, netRushAccess, permanentRank, techniqueAccessV1, techniqueLearnedV1, thresholds, type Axis, type RpgState } from '../../lib/legacies/progression';
 import { techniqueCatalogue } from '../athleteMastery9/techniqueRegistryV1';
 import { ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
@@ -33,6 +34,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
   rpg: RpgState; delta: DeltaState; remaining?: number; disabled: boolean; ru: boolean;
   act: (a: CandidateAction) => void; cupWithRpg?: boolean; directEarthTraining?: boolean; reviewPermanentAllocation?: boolean; ordinaryQuickPrep?: boolean;
 }) {
+  const noir = useContext(NoirDevelopment) && !ru;
   const t = playerWords((en, russian) => ru ? russian : en, ru);
   const free = availableSp(rpg);
   const n = athleteLevel(rpg);
@@ -119,7 +121,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
         : undefined
   ) : undefined;
 
-  return <section className="legacy-athlete" data-testid="convergence-athlete" aria-label={t('Four Legacies athlete','Атлет четырёх школ')}>
+  return <section className="legacy-athlete" data-testid="convergence-athlete" data-r8-attributes={noir || undefined} aria-label={t('Four Legacies athlete','Атлет четырёх школ')}>
     <div className="legacy-athlete-header"><strong>{t('Athlete','Атлет')} · {t('Level','Ур.')} {n}</strong><b data-testid="convergence-budget" ref={budgetFocus} tabIndex={reviewPermanentAllocation ? -1 : undefined}>{free > 0 && !wait ? t('Allocate: ', 'Вложить: ') : t('Points: ', 'Очки: ')}{free}</b></div>
     {hasLongAthlete(rpg) && nextPoint!==undefined && rpg.xp>=160 && <small>{t("Next skill point at","Следующее очко развития при")} {nextPoint} XP</small>}
     {hasLongAthlete(rpg) && nextPoint===undefined && <small>{t("All skill points earned. Further levels mark career experience.","Все очки развития получены. Дальнейшие уровни отражают опыт карьеры.")}</small>}
@@ -138,13 +140,14 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
       'These points and Soft Angle do not affect Quick sets. Train Power, Agility or Control to build toward a base rank that Quick uses.',
       'Эти очки и «Мягкий угол» не влияют на быстрые сеты. Тренируйте силу, ловкость или контроль, чтобы приблизиться к базовому рангу, который учитывается в быстром сете.',
     )}</p>}
-    {showQuickPrep && <small id={liveStatLegend}>{t('Live stats below include development ranks and equipped kit.', 'Ниже характеристики для Live с учётом развития и экипировки.')}</small>}
+    {showQuickPrep && !noir && <small id={liveStatLegend}>{t('Live stats below include development ranks and equipped kit.', 'Ниже характеристики для Live с учётом развития и экипировки.')}</small>}
+    {noir && <p className="r8-kicker">Permanent ranks · for Live techniques</p>}
     <div className="legacy-axes">
       {axes.map(axis => {
         const core = (axis === 'endurance' ? 0 : delta.athlete.axes[axis]) + permanentRank(rpg, axis);
         const kit = axis === 'endurance' ? 0 : gear[axis];
         const [element, name] = copy[axis][ru ? 1 : 0].split(' · ');
-        const rank = core + (kit ? ' +' + gearValue(kit) : '');
+        const rank = noir ? String(permanentRank(rpg,axis)) : core + (kit ? ' +' + gearValue(kit) : '');
         const ready = !wait && free > 0;
         const reviewRpg = ready && rpg.techniqueProfileV1 === 'ordinary-techniques-v1' &&
           !delta.tour?.active && !delta.trialPartner && !delta.sportResearch ? allocate(rpg,axis) : undefined;
@@ -155,10 +158,10 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
           ref={node => { if (node) controls.current[axis]=node; else delete controls.current[axis]; }}
           disabled={wait || free === 0 || (reviewPermanentAllocation && free < 0)} onClick={() => review(axis)}
           aria-pressed={reviewPermanentAllocation ? selection?.axis === axis : undefined}
-          aria-describedby={[showQuickPrep && liveStatLegend, selection?.axis === axis && 'allocate-review-detail'].filter(Boolean).join(' ') || undefined}
+          aria-describedby={[showQuickPrep && !noir && liveStatLegend, selection?.axis === axis && 'allocate-review-detail'].filter(Boolean).join(' ') || undefined}
           aria-label={(ready ? reviewPermanentAllocation ? t('Review permanent point: ', 'Проверить вложение очка: ')
             : t('Invest a point: ', 'Вложить очко: ') : '') + copy[axis][ru ? 1 : 0] + ' ' + rank + (unlock ? t('. Opens: ', '. Откроет: ') + unlock : '')}>
-          <span>{element}</span><strong>{rank}</strong>
+          <span>{noir ? {power:'Shot pace',agility:'Movement',control:'Accuracy',endurance:'Stamina'}[axis] : element}</span><strong>{rank}</strong>
           <b>{name}</b>{ready && <i aria-hidden="true">+</i>}
           {unlock && <small className="am9-axis-unlock-hint" data-testid={'am9-axis-unlock-'+axis}>→ {unlock}</small>}
         </button>;
@@ -187,7 +190,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
           : t('Back to Live setup', 'К подготовке Live')}
       </button>
     </div>}
-    <small>{!showQuickPrep && t('Base + kit. ', 'База + экипировка. ')}{t('Athlete XP earns points; Career XP is separate. Drills cost no points.', 'Очки даёт XP атлета, не XP карьеры. Тренировки очков не тратят.')}</small>
+    <small>{noir ? 'Sets earn Athlete XP. Free drills spend no points.' : <>{!showQuickPrep && t('Base + kit. ', 'База + экипировка. ')}{t('Athlete XP earns points; Career XP is separate. Drills cost no points.', 'Очки даёт XP атлета, не XP карьеры. Тренировки очков не тратят.')}</>}</small>
     <div className="legacy-athlete-help">
     {directEarthTraining && <details>
       <summary>{t('What changes on court?', 'Что меняется на корте?')}</summary>

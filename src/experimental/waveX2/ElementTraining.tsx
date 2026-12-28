@@ -1,5 +1,6 @@
 import { Play } from 'lucide-react';
-import { useState } from 'react';
+import { NoirDevelopment } from '../athleteMastery9/noirDevelopmentContext';
+import { useContext, useState } from 'react';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import '../athleteMastery9/athleteMastery9.css';
 import {
@@ -87,6 +88,7 @@ export function ElementTraining({ rpg, state, runningId, remaining, disabled, ac
   development?: { crowned: boolean };
 }) {
   const visualPilot = usePremiumVisualPilot();
+  const noir = useContext(NoirDevelopment);
   const [selected, setSelected] = useState<ElementTrainingAxis>();
   if (!canTrainElementAtCap(rpg)) return null;
   const running = elementSessionAxis(runningId);
@@ -106,6 +108,7 @@ export function ElementTraining({ rpg, state, runningId, remaining, disabled, ac
         className="x2-btn is-small is-quiet" disabled={Boolean(running && running !== axis)}
         onClick={() => setSelected(axis)}>{t(NAME[axis][0], NAME[axis][1])}</button>)}
     </div> : explanation}
+    {noir && <div className="r8-element-hero"><img src={`/assets/career-art/gym/${shown}-0.webp`} alt="" width="52" height="52"/><div><small>{NAME[shown][0]} school</small><strong>{NAME[shown][2]} mastery</strong></div></div>}
     <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 12 }}>{(visualPilot ? [shown] : ELEMENT_TRAINING_AXES).map(axis => {
       const n = elementNextRank(rpg, axis, integrated);
       const [el, elRu, name, nameRu] = NAME[axis];
