@@ -15,7 +15,7 @@ import { rivalBook, starTally } from './rivalStars';
 import { FACE, KIND, part, stage } from './Story';
 import { CHAPTER_CLUB, CHAPTER_FACE, NAMES, type Who } from './storyBeats';
 import { CHAPTER_COUNT, chapterTitle, peopleOf, PEOPLE, sceneMark, storyCount, unwatched, type Person, type SceneId } from './storyline';
-import { setLabel } from './view';
+import { setLabel, titleName } from './view';
 
 /** The club noticeboard: chapters, people and achievements of one career in one place. */
 export type BoardTab = 'chapters' | 'people' | 'rivals' | 'feats';
@@ -69,33 +69,48 @@ function FeatArt({ id, shelf }: { id: string; shelf: ShelfId }) {
   if (shelf === 'life') return <ThingArt id={LIFE_ART[id.split('-')[0]!] ?? 'dog'} />;
   return shelf === 'character' || shelf === 'tactics' || shelf === 'team' ? <img src={awardArt(shelf)} alt="" decoding="async" /> : <DeedArt id={id} count={false} />;
 }
-function FeatRow({ feat, shelf, inc, onGo, ru }: { feat: Feat; shelf: ShelfId; inc: IncState; onGo?: Go; ru: boolean }) {
-  const body = <><span className="cw-feat-art"><FeatArt id={feat.id} shelf={shelf} /></span><span className="cw-feat-text"><strong>{feat.title[ru ? 1 : 0]}</strong>
+const featName=(f:Feat)=>/^club-[123]$/.test(f.id)?titleName(`club-${f.need-1}`)[0]:f.title[0];
+function FeatRow({ notebook=false,feat, shelf, inc, onGo, ru }: { notebook?:boolean; feat: Feat; shelf: ShelfId; inc: IncState; onGo?: Go; ru: boolean }) {
+  const body = <><span className="cw-feat-art"><FeatArt id={feat.id} shelf={shelf} /></span><span className="cw-feat-text"><strong>{notebook?featName(feat):feat.title[ru ? 1 : 0]}</strong>
     {feat.done ? feat.seq ? <small>{setLabel(inc.world!, feat.seq, ru)}</small> : null : feat.need > 1 && <span className="cw-person-need"><span className="cw-bar" style={part(feat.have / feat.need)}><i /></span><b className="x2-num">{feat.have}/{feat.need}</b></span>}</span></>;
   return <li data-done={feat.done || undefined}>{!feat.done && feat.goal && onGo ? <button type="button" data-testid={`cw-feat-${feat.id}`} onClick={e => onGo(feat.goal!, e.detail === 0)}>{body}<ChevronRight size={18} aria-hidden="true" /></button>
     : <div>{body}{feat.done ? <Check size={18} strokeWidth={3} aria-label={ru ? 'Сделано' : 'Done'} /> : <Lock size={15} aria-hidden="true" />}</div>}</li>;
 }
 function Feats({ courtNoir = false, shelves, inc, onGo, ru }: { courtNoir?: boolean; shelves: readonly Shelf[]; inc: IncState; onGo?: Go; ru: boolean }) {
   const [moreOpen, setMoreOpen] = useState(false);
-  const [picked, pick] = useState<ShelfId>(), shown = shelves.find(s => s.id === picked), back = useRef<HTMLButtonElement>(null), l = (p: Pair) => p[ru ? 1 : 0], from = useRef<ShelfId>(undefined), grid = useRef<HTMLElement>(null);
+  const [picked, pick] = useState<ShelfId>(), shown = shelves.find(s => s.id === picked), back = useRef<HTMLButtonElement>(null), l = (p: Pair) => p[ru ? 1 : 0], from = useRef<ShelfId>(undefined), leadLink=useRef(false), grid = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     if (picked) { from.current = picked; back.current?.focus({ preventScroll: true }); }
-    else if (from.current) { const prior = grid.current?.querySelector<HTMLElement>(`[data-testid="cw-shelf-${from.current}"]`);
+    else if (from.current) { const prior = grid.current?.querySelector<HTMLElement>(leadLink.current?'[data-testid="cn-earned-highlight"]':`[data-testid="cw-shelf-${from.current}"]`);
       if (courtNoir && !ru) prior?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      prior?.focus({ preventScroll: true }); from.current = undefined; }
+      prior?.focus({ preventScroll: true }); leadLink.current=false; from.current = undefined; }
   }, [picked]);
+  const notebook=courtNoir && !ru, pickFeat=(f:Feat,id:ShelfId)=><FeatRow notebook={notebook} key={f.id} feat={f} shelf={id} inc={inc} onGo={onGo} ru={ru}/>;
   if (shown) return <div className="cw-feats-open" data-testid="cw-feats-open"><button ref={back} type="button" className="cw-feats-back" data-testid="cw-feats-back" onClick={() => pick(undefined)}><ChevronLeft size={20} aria-hidden="true" /><strong>{l(shown.name)}</strong><span className="x2-num">{shown.done}/{shown.total}</span></button>
-    <ul className="cw-feat-list">{[...shown.next, ...shown.latest].map(f => <FeatRow key={f.id} feat={f} shelf={shown.id} inc={inc} onGo={onGo} ru={ru} />)}</ul></div>;
+    {notebook?<div className="cn-booklet">
+      {shown.earned[0]&&<><h3>Earned</h3><ul className="cw-feat-list">{pickFeat(shown.earned[0],shown.id)}</ul></>}
+      {shown.next[0]&&<><h3>Up next</h3><ul className="cw-feat-list">{pickFeat(shown.next[0],shown.id)}</ul></>}
+      {shown.earned.length>1&&<details className="cn-book-fold" data-testid="cn-award-history"><summary>Other earned awards · {shown.earned.length-1}</summary><ul className="cw-feat-list">{shown.earned.slice(1).map(f=>pickFeat(f,shown.id))}</ul></details>}
+      {shown.next.length>1&&<details className="cn-book-fold"><summary>More milestones</summary><ul className="cw-feat-list">{shown.next.slice(1).map(f=>pickFeat(f,shown.id))}</ul></details>}
+    </div>:<ul className="cw-feat-list">{[...shown.next,...shown.latest].map(f=>pickFeat(f,shown.id))}</ul>}</div>;
   const started = shelves.filter(s => s.done > 0), untouched = shelves.filter(s => s.done === 0);
-  const renderShelf = (s: Shelf) => <li key={s.id}><button type="button" data-testid={`cw-shelf-${s.id}`} data-metal={s.metal} style={part(s.done / s.total) as CSSProperties} onClick={() => { if (!s.done) setMoreOpen(true); pick(s.id); }}>
+  const renderShelf = (s: Shelf) => <li key={s.id}><button type="button" data-testid={`cw-shelf-${s.id}`} data-metal={s.metal} style={part(s.done / s.total) as CSSProperties} onClick={() => { if (!s.done && !(s.id==='clubs'&&!started.length)) setMoreOpen(true); pick(s.id); }}>
     <i>{s.id === 'life' ? <ThingArt id="dog" /> : <img src={awardArt(s.id)} alt="" width={42} height={42} decoding="async" />}</i><strong>{l(s.name)}</strong><span className="x2-num">{s.done}/{s.total}</span></button></li>;
-  if (!courtNoir || ru || !started.length || !untouched.length) return <ul ref={e => { grid.current = e; }} className="cw-medals">{shelves.map(renderShelf)}</ul>;
+  // A current-total milestone without a recorded set number is earned, but cannot honestly be called the latest.
+  const dated=started.flatMap(s=>s.latest.filter(f=>f.seq!==undefined).map(f=>({s,f}))).sort((a,b)=>b.f.seq!-a.f.seq!)[0];
+  const firstClub=!started.length?shelves.find(s=>s.id==='clubs'):undefined;
+  const ordered=[...started].sort((a,b)=>(b.latest[0]?.seq??0)-(a.latest[0]?.seq??0));
+  const visible=ordered.slice(0,3), otherStarted=ordered.slice(3);
+  const more=[...otherStarted,...untouched.filter(s=>s!==firstClub)];
+  if (!notebook) return <ul ref={e => { grid.current = e; }} className="cw-medals">{shelves.map(renderShelf)}</ul>;
   return <div style={{ display: 'grid', gap: 10 }} ref={e => { grid.current = e; }}>
-    <ul className="cw-medals">{started.map(renderShelf)}</ul>
-    <details className="cw-medals-more" data-testid="cw-shelves-unstarted" open={moreOpen} onToggle={e => setMoreOpen(e.currentTarget.open)}>
-      <summary><span>More categories ({untouched.length} not started)</span><ChevronRight size={16} aria-hidden="true" /></summary>
-      <ul className="cw-medals">{untouched.map(renderShelf)}</ul>
-    </details>
+    {dated&&<button type="button" className="cn-award-lead" data-testid="cn-earned-highlight" onClick={()=>{leadLink.current=true;pick(dated.s.id);}}><i><FeatArt id={dated.f.id} shelf={dated.s.id}/></i><span><small>{setLabel(inc.world!,dated.f.seq!,false)}</small><strong>{featName(dated.f)}</strong></span><ChevronRight size={18} aria-hidden="true"/></button>}
+    {firstClub&&<div className="cn-booklet"><h3>First club title</h3><ul className="cw-medals">{renderShelf(firstClub)}</ul></div>}
+    {visible.length>0&&<ul className="cw-medals">{visible.map(renderShelf)}</ul>}
+    {more.length>0&&<details className="cw-medals-more" data-testid="cw-shelves-unstarted" open={moreOpen} onToggle={e => setMoreOpen(e.currentTarget.open)}>
+      <summary><span>More categories · {more.length}{otherStarted.length?'':' not started'}</span><ChevronRight size={16} aria-hidden="true" /></summary>
+      <ul className="cw-medals">{more.map(renderShelf)}</ul>
+    </details>}
   </div>;
 }
 
@@ -115,7 +130,7 @@ export function StoryBoard({ courtNoir = false, state, inc, cups, chapter, seen,
   };
   const page: Readonly<Record<BoardTab, ReactNode>> = {
     chapters: <Chapters inc={inc} count={count} chapter={chapter} seen={seen} onScene={onScene} onGo={onGo} ru={ru} />,
-    rivals: <RivalBook state={state} world={inc.world} onGo={onGo} />,
+    rivals: <RivalBook notebook={courtNoir && !ru} state={state} world={inc.world} onGo={onGo} />,
     people: <People notebook={courtNoir} state={state} inc={inc} onScene={onScene} ru={ru} />, feats: <Feats courtNoir={courtNoir} shelves={shelves} inc={inc} onGo={onGo} ru={ru} /> };
   return <section className="x2-card cw-club-board" data-testid="cw-story-shelf" aria-label={ru ? 'Доска клуба' : 'Club board'}>
     <div className="cw-tabs" data-tabs={TABS.length} role="tablist" aria-label={ru ? 'Доска клуба' : 'Club board'} ref={tabs} onKeyDown={move}>{TABS.map(([id, name, n, fresh]) => <button key={id} type="button" role="tab" id={`cw-tab-${id}`} aria-controls="cw-board-page" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} data-testid={`cw-board-${id}`} data-fresh={fresh || undefined} onClick={() => onTab(id)}><strong>{name[ru ? 1 : 0]}</strong><span className="x2-num">{n}</span></button>)}</div>

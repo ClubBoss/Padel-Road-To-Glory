@@ -19,10 +19,11 @@ export function rivalExtremes(state: DeltaState) {
   return { ...(best ? { best } : {}), ...(hard ? { hard } : {}), met: rows.length, beaten: rows.filter(r => r.won > 0).length };
 }
 /** The whole career at a glance: sets, pairs, clubs and how far the athlete has come. Saved facts only. */
-export function CareerNumbers({ state, rpg, ru, t }: { state: DeltaState; rpg?: RpgState; ru: boolean; t: T }) {
+export function CareerNumbers({ notebook=false,state, rpg, ru, t }: { notebook?:boolean; state: DeltaState; rpg?: RpgState; ru: boolean; t: T }) {
   const played = state.matchSeq, won = state.wins, share = Math.round(won / Math.max(1, played) * 100), pairs = rivalExtremes(state);
   const start = courtForm(createInitialAthleteState(state.athlete.backgroundId, 0, '').axes), now = formOf(ordinaryAthlete(state, rpg));
   const rows = (['shot', 'run', 'spread', 'saved'] as const).filter(r => r !== 'saved' || now.saved > start.saved);
+  const growth=<div className="cw-court-effect"><h3>{t('First set to today', 'С первого сета до сегодня')}</h3><CourtBars now={start} then={now} rows={rows} ru={ru} label={t('On court at the start and today', 'На корте в начале и сегодня')} /></div>;
   return <div className="cw-numbers">
     <div className="cw-numbers-top">
       <span className="cw-ring" style={{ '--part': `${share}%` } as CSSProperties} role="img" aria-label={t(`${won} of ${played} sets won`, `Выиграно сетов: ${won} из ${played}`)}><b className="x2-num">{share}%</b></span>
@@ -32,10 +33,10 @@ export function CareerNumbers({ state, rpg, ru, t }: { state: DeltaState; rpg?: 
         <div><dt>{t('Clubs', 'Клубы')}</dt><dd className="x2-num">{Math.min(state.cleared, FRONTIERS.length)}<small>/{FRONTIERS.length}</small></dd></div>
       </dl>
     </div>
-    {[['best', pairs.best, t('Beaten most', 'Чаще побеждаете')], ['hard', pairs.hard, t('Toughest', 'Труднее всего')]].map(row => {
+    {[['best', pairs.best, notebook?'Best head-to-head':t('Beaten most', 'Чаще побеждаете')], ['hard', pairs.hard, t('Toughest', 'Труднее всего')]].map(row => {
       const [id, r, label] = row as [string, typeof pairs.best, string];
       return r && <div key={id} className="cw-numbers-pair" data-testid={`cw-numbers-${id}`}><span className="cw-art"><X3PairArt name={r.name} /></span>
         <div><small>{label}</small><strong>{r.name}</strong><Versus won={r.won} lost={r.lost} label={t(`${r.won} won, ${r.lost} lost`, `Побед ${r.won}, поражений ${r.lost}`)} /></div></div>; })}
-    <div className="cw-court-effect"><h3>{t('First set to today', 'С первого сета до сегодня')}</h3><CourtBars now={start} then={now} rows={rows} ru={ru} label={t('On court at the start and today', 'На корте в начале и сегодня')} /></div>
+    {notebook?<details className="cn-book-fold" data-testid="cn-stats-growth"><summary>Athlete growth</summary>{growth}</details>:growth}
   </div>;
 }

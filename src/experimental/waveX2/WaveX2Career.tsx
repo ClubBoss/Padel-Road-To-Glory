@@ -568,7 +568,7 @@ export function WaveX2Career({
   const opponent = lastLive?.setup.rivalName ?? recorded?.opponentName;
   const score = lastLive?.outcome.finalScore ?? recorded?.finalScore;
   const recordFront = <header className="cn-folio-lead" data-testid="cn-career-record-line">
-    {opponent && score && !state.draft && <><small>Last recorded set</small><strong>{opponent} <b>{score.gamesPlayer}–{score.gamesOpponent}</b></strong></>}
+    {opponent && score && !state.draft && <><small>{score.gamesPlayer>score.gamesOpponent?'Won':score.gamesPlayer<score.gamesOpponent?'Lost':'Last recorded set'} · Set {state.matchSeq}</small><strong>{opponent} <b>{score.gamesPlayer}–{score.gamesOpponent}</b></strong></>}
     <span>{state.matchSeq} {state.matchSeq === 1 ? 'set' : 'sets'} · {state.wins} won · {state.cleared}/{FRONTIERS.length} club titles</span>
   </header>;
   const venueArt = notebook && current ? duetMatchdayBackdrop(current.index, true) : null;
@@ -577,7 +577,7 @@ export function WaveX2Career({
     backgroundPosition: 'center', backgroundSize: 'cover' } : undefined}>
     <small>{tour ? 'Tour in progress' : 'Club circuit'}</small>
     <strong>{tour ? `${tour.elite ? 'Elite ' : ''}${tour.format === 'mastery' ? 'Mastery' : 'Styles'} tour` : current ? venueName(current.name,false) : 'After the Crown'}</strong>
-    <span>{tour ? `${tour.rounds.length} rounds won` : current ? `${current.champion.name} · ${progress.ready ? 'Title set open' : progress.wins+'/'+progress.needed+' club wins'}` : 'Four club titles earned'}</span>
+    <span>{tour ? `${tour.rounds.length} round${tour.rounds.length===1?'':'s'} won` : current ? `${current.champion.name} · ${progress.ready ? 'Title set open' : progress.wins+'/'+progress.needed+' club wins'}` : 'Four club titles earned'}</span>
     {goalFirst && current && progress.ready && !disabled && onPrepareWorldPair && <button type="button" data-testid="cn-circuit-prepare-title" onClick={e => onPrepareWorldPair({kind:'title'}, e.detail === 0)}>Prepare title set</button>}
     {tour && !disabled && onOpenMatchday && <button type="button" data-testid="cn-circuit-tour" onClick={e => onOpenMatchday(e.detail === 0)}>Open Matchday</button>}
   </header>;

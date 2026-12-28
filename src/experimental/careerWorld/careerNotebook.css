@@ -1,0 +1,21 @@
+/* Within the existing career sheets: the match or achievement is the lead, not its ledger. */
+.cn-booklet,.cn-matchup,.cn-matchup>div,.cn-contacts,.cn-scout-list,.cn-goal-list ul{display:grid;gap:8px;min-width:0}
+.cn-booklet h3{font-size:14px;line-height:1.2;margin:0;color:#bbcecb}
+.cn-booklet .cn-matchup{padding:12px 14px;border-radius:13px;background:linear-gradient(105deg,#233c40,#192c33);border-inline-start:3px solid #e6c176;align-content:start}
+.cn-matchup>div{grid-template-columns:auto 1fr;align-items:center;gap:10px}.cn-matchup strong{font:700 22px/1.12 var(--x2-display,inherit);overflow-wrap:anywhere}
+.cn-matchup>small,.cn-matchup>span,.cn-award-lead small,.cn-contacts small,.cn-goal-list small{font-size:13px;line-height:1.3;color:#bdd1cd}
+.cn-matchup .x2-btn,.cn-book-fold>summary,.cn-goal-list button,.cn-contacts button,.cn-award-lead{min-height:44px}
+.x2 .cn-book-fold{min-width:0;margin:0;padding:0;background:transparent;border:0;border-radius:0}
+.x2 .cn-book-fold>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 4px;border-bottom:1px solid #385054;list-style:none;color:inherit;cursor:pointer;font-weight:650}
+.cn-book-fold>summary::-webkit-details-marker{display:none}.cn-book-fold>summary::after{content:'›';font-size:20px}.cn-book-fold[open]>summary::after{transform:rotate(90deg)}
+.x2 .cn-contacts,.x2 .cn-scout-list,.x2 .cn-goal-list ul{list-style:none;margin:0;padding:0;gap:3px}
+.cn-contacts li>*,.cn-goal-list li>button,.x2 .cn-award-lead{box-sizing:border-box;display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto;gap:9px;padding:6px;width:100%;border:0;border-radius:7px;color:inherit;font:inherit;text-align:start;background:transparent}
+.cn-contacts button,.cn-goal-list button,.cn-award-lead{cursor:pointer}.cn-contacts .cw-book-faces img{width:31px;height:31px}
+.cn-contacts strong,.cn-goal-list strong,.cn-award-lead strong,.cn-contacts small,.cn-goal-list small,.cn-award-lead small{display:block;overflow-wrap:anywhere}
+.cn-book-fold .cw-book-key{margin-block:8px;justify-content:flex-start;flex-wrap:wrap}
+.cn-scout-list li{padding:7px 0;border-bottom:1px solid #33464a;display:grid;gap:3px}.cn-scout-list li>span:not(.cw-stars){font-size:13px}
+.cn-goal-list i,.cn-award-lead i{width:40px;height:40px;display:grid;place-items:center;overflow:hidden;border-radius:8px;background:#23383b}
+.cn-goal-list i>*,.cn-award-lead i>*{max-width:100%;max-height:100%;object-fit:contain}
+.cn-goal-list .cw-thumb{width:40px;height:40px;background-size:cover;background-position:center}
+.cn-goal-list li>button[aria-pressed=true]{background:#28413f;box-shadow:inset 3px 0 #edc573}
+.x2 .cn-award-lead{padding:9px 10px;background:#253a3d;border-inline-start:3px solid #e6c176}
