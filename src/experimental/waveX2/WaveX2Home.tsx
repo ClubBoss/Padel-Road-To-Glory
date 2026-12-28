@@ -33,7 +33,7 @@ import './freezeExperience.css';
 import { ClubRunway } from '../convergenceCup/ClubRunway';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { rivalChapter } from '../livingCareerV05/livingV05';
-import { Pencil, ArrowUpRight, BookOpen, Coins, Dumbbell, History, Layers, Play, Shirt, Swords, Target, Trophy, Video, Handshake } from 'lucide-react';
+import { Pencil, ArrowUpRight, BookOpen, Coins, Dumbbell, FileText, History, House, Layers, Play, Shirt, Swords, Target, Trophy, Video, Handshake } from 'lucide-react';
 import { livingHomeState, type RecentHomeSet } from './livingHomeModel';
 import './livingHome.css';
 import './premiumHome.css';
@@ -549,8 +549,8 @@ export function WaveX2Home({
         {competitionEntry}
       </details>}
       {visualPilot && evolution && incremental && <details className="pv-panel pv-disclosure pv-home-disclosure">
-        <summary data-testid="pv-home-housing">{t('Homes', 'Жильё')} · {evolution.tier + 1}/{incremental.tiers}
-          {evolution.tier + 1 < incremental.tiers && <small>{t('Next:', 'Далее:')} {homeEvolution(evolution.tier + 1, incremental.tiers, ru)?.name}</small>}
+        <summary data-testid="pv-home-housing">{noir && !ru && <span className="cn-archive-art" aria-hidden="true"><House size={20} /></span>}<span><strong>{t('Homes', 'Жильё')} · {evolution.tier + 1}/{incremental.tiers}</strong>
+          {evolution.tier + 1 < incremental.tiers && <small>{t('Next:', 'Далее:')} {homeEvolution(evolution.tier + 1, incremental.tiers, ru)?.name}</small>}</span>
         </summary>
         <ol className="pv-home-ladder">
           {Array.from({ length: incremental.tiers }, (_, rank) => homeEvolution(rank, incremental.tiers, ru, incremental.signature)).flatMap(home => home ? [
@@ -570,7 +570,7 @@ export function WaveX2Home({
         </ol>
       </details>}
       {visualPilot && !activeCompetition && !activeTour && <details className="pv-panel pv-disclosure pv-home-disclosure">
-        <summary>{t('Clubhouse notes', 'Заметки клуба')}</summary>
+        <summary>{noir && !ru && <span className="cn-archive-art" aria-hidden="true"><FileText size={20} /></span>}{t('Clubhouse notes', 'Заметки клуба')}</summary>
         {drillStatus}
         {clubGoalLine && !draftOpen && !activeTour && <p className="x2-small" data-testid="wx-home-club-goal">{clubGoalLine}</p>}
         {!activeCompetition && !activeTour && <ChapterBanner state={state} t={t} ru={ru} />}
@@ -747,6 +747,7 @@ export function WaveX2Home({
       {visualPilot && !world && (firstGear || (!activeTour && onOpenCases && collectionMastery && caseReadiness(state))) &&
         <div className="pv-home-reward-action" data-testid="pv-home-reward-action">{rewardActions}</div>}
       {noir && world?.reward}
+      {noir && world && returnPanel}
       {noir && world && <nav className="cn-home-rail" aria-label="Clubhouse shortcuts">
         <button type="button" data-testid="cw-room-train" disabled={disabled || busyPlay} onClick={onOpenTraining}>
           <img src={paintedArt("/assets/visual-world/home/weights.webp")} alt="" width={40} height={40} /><span>{t('Training','Тренировка')}{world.living && <small className="cn-lh-rail-status" data-testid="cn-lh-home-status">{world.living.pose === 'rest' ? 'Resting' : world.living.pose === 'idle' ? 'Ready' : 'Active'}</small>}</span>
@@ -792,7 +793,7 @@ export function WaveX2Home({
           ))}
         </div>
       </Sheet>}
-      {(compactReturn || noir) && returnPanel}
+      {((compactReturn && !noir) || (noir && !world)) && returnPanel}
       {world?.story}
       {visualPilot && !world && <nav className="pv-home-rail" aria-label={t('Clubhouse shortcuts','Быстрый доступ')}>
         {roomActions}

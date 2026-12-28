@@ -833,7 +833,7 @@ export function WaveX2Matchday({
                 {worldFirst && <small className="wf-rival-style">{styleTail(pairStyle(r.name), ru)}</small>}
                 {record && <span className="x2-pick-record x2-num" data-testid="wx-rival-h2h-pill"
                   aria-label={t(`Recorded sets: ${record.won} won, ${record.lost} lost`,
-                    `Учтённые сеты: ${record.won} побед, ${record.lost} поражений`)}>{record.won}–{record.lost}</span>}
+                    `Учтённые сеты: ${record.won} побед, ${record.lost} поражений`)}>{courtNoir && !ru ? `${record.won}W · ${record.lost}L` : `${record.won}–${record.lost}`}</span>}
                 {rivalStars ? <span className="cw-pick-tags"><WinPrize prize={prizeOf(false, r.name)} />{courtNoir && !ru && rivalHistory ? <small className="road10-rival-stars" aria-label={`${starsOf(rivalHistory(r.name)).length} of ${STARS.length} rival stars`}>{starsOf(rivalHistory(r.name)).length}/{STARS.length} stars</small> : rivalStars(r.name)}</span> : <WinPrize prize={prizeOf(false, r.name)} />}
               </button>
             );

@@ -332,31 +332,184 @@
 #court-noir-home .cn-drill-return summary::-webkit-details-marker { display:none; }
 #court-noir-home .cn-drill-return p { margin:2px 0; font-size:13px; }
 #court-noir-home .cn-drill-return button { min-height:44px; border:0; padding:4px 8px; color:inherit; background:none; font:600 13px/1.25 var(--x2-body,sans-serif); cursor:pointer; }
-/* One small index, not four separately framed dashboard panels. */
+/* Cohesive icon-led Home More list (Homes, Trophies, Style, Competitions, Notes). */
+#court-noir-home [data-deck-panel=more] { display:grid; gap:8px; }
 #court-noir-home [data-deck-panel=more] .cn-archive-fold,
-#court-noir-home [data-deck-panel=more] > .pv-home-disclosure { margin:0; padding:0; border:0; border-bottom:1px solid #36474b; border-radius:0; background:transparent; box-shadow:none; }
-#court-noir-home .cn-archive-fold > summary { display:flex; align-items:center; gap:12px; min-height:56px; padding:2px 4px; cursor:pointer; }
+#court-noir-home [data-deck-panel=more] > .pv-home-disclosure { margin:0; padding:0; border:1px solid var(--cn-line,#35474b); border-radius:13px; background:var(--cn-raised,#1e3036); box-shadow:none; overflow:hidden; }
+#court-noir-home [data-deck-panel=more] .cn-archive-fold > summary,
+#court-noir-home [data-deck-panel=more] > .pv-home-disclosure > summary { display:flex; align-items:center; gap:11px; min-height:56px; padding:8px 12px; font-size:15px; font-weight:650; color:var(--cn-text,#f4f7f8); cursor:pointer; }
+#court-noir-home [data-deck-panel=more] > .pv-home-disclosure > summary > svg:first-child { flex:none; width:38px; height:38px; padding:9px; border-radius:10px; background:rgba(146,223,207,.1); color:var(--cn-gold,#f1d477); box-sizing:border-box; }
+#court-noir-home [data-deck-panel=more] > .pv-home-disclosure > summary span { display:grid; gap:1px; min-width:0; }
+#court-noir-home [data-deck-panel=more] > .pv-home-disclosure > summary small { display:block; color:var(--cn-muted,#bed1cf); font-size:12px; font-weight:500; }
+#court-noir-home [data-deck-panel=more] .cn-archive-fold[open] > :not(summary),
+#court-noir-home [data-deck-panel=more] > .pv-home-disclosure[open] > :not(summary) { padding:0 12px 12px; }
 #court-noir-home :is(.cn-home-fold,.cn-archive-fold) > summary::after { content:''; flex:none; width:8px; height:8px; margin:0 4px 0 auto; border:solid #bccece; border-width:0 2px 2px 0; rotate:45deg; transform:none; }
 #court-noir-home :is(.cn-home-fold,.cn-archive-fold)[open] > summary::after { rotate:225deg; margin-top:4px; }
 #court-noir-home .cn-archive-fold > summary::-webkit-details-marker { display:none; }
 #court-noir-home .cn-archive-fold > summary strong,#court-noir-home .cn-archive-fold > summary small { display:block; }
 #court-noir-home .cn-archive-fold > summary small { color:#bed1cf; font-size:12px; }
-#court-noir-home .cn-archive-art { flex:none; width:38px; height:38px; display:grid; place-items:center; color:#d0dfd5; }
-#court-noir-home .cn-archive-art img { width:100%; height:100%; object-fit:contain; }
+#court-noir-home .cn-archive-art { flex:none; width:38px; height:38px; display:grid; place-items:center; border-radius:10px; background:rgba(146,223,207,.1); color:var(--cn-teal,#92dfcf); }
+#court-noir-home .cn-archive-art img { width:30px; height:30px; object-fit:contain; }
 #court-noir-home .cw-deals .cw-deal-sum small { display:block; font:500 11px/1.2 var(--x2-body,sans-serif); color:#c6d3d6; }
 #court-noir-home .cn-deal-progress { font-size:12px; color:#d6e6d8; }
 
+/* Keep room saving chip price pill crisp over bright sunlit room arches. */
+.x2[data-court-noir] #court-noir-home .cw-saving b {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(16, 28, 34, .92);
+  border: 1px solid rgba(241, 212, 119, .38);
+  color: #f6ead0;
+  text-shadow: none;
+  font-size: 11.5px;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .45);
+}
+.x2[data-court-noir] #court-noir-home .cw-saving[data-ready] b {
+  border-color: var(--cn-gold, #f1d477);
+  color: var(--cn-gold, #f1d477);
+}
+
+/* Court Noir Return Summary: truthful morning word, away duration, optional
+ * collect / next route, and genuinely tappable Close above the dock at 320px. */
+.x2[data-court-noir] #court-noir-home > .cw-return[data-return-compact] {
+  margin-inline: var(--cn-gutter);
+  padding: 8px 10px 10px;
+  gap: 7px;
+  border: 1px solid rgba(241, 212, 119, .3);
+  border-radius: var(--cn-radius, 12px);
+  background: var(--cn-surface, #1a292e);
+  box-shadow: none;
+}
+.x2[data-court-noir] #court-noir-home > .cw-return[data-return-compact] > header {
+  order: 0;
+  gap: 6px;
+  min-height: 36px;
+}
+.x2[data-court-noir] #court-noir-home > .cw-return[data-return-compact] > header > p {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--cn-text, #f4f7f8);
+  gap: 5px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.x2[data-court-noir] #court-noir-home > .cw-return[data-return-compact] .cw-return-away {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cn-gold, #f1d477);
+}
+.x2[data-court-noir] #court-noir-home > .cw-return[data-return-compact] > header > button {
+  min-width: 44px;
+  min-height: 44px;
+  margin: -4px -4px -4px auto;
+  border-radius: 10px;
+  border: 1px solid var(--cn-line, #35474b);
+  background: rgba(16, 28, 34, .5);
+  color: var(--cn-text, #f4f7f8);
+}
+.x2[data-court-noir] #court-noir-home > .cw-return[data-return-compact] .cw-voice {
+  order: 1;
+  gap: 2px 10px;
+}
+.x2[data-court-noir] #court-noir-home > .cw-return[data-return-compact] .cw-voice .cw-face {
+  width: 38px;
+  height: 38px;
+  border-color: rgba(241, 212, 119, .45);
+}
+.x2[data-court-noir] #court-noir-home > .cw-return[data-return-compact] .cw-voice blockquote {
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: var(--cn-raised, #24353b);
+  border: 1px solid var(--cn-line, #35474b);
+  color: var(--cn-text, #f4f7f8);
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 550;
+}
+.x2[data-court-noir] #court-noir-home > .cw-return[data-return-compact] .cw-voice blockquote::before {
+  top: 13px;
+  border-right-color: var(--cn-raised, #24353b);
+}
+.x2[data-court-noir] #court-noir-home > .cw-return[data-return-compact] .cw-voice figcaption {
+  font-size: 10.5px;
+  color: var(--cn-muted, #bac9cf);
+  opacity: 1;
+}
+.x2[data-court-noir] #court-noir-home > .cw-return[data-return-compact] .cw-return-fact {
+  order: 2;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--cn-muted, #bfd0d6);
+}
+.x2[data-court-noir] #court-noir-home > .cw-return[data-return-compact] .cw-return-actions {
+  order: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.x2[data-court-noir] #court-noir-home > .cw-return[data-return-compact] .cw-return-bank,
+.x2[data-court-noir] #court-noir-home > .cw-return[data-return-compact] .cw-return-next {
+  flex: 1 1 120px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  font: 700 13px/1.2 var(--cn-body, inherit);
+  cursor: pointer;
+}
+.x2[data-court-noir] #court-noir-home > .cw-return[data-return-compact] .cw-return-bank {
+  border: 1px solid rgba(241, 212, 119, .48);
+  background: rgba(241, 212, 119, .14);
+  color: var(--cn-gold, #f1d477);
+}
+.x2[data-court-noir] #court-noir-home > .cw-return[data-return-compact] .cw-return-next {
+  border: 1px solid rgba(146, 223, 207, .35);
+  background: rgba(146, 223, 207, .1);
+  color: var(--cn-text, #f4f7f8);
+}
+
 /* Returning on a short phone: protect Play, a waiting case, the training
- * receipt and all named shortcuts. Keep the full ordinary room when no
- * receipt is waiting; shrink the whole authored plate, never crop it. */
+ * receipt, a welcome-back card and all named shortcuts. Keep the full ordinary
+ * room when no notice is waiting; shrink the whole authored plate, never crop it. */
 @media (max-height: 660px) and (orientation: portrait) {
-  .x2[data-court-noir] #court-noir-home:has(> .cw-case-row, > .cn-drill-return) .premium-home-stage {
-    width: min(100%, max(180px, calc(100svh - 378px)));
-    margin-top: 8px;
+  .x2[data-court-noir] #court-noir-home:has(> .cw-return) {
+    gap: 6px;
   }
-  .x2[data-court-noir] #court-noir-home:has(> .cw-case-row):has(> .cn-drill-return) .premium-home-stage {
-    width: min(100%, max(156px, calc(100svh - 410px)));
-    margin-top: 4px;
+  .x2[data-court-noir] #court-noir-home:has(> .cw-case-row, > .cn-drill-return) .premium-home-stage {
+    width: min(100%, max(168px, calc(100svh - 388px)));
+    margin-top: 6px;
+  }
+  .x2[data-court-noir] #court-noir-home:has(> .cw-return) .premium-home-stage {
+    width: min(100%, max(136px, calc(100svh - 424px)));
+    margin-top: 2px;
+  }
+  .x2[data-court-noir] #court-noir-home:has(> .cw-case-row):has(> .cn-drill-return, > .cw-return) .premium-home-stage {
+    width: min(100%, max(124px, calc(100svh - 444px)));
+    margin-top: 0;
+  }
+  .x2[data-court-noir] #court-noir-home > .cw-return[data-return-compact] {
+    padding: 5px 8px 7px;
+    gap: 4px;
+  }
+  .x2[data-court-noir] #court-noir-home > .cw-return[data-return-compact] > header {
+    min-height: 32px;
+  }
+  .x2[data-court-noir] #court-noir-home > .cw-return[data-return-compact] .cw-voice .cw-face {
+    width: 34px;
+    height: 34px;
+  }
+  .x2[data-court-noir] #court-noir-home > .cw-return[data-return-compact] .cw-voice blockquote {
+    padding: 4px 8px;
+    font-size: 11.5px;
+    line-height: 1.25;
+  }
+  .x2[data-court-noir] #court-noir-home > .cw-return[data-return-compact] .cw-return-fact {
+    font-size: 11.5px;
   }
   .x2[data-court-noir] #court-noir-home > .cw-case-row {
     min-height: 48px;
@@ -371,16 +524,16 @@
 
 /* Secondary cards can scroll under the Home dock; give them a calm scroll
  * edge and room to clear it, without covering the compact return shortcuts. */
-.x2[data-court-noir]:has(#court-noir-home):not(:has(#court-noir-home > :is(.cw-case-row,.cn-drill-return))) .x2-dock::before {
+.x2[data-court-noir]:has(#court-noir-home):not(:has(#court-noir-home > :is(.cw-case-row,.cn-drill-return,.cw-return))) .x2-dock::before {
   content: ''; position:absolute; inset:-12px 0 auto; height:12px; pointer-events:none; background:linear-gradient(transparent,var(--cn-ink));
 }
 @media (max-height:600px) and (orientation:portrait) {
-  .x2[data-court-noir] #court-noir-home:not(:has(> :is(.cw-case-row,.cn-drill-return))) .premium-home-stage {
+  .x2[data-court-noir] #court-noir-home:not(:has(> :is(.cw-case-row,.cn-drill-return,.cw-return))) .premium-home-stage {
     width:min(100%,max(188px,calc(100svh - 380px)));
   }
 }
 @media (min-height:661px) and (orientation:portrait) {
-  .x2[data-court-noir] #court-noir-home:has(.lh-ready):not(:has(> :is(.cw-case-row,.cn-drill-return))) .premium-home-stage {
+  .x2[data-court-noir] #court-noir-home:has(.lh-ready):not(:has(> :is(.cw-case-row,.cn-drill-return,.cw-return))) .premium-home-stage {
     width:min(100%,460px,max(310px,calc(100svh - 512px)));
   }
 }

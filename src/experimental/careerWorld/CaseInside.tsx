@@ -1,6 +1,9 @@
 import './itemPick.css';
 import { archiveModel, archiveModelsFor, type ArchiveProgress, type ArchiveTier } from '../bplus/archive';
 import { drawShare } from '../collectionMastery/rules';
+import { masteryChestCash } from '../bplus/equipmentMastery';
+import { formatCashCents } from '../../core/economy/ledger';
+import { PackageOpen, Coins, Sparkles } from 'lucide-react';
 
 const GRADE = { common: 'Common', rare: 'Rare', epic: 'Epic', legendary: 'Legendary' } as const;
 /** How many things of one series are already owned. */
@@ -8,9 +11,14 @@ export function seriesOwned(archive: ArchiveProgress, tier: ArchiveTier): readon
   return [archive.owned.filter(id => archiveModel(id).tier === tier).length, archiveModelsFor(archive).filter(m => m.tier === tier).length];
 }
 /** What the case of today holds, before it is bought. The odds are the ones the draw itself uses. English only for now. */
-export function CaseInside({ archive, tier, series, courtNoir = false }: { archive: ArchiveProgress; tier: ArchiveTier; series: string; courtNoir?: boolean }) {
+export function CaseInside({ archive, tier, series, courtNoir = false, casual=false, contentsId }: { archive: ArchiveProgress; tier: ArchiveTier; series: string; courtNoir?: boolean; casual?:boolean; contentsId?:string }) {
   const [have, all] = seriesOwned(archive, tier);
   if (courtNoir) return <section className="cn-case-odds" data-testid="cn-case-odds">
+    {casual&&archive.equipmentMastery===1&&<div className="cn-case-contents" data-testid="cn-case-contents" id={contentsId} aria-label="Case contents">
+      <span><PackageOpen size={13} aria-hidden="true"/>1 random item</span>
+      <span><Coins size={13} aria-hidden="true"/>{formatCashCents(masteryChestCash(tier))} Cash</span>
+      <span><Sparkles size={13} aria-hidden="true"/>Bonus PP chance</span>
+    </div>}
     <header><strong>Base rarity odds</strong><small>{have}/{all} collected</small></header>
     <ul aria-label="Base rarity odds">{drawShare(tier).map(([grade, percent]) => <li key={grade} data-grade={grade}><small>{GRADE[grade]}</small><b className="x2-num">{percent}%</b></li>)}</ul>
     <small>Discovery and guarantee protection can affect the next draw.</small>
@@ -21,14 +29,14 @@ export function CaseInside({ archive, tier, series, courtNoir = false }: { archi
   </div>;
 }
 
-/** Actual series and balance only. The price remains on the explicit purchase button. */
-export function CaseShopHero({ tier, series, pp, price }: {tier: ArchiveTier; series: string; pp: number; price: number}) {
+/** Actual series and balance; post-price balance excludes any random bonus. */
+export function CaseShopHero({ tier, series, pp, price, casual=false }: {tier: ArchiveTier; series: string; pp: number; price: number; casual?:boolean}) {
   return <div className="cn-shop-hero" data-testid="cn-shop-hero">
     <img src="/assets/career-art/cases/common-closed.webp" alt="" width={128} height={128} decoding="async" draggable={false}/>
     <div><small className="cn-kicker">Sport case · Tier {tier}</small><h3>{series}</h3>
-      <span className="cn-shop-balance">Balance <b>{pp} PP</b></span>
+      <span className="cn-shop-balance">{!casual||pp>=price?'Balance ':''}<b>{casual&&pp<price?`${pp}/${price}`:pp} PP</b></span>
       <progress value={Math.min(pp,price)} max={price} aria-label="Points available toward this case"/>
-      {pp < price && <small>{price-pp} more PP needed</small>}
+      {pp < price ? <small>{price-pp} more PP needed</small> : casual&&<small data-testid="cn-case-after-price">{pp-price} PP left before bonus</small>}
     </div>
   </div>;
 }

@@ -8,7 +8,7 @@ import { freshWorldBlock } from './model';
 import { StoryBoard, chapterRailOffset } from './StoryBoard';
 import { CareerNumbers } from './Numbers';
 import { achievements } from './achievements';
-import { AmbitionPicker } from './CareerWorld';
+import { AmbitionPicker, MentorBoard } from './CareerWorld';
 import { ambitionChoices, careerGoals } from './ambition';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
 import { WaveX2Career } from '../waveX2/WaveX2Career';
@@ -26,6 +26,34 @@ describe('English career notebook',()=>{
     expect(html).toContain('data-testid="cw-chapter-0"');
     expect(html).not.toContain('data-testid="cw-chapter-1"');
     expect(board('chapters',false)).not.toContain('data-current-chapter');
+  });
+  it('puts the current authored chapter first and keeps earned archive and honest future milestones',()=>{
+    const html=renderToStaticMarkup(<StoryBoard courtNoir state={{...state,matchSeq:10,wins:5,cleared:1}} inc={inc} tab="chapters" seen={1} onTab={()=>{}} onScene={()=>{}} ru={false}/>);
+    expect(html).toMatch(/data-testid="cn-chapter-hero"[\s\S]*data-testid="cw-chapter-2"/);
+    expect(html).toContain('Read chapter');
+    expect(html).toMatch(/data-testid="cn-chapter-archive"[\s\S]*data-testid="cw-chapter-0"[\s\S]*data-testid="cw-chapter-1"/);
+    expect(html).toContain('Next chapter unlock');
+    expect(html).not.toContain('data-testid="cw-chapter-3"');
+    expect(board('chapters',false)).not.toContain('cn-chapter-hero');
+  });
+  it('makes a real eligible mentor lesson the primary action and preserves locked teachers',()=>{
+    const render=(s:typeof state, i:typeof inc, noir:boolean)=>renderToStaticMarkup(<MentorBoard notebook={noir} state={s} inc={i} act={()=>true} disabled={false} t={x=>x} ru={false}/>);
+    const html=render(state,inc,true);
+    expect(html).toContain('data-testid="cn-mentor-focus"');
+    expect(html).toContain('Patience first');
+    expect(html).toContain('Win a set with Defence.');
+    expect(html).toContain('Take lesson');
+    expect(html).toContain('1 of 6');
+    expect(html).toMatch(/data-testid="cw-mentor-1"[^>]*disabled=""/);
+    expect(render(state,inc,false)).not.toContain('cn-mentor-focus');
+  });
+  it('shows exact record totals before optional rival and athlete detail',()=>{
+    const html=renderToStaticMarkup(<CareerNumbers notebook state={{...state,matchSeq:10,wins:5,cleared:1}} ru={false} t={x=>x}/>);
+    expect(html).toContain('data-testid="cn-stats-summary"');
+    expect(html).toContain('5 of 10 sets won');
+    expect(html).toContain('Club titles');
+    expect(html).toContain('data-testid="cn-stats-rivals"');
+    expect(html).toContain('cn-stats-growth');
   });
   it('shows all and only the earned scenes, with one-scene rows able to stay in one line',()=>{
     const progress={...state,matchSeq:50};

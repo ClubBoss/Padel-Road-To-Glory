@@ -50,6 +50,29 @@ function Chapters({ inc, count, chapter, seen, onScene, onGo, ru, notebook }: { 
     const observer=new ResizeObserver(measure);observer.observe(box);
     return ()=>observer.disconnect();
   }, [count,notebook]);
+  if (notebook) {
+    const current=count-1, step=chapter?.now, sealed=chapter?.sealed.includes(current), unread=current>=seen;
+    return <div className="cn-chapter-page">
+      <section className="cn-chapter-hero" data-testid="cn-chapter-hero" style={stage(CHAPTER_CLUB[current]!,inc?.career?.projects??0)}>
+        <small>Chapter {count} of {CHAPTER_COUNT} · {unread?'New scene':'Current chapter'}</small>
+        <div className="cn-chapter-portrait"><img src={FACE[CHAPTER_FACE[current]!]()} alt="" width={96} height={96} decoding="async"/></div>
+        <strong>{chapterTitle(current)[0]}</strong>
+        <button type="button" className="x2-cta is-block" data-testid={`cw-chapter-${current}`} data-current-chapter="true" aria-current="step" data-unread={unread||undefined} data-sealed={sealed||undefined} onClick={()=>onScene(current)}><Play size={17} aria-hidden="true"/>{unread?'Read chapter':'Replay chapter'}</button>
+      </section>
+      {step && !step.done && !step.wait && <div className="cn-chapter-step" data-testid="cn-chapter-step">
+        <small>Next step in this chapter</small>
+        <strong>{step.name[0]}</strong>
+        <div className="cn-chapter-progress"><progress value={Math.min(step.have,step.need)} max={step.need} aria-label={step.name[0]}/><span>{step.have}/{step.need}</span></div>
+        {onGo&&<button type="button" className="x2-btn is-quiet" onClick={e=>onGo(step.goal,e.detail===0)}>Go to step <ChevronRight size={16} aria-hidden="true"/></button>}
+      </div>}
+      {count<CHAPTER_COUNT&&<div className="cn-chapter-locked"><Lock size={18} aria-hidden="true"/><span><small>Next chapter unlock</small><strong>{AHEAD[count]![0]}</strong></span></div>}
+      {current>0&&<details className="cn-folio-fold cn-chapter-archive" data-testid="cn-chapter-archive"><summary>Earlier chapters · {current}</summary><ul>{Array.from({length:current},(_,id)=><li key={id}>
+        <button type="button" data-testid={`cw-chapter-${id}`} data-unread={id>=seen||undefined} data-sealed={chapter?.sealed.includes(id)||undefined} onClick={()=>onScene(id)}><img src={FACE[CHAPTER_FACE[id]!]()} alt="" width={48} height={48} loading="lazy" decoding="async"/><span><small>Chapter {id+1}</small><strong>{chapterTitle(id)[0]}</strong></span>{chapter?.sealed.includes(id)?<Star size={17} fill="currentColor" aria-label="All steps done"/>:<Play size={17} aria-hidden="true"/>}</button>
+      </li>)}</ul></details>}
+      {count+1<CHAPTER_COUNT&&<details className="cn-folio-fold cn-chapter-archive"><summary>Later milestones · {CHAPTER_COUNT-count-1}</summary><ul>{AHEAD.slice(count+1).map((ahead,i)=><li key={i}><span className="cn-chapter-locked"><Lock size={16} aria-hidden="true"/>{ahead[0]}</span></li>)}</ul></details>}
+      {left.length>0&&<details className="cn-folio-fold" data-testid="cw-left"><summary>Unfinished earlier steps · {left.length}</summary><ul className="cw-left" aria-label="Left from earlier chapters">{left.map(q=>{const Icon=KIND[q.kind];return <li key={q.id}><button type="button" data-testid={`cw-left-${q.id}`} disabled={!onGo} onClick={e=>onGo?.(q.goal,e.detail===0)}><Icon size={20} aria-hidden="true"/><strong>{q.name[0]}</strong><span className="x2-num">{q.have}/{q.need}</span><ChevronRight size={18} aria-hidden="true"/></button></li>;})}</ul></details>}
+    </div>;
+  }
   return <><ol className="cw-chapters" data-notebook={notebook||undefined} ref={list}>{AHEAD.map((ahead, id) => <li key={id}>
     {id < count ? <button type="button" data-testid={`cw-chapter-${id}`} data-current-chapter={notebook&&id===count-1||undefined} aria-current={notebook&&id===count-1?'step':undefined} data-unread={id >= seen || undefined} data-sealed={chapter?.sealed.includes(id) || undefined} style={stage(CHAPTER_CLUB[id]!, inc?.career?.projects ?? 0)} onClick={() => onScene(id)}>
       {chapter?.sealed.includes(id) && <i className="cw-seal" role="img" aria-label={ru ? 'Все шаги главы сделаны' : 'Every step of the chapter is done'}><Star size={16} fill="currentColor" aria-hidden="true" /></i>}

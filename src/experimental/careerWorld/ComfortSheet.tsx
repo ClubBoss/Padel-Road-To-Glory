@@ -40,13 +40,14 @@ export function ComfortSheet({ muted, files, trial, onSound, language, onMore, o
           target?.scrollIntoView({ block: 'start' }); target?.focus({ preventScroll: true });
         }}><Archive size={16} aria-hidden="true" />Backup</button>}
         <button type="button" className="cw-shop-close" aria-label="Close" onClick={onClose}><X size={22} aria-hidden="true" /></button></header>
+      <h3 className="cw-settings-kicker">Display &amp; audio</h3>
       <div className="cw-settings-group">
         <Row id="sound" icon={muted ? VolumeX : Volume2} name="Sound" on={!muted} onToggle={onSound} />
         {canGrow() && <Row id="big" icon={ALargeSmall} name="Bigger text" on={now.big} onToggle={() => flip('big')} />}
         <Row id="calm" icon={Waves} name="Calm motion" note="No shakes or flashes" on={now.calm} onToggle={() => flip('calm')} />
         {canBuzz() && <Row id="buzz" icon={Vibrate} name="Vibrate on hits" on={now.buzz} onToggle={() => flip('buzz')} />}
       </div>
-      <h3>On court</h3>
+      <h3 className="cw-settings-kicker">On court</h3>
       <ControlChoice />
       <div className="cw-settings-group">
         <Row id="left" icon={Hand} name="Left-handed aim" note={left ? 'Aim left, move right' : 'Move left, aim right'} on={left} onToggle={() => { writeAimOnLeft(!left); setLeft(!left); }} />

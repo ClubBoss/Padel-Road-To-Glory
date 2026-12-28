@@ -60,6 +60,7 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
   const pool = archiveModelsFor(archive).filter(model => model.tier === tier && !owned.has(model.id));
   const target = pool.find(model => model.id === admittedHandoff?.target)?.id;
   const price = archivePrice(tier,{kind:'sport'});
+  const casual=Boolean(courtNoir&&!ru&&archive.equipmentMastery===1);
   const pp = (half: number) => new Intl.NumberFormat(ru ? 'ru' : 'en',{maximumFractionDigits:1}).format(half / 2) + ' PP';
   async function confirm() {
     if (!review || !current || disabled || inFlight.current || submitted || receipt) return;
@@ -81,11 +82,11 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
       {t('You need ', 'Не хватает: ')}{pp(2 * price - archive.ppHalf)}
     </p>}
     {review && !submitted && current && <div className="x2-list" data-testid="wx-past-series-quote" tabIndex={courtNoir?-1:undefined}>
-      {courtNoir?<><CaseShopHero tier={tier} series={selected} pp={archive.ppHalf/2} price={price}/><CaseInside archive={archive} tier={tier} series={selected} courtNoir/></>:<strong>{selected} · {t('Tier', 'Уровень')} {tier} · {price} PP</strong>}
-      <span className="x2-small">{archive.equipmentMastery?t('Balance after full price, before any PP bonus','Баланс после полной цены, до бонусных PP'):t('Balance', 'Баланс')}: {pp(review.balanceHalf)} → {pp(review.balanceHalf - 2 * review.cost)}</span>
+      {courtNoir?<><CaseShopHero tier={tier} series={selected} pp={archive.ppHalf/2} price={price} casual={casual}/><CaseInside archive={archive} tier={tier} series={selected} courtNoir casual={casual}/></>:<strong>{selected} · {t('Tier', 'Уровень')} {tier} · {price} PP</strong>}
+      {!casual&&<span className="x2-small">{archive.equipmentMastery?t('Balance after full price, before any PP bonus','Баланс после полной цены, до бонусных PP'):t('Balance', 'Баланс')}: {pp(review.balanceHalf)} → {pp(review.balanceHalf - 2 * review.cost)}</span>}
       {target && <span className="x2-small" data-testid="wx-past-series-target">{t('You were looking for:', 'Вы искали:')} <strong>{archiveModelName(t,target,true)}</strong></span>}
       {target&&<CollectionDesiredChance state={state} id={target} t={t} ru={ru}/>}
-      <span className="x2-small">{archive.equipmentMastery
+      <span className="x2-small">{casual? 'Exact copies can level up gear. Specific item not guaranteed.' : archive.equipmentMastery
         ? t(`One random item, guaranteed Cash and a chance of bonus PP. Exact duplicates advance Merge below the cap. Unowned models remaining: ${pool.length}.`,
           `Один случайный предмет, гарантированные деньги и шанс бонусных PP. Точные дубликаты развивают предмет до максимума. Несобранных моделей: ${pool.length}.`)
         : pool.length

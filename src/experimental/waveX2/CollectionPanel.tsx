@@ -582,7 +582,7 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
                   event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-testid="wx-col-view-${next}"]`)?.focus();
                 }}
                 onClick={() => { setView(v); if(gallery&&v==='slot')setFilter('all'); setPicked(undefined); setCaseHandoff(undefined); }}>
-                {gallery?(v==='slot'?'All models':'My sets'):(v === 'slot' ? t('By slot', 'По слотам') : t('By set', 'По наборам'))}
+                {gallery?(v==='slot'?'Catalogue':'My sets'):(v === 'slot' ? t('By slot', 'По слотам') : t('By set', 'По наборам'))}
               </button>
             ))}
           </div>

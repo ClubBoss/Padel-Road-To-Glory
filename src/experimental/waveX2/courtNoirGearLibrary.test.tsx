@@ -95,7 +95,7 @@ it('defaults the English shelf to six collected slots, preserves separate racket
   expect(html).toContain('2/6 collected');
   expect(html).toContain('Either racket shape');
   expect(html).toContain('data-testid="cn-next-missing"');
-  expect(html).toContain('All models');
+  expect(html).toContain('Catalogue');
   expect(html).toMatch(/<details[^>]*data-testid="cn-rarity-details"[^>]*>/);
   expect(html).not.toMatch(/<details[^>]*data-testid="cn-rarity-details"[^>]*open/);
   const models=render('slot');

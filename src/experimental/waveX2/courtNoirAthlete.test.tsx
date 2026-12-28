@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { ArchiveCase, ModelId, ArchiveSlot } from '../bplus/archive';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -7,6 +8,7 @@ import { createArchiveCareer } from '../v10g/sportFirst';
 import { freshRpg } from '../../lib/legacies/progression';
 import { WaveX2Athlete } from './WaveX2Athlete';
 import { GearTile } from '../careerWorld/GearTile';
+import { CaseShopHero } from '../careerWorld/CaseInside';
 import { compareToEquipped } from './gearCompare';
 
 // Disposable presentation fixture: not a saved career or earned-progress claim.
@@ -97,6 +99,14 @@ describe('Court Noir athlete presentation',()=>{
     expect(html).toContain('data-testid="cn-shop-hero"');
     expect(html).toContain('data-testid="cn-case-odds"');
     expect(html).toContain('Base rarity odds');
+    expect(html).toContain('data-testid="cn-case-contents" id="cn-case-contents-note"');
+    expect(html).toMatch(/aria-describedby="cn-case-contents-note[^"]*" data-testid="wx-buy-case"/);
+    expect(html).toContain('1 random item');
+    expect(html).toContain('$0.25');
+    expect(html).toContain('Bonus PP chance');
+    expect(html).toContain('Discovery and guarantee protection can affect the next draw.');
+    expect(html.match(/data-testid="cn-case-contents"/g)).toHaveLength(1);
+
     for(const grade of ['common','rare','epic'])expect(html).toContain(`data-grade="${grade}"`);
     expect(html).toContain('80%');
     expect(html).toContain('19%');
@@ -156,4 +166,27 @@ it('Wave B: renders truthful side default/pinned state and Court Noir later-part
   const ruHtml=renderPartner(undefined,true);
   expect(ruHtml).not.toContain('data-noir-future-partner');
   expect(ruHtml).not.toContain('data-noir-side');
+});
+
+it('makes affordability and the after-price balance explicit without treating a bonus as guaranteed',()=>{
+  const missing=renderToStaticMarkup(<CaseShopHero tier={1} series="Backyard" pp={2} price={12} casual/>);
+  const affordable=renderToStaticMarkup(<CaseShopHero tier={1} series="Backyard" pp={29} price={12} casual/>);
+  expect(missing).toContain('2/12 PP');
+  expect(missing).toContain('10 more PP needed');
+  expect(missing).not.toContain('After price');
+  expect(affordable).toContain('29 PP');
+  expect(affordable).toContain('17 PP');
+  expect(affordable).toContain('17 PP left before bonus');
+  expect(renderToStaticMarkup(<CaseShopHero tier={1} series="Backyard" pp={29} price={12}/>)).not.toContain('left before bonus');
+});
+
+it('suppresses only the insignia sibling during an active non-summary paid reveal, not the ordinary catalogue',()=>{
+  const css=readFileSync(new URL('./courtNoirCollection.css',import.meta.url),'utf8');
+  // Summary and normal collection must not match: only the sibling of an active reveal is hidden.
+  expect(css).toMatch(/\.cn-collection-shell:has\(\.cn-paid-receipt:not\(\[data-page='summary'\]\)\)\s*\+\s*\[data-testid='alpha-outfit-insignias'\]\s*\{\s*display:none;/);
+});
+
+it('hides catalogue navigation during active paid case reveal despite the career tablist display rule',()=>{
+  const css=readFileSync(new URL('./courtNoirCollection.css',import.meta.url),'utf8');
+  expect(css).toMatch(/\.x2\.x2\.x2\.x2\.x2\.x2\.x2\.x2\[data-court-noir\] \[data-court-noir-athlete\] \[data-cn-collection\]:has\(\[data-cn-past-case\] \.cn-paid-receipt:not\(\[data-page='summary'\]\)\) \.x2-col-body > \.x2-seg\[role='tablist'\]\s*\{\s*display\s*:\s*none\s*!important;/);
 });

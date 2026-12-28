@@ -260,3 +260,23 @@
   .x2.x2.x2.x2[data-court-noir] .cw-case[data-court-noir-reveal][data-page="summary"] .alpha-item-frame { width: min(42vw,19svh,150px); height: min(42vw,19svh,150px); }
   .x2[data-court-noir] .cw-case[data-court-noir-reveal] .cw-case-items li > strong { font-size: 21px; }
 }
+
+/* Details starts with what happened on court. Narrative and receipts stay
+   accessible below without making the player open another folder first. */
+.x2[data-court-noir] .cw-sheet[data-testid="cw-result-details"] .road12-result-review {
+  display:grid; gap:10px; min-width:0; padding-bottom:12px; border-bottom:1px solid var(--cn-line,#43616b);
+}
+.x2[data-court-noir] .road12-result-review > .living-result-note { margin:0; font-size:14px; line-height:1.35; }
+.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .cw-sheet[data-testid="cw-result-details"] .road12-result-review .living-result-set-summary {
+  display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; padding:0; margin:0; border:0; background:none;
+  font-size:12px; line-height:1.4; color:var(--cn-muted,#b9c9d1);
+}
+.x2[data-court-noir] .road12-result-review > button[data-testid="result-review-final-point"] {
+  width:100%; min-height:48px; margin:0; padding:10px; white-space:normal; color:var(--cn-text,#f1f4e8);
+  font:700 15px/1.2 var(--cn-body,sans-serif); letter-spacing:0; text-transform:none;
+  background:var(--cn-surface,#172c35); border:1px solid var(--cn-teal,#8ddfce); border-radius:12px;
+}
+.x2[data-court-noir] .road12-result-review > [data-testid="result-final-point-details"] { display:grid; gap:8px; margin:0; padding:10px; border:1px solid var(--cn-line,#43616b); border-radius:12px; }
+.x2[data-court-noir] .road12-result-review > [data-testid="result-final-point-details"] > strong:first-child { font-size:18px; line-height:1.25; color:var(--cn-text,#f1f4e8); }
+.x2[data-court-noir] .road12-result-review > [data-testid="result-final-point-details"] > section { border-top:1px solid var(--cn-line,#43616b); padding-top:8px; }
+.x2[data-court-noir] .road12-result-review > [data-testid="result-final-point-details"] p { margin:6px 0; }

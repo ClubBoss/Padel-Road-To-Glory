@@ -25,10 +25,23 @@ export function ReturnSummaryCard({ awayMs, lines, collectable, onCollect, next,
     const achievement = ['titles', 'medals', 'home', 'rank', 'training', 'points', 'level', 'partner', 'axis-power', 'axis-agility', 'axis-control', 'drills', 'sets', 'income', 'progress']
       .map(id => lines.find(line => line.id === id)).find(Boolean);
     if (!achievement) return null;
-    return <section className="x2-card cw-return" data-return-compact="" data-testid="return-summary" aria-label="Welcome back">
-      <header><p><History size={16} aria-hidden="true" />Welcome back</p>
-        <button type="button" className="x2-btn is-small is-quiet" data-testid="return-summary-close" aria-label={t('Close summary','Закрыть сводку')} onClick={onClose}><X size={16} aria-hidden="true" /></button></header>
-      <p data-testid={`return-line-${achievement.id}`}>{achievement.en}</p>
+    const bankReady = collectable >= 100 && Boolean(onCollect);
+    const nextAction = next && onNext && next.route !== 'match' ? next : undefined;
+    return <section className="x2-card cw-return" data-return-compact="" data-testid="return-summary" aria-label={t(`Welcome back · away ${en}`, `С возвращением · вас не было ${rus}`)}>
+      <header>
+        <p><History size={15} aria-hidden="true" /><span>Welcome back</span><small className="cw-return-away" data-testid="cw-return-away">· {en}</small></p>
+        <button type="button" className="x2-btn is-small is-quiet" data-testid="return-summary-close" aria-label={t('Close summary', 'Закрыть сводку')} onClick={onClose}><X size={16} aria-hidden="true" /></button>
+      </header>
+      {word}
+      <p className="cw-return-fact" data-testid={`return-line-${achievement.id}`}>{achievement.en}</p>
+      {(bankReady || nextAction) && <div className="cw-return-actions">
+        {bankReady && onCollect && <button type="button" className="cw-return-bank" data-testid="cw-return-bank-action" disabled={disabled} onClick={onCollect}>
+          <Coins size={15} aria-hidden="true" /><span>Collect {formatCashCents(collectable)}</span>
+        </button>}
+        {nextAction && onNext && <button type="button" className="cw-return-next" data-testid="return-summary-go" disabled={disabled} onClick={event => onNext(event.detail === 0)}>
+          <span>{ru ? nextAction.title[1] : nextAction.title[0]}</span><ChevronRight size={15} aria-hidden="true" />
+        </button>}
+      </div>}
     </section>;
   }
   const tiles = onPlay ? lines.filter(line => line.value && TILE[line.id]) : [], rest = lines.filter(line => !tiles.includes(line));

@@ -1,3 +1,4 @@
+import { Trophy, Users } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import type { RpgState } from '../../lib/legacies/progression';
 import { createInitialAthleteState } from '../../core/engine';
@@ -24,6 +25,20 @@ export function CareerNumbers({ notebook=false,state, rpg, ru, t }: { notebook?:
   const start = courtForm(createInitialAthleteState(state.athlete.backgroundId, 0, '').axes), now = formOf(ordinaryAthlete(state, rpg));
   const rows = (['shot', 'run', 'spread', 'saved'] as const).filter(r => r !== 'saved' || now.saved > start.saved);
   const growth=<div className="cw-court-effect"><h3>{t('First set to today', 'С первого сета до сегодня')}</h3><CourtBars now={start} then={now} rows={rows} ru={ru} label={t('On court at the start and today', 'На корте в начале и сегодня')} /></div>;
+  if (notebook && !ru) {
+    return <div className="cw-numbers cn-stats-page">
+      <section className="cn-stats-summary" data-testid="cn-stats-summary">
+        <header><span><small>Your career</small><strong>{played} <small>sets played</small></strong><span>{won} of {played} sets won</span></span><b>{played?share+'%':'—'}<small>Win rate</small></b></header>
+        <div className="cn-stats-bar"><span style={{width:`${share}%`}}/></div>
+        <dl><div><Trophy size={24} aria-hidden="true"/><dt>Club titles</dt><dd>{Math.min(state.cleared,FRONTIERS.length)}/{FRONTIERS.length}</dd></div><div><Users size={24} aria-hidden="true"/><dt>Rival pairs beaten</dt><dd>{pairs.beaten}/{pairs.met}</dd></div></dl>
+      </section>
+      <details className="cn-book-fold" data-testid="cn-stats-rivals"><summary>Head-to-head record</summary>
+        {!pairs.best&&!pairs.hard?<p className="cn-stats-empty">No leading or trailing head-to-head record yet.</p>:null}
+        {[['best',pairs.best,'Best head-to-head'],['hard',pairs.hard,'Toughest rival']].map(row=>{const [id,r,label]=row as [string,typeof pairs.best,string];return r&&<div key={id} className="cw-numbers-pair" data-testid={`cw-numbers-${id}`}><span className="cw-art"><X3PairArt name={r.name}/></span><div><small>{label}</small><strong>{r.name}</strong><Versus won={r.won} lost={r.lost} label={`${r.won} won, ${r.lost} lost`}/></div></div>;})}
+      </details>
+      <details className="cn-book-fold" data-testid="cn-stats-growth"><summary>Athlete growth</summary>{growth}</details>
+    </div>;
+  }
   return <div className="cw-numbers">
     <div className="cw-numbers-top">
       <span className="cw-ring" style={{ '--part': `${share}%` } as CSSProperties} role="img" aria-label={t(`${won} of ${played} sets won`, `Выиграно сетов: ${won} из ${played}`)}><b className="x2-num">{share}%</b></span>

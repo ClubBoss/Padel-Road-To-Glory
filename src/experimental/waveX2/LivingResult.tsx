@@ -807,15 +807,14 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
   const investOpen = !worldResult || !careerInc || opening(state, careerInc, athleteRpg).has('invest');
   const worldFirstReward = road7ExperienceEnabled();
   const showPayoffBeforeReview = Boolean(exactSource && playedSetup?.unifiedAlphaV1===1 && !reward.champion && !reward.arenaEvent);
-  const courtReview = <>
-    {firstGlassPractice && inspectFinal && playedVenue?.index===0 && state.matchSeq===1 &&
-      <FirstGlassPractice key={inspectFinal.matchId} next={firstGlassPractice} t={t} ru={ru} />}
-    {inspectFinal && <ResultFinalPointReview key={`${inspectFinal.matchId}:${ru}`} live={inspectFinal} t={t} ru={ru} lateTactical={lateTactical}
+  const glassReview = firstGlassPractice && inspectFinal && playedVenue?.index===0 && state.matchSeq===1 &&
+    <FirstGlassPractice key={inspectFinal.matchId} next={firstGlassPractice} t={t} ru={ru} />;
+  const pointReview = inspectFinal && <ResultFinalPointReview key={`${inspectFinal.matchId}:${ru}`} live={inspectFinal} t={t} ru={ru} lateTactical={lateTactical}
       ranked={rankedReview||undefined} rankedFollowup={rankedReview&&!rankedEvent?.active&&!busy&&!problemText?rankedEvent?.followup:undefined} lessonEnabled={lessonEnabled} preciseWallLesson={premiumVisualResult} onLessonTraining={rankedReview&&!rankedEvent?.active&&!busy&&!problemText?onTrain:undefined}
       onCounterPreparation={inspectFinal.setup.unifiedAlphaV1===1 && !reward.champion && !reward.arenaEvent ? onCounterPreparation : undefined}
       counterPractice={inspectFinal.setup.unifiedAlphaV1===1 && !reward.champion && !reward.arenaEvent ? counterPractice : undefined}
-      sameMateo={inspectFinal.setup.partnerId==='partner_mateo' && state.athlete.selectedPartnerId==='partner_mateo' && !state.trialPartner} />}
-  </>;
+      sameMateo={inspectFinal.setup.partnerId==='partner_mateo' && state.athlete.selectedPartnerId==='partner_mateo' && !state.trialPartner} />;
+  const courtReview = <>{glassReview}{pointReview}</>;
   const focusFirstWinAction = useCallback((button: HTMLButtonElement | null) => {
     button?.focus({ preventScroll: true });
   }, []);
@@ -1015,6 +1014,10 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
   // Career World: one screen, no scrolling. Score, reward, one piece of news and one button; everything else waits in Details.
   const calm = worldResult && premiumVisualResult;
   const noirScene = courtNoir && calm && !ru;
+  // The Details sheet begins with the same signed sporting review, not the
+  // career news or a closed 'Set story' accordion. Review stays on-demand.
+  const focusedDebrief = noirScene && Boolean(inspectFinal);
+  const openingSetupNote = noirScene && playedPlan && <p className="living-result-note" data-testid="result-played-plan">Opening setup · <strong>{playedPlan}</strong></p>;
   const noirCasePayoff = noirScene && sealed && premiumVisualResult;
   // Present an already-derived reaction once. Do not fabricate a milestone
   // or add a second story/action to the result receipt.
@@ -1078,7 +1081,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
   const setStory = <>
             {/* The selected opening plan belongs beside the observed set facts.
                 It is the frozen setup, not an inference that the plan won. */}
-            {noirScene && playedPlan && <p className="living-result-note" data-testid="result-played-plan">Opening setup · <strong>{playedPlan}</strong></p>}
+            {!focusedDebrief && openingSetupNote}
             {reward.won && premiumVisualResult && inspectFinal && <WatchRally record={inspectFinal} locale={ru ? 'ru' : 'en'} />}
             {compactAnalysis && seriesOutcome}
             <ResultWorld part={calm ? 'rest' : undefined} {...worldFacts} />
@@ -1111,14 +1114,14 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
               return quote && <p className="living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind={quote.kind}>{quote.text}</p>;
             })()}
             {careerLifeResult && !careerLifeOutside && <ResultHistoryLine state={state} rival={reward.rival} won={reward.won} ru={ru} titleWon={titleFrontier?.champion.name === reward.rival} skipNext={Boolean(careerInc?.career || rankedEvent || veteranProgress && onReturnClubRevisit)} />}
-            {setSummary}
+            {!focusedDebrief && setSummary}
             {!noirScene && !prioritizeFirstWinGear && preparationNote}
             {resultObservation && <p className={premium2 ? "living-result-note living-result-observation" : "living-result-note"} id={quickCoach ? quickControlNoteId : undefined} data-testid="living-result-note">{resultObservation}</p>}
             {lateTactical && lateJourneyOutcome && <p className="living-result-note" data-testid="late-journey-outcome">
               {t(`Follow-up played vs ${lateJourneyOutcome.rival} with ${PLAN_LABELS.en[lateJourneyOutcome.opening]}. Review the rallies before adapting again.`,
                 `Сет против ${lateJourneyOutcome.rival} сыгран с планом «${PLAN_LABELS.ru[lateJourneyOutcome.opening]}». Перед новым выбором разберите розыгрыши.`)}
             </p>}
-            {compactAnalysis && courtReview}
+            {compactAnalysis && (focusedDebrief ? glassReview : courtReview)}
             </ResultAnalysis>
   </>;
   const receipts = <>
@@ -1509,6 +1512,11 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
         </footer>
         {calm && <Sheet id="cw-result-details" title="Set details" ref={details}>
           {noirScene ? <>
+            {focusedDebrief && <section className="road12-result-review" data-testid="road12-result-review" aria-label="Match review">
+              {openingSetupNote}
+              {setSummary}
+              {pointReview}
+            </section>}
             <MatchDisclosure title={inspectFinal ? 'Set story & replay' : 'Set story'} id="road8-rally-report">{setStory}</MatchDisclosure>
             <MatchDisclosure title="Rewards &amp; progress" id="road8-receipts">
               <p>Cash +{formatResultCash(displayedCash, false)} · XP +{rpgGain ?? reward.xp}{shownPp > 0 && <> · PP +{shownPp}</>}</p>
