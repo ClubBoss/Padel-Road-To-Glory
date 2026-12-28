@@ -162,5 +162,5 @@
 [data-cn-library-workshop] .cn-merge-picker button>span:last-child{flex:1;min-width:0;padding:4px 4px 4px 0;overflow-wrap:anywhere;}
 /* A six-slot set never leaves one stranded control on a narrow phone. */
 @media(max-width:350px){
-  [data-testid=cn-upgrade-slots]:has(>button:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr));}
+  [data-testid=cn-catalog-slot]:has(>button:nth-child(6)),[data-testid=cn-upgrade-slots]:has(>button:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr));}
 }

@@ -792,9 +792,11 @@ export function WaveX2Athlete({
               panel?.focus({preventScroll:true});
               panel?.scrollIntoView({block:'nearest'});
             } : undefined} />;
+  const casualCase=Boolean(courtNoir&&!ru&&gearTiles&&mastery);
+  const caseDescription=[casualCase?'cn-case-contents-note':curve?'inc2-case-note':undefined,caseReserve?'inc2-case-reserve':undefined].filter(Boolean).join(' ')||undefined;
   const casesPanel = <section className="x2-card" data-court-noir-shop={courtNoir || undefined} data-testid="wx-cases" ref={casesRef} tabIndex={-1}
             aria-label={t('Equipment cases', 'Кейсы снаряжения')}>
-            {courtNoir ? <CaseShopHero tier={tier} series={archiveSeriesName(t,tier)} pp={pp} price={sportCost}/> : <>
+            {courtNoir ? <CaseShopHero tier={tier} series={archiveSeriesName(t,tier)} pp={pp} price={sportCost} casual={casualCase}/> : <>
             <div className="x2-split">
               <div>
                 <span className="x2-eyebrow">{t('Equipment cases', 'Кейсы снаряжения')}</span>
@@ -819,14 +821,14 @@ export function WaveX2Athlete({
             </div>
             <div className="x2-meter"><span style={{ width: `${Math.min(100, (pp / sportCost) * 100)}%`, background: 'var(--x2-r-rare)' }} /></div>
             </>}
-            {gearTiles && archive && <CaseInside archive={archive} tier={tier} series={archiveSeriesName(t, tier)} courtNoir={courtNoir}/>}
-            {curve && <p className="x2-small" id="inc2-case-note">{courtNoir && !ru && mastery ? '1 random item + Cash. Bonus PP possible.' : mastery?t('One random item, guaranteed Cash and a chance of bonus PP. Exact duplicates advance Merge below the cap.', 'Один случайный предмет, гарантированные деньги и шанс бонусных PP. Точные дубликаты развивают предмет до максимума.'):t(...choiceCopy.draw)}</p>}
+            {gearTiles && archive && <CaseInside archive={archive} tier={tier} series={archiveSeriesName(t, tier)} courtNoir={courtNoir} casual={casualCase} contentsId={casualCase?'cn-case-contents-note':undefined}/>}
+            {curve && !casualCase && <p className="x2-small" id="inc2-case-note">{courtNoir && !ru && mastery ? '1 random item + Cash. Bonus PP possible.' : mastery?t('One random item, guaranteed Cash and a chance of bonus PP. Exact duplicates advance Merge below the cap.', 'Один случайный предмет, гарантированные деньги и шанс бонусных PP. Точные дубликаты развивают предмет до максимума.'):t(...choiceCopy.draw)}</p>}
             {caseReserve && <p className="x2-small" id="inc2-case-reserve">{t(
               `Buying leaves ${caseReserve.afterPP} PP. If you save, you already have the ${caseReserve.nextCost} PP needed once Tier ${caseReserve.nextTier} unlocks.`,
               `После покупки останется ${String(caseReserve.afterPP).replace('.', ',')} PP. Если сохранить PP, уже хватит ${caseReserve.nextCost} PP на кейс, когда откроется уровень ${caseReserve.nextTier}.`,
             )}</p>}
             <div className="x2-row">
-              <button type="button" className={courtNoir ? "x2-btn cn-primary" : "x2-btn"} aria-describedby={caseReserve ? 'inc2-case-note inc2-case-reserve' : curve ? 'inc2-case-note' : undefined} data-testid="wx-buy-case" disabled={disabled || !canSport} onClick={() => void buyCase(sportReq)}>
+              <button type="button" className={courtNoir ? "x2-btn cn-primary" : "x2-btn"} aria-describedby={caseDescription} data-testid="wx-buy-case" disabled={disabled || !canSport} onClick={() => void buyCase(sportReq)}>
                 <Package size={15} aria-hidden="true" />
                 {gearTiles && state.draft && pp >= sportCost ? t('Finish the saved set first', 'Сначала завершите сохранённый сет') : <>{courtNoir ? 'Buy & open' : t('Sport case', 'Спорт-кейс')} · {sportCost} PP</>}
               </button>

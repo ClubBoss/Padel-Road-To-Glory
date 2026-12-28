@@ -360,3 +360,21 @@ it('opens and focuses the flat Court Noir shelf without a nonexistent summary', 
   revealGearCollection(surface,false);
   expect(flat.focus).not.toHaveBeenCalled();
 });
+
+it('keeps an English Court Noir earlier case quote short and truthful: same cost, known balance, random prize, exact copies only',()=>{
+  const state={...fresh,cleared:2,archive:{...fresh.archive!,ppHalf:58,revision:14,equipmentMastery:1 as const}};
+  const quote=pastSeriesCaseQuote(state,1)!;
+  const open=vi.fn(async()=>undefined);
+  const html=renderToStaticMarkup(<PastSeriesCasePanel state={state} tier={1} disabled={false} ru={false} courtNoir t={en=>en}
+    openCase={open} initialHandoff={{quote,keyboard:true}}/>);
+  expect(html).toContain('data-testid="cn-case-contents"');
+  expect(html).toContain('$0.25');
+  expect(html).toContain('17 PP');
+  expect(html).toContain('17 PP left before bonus');
+  expect(html).toContain('Specific item not guaranteed');
+  expect(html).toContain('Buy and open · 12 PP');
+  expect(html).toContain('Keep 29 PP');
+  expect(html).not.toContain('One random item, guaranteed Cash and a chance of bonus PP. Exact duplicates');
+  expect(html).not.toContain('Balance after full price');
+  expect(open).not.toHaveBeenCalled();
+});

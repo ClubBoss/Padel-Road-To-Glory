@@ -127,3 +127,11 @@
 
 .x2[data-court-noir] [data-court-noir-athlete] .cn-owned-alternatives { margin:0 0 1px; color:var(--cn-muted); font:650 12px/1.2 var(--cn-body,system-ui); }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-paid-summary [data-testid='cm-wear-now']:not(:disabled) { min-height:44px; background:linear-gradient(110deg,#f6dfa0,var(--cn-gold-deep)); color:#18231a; border:0; box-shadow:0 2px 0 #987337; text-shadow:none; }
+
+/* Store: the actual prize mix is explicit before money and rarity odds. */
+.x2[data-court-noir] [data-court-noir-athlete] .cn-case-contents {display:flex;align-items:center;justify-content:space-between;gap:3px;flex-wrap:nowrap;color:var(--cn-muted);padding:2px 0;}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-case-contents>span {display:flex;min-width:0;align-items:center;gap:2px;font:600 11px/1.2 system-ui;white-space:nowrap;color:var(--cn-text);}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-case-contents svg {flex:none;color:var(--cn-gold);}
+.x2[data-court-noir] [data-court-noir-athlete] [data-testid=cn-case-after-price] {font-size:11px;color:var(--cn-muted);white-space:nowrap;}
+
+.x2[data-court-noir] [data-court-noir-athlete] .cn-collection-shell:has(.cn-paid-receipt:not([data-page='summary'])) + [data-testid='alpha-outfit-insignias'] {display:none;}
