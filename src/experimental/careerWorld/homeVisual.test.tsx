@@ -129,3 +129,15 @@ describe('Home status communicates the real activity rather than a generic timer
     expect(room('idle')).not.toContain('cn-room-activity-name');
   });
 });
+
+it('offers one named earned-trophy control separate from the painted ledge in Court Noir',()=>{
+  const markup=(titles:string[],noir:boolean)=>renderToStaticMarkup(<HomeRoom tier={0} plate={null} hero={null} life={{titles,bankCents:0}} disabled={false} onGear={()=>{}} onTrain={()=>{}} t={t} noir={noir}/>);
+  const earned=markup(['club-0'],true);
+  expect(earned.match(/data-testid="cw-room-trophies"/g)).toHaveLength(1);
+  expect(earned).toContain('class="cw-ledge cn-room-trophy"');
+  expect(earned).toContain('aria-label="Trophy cabinet: 1"');
+  expect(earned).toContain('>Titles<');
+  expect(earned).toContain('data-title="club-0"');
+  expect(markup([],true)).not.toContain('cw-room-trophies');
+  expect(markup(['club-0'],false)).not.toContain('cn-room-trophy');
+});
