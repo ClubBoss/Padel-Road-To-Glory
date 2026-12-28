@@ -42,6 +42,10 @@ test('the door names the open career and never precedes its backup controls', ()
   expect(withFiles).toMatch(/<dialog[^>]*aria-modal="true"/);
   expect(withFiles.indexOf('cw-comfort-backup')).toBeLessThan(withFiles.indexOf('cw-file-save'));
   expect(withFiles.indexOf('cw-file-save')).toBeLessThan(withFiles.indexOf('cw-career-switch'));
+  expect(withFiles).toContain('Display &amp; audio');
+  expect(withFiles).toContain('data-testid="cw-file-compat"');
+  expect(withFiles).toContain('Restoring shows a preview first.');
+  expect(withFiles).not.toContain('keeps an undo copy');
   expect(sheet()).not.toContain('cw-career-switch');
   expect(sheet(false)).toContain('<strong>Living home trial</strong>');
   expect(sheet(true)).toContain('<strong>Back to your main career</strong>');

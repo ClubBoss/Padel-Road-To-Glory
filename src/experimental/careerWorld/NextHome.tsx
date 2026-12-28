@@ -50,8 +50,17 @@ export function NextHome({ noir = false, state, inc, spend, act, disabled = fals
         : <button type="button" className="x2-cta is-block" disabled>{plan && 'short' in plan ? `Save ${amount(plan.short)} more` : 'Gym unavailable'}</button>}
     {noir && fund && <p className="cw-next-after" data-testid="cw-next-after">After this: <b>{training+fund.levels}/{total}</b> levels · {amount(cash-fund.cost)} cash left</p>}
     {noir && !fund && plan && 'short' in plan && <p className="cw-next-after">Next station level costs {amount(cash+plan.short)}.</p>}
-    {noir ? <div className="cw-next-budget"><span>Move cost <b>{amount(moveCost ?? 0)}</b></span>{move===null && <span>Remaining upgrades + move <b>{amount(allRemaining)}</b></span>}<span>{shortfall ? 'Still to save' : 'Fully funded'} <b>{shortfall ? amount(shortfall) : '✓'}</b></span></div> : <p className="cw-next-left"><Clock3 size={15} aria-hidden="true" /><span>{move === null ? `${amount(spend.cents)} left to pay in all` : `Price ${amount(move)}`}{spend.after && cash < spend.cents ? `, ${spend.after[0].replace(/^A/, 'a')}` : ''}.{!noir && ' Nothing you have bought is lost.'}</span></p>}
-    {noir && <details className="cw-next-breakdown"><summary>Gym breakdown · 5 stations</summary>{stations}{fund && <p className="cw-next-after">This purchase: {fund.ops.flatMap(op=>op.op==='buy' ? [`${PART[op.track][1]} +${op.count}`] : []).join(' · ')}</p>}{spend.after && shortfall>0 && <p className="cw-next-after">{spend.after[0]} to fund the rest (estimate).</p>}</details>}
+    {noir ? <div className="cw-next-budget" data-testid="cw-next-summary-budget">
+      <span>{shortfall ? 'Still to save for move' : 'Ready to cover move'} <b>{shortfall ? amount(shortfall) : '✓'}</b></span>
+    </div> : <p className="cw-next-left"><Clock3 size={15} aria-hidden="true" /><span>{move === null ? `${amount(spend.cents)} left to pay in all` : `Price ${amount(move)}`}{spend.after && cash < spend.cents ? `, ${spend.after[0].replace(/^A/, 'a')}` : ''}.{!noir && ' Nothing you have bought is lost.'}</span></p>}
+    {noir && <details className="cw-next-breakdown"><summary>Gym breakdown · 5 stations</summary>{stations}
+      <div className="cw-next-cost-ledger">
+        <span>Move cost <b>{amount(moveCost ?? 0)}</b></span>
+        {move===null && <span>Remaining upgrades + move <b>{amount(allRemaining)}</b></span>}
+      </div>
+      {fund && <p className="cw-next-after">This purchase: {fund.ops.flatMap(op=>op.op==='buy' ? [`${PART[op.track][1]} +${op.count}`] : []).join(' · ')}</p>}
+      {spend.after && shortfall>0 && <p className="cw-next-after">{spend.after[0]} to fund the rest (estimate).</p>}
+    </details>}
     {failed && <p role="status" className="x2-small">Stopped here. What was already paid is kept.</p>}
   </section>;
 }

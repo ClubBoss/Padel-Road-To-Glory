@@ -190,4 +190,23 @@ it('keeps the early World return to one earned achievement and leaves Play to th
   expect(html).not.toContain('new item in the collection');
   expect(html).not.toContain('return-summary-play');
   expect(html).not.toContain('return-summary-collect');
+  expect(html).toContain('data-testid="cw-return-away"');
+  expect(html).toContain('data-testid="cw-return-bank-action"');
+  expect(html).toContain('Collect $12');
+});
+
+it('surfaces MorningWord and optional non-match next route in compact return without auto-acting', () => {
+  let called = 0;
+  const html = renderToStaticMarkup(<ReturnSummaryCard compact awayMs={5 * 3_600_000}
+    word={<figure className="cw-voice" data-testid="cw-morning"><blockquote>Good to see you back.</blockquote></figure>}
+    lines={[{ id: 'rank', en: 'Rank #19', ru: '' }]}
+    collectable={0} onCollect={() => { called += 1; }}
+    next={{ id: 'home', term: 'season', route: 'home', have: 1, need: 2, title: ['Next home', 'Следующий дом'], brings: ['More income', ''] }}
+    onNext={() => { called += 1; }} onClose={() => { called += 1; }} t={t} ru={false} />);
+  expect(called).toBe(0);
+  expect(html).toContain('data-testid="cw-morning"');
+  expect(html).toContain('5 h');
+  expect(html).toContain('data-testid="return-summary-go"');
+  expect(html).toContain('Next home');
+  expect(html).not.toContain('cw-return-bank-action');
 });

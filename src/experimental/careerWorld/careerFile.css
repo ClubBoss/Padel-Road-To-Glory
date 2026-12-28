@@ -1,15 +1,36 @@
-/* Career copy: the last part of Settings, and the way back on the recovery screen. */
-.cw-file { display: grid; gap: 8px; color: #fff4d6; }
-.cw-file h3 { margin: 8px 0 0; font-size: 14px; opacity: .85; }
-.cw-file p { margin: 0; font-size: 14px; line-height: 1.35; } .cw-file p[hidden] { display: none; }
-.cw-file p[role='status'] { padding: 9px 12px; border-left: 4px solid #9be0a8; border-radius: 6px; background: rgba(255, 255, 255, .07); } .cw-file p.is-bad { border-color: #ffb08a; }
+/* Career copy: framed save safety card in Settings and on the recovery screen. */
+.cw-file { display: grid; gap: 10px; margin-top: 4px; padding: 12px; border: 1px solid var(--cn-line, #35474b); border-radius: 14px; background: var(--cn-raised, #1e3036); color: var(--cn-text, #f4f7f8); }
+.cw-file-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cw-file h3 { display: inline-flex; align-items: center; gap: 7px; margin: 0; font-size: 15px; font-weight: 750; letter-spacing: 0; text-transform: none; color: var(--cn-text, #f4f7f8); opacity: 1; }
+.cw-file h3 svg { color: var(--cn-teal, #92dfcf); flex: none; }
+.cw-file-scope { padding: 2px 8px; border-radius: 999px; background: rgba(146, 223, 207, .12); border: 1px solid rgba(146, 223, 207, .28); color: var(--cn-teal, #92dfcf); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.cw-file p { margin: 0; font-size: 13.5px; line-height: 1.38; color: var(--cn-muted, #c1d1d6); } .cw-file p[hidden] { display: none; }
+.cw-file-current { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: rgba(16, 28, 34, .65); border: 1px solid rgba(255, 255, 255, .08); }
+.cw-file-current small { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--cn-muted, #9fb4bc); opacity: 1; }
+.cw-file-current strong { font-size: 14.5px; color: var(--cn-text, #f4f7f8); }
+.cw-file-current span { font-size: 12.5px; color: var(--cn-gold, #f1d477); font-variant-numeric: tabular-nums; }
+.cw-file p[role='status'] { padding: 9px 12px; border-left: 4px solid #7fe09b; border-radius: 8px; background: rgba(127, 224, 155, .1); color: var(--cn-text, #f4f7f8); } .cw-file p.is-bad { border-color: #f49b76; background: rgba(244, 155, 118, .12); }
 .cw-file-row { display: flex; gap: 8px; }
-.cw-file.cw-file button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 6px 12px; border: 2px solid #b9c6cf; border-radius: 12px; background: none; box-shadow: none; color: inherit; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.cw-file.cw-file button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 6px 12px; border: 1.5px solid #5c737c; border-radius: 11px; background: rgba(16, 28, 34, .45); box-shadow: none; color: var(--cn-text, #f4f7f8); font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
+.cw-file.cw-file button.cw-file-save-btn { border-color: rgba(146, 223, 207, .55); background: rgba(146, 223, 207, .14); color: #d8faf2; }
 .cw-file.cw-file button:disabled { opacity: .55; } .cw-file-row > button { flex: 1; min-width: 0; }
-.cw-file.cw-file button.is-main { border-color: #ffd447; background: #ffd447; color: #14202c; }
-.cw-file.cw-file .cw-file-before { justify-content: flex-start; border: 0; background: rgba(255, 255, 255, .07); text-align: left; } .cw-file-before svg { flex: none; color: #ffd98a; }
-.cw-file small { display: block; font-size: 13px; font-weight: 400; line-height: 1.35; opacity: .85; }
-.cw-file-ask { display: grid; gap: 10px; padding: 12px; border-radius: 14px; background: rgba(255, 255, 255, .07); outline: none; } .cw-file-ask > strong { font-size: 17px; }
-.cw-file-ask dl { display: grid; gap: 8px; margin: 0; } .cw-file-ask dt { font-size: 13px; opacity: .85; } .cw-file-ask dd { margin: 0; font-size: 15px; line-height: 1.35; } .cw-file-ask b { display: block; font-size: 16px; }
+.cw-file.cw-file button.is-main { border-color: var(--cn-gold, #f1d477); background: linear-gradient(115deg, var(--cn-gold, #f1d477), var(--cn-gold-deep, #d6ac4f)); color: #101c22; }
+.cw-file-compat { font-size: 12px !important; color: var(--cn-muted, #9fb4bc) !important; line-height: 1.35; }
+.cw-file.cw-file .cw-file-before { justify-content: flex-start; border: 1px solid rgba(241, 212, 119, .38); background: rgba(241, 212, 119, .09); text-align: left; padding: 9px 11px; }
+.cw-file-before svg { flex: none; color: var(--cn-gold, #f1d477); }
+.cw-file-before strong { display: block; font-size: 14px; color: var(--cn-text, #f4f7f8); }
+.cw-file small { display: block; font-size: 12px; font-weight: 400; line-height: 1.35; color: var(--cn-muted, #b4c5cc); opacity: 1; }
+.cw-file-ask { display: grid; gap: 10px; padding: 12px; border: 1px solid rgba(241, 212, 119, .45); border-radius: 12px; background: #132127; outline: none; }
+.cw-file-ask-head { display: flex; align-items: center; gap: 8px; }
+.cw-file-ask-head svg { flex: none; color: var(--cn-gold, #f1d477); }
+.cw-file-ask-head strong { font-size: 16px; color: var(--cn-text, #f4f7f8); }
+.cw-file-ask dl { display: grid; gap: 8px; margin: 0; }
+.cw-file-ask dl > div { padding: 9px 10px; border-radius: 10px; background: var(--cn-raised, #1e3036); border: 1px solid var(--cn-line, #35474b); }
+.cw-file-ask dl > div[data-side='copy'] { border-color: rgba(146, 223, 207, .42); }
+.cw-file-ask dl > div[data-side='phone'] { border-color: rgba(241, 212, 119, .3); }
+.cw-file-ask dt { font-size: 11px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; color: var(--cn-teal, #92dfcf); margin-bottom: 2px; }
+.cw-file-ask dl > div[data-side='phone'] dt { color: var(--cn-gold, #f1d477); }
+.cw-file-ask dd { display: grid; gap: 2px; margin: 0; font-size: 13.5px; line-height: 1.35; color: var(--cn-text, #f4f7f8); }
+.cw-file-ask b { display: block; font-size: 15px; }
 .cw-file button:focus-visible { outline: 3px solid #fff4d6; outline-offset: 2px; }
-@media (max-width: 359px) { .cw-file.cw-file .cw-file-row > button { gap: 6px; padding-inline: 6px; } }
+@media (max-width: 359px) { .cw-file.cw-file .cw-file-row > button { gap: 5px; padding-inline: 8px; font-size: 13.5px; } }
