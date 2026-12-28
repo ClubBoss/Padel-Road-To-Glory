@@ -18,6 +18,9 @@ try {
       const prep = id('road8-prep-notes');
       await prep.locator(':scope > summary').tap();
       assert.equal(await prep.getAttribute('open'), '');
+      const instruction = await prep.getByTestId('pv-tactic-action').innerText();
+      assert.ok(instruction.trim());
+      assert.equal((await prep.innerText()).split(instruction).length - 1, 1, 'Current tactic appears once in the briefing');
       await page.locator('dialog[open] .cw-sheet-close').tap();
       await id('cw-rival-open').tap();
       const comp = id('road8-scout-compare');
