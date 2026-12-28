@@ -12,6 +12,8 @@ import { Sheet, openSheet } from '../careerWorld/Sheet';
 import './living.css';
 import './courtNoirLiving.css';
 
+const exerciseEffect: Readonly<Record<LivingAxis,string>> = {power:'Shot pace',agility:'Court coverage',control:'Shot placement',endurance:'Court stamina'};
+
 export const LIVING_ICON = { power: Dumbbell, agility: Footprints, control: Crosshair, endurance: HeartPulse } as const;
 /** "1 h 40" or "12 min"; the last minute counts seconds. */
 export function spell(ms: number): string {
@@ -145,6 +147,7 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
         <strong>{selected.name}</strong>
         {axes.map(a=><div className="cn-lh-axis" key={a.axis} data-testid={`cn-lh-axis-${a.axis}`}>
           <div><b>{AXIS_WORD[a.axis]}</b><span>Lv {a.level}</span></div>
+          <small>{exerciseEffect[a.axis]}</small>
           <span className="cn-lh-progress" role="progressbar" aria-label={`${AXIS_WORD[a.axis]} level progress`} aria-valuenow={Math.round(Math.min(1,Math.max(0,a.part))*100)} aria-valuemin={0} aria-valuemax={100}><i style={{width:`${Math.round(Math.min(1,Math.max(0,a.part))*100)}%`}} /></span>
           <small>{a.level >= LIVING_CAP ? 'Max level' : a.left / a.rate * 60_000 <= previewMs
             ? `Lv ${a.level+1} · ~${spell(a.left / a.rate * 60_000)} training`
@@ -154,7 +157,7 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
     </div>
     <button type="button" className={`cn-primary cn-lh-action${stopping ? ' is-stop' : ''}`} data-testid="cn-lh-action" disabled={!allowed}
       onClick={e=>void run(stopping ? {op:'home-stop'} : {op:'home-train', drill:selected.id}, e.currentTarget.closest<HTMLDialogElement>('dialog[data-testid="living-training"]'), e.detail===0)}>
-      {stopping ? <Square size={15} fill="currentColor" aria-hidden="true" /> : life.tired ? <BedDouble size={18} aria-hidden="true" /> : <ChevronRight size={19} aria-hidden="true"/>}{label}
+      {stopping ? <Square size={15} fill="currentColor" aria-hidden="true" /> : life.tired ? <BedDouble size={18} aria-hidden="true" /> : <ChevronRight size={19} aria-hidden="true"/>}{label}{allowed && !stopping && <small> · Free</small>}
     </button>
     {state.draft && <small className="cn-lh-hint">Training waits during this match.</small>}
     <div className="cn-lh-choices" aria-label="Choose exercise" role="group">
@@ -191,7 +194,7 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
   </>;
   return <section className="lh-train cn-lh-train" data-testid="lh-train" data-cn-living-training data-status={life.tired ? 'rest' : now ? 'active' : 'ready'}>
     <div className="cn-lh-energy" data-testid="cn-lh-status">
-      <div><Stance size={22} aria-hidden="true" /><span><strong>{status}</strong>{life.tired ? <small>Matches stay open</small> : now && !stopping ? <small>{now.name}</small> : null}</span><b>{spell(life.tired ? restLeft(life.energyMs) : life.energyMs)} <small>{life.tired ? 'to wake' : 'energy'}</small></b></div>
+      <div><Stance size={22} aria-hidden="true" /><span><strong>{status}</strong>{life.tired ? <small>Matches stay open</small> : now && !stopping ? <small>{now.name}</small> : <small>Matches never use it</small>}</span><b>{spell(life.tired ? restLeft(life.energyMs) : life.energyMs)} <small>{life.tired ? 'to wake' : 'Training energy'}</small></b></div>
       <span className="lh-bar" role="img" aria-label={`Energy ${Math.floor(life.energyMs / ENERGY_MS * 100)}%`} style={share(life.energyMs / ENERGY_MS)}><i/></span>
     </div>
     {life.tired ? <>

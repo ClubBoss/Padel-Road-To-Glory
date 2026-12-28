@@ -4,7 +4,7 @@ import { allocate, creditSet, freshRpg, learnNetRush, netRushAccess, toggleNetRu
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { prepareDeltaMatch } from '../w19/deltaEngine';
 import { LegacyAthlete } from './LegacyAthlete';
-import { PointAllocationReview, pointAllocationPreview } from './PointAllocationReview';
+import { PointAllocationReview, pointAllocationPreview, pointAllocationReceipt } from './PointAllocationReview';
 
 const noop = () => {};
 const delta = createArchiveCareer(1000,'sport-stable');
@@ -183,4 +183,27 @@ it('exposes an equipped Net Rush tier transition only for a qualifying permanent
   expect(review('agility',true)).toContain('Атака у сетки: уровень 2 → 3');
   expect(review('agility')).not.toContain('allocate-review-net-rush');
   expect(review('power')).not.toContain('allocate-rush-tier-gain');
+});
+
+it('shows the impact and free lesson before a Noir Control investment without claiming equip', () => {
+  const rpg = { ...earned, techniqueProfileV1: 'ordinary-techniques-v1' as const, techniqueOrdinaryMatch: earned.earnedSets[0] };
+  const html = renderToStaticMarkup(<PointAllocationReview choice={pointAllocationPreview(rpg,delta,'control',true)!}
+    compact onInvest={noop} onKeep={noop} t={text} />);
+  expect(html).toContain('Tighter shot placement in Live');
+  expect(html).toContain('Soft Angle lesson opens');
+  expect(html).toContain('Learning is free. Equip needs another point.');
+  expect(html.indexOf('allocate-confirm')).toBeLessThan(html.indexOf('Base, rank &amp; gear'));
+});
+
+it('shows a receipt only after the exact viewed rank and one-point change is durably observed on the same career', () => {
+  const rpg = { ...earned, techniqueProfileV1: 'ordinary-techniques-v1' as const, techniqueOrdinaryMatch: earned.earnedSets[0] };
+  const mark = { before:rpg, axis:'control' as const, career:delta.athlete.createdAtMs, set:delta.matchSeq };
+  const next = allocate(rpg,'control');
+  expect(typeof pointAllocationReceipt).toBe('function');
+  expect(pointAllocationReceipt(mark,rpg,delta)).toBeNull();
+  expect(pointAllocationReceipt(mark,allocate(rpg,'agility'),delta)).toBeNull();
+  expect(pointAllocationReceipt(mark,next,{...delta, matchSeq:delta.matchSeq+1})).toBeNull();
+  expect(pointAllocationReceipt(mark,{...next, xp:next.xp+1},delta)).toBeNull();
+  expect(pointAllocationReceipt(mark,next,delta)).toMatchObject({axis:'control',rankBefore:0,rankAfter:1,remaining:0,lessons:['soft_angle']});
+  expect(pointAllocationReceipt(mark,next,{...delta, trialPartner:'mateo'})).toMatchObject({lessons:[]});
 });

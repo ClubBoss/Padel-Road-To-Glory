@@ -17,6 +17,10 @@ describe('Court Noir Living training presentation', () => {
     expect(html).toContain('data-testid="cn-lh-selected" data-drill="pushups"');
     expect(html.match(/data-testid="cn-lh-action"/g)).toHaveLength(1);
     expect(main(html)).toContain('Start training');
+    expect(main(html)).toContain('Free');
+    expect(html).toContain('Training energy');
+    expect(html).toContain('Shot pace');
+    expect(html).toContain('Matches never use it');
     expect(html).toContain('Effort/min');
     expect(html).toContain('home 3');
     expect(html).toContain('home 5');

@@ -19,7 +19,7 @@ const rpg=freshRpg();
 function render(tab:'equipment'|'training',full=true, fixture: typeof fresh = state, focusSlot: ArchiveSlot = 'jersey'){
   vi.stubGlobal('window',{location:full?careerWorldUrl():{pathname:'/playtest',hostname:'127.0.0.1',search:'?visualPilot1=1'}});
   return renderToStaticMarkup(<CollectionMasteryProvider value={{variant:2,record:earnedRecord('fixture',undefined)}}>
-    <WaveX2Athlete state={fixture} playtest gearTiles={full} premiumAthlete clubhouse living convergence experience curve={{requirement:()=>40,bonus:()=>0}} playingRpg={rpg}
+    <WaveX2Athlete state={fixture} playtest gearTiles={full} premiumAthlete clubhouse living convergence experience curve={{requirement:()=>40,bonus:()=>0}} playingRpg={rpg} convergenceGearRanks={{power:2,agility:0,control:0}}
       tab={tab} disabled={false} ru={false} t={en=>en} focusSlot={focusSlot} earthTraining={<span data-testid="earth-drill-fixture"/>}
       progressionPanel={<section data-testid="wx-athlete-progression">Actual attributes</section>} equipmentMasteryPanel={<div>merge</div>}
       onTab={noop} onEquip={noop} onBuyCase={noop} onTrainAxis={noop} onToggleHomeProgram={noop} onCancelHomeProgram={noop}
@@ -91,6 +91,9 @@ describe('Court Noir athlete presentation',()=>{
     expect(html).toContain('data-testid="cn-drill-art"');
     expect(html).toContain('/assets/career-art/gym/power-0.webp');
     expect(html).toContain('data-testid="wx-train-power"');
+    expect(html).toMatch(/road13-drill-base-rank[^>]*>Base 4 → 5/);
+    expect(html).toMatch(/road13-drill-permanent[^>]*>Development \+2/);
+    expect(html).toContain('0/40 effort');
     expect(html).toContain('data-testid="cw-tool-drills"');
     expect(html).toContain('data-testid="wx-athlete-progression"');
   });

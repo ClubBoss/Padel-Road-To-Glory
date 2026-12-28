@@ -1,8 +1,8 @@
 import { gearValue } from './gearCompare';
-import { allocate, angleAccess, availableSp, netRushAccess, permanentRank, techniqueAccessV1, techniqueEquippedCountV1, techniqueEquippedV1, techniqueTier, remainingSp,
+import { allocate, axes, angleAccess, availableSp, netRushAccess, permanentRank, techniqueAccessV1, techniqueEquippedCountV1, techniqueEquippedV1, techniqueLearnedV1, techniqueTier, remainingSp,
   type Axis, type RpgState } from '../../lib/legacies/progression';
 import { ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
-import { TECHNIQUE_ACTIVE_CAP_V1, techniqueCatalogue } from '../athleteMastery9/techniqueRegistryV1';
+import { TECHNIQUE_ACTIVE_CAP_V1, techniqueCatalogue, type TechniqueIdV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { archiveBonus } from '../bplus/archive';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { T } from './waveX2Model';
@@ -22,6 +22,32 @@ function angleStatus(rpg: RpgState, ordinary=false): Angle {
   if (!rpg.learnedAngle) return availableSp(rpg) > 0 ? 'learn-and-equip' : 'learn-no-point';
   return availableSp(rpg) > 0 ? 'can-equip' : 'needs-point';
 }
+
+const letsLearnOrdinary = (d: DeltaState) => !d.draft && !d.tour?.active && !d.trialPartner && !d.sportResearch;
+function unlockedLessons(before: RpgState, after: RpgState, d: DeltaState): readonly TechniqueIdV1[] {
+  if (!letsLearnOrdinary(d)) return [];
+  return techniqueCatalogue(before).filter(id => !techniqueLearnedV1(before,id) &&
+    !techniqueAccessV1(before,id) && techniqueAccessV1(after,id));
+}
+
+export type PointAllocationMark = Readonly<{before:RpgState; axis:Axis; career:number; set:number}>;
+/** This feedback never applies an action. Match only a newly published saved
+ * rank and budget; the speculative review and a rejected write are not receipts. */
+export function pointAllocationReceipt(mark: PointAllocationMark | undefined, current: RpgState, d: DeltaState) {
+  if (!mark || d.draft || mark.career !== d.athlete.createdAtMs || mark.set !== d.matchSeq) return null;
+  const expected = allocate(mark.before,mark.axis);
+  if (expected === mark.before || current.xp !== expected.xp || current.sets !== expected.sets ||
+      availableSp(current) !== availableSp(expected) ||
+      axes.some(a => current.ranks[a] !== expected.ranks[a] || current.effort[a] !== expected.effort[a]) ||
+      JSON.stringify(current.earnedSets) !== JSON.stringify(expected.earnedSets) ||
+      JSON.stringify(techniqueCatalogue(current).map(id=>[techniqueLearnedV1(current,id),techniqueEquippedV1(current,id)])) !==
+        JSON.stringify(techniqueCatalogue(expected).map(id=>[techniqueLearnedV1(expected,id),techniqueEquippedV1(expected,id)]))) return null;
+  return { axis:mark.axis, rankBefore:permanentRank(mark.before,mark.axis), rankAfter:permanentRank(current,mark.axis),
+    remaining:availableSp(current), lessons:unlockedLessons(mark.before,current,d) };
+}
+
+const courtRole: Record<Axis,string> = {power:'Pace on harder shots in Live',agility:'Better movement and reach in Live',
+  control:'Tighter shot placement in Live',endurance:'Endurance support during demanding Live points'};
 
 /** A comparison only: allocate returns a projected immutable RPG value. Do not commit
  * it here; the actual Invest button still uses the current saved-career authority. */
@@ -49,6 +75,7 @@ export function pointAllocationPreview(rpg: RpgState, delta: DeltaState, axis: A
     /** Techniques this very point could put on court instead: open already, off, and nothing else left to pay for them. */
     techniquesWaiting: remaining === 0 && rpg.techniqueProfileV1 === 'ordinary-techniques-v1' && techniqueEquippedCountV1(rpg) < TECHNIQUE_ACTIVE_CAP_V1
       ? techniqueCatalogue(rpg).filter(id => techniqueAccessV1(rpg, id) && !techniqueEquippedV1(rpg, id)).map(id => ordinaryTechniqueName(id, false)) : [],
+    lessons:ordinary ? unlockedLessons(rpg,next,delta) : [],
     full, canFreeRpgPoint: next.activeAngle && next.learnedAngle && angleAccess(next) };
 }
 
@@ -100,16 +127,41 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTec
     choice.rushTierAfter > choice.rushTierBefore ? choice.rushTierAfter : undefined;
   const kit = gearValue(choice.kit);
   const signedKit = kit > 0 ? '+'+kit : String(kit);
+  if (compact) return <div className="legacy-point-review road13-point-review" data-testid="allocate-review">
+    <div role="status" id={detailId} className="legacy-point-detail">
+      <strong>{name} · rank {choice.rankBefore} → {choice.rankAfter}</strong>
+      <span data-testid="road13-point-effect">{courtRole[choice.axis]}</span>
+      {choice.lessons.length > 0 && <small data-testid="road13-point-unlocks">
+        <b>{choice.lessons.map(id=>ordinaryTechniqueName(id,false)).join(' and ')} {choice.lessons.length===1?'lesson opens':'lessons open'}.</b>{' '}
+        {choice.remaining === 0 ? 'Learning is free. Equip needs another point.' : 'Learning is free. Equipping is separate.'}
+      </small>}
+      <small>Permanent · {choice.remaining} {choice.remaining===1?'point':'points'} left</small>
+      {choice.techniquesWaiting.length > 0 && <small data-testid="allocate-technique-waiting">
+        Keep this point if you want to equip {choice.techniquesWaiting[0]} instead.
+      </small>}
+    </div>
+    <div className="legacy-point-actions">
+      <button type="button" data-testid="allocate-confirm" aria-describedby={detailId} onClick={onInvest}>Invest 1 point in {name}</button>
+      <button type="button" data-testid="allocate-keep" onClick={onKeep}>Keep point</button>
+    </div>
+    {(choice.comparison || reviewRush || techniqueAlternative || rushTierGain) && <details className="r9-sp-breakdown">
+      <summary>Base, rank &amp; gear</summary>
+      {choice.comparison && <GrowthComparison comparison={choice.comparison} t={t}/>}
+      {rushTierGain && <small data-testid="allocate-rush-tier-gain">Net Rush mastery {choice.rushTierBefore} → {rushTierGain}. Requires an equipped technique and an Auto opening.</small>}
+      {reviewRush && <button type="button" data-testid="allocate-review-net-rush" onClick={event=>reviewRush(event.currentTarget)}>Review Net Rush for Live</button>}
+      {techniqueAlternative && <button type="button" data-testid="allocate-review-technique" onClick={onReviewTechnique}>Review Soft Angle for Live</button>}
+    </details>}
+  </div>;
   return <div className="legacy-point-review" data-testid="allocate-review">
     <div role="status" id={detailId} className="legacy-point-detail">
-      <strong>{compact ? `${name} · rank ${choice.rankBefore} → ${choice.rankAfter}` : rank}</strong>
-      {choice.comparison && (compact ? <details className="r9-sp-breakdown"><summary>Base, rank &amp; gear</summary><GrowthComparison comparison={choice.comparison} t={t}/></details> : <GrowthComparison comparison={choice.comparison} t={t} />)}
+      <strong>{rank}</strong>
+      {choice.comparison && <GrowthComparison comparison={choice.comparison} t={t} />}
       <small>{!choice.comparison && kit !== 0 && <>{t(`Gear bonus ${signedKit} unchanged`, `Бонус экипировки ${signedKit} не изменится`)} · </>}
-        {compact ? `Permanent · ${choice.remaining} ${choice.remaining===1?'point':'points'} left` : choice.remaining === 1 ? t('After this: 1 skill point left','Останется 1 очко развития')
+        {choice.remaining === 1 ? t('After this: 1 skill point left','Останется 1 очко развития')
           : t(`After this: ${choice.remaining} skill points left`, `Остаток очков развития: ${choice.remaining}`)}</small>
-      {!compact && <small>{t('Investing is permanent. You can keep the point and still play or train.',
-        'Вложение необратимо. Можно сохранить очко и всё равно играть или тренироваться.')}</small>}
-      {choice.techniquesWaiting.length > 0 && (!compact || !reviewRush) && <small data-testid="allocate-technique-waiting"><b>Your last free point.</b> Keep it to put {choice.techniquesWaiting[0]} on court.</small>}
+      <small>{t('Investing is permanent. You can keep the point and still play or train.',
+        'Вложение необратимо. Можно сохранить очко и всё равно играть или тренироваться.')}</small>
+      {choice.techniquesWaiting.length > 0 && <small data-testid="allocate-technique-waiting"><b>Your last free point.</b> Keep it to put {choice.techniquesWaiting[0]} on court.</small>}
       {angle && <small>{angle}</small>}
       {rush && <small>{rush}</small>}
       {rushTierGain && <small data-testid="allocate-rush-tier-gain">

@@ -50,3 +50,15 @@ it('isolates the element flag from default, A633, old external challengers and n
   expect(use('&elementTraining1=1','example.com')).toBe(false);
   expect(ELEMENT_TRAINING_DB_SUFFIX).toBe('_element_training_v1');
 });
+
+it('describes real technique mastery under Living body gates, rather than claiming the earned rank is a playable tier', async () => {
+  const {elementCourtConsequence} = await import('./ElementTraining');
+  const {freshRpg, creditSet, learnTechniqueV1} = await import('../../lib/legacies/progression');
+  const rpg = creditSet({...freshRpg(),xp:160,techniqueProfileV1:'ordinary-techniques-v1',
+    techniqueOrdinaryMatch:'ordinary-1',ranks:{power:2,agility:0,control:2,endurance:0}}, {id:'ordinary-1',won:true});
+  const learned = learnTechniqueV1(rpg,'soft_angle');
+  expect(typeof elementCourtConsequence).toBe('function');
+  expect(elementCourtConsequence(learned,'control', true, {level:()=>5})).toContain('Control 15 for Soft Angle tier II');
+  expect(elementCourtConsequence(learned,'control', true, {level:()=>30})).toContain('Soft Angle tier I → II');
+  expect(elementCourtConsequence({...learned, techniqueOrdinaryMatch:undefined},'control',true)).not.toContain('Soft Angle');
+});
