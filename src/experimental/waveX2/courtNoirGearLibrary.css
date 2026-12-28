@@ -3,7 +3,7 @@
 [data-cn-library] .cn-catalog-field,[data-testid=cn-gear-workshop] .cn-catalog-field {display:grid;gap:2px;min-width:0;font-size:12px;color:var(--cn-a-muted,#b4c9bf)}
 [data-cn-library] select,[data-testid=cn-gear-workshop] .cn-catalog-field select {box-sizing:border-box;width:100%;min-width:0;min-height:44px;border:1px solid #59706b;border-radius:8px;padding:3px 6px;background:#20332f;color:#edf8f1;font:600 15px/1.2 system-ui}
 [data-cn-library] .cn-back-models,.cn-library-more>summary {min-height:44px;align-content:center;color:var(--cn-a-teal,#a6e0ca);cursor:pointer}
-[data-cn-library] .cn-back-models {background:none;border:none;text-align:start;padding:0 4px;font:600 15px system-ui}
+[data-cn-library] .cn-back-models {position:sticky;top:0;z-index:2;background:#172b32;border:none;text-align:start;padding:0 4px;font:600 15px system-ui}
 [data-cn-library] .cn-model-grade {color:var(--cn-a-muted,#b4c9bf);font:500 12px system-ui}
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .lc-col-head {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;padding:0;background:none;border:0;min-height:0}
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .lc-col-head p {margin:0}

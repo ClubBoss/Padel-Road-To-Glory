@@ -115,6 +115,14 @@ export function collectionCompareReturnTarget(opener: HTMLButtonElement | undefi
   return focusable(opener) ? opener : focusable(summary) ? summary : null;
 }
 
+/** The navigation control is before the model. Align there rather than jumping past it. */
+export function focusCollectionInspection(inspection: HTMLElement | null, back: HTMLButtonElement | null, keyboard: boolean) {
+  if (!inspection) return;
+  const start = back ?? inspection;
+  start.scrollIntoView({block:'start',behavior:'instant'});
+  if (keyboard) start.focus({preventScroll:true});
+}
+
 /** Open the existing shelf after an explicit Career handoff, without changing any gear. */
 export function revealGearCollection(surface: HTMLElement | null, keyboard: boolean) {
   const shelf = surface?.querySelector<HTMLDetailsElement>('details[data-testid="wx-collection"]');
@@ -176,6 +184,7 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
   const [caseHandoff, setCaseHandoff] = useState<{ quote:PastSeriesQuote; keyboard:boolean; target:ModelId }>();
   const [picked, setPicked] = useState<ModelId | undefined>(initialPicked);
   const inspection = useRef<HTMLDivElement>(null);
+  const backNav = useRef<HTMLButtonElement>(null);
   const receiptFocus=useRef<CollectionReceiptTarget|undefined>(undefined);
   function inspectReceiptTarget(target:CollectionReceiptTarget){
     const model=archiveModel(target.model);
@@ -187,8 +196,7 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
     window.requestAnimationFrame(()=>{
       const el=inspection.current;
       if(!el||el.dataset.model!==target.model||receiptFocus.current!==target)return;
-      el.scrollIntoView({block:'start',behavior:'instant'});
-      if(target.keyboard)el.focus({preventScroll:true});
+      focusCollectionInspection(el,backNav.current,target.keyboard);
       receiptFocus.current=undefined;
     });
   }
@@ -213,7 +221,7 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
   }, []);
 
   useEffect(() => {
-    if (reveal && picked) inspection.current?.scrollIntoView({block:'nearest'});
+    if (reveal && picked) (backNav.current ?? inspection.current)?.scrollIntoView({block:'nearest'});
   }, [picked, reveal]);
   const sum = collectionSummary(state);
   const road7Collection = living && road7ExperienceEnabled();
@@ -250,7 +258,7 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
         aria-pressed={picked === m.id} aria-label={`${archiveModelName(t, m.id, true)} · ${stateText(st, m)}`} onClick={event => {
           const keyboard=event.detail===0;
           setPicked(picked === m.id ? undefined : m.id);
-          if(gallery) requestAnimationFrame(()=>{ inspection.current?.scrollIntoView({block:'start',behavior:'instant'}); if(keyboard) inspection.current?.focus({preventScroll:true}); });
+          if(gallery) requestAnimationFrame(()=>focusCollectionInspection(inspection.current,backNav.current,keyboard));
         }}>
         {living ? <>
           <span className="collection-shelf-art">{st === 'locked' ? <KitIcon slot={m.slot} id={m.id} /> : <CollectionItemArt id={m.id} compact />}</span>
@@ -484,7 +492,7 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
       {open && (
         <div className="x2-col-body">
           {gallery && picked ? <>
-            <button type="button" className="cn-back-models" data-testid="cn-back-models" onClick={e=>backToModels(e.detail===0)}>‹ Back to {view==='slot' ? SLOT[lang][slot] : 'set'}</button>
+            <button type="button" className="cn-back-models" ref={backNav} data-testid="cn-back-models" onClick={e=>backToModels(e.detail===0)}>‹ Back to {view==='slot' ? SLOT[lang][slot] : 'set'}</button>
             {inspect}
           </> : <>
           {living && <div className="lc-col-head">

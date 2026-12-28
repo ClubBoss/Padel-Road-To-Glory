@@ -2,7 +2,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {afterEach, expect, it, vi} from 'vitest';
 import {careerWorldUrl} from '../../../scripts/career-world-profile.mjs';
 import {createArchiveCareer} from '../v10g/sportFirst';
-import {CollectionPanel} from './CollectionPanel';
+import {CollectionPanel, focusCollectionInspection} from './CollectionPanel';
 import {UpgradeTargetPanel} from '../collectionMastery/UpgradeTargetPanel';
 import {MergeShelf} from '../careerWorld/MergeShelf';
 import type {ArchiveProgress, ModelId} from '../bplus/archive';
@@ -40,4 +40,15 @@ it('keeps the actually recorded level for the selected model and offers all othe
   expect(html).toContain('data-testid="cn-merge-feature" data-model="1:jersey:rare"');
   expect(html).toContain('data-testid="equipment-mastery-item-1:jersey:common"');
   expect(html).not.toContain('data-testid="equipment-mastery-item-1:jersey:rare"');
+});
+
+it('aligns a model inspection at the back control (including keyboard/receipt handoffs), not after it',()=>{
+  const inspection={scrollIntoView:vi.fn(),focus:vi.fn()},back={scrollIntoView:vi.fn(),focus:vi.fn()};
+  focusCollectionInspection(inspection as unknown as HTMLElement,back as unknown as HTMLButtonElement,true);
+  expect(back.scrollIntoView).toHaveBeenCalledWith({block:'start',behavior:'instant'});
+  expect(back.focus).toHaveBeenCalledWith({preventScroll:true});
+  expect(inspection.scrollIntoView).not.toHaveBeenCalled();
+  focusCollectionInspection(inspection as unknown as HTMLElement,null,false);
+  expect(inspection.scrollIntoView).toHaveBeenCalledWith({block:'start',behavior:'instant'});
+  expect(inspection.focus).not.toHaveBeenCalled();
 });
