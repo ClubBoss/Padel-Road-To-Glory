@@ -115,7 +115,7 @@ function NeedList({ needs, onFix, disabled, ru }: { needs: readonly Need[]; onFi
     return <li key={n.id} data-ok={n.ok || undefined}>{n.fix && onFix && !n.ok ? <button type="button" data-testid={`cw-need-${n.id}`} disabled={disabled} onClick={e => onFix(n.fix!, e.detail === 0)}>{body}</button> : <span data-testid={`cw-need-${n.id}`}>{body}</span>}</li>; })}</ul>;
 }
 /** Four mentors in their own clubs. Tapping one shows the single thing they ask for next. */
-export function MentorBoard({ first, state, inc, act, disabled, onPrepare, t, ru }: { /** Shown first unless a lesson is under way. */ first?: number; state: DeltaState; inc: IncState | undefined; act?: Act; disabled: boolean; /** Opens Matchday with the lesson's setup in place. It never starts a match. */ onPrepare?: (needs: readonly Need[], keyboard: boolean) => void; t: T; ru: boolean }) {
+export function MentorBoard({ notebook=false, first, state, inc, act, disabled, onPrepare, t, ru }: { notebook?:boolean; /** Shown first unless a lesson is under way. */ first?: number; state: DeltaState; inc: IncState | undefined; act?: Act; disabled: boolean; /** Opens Matchday with the lesson's setup in place. It never starts a match. */ onPrepare?: (needs: readonly Need[], keyboard: boolean) => void; t: T; ru: boolean }) {
   const { run, note } = useCommand(act, t), world = inc?.world, funded = inc?.career?.projects ?? 0;
   const active = world?.active && lessonById(world.active.id), next = world ? nextLessons(state, world, rankOf(inc)) : [];
   const [picked, pick] = useState<number>();
@@ -124,6 +124,30 @@ export function MentorBoard({ first, state, inc, act, disabled, onPrepare, t, ru
   const l = (p: Pair) => p[ru ? 1 : 0], busy = disabled || !act || Boolean(state.draft), row = next.find(n => n.lesson.mentor === shown), mine = Boolean(row && active?.id === row.lesson.id);
   const Icon = row ? LESSON_ICON[row.lesson.id]! : Check, notice = mentorNotice(world, shown);
   const needs = mine && row && !row.lock ? lessonNeeds(row.lesson.id, state, world) : [], start = lessonStart(needs);
+  if (notebook && !ru) {
+    const coach=clubMentor(shown,false)!, completed=lessonsDone(world,shown);
+    return <section className="cn-mentor-panel" data-testid="cw-mentors">
+      <div className="cn-mentor-focus" data-testid="cn-mentor-focus">
+        <header style={{backgroundImage:`linear-gradient(90deg,rgba(10,24,30,.2),rgba(10,24,30,.9)), ${clubLayers(shown,funded)}`}}>
+          <img src={coach.face.src} alt="" width={86} height={86} decoding="async"/>
+          <span><small>{coach.school}</small><strong>{coach.face.name}</strong><small>{completed}/6 lessons complete</small></span>
+        </header>
+        <div className="cn-mentor-lesson" data-testid="cw-lesson" data-active={mine||undefined}>
+          <small>{mine?'Active lesson':row?`Lesson ${row.lesson.step} of 6`:'School completed'}</small>
+          <h3><Icon size={22} aria-hidden="true"/>{row?row.lesson.title[0]:'All six lessons done'}</h3>
+          {row&&<p>{row.lesson.task[0]}</p>}
+          {row&&!row.lock&&<div className="cn-chapter-progress"><progress max={row.lesson.need} value={mine?world.active!.marks.length:0} aria-label="Lesson progress"/><span>{mine?world.active!.marks.length:0}/{row.lesson.need}</span></div>}
+          {row?.lock&&<p className="cn-mentor-lock"><Lock size={16} aria-hidden="true"/>{LOCK[row.lock][0]}</p>}
+          {row&&!row.lock&&!mine&&<><button type="button" className="x2-cta is-block" data-testid={`cw-lesson-${row.lesson.id}`} disabled={busy} onClick={()=>run({op:'world-lesson',id:row.lesson.id})}>Take lesson</button><small>Complete it to unlock the next lesson.</small></>}
+          {mine&&row&&!row.lock&&<><NeedList needs={needs} ru={false}/><button type="button" className="x2-cta is-block" data-testid="cw-lesson-go" disabled={busy||start.kind==='wait'||(start.kind==='match'&&!onPrepare)} onClick={e=>start.kind==='drill'?run({op:'world-drill',drill:[start.axis,0]}):onPrepare?.(needs,e.detail===0)}>{start.kind==='drill'?'Start drill · 1 min':start.kind==='wait'?'Drill running':'Prepare the set'}</button><button type="button" className="x2-btn is-quiet" data-testid={`cw-lesson-${row.lesson.id}`} disabled={busy} onClick={()=>run({op:'world-lesson',id:null})}>Leave lesson</button></>}
+          {notice&&<blockquote className="cn-mentor-note" data-testid="cw-mentor-eye">{notice}</blockquote>}
+          {note}
+        </div>
+      </div>
+      <small className="cn-mentor-sub">Mentors · {world.lessons.length}/{LESSONS.length} lessons complete</small>
+      <div className="cn-mentor-choices">{[0,1,2,3].map(m=>{const teacher=clubMentor(m,false)!,closed=m>state.cleared;return <button key={m} type="button" data-testid={`cw-mentor-${m}`} data-active={active?.mentor===m||undefined} aria-pressed={shown===m} disabled={closed} onClick={()=>pick(m)}>{closed?<Lock size={25} aria-hidden="true"/>:<img src={teacher.face.src} alt="" width={46} height={46} decoding="async"/>}<span><strong>{closed?`Club ${m+1}`:teacher.face.name}</strong><small>{closed?'Locked':`${lessonsDone(world,m)}/6 lessons`}</small></span></button>;})}</div>
+    </section>;
+  }
   return <Fold id="cw-mentors" open icon={<GraduationCap size={20} aria-hidden="true" />} title={t('Mentors', 'Наставники')} aside={`${world.lessons.length}/${LESSONS.length}`}>
     <div className="cw-mentors">{[0, 1, 2, 3].map(m => { const mentor = clubMentor(m, ru)!, closed = m > state.cleared, done = lessonsDone(world, m); return <button key={m} type="button" data-testid={`cw-mentor-${m}`} data-active={active?.mentor === m || undefined} aria-pressed={shown === m} disabled={closed}
       style={{ backgroundImage: `linear-gradient(180deg, rgba(8, 18, 30, .1), rgba(8, 18, 30, .88)), ${clubLayers(m, funded)}` }} onClick={() => pick(m)}>
@@ -737,7 +761,7 @@ export function CareerWorldPanel({ courtNoir = false, extra = [], onResume, rpg,
     {strip}
     <Deck sheet id="cw-career-deck" label={t('Career', 'Карьера')} cards={[
       { id: 'story', label: t('Story', 'Сюжет'), icon: BookOpen, off: !story, mark: life?.unwatched, panel: story },
-      { id: 'mentors', label: t('Mentors', 'Уроки'), icon: GraduationCap, off: !mentorsOpen, panel: <MentorBoard first={mentor} state={state} inc={inc} act={act} disabled={disabled} onPrepare={onPrepare} t={t} ru={ru} /> },
+      { id: 'mentors', label: t('Mentors', 'Уроки'), icon: GraduationCap, off: !mentorsOpen, panel: <MentorBoard notebook={courtNoir&&!ru} first={mentor} state={state} inc={inc} act={act} disabled={disabled} onPrepare={onPrepare} t={t} ru={ru} /> },
       { id: 'season', label: t('Season', 'Сезон'), icon: CalendarDays, off: state.cleared < FRONTIERS.length || !long?.actualCompetitionWorld,
         panel: <TourBoard courtNoir={courtNoir} state={state} inc={inc} rpg={rpg} act={act} season={season} disabled={disabled} t={t} ru={ru} onCompete={onCompete} onGear={onEventGear} onLeaveTour={onLeaveTour} onTraining={onTraining} /> },
       { id: 'stats', label: t('Stats', 'Цифры'), icon: BarChart3, off: state.matchSeq < NUMBERS_FROM,
