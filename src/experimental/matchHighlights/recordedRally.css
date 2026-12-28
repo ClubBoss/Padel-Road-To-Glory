@@ -4,3 +4,7 @@
 @media (max-height: 620px) {
   [data-testid="recorded-rally-dialog"] [data-testid="recorded-rally-court"] { max-height: 42dvh; }
 }
+
+dialog[data-testid="recorded-rally-dialog"]::backdrop { background: #071015f0; }
+dialog[data-testid="recorded-rally-dialog"] button[aria-pressed="true"]:disabled { border:1px solid #ffd447; color:#ffe6aa; background:#263b3b; opacity:1; outline:none; box-shadow:none; }
+dialog[data-testid="recorded-rally-dialog"] button:focus-visible { outline:2px solid #ffda79; outline-offset:2px; }

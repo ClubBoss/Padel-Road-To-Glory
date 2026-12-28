@@ -28,6 +28,14 @@ const flat = (v: number) => ({ power: v, agility: v, control: v });
 const LOW = courtForm(flat(0)), HIGH = courtForm(flat(200));
 /** Bars run from an untrained player to the top of the match scale; for scatter the full bar is the smallest one. */
 const part = (row: Row, f: CourtForm) => row === 'saved' ? f.saved / .38 : (f[row] - LOW[row]) / (HIGH[row] - LOW[row]);
+/** A duel compares the reference values from zero on a shared scale.
+ * Accuracy is inverse landing spread (smaller uncertainty is better). Individual
+ * progression bars keep their existing untrained-to-cap scale. */
+export function duelBarValues(row: Row, a: CourtForm, b: CourtForm): readonly [number, number] {
+  const quality = (f: CourtForm) => row === 'spread' ? 1 / Math.max(1e-9, f.spread) : Math.max(0, f[row]);
+  const left = quality(a), right = quality(b), high = Math.max(left, right);
+  return high ? [left / high, right / high] : [0, 0];
+}
 /** Text of one value. Two values that differ but round to the same text get one more digit. */
 export function courtValue(row: Row, value: number, ru: boolean, other?: number): string {
   const { digits, scale } = ROWS[row], at = (v: number, d: number) => (v * scale).toLocaleString(ru ? 'ru-RU' : 'en-US', { minimumFractionDigits: d, maximumFractionDigits: d }).replace(/^-0$/, '0');
@@ -42,11 +50,12 @@ export function CourtBars({ now, then, them, rows = ['shot', 'run', 'spread'], r
   now: CourtForm; then?: CourtForm; them?: CourtForm; rows?: readonly Row[]; ru: boolean; label: string }) {
   return <dl className="cw-court-bars" aria-label={label} data-duel={them ? true : undefined}>{rows.map(row => {
     const { icon: Icon, ...copy } = ROWS[row], next = then?.[row], moved = next !== undefined && Math.abs(next - now[row]) > 1e-9;
-    const a = part(row, now), b = then ? part(row, then) : a, rival = them && part(row, them), ahead = rival !== undefined && Math.abs(a - rival) > .005 ? a > rival : undefined;
+    const duel = them && duelBarValues(row, now, them);
+    const a = duel ? duel[0] : part(row, now), b = then ? part(row, then) : a, rival = duel?.[1], ahead = rival !== undefined && Math.abs(a - rival) > .005 ? a > rival : undefined;
     return <div key={row} data-row={row} data-dir={moved ? b > a ? 'up' : 'down' : undefined} data-ahead={ahead}>
       <dt><Icon size={16} aria-hidden="true" />{ru ? copy.ru : copy.en}</dt>
       <dd>
-        <i aria-hidden="true" style={{ '--a': Math.max(.02, Math.min(a, b)), '--b': Math.max(.02, a, b), ...(rival === undefined ? {} : { '--r': Math.max(.02, rival) }) } as CSSProperties} />
+        <i aria-hidden="true" style={{ '--a': duel ? a : Math.max(.02, Math.min(a, b)), '--b': duel ? a : Math.max(.02, a, b), ...(rival === undefined ? {} : { '--r': rival }) } as CSSProperties} />
         <span className="x2-num">{courtValue(row, now[row], ru, next ?? them?.[row])}{moved && <> <ArrowRight size={13} aria-label={ru ? 'станет' : 'to'} /> <b>{courtValue(row, next!, ru, now[row])}</b></>}
           {them ? <em><span className="cw-sr">{ru ? 'у них' : 'theirs'}</span> {courtValue(row, them[row], ru, now[row])}</em> : null} <small>{unit(row, ru)}</small></span>
       </dd>
@@ -101,6 +110,7 @@ export function CourtDuel({ state, you = state.athlete.athleteName, rpg, rival, 
   const gapCapped = duel.gap ? (state.livingV1 ? livingLevel(state, duel.gap) >= LIVING_CAP : state.athlete.axes[duel.gap] >= 30) : false;
   const brief = !ru && careerWorldPage();
   const comparisons = <><h3><b>{you}</b><span>{rival}</span></h3>
+    {!ru && <small className="road10-duel-scale">Relative strength · longer is better</small>}
     <CourtBars now={duel.me} them={duel.them} ru={ru} label={t(`${you} and ${rival} on court`, `${you} и ${rival} на корте`)} />
     <RivalHabits rival={rival} call={call} ru={ru} />
     </>;

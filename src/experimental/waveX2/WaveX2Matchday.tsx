@@ -8,7 +8,8 @@ import { CrownBand } from '../careerWorld/CrownCard';
 import type { CrownCall } from '../careerWorld/crown';
 import { isGuestId } from '../longTerm/callPair';
 import { practiceRally } from '../careerWorld/practiceRally';
-import { planMatchupRead } from '../careerWorld/matchupScout';
+import { starsOf, STARS } from '../careerWorld/rivalStars';
+import { planMatchupRead, rivalTendency } from '../careerWorld/matchupScout';
 import type { RivalMemory } from '../careerWorld/model';
 import { useControl } from '../careerWorld/controlMode';
 import { SideCourt } from '../careerWorld/MiniCourt';
@@ -833,7 +834,7 @@ export function WaveX2Matchday({
                 {record && <span className="x2-pick-record x2-num" data-testid="wx-rival-h2h-pill"
                   aria-label={t(`Recorded sets: ${record.won} won, ${record.lost} lost`,
                     `Учтённые сеты: ${record.won} побед, ${record.lost} поражений`)}>{record.won}–{record.lost}</span>}
-                {rivalStars ? <span className="cw-pick-tags"><WinPrize prize={prizeOf(false, r.name)} />{rivalStars(r.name)}</span> : <WinPrize prize={prizeOf(false, r.name)} />}
+                {rivalStars ? <span className="cw-pick-tags"><WinPrize prize={prizeOf(false, r.name)} />{courtNoir && !ru && rivalHistory ? <small className="road10-rival-stars" aria-label={`${starsOf(rivalHistory(r.name)).length} of ${STARS.length} rival stars`}>{starsOf(rivalHistory(r.name)).length}/{STARS.length} stars</small> : rivalStars(r.name)}</span> : <WinPrize prize={prizeOf(false, r.name)} />}
               </button>
             );
           })}
@@ -930,7 +931,7 @@ export function WaveX2Matchday({
           </div>
           <div>
             <div className="x2-side-name" data-testid="wx-selected-rival-name">{rivalName}</div>
-            <div className="x2-side-sub">{premiumScene ? styleTail(style,ru) : style}</div>
+            <div className="x2-side-sub">{courtNoir && !ru ? rivalTendency(rivalName, (call ?? calledDraft)?.style)?.label ?? style : premiumScene ? styleTail(style,ru) : style}</div>
           </div>
         </div>
         {!premiumOrdinary && partnerReview}
@@ -941,11 +942,11 @@ export function WaveX2Matchday({
   // Career World: the one choice of this screen comes first, what is known about the rivals right under it.
   const planFirst = careerWorldPage(), calm = planFirst && Boolean(rivalMemory), called = Boolean(call) && calm, prepared = premiumOrdinary || premiumTitlePrep || called, scouting = !invalid && !draft && rivalName && rivalMemory?.(rivalName);
   const noirPlan = courtNoir && calm && showMatch;
-  const scoutRead = careerWorldPage() && !ru && rivalName ? planMatchupRead(rivalName, displayPlan, rivalHistory?.(rivalName)) : undefined;
-  const scoutNote = scoutRead?.historyNote ?? scoutRead?.fitNote;
+  const scoutRead = careerWorldPage() && !ru && rivalName ? planMatchupRead(rivalName, displayPlan, rivalHistory?.(rivalName), (call ?? calledDraft)?.style) : undefined;
+  const scoutNote = noirPlan ? scoutRead?.fitNote : scoutRead?.historyNote ?? scoutRead?.fitNote;
   const scoutTechnical = noirPlan && scouting && scoutRead?.tendency ? <div className="cn-scout-technical">
     <strong>{scoutRead.tendency.label}</strong>{scoutRead.tendency.stats && <small>{scoutRead.tendency.stats}</small>}
-    {scoutNote && <small>{scoutNote}</small>}</div> : undefined;
+    {scoutNote && <small>{scoutNote}</small>}{scoutRead.historyNote && <small>{scoutRead.historyNote}</small>}</div> : undefined;
   const noirTourScout = noirPlan && Boolean((lateLive || tour && arenaEvent) && scouting);
   const scoutButton = calm && scouting && <button type="button" data-testid="cw-rival-open" aria-haspopup="dialog" onClick={() => openSheet(rivalSheet.current)}>
     <BarChart3 size={18} aria-hidden="true" />{noirPlan ? 'Scout rivals' : 'You and them'}</button>;
@@ -1291,8 +1292,8 @@ export function WaveX2Matchday({
             return previous?<TitleRematchScouting key={previous.matchId} record={previous} plan={displayPlan} select={onSelectPlan} t={t} ru={ru}/>:null;
           })()}
         {scoutRead && <p className="cw-matchup-scout" data-testid="cw-matchup-scout" data-fit={scoutRead.fit} aria-live="polite">
-          {!scoutTechnical && scoutRead.tendency && <strong>{scoutRead.tendency.label}</strong>}
-          {!scoutTechnical && scoutRead.tendency?.stats && <span>{scoutRead.tendency.stats}</span>}
+          {!noirPlan && !scoutTechnical && scoutRead.tendency && <strong>{scoutRead.tendency.label}</strong>}
+          {!noirPlan && !scoutTechnical && scoutRead.tendency?.stats && <span>{scoutRead.tendency.stats}</span>}
           {scoutNote && <em>{scoutNote}</em>}
         </p>}
         {!(noirPlan && scoutNote && prepared) && tacticAction}
@@ -1502,7 +1503,7 @@ export function WaveX2Matchday({
                 onClick={event => { resumeFromKeyboard.current = event.detail === 0; onStartLive(); }}>
                 <Play size={18} aria-hidden="true" />
                  {savedPhase === 'blocked' ? t('Try resuming live set', 'Попробовать продолжить сет')
-                  : checkpoint?.attempts.length ? t('Resume live set', 'Продолжить сет') : careerWorldPage() ? t('Play set', 'Играть сет') : t('Play live set', 'Играть сет')}
+                  : !ru && careerWorldPage() ? 'Resume set' : checkpoint?.attempts.length ? t('Resume live set', 'Продолжить сет') : careerWorldPage() ? t('Play set', 'Играть сет') : t('Play live set', 'Играть сет')}
               </button>
             )}
             {finished ? (

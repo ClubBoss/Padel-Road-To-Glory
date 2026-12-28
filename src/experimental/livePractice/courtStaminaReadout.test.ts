@@ -17,5 +17,7 @@ describe('Premium court stamina presentation',()=>{
     expect(Object.values(cells).map(c=>[c.name.textContent,c.value.textContent,c.meter.value])).toEqual([['alex','75%',75],['mateo','50%',50],['mia','25%',25],['leo','0%',0]]);
     syncCourtStaminaReadout(output as unknown as HTMLOutputElement,[{id:'alex',name:'Alex',percent:62}]);
     expect(cells.alex.value.textContent).toBe('62%'); expect(cells.alex.meter.value).toBe(62); expect(cells.leo.value.textContent).toBe('0%');
+    syncCourtStaminaReadout(output as unknown as HTMLOutputElement,[{id:'mateo',name:'Mateo Vega',percent:50}],true);
+    expect(cells.mateo.name.textContent).toBe('Mateo');
   });
 });
