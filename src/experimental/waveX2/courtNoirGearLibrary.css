@@ -33,3 +33,16 @@
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-cn-library] .x2-col-cell .collection-shelf-art {width:64px;height:64px;margin:0 auto 4px}
 .x2[data-court-noir] [data-cn-library] .x2-col-row > .x2-small {margin:0}
 [data-cn-library] .lc-col-head:has([aria-expanded='false']) .lc-col-current {width:auto}
+
+/* The two readouts ARE the destinations. No extra upgrade button below the item. */
+.x2[data-court-noir] [data-court-noir-athlete] .cn-item-progress-grid:has(.cn-set-progress[type=button]) {gap:6px;margin:2px 0;align-items:stretch;}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-item-progress-grid button {
+  min-width:0;min-height:44px;display:flex;align-content:center;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:1px 5px;
+  padding:6px 8px;cursor:pointer;font:500 12px/1.2 system-ui;text-align:start;background:var(--cn-a-surface);color:var(--cn-a-muted);
+  border:1px solid var(--cn-a-line);border-radius:8px;
+}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-progress-action-text {font-weight:650;color:var(--cn-a-gold);}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-item-progress-grid button:focus-visible {outline:2px solid var(--cn-a-teal);outline-offset:2px;}
+[data-cn-library-workshop] .cn-workshop-inline[open]>.collection-upgrade-target {padding:5px 8px;border:0;box-shadow:none;background:transparent;}
+[data-cn-library-workshop] .cn-workshop-inline .cn-gear-feature {padding-block:3px;}
+[data-cn-library] [data-testid=cn-previous-receipts] {min-height:44px;width:100%;}

@@ -58,9 +58,9 @@ export function SportingKitCards({fitting,matched,t,ru,onTry}:{fitting:KitFittin
   </div>;
 }
 
-export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespace, confirm, preferAxis, initialFitting, effect, explainUnavailable = false, courtNoir = false }: {
+export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespace, confirm, preferAxis, initialFitting, effect, explainUnavailable = false, courtNoir = false, embedded = false }: {
   /** Gear launches a sheet even when its slot choices are still limited. */
-  explainUnavailable?: boolean; courtNoir?:boolean;
+  explainUnavailable?: boolean; courtNoir?:boolean; embedded?:boolean;
   /** Career World: what the whole kit gives on court, drawn instead of the bonus tables. */
   effect?: (kit: ArchiveLoadout) => ReactNode;
   /** The build chosen on the Athlete tab: its kit goal is listed first. Only reorders and labels. */
@@ -178,11 +178,12 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
             }}>{t('Raise ', 'Усилить: ')}{AXIS[lang][axis]}{axis === preferAxis ? t(' · training focus', ' · цель тренировки') : ''}</button>)}
         </div>
       </div>;
+  const Frame = embedded ? 'section' : 'details';
   return (
-    <details ref={outerDetails} className="x2-card" data-testid="wx-kit-fitting">
-      <summary style={{ minHeight: 44 }}>{singleOwnedRacket ? t('Compare owned rackets', 'Сравнить свои ракетки')
-        : singleMatchdaySlot ? t('Fit owned gear', 'Подобрать свою экипировку') : t('Fit a match kit', 'Подобрать комплект')}</summary>
-      <p className="x2-small">{singleOwnedRacket ? t('Compare with the worn racket without leaving Matchday.',
+    <Frame ref={outerDetails} className="x2-card" data-testid="wx-kit-fitting">
+      {!embedded && <summary style={{ minHeight: 44 }}>{singleOwnedRacket ? t('Compare owned rackets', 'Сравнить свои ракетки')
+        : singleMatchdaySlot ? t('Fit owned gear', 'Подобрать свою экипировку') : t('Fit a match kit', 'Подобрать комплект')}</summary>}
+      <p className="x2-small">{embedded ? 'Preview only until you apply.' : singleOwnedRacket ? t('Compare with the worn racket without leaving Matchday.',
         'Сравните с надетой ракеткой, не выходя из подготовки к матчу.') : singleMatchdaySlot ? singleWorn
         ? t('Compare owned gear with the worn item. Apply it only if you want to use it.',
           'Сравните свою вещь с надетой. Применяйте только если хотите её использовать.')
@@ -190,14 +191,14 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
           'Сравните свою вещь со стартовой экипировкой. Она не изменится, пока вы не примените выбор.')
         : careerWorldPage() ? 'Tap things to try them together. Nothing changes until you apply.' : t('Try several owned swaps together. Nothing is equipped until you apply the kit.',
           'Сравните несколько своих вещей вместе. Комплект не изменится, пока вы его не примените.')}</p>
-      {effect && focusRow}
+      {effect && !embedded && focusRow}
       <div className="x2-list">
-        {courtNoir && activeSlot && <label className="cn-catalog-field"><span>Preview equipment slot</span>
+        {courtNoir && activeSlot && <label className="cn-catalog-field"><span>{embedded ? 'Equipment slot' : 'Preview equipment slot'}</span>
           <select value={activeSlot.slot} data-testid="cn-fit-slot" onChange={e=>setShownSlot(e.currentTarget.value as keyof ArchiveLoadout)}>
             {slots.map(s=><option key={s.slot} value={s.slot}>{SLOT[lang][s.slot]}{request?.kit.changes[s.slot]?' · previewed':''}</option>)}</select></label>}
         {(courtNoir && activeSlot?[activeSlot]:slots).map(({ slot, models }) => {
           const equipped = state.archive?.equipped[slot];
-          if (careerWorldPage()) return <div key={slot} className="cw-fit-slot"><h3>{SLOT[lang][slot]}</h3>
+          if (careerWorldPage()) return <div key={slot} className="cw-fit-slot">{!embedded && <h3>{SLOT[lang][slot]}</h3>}
             <ItemPick label={SLOT[lang][slot]} testId={`wx-kit-fit-${slot}`} t={t} picked={(saved ? undefined : request?.kit.changes[slot]) ?? equipped} onPick={id => change(slot, id === equipped ? undefined : id)}
               disabled={disabled || waiting || Boolean(request && !preview && !saved) || !sameTarget} items={[...(equipped ? [{ id: equipped, note: 'Worn' }] : []), ...models.filter(id => id !== equipped).map(id => ({ id }))]} /></div>;
           return <label className="x2-small" key={slot}>
@@ -212,6 +213,7 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
           </label>;
         })}
       </div>
+      {embedded && focusRow && <details className="cn-library-more"><summary>Auto-fill by goal</summary>{focusRow}</details>}
       {!effect && focusRow}
       {presetNamespace && <OwnedKitPresets key={JSON.stringify([presetNamespace, state.athlete.createdAtMs])}
         namespace={presetNamespace} state={state} allowOlderKitPreview={Boolean(matchday)}
@@ -307,6 +309,6 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
         {!waiting && !saved && !(effect && preview && sameTarget) && <button type="button" className="x2-btn is-small is-quiet" style={{ minHeight: 44 }}
           onClick={clear}>{t('Clear fitting', 'Сбросить примерку')}</button>}
       </>}
-    </details>
+    </Frame>
   );
 }
