@@ -168,6 +168,12 @@
   font: 600 13px/1.2 var(--x2-body,system-ui,sans-serif);
 }
 .x2[data-court-noir] .living-result[data-court-noir-result] .cw-loss { text-align: left; }
+/* A diagnosis is two text lines/paragraphs, not a three-cell icon row.
+   Keep the verified explanation readable before its Practice/drill action. */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-loss > .cw-loss-diagnosis {
+  grid-template-columns: minmax(0,1fr); min-width: 0; min-height: 0; margin: 0; padding: 6px 10px; gap: 2px;
+}
+
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] :is(.cw-loss > button, .living-result-item-spotlight,.wf-first-gear,.living-result-earned-development) {
   min-height: var(--cn-hit); border: 1px solid var(--cn-line); background: var(--cn-surface); border-radius: var(--cn-radius); box-shadow: none;
 }

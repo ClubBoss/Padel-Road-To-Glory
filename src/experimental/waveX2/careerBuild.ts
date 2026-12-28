@@ -1,6 +1,7 @@
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { PrimaryAxisId } from '../../core/types';
-import { allocate, angleAccess, availableSp, permanentRank, toggleAngle, toggleNetRush, type Axis, type RpgState } from '../../lib/legacies/progression';
+import { allocate, angleAccess, availableSp, permanentRank, techniqueAccessV1, techniqueEquippedCountV1, techniqueProfileSignedOrdinary, toggleAngle, toggleNetRush, type Axis, type RpgState } from '../../lib/legacies/progression';
+import { TECHNIQUE_ACTIVE_CAP_V1, TECHNIQUE_PROFILE_V1 } from '../athleteMastery9/techniqueRegistryV1';
 import { ARCHIVE_SLOTS, archiveModel, type ArchiveLoadout } from '../bplus/archive';
 import { BASE_RACKET_V1, isLiveRacketVariantV1, readRacketChoiceV1, type RacketModelChoiceV1 } from '../bplus/racketChoiceV1';
 import { applyLiveSpecialization } from '../talentV03/liveSpecialization';
@@ -108,7 +109,9 @@ export type BuildSteps = Readonly<{
   /** Finishing this allocation could leave an eligible optional technique without its one refundable point. */
   pointNeedsTechniqueReview: boolean;
   /** Review only: the existing progression screen owns actual learning and equipment. */
-  angleReview?: 'equip' | 'equipped' | 'needs-point';
+  angleReview?: 'equip' | 'equipped' | 'needs-point' | 'needs-slot';
+  /** The ordinary catalogue requires a signed on-court result, not merely XP from Quick. */
+  needsLiveSet?: true;
   /** Endurance build: the existing 60s Earth program still adds effort toward the next training rank. */
   earthDrill: boolean;
   /** This profile already has all the sporting benefits of a further Earth investment. */
@@ -119,6 +122,10 @@ export type BuildSteps = Readonly<{
 
 const lowest = (axes: readonly PrimaryAxisId[], score: (a: PrimaryAxisId) => number) =>
   axes.reduce<PrimaryAxisId | undefined>((best, a) => (best === undefined || score(a) < score(best) ? a : best), undefined);
+
+/** Current ordinary technique authority; other historical profiles still use legacy gates. */
+export const buildAngleAccess = (rpg:RpgState) => rpg.techniqueProfileV1===TECHNIQUE_PROFILE_V1
+  ? techniqueAccessV1(rpg,'soft_angle') : angleAccess(rpg);
 
 /** What the chosen build can do next. Read-only: each answer still goes through its own existing authority. */
 export function buildSteps(state: DeltaState, rpg: RpgState | undefined, build: CareerBuild): BuildSteps {
@@ -137,16 +144,20 @@ export function buildSteps(state: DeltaState, rpg: RpgState | undefined, build: 
     ? live.reduce<Axis | undefined>((best, a) => (best === undefined || permanentRank(rpg, a) < permanentRank(rpg, best) ? a : best), undefined)
     : undefined;
   const control = axes.includes('control');
-  const learnAngle = Boolean(editable && rpg && control && !rpg.learnedAngle && angleAccess(rpg));
-  const pointNeedsTechniqueReview = Boolean(rpg && pointAxis && availableSp(rpg) === 1 && !rpg.activeAngle &&
-    (angleAccess(rpg) || angleAccess(allocate(rpg, pointAxis))));
-  const angleReview = editable && rpg && control && rpg.learnedAngle && angleAccess(rpg)
-    ? rpg.activeAngle ? 'equipped' : availableSp(rpg) > 0 ? 'equip' : 'needs-point'
+  const ordinary = rpg?.techniqueProfileV1===TECHNIQUE_PROFILE_V1;
+  const canChangeTechniques=editable&&(!ordinary||!state.trialPartner&&!state.sportResearch);
+  const hasSlot=(!ordinary||!rpg||techniqueEquippedCountV1(rpg)<TECHNIQUE_ACTIVE_CAP_V1);
+  const needsLiveSet=Boolean(ordinary&&rpg&&control&&!techniqueProfileSignedOrdinary(rpg));
+  const learnAngle = Boolean(canChangeTechniques && rpg && control && !rpg.learnedAngle && buildAngleAccess(rpg));
+  const pointNeedsTechniqueReview = Boolean(canChangeTechniques && hasSlot && rpg && pointAxis && availableSp(rpg) === 1 && !rpg.activeAngle &&
+    (buildAngleAccess(rpg) || buildAngleAccess(allocate(rpg, pointAxis))));
+  const angleReview = canChangeTechniques && rpg && control && rpg.learnedAngle && buildAngleAccess(rpg)
+    ? rpg.activeAngle ? 'equipped' : !hasSlot ? 'needs-slot' : availableSp(rpg) > 0 ? 'equip' : 'needs-point'
     : undefined;
   const earthDrill = Boolean(!earthFullyInvested && rpg && build === 'endurance' && earthTrainingGoal(rpg.effort.endurance) !== undefined);
   const fittable = axes.filter(a => focusKitFitting(state, a));
   const kitAxis = fittable.includes(drillAxis ?? axes[0]!) ? (drillAxis ?? axes[0]) : fittable[0];
-  return { drillAxis, pointAxis, learnAngle, pointNeedsTechniqueReview, angleReview, earthDrill, kitAxis, ...(earthFullyInvested ? { earthFullyInvested: true as const } : {}) };
+  return { drillAxis, pointAxis, learnAngle, pointNeedsTechniqueReview, angleReview, earthDrill, kitAxis, ...(needsLiveSet ? {needsLiveSet:true as const}:{}), ...(earthFullyInvested ? { earthFullyInvested: true as const } : {}) };
 }
 
 // ---------- Portable ordinary Live builds (existing A/B slots; optional exact talent & tuning pins) ----------

@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { freshRpg } from '../../lib/legacies/progression';
+import { freshRpg,learnAngle } from '../../lib/legacies/progression';
+import { TECHNIQUE_PROFILE_V1 } from '../athleteMastery9/techniqueRegistryV1';
+import { buildSteps } from './careerBuild';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { CareerBuildCard, HomeBuildStrip, ResultBuildStep } from './CareerBuildCard';
 import { MatchBuildsPanel } from './MatchBuildsPanel';
@@ -131,4 +133,28 @@ it('renders Air and ordinary choices in the existing A/B slots only behind atomi
     expect(stale).not.toContain('wx-match-build-use-A');
     expect(renderToStaticMarkup(<MatchBuildsPanel {...base}/>)).not.toContain('wx-match-build-use-A');
   } finally { vi.unstubAllGlobals(); }
+});
+
+it('never advertises free Soft Angle learning from Quick-only career experience',()=>{
+ const q={...freshRpg(),xp:46,sets:4,earnedSets:['quick:1','quick:2','quick:3','quick:4'],
+   ranks:{power:0,agility:1,control:1,endurance:0},techniqueProfileV1:TECHNIQUE_PROFILE_V1};
+ const noop=()=>{};
+ const render=(r:typeof q)=>renderToStaticMarkup(<CareerBuildCard state={state} rpg={r} build="control" onChoose={noop}
+   onLearnAngle={noop} onAllocate={noop} onReviewPoint={noop} onReviewAngle={noop} disabled={false} ru={false} t={t}/>);
+ expect(learnAngle(q)).toBe(q);
+ expect(buildSteps(state,q,'control')).toMatchObject({learnAngle:false,needsLiveSet:true,pointNeedsTechniqueReview:false});
+ const screen=render(q);
+ expect(screen).toContain('Quick sets do not qualify');
+ expect(screen).not.toContain('wx-career-build-angle');
+ expect(screen).not.toContain('wx-career-build-review-point');
+ const result=renderToStaticMarkup(<ResultBuildStep state={state} rpg={q} build="control" onOpen={noop} ru={false} t={t}/>);
+ expect(result).not.toContain('Soft Angle');
+ // A signed Live result still opens the existing learner at exactly the same ranks.
+ const signed={...q,earnedSets:['quick:1','quick:2','quick:3','ordinary:4'],techniqueOrdinaryMatch:'ordinary:4'};
+ expect(learnAngle(signed)).not.toBe(signed);
+ expect(render(signed)).toContain('wx-career-build-angle');
+ expect(render(signed)).not.toContain('wx-build-live-witness');
+ const full={...signed,xp:160,learnedAngle:true,activeNetRush:true as const,learnedNetRush:true as const,
+   activeTechniqueIdsV1:['flat_drive','glass_counter'] as const};
+ expect(buildSteps(state,full,'control').angleReview).toBe('needs-slot');
 });

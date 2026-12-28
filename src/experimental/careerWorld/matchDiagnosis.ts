@@ -3,7 +3,7 @@ import type { LiveMatchRecord } from '../liveSettlement/record';
 import type { LivePoint } from '../livePractice/liveObjectives';
 import type { NetTime } from './netTime';
 
-export type WeaknessKind = 'glass' | 'late' | 'errors' | 'predictable' | 'net_ceded';
+export type WeaknessKind = 'glass' | 'late' | 'errors' | 'predictable' | 'net_ceded' | 'unreturned';
 
 export interface MatchDiagnosis {
   readonly kind: WeaknessKind;
@@ -26,6 +26,7 @@ export function diagnoseLiveSet(points: readonly (LivePoint & { readonly net?: N
   let netErrors = 0;
   let winners = 0;
   let glassLosses = 0;
+  let unreturned = 0;
   let lobs = 0;
   let volleys = 0;
   let ourNet = 0;
@@ -50,7 +51,17 @@ export function diagnoseLiveSet(points: readonly (LivePoint & { readonly net?: N
           if (e.action === 'lob') lobs++;
           if (e.action === 'volley_fh' || e.action === 'volley_bh') volleys++;
         }
-      } else if (e.kind === 'point' && e.terminal?.actor === 'alex' && point.result.reason !== 'service_fault') {
+      } else if (e.kind === 'point') {
+        // A second-bounce winner after an uninterrupted opponent stroke is a
+        // pair-level missed return, never evidence of one player's mistake.
+        if (point.result.winner === 'far' && point.result.reason === 'second_bounce'
+          && e.winner === 'far' && e.reason === 'second_bounce'
+          && e.terminal?.kind === 'winner' && e.terminal.team === 'far'
+          && (lastStroke?.actor === 'mia' || lastStroke?.actor === 'leo')
+          && lastStroke.actor === e.terminal.actor) {
+          unreturned++;
+        }
+        if (e.terminal?.actor !== 'alex' || point.result.reason === 'service_fault') continue;
         if (point.result.winner === 'near') {
           winners++;
         } else if (lastStroke?.actor === 'alex' && lastStroke.incoming > 0) {
@@ -112,15 +123,30 @@ export function diagnoseLiveSet(points: readonly (LivePoint & { readonly net?: N
     };
   }
 
+  // Keep more specific, measured weaknesses ahead of this novice fallback.
+  if (unreturned >= 2) {
+    return {
+      kind: 'unreturned',
+      fact: `Your pair conceded ${unreturned} points on the second bounce`,
+      cue: 'Move early to meet the next ball before its second bounce.',
+      action: { kind: 'practice' },
+    };
+  }
+
   return undefined;
 }
 
-const diagnoses = new WeakMap<LiveMatchRecord, MatchDiagnosis | undefined>();
+// Settlement verifies a record before encoding it. Result receives a decoded
+// copy, so object identity is not stable across that boundary. Keep the one
+// latest verified match's diagnosis in memory; never persist new save data.
+const recordIdentity = (record: LiveMatchRecord) =>
+  [record.matchId, record.setupDigest, record.outcomeDigest, record.slot, record.kernelVersion].join(':');
+let latest: { readonly key: string; readonly diagnosis?: MatchDiagnosis } | undefined;
 
 /** Store in-session diagnosis for a verified live record without touching save schema. */
 export const rememberDiagnosis = (record: LiveMatchRecord, points: readonly (LivePoint & { readonly net?: NetTime })[]): void => {
-  diagnoses.set(record, diagnoseLiveSet(points));
+  latest = { key: recordIdentity(record), diagnosis: diagnoseLiveSet(points) };
 };
 
 export const diagnosisOf = (record: LiveMatchRecord | undefined): MatchDiagnosis | undefined =>
-  record ? diagnoses.get(record) : undefined;
+  record && latest?.key === recordIdentity(record) ? latest.diagnosis : undefined;

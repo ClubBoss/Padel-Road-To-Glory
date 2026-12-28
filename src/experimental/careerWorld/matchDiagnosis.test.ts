@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LivePoint } from '../livePractice/liveObjectives';
-import { diagnoseLiveSet } from './matchDiagnosis';
+import type { LiveMatchRecord } from '../liveSettlement/record';
+import { diagnoseLiveSet, diagnosisOf, rememberDiagnosis } from './matchDiagnosis';
 
 const pt = (events: unknown[], net?: { ours: [number, number]; theirs: [number, number] }) =>
   ({ events, result: { winner: 'far', reason: 'net' }, ...(net ? { net } : {}) }) as unknown as LivePoint;
@@ -61,6 +62,54 @@ describe('real match weakness diagnosis', () => {
     }));
     const diag = diagnoseLiveSet([pt(events)]);
     expect(diag?.fact).toBe('You played no lobs or volleys on returns');
+  });
+
+  it('offers movement practice after repeated unreturned opponent winners without blaming an individual', () => {
+    const wonAtSecondBounce = (actor: 'mia' | 'leo') => ({
+      ...pt([
+        { kind: 'stroke', tick: 20, actor: 'mateo', action: 'backhand', incoming: 12, stretch: 0.2 },
+        { kind: 'stroke', tick: 40, actor, action: 'lob', incoming: 12, stretch: 0.2 },
+        { kind: 'surface', tick: 70, surface: 'floor' },
+        { kind: 'point', tick: 100, winner: 'far', reason: 'second_bounce', terminal: { actor, team: 'far', kind: 'winner' } },
+      ]),
+      result: { winner: 'far', reason: 'second_bounce' },
+    }) as LivePoint;
+    const first = wonAtSecondBounce('mia'), second = wonAtSecondBounce('leo');
+    expect(diagnoseLiveSet([first])).toBeUndefined();
+    const diag = diagnoseLiveSet([first, second]);
+    expect(diag).toMatchObject({
+      kind: 'unreturned',
+      fact: 'Your pair conceded 2 points on the second bounce',
+      action: { kind: 'practice' },
+    });
+    expect(diag?.cue).toContain('Move');
+    // A receiving contact, wrong terminal classification, and a legal own winning ball are not missed returns.
+    const touched = { ...first, events: [...first.events.slice(0, -1),
+      { kind: 'stroke', tick: 80, actor: 'alex', action: 'forehand', incoming: 12, stretch: 0.2 },
+      first.events.at(-1)!] } as unknown as LivePoint;
+    const fault = { ...first, result: { winner: 'far', reason: 'service_fault' } } as LivePoint;
+    const ownWin = { ...first, result: { winner: 'near', reason: 'second_bounce' } } as LivePoint;
+    expect(diagnoseLiveSet([first, touched, fault, ownWin])).toBeUndefined();
+    const glassFail = pt([
+      { kind: 'stroke', tick: 20, actor: 'alex', action: 'backhand', incoming: 12, stretch: 0.2, offGlass: true },
+      { kind: 'point', tick: 40, terminal: { actor: 'alex', kind: 'unforced_error' } },
+    ]);
+    expect(diagnoseLiveSet([first, second, glassFail, glassFail])?.kind).toBe('glass');
+  });
+
+  it('carries the latest verified diagnosis across the encoded/decoded result record, never another match', () => {
+    const record = { matchId: 'loss-1', setupDigest: 'setup-1', outcomeDigest: 'outcome-1', slot: 'slot-1', kernelVersion: 'kernel' } as LiveMatchRecord;
+    const glassFail = pt([
+      { kind: 'stroke', tick: 20, actor: 'alex', action: 'backhand', incoming: 12, stretch: 0.2, offGlass: true },
+      { kind: 'point', tick: 40, terminal: { actor: 'alex', kind: 'unforced_error' } },
+    ]);
+    rememberDiagnosis(record, [glassFail, glassFail]);
+    expect(diagnosisOf(structuredClone(record))?.kind).toBe('glass');
+    expect(diagnosisOf({ ...record, matchId: 'different-match' })).toBeUndefined();
+    expect(diagnosisOf({ ...record, outcomeDigest: 'different-outcome' })).toBeUndefined();
+    expect(diagnosisOf({ ...record, setupDigest: 'different-setup' })).toBeUndefined();
+    rememberDiagnosis({ ...record, matchId: 'later-match' }, []);
+    expect(diagnosisOf(structuredClone(record))).toBeUndefined();
   });
 
   it('returns undefined when no real weakness threshold was crossed', () => {
