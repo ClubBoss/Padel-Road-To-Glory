@@ -185,3 +185,8 @@ it('suppresses only the insignia sibling during an active non-summary paid revea
   // Summary and normal collection must not match: only the sibling of an active reveal is hidden.
   expect(css).toMatch(/\.cn-collection-shell:has\(\.cn-paid-receipt:not\(\[data-page='summary'\]\)\)\s*\+\s*\[data-testid='alpha-outfit-insignias'\]\s*\{\s*display:none;/);
 });
+
+it('hides catalogue navigation during active paid case reveal despite the career tablist display rule',()=>{
+  const css=readFileSync(new URL('./courtNoirCollection.css',import.meta.url),'utf8');
+  expect(css).toMatch(/\[data-cn-collection\]:has\(\[data-cn-past-case\] \.cn-paid-receipt:not\(\[data-page='summary'\]\)\) \.x2-col-body > \.x2-seg\[role='tablist'\]\s*\{\s*display\s*:\s*none\s*!important;/);
+});
