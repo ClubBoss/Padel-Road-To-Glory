@@ -6,6 +6,8 @@ import { careerWorldUrl } from '../../../scripts/career-world-profile.mjs';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { freshRpg } from '../../lib/legacies/progression';
 import { WaveX2Athlete } from './WaveX2Athlete';
+import { GearTile } from '../careerWorld/GearTile';
+import { compareToEquipped } from './gearCompare';
 
 // Disposable presentation fixture: not a saved career or earned-progress claim.
 const noop=()=>{};
@@ -36,6 +38,19 @@ describe('Court Noir athlete presentation',()=>{
     expect(html).toContain('data-testid="cw-tool-fit"');
     expect(html).toContain('data-testid="cw-tool-stats"');
     expect(html).toContain('data-testid="wx-buy-case"');
+  });
+  it('uses icon directions and accessible comparison verdict instead of an overlapping Better badge in Court Noir',()=>{
+    const id:ModelId='1:jersey:common';
+    const comparison=compareToEquipped({},id);
+    const renderTile=(minimalOpen:boolean,open=false)=>renderToStaticMarkup(<GearTile id={id} grade="common" name="Backyard Rally" level="I" comparison={comparison} open={open} minimalOpen={minimalOpen} onToggle={noop} t={en=>en} ru={false}/>);
+    const closed=renderTile(true),opened=renderTile(true,true),legacy=renderTile(false);
+    expect(closed).toContain('data-verdict="starter"');
+    expect(closed).toContain('aria-label="Compare: Backyard Rally. vs starter,');
+    expect(closed).toContain('class="cw-moves"');
+    expect(closed).toContain('data-dir="up"');
+    expect(closed).not.toContain('cw-tile-upgrade');
+    expect(opened).not.toContain('cw-tile-upgrade');
+    expect(legacy).toContain('cw-tile-upgrade');
   });
   it('shows the exact same copy ledger as a selected-item progress meter and separates named set progress',()=>{
     const html=render('equipment');

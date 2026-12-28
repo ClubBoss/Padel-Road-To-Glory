@@ -165,7 +165,7 @@ export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining
       {!summary ? <footer><button ref={next} type="button" className="x2-cta is-block" data-testid="cw-case-advance" onClick={event => { event.stopPropagation(); advance(); }}>{pageIndex + 1 === pages.length - 1 ? 'See summary' : 'Next'}</button></footer>
         : <footer>{wearFailed && <small role="status">Could not wear it. Try again or continue without changing your kit.</small>}{wear && <button type="button" className="x2-cta is-block" data-testid="cw-case-wear" disabled={disabled || wearing} onClick={() => firstJourney ? void wearOne(wear) : onWear(wear)}>{firstJourney ? 'Wear & continue' : 'Wear it'}</button>}
           {onNext && remaining > 0 && <button type="button" className="x2-cta is-block" data-testid="cw-case-next" disabled={disabled || wearing} onClick={onNext}>Next case · {remaining} left</button>}
-          <button ref={done} type="button" className={wear || remaining > 0 ? 'cw-case-later' : 'x2-cta is-block'} data-testid="cw-case-done" disabled={wearing} onClick={onClose}>{wear && !remaining ? 'Later' : 'Done'}</button></footer>}
+          <button ref={done} type="button" className={wear || remaining > 0 ? 'cw-case-later' : 'x2-cta is-block'} data-testid="cw-case-done" disabled={wearing} onClick={onClose}>{wear && !remaining ? 'Keep current kit' : 'Done'}</button></footer>}
     </>}
   </dialog>;
 }
