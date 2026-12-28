@@ -74,24 +74,32 @@ export function caseCourtEffect(state: DeltaState, id: ModelId, rpg?: RpgState):
   return a === b ? undefined : `Reference ${best.label}: ${a} → ${b} ${best.unit}`;
 }
 
+/** A case is already settled; only equipping needs a separate confirmed save. */
+export async function confirmCaseWear(id:ModelId,write:(id:ModelId)=>unknown,lock:{current:boolean},
+  pending:(value:boolean)=>void,failed:(value:boolean)=>void,closeOnSuccess?:()=>void) {
+  if(lock.current)return;
+  lock.current=true;
+  pending(true);
+  failed(false);
+  let success=false;
+  try { success=await write(id)===true; } catch { /* Leave the actual receipt and current kit intact. */ }
+  lock.current=false;
+  pending(false);
+  if(success)closeOnSuccess?.();
+  else failed(true);
+}
+
 /** The opening is a tap-through of already-earned items. Skip always goes directly to the summary. */
 export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining = 0, disabled, firstJourney = false, rpg, courtNoir = false }: { receipt: ArchiveCase; firstJourney?: boolean; courtNoir?: boolean; rpg?: RpgState; state: DeltaState; onWear: (id: ModelId) => unknown; onClose: () => void; onNext?: () => void; remaining?: number; disabled?: boolean }) {
   const box = useRef<HTMLDialogElement>(null), done = useRef<HTMLButtonElement>(null), next = useRef<HTMLButtonElement>(null);
   const [step, setStep] = useState(() => typeof window === 'undefined' || typeof window.matchMedia !== 'function' || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches ? STEPS.length : 0);
   const pages = caseRevealPages(receipt);
   const wearWrite = useRef(false), [wearing, setWearing] = useState(false), [wearFailed, setWearFailed] = useState(false);
-  const wearOne = async (id: ModelId) => {
-    if (wearWrite.current || disabled) return;
-    wearWrite.current = true;
-    setWearing(true);
-    setWearFailed(false);
-    let success = false;
-    try { success = await onWear(id) === true; } catch { /* Show the optional retry; never close on a failed write. */ }
-    wearWrite.current = false;
-    setWearing(false);
-    if (success && firstJourney) onClose();
-    else if (!success && firstJourney) setWearFailed(true);
+  const wearOne = (id:ModelId,continueAfterSave=false) => {
+    if(!disabled)void confirmCaseWear(id,onWear,wearWrite,setWearing,setWearFailed,continueAfterSave?onClose:undefined);
   };
+  const close = () => { if(!wearWrite.current)onClose(); };
+  const nextCase = () => { if(!wearWrite.current&&!disabled)onNext?.(); };
   const [pageIndex, setPageIndex] = useState(() => typeof window === 'undefined' ? pages.length - 1 : 0);
   const page = pages[pageIndex] ?? pages[pages.length - 1]!;
   const open = step >= STEPS.length, summary = open && page.kind === 'summary';
@@ -124,7 +132,9 @@ export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining
             const bonus = rate > 0 ? ` · total +${rate}% item stats` : '';
             return <div className="cw-merge-prize" data-testid="cw-case-merge" data-level={copy.level} data-kind={copy.kind}>
               <b>{copy.kind === 'promoted' ? `Upgraded to level ${MASTERY_ROMAN[copy.level - 1]}${bonus}` : `Level ${MASTERY_ROMAN[copy.level - 1]}${bonus}`}</b>
-              {copy.level < 5 ? <><progress aria-label={`Level ${MASTERY_ROMAN[Math.min(copy.level, 4)]} progress after this case`}
+              {copy.level < 5 ? courtNoir ? <><progress aria-label={`${copy.copies} of ${copy.next} exact copies toward Merge ${MASTERY_ROMAN[Math.min(copy.level,4)]} after this case`}
+                value={copy.copies} max={copy.next}/><small>{copy.copies}/{copy.next} exact copies toward Merge {MASTERY_ROMAN[Math.min(copy.level,4)]}</small></>
+                : <><progress aria-label={`Level ${MASTERY_ROMAN[Math.min(copy.level, 4)]} progress after this case`}
                 value={copy.copies - EQUIPMENT_MASTERY_THRESHOLDS[copy.level - 1]!} max={copy.next - EQUIPMENT_MASTERY_THRESHOLDS[copy.level - 1]!} />
                 <small>{copy.copies - EQUIPMENT_MASTERY_THRESHOLDS[copy.level - 1]!}/{copy.next - EQUIPMENT_MASTERY_THRESHOLDS[copy.level - 1]!} copies toward {MASTERY_ROMAN[Math.min(copy.level, 4)]}</small></>
                 : <small>{copy.kind === 'max' ? 'Maximum level · no extra power' : 'Maximum level reached'}</small>}
@@ -140,9 +150,9 @@ export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining
             <summary>Court numbers</summary>{reference}
           </details> : reference;
         })()}
-        {summary && rows.length > 1 && fit === 'equip' && <button type="button" className="x2-btn is-small" disabled={disabled} aria-label={`Wear it: ${archiveModelName(en, draw.id, true)}`} onClick={() => onWear(draw.id)}>Wear it</button>}
+        {summary && rows.length > 1 && fit === 'equip' && <button type="button" className="x2-btn is-small" disabled={disabled||wearing} aria-label={`Wear it: ${archiveModelName(en, draw.id, true)}`} onClick={() => wearOne(draw.id)}>Wear it</button>}
       </li>;
-  return <dialog ref={box} className={`cw-case x2-r-${rank}`} data-testid="cw-case" data-court-noir-reveal={courtNoir || undefined} data-open={open || undefined} data-step={step} data-page={open ? page.kind : 'opening'} aria-label={open ? 'Case rewards' : 'Opening the case'} onCancel={e => { e.preventDefault(); if (!wearWrite.current) onClose(); }} onClick={advance}>
+  return <dialog ref={box} className={`cw-case x2-r-${rank}`} data-testid="cw-case" data-court-noir-reveal={courtNoir || undefined} data-open={open || undefined} data-step={step} data-page={open ? page.kind : 'opening'} aria-label={open ? 'Case rewards' : 'Opening the case'} onCancel={e => { e.preventDefault(); close(); }} onClick={advance}>
     <div className="cw-case-preload" aria-hidden="true">{receipt.draws.map((draw, index) => <CollectionItemArt key={index} id={draw.id} />)}</div>
     <header className="cw-reveal-heading">
       <small>{!open ? 'Earned case' : summary ? 'Case rewards' : `Reward ${pageIndex + 1} of ${pages.length - 1}`}</small>
@@ -163,9 +173,9 @@ export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining
           {(receipt.ppHalf > 0 || receipt.cashCents > 0) && <p className="cw-case-extra" aria-label="Rewards from this case">{receipt.cashCents > 0 && <span><Coins aria-hidden="true" size={19} /><b>+{formatResultCash(receipt.cashCents, false)}</b><small>Cash</small></span>}{receipt.ppHalf > 0 && <span><Sparkles size={19} aria-hidden="true" /><b>+{receipt.ppHalf / 2} Padel Points</b></span>}</p>}</>}
       </div>
       {!summary ? <footer><button ref={next} type="button" className="x2-cta is-block" data-testid="cw-case-advance" onClick={event => { event.stopPropagation(); advance(); }}>{pageIndex + 1 === pages.length - 1 ? 'See summary' : 'Next'}</button></footer>
-        : <footer>{wearFailed && <small role="status">Could not wear it. Try again or continue without changing your kit.</small>}{wear && <button type="button" className="x2-cta is-block" data-testid="cw-case-wear" disabled={disabled || wearing} onClick={() => firstJourney ? void wearOne(wear) : onWear(wear)}>{firstJourney ? 'Wear & continue' : 'Wear it'}</button>}
-          {onNext && remaining > 0 && <button type="button" className="x2-cta is-block" data-testid="cw-case-next" disabled={disabled || wearing} onClick={onNext}>Next case · {remaining} left</button>}
-          <button ref={done} type="button" className={wear || remaining > 0 ? 'cw-case-later' : 'x2-cta is-block'} data-testid="cw-case-done" disabled={wearing} onClick={onClose}>{wear && !remaining ? 'Keep current kit' : 'Done'}</button></footer>}
+        : <footer>{wearing && <small role="status">Saving your kit…</small>}{wearFailed && <small role="status">Could not wear it. Try again or continue without changing your kit.</small>}{wear && <button type="button" className="x2-cta is-block" data-testid="cw-case-wear" disabled={disabled || wearing} onClick={() => wearOne(wear,firstJourney)}>{firstJourney ? 'Wear & continue' : 'Wear it'}</button>}
+          {onNext && remaining > 0 && <button type="button" className={courtNoir&&wear?'cw-case-next-secondary':'x2-cta is-block'} data-testid="cw-case-next" disabled={disabled || wearing} onClick={nextCase}>Next case · {remaining} left</button>}
+          <button ref={done} type="button" className={wear || remaining > 0 ? 'cw-case-later' : 'x2-cta is-block'} data-testid="cw-case-done" disabled={wearing} onClick={close}>{wear && (courtNoir||!remaining) ? 'Keep current kit' : 'Done'}</button></footer>}
     </>}
   </dialog>;
 }
