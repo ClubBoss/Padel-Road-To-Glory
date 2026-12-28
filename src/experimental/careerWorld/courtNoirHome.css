@@ -689,3 +689,35 @@
     bottom: 2%;
   }
 }
+
+/* Trophy art stays in its authored wall position. Its single interaction
+ * belongs at the room edge; a scaled plate can put the wall ledge directly
+ * behind the athlete's name editor, especially with a longer player name. */
+.x2[data-court-noir] #court-noir-home .cw-room .cn-room-trophy {
+  z-index:101;
+  top:auto;
+  bottom:5%;
+  left:auto;
+  right:max(-56px,calc((100% - min(100vw,480px))/2 + 8px));
+  width:52px;
+  height:50px;
+  display:grid;
+  place-content:center;
+  justify-items:center;
+  gap:2px;
+  background:var(--cn-surface);
+  border:1px solid var(--cn-line);
+  color:var(--cn-gold);
+}
+.x2[data-court-noir] #court-noir-home .cw-room .cn-room-trophy small {
+  color:var(--cn-text);
+  font:650 10px/1.2 var(--cn-body);
+}
+.x2[data-court-noir] #court-noir-home .cw-room:has(.cn-room-activity) .cn-room-trophy {
+  /* Leave the right corner to the existing active-exercise/rest control. */
+  right:auto;
+  left:max(0px,calc((100% - min(100vw,480px))/2 + 70px));
+}
+@media (max-height:660px) and (orientation:portrait) {
+  .x2[data-court-noir] #court-noir-home:has(> .cw-return) .cw-room .cn-room-trophy { bottom:0; }
+}

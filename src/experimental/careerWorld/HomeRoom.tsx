@@ -3,7 +3,7 @@ import { ExerciseSprite, paintedExercise } from '../livingHome/ExerciseSprite';
 import type { ArchiveLoadout } from '../bplus/archive';
 import { paintedArt } from './paintedArt';
 import { showDeckCard } from './Deck';
-import { Coins, Crosshair, Dumbbell, Footprints, Handshake, Moon, Shirt, Video } from 'lucide-react';
+import { Coins, Crosshair, Dumbbell, Footprints, Handshake, Moon, Shirt, Trophy, Video } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
 import type { PrimaryAxisId } from '../../core/types';
@@ -138,9 +138,11 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, equipped,
         style={style} onClick={e => does === 'gear' ? onGear(e.detail === 0) : does === 'train' ? onTrain() : openClips(e.currentTarget, e.detail === 0)}>
         {object}<i><Icon size={13} aria-hidden="true" /></i></button>; })}
     {life.lived}
-    {shown.length > 0 && <button type="button" className="cw-ledge" data-testid="cw-room-trophies" onClick={e => openCabinet(e.currentTarget, e.detail === 0)}
+    {shown.length > 0 && <button type="button" className={noir ? "cw-ledge cn-room-trophy" : "cw-ledge"} data-testid="cw-room-trophies" onClick={e => openCabinet(e.currentTarget, e.detail === 0)}
       aria-label={t(`Trophy cabinet: ${life.titles.length}`, `Витрина титулов: ${life.titles.length}`)}
-      style={{ left: `${x0 - 3}%`, right: `${100 - x1 - 3}%`, top: `${y1 - 9}%`, bottom: `${100 - y0 - 2}%` }} />}
+      style={noir ? undefined : { left: `${x0 - 3}%`, right: `${100 - x1 - 3}%`, top: `${y1 - 9}%`, bottom: `${100 - y0 - 2}%` }}>
+      {noir && <><Trophy size={24} aria-hidden="true" /><small>Titles</small></>}
+    </button>}
     {shown.map((id, i) => { const at = spot.places < 2 ? .5 : i / (spot.places - 1);
       return <span key={id} className="cw-on-ledge" data-title={id} style={{ left: `${x0 + (x1 - x0) * at}%`, top: `${y0 + (y1 - y0) * at}%` }}><TitleArt id={id} /></span>; })}
     {!lying && <span className="cw-room-shadow" aria-hidden="true" style={{ left: `${feet[0]}%`, top: `${feet[1]}%` }} />}
