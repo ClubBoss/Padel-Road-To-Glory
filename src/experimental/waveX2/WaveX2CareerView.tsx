@@ -1,3 +1,4 @@
+import { firstChampionDoors } from './firstChampionDoors';
 import { gearGuidance } from '../livingHome/gearGuidance';
 import { planRecord } from '../careerWorld/model';
 import { planWord } from '../careerWorld/planNames';
@@ -1893,6 +1894,10 @@ export function WaveX2CareerView({
     chooseMatchday(trialChoice);
     goFromControl('matchday', keyboard);
   };
+  const championDoors=firstChampionDoors(state,incremental?.inc);
+  const homeChampionDoors=!worldBlocked&&!competitionDisabled&&!competitionActive&&!state.draft&&!state.tour?.active&&
+    (championDoors.sofia&&trialChoice || championDoors.sponsor&&sectionOpen('goals'))
+    ? { ...(championDoors.sofia&&trialChoice?{sofia:(keyboard:boolean)=>void playWith('partner_sofia',keyboard)}:{}), ...(championDoors.sponsor&&sectionOpen('goals')?{sponsor:true}:{}) } : undefined;
   const followStep = (goal: HorizonGoal, keyboard: boolean) => { const mate = stepPartner(goal.id);
     return goal.id.startsWith('quest-lesson') ? lookAtSection('mentors', keyboard) : mate ? void playWith(mate, keyboard) : followGoal(goal, homeLifeRoutes, keyboard); };
   const stepMentor = Number([...(worldChapter?.quests ?? []), ...(worldChapter?.left ?? [])].find(q => q.kind === 'lesson' && !q.done && !q.wait)?.id.split('-')[1] ?? NaN);
@@ -3177,7 +3182,8 @@ export function WaveX2CareerView({
                 saving: saving && <SavingChip saving={saving} showGymStep={courtNoir && !ru} disabled={worldBlocked} onOpen={state.draft ? undefined : keyboard => { if (saving.short === 0 && saving.cash < saving.left) void incremental.act({ op: 'collect' });
                   else if (courtNoir && !ru && saving.kind === 'home' && openSavedHomePlan()) return;
                   else if (saving.short > 0 || saving.kind === 'project') homeLifeRoutes.panel?.('spend', keyboard); else homeLifeRoutes.buy?.(saving.kind as 'home' | 'wing', undefined, keyboard); }} />,
-                titles: cabinetTitleIds(state,reputationCups?.titles,incremental.inc.world.titles), bankCents: collectable(incremental.inc, state), hourCents: sponsorCentsH(state) + audienceCentsH(incremental.inc), full: { cents: passiveCapacity(incremental.inc, state), hours: bankHours(incremental.inc) }, onCollect: () => { void incremental.act({ op: 'collect' }); },
+                titles: cabinetTitleIds(state,reputationCups?.titles,incremental.inc.world.titles), firstChampion:homeChampionDoors,
+                sponsorRateCents:sponsorCentsH(state),audienceRateCents:audienceCentsH(incremental.inc), bankCents: collectable(incremental.inc, state), hourCents: sponsorCentsH(state) + audienceCentsH(incremental.inc), full: { cents: passiveCapacity(incremental.inc, state), hours: bankHours(incremental.inc) }, onCollect: () => { void incremental.act({ op: 'collect' }); },
                 ...(state.development?.home ? { drill: { axis: state.development.home.axis, part: 1 - state.development.home.remainingMs / state.development.home.durationMs, leftMs: state.development.home.remainingMs } } : {}),
                 more: <>{homeLife && !state.draft && (courtNoir && !ru ? <HomeArchiveFold id="cn-home-record" label="Trophies & milestones" detail={`${state.cleared} club title${state.cleared === 1 ? '' : 's'}`} art={state.cleared > 0 ? <TitleArt id={`club-${state.cleared - 1}`} /> : <Trophy size={20} aria-hidden="true" />}>
                   <TrophyShelf mantel state={state} rpg={convergence?.rpg} inc={incremental.inc} veteranWins={clubRevisitWins} t={t} ru={ru} /></HomeArchiveFold> :

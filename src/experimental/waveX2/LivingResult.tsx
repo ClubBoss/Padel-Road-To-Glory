@@ -1,3 +1,4 @@
+import { firstChampionDoors } from './firstChampionDoors';
 import { MatchDisclosure, revealMatchDetail } from './MatchDisclosure';
 import { outcomeWord } from '../careerWorld/scouting';
 import { matchFormat } from '../livePractice/courtLaw';
@@ -1021,6 +1022,10 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
   const noirCasePayoff = noirScene && sealed && premiumVisualResult;
   // Present an already-derived reaction once. Do not fabricate a milestone
   // or add a second story/action to the result receipt.
+  const newTitleDoors = noirScene && !problemText && titleFrontier?.index === 0 && titleArt && reward.won
+    ? firstChampionDoors(state,careerInc) : undefined;
+  const titleDoorsCopy = newTitleDoors?.sofia && newTitleDoors.sponsor ? 'Sofia trial and sponsor offers available'
+    : newTitleDoors?.sofia ? 'Sofia trial available' : newTitleDoors?.sponsor ? 'Sponsor offers available' : undefined;
   const visibleReaction = noirScene && reward.won && careerReaction?.kind !== 'rival' ? careerReaction : undefined;
   const pointWaits = (newPoint || waitingPoints > 0) && unifiedAlphaVisualWorldEnabled();
   const itemNews = Boolean(firstGearId) || Boolean(spotlightDraw && (!spotlightDraw.duplicate || spotlightMerge?.kind === 'promoted'));
@@ -1415,7 +1420,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
                 <strong>{reward.rival}</strong>
               </div>
             </div>}
-            {visibleReaction && <p className="cn-result-reaction living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind={visibleReaction.kind}>{visibleReaction.text}</p>}
+            {visibleReaction && <p className="cn-result-reaction living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind={visibleReaction.kind} data-first-champion-doors={Boolean(titleDoorsCopy)||undefined}>{titleDoorsCopy??visibleReaction.text}</p>}
             {(!calm || news === 'item') && spotlight}
             {noirCasePayoff && earnedPayoff}
             {sealed && caseRow}
