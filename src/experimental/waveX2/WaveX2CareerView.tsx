@@ -4028,7 +4028,10 @@ export function WaveX2CareerView({
               if (state.livingV1) { setLivingSuggestedAxis(drill.axis); goFromControl('home', keyboard); window.setTimeout(() => openLivingTraining(), 90); }
               else { applyWorldFix(drill, keyboard); homeLifeRoutes.panel?.('drill', keyboard); }
             }
-            else if (practice) { applyWorldFix(practice, keyboard); }
+            else if (practice) {
+              if (!rankedResult) prepareFromResult(true, true);
+              applyWorldFix(practice, keyboard);
+            }
             else prepareWorldSet(fixes, keyboard);
           } : undefined} freshReward={freshReward} athleteDisplayName={athleteName.value} athleteKitColor={athleteKit.value} clubhouse={clubhouse} cupAvailableAfterCrown={Boolean(convergence?.cup && !onReopen && !problemText)} preserveLossTraining={incremental?.inc.version === INC_VERSION_V2} explainRewardSource={Boolean(incremental)} conciseLossResult={conciseLossResult} premium2={premium2} experience={experience} newPoint={newPoint && Boolean(convergence)}
           firstGlassPractice={firstGlassTarget ? {rival:firstGlassTarget.rival, prepare:()=>{

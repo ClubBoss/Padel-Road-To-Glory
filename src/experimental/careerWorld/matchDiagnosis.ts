@@ -128,7 +128,7 @@ export function diagnoseLiveSet(points: readonly (LivePoint & { readonly net?: N
     return {
       kind: 'unreturned',
       fact: `Your pair conceded ${unreturned} points on the second bounce`,
-      cue: 'Move early to meet the ball before its second bounce — try a quick Practice rally.',
+      cue: 'Move early to meet the next ball before its second bounce.',
       action: { kind: 'practice' },
     };
   }
