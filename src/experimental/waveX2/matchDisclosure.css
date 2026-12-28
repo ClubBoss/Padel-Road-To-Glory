@@ -31,6 +31,12 @@
     inline-size: 40px;
     max-inline-size: 100%;
   }
+  .x2.x2.x2[data-court-noir] [data-testid="wx-matchday-view"] dialog .wf-rival-selector > button:not(.is-title) .wf-rival-art > .x2-pair {
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow: hidden;
+  }
   .x2.x2.x2[data-court-noir] [data-testid="wx-matchday-view"] dialog .wf-rival-selector > button:not(.is-title) .wf-rival-name {
     grid-area: 1 / 2;
     min-width: 0;
