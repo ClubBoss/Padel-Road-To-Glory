@@ -117,7 +117,7 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
       {!courtNoir&&<strong role="status">{selected} · {receipt ? t('Purchase saved','Покупка сохранена') : t('Latest saved case receipt','Последний сохранённый чек')} · {saved.masteryChest?t('price','цена')+' '+pp(saved.masteryChest.pricePpHalf):pp(-saved.ppHalf)}</strong>}
       {/* Career World: a past-series case opens like any other case, with the prize as the hero. */}
       <ChestRevealStage receipt={saved} archive={archive} enabled={careerWorldPage()} compact courtNoirPaid={courtNoir} fresh={Boolean(receipt)} ru={ru} t={t} title={t('Sport case', 'Спорт-кейс')}>
-        <ReceiptDraws receipt={saved} archive={archive} equipped={archive.equipped} ru={ru} t={t} compact />
+        <ReceiptDraws receipt={saved} archive={archive} equipped={archive.equipped} ru={ru} t={t} compact casualReceipt={courtNoir&&!ru}/>
         {courtNoir&&onInspectReceipt&&<ReceiptCollectionPath state={state} receipt={saved} t={t} inspect={onInspectReceipt} ru={ru} disabled={disabled||saving} confirm={onFitCollection}/>}
         {courtNoir&&receipt&&<button type="button" className="x2-btn is-quiet" style={{minHeight:44}} onClick={()=>{if(!inFlight.current){setReview(undefined);setSubmitted(false);}}}>{t('Done','Готово')}</button>}
       </ChestRevealStage>

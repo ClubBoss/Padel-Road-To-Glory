@@ -3,12 +3,14 @@ import {afterEach, expect, it, vi} from 'vitest';
 import {careerWorldUrl} from '../../../scripts/career-world-profile.mjs';
 import {createArchiveCareer} from '../v10g/sportFirst';
 import {CollectionPanel, focusCollectionInspection} from './CollectionPanel';
-import {UpgradeTargetPanel} from '../collectionMastery/UpgradeTargetPanel';
+import {UpgradeTargetPanel, selectUpgradeTargetModel} from '../collectionMastery/UpgradeTargetPanel';
 import {MergeShelf} from '../careerWorld/MergeShelf';
 import {KitFittingPanel} from './KitFittingPanel';
 import {createKitFitting} from './kitFitting';
 import {KitEffect} from '../careerWorld/CourtEffect';
-import type {ArchiveCase, ArchiveProgress, ModelId} from '../bplus/archive';
+import {CollectionItemMastery} from './CollectionItemIdentity';
+import {ReceiptDraws} from './GearDecision';
+import type {ArchiveCase, ArchiveLoadout, ArchiveProgress, ModelId} from '../bplus/archive';
 
 const base=createArchiveCareer(1000,'sport-stable');
 const jersey:ModelId='1:jersey:common', spare:ModelId='1:jersey:rare';
@@ -120,4 +122,84 @@ it('keeps exact court physics on demand beneath a truthful compact fitting decis
   expect(html).toMatch(/<details[^>]*data-testid="cn-fit-court-details"[^>]*>/);
   expect(html).not.toMatch(/<details[^>]*data-testid="cn-fit-court-details"[^>]*open/);
   expect(html).toContain('Before and after');
+});
+
+it('puts the exact chosen model progress before alternative controls and free review before a paid target',()=>{
+  vi.stubGlobal('window',{location:careerWorldUrl()});
+  const buy=vi.fn(),review=vi.fn(),fixture={...state,archive:{...archive,ppHalf:58}};
+  const html=renderToStaticMarkup(<UpgradeTargetPanel courtNoir state={fixture} picked={spare} onPick={()=>{}} t={en=>en} disabled={false} buy={buy} reviewFit={review}/>);
+  const progress=html.indexOf('data-testid="upgrade-target-progress"'),selector=html.indexOf('data-testid="cn-owned-targets"'),paid=html.indexOf('data-testid="upgrade-target-buy"'),fit=html.indexOf('data-testid="upgrade-target-fit"');
+  expect(progress).toBeGreaterThan(-1);expect(progress).toBeLessThan(selector);
+  expect(fit).toBeGreaterThan(-1);expect(fit).toBeLessThan(paid);
+  expect(html).toContain('0/1 exact copies');expect(html).toContain('copy not guaranteed');
+  expect(html).toContain('data-testid="cn-target-fit-details"');
+  expect(buy).not.toHaveBeenCalled();expect(review).not.toHaveBeenCalled();
+});
+
+it('offers a direct existing Find copies action for the exact featured owned model only when eligible',()=>{
+  const find=vi.fn();
+  const show=(eligible:boolean)=>renderToStaticMarkup(<MergeShelf courtNoir selected={spare} archive={archive} ru={false} t={en=>en}
+    canFindCopies={id=>eligible&&id===spare} onFindCopies={find}/>);
+  expect(show(true)).toContain('data-testid="cn-merge-find-copies" data-model="1:jersey:rare"');
+  expect(show(false)).not.toContain('data-testid="cn-merge-find-copies"');
+  expect(show(true)).toContain('Rare · Tier 1');
+  expect(find).not.toHaveBeenCalled();
+});
+
+it('uses the same total copy progress on the Court Noir exact model page as the gear and copy shelves',()=>{
+  const html=renderToStaticMarkup(<CollectionItemMastery archive={archive} id={jersey} copies={1} compact t={en=>en}/>);
+  expect(html).toContain('1/3 exact copies');expect(html).toContain('Merge II');
+  expect(html).toContain('data-testid="cn-model-mastery-details"');
+  const legacy=renderToStaticMarkup(<CollectionItemMastery archive={archive} id={jersey} copies={1} t={en=>en}/>);
+  expect(legacy).toContain('0/2 copies');expect(legacy).not.toContain('1/3 exact copies');
+});
+
+it('shows the real worn court reference glance and clearly names the optional naked-versus-kit comparison',()=>{
+  const html=renderToStaticMarkup(<KitEffect state={state} ru={false} t={en=>en} compactStats/>);
+  expect(html).toContain('data-testid="cn-kit-glance"');
+  expect(html).toContain('data-testid="cn-kit-court-details"');
+  expect(html).toContain('Without gear vs equipped');
+  expect(html).toContain('Drive');expect(html).toContain('Running');expect(html).toContain('Accuracy');
+});
+
+it('puts Apply and Keep before optional exact court numbers while retaining the same preview and no automatic save',()=>{
+  vi.stubGlobal('window',{location:careerWorldUrl()});
+  const sh:ModelId='1:shorts:common',ss:ModelId='1:shorts:rare';
+  const fixture={...state,archive:{...archive,owned:[jersey,spare,sh,ss],equipped:{jersey,shorts:sh}}};
+  const confirm=vi.fn(async()=>true),proposed=createKitFitting(fixture,{jersey:spare})!;
+  const effect=(kit:ArchiveLoadout)=><KitEffect state={fixture} kit={kit} ru={false} t={en=>en} compactDecision decisionPart="glance"/>;
+  const effectDetails=(kit:ArchiveLoadout)=><KitEffect state={fixture} kit={kit} ru={false} t={en=>en} compactDecision decisionPart="details"/>;
+  const html=renderToStaticMarkup(<KitFittingPanel courtNoir embedded state={fixture} ru={false} t={en=>en} disabled={false} confirm={confirm}
+    initialFitting={proposed} effect={effect} effectDetails={effectDetails}/>);
+  const exact=html.indexOf('data-testid="cn-fit-court-details"');
+  expect(exact).toBeGreaterThan(html.indexOf('data-testid="wx-kit-fit-confirm"'));
+  expect(exact).toBeGreaterThan(html.indexOf('data-testid="cw-fit-clear"'));
+  expect(html.match(/data-testid="cn-fit-court-details"/g)).toHaveLength(1);
+  expect(confirm).not.toHaveBeenCalled();
+});
+
+it('does not mislabel an authored Court Noir shoes/shorts receipt as a slot icon',()=>{
+  vi.stubGlobal('window',{location:careerWorldUrl()});
+  const sh:ModelId='1:shorts:rare';
+  const receipt:ArchiveCase={kind:'sport',seq:1,tier:1,draws:[{id:sh,duplicate:false}],ppHalf:-24,cashCents:25,masteryChest:{version:1,pricePpHalf:24,bonusPpHalf:0}};
+  const fixture={...archive,owned:[sh],cases:[receipt]};
+  const html=renderToStaticMarkup(<ReceiptDraws receipt={receipt} archive={fixture} equipped={{}} ru={false} t={en=>en} compact casualReceipt/>);
+  expect(html).toContain('data-art="career"');expect(html).not.toContain('Slot icon');
+  expect(renderToStaticMarkup(<ReceiptDraws receipt={receipt} archive={fixture} equipped={{}} ru={false} t={en=>en} compact/>)).toContain('Slot icon');
+});
+
+it('returns from an exact model selection to the newly selected target and its action, without selecting another model',()=>{
+  const select=vi.fn(),scrollIntoView=vi.fn(),focus=vi.fn();
+  const anchor=()=>({scrollIntoView,focus}) as unknown as HTMLElement;
+  let frame:FrameRequestCallback|undefined;
+  vi.stubGlobal('requestAnimationFrame',(cb:FrameRequestCallback)=>{frame=cb;return 1;});
+  selectUpgradeTargetModel(spare,select,anchor);
+  expect(select).toHaveBeenCalledExactlyOnceWith(spare);
+  expect(scrollIntoView).not.toHaveBeenCalled();
+  expect(frame).toBeDefined();
+  frame!(0);
+  expect(scrollIntoView).toHaveBeenCalledWith({block:'center',behavior:'instant'});
+  expect(focus).toHaveBeenCalledWith({preventScroll:true});
+  selectUpgradeTargetModel(jersey,select);
+  expect(select).toHaveBeenLastCalledWith(jersey);
 });

@@ -59,11 +59,13 @@ export function SportingKitCards({fitting,matched,t,ru,onTry}:{fitting:KitFittin
   </div>;
 }
 
-export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespace, confirm, preferAxis, initialFitting, effect, explainUnavailable = false, courtNoir = false, embedded = false }: {
+export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespace, confirm, preferAxis, initialFitting, effect, effectDetails, explainUnavailable = false, courtNoir = false, embedded = false }: {
   /** Gear launches a sheet even when its slot choices are still limited. */
   explainUnavailable?: boolean; courtNoir?:boolean; embedded?:boolean;
   /** Career World: what the whole kit gives on court, drawn instead of the bonus tables. */
   effect?: (kit: ArchiveLoadout) => ReactNode;
+  /** Optional exact comparison after the primary decisions, for the casual wardrobe only. */
+  effectDetails?: (kit: ArchiveLoadout) => ReactNode;
   /** The build chosen on the Athlete tab: its kit goal is listed first. Only reorders and labels. */
   preferAxis?: 'power' | 'agility' | 'control';
   initialFitting?: KitFitting;
@@ -283,6 +285,7 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
             : t('Apply this kit', 'Применить комплект')}
         </button>
         {effect && !waiting && <button type="button" className="x2-btn is-small is-quiet" data-testid="cw-fit-clear" onClick={clear}>{embedded&&courtNoir&&!ru?'Keep current kit':t('Clear', 'Сбросить')}</button>}
+        {effectDetails?.(preview.after)}
       </div>}
       {request && <>
         {waiting && <p role="status">{t('Waiting for the saved kit…', 'Ждём сохранения комплекта…')}</p>}

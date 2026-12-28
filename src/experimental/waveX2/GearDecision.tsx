@@ -6,6 +6,8 @@ import { formatCashCents } from '../../core/economy/ledger';
 import { archiveModelName,displayMasteryRate } from '../bplus/archiveLabels';
 import { archiveModel, type ArchiveCase, type ArchiveLoadout, type ArchiveProgress } from '../bplus/archive';
 import { kitSource } from './PlaytestKit';
+import { gearArt } from '../careerWorld/careerArt';
+import { careerWorldPage } from '../careerWorld/flag';
 import { CollectionItemArt, CollectionItemIdentity } from './CollectionItemIdentity';
 import { compareToEquipped, gearDeltaText, gearVerdictText, type GearComparison } from './gearCompare';
 import { formatResultCash, formatResultGear } from './resultNumbers';
@@ -29,8 +31,8 @@ export function GearDeltaLine({ c, ru, t, testId = 'wx-gear-delta', compare = fa
  * Receipt rows for one real case. Each draw keeps its own identity; duplicate Cash is the
  * receipt's single aggregate (already credited), shown once and never allocated per item.
  */
-export function ReceiptDraws({ receipt, equipped, archive, ru, t, compact = false, plain = false, resultCash, action }: {
-  receipt: ArchiveCase; equipped: ArchiveLoadout; archive?:ArchiveProgress; ru: boolean; t: T; compact?: boolean; plain?: boolean;
+export function ReceiptDraws({ receipt, equipped, archive, ru, t, compact = false, plain = false, casualReceipt=false, resultCash, action }: {
+  receipt: ArchiveCase; equipped: ArchiveLoadout; archive?:ArchiveProgress; ru: boolean; t: T; compact?: boolean; plain?: boolean; casualReceipt?:boolean;
   resultCash?: 'included' | 'separate';
   action?: (draw: ArchiveCase['draws'][number], c: GearComparison) => ReactNode;
 }) {
@@ -62,7 +64,7 @@ export function ReceiptDraws({ receipt, equipped, archive, ru, t, compact = fals
               </span>}
               <strong style={{ display: 'block', fontSize: 15 }}>{archiveModelName(t, d.id, true)}</strong>
               <CollectionItemIdentity id={d.id} t={t} />
-              {!plain && !kitSource({ slot: m.slot, id: d.id }) && <span className="x2-small">{t('Slot icon', 'Значок слота')} </span>}
+              {!plain && !kitSource({ slot: m.slot, id: d.id }) && !(casualReceipt&&!ru&&careerWorldPage()&&gearArt(d.id)) && <span className="x2-small">{casualReceipt&&!ru?'Shared gear illustration':t('Slot icon', 'Значок слота')} </span>}
               {c && ordinary && <span className="x2-small" data-testid="pv-receipt-ordinary-scope">
                 {t('Ordinary Live · Merge & outfit', 'Обычный Live · улучшения и комплект')}
               </span>}
