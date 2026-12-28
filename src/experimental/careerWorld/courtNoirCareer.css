@@ -1416,3 +1416,55 @@
   .cn-mentor-choices button{min-height:44px;padding:4px 6px}
   .cn-mentor-choices button img{width:30px;height:30px}
 }
+
+/* Career journal: earned facts first, not a wall of records. */
+.x2 .cn-rival-record{grid-template-columns:1fr minmax(0,auto) 1fr;gap:8px;text-align:center;padding:9px;background:#14282d;border-radius:10px}
+.x2 .cn-rival-record>span{display:grid;gap:2px}.x2 .cn-rival-record>span>b{font-size:25px;color:#8bd6b5}.x2 .cn-rival-record>span:last-child>b{color:#efac97}
+.x2 .cn-rival-record>strong{font-family:inherit;font-size:12px;color:#c0cfce}
+.x2 .cn-rival-record small{font-size:11px;color:#c0cfce}
+.x2 .cn-rival-progress{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:#d6b970}
+.x2 .cn-matchup > button.x2-cta{width:100%;max-width:none;min-height:46px}
+.cn-awards-total{display:grid;grid-template-columns:32px minmax(0,1fr);gap:8px 10px;align-items:center;padding:12px;border:1px solid #8b754d;border-radius:12px;background:linear-gradient(135deg,#283c3d,#172b30)}
+.cn-awards-total>svg{color:#e1c170}.cn-awards-total span{display:grid;gap:3px}.cn-awards-total small{font-size:12px;color:#bdcbca}.cn-awards-total strong{font-size:22px;color:#f5dd98}
+.cn-awards-total progress{grid-column:1/-1;width:100%;height:7px;accent-color:#83cbb0}
+.x2 .cn-award-lead{grid-template-columns:72px minmax(0,1fr) 18px;min-height:84px;border:1px solid #8b754d}
+.x2 .cn-award-lead i{width:64px;height:64px;background:none}
+.cn-awards-next{display:grid;gap:8px;padding:12px;border-radius:12px;border:1px solid #415d5e}
+.cn-awards-next>small{font-size:12px;color:#b7c8c8}.cn-awards-next>div{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;gap:10px}
+.cn-awards-next i{width:48px;height:48px;display:grid;place-items:center}.cn-awards-next i>*{max-width:100%;max-height:100%;object-fit:contain}.cn-awards-next>div>span{display:grid;gap:4px}
+.x2 .cn-awards-next button.x2-cta{width:100%;max-width:none;min-height:44px}
+.cn-album-list,.cn-cabinet,.cn-season-world{display:grid;gap:10px;min-width:0}
+.cn-album-list ol,.cn-cabinet ol{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.cn-album-list li,.cn-cabinet li{display:grid;min-width:0}
+.x2 .cn-album-list li .cw-moment-open,.x2 .cn-cabinet li .cw-moment-open{width:100%;max-width:none;display:grid;grid-template-columns:54px minmax(0,1fr) 18px;align-items:center;gap:9px;padding:8px;border:1px solid #40565a;border-radius:10px;text-align:left;background:#172b31;color:inherit;min-height:64px}
+.cn-album-list li .cw-art,.cn-cabinet .cn-cabinet-art{width:54px;height:54px;display:grid;place-items:center;overflow:hidden}
+.cn-album-list li .cw-art>*,.cn-cabinet .cn-cabinet-art>*{max-width:100%;max-height:100%;object-fit:contain}
+.cn-album-list .cn-album-copy,.cn-cabinet li button>span:nth-child(2){display:grid;gap:4px;min-width:0}
+.cn-album-copy small,.cn-cabinet li small{font-size:12px;color:#bdcbca}
+.cn-album-copy b,.cn-cabinet li b{font-size:14px;color:#eacb7d}
+.cn-album-list h3{font-size:14px;color:#b6c7c7;margin:0}
+.x2 .cn-album-list li[data-testid=cn-album-feature] .cw-moment-open,.x2 .cn-cabinet li[data-testid=cn-cabinet-focus] .cw-moment-open{grid-template-columns:78px minmax(0,1fr);padding:12px;border-color:#8b754d;background:linear-gradient(140deg,#293c3b,#172a31)}
+.cn-album-list li[data-testid=cn-album-feature] .cw-art,.cn-cabinet li[data-testid=cn-cabinet-focus] .cn-cabinet-art{width:74px;height:74px}
+.cn-album-list li[data-testid=cn-album-feature] strong,.cn-cabinet li[data-testid=cn-cabinet-focus] strong{font-size:18px}
+.cn-album-list li[data-testid=cn-album-feature] .cn-album-open{grid-column:1/-1;text-align:center;min-height:44px;display:grid;place-items:center;background:#eac46d;color:#14242a;font-weight:750;border-radius:9px}
+.cn-cabinet li[data-testid=cn-cabinet-focus] button>svg{display:none}
+.cn-cabinet-total{display:flex;gap:8px;align-items:center;color:#e0c47d}
+.cn-circuit-progress{display:grid;gap:5px;font-size:13px;color:#d5e2df}.cn-circuit-progress>span:first-child{display:grid;gap:3px}.cn-circuit-progress strong{font-size:16px;color:#f7e4b0}.cn-circuit-progress progress{width:100%;height:8px;accent-color:#e0be66}
+.x2 .cn-folio-lead .cn-circuit-primary{width:100%;justify-content:center;min-height:44px}
+.cn-world-rank{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px;border:1px solid #8b754d;border-radius:12px;background:linear-gradient(140deg,#263c3c,#172b30)}
+.cn-world-rank .cw-person{width:58px;height:58px;object-fit:cover;border-radius:8px}
+.cn-world-rank>span{display:grid;gap:3px}.cn-world-rank small{font-size:12px;color:#bfcecc}.cn-world-rank strong{font-size:30px;color:#f0ce78;line-height:1}
+.cn-world-best b{font-size:20px;color:#dfc07a}
+.x2 .cn-season-world .cw-event-go>.x2-cta{max-width:none;width:100%}
+@media(max-height:650px) and (orientation:portrait){
+ .cn-awards-total,.cn-world-rank{padding:9px;gap:6px}
+ .cn-awards-total strong{font-size:19px}
+ .x2 .cn-award-lead{grid-template-columns:56px minmax(0,1fr) 17px;min-height:70px}
+ .x2 .cn-award-lead i{width:50px;height:50px}
+ .cn-awards-next{padding:9px;gap:6px}
+ .cn-world-rank{grid-template-columns:48px minmax(0,1fr) auto}
+ .cn-world-rank .cw-person{width:44px;height:44px}
+}
+.cn-circuit-crown{display:grid;gap:8px}.cn-circuit-crown>span{display:flex;align-items:center;gap:7px;color:#eacb7d;font-size:14px}
+.cn-circuit-caller{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:8px}.cn-circuit-caller>span:last-child{display:grid;gap:4px}
+.cn-circuit-caller>.x2-pair{width:58px;max-width:100%;min-height:0;height:48px}

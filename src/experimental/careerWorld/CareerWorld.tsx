@@ -396,6 +396,9 @@ export function RankGain({ state, inc, ru }: { state: DeltaState; inc: IncState 
 /** The season as a track, the ranking as a ladder around the player, and the points each title is worth. */
 export function TourBoard({ courtNoir = false, state, inc, rpg, act, season, disabled = false, t, ru, onCompete, onGear, onLeaveTour, onTraining }: { courtNoir?: boolean; /** Career progress and medals stay; only the open tour ends. */ onLeaveTour?: () => void; /** Looks at the kit first; the event is entered later. */ onGear?: (tier: SeasonEventId, keyboard: boolean) => void; /** Opens running home training when it is what holds event entry. */ onTraining?: (keyboard: boolean) => void; state: DeltaState; inc?: IncState; rpg?: RpgState; act?: Act; season?: SeasonSources; disabled?: boolean; t: T; ru: boolean; onCompete?: (tier: SeasonEventId, keyboard: boolean) => void }) {
   const long = useLongTerm(), l = (p: Pair) => p[ru ? 1 : 0], [picked, pick] = useState<SeasonEventId>();
+  const eventList=useRef<HTMLDetailsElement>(null), eventLead=useRef<HTMLDivElement>(null);
+  const chooseEvent=(id:SeasonEventId)=>{pick(id);if(eventList.current?.open){eventList.current.open=false;requestAnimationFrame(()=>{eventLead.current?.scrollIntoView({block:'nearest'});eventLead.current?.focus({preventScroll:true});});}};
+
   if (state.cleared < FRONTIERS.length || !long?.actualCompetitionWorld) return null;
   const view = long.actualRank, plan = tourPlan(view, season?.road?.division?.div), at = 20 - plan.seasonLeft;
   const rank = listOf(long, state, inc, ru), list = rank ? around(rank) : [], best = Math.max(1, ...list.map(p => p.points));
@@ -406,15 +409,21 @@ export function TourBoard({ courtNoir = false, state, inc, rpg, act, season, dis
   const leagueDiv = season?.active?.id === 'league' ? season.active.division : (season?.road?.division?.div || undefined) as 1 | 2 | 3 | undefined;
   const ladder=list.length > 0 && <ol className="cw-ladder" data-testid="cw-tour-ladder" aria-label={t('Personal world list. Each player keeps their own points.', 'Личный мировой рейтинг. Очки у каждого свои.')}>{list.map((p, i) => <li key={p.key} data-you={p.you} data-mate={p.partner} data-join={list[i - 1]?.place === p.place || undefined} data-gap={(i > 0 && rank!.people.indexOf(p) !== rank!.people.indexOf(list[i - 1]!) + 1) || undefined} style={part(p.points / best)}><b className="x2-num">{p.place}</b>
       <PersonFace person={p} /><strong>{p.name}</strong>{p.gain !== undefined && <em className="x2-num" title={t('Last event', 'Последний турнир')}>+{p.gain}</em>}<span className="x2-num">{p.points}</span></li>)}</ol>;
-  return <Fold id="cw-tour" open icon={<CalendarDays size={20} aria-hidden="true" />} title={t(`Season ${view?.season ?? 1}`, `Сезон ${view?.season ?? 1}`)} aside={rank ? `#${rank.you.place}` : undefined}>
-    <div><ol className="cw-track" aria-label={t(`${plan.seasonLeft} events left in the season`, `До конца сезона: ${ruCount(plan.seasonLeft, 'турнир', 'турнира', 'турниров')}`)}>{Array.from({ length: 20 }, (_, i) => <li key={i} data-state={i < at ? 'done' : i === at ? 'now' : undefined} data-major={i % 5 === 4 || undefined}>{i % 5 === 4 && <Trophy size={15} aria-hidden="true" />}</li>)}</ol>
-      <p className="cw-caption"><Trophy size={14} aria-hidden="true" />{l(EVENT[plan.major.name]!)} · {plan.major.events === 1 ? t('next event', 'следующий турнир') : t(`in ${plan.major.events} events`, `через ${ruCount(plan.major.events, 'турнир', 'турнира', 'турниров')}`)}</p></div>
-    {!(courtNoir && !ru) && ladder}
-    <ul className="cw-prizes" aria-label={t('Ranking points for a title', 'Очки рейтинга за титул')}>{plan.worth.map(w => <li key={w.id}><SeasonPick event={events.find(e => e.id === w.id)} on={at0?.id === w.id} own={mine === `cup:${w.id}`} label={l(EVENT[w.id]!)} onPick={pick} t={t}>{tourCupArt(prizeArt(w.id)) ? <img src={tourCupArt(prizeArt(w.id))} alt="" width={40} height={40} loading="lazy" decoding="async" /> : <Medal size={28} strokeWidth={1.5} aria-hidden="true" />}<b className="x2-num">+{w.points}</b><small>{l(EVENT[w.id]!)}</small></SeasonPick></li>)}</ul>
-    {at0 && <SeasonCard courtNoir={courtNoir} event={at0} state={state} rpg={rpg} division={leagueDiv} own={mine === `cup:${at0.id}` || leagueGoalOpen&&mine==='sport'&&at0.id==='league'} leagueGoalOpen={leagueGoalOpen} act={act} disabled={disabled} onCompete={onCompete} onGear={onGear} onLeaveTour={onLeaveTour} onTraining={onTraining} t={t} ru={ru} />}
-    {courtNoir && !ru && rank && ladder && <details className="cn-book-fold" data-testid="cn-standings"><summary>Standings · #{rank.you.place} · {rank.you.points} pts</summary>{ladder}</details>}
-    <small className="cw-quiet">{t('Other pairs’ results are simulated', 'Результаты других пар моделируются')}</small>
-  </Fold>;
+  const calendar = <div><ol className="cw-track" aria-label={t(`${plan.seasonLeft} events left in the season`, `До конца сезона: ${ruCount(plan.seasonLeft, 'турнир', 'турнира', 'турниров')}`)}>{Array.from({ length: 20 }, (_, i) => <li key={i} data-state={i < at ? 'done' : i === at ? 'now' : undefined} data-major={i % 5 === 4 || undefined}>{i % 5 === 4 && <Trophy size={15} aria-hidden="true" />}</li>)}</ol>
+      <p className="cw-caption"><Trophy size={14} aria-hidden="true" />{l(EVENT[plan.major.name]!)} · {plan.major.events === 1 ? t('next event', 'следующий турнир') : t(`in ${plan.major.events} events`, `через ${ruCount(plan.major.events, 'турнир', 'турнира', 'турниров')}`)}</p></div>;
+  const prizes = <ul className="cw-prizes" aria-label={t('Ranking points for a title', 'Очки рейтинга за титул')}>{plan.worth.map(w => <li key={w.id}><SeasonPick event={events.find(e => e.id === w.id)} on={at0?.id === w.id} own={mine === `cup:${w.id}`} label={l(EVENT[w.id]!)} onPick={chooseEvent} t={t}>{tourCupArt(prizeArt(w.id)) ? <img src={tourCupArt(prizeArt(w.id))} alt="" width={40} height={40} loading="lazy" decoding="async" /> : <Medal size={28} strokeWidth={1.5} aria-hidden="true" />}<b className="x2-num">+{w.points}</b><small>{l(EVENT[w.id]!)}</small></SeasonPick></li>)}</ul>;
+  const currentCard = at0 && <SeasonCard courtNoir={courtNoir} event={at0} state={state} rpg={rpg} division={leagueDiv} own={mine === `cup:${at0.id}` || leagueGoalOpen&&mine==='sport'&&at0.id==='league'} leagueGoalOpen={leagueGoalOpen} act={act} disabled={disabled} onCompete={onCompete} onGear={onGear} onLeaveTour={onLeaveTour} onTraining={onTraining} t={t} ru={ru} />;
+  if(courtNoir&&!ru)return <section className="cn-season-world" data-testid="cw-tour">
+    {rank&&<div className="cn-world-rank" data-testid="cn-world-rank">
+      <PersonFace person={rank.you}/><span><small>World ranking</small><strong>#{rank.you.place}</strong><small>{rank.you.points} points · personal ranking</small></span>
+      {rank.bestPlace!==null&&rank.bestPlace!==rank.you.place&&<span className="cn-world-best"><small>Best rank</small><b>#{rank.bestPlace}</b></span>}
+    </div>}
+    <div ref={eventLead} tabIndex={-1}>{currentCard}</div>
+    <details ref={eventList} className="cn-book-fold" data-testid="cn-season-events"><summary>All competitions</summary>{prizes}</details>
+    {rank&&ladder&&<details className="cn-book-fold" data-testid="cn-standings"><summary>Nearby standings · #{rank.you.place}</summary>{ladder}<small className="cw-quiet">Other pairs’ results are simulated.</small></details>}
+    <details className="cn-book-fold" data-testid="cn-season-calendar"><summary>Season {view?.season??1} calendar</summary>{calendar}</details>
+  </section>;
+  return <Fold id="cw-tour" open icon={<CalendarDays size={20} aria-hidden="true" />} title={t(`Season ${view?.season ?? 1}`, `Сезон ${view?.season ?? 1}`)} aside={rank ? `#${rank.you.place}` : undefined}>{calendar}{ladder}{prizes}{currentCard}<small className="cw-quiet">{t('Other pairs’ results are simulated', 'Результаты других пар моделируются')}</small></Fold>;
 }
 
 function SeasonPick({ event, on, own, label, onPick, t, children }: { event?: SeasonEvent; on: boolean; own: boolean; label: string; onPick: (id: SeasonEventId) => void; t: T; children: ReactNode }) {
@@ -429,7 +438,7 @@ function SeasonCard({ courtNoir = false, event, state, rpg, division, own, leagu
   const statusLabel = event.state === 'playing' ? 'Active' : event.state === 'locked' ? 'Locked' : event.titles > 0 ? `Won ×${event.titles}` : 'Open';
   return <div className="cw-event" data-testid="cw-event" data-tier={event.id} data-state={event.state}>
     {courtNoir && !ru ? <div className="cw-event-head"><strong>{l(EVENT_NAME[event.id])}{event.now && <small>{l(event.now)}</small>}</strong><span className="cw-event-badge" data-testid="cw-event-status">{statusLabel}</span></div> : <strong>{l(EVENT_NAME[event.id])}{event.now && <small>{l(event.now)}</small>}</strong>}
-    {event.field.length > 0 && <ul className="cw-field">{event.field.map(name => { const sets = recordedSets(state, name), style = !ru ? rivalTendency(name)?.label : undefined; return <li key={name}><X3PairArt name={name} /><span>{name}{!ru && <small className="cw-field-style">{style ?? 'Unscouted'}</small>}</span>{sets && sets.played > 0 ? <b className="x2-num">{sets.won}:{sets.lost}</b> : <small>{t('New', 'Впервые')}</small>}</li>; })}</ul>}
+    {event.field.length>0&&(courtNoir&&!ru&&event.state!=='playing'?<details className="cn-book-fold" data-testid="cn-event-field"><summary>Drawn rivals · {event.field.length}</summary>{<ul className="cw-field">{event.field.map(name => { const sets = recordedSets(state, name), style = !ru ? rivalTendency(name)?.label : undefined; return <li key={name}><X3PairArt name={name} /><span>{name}{!ru && <small className="cw-field-style">{style ?? 'Unscouted'}</small>}</span>{sets && sets.played > 0 ? <b className="x2-num">{sets.won}:{sets.lost}</b> : <small>{t('New', 'Впервые')}</small>}</li>; })}</ul>}</details>:<ul className="cw-field">{event.field.map(name => { const sets = recordedSets(state, name), style = !ru ? rivalTendency(name)?.label : undefined; return <li key={name}><X3PairArt name={name} /><span>{name}{!ru && <small className="cw-field-style">{style ?? 'Unscouted'}</small>}</span>{sets && sets.played > 0 ? <b className="x2-num">{sets.won}:{sets.lost}</b> : <small>{t('New', 'Впервые')}</small>}</li>; })}</ul>)}
     {readyRead && <p className="cw-event-readiness" data-testid="cw-event-readiness" data-band={readyRead.band}><strong>{readyRead.label}</strong><small>{readyRead.detail}</small></p>}
     {event.run && <Bracket legs={event.run} art={<TitleArt id={`cup-${event.id}`} />} ru={ru} />}
     {event.need && <p className="cw-page-fact" data-testid="cw-event-need"><Lock size={18} aria-hidden="true" /><span>{l(event.need)}</span></p>}
@@ -497,7 +506,7 @@ function AlbumButton({ onOpen, children }: { onOpen?: (opener: HTMLButtonElement
 }
 /** The newest moments first; the rest of a long career opens on tap. */
 const SHELF_FIRST = 10;
-export function Chronicle({ inc, album, t, ru }: { inc: IncState | undefined; album?: AlbumProps; t: T; ru: boolean }) {
+export function Chronicle({ notebook=false, inc, album, t, ru }: { notebook?:boolean; inc: IncState | undefined; album?: AlbumProps; t: T; ru: boolean }) {
   const [all, setAll] = useState(false);
   const world = inc?.world, { open, page } = useAlbum(album, world, ru);
   if (!inc || !world) return null;
@@ -506,6 +515,13 @@ export function Chronicle({ inc, album, t, ru }: { inc: IncState | undefined; al
   const rows = chronicle(world, deeds);
   const shown = all ? rows : rows.slice(0, SHELF_FIRST);
   if (!rows.length) return null; // An empty shelf says nothing on day one.
+  if (notebook&&!ru) {
+    const lead=rows.find(row=>row.kind==='title')??rows[0]!, other=rows.filter(row=>row!==lead);
+    const item=(row:Entry,feature=false)=><li key={row.id} data-kind={row.kind} data-testid={feature?'cn-album-feature':undefined}><AlbumButton onOpen={open&&(opener=>open(row,opener))}>
+      <span className="cw-art"><EntryArt row={row} ru={false}/></span><span className="cn-album-copy"><small>{feature?(row.kind==='title'?'Latest title':'Latest moment'):setLabel(world,row.seq,false)}</small><strong>{l(row.title).split(': club title')[0]}</strong>{row.score&&<b>{row.score}</b>}{feature&&<small>{setLabel(world,row.seq,false)}</small>}</span>{open&&<span className="cn-album-open">{feature?'Open memory':<ArrowRight size={16} aria-hidden="true"/>}</span>}
+    </AlbumButton></li>;
+    return <section className="cn-album-list" data-testid="cw-chronicle"><ol aria-label="Featured earned memory">{item(lead,true)}</ol>{other.length>0&&<><h3>Career memories · {other.length}</h3><ol>{(all?other:other.slice(0,5)).map(row=>item(row))}</ol>{!all&&other.length>5&&<button type="button" className="x2-btn is-quiet" data-testid="cw-chronicle-all" onClick={()=>setAll(true)}>All {other.length} memories</button>}</>}{page}</section>;
+  }
   return <Fold id="cw-chronicle" open icon={<BookOpen size={20} aria-hidden="true" />} title={t('Album', 'Летопись')} aside={rows.length || undefined}>
     <ol className="cw-shelf" tabIndex={0} aria-label={t('Career moments, newest first', 'Моменты карьеры, сначала новые')}>
       {shown.map(row => <li key={row.id} data-kind={row.kind}><AlbumButton onOpen={open && (opener => open(row, opener))}><span className="cw-art"><EntryArt row={row} ru={ru} /></span>{row.score && <b className="x2-num">{row.score}</b>}<strong>{l(row.title)}</strong><small>{setDate(world, row.seq, ru)}</small></AlbumButton></li>)}
@@ -732,13 +748,18 @@ export function SpendCard({ noir = false, state, inc, act, disabled = false, dir
 }
 
 /** Home: the cabinet. Every title with its own trophy, the score, the pair it was won against and the day. */
-export function TitleLog({ inc, owned, album, t, ru }: { inc: IncState | undefined; owned?: readonly string[]; album?: AlbumProps; t: T; ru: boolean }) {
+export function TitleLog({ notebook=false, inc, owned, album, t, ru }: { notebook?:boolean; inc: IncState | undefined; owned?: readonly string[]; album?: AlbumProps; t: T; ru: boolean }) {
   const world = inc?.world, { open, page } = useAlbum(album, world, ru);
   if (!world) return null;
   const ids = new Set(owned ?? world.titles.map(row => row[0]));
   if (!ids.size) return null;
   const recorded = [...world.titles].reverse().filter(row => ids.has(row[0]));
   const undated = [...ids].filter(id => !recorded.some(row => row[0] === id));
+  if(notebook&&!ru){
+    const focus=recorded[0];
+    const known=(row:typeof recorded[number],lead=false)=><li key={row[0]} data-testid={lead?'cn-cabinet-focus':undefined}><AlbumButton onOpen={open&&(opener=>open({id:`title-${row[0]}`,kind:'title',seq:row[1],title:titleName(row[0])},opener))}><span className="cn-cabinet-art"><TitleArt id={row[0]}/></span><span><small>{lead?'Latest recorded title':setLabel(world,row[1],false)}</small><strong>{titleName(row[0])[0].split(':')[0]}</strong><b>{row[2]} · {row[3]}–{row[4]}</b>{lead&&<small>{setLabel(world,row[1],false)}</small>}</span>{open&&<ArrowRight size={17} aria-hidden="true"/>}</AlbumButton></li>;
+    return <section className="cn-cabinet" data-testid="cw-titles"><div className="cn-cabinet-total"><Trophy size={20} aria-hidden="true"/><strong>{ids.size} earned titles</strong></div><ol aria-label="Earned titles">{focus&&known(focus,true)}{recorded.slice(1).map(row=>known(row))}{undated.map(id=><li key={id} data-testid="cw-undated-title"><AlbumButton onOpen={open&&(opener=>open({id:`title-${id}`,kind:'title',seq:0,title:titleName(id)},opener))}><span className="cn-cabinet-art"><TitleArt id={id}/></span><span><strong>{titleName(id)[0].split(':')[0]}</strong><small>Match not recorded</small></span>{open&&<ArrowRight size={17} aria-hidden="true"/>}</AlbumButton></li>)}</ol>{page}</section>;
+  }
   return <Fold id="cw-titles" open icon={<Trophy size={20} aria-hidden="true" />} title={t('Trophy cabinet', 'Витрина титулов')} aside={ids.size}>
     <ol className="cw-cabinet" tabIndex={0} aria-label={t('Earned titles', 'Заработанные титулы')}>{recorded.map(row => <li key={row[0]} title={setLabel(world, row[1], ru)}><AlbumButton onOpen={open && (opener => open({ id: `title-${row[0]}`, kind: 'title', seq: row[1], title: titleName(row[0]) }, opener))}><TitleArt id={row[0]} /><b className="x2-num">{row[3]}:{row[4]}</b><strong>{titleName(row[0])[ru ? 1 : 0].split(':')[0]}</strong><small>{row[2]}</small><small>{setDate(world, row[1], ru)}</small></AlbumButton></li>)}
       {undated.map(id => <li key={id} data-testid="cw-undated-title"><AlbumButton onOpen={open && (opener => open({ id: `title-${id}`, kind: 'title', seq: 0, title: titleName(id) }, opener))}><TitleArt id={id}/><strong>{titleName(id)[ru ? 1 : 0].split(':')[0]}</strong><small>{t('Match not recorded','Матч не записан')}</small></AlbumButton></li>)}</ol>{page}
@@ -767,7 +788,7 @@ export function CareerWorldPanel({ courtNoir = false, extra = [], onResume, rpg,
       { id: 'stats', label: t('Stats', 'Цифры'), icon: BarChart3, off: state.matchSeq < NUMBERS_FROM,
         panel: <Fold id="cw-numbers" open icon={<Medal size={20} aria-hidden="true" />} title={t('Career in numbers', 'Карьера в цифрах')}><CareerNumbers notebook={courtNoir && !ru} state={state} rpg={rpg} t={t} ru={ru} /></Fold> },
       { id: 'album', label: t('Album', 'Летопись'), icon: Images, off: !inc.career?.log.length && !chronicle(inc.world, []).length,
-        panel: <Chronicle inc={inc} album={{ state, season, record, onNext: disabled ? undefined : onAlbum }} t={t} ru={ru} /> },
+        panel: <Chronicle notebook={courtNoir&&!ru} inc={inc} album={{ state, season, record, onNext: disabled ? undefined : onAlbum }} t={t} ru={ru} /> },
       ...extra,
     ]} /></>;
 }
