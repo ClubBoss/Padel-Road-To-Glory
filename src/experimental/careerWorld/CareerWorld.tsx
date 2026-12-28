@@ -538,7 +538,7 @@ function LossCoach({ read, part, onFix, busy, ru, living = false, diagnosis, pra
   const advice = specific && onFix
     ? (part === 'advice' ? [] : read.advice.filter(a => !(a.id === 'drill' && action?.kind === 'drill' && a.axis === action.axis)))
     : part ? read.advice.filter((a, i) => (i === 0 || a.id === 'pair') === (part === 'advice')) : read.advice;
-  return <div className="cw-loss" data-testid="cw-result-loss">
+  return <div className="cw-loss" data-testid="cw-result-loss" data-recovery-action={primary?.kind}>
     {showDiagnosis && (!part || part === 'advice') && <p className="cw-loss-diagnosis" data-testid="cw-loss-diagnosis"><strong>{diagnosis!.fact}</strong><small>{diagnosis!.cue}</small></p>}
     {rest && read.facts.length > 0 && <ul>{read.facts.map(f => <li key={f[0]}>{l(f)}</li>)}</ul>}
     {advice.map(a => { if (a.id === 'pair') return onFix ? <OtherPairRow key={a.id} pair={a} disabled={busy} onFix={onFix} /> : null;
@@ -547,7 +547,7 @@ function LossCoach({ read, part, onFix, busy, ru, living = false, diagnosis, pra
       const body = <><Icon size={22} aria-hidden="true" /><span><strong>{what}</strong><small>{l(a.why)}</small></span></>;
       return fixes && onFix ? <button key={a.id} type="button" data-testid={`cw-loss-${a.id}`} disabled={busy} onClick={e => onFix(fixes, e.detail === 0)}>{body}<Play size={16} aria-hidden="true" /></button> : <p key={a.id} data-testid={`cw-loss-${a.id}`}>{body}</p>; })}
     {primary?.kind === 'practice' && onFix && <button type="button" data-testid="cw-loss-practice" disabled={busy} onClick={e => onFix([{ do: 'practice' }], e.detail === 0)}>
-      <Crosshair size={22} aria-hidden="true" /><span><strong>Try in Practice</strong><small>30s live rally · no score, returns to Matchday</small></span><Play size={16} aria-hidden="true" />
+      <Crosshair size={22} aria-hidden="true" /><span><strong>Try in Practice</strong><small>30s · no score</small></span><Play size={16} aria-hidden="true" />
     </button>}
     {primary?.kind === 'drill' && onFix && <button type="button" data-testid="cw-loss-drill" disabled={busy} onClick={e => onFix([{ do: 'drill', axis: primary.axis }], e.detail === 0)}>
       <span><strong>Train {l(AXIS_NAME[primary.axis])}</strong><small>{living ? 'Choose your exercise' : '1 min at home'}</small></span><Play size={16} aria-hidden="true" />

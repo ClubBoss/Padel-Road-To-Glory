@@ -12,6 +12,7 @@ import { careerWorldPage } from '../careerWorld/flag';
 import { opening } from '../careerWorld/opening';
 import { unifiedPremiumSignature } from '../careerReputation/flag';
 import type { IncState } from '../incrementalV02/state';
+import { diagnosisOf } from '../careerWorld/matchDiagnosis';
 import { WatchRally } from '../matchHighlights/WatchRally';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { admittedClubOrdinaryPair, nextClubRevisit, type ClubRevisitProgress } from '../road8/clubRevisit';
@@ -1049,7 +1050,10 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
       {(canAllocate || waitingPoints > 0) && <button type="button" className="x2-btn" disabled={busy} onClick={onDevelopment}
         data-testid="result-development">{waitingPoints > 1 ? 'Use them now' : t('Use earned point', 'Вложить очко')}</button>}
     </section>;
-  const earnedPayoff = <>{gains}{(!calm || news === 'point') && pointCard}</>;
+  // Once the verified last set has a coaching cue, keep its action next to the
+  // score. The earned point is still spendable here; it simply follows coaching.
+  const recoveryBeforePoint = noirScene && !reward.won && news === 'point' && Boolean(diagnosisOf(liveRecord));
+  const earnedPayoff = <>{gains}{(!calm || news === 'point' && !recoveryBeforePoint) && pointCard}</>;
   const worldFacts = { practiceAllowed: !rankedEvent?.active && !state.tour?.active, you: athleteDisplayName, state, inc: careerInc, record: liveRecord, direction: worldDirection, onFix: onWorldFix, busy, ru, road: worldCareer?.sources?.cups };
   const spotlight = spotlightId && <button type="button" className="x2-btn is-quiet living-result-item-spotlight"
               data-testid="result-earned-spotlight" data-model={spotlightId}
@@ -1429,6 +1433,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
             {premiumVisualResult && unifiedRewardSpotlight && !noirCasePayoff && earnedPayoff}
             {!premiumVisualResult && showPayoffBeforeReview && earnedPayoff}
             {calm ? <ResultWorld part="advice" {...worldFacts} /> : setStory}
+            {recoveryBeforePoint && pointCard}
             {!compactAnalysis && seriesOutcome}
             {!compactAnalysis && !firstGearId && !showPayoffBeforeReview && courtReview}
 

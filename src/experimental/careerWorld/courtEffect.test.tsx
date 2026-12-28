@@ -13,7 +13,7 @@ import { rivalKit } from '../livePractice/kitLaw';
 import { CONVERGENCE_SCALE, setupBuilds } from '../livePractice/sportingSetup';
 import { lockDeltaTactic, prepareDeltaMatch } from '../w19/deltaEngine';
 import { courtDuel, courtForm, formOf, ordinaryAthlete } from './courtNumbers';
-import { CourtBars, CourtDuel, courtValue, DrillEffect, KitEffect, TechniqueCourt } from './CourtEffect';
+import { CourtBars, CourtDuel, courtValue, scoutFormRead, DrillEffect, KitEffect, TechniqueCourt } from './CourtEffect';
 
 const saves = new Map<number, IncSave>(), t = (en: string) => en;
 beforeAll(async () => {
@@ -101,4 +101,11 @@ describe('Court effect on screen', () => {
     const duelHtml = renderToStaticMarkup(<CourtDuel state={maxed} rpg={s.rpg} rival={rival} plan="balanced" title={false} onDrill={() => {}} ru={false} t={t} />);
     expect(duelHtml).not.toContain('data-testid="cw-duel-drill"');
   });
+});
+
+it('summarises the three projected qualities, never calling a smaller landing spread worse or predicting the winner', () => {
+  const a = { shot: 25, run: 5, spread: .4, reach: 1, saved: 0 };
+  expect(scoutFormRead(a, { ...a, shot: 22, run: 4.5, spread: .5 })).toBe('You lead in drive, speed and accuracy');
+  expect(scoutFormRead(a, { ...a, spread: .5 })).toBe('Your edge: accuracy');
+  expect(scoutFormRead(a, { ...a, shot: 25.01 })).toBe('Similar drive, speed and accuracy');
 });
