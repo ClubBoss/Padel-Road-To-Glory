@@ -1732,7 +1732,9 @@ export function WaveX2Athlete({
                   }
                   if (noirDevelop && pairing && !selected && !comparisonAvailable) {
                     const rank = partnerRanks?.[p.id];
-                    const unlockLabel = !state.cleared ? 'Unlocks after first club title' : !careerPartnerEligible(state, p.id) ? 'Unlocks after stage 2' : 'Locked during set';
+                    const unlockLabel = !careerPartnerEligible(state, p.id)
+                      ? (state.world && p.id === 'partner_lucas' ? 'Unlocks after second club title' : 'Unlocks after first club title')
+                      : !state.cleared ? 'Unlocks after first club title' : state.draft ? 'Finish current set' : 'Unavailable right now';
                     return <article className="r9-pair-card r9-future" key={p.id} data-testid={`wx-partner-${p.id}`} data-noir-future-partner="true">
                       <div className="r9-pair-person">
                         <div className="r9-pair-portraits"><img src={partnerPortrait(p.id, playtest)} alt={p.name}/></div>

@@ -130,9 +130,9 @@ it('keeps a sealed earned duplicate out of the visible copy meter and collection
 it('Wave B: renders truthful side default/pinned state and Court Noir later-partner preview without inventing unlock actions',()=>{
   vi.stubGlobal('window',{location:careerWorldUrl()});
   const stage1={...state,cleared:1,athlete:{...state.athlete,preferredSide:'right' as const}};
-  const renderPartner=(ownSide?:'left'|'right',ru=false)=>renderToStaticMarkup(
+  const renderPartner=(ownSide?:'left'|'right',ru=false,fixture=stage1)=>renderToStaticMarkup(
     <CollectionMasteryProvider value={{variant:2,record:earnedRecord('fixture',undefined)}}>
-      <WaveX2Athlete state={stage1} playtest gearTiles premiumAthlete clubhouse living convergence experience curve={{requirement:()=>40,bonus:()=>0}} playingRpg={rpg}
+      <WaveX2Athlete state={fixture} playtest gearTiles premiumAthlete clubhouse living convergence experience curve={{requirement:()=>40,bonus:()=>0}} playingRpg={rpg}
         tab="partner" ownSide={ownSide} disabled={false} ru={ru} t={(en,r)=>ru?r:en}
         onTab={noop} onEquip={noop} onBuyCase={noop} onTrainAxis={noop} onToggleHomeProgram={noop} onCancelHomeProgram={noop}
         onStartCoach={noop} onImproveAxis={noop} onSelectSide={noop} onInviteTrial={noop} onSwitchPartner={noop} onChoosePerk={noop}/>
@@ -145,7 +145,11 @@ it('Wave B: renders truthful side default/pinned state and Court Noir later-part
   expect(unset).toMatch(/aria-checked="false"[^>]*data-default-side="true"[^>]*data-testid="wx-side-right"/);
   expect(unset).toContain('data-testid="cw-tool-later"');
   expect(unset).toContain('data-noir-future-partner="true"');
-  expect(unset).toContain('Unlocks after stage 2');
+  expect(unset).toContain('Unlocks after second club title');
+  const fromStart=renderPartner(undefined,false,{...stage1,cleared:0});
+  const lucasCard=fromStart.split('data-testid="wx-partner-partner_lucas"')[1]?.split('</article>')[0];
+  expect(lucasCard).toContain('Unlocks after second club title');
+  expect(fromStart).toContain('Unlocks after first club title');
   const pinned=renderPartner('left',false);
   expect(pinned).toContain('Pinned: Left');
   expect(pinned).toMatch(/aria-checked="true"[^>]*data-testid="wx-side-left"/);
