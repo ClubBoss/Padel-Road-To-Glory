@@ -94,7 +94,7 @@ export function CareerFile({ files, recovery = false }: { files: CareerFiles; /*
       <button type="button" className="cw-file-open-btn" data-testid="cw-file-open" ref={open} disabled={busy} onClick={() => { origin.current = 'open'; picker.current?.click(); }}><FolderOpen size={18} aria-hidden="true" />Restore</button>
     </div>
     <p className="cw-file-compat" data-testid="cw-file-compat">
-      Uses {expectedFile}.json. Restoring shows a preview first{!recovery && current && current.sets > 0 ? ' and keeps an undo copy' : ''}.
+      Choose a saved {expectedFile} JSON file. Restoring shows a preview first{!recovery && current && current.sets > 0 ? ' and keeps an undo copy' : ''}.
     </p>
     <input ref={picker} type="file" hidden data-testid="cw-file-input" accept="application/json,.json,text/plain,.txt" onChange={e => { const file = e.target.files?.[0]; e.target.value = ''; void pick(file); }} />
     <p role="status" ref={said} className={note?.bad ? 'is-bad' : undefined} hidden={!note}>{note?.text}</p>

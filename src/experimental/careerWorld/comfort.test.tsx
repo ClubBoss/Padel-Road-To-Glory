@@ -44,6 +44,7 @@ test('the door names the open career and never precedes its backup controls', ()
   expect(withFiles.indexOf('cw-file-save')).toBeLessThan(withFiles.indexOf('cw-career-switch'));
   expect(withFiles).toContain('Display &amp; audio');
   expect(withFiles).toContain('data-testid="cw-file-compat"');
+  expect(withFiles).toContain('Choose a saved padel-career JSON file.');
   expect(withFiles).toContain('Restoring shows a preview first.');
   expect(withFiles).not.toContain('keeps an undo copy');
   expect(sheet()).not.toContain('cw-career-switch');
