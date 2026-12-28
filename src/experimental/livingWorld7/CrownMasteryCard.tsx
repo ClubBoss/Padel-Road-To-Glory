@@ -124,6 +124,7 @@ export function CrownMasteryCard({ notebook = false, book, available, ru, t, sta
       </section>}
     </> : <button type="button" className="x2-btn" style={{minHeight:44}} data-testid="crown-mastery-start"
       disabled={!available} onClick={start}>{compact ? 'Start challenge' : t('Take on the challenge', 'Принять вызов')}</button>}
+    {compact && <small>No extra rewards or tournament entry.</small>}
     {!available && <p className="x2-small">{t('Finish your current activity to prepare another set.',
       'Закончите текущее занятие, чтобы подготовить новый сет.')}</p>}
   </section>;

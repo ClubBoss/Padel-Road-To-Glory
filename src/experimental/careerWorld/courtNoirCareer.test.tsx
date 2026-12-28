@@ -98,6 +98,7 @@ it('names both genuine Crown challenge pairs before enrollment without granting 
   const offered=html(true,false,true);
   for(const rival of CROWN_SERIES_RIVALS) expect(offered).toContain(rival.replace('&','&amp;'));
   expect(offered).not.toContain('crown-mastery-prepare');
+  expect(offered.match(/No extra rewards or tournament entry/g)).toHaveLength(1);
   expect(html(true,false,false)).toContain('disabled');
   expect(html(true,true,true)).not.toContain('Challenge opponents');
   expect(html(false,false,true)).not.toContain('Challenge opponents');
