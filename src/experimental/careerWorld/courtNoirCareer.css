@@ -1397,3 +1397,22 @@
 .cn-stats-summary dl>div{display:grid;grid-template-columns:24px minmax(0,1fr);gap:3px 8px;align-items:center}
 .cn-stats-summary dl svg{grid-row:span 2;color:#e6c36f}.cn-stats-summary dt{font-size:12px;color:#b7c8c8}.cn-stats-summary dd{margin:0;font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
 .cn-stats-empty{margin:10px;color:#b7c8c8;font-size:13px}
+/* The career shell caps generic gold actions at 48%; journal primary actions
+   instead fill their own card. Compact short phones to keep the coach and task
+   visible together, including when the story sheet was previously scrolled. */
+.x2 .cn-chapter-hero > button.x2-cta,.x2 .cn-mentor-lesson > button.x2-cta {max-width:none;width:100%;justify-self:stretch}
+@media (max-height:650px) and (orientation:portrait) {
+  .cn-chapter-hero{grid-template-columns:64px minmax(0,1fr);gap:8px;padding:10px;text-align:left;align-items:center;justify-items:stretch}
+  .cn-chapter-hero>small,.cn-chapter-hero>button{grid-column:1/-1}
+  .cn-chapter-portrait{width:64px;height:64px}
+  .cn-chapter-hero>strong{font-size:20px}
+  .cn-chapter-step{padding:10px;gap:6px}
+  .cn-mentor-panel{gap:7px}
+  .cn-mentor-focus header{min-height:76px;padding:8px}
+  .cn-mentor-focus header img{width:60px;height:60px}
+  .cn-mentor-focus header strong{font-size:20px}
+  .cn-mentor-lesson{padding:10px;gap:6px}
+  .cn-mentor-lesson h3{font-size:18px}
+  .cn-mentor-choices button{min-height:44px;padding:4px 6px}
+  .cn-mentor-choices button img{width:30px;height:30px}
+}
