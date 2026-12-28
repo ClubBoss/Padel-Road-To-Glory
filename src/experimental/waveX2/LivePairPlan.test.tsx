@@ -1178,6 +1178,14 @@ it('offers recorded ordinary H2H and a Career profile jump without exposing prot
   expect(html).toMatch(jump);
   expect(html).toContain('Recorded sets: 1 won, 2 lost');
   expect(html.match(/data-testid="wx-rival-h2h-pill"/g)).toHaveLength(1);
+  // A past pair's 1–2 can be mistaken for the score of the selected
+  // forthcoming set. The compact EN picker must say wins/losses.
+  const nextRival = matchIntent(state, {kind:'ordinary',name:'Nora & Sam'})!;
+  const noir = render({...props,courtNoir:true,intent:nextRival});
+  expect(noir).toMatch(/data-testid="wx-rival-h2h-pill"[^>]*>1W · 2L<\/span>/);
+  expect(noir).toMatch(/data-testid="wx-rival-Nora &amp; Sam"[^>]*aria-pressed="true"/);
+  expect(render({...props,courtNoir:false})).toMatch(/data-testid="wx-rival-h2h-pill"[^>]*>1–2<\/span>/);
+
   expect(html).toContain('Open rival profile in Career');
   expect(html).toContain('data-testid="wx-play-now"');
   expect(render({ ...props, pending: true })).not.toMatch(jump);

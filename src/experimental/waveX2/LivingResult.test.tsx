@@ -17,6 +17,8 @@ import { lockDeltaTactic, prepareDeltaMatch, settleDeltaMatch } from '../w19/del
 import { initializeIntegratedWorld, recordCareerWorld } from '../v10d/career';
 import { firstDefeatNote } from './livingResultNote';
 import { matchIntent } from './waveX2Model';
+import { freshInc } from '../incrementalV02/state';
+import { freshWorldBlock } from '../careerWorld/model';
 
 
 const t = (en: string, _ru: string) => en;
@@ -1314,4 +1316,42 @@ it('keeps one exact unified earned item by the score before secondary reward det
     setLocation('?visualPilot1=1');
     expect(render()).not.toContain('result-earned-spotlight');
   }finally{vi.unstubAllGlobals();}
+});
+
+it('puts the review of a signed noir result directly inside Details, ahead of optional story and receipts', () => {
+  const initial = createArchiveCareer(1000, 'sport-stable');
+  const state = {...initial, matchSeq: 1};
+  const setup = {...stageSetup('early').setup, seed:`${state.athlete.createdAtMs}:delta:1`, seq:1, champion:false};
+  const liveRecord = playLiveSet(setup, CONVERGENCE_SCALE, 'idle');
+  const score = liveRecord.outcome.finalScore;
+  const reward = {...loss, won:liveRecord.outcome.winner === 'near', rival:setup.rivalName,
+    scoreLabel:`${score.gamesPlayer}–${score.gamesOpponent}`};
+  const careerInc = {...freshInc(state), world:freshWorldBlock(state)};
+  const search = '?manualServiceCareer1=6&collectionMastery1=2&visualPilot1=1&unifiedPremiumTestV1=1&careerReputation1=1&authoredKitMotion1=1&racketRolesV1=1&rarityOverlapV1=1&regionalRotation1=1&worldDraw1=1&careerWorld1=1&unifiedCareerWorldV1=1&club4ChangeoverV1=1';
+  try {
+    vi.stubGlobal('window', {location:{pathname:'/playtest',hostname:'localhost',search},matchMedia:()=>({matches:false})});
+    const html = (change:Partial<Parameters<typeof LivingResult>[0]>={}) => renderToStaticMarkup(
+      <CollectionMasteryProvider value={{variant:2,record:earnedRecord('test',undefined)}}>
+        <LivingResult {...actions} clubhouse courtNoir explainRewardSource state={state} reward={reward} liveRecord={liveRecord} careerInc={careerInc} {...change}/>
+      </CollectionMasteryProvider>);
+    const good = html();
+    expect(good).toContain('data-court-noir-result="true"');
+    const sheet = good.slice(good.indexOf('data-testid="cw-result-details"'));
+    const lead = sheet.indexOf('data-testid="road12-result-review"');
+    const point = sheet.indexOf('data-testid="result-review-final-point"');
+    const story = sheet.indexOf('data-testid="road8-rally-report"');
+    const receipts = sheet.indexOf('data-testid="road8-receipts"');
+    expect(lead).toBeGreaterThan(0);
+    expect(point).toBeGreaterThan(lead);
+    expect(story).toBeGreaterThan(point);
+    expect(receipts).toBeGreaterThan(story);
+    expect(sheet.indexOf('data-testid="result-played-plan"')).toBeLessThan(story);
+    expect(sheet.match(/data-testid="result-review-final-point"/g)).toHaveLength(1);
+    expect(sheet.match(/data-testid="result-played-plan"/g)).toHaveLength(1);
+    expect(sheet).not.toContain('data-testid="result-final-point-details"'); // expensive replay stays opt-in
+    expect(good.match(/data-testid="wx-reward-(next|rematch)"/g)).toHaveLength(1);
+    for (const invalid of [{busy:true},{problemText:'Retry'},{state:{...state,matchSeq:2}},{reward:{...reward,source:'canonical' as const}},{ru:true}]) {
+      expect(html(invalid)).not.toContain('road12-result-review');
+    }
+  } finally { vi.unstubAllGlobals(); }
 });
