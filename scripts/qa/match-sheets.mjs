@@ -46,6 +46,21 @@ try {
         await fold.locator(':scope > summary').tap();
       }
       await sheet.locator('.cw-sheet-close').tap();
+      // Once Mia & Leo have a recorded result the extra score pill must still fit.
+      await id('wx-reward-home').tap(); await id('wx-tab-matchday').tap();
+      await id('cw-prepare-open').tap();
+      const rivals = page.locator('dialog[open] [data-testid="wx-opponent-selector"]');
+      const record = rivals.locator('button[data-h2h-pill="true"]');
+      await record.first().waitFor();
+      const clipped = await rivals.locator('button').evaluateAll(rows => rows.flatMap(row => {
+        const r = row.getBoundingClientRect();
+        return Array.from(row.querySelectorAll('.wf-rival-art,.wf-rival-name,.x2-pick-record,.cw-pick-tags,.cw-win-prize,.cw-stars'))
+          .filter(node => node.getClientRects().length)
+          .filter(node => { const q = node.getBoundingClientRect(); return q.left < r.left - .5 || q.right > r.right + .5; })
+          .map(node => [row.getAttribute('data-testid'), node.className]);
+      }));
+      assert.deepEqual(clipped, [], 'Every rival portrait, name, score and prize fits inside its own button');
+      await page.locator('dialog[open] .cw-sheet-close').tap();
       assert.deepEqual(errors, []);
       console.log(width, 'PASS: scout, preparation, pause/resume, result story, receipt');
     } finally { await ctx.close(); }
