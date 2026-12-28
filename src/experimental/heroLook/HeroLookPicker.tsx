@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { Check, Pencil, Play } from 'lucide-react';
+import { Check, Pencil, Play, X } from 'lucide-react';
 import { ATHLETE_DISPLAY_NAME_MAX } from '../waveX2/athleteDisplayName';
 import { HeroFace } from './HeroFace';
 import { HERO_HAIR, HERO_SKIN, PAINTED, PAINTED_SWATCH, type HeroHair, type HeroLook, type HeroSkin } from './heroLook';
@@ -23,10 +23,11 @@ export function HeroIntro({ name, look: worn, place, onDone }: { name: string; /
   const box = useRef<HTMLDialogElement>(null), go = useRef<HTMLButtonElement>(null), [look, pick] = useState(worn ?? PAINTED), [draft, write] = useState(name);
   useLayoutEffect(() => { const node = box.current; if (node && !node.open) node.showModal?.(); return () => node?.close?.(); }, []);
   useEffect(() => { go.current?.focus({ preventScroll: true }); }, []);
-  const done = () => onDone(look, draft.trim());
-  return <dialog ref={box} className="hl-intro" data-testid="hero-intro" aria-label="Your player" style={place} onCancel={e => { e.preventDefault(); done(); }}>
+  const done = () => onDone(look, draft.trim()), cancel = () => onDone(worn ?? PAINTED, name);
+  return <dialog ref={box} className="hl-intro" data-testid="hero-intro" aria-label="Your player" style={place} onCancel={e => { e.preventDefault(); cancel(); }}>
     <form method="dialog" onSubmit={e => { e.preventDefault(); done(); }}>
       <h2>Your player</h2>
+      {worn && <button type="button" className="hl-cancel" aria-label="Cancel changes" data-testid="hero-edit-cancel" onClick={cancel}><X size={21} aria-hidden="true" /></button>}
       <HeroFace full look={look} className="hl-face" />
       <label className="hl-name"><input value={draft} maxLength={ATHLETE_DISPLAY_NAME_MAX} aria-label="Name" autoComplete="off" enterKeyHint="done" data-testid="hero-intro-name"
         onFocus={e => e.target.select()} onChange={e => write(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} /><Pencil size={16} aria-hidden="true" /></label>

@@ -13,6 +13,7 @@ import { loadHallArt } from '../livePractice/hallArt';
 import { venueCourtLabel } from '../integratedMatch/venueAtmosphere';
 import { recordedCourtVenue, replayCourtContrast, replayHallEnabled } from './replayPresentation';
 
+import './recordedRally.css';
 import {readHighContrastCourt} from '../livePractice/courtContrastPref';
 
 export default function WatchRallyPlayer({record,locale}:{record:LiveMatchRecord;locale:'en'|'ru'}) {
@@ -114,6 +115,11 @@ export default function WatchRallyPlayer({record,locale}:{record:LiveMatchRecord
   const select=(i:number)=>{elapsed.current=0;setSecond(0);setSelected(i);setPlaying(!reduced)};
   const done=elapsed.current>=duration;
   const labelOf=(kind:RallyClip['kind'])=>kind==='decider'?(ru?'Решающее очко':'Set point'):kind==='critical'?(ru?'Ваш ключевой мяч':'Your key point'):kind==='glass'?'Glass recovery':kind==='winner'?'Best winner':(ru?'Длинный розыгрыш':'Longest rally');
+  const replayFacts = <p className="x2-small" style={{margin:'5px 0'}}>{venue && <>{venueCourtLabel(venue,locale)}{venue.frontierIndex>0 && !hallArt &&
+      (ru?' · Изображение корта недоступно':' · Venue artwork unavailable')}<br/></>}{record.setup.athletes[0].name} &amp; {record.setup.athletes[1].name} · {record.setup.rivalName}<br/>
+      {clip.critical && <span data-testid="recorded-critical-point">{criticalRallyCaption(clip.critical,ru)}<br/></span>}{ru && <>Очко {clip.index+1} · Ударов: {clip.hits}</>}
+      {clip.end>MAX_CLIP_TICKS && (ru?' · Последние 12 с':' · Final 12s')}
+      {done && (clip.winner==='near'?(ru?' · Очко вашей пары':' · Your pair won the point'):(ru?' · Очко соперников':' · Opponents won the point'))}</p>;
   return <div data-testid="recorded-rally-player">
     <div style={{display:'flex',flexWrap:'wrap',gap:6}}>{clips.map((item,i)=>
       <button type="button" key={`${item.kind}-${item.index}`} aria-pressed={i===selected} disabled={i===selected} className="x2-btn is-quiet" style={{minHeight:44}}
@@ -123,16 +129,7 @@ export default function WatchRallyPlayer({record,locale}:{record:LiveMatchRecord
       data-hall-art={venue ? venue.frontierIndex===0?'original':hallArt?'loaded':'fallback' : undefined}
       aria-label={ru?'Записанный розыгрыш на корте':'Recorded rally on court'}
       style={{display:'block',width:'100%',height:'min(48dvh, 22rem)',marginTop:6,borderRadius:12,background:'#13292c'}}/>
-    {clip.story && !ru && <div data-testid="recorded-moment-story" style={{margin:'8px 0 6px',padding:'8px 10px',borderRadius:12,background:'rgba(255,212,71,0.09)',border:'1px solid rgba(255,212,71,0.26)'}}>
-      <strong style={{display:'block',fontSize:14,color:'#fff4d6'}}>{clip.story.headline}</strong>
-      <small style={{display:'block',fontSize:12.5,color:'#c8dbe5',marginTop:2}}>{clip.story.detail}</small>
-    </div>}
-    <p className="x2-small" style={{margin:'5px 0'}}>{venue && <>{venueCourtLabel(venue,locale)}{venue.frontierIndex>0 && !hallArt &&
-      (ru?' · Изображение корта недоступно':' · Venue artwork unavailable')}<br/></>}{record.setup.athletes[0].name} &amp; {record.setup.athletes[1].name} · {record.setup.rivalName}<br/>
-      {clip.critical && <span data-testid="recorded-critical-point">{criticalRallyCaption(clip.critical,ru)}<br/></span>}{ru?'Очко':'Point'} {clip.index+1} · {ru?'Ударов':'Shots'}: {clip.hits}
-      {clip.end>MAX_CLIP_TICKS && (ru?' · Последние 12 с':' · Final 12s')}
-      {done && (clip.winner==='near'?(ru?' · Очко вашей пары':' · Your pair won the point'):(ru?' · Очко соперников':' · Opponents won the point'))}</p>
-    <div style={{display:'flex',gap:6,alignItems:'center',flexWrap:'wrap'}}>
+    <div className="recorded-rally-transport" role="group" aria-label={ru ? undefined : 'Playback'} style={{display:'flex',gap:6,alignItems:'center',flexWrap:'wrap',marginBlockStart:6}}>
       <button type="button" data-testid="recorded-rally-play" className="x2-btn" style={{minHeight:44}} onClick={()=>{
         if(done){elapsed.current=0;setSecond(0)}setPlaying(!playing);
       }}>{playing?(ru?'Пауза':'Pause'):done?(ru?'Ещё раз':'Replay'):(ru?'Смотреть':'Play')}</button>
@@ -144,5 +141,10 @@ export default function WatchRallyPlayer({record,locale}:{record:LiveMatchRecord
         onClick={()=>setFocusFinish(f=>!f)}>Focus finish</button>}
       <span style={{marginLeft:'auto',fontSize:13}}>{second}s / {Math.ceil(duration)}s</span>
     </div>
+    {clip.story && !ru && <div data-testid="recorded-moment-story" style={{margin:'8px 0 6px',padding:'8px 10px',borderRadius:12,background:'rgba(255,212,71,0.09)',border:'1px solid rgba(255,212,71,0.26)'}}>
+      <strong style={{display:'block',fontSize:14,color:'#fff4d6'}}>{clip.story.headline}</strong>
+      <small style={{display:'block',fontSize:12.5,color:'#c8dbe5',marginTop:2}}>{clip.story.detail}</small>
+    </div>}
+    {ru ? replayFacts : <details className="recorded-rally-facts" data-testid="road9-replay-details"><summary>Point {clip.index+1} · {clip.hits} {clip.hits === 1 ? 'shot' : 'shots'}</summary>{replayFacts}</details>}
   </div>;
 }

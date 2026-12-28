@@ -122,6 +122,7 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
   const selectedNeeded = fits(selected, needed?.axis), selectedSuggested = !needed && fits(selected, suggested);
   const axes = selected.axes.map(a => ({ axis:a, ...standing(state, inc, a), rate:perMinute(selected, a, times) }));
   const label = stopping ? 'Stop training' : life.tired ? 'Resting' : full ? 'Max level' : switching ? 'Switch training' : 'Start training';
+  const previewMs = life.tired ? ENERGY_MS : life.energyMs;
   const status = life.tired ? 'Resting' : now ? 'Training now' : 'Ready to train';
   const Stance = life.tired ? BedDouble : now ? LIVING_ICON[now.axes[0]!] : HeartPulse;
   const stamina = selected.id === 'rope' ? (() => {
@@ -133,26 +134,25 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
   const gear = (a: LivingAxis, key = a) => <img key={key} src={`/assets/career-art/gym/${a}-${equipmentStage(trackLevel(inc,a))}.webp`} alt="" width={104} height={104} loading="lazy" decoding="async" draggable={false}/>;
   return <section className="lh-train cn-lh-train" data-testid="lh-train" data-cn-living-training data-status={life.tired ? 'rest' : now ? 'active' : 'ready'}>
     <div className="cn-lh-energy" data-testid="cn-lh-status">
-      <div><Stance size={22} aria-hidden="true" /><span><strong>{status}</strong><small>{life.tired ? 'Matches stay open' : now ? now.name : 'Choose an exercise'}</small></span><b>{spell(life.tired ? restLeft(life.energyMs) : life.energyMs)}</b></div>
+      <div><Stance size={22} aria-hidden="true" /><span><strong>{status}</strong>{life.tired ? <small>Matches stay open</small> : now && !stopping ? <small>{now.name}</small> : null}</span><b>{spell(life.tired ? restLeft(life.energyMs) : life.energyMs)} <small>{life.tired ? 'to wake' : 'energy'}</small></b></div>
       <span className="lh-bar" role="img" aria-label={`Energy ${Math.floor(life.energyMs / ENERGY_MS * 100)}%`} style={share(life.energyMs / ENERGY_MS)}><i/></span>
-      <small>{life.tired ? 'Until recovered' : now ? 'Training energy left' : 'Available training energy'}</small>
     </div>
     <div className="cn-lh-selected" data-testid="cn-lh-selected" data-drill={selected.id}>
       <div className="cn-lh-art" data-art={art ? 'exercise-preview' : 'trainer-equipment'}>
         {art ? <><div className="cn-lh-frame"><img src={`/assets/career-art/home/${selected.id}.webp`} alt="" width={1280} height={320} loading="lazy" decoding="async" draggable={false}/></div>
           {selected.id === 'rope' && <span className="cn-lh-art-accessory">{gear('endurance')}</span>}</>
           : <div className="cn-lh-equipment">{selected.axes.map(a=>gear(a))}</div>}
-        <small>{art ? 'Exercise preview' : 'Trainer equipment'}</small>
       </div>
       <div className="cn-lh-selected-info">
-        <span className="cn-kicker">{stopping ? 'Active exercise' : selectedNeeded ? `Needed · level ${needed!.target}` : selectedSuggested ? 'Suggested' : 'Selected exercise'}</span>
+        {(selectedNeeded || selectedSuggested) && <span className="cn-kicker">{selectedNeeded ? `Goal · Lv ${needed!.target}` : 'Suggested'}</span>}
         <strong>{selected.name}</strong>
         {axes.map(a=><div className="cn-lh-axis" key={a.axis} data-testid={`cn-lh-axis-${a.axis}`}>
           <div><b>{AXIS_WORD[a.axis]}</b><span>Lv {a.level}</span></div>
-          <span className="cn-lh-progress"><i style={{width:`${Math.round(Math.min(1,Math.max(0,a.part))*100)}%`}} /></span>
-          <small>{a.level >= LIVING_CAP ? 'Max level' : <>{Number(a.rate.toFixed(3))} Effort/min · next ~{spell(a.left / a.rate * 60_000)}</>}</small>
+          <span className="cn-lh-progress" role="progressbar" aria-label={`${AXIS_WORD[a.axis]} level progress`} aria-valuenow={Math.round(Math.min(1,Math.max(0,a.part))*100)} aria-valuemin={0} aria-valuemax={100}><i style={{width:`${Math.round(Math.min(1,Math.max(0,a.part))*100)}%`}} /></span>
+          <small>{a.level >= LIVING_CAP ? 'Max level' : a.left / a.rate * 60_000 <= previewMs
+            ? `Lv ${a.level+1} · ~${spell(a.left / a.rate * 60_000)} training`
+            : `${a.left} effort to Lv ${a.level+1}`}</small>
         </div>)}
-        {selected.axes.length > 1 && <small className="cn-lh-split">Effort is split between both attributes</small>}
       </div>
     </div>
     <button type="button" className="cn-primary cn-lh-action" data-testid="cn-lh-action" disabled={!allowed}
@@ -181,7 +181,9 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
     </details>}
     {life.last && <p className="lh-last" data-testid="lh-last"><Check size={16} aria-hidden="true"/>{trainingLine(life.last)}</p>}
     <details className="cn-lh-more cn-lh-training-detail" data-testid="cn-lh-details">
-      <summary>How training works<ChevronRight size={16} aria-hidden="true"/></summary>
+      <summary>Training details<ChevronRight size={16} aria-hidden="true"/></summary>
+      {axes.map(a=><p key={a.axis}>{AXIS_WORD[a.axis]}: {Number(a.rate.toFixed(3))} Effort/min{a.level<LIVING_CAP && <> · Lv {a.level+1} in ~{spell(a.left/a.rate*60_000)} of training</>}</p>)}
+      {selected.axes.length>1 && <p>Effort is split between both attributes.</p>}
       {needed && <p>For {needed.title}: {AXIS_WORD[needed.axis]} level {needed.target}.</p>}
       {stamina && <p data-testid="lh-endurance-note">{stamina}</p>}
       <p>Training energy lasts {spell(ENERGY_MS)} when full. It runs while the game is closed, pauses during matches, and recovers in {spell(REST_MS)} after exhaustion. Nothing starts again by itself.</p>

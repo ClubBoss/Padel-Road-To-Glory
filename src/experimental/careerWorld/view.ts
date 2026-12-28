@@ -1,3 +1,5 @@
+import { HOME_DRILLS } from '../livingHome/rules';
+import { trainerPreview } from '../livingHome/trainerPreview';
 import { WORLD_PLAN } from './planNames';
 import { AXIS_NAME, momentsOf, type Moment } from './moments';
 export { AXIS_NAME };
@@ -130,14 +132,16 @@ export function spendPlan(state: DeltaState, inc: IncState, direction: readonly 
   const axis = [...AXES].filter(a => inc.local[a] < cap && state.athlete.axes[a] < 30).sort((a, b) => own(b) - own(a) || state.athlete.axes[a] - state.athlete.axes[b])[0];
   if (axis) {
     const q = quote(inc, Number.MAX_SAFE_INTEGER, axis, 1), base = homeEffort(state, axis), now = drillGain(state, inc, axis), then = base + trainingBonus(base, q.afterYield);
+    const english = state.livingV1 ? trainerPreview(axis,trackYield(inc,axis),q.afterYield,true) : undefined;
     out.push({ id: 'trainer', track: axis, cents: q.cost, title: [`${AXIS_NAME[axis][0]} trainer`, `Тренажёр: ${AXIS_NAME[axis][1]}`],
-      gives: then > now ? [`Drill effort +${now} → +${then}`, `Усилие за тренировку +${now} → +${then}`] : ['One level closer to the move', 'На уровень ближе к переезду'],
+      gives: [english ?? (then > now ? `Drill effort +${now} → +${then}` : 'One level closer to the move'), then > now ? `Усилие за тренировку +${now} → +${then}` : 'На уровень ближе к переезду'],
       after: ['Also required for the next home, so nothing is lost.', 'Он всё равно нужен для переезда, деньги не пропадут.'] });
   }
   if (move !== null) {
     const total = levels + move, benefit = [homeBenefitText(inc.tier + 1, false), homeBenefitText(inc.tier + 1, true)], slot = !inc.world?.singleDrillOnly && nextQueueHome(inc.tier) === inc.tier + 1, n = queueSlots(inc.tier + 1);
     const up = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
-    const gives: Pair = [[benefit[0], slot ? `drill queue: ${enCount(n, 'place')}` : ''].filter(Boolean).map((x, i) => i ? x! : up(x!)).join(' · ') || 'Opens the next trainer levels.', [benefit[1], slot ? `очередь тренировок: ${ruCount(n, 'место', 'места', 'мест')}` : ''].filter(Boolean).map((x, i) => i ? x! : up(x!)).join(' · ') || 'Откроет следующие уровни тренажёров.'];
+    const drills = state.livingV1 ? HOME_DRILLS.filter(d=>d.home===inc.tier+1).map(d=>d.name) : [];
+    const gives: Pair = [[benefit[0], ...drills, !state.livingV1 && slot ? `drill queue: ${enCount(n, 'place')}` : ''].filter(Boolean).map((x, i) => i ? x! : up(x!)).join(' · ') || 'Opens the next trainer levels.', [benefit[1], slot ? `очередь тренировок: ${ruCount(n, 'место', 'места', 'мест')}` : ''].filter(Boolean).map((x, i) => i ? x! : up(x!)).join(' · ') || 'Откроет следующие уровни тренажёров.'];
     const after = sets(total);
     out.push({ id: 'home', cents: total, title: ['Next home and all remaining trainer levels', 'Следующий дом вместе с оставшимися тренажёрами'], gives, ...(after ? { after } : {}) });
   }

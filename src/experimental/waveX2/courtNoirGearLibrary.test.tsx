@@ -52,3 +52,11 @@ it('aligns a model inspection at the back control (including keyboard/receipt ha
   expect(inspection.scrollIntoView).toHaveBeenCalledWith({block:'start',behavior:'instant'});
   expect(inspection.focus).not.toHaveBeenCalled();
 });
+
+it('opens the copy search with the real price and keeps detailed upgrade maths behind its rules, not next to the price',()=>{
+  vi.stubGlobal('window',{location:careerWorldUrl()});
+  const html=renderToStaticMarkup(<UpgradeTargetPanel courtNoir state={state} t={en=>en} disabled={false} buy={()=>{}}/>);
+  expect(html).toContain('Targeted case');
+  expect(html.indexOf('data-testid="upgrade-target-rules"')).toBeLessThan(html.indexOf('data-testid="upgrade-target-gain"'));
+  expect(html).toMatch(/Copy not guaranteed|copy is not guaranteed/i);
+});

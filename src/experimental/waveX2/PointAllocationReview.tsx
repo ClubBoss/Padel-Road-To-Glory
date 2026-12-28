@@ -52,7 +52,7 @@ export function pointAllocationPreview(rpg: RpgState, delta: DeltaState, axis: A
     full, canFreeRpgPoint: next.activeAngle && next.learnedAngle && angleAccess(next) };
 }
 
-export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTechnique, onReviewNetRush, netRush = false, detailId = 'allocate-review-detail' }: {
+export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTechnique, onReviewNetRush, netRush = false, compact = false, detailId = 'allocate-review-detail' }: {
   choice: NonNullable<ReturnType<typeof pointAllocationPreview>>;
   t: T;
   onInvest: () => void;
@@ -60,6 +60,7 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTec
   onReviewTechnique?: () => void;
   onReviewNetRush?: (opener: HTMLButtonElement) => void;
   netRush?: boolean;
+  compact?: boolean;
   detailId?: string;
 }) {
   const name = t(names[choice.axis][0], names[choice.axis][1]);
@@ -101,14 +102,14 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTec
   const signedKit = kit > 0 ? '+'+kit : String(kit);
   return <div className="legacy-point-review" data-testid="allocate-review">
     <div role="status" id={detailId} className="legacy-point-detail">
-      <strong>{rank}</strong>
-      {choice.comparison && <GrowthComparison comparison={choice.comparison} t={t} />}
+      <strong>{compact ? `${name} · rank ${choice.rankBefore} → ${choice.rankAfter}` : rank}</strong>
+      {choice.comparison && (compact ? <details className="r9-sp-breakdown"><summary>Base, rank &amp; gear</summary><GrowthComparison comparison={choice.comparison} t={t}/></details> : <GrowthComparison comparison={choice.comparison} t={t} />)}
       <small>{!choice.comparison && kit !== 0 && <>{t(`Gear bonus ${signedKit} unchanged`, `Бонус экипировки ${signedKit} не изменится`)} · </>}
-        {choice.remaining === 1 ? t('After this: 1 skill point left','Останется 1 очко развития')
+        {compact ? `Permanent · ${choice.remaining} ${choice.remaining===1?'point':'points'} left` : choice.remaining === 1 ? t('After this: 1 skill point left','Останется 1 очко развития')
           : t(`After this: ${choice.remaining} skill points left`, `Остаток очков развития: ${choice.remaining}`)}</small>
-      <small>{t('Investing is permanent. You can keep the point and still play or train.',
-        'Вложение необратимо. Можно сохранить очко и всё равно играть или тренироваться.')}</small>
-      {choice.techniquesWaiting.length > 0 && <small data-testid="allocate-technique-waiting"><b>Your last free point.</b> Keep it to put {choice.techniquesWaiting[0]} on court.</small>}
+      {!compact && <small>{t('Investing is permanent. You can keep the point and still play or train.',
+        'Вложение необратимо. Можно сохранить очко и всё равно играть или тренироваться.')}</small>}
+      {choice.techniquesWaiting.length > 0 && (!compact || !reviewRush) && <small data-testid="allocate-technique-waiting"><b>Your last free point.</b> Keep it to put {choice.techniquesWaiting[0]} on court.</small>}
       {angle && <small>{angle}</small>}
       {rush && <small>{rush}</small>}
       {rushTierGain && <small data-testid="allocate-rush-tier-gain">

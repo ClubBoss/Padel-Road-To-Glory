@@ -31,6 +31,8 @@ function Bond({ kept }: { kept: number }) {
 
 export function DealCard({ noir = false, state, inc, act, disabled = false }: { noir?: boolean; state: DeltaState; inc: IncState; act?: Act; disabled?: boolean }) {
   const { run, note } = useSave(act), deals = inc.world?.deals, now = deals?.now, busy = disabled || !act || Boolean(state.draft);
+  const [ending, setEnding] = useState<string>();
+  const contract = now && `${now.brand}:${now.from}`;
   if (!inc.world || !dealsOpen(state)) return null;
   const list = offers(state, deals, hourCents(inc, state)), kept = (id: string) => deals?.kept[id as Deal['brand']] ?? 0;
   return <section className="x2-card cw-deals" data-testid="cw-deals" data-state={now ? now.end ?? 'open' : 'offers'}>
@@ -40,10 +42,16 @@ export function DealCard({ noir = false, state, inc, act, disabled = false }: { 
         {!now.end && <span className="cw-deal-left" role="img" aria-label={`${sets(now.by - state.matchSeq)} left`}><CalendarDays size={15} aria-hidden="true" /><b className="x2-num">{noir ? `${sets(now.by - state.matchSeq)} left` : now.by - state.matchSeq}</b></span>}</span></div>
       {now.end === 'kept' ? <button type="button" className="cw-deal-pay" data-testid="cw-deal-collect" disabled={busy} onClick={() => run({ op: 'world-deal', brand: null })}><Coins size={18} aria-hidden="true" /><b className="x2-num">+{dollars(now.cents)}</b><span className="cw-sr">Take the money</span></button>
         : now.end ? <button type="button" className="x2-btn is-quiet" data-testid="cw-deal-next" disabled={busy} onClick={() => run({ op: 'world-deal', brand: null })}>New offers</button>
-          : <><b className="x2-num cw-deal-sum">{noir && <small>Reward</small>}{dollars(now.cents)}</b>{state.matchSeq > now.from && <button type="button" className="cw-deal-drop" data-testid="cw-deal-drop" aria-label="Drop this contract. It costs nothing" disabled={busy} onClick={() => run({ op: 'world-deal', brand: null })}><X size={18} aria-hidden="true" /></button>}</>}
+          : <><b className="x2-num cw-deal-sum">{noir && <small>Reward</small>}{dollars(now.cents)}</b>{state.matchSeq > now.from && !noir && <button type="button" className="cw-deal-drop" data-testid="cw-deal-drop" aria-label="Drop this contract. It costs nothing" disabled={busy} onClick={() => run({ op: 'world-deal', brand: null })}><X size={18} aria-hidden="true" /></button>}</>}
     </div> : <ul>{list.map(o => <li key={o.brand.id}><button type="button" data-testid={`cw-deal-${o.brand.id}`} aria-label={noir ? `Accept ${o.brand.name}: ${TASKS[o.task].say(o.need)} within ${sets(o.sets)} for ${dollars(o.cents)}` : undefined} disabled={busy} onClick={() => run({ op: 'world-deal', brand: o.brand.id })}>
       <BrandLogo id={o.brand.id} /><span className="cw-deal-text"><small>{o.brand.name}<Bond kept={kept(o.brand.id)} /></small><strong>{TASKS[o.task].say(o.need)}</strong></span>
       <span className="cw-deal-terms"><b className="x2-num">{dollars(o.cents)}</b><span role="img" aria-label={`within ${sets(o.sets)}`}><CalendarDays size={14} aria-hidden="true" />{noir ? sets(o.sets) : o.sets}</span></span></button></li>)}</ul>}
+    {noir && now && !now.end && state.matchSeq > now.from && <div className="cw-sponsor-end">
+      {contract===ending ? <><p>End this contract and give up its {dollars(now.cents)} reward?</p>
+        <button type="button" disabled={busy} data-testid="cw-deal-keep" onClick={()=>setEnding(undefined)}>Keep contract</button>
+        <button type="button" disabled={busy} data-testid="cw-deal-end-confirm" onClick={()=>{setEnding(undefined);run({op:'world-deal',brand:null});}}>End contract</button></> :
+        <button type="button" disabled={busy} data-testid="cw-deal-drop" onClick={()=>setEnding(contract)}>End contract…</button>}
+    </div>}
     {note}
   </section>;
 }

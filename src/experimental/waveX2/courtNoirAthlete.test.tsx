@@ -88,3 +88,15 @@ describe('Court Noir athlete presentation',()=>{
     }
   });
 });
+
+it('keeps a sealed earned duplicate out of the visible copy meter and collection history without touching the purchase ledger',()=>{
+  vi.stubGlobal('window',{location:careerWorldUrl()});
+  const id:ModelId='1:jersey:common';
+  const sealed:ArchiveCase={kind:'earned',milestone:'milestone:first-win',seq:42,tier:1,draws:[{id,duplicate:true}],ppHalf:0,cashCents:25,masteryChest:{version:1,pricePpHalf:0,bonusPpHalf:0}};
+  const waited={...state,archive:{...state.archive,cases:[sealed]}};
+  const view=renderToStaticMarkup(<CollectionMasteryProvider value={{variant:2,record:earnedRecord('fixture',undefined)}}><WaveX2Athlete state={waited} sealedCases={[sealed]} playtest gearTiles premiumAthlete clubhouse living convergence experience tab="equipment" focusSlot="jersey" disabled={false} ru={false} t={en=>en}
+    onTab={noop} onEquip={noop} onBuyCase={noop} onTrainAxis={noop} onToggleHomeProgram={noop} onCancelHomeProgram={noop} onStartCoach={noop} onImproveAxis={noop} onSelectSide={noop} onInviteTrial={noop} onSwitchPartner={noop} onChoosePerk={noop}/></CollectionMasteryProvider>);
+  expect(view).toContain('0/1 copies to II');
+  expect(view).not.toContain('Recorded at set #42');
+  expect(waited.archive.cases[0]?.draws).toHaveLength(1);
+});

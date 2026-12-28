@@ -40,3 +40,9 @@ Second and third level of a technique need 15 and 20 in its attributes. Every mi
 Push-ups and skipping rope now use four authored exercise frames, painted with the athlete’s current look and clothing; the rope is drawn between the handles. The remaining drills still move the standing athlete in code until their approved frames arrive; see [art-5-handover.md](art-5-handover.md). Equipment is painted (`public/assets/career-art/gym`) and changes its look at trainer levels 10, 50 and 100. The road after the Crown was not played through with these demands. Not seen on a real phone.
 
 Phone check: `LIVING=1 npx tsx scripts/qa/phone-careers.ts <folder>`, then `LIVING=1 CAREERS=<folder> node scripts/qa/phone-audit.mjs`.
+
+### Home decisions and returns (mobile browser)
+
+Training shows one exercise, its attributes, next level and energy. Exact effort rates (including the split of a combined drill) are in Training details. Invest previews the rate of the **Living** exercise, not ordinary careers’ short-drill reward. New exercises are named when the next home actually unlocks them. The room plan keeps individual stations in Gym breakdown; funding uses the quoted one-level buy or the existing even bundle. Moving shows the room actually bought. Ending a running sponsor contract takes an explicit confirmation, not a second close icon.
+
+On signed 10- and 30-set Living careers at 320×568 and 390×844, paying for 10 levels deducted $75.81; paying for 23 deducted $409.80, respectively. Both careers moved to the next house using their own collected income, without new sets or kit changes. On a cold, clock-advanced second-day visit, one completed wall-ball session was reported; on day seven, no stale gain or automatic restart. Browser evidence, not measured real-world retention or a physical-phone test.

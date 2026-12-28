@@ -60,6 +60,8 @@ describe('Choosing the look', () => {
   });
   it('opens a career with the painted hero, the name and one button', () => {
     const html = renderToStaticMarkup(<HeroIntro name="Alex" place={{}} onDone={() => {}} />);
+    expect(html).not.toContain('hero-edit-cancel');
+    expect(renderToStaticMarkup(<HeroIntro name="Robin" look={{ skin: 'tan', hair: 'teal' }} place={{}} onDone={() => {}} />)).toContain('aria-label="Cancel changes"');
     expect(html).toContain('value="Alex"');
     expect(html).toContain(`src="${ALEX_X3_BUST}"`);
     expect(html.match(/type="submit"/g)).toHaveLength(1);

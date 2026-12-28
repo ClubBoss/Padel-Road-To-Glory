@@ -178,6 +178,11 @@
   min-height: var(--cn-hit); border: 1px solid var(--cn-line); background: var(--cn-surface); border-radius: var(--cn-radius); box-shadow: none;
 }
 .x2[data-court-noir] .living-result[data-court-noir-result] :is(button,summary):focus-visible { outline: 2px solid var(--cn-teal); outline-offset: 2px; }
+/* One read: the verified observation and the action which exercises it. */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-loss[data-recovery-action] { gap: 0; }
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-loss[data-recovery-action] > .cw-loss-diagnosis { border-radius: var(--cn-radius) var(--cn-radius) 0 0; border-bottom: 0; }
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-loss[data-recovery-action] > button { border-radius: 0 0 var(--cn-radius) var(--cn-radius); padding-block: 4px; color: var(--cn-teal); }
+.x2[data-court-noir] .cw-loss[data-recovery-action="practice"] > button span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; }
 /* Existing earned receipt reveal: all pages still follow the actual receipt.
    A closed chest is always neutral (never show its grade before revealing). */
 .x2.x2.x2.x2.x2.x2[data-court-noir] dialog.cw-case[data-court-noir-reveal][open] {

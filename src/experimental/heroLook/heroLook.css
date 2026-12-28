@@ -42,3 +42,7 @@ dialog.hl-intro { position: fixed; inset: 0; overflow: hidden; width: min(100vw,
   .hl-rows { gap: 8px; }
   .hl-name { margin-top: -26px; }
 }
+
+/* The phone has no Escape key. Editing an existing athlete can be dismissed without saving the draft. */
+dialog.hl-intro .hl-cancel { position: absolute; inset: calc(4px + env(safe-area-inset-top)) 8px auto auto; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #101c22b8; color: inherit; box-shadow: none; cursor: pointer; }
+dialog.hl-intro .hl-cancel:focus-visible { outline: 2px solid #8fe0c8; outline-offset: 1px; }

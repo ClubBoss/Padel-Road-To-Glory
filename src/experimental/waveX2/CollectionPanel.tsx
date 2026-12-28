@@ -80,8 +80,8 @@ export function collectionSummary(s: DeltaState) {
 
 /** A duplicate never changes the documented origin of an already owned model.
  * Older or ambiguous history stays unlabeled instead of inventing a source. */
-function collectionOrigin(state: DeltaState, id: ModelId, t: T, ru: boolean): string | undefined {
-  const matches = state.archive?.cases.filter(c => c.draws.some(d => d.id === id && !d.duplicate));
+function collectionOrigin(state: DeltaState, id: ModelId, t: T, ru: boolean, opened = state.archive?.cases): string | undefined {
+  const matches = opened?.filter(c => c.draws.some(d => d.id === id && !d.duplicate));
   if (matches?.length !== 1) return;
   const receipt = matches[0]!;
   return collectionReceiptLabel(receipt, state, t, ru);
@@ -154,7 +154,7 @@ export function revealGearCollection(surface: HTMLElement | null, keyboard: bool
   if (keyboard) summary.focus({preventScroll:true});
 }
 
-export function CollectionPanel({ reveal = false, living = false, courtNoir = false, state, ru, t, disabled, onEquip, onSeeCases, onReviewOwned, onUpgradeTarget, openPastSeriesCase, onCommission, onFitCollection, reviewSlot, initialOpen = false, initialView = 'slot', initialPicked, recordedHistory = false, receiptTarget, onReceiptTargetApplied, seriesTarget, onSeriesTargetApplied }: {
+export function CollectionPanel({ openedCases, reveal = false, living = false, courtNoir = false, state, ru, t, disabled, onEquip, onSeeCases, onReviewOwned, onUpgradeTarget, openPastSeriesCase, onCommission, onFitCollection, reviewSlot, initialOpen = false, initialView = 'slot', initialPicked, recordedHistory = false, receiptTarget, onReceiptTargetApplied, seriesTarget, onSeriesTargetApplied }: {
   reveal?: boolean; living?: boolean; courtNoir?: boolean; state: DeltaState; ru: boolean; t: T; disabled: boolean; onEquip: (id: ModelId) => void; onSeeCases?: () => void;
   openPastSeriesCase?: OpenPastSeriesCase;
   /** RPG & Incremental 3.0 TEST: buy a chosen missing model for Cash after the Crown. */
@@ -163,15 +163,17 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
   onReviewOwned?: (id: ModelId, opener: HTMLButtonElement) => void;
   onUpgradeTarget?: (id:ModelId)=>void;
   /** Keep an in-progress receipt handoff in its original equipment slot. */
-  reviewSlot?: ArchiveSlot;
+  reviewSlot?: ArchiveSlot; openedCases?: ArchiveCase[];
   /** Static-render seams only; the live screen always starts closed on the slot view. */
   initialOpen?: boolean; initialView?: 'slot' | 'set'; initialPicked?: ModelId; recordedHistory?: boolean; receiptTarget?: CollectionReceiptTarget; onReceiptTargetApplied?: ()=>void;
   /** Career World: open the shelf on this series' set, where its Sport case is reviewed. */
-  seriesTarget?: ArchiveTier; onSeriesTargetApplied?: ()=>void;
+  seriesTarget?: ArchiveTier | {tier:ArchiveTier; grade:Grade; keyboard:boolean}; onSeriesTargetApplied?: ()=>void;
 }) {
   const lang = ru ? 'ru' : 'en';
   const [open, setOpen] = useState(initialOpen);
   const viewId = useId();
+  const history = openedCases ?? state.archive?.cases ?? [];
+  const [receiptLimit, setReceiptLimit] = useState(4);
   const [view, setView] = useState<'slot' | 'set'>(initialView);
   const gallery = courtNoir && !ru;
   // Begin with something the player actually owns in this series, not eight empty racket frames.
@@ -215,10 +217,17 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
   const shelf = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!seriesTarget) return;
-    setOpen(true); setPools(seriesTarget !== current); setTier(seriesTarget); setView('set'); setPicked(undefined); setCaseHandoff(undefined);
+    const selected=typeof seriesTarget==='number' ? undefined : seriesTarget;
+    const to=typeof seriesTarget==='number' ? seriesTarget : seriesTarget.tier;
+    if(selected) setGrade(selected.grade);
+    setOpen(true); setPools(to !== current); setTier(to); setView('set'); setPicked(undefined); setCaseHandoff(undefined);
     onSeriesTargetApplied?.();
     bringTool(shelf.current);
-    window.requestAnimationFrame(() => (shelf.current?.querySelector('[data-testid="wx-past-series-case"]') ?? shelf.current)?.scrollIntoView({block:'center',behavior:'instant'}));
+    window.requestAnimationFrame(() => {
+      const destination=shelf.current?.querySelector<HTMLElement>(selected?'[data-testid="cn-rarity-choice"]':'[data-testid="wx-past-series-case"]') ?? shelf.current;
+      destination?.scrollIntoView({block:'nearest',behavior:'instant'});
+      if(selected?.keyboard) destination?.focus({preventScroll:true});
+    });
   }, [seriesTarget]); // explicit one-shot series handoff
   // Career World: one tap on the Collection row shows the collection, not a second closed row.
   useEffect(() => {
@@ -289,7 +298,7 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
     const catalogArt = catalogKitSource({ slot: m.slot, id: picked }, catalogKitEnabled());
     const mine = st === 'owned' || st === 'equipped';
     const mastery = living && mine && state.archive?.equipmentMastery === 1 ? state.archive : undefined;
-    const origin = living && mine ? collectionOrigin(state, picked, t, ru) : undefined;
+    const origin = living && mine ? collectionOrigin(state, picked, t, ru, history) : undefined;
     const missingCurrent = living && st === 'missing';
     const alternative = living && onReviewOwned && !disabled && (st === 'missing' || st === 'past') &&
       (!reviewSlot || m.slot === reviewSlot) ? ownedCollectionAlternative(state,picked) : undefined;
@@ -310,7 +319,7 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
         <div>
           <strong className="x2-rarity">{archiveModelName(t, picked, true)}</strong>
           {living && <CollectionItemIdentity id={picked} t={t} />}
-          {mastery && <CollectionItemMastery archive={mastery} id={picked} copies={masteryCopies(mastery.cases).get(picked) ?? 0} t={t} />}
+          {mastery && <CollectionItemMastery archive={mastery} id={picked} copies={masteryCopies(history).get(picked) ?? 0} t={t} />}
           <span className="x2-small" style={{ display: 'block' }}>{stateText(st, m)}</span>
           {living&&(st==='missing'||st==='past')&&<CollectionDesiredChance state={state} id={picked} t={t} ru={ru}/>}
           {origin && <span className="x2-small" style={{ display: 'block' }} data-testid="wx-col-source">{origin}</span>}
@@ -472,7 +481,7 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
         </div>
         <p className="x2-small">{t(`Prestige set · exact rarity: ${archiveIdentityName(t, g)} ${ARCHIVE_MODELS.filter(m => m.tier === shownTier && m.grade === g && ownedFamilies.has(archiveFamilyId(m.id))).length}/6`,
           `Престижный набор · точная редкость: ${archiveIdentityName(t, g)} ${ARCHIVE_MODELS.filter(m => m.tier === shownTier && m.grade === g && ownedFamilies.has(archiveFamilyId(m.id))).length}/6`)}</p>
-        {gallery ? <details className="cn-library-more" data-testid="cn-series-details"><summary>Outfits &amp; collection details</summary>{coverage}
+        {gallery ? <details className="cn-library-more" data-testid="cn-series-details"><summary>Outfit bonuses &amp; collection details</summary><p className="x2-small">Collection: own all 6 slots of this rarity and series. Outfit bonuses use 4 worn clothing pieces, not 6 collected slots.</p>{coverage}
           {state.archive?.incremental3V1===1 && shownTier<=current && <CollectionFacts state={state} tier={shownTier} t={t}/>}
           {outfits}</details> : outfits}
       </>
@@ -563,11 +572,11 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
             </>
           ) : setGrid()}
           {!gallery && inspect}
-          {recordedHistory && living && state.archive && state.archive.cases.length > 0 && <details className="collection-case-history" data-testid="wx-collection-case-history">
+          {recordedHistory && living && state.archive && history.length > 0 && <details className="collection-case-history" data-testid="wx-collection-case-history">
             <summary>{state.archive.cashCommissionV1===1?t('Recent collection acquisitions','Недавние пополнения коллекции'):t('Recent case history', 'Недавняя история кейсов')}</summary>
             {completedSets.length > 0 && <p data-testid="wx-collection-completed-sets">{t('Completed basic sets: ', 'Собраны базовые наборы: ')}{completedSets.map(series => archiveSeriesName(t, series)).join(', ')}</p>}
             <ul>
-              {state.archive.cases.slice(-4).reverse().map((receipt, index) => <li key={index}>
+              {history.slice(gallery ? -receiptLimit : -4).reverse().map((receipt, index) => <li key={index}>
                 <strong>{collectionReceiptLabel(receipt, state, t, ru)}</strong>{' · '}
                 {t(`Recorded at set #${receipt.seq}`, `Запись на сете №${receipt.seq}`)}
                 <ul>
@@ -577,6 +586,7 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
                 </ul>
               </li>)}
             </ul>
+            {gallery && history.length > receiptLimit && <button type="button" className="x2-btn is-small is-quiet" data-testid="cn-previous-receipts" onClick={()=>setReceiptLimit(n=>n+4)}>Show earlier receipts · {history.length-receiptLimit}</button>}
           </details>}
           </div></>}
         </div>

@@ -59,6 +59,7 @@ import { CUP_CHAIN, seasonEvents, type SeasonEvent, type SeasonEventId, type Sea
 import { queueSlots } from './queue';
 import { CareerRoad, type RoadProps } from './CareerRoad';
 import { Deck, type DeckCard } from './Deck';
+import { Sheet, openSheet } from './Sheet';
 import { AXIS_NAME, chronicle, drillGain, factText, PLAN_NAME, rankOf, rivalGap, rivalStory, ruCount, setDate, setLabel, spendPlan, titleName, tourPlan, type Entry, DIVISION_ROMAN } from './view';
 import './careerWorld.css';
 import './careerUx.css';
@@ -207,8 +208,24 @@ function goalTitle(goal: HorizonGoal, state: DeltaState): string {
 }
 const amount = (goal: HorizonGoal) => { const from = goal.from ?? 0; return (goal.have - from) / Math.max(1, goal.need - from); };
 /** Choose what this career is for. Every tile is a goal that is open today; changing it costs nothing. */
-function AmbitionPicker({ career, state, inc, act, onDone, disabled, t, ru }: { career: CareerGoals; state: DeltaState; inc: IncState; act?: Act; onDone: () => void; disabled: boolean; t: T; ru: boolean }) {
+function AmbitionPicker({ notebook=false, career, state, inc, act, onDone, disabled, t, ru }: { notebook?:boolean; career: CareerGoals; state: DeltaState; inc: IncState; act?: Act; onDone: () => void; disabled: boolean; t: T; ru: boolean }) {
   const { run, note } = useCommand(act, t), list = career.sources ? ambitionChoices(career.sources) : [], mine = chosen(inc);
+  const [saving,setSaving]=useState(false),[failed,setFailed]=useState(false),lock=useRef(false);
+  const commit=async(id:AmbitionId|null)=>{
+    if(!act||disabled||lock.current)return;
+    if(id===mine){onDone();return;}
+    lock.current=true;setSaving(true);setFailed(false);
+    try { if(await act({op:'world-ambition',id})===false){setFailed(true);return;}onDone(); }
+    catch {setFailed(true);} finally {lock.current=false;setSaving(false);}
+  };
+  if(notebook) return <div className="cn-goal-list" data-testid="cn-ambitions">
+    <ul>{list.map(a=><li key={a.id}><button type="button" data-testid={`cw-ambition-${a.id}`} disabled={disabled||saving||!act} aria-pressed={mine===a.id} onClick={()=>void commit(a.id)}>
+      <i><AmbitionArt id={a.id} goal={a.goal!} state={state} inc={inc} ru={ru}/></i><span><strong>{a.name[0]}</strong><small>{shortTitle(a.goal!,false)}</small></span>
+      {mine===a.id?<Check size={19} aria-hidden="true"/>:<ChevronDown size={15} style={{transform:'rotate(-90deg)'}} aria-hidden="true"/>}
+    </button></li>)}</ul>
+    {mine&&<button type="button" className="x2-btn is-quiet cw-wide" data-testid="cw-ambition-clear" disabled={disabled||saving||!act} onClick={()=>void commit(null)}>Clear personal goal</button>}
+    {failed&&<p role="status">Not saved. Try again.</p>}
+  </div>;
   return <div className="cw-ambitions" data-testid="cw-ambitions">
     <ul>{list.map(a => <li key={a.id}><button type="button" data-testid={`cw-ambition-${a.id}`} aria-pressed={mine === a.id} disabled={disabled || !act} onClick={() => { if (mine !== a.id) run({ op: 'world-ambition', id: a.id }); onDone(); }}>
       <span className="cw-ambition-art"><AmbitionArt id={a.id} goal={a.goal!} state={state} inc={inc} ru={ru} /></span><strong>{a.name[ru ? 1 : 0]}</strong>
@@ -251,7 +268,14 @@ function goalActionLabel(next: HorizonGoal): string {
   return 'Career';
 }
 export function CareerGoal({ courtNoir = false, onResume, state, inc, act, career, disabled = false, next, onNext, t, ru }: { courtNoir?: boolean; onResume?: (keyboard: boolean) => void; state: DeltaState; inc?: IncState; act?: Act; career?: CareerGoals; disabled?: boolean; next?: HorizonGoal; onNext?: (keyboard: boolean) => void; t: T; ru: boolean }) {
+  const sheet=useRef<HTMLDialogElement>(null), notebook=courtNoir && !ru;
   const [open, setOpen] = useState(false), mine = career?.mine, may = Boolean(inc?.world && act && state.matchSeq >= FIRST_SETS);
+  useEffect(() => {
+    if (!notebook || !open) return;
+    const dialog=sheet.current, closed=()=>setOpen(false);
+    dialog?.addEventListener('close',closed);
+    return ()=>dialog?.removeEventListener('close',closed);
+  },[notebook,open]);
   const l = (p: Pair) => p[ru ? 1 : 0], from = next?.from ?? 0, rival = next && (next.veteran?.rival ?? (next.choice && 'name' in next.choice ? next.choice.name : undefined));
   const club = Math.min(state.cleared, FRONTIERS.length - 1), cups = state.cleared >= FRONTIERS.length ? career?.sources?.cups : undefined;
   return <section className="x2-card cw-goal" data-testid="wx-career-now" style={{ '--stage': clubLayers(club, inc?.career?.projects ?? 0) } as CSSProperties} aria-label={t('Career goal', 'Цель карьеры')}>
@@ -268,8 +292,9 @@ export function CareerGoal({ courtNoir = false, onResume, state, inc, act, caree
     {next && !state.draft && !(next.route === 'cup' && state.tour?.active) && <button type="button" className="x2-cta is-block lc-play" data-testid="cw-goal-go" disabled={!onNext} onClick={e => onNext?.(e.detail === 0)}><Play size={18} aria-hidden="true" />{courtNoir && !ru ? goalActionLabel(next) : !ru&&next.id.startsWith('resume-')?'Continue event':t('Go', 'Вперёд')}</button>}
     {onResume && (state.draft || !next || next.route === 'cup' && !next.id.startsWith('resume-')) && <button type="button" className="x2-cta is-block lc-play" data-testid="cw-goal-resume" disabled={disabled} onClick={e => onResume(e.detail === 0)}><Play size={18} aria-hidden="true" />{t('To the match', 'К матчу')}</button>}
     {mine && !mine.goal && <p className="cw-ambition-line" data-testid="cw-ambition-done" data-done><Check size={20} strokeWidth={3} aria-hidden="true" /><strong>{l(mine.name)}</strong><span>{t('Goal reached', 'Цель достигнута')}</span></p>}
-    {may && <button type="button" className="x2-btn is-quiet cw-wide" data-testid="cw-ambition-open" aria-expanded={open} disabled={disabled} onClick={() => setOpen(!open)}>{mine?.goal ? t('Change my goal', 'Сменить цель') : t('Choose my goal', 'Выбрать свою цель')}<ChevronDown size={16} aria-hidden="true" /></button>}
-    {open && may && inc && career && <AmbitionPicker career={career} state={state} inc={inc} act={act} onDone={() => setOpen(false)} disabled={disabled} t={t} ru={ru} />}
+    {may && <button type="button" className="x2-btn is-quiet cw-wide" data-testid="cw-ambition-open" aria-expanded={notebook?undefined:open} aria-haspopup={notebook?'dialog':undefined} disabled={disabled} onClick={() => {if(notebook){setOpen(true);openSheet(sheet.current);}else setOpen(!open);}}>{mine?.goal ? t('Change my goal', 'Сменить цель') : t('Choose my goal', 'Выбрать свою цель')}<ChevronDown size={16} aria-hidden="true" /></button>}
+    {notebook && may && inc && career && <Sheet id="cn-personal-goals" ref={sheet} title="My goal">{open&&<AmbitionPicker notebook career={career} state={state} inc={inc} act={act} onDone={()=>sheet.current?.close()} disabled={disabled} t={t} ru={ru}/>}</Sheet>}
+    {!notebook && open && may && inc && career && <AmbitionPicker career={career} state={state} inc={inc} act={act} onDone={() => setOpen(false)} disabled={disabled} t={t} ru={ru} />}
   </section>;
 }
 
@@ -333,13 +358,15 @@ export function TourBoard({ courtNoir = false, state, inc, rpg, act, season, dis
   const leagueGoalOpen=!ru&&Boolean(season?.road?.division?.open&&season.road.division.div);
   const at0 = events.find(e => e.id === picked) ?? events.find(e => e.state === 'playing') ?? events.find(e => mine === `cup:${e.id}` || leagueGoalOpen&&mine==='sport'&&e.id==='league') ?? events.find(e => !e.titles) ?? events[0];
   const leagueDiv = season?.active?.id === 'league' ? season.active.division : (season?.road?.division?.div || undefined) as 1 | 2 | 3 | undefined;
+  const ladder=list.length > 0 && <ol className="cw-ladder" data-testid="cw-tour-ladder" aria-label={t('Personal world list. Each player keeps their own points.', 'Личный мировой рейтинг. Очки у каждого свои.')}>{list.map((p, i) => <li key={p.key} data-you={p.you} data-mate={p.partner} data-join={list[i - 1]?.place === p.place || undefined} data-gap={(i > 0 && rank!.people.indexOf(p) !== rank!.people.indexOf(list[i - 1]!) + 1) || undefined} style={part(p.points / best)}><b className="x2-num">{p.place}</b>
+      <PersonFace person={p} /><strong>{p.name}</strong>{p.gain !== undefined && <em className="x2-num" title={t('Last event', 'Последний турнир')}>+{p.gain}</em>}<span className="x2-num">{p.points}</span></li>)}</ol>;
   return <Fold id="cw-tour" open icon={<CalendarDays size={20} aria-hidden="true" />} title={t(`Season ${view?.season ?? 1}`, `Сезон ${view?.season ?? 1}`)} aside={rank ? `#${rank.you.place}` : undefined}>
     <div><ol className="cw-track" aria-label={t(`${plan.seasonLeft} events left in the season`, `До конца сезона: ${ruCount(plan.seasonLeft, 'турнир', 'турнира', 'турниров')}`)}>{Array.from({ length: 20 }, (_, i) => <li key={i} data-state={i < at ? 'done' : i === at ? 'now' : undefined} data-major={i % 5 === 4 || undefined}>{i % 5 === 4 && <Trophy size={15} aria-hidden="true" />}</li>)}</ol>
       <p className="cw-caption"><Trophy size={14} aria-hidden="true" />{l(EVENT[plan.major.name]!)} · {plan.major.events === 1 ? t('next event', 'следующий турнир') : t(`in ${plan.major.events} events`, `через ${ruCount(plan.major.events, 'турнир', 'турнира', 'турниров')}`)}</p></div>
-    {list.length > 0 && <ol className="cw-ladder" data-testid="cw-tour-ladder" aria-label={t('Personal world list. Each player keeps their own points.', 'Личный мировой рейтинг. Очки у каждого свои.')}>{list.map((p, i) => <li key={p.key} data-you={p.you} data-mate={p.partner} data-join={list[i - 1]?.place === p.place || undefined} data-gap={(i > 0 && rank!.people.indexOf(p) !== rank!.people.indexOf(list[i - 1]!) + 1) || undefined} style={part(p.points / best)}><b className="x2-num">{p.place}</b>
-      <PersonFace person={p} /><strong>{p.name}</strong>{p.gain !== undefined && <em className="x2-num" title={t('Last event', 'Последний турнир')}>+{p.gain}</em>}<span className="x2-num">{p.points}</span></li>)}</ol>}
+    {!(courtNoir && !ru) && ladder}
     <ul className="cw-prizes" aria-label={t('Ranking points for a title', 'Очки рейтинга за титул')}>{plan.worth.map(w => <li key={w.id}><SeasonPick event={events.find(e => e.id === w.id)} on={at0?.id === w.id} own={mine === `cup:${w.id}`} label={l(EVENT[w.id]!)} onPick={pick} t={t}>{tourCupArt(prizeArt(w.id)) ? <img src={tourCupArt(prizeArt(w.id))} alt="" width={40} height={40} loading="lazy" decoding="async" /> : <Medal size={28} strokeWidth={1.5} aria-hidden="true" />}<b className="x2-num">+{w.points}</b><small>{l(EVENT[w.id]!)}</small></SeasonPick></li>)}</ul>
     {at0 && <SeasonCard courtNoir={courtNoir} event={at0} state={state} rpg={rpg} division={leagueDiv} own={mine === `cup:${at0.id}` || leagueGoalOpen&&mine==='sport'&&at0.id==='league'} leagueGoalOpen={leagueGoalOpen} act={act} disabled={disabled} onCompete={onCompete} onGear={onGear} onLeaveTour={onLeaveTour} onTraining={onTraining} t={t} ru={ru} />}
+    {courtNoir && !ru && rank && ladder && <details className="cn-book-fold" data-testid="cn-standings"><summary>Standings · #{rank.you.place} · {rank.you.points} pts</summary>{ladder}</details>}
     <small className="cw-quiet">{t('Other pairs’ results are simulated', 'Результаты других пар моделируются')}</small>
   </Fold>;
 }
@@ -511,7 +538,7 @@ function LossCoach({ read, part, onFix, busy, ru, living = false, diagnosis, pra
   const advice = specific && onFix
     ? (part === 'advice' ? [] : read.advice.filter(a => !(a.id === 'drill' && action?.kind === 'drill' && a.axis === action.axis)))
     : part ? read.advice.filter((a, i) => (i === 0 || a.id === 'pair') === (part === 'advice')) : read.advice;
-  return <div className="cw-loss" data-testid="cw-result-loss">
+  return <div className="cw-loss" data-testid="cw-result-loss" data-recovery-action={primary?.kind}>
     {showDiagnosis && (!part || part === 'advice') && <p className="cw-loss-diagnosis" data-testid="cw-loss-diagnosis"><strong>{diagnosis!.fact}</strong><small>{diagnosis!.cue}</small></p>}
     {rest && read.facts.length > 0 && <ul>{read.facts.map(f => <li key={f[0]}>{l(f)}</li>)}</ul>}
     {advice.map(a => { if (a.id === 'pair') return onFix ? <OtherPairRow key={a.id} pair={a} disabled={busy} onFix={onFix} /> : null;
@@ -520,7 +547,7 @@ function LossCoach({ read, part, onFix, busy, ru, living = false, diagnosis, pra
       const body = <><Icon size={22} aria-hidden="true" /><span><strong>{what}</strong><small>{l(a.why)}</small></span></>;
       return fixes && onFix ? <button key={a.id} type="button" data-testid={`cw-loss-${a.id}`} disabled={busy} onClick={e => onFix(fixes, e.detail === 0)}>{body}<Play size={16} aria-hidden="true" /></button> : <p key={a.id} data-testid={`cw-loss-${a.id}`}>{body}</p>; })}
     {primary?.kind === 'practice' && onFix && <button type="button" data-testid="cw-loss-practice" disabled={busy} onClick={e => onFix([{ do: 'practice' }], e.detail === 0)}>
-      <Crosshair size={22} aria-hidden="true" /><span><strong>Try in Practice</strong><small>30s live rally · no score, returns to Matchday</small></span><Play size={16} aria-hidden="true" />
+      <Crosshair size={22} aria-hidden="true" /><span><strong>Try in Practice</strong><small>30s · no score</small></span><Play size={16} aria-hidden="true" />
     </button>}
     {primary?.kind === 'drill' && onFix && <button type="button" data-testid="cw-loss-drill" disabled={busy} onClick={e => onFix([{ do: 'drill', axis: primary.axis }], e.detail === 0)}>
       <span><strong>Train {l(AXIS_NAME[primary.axis])}</strong><small>{living ? 'Choose your exercise' : '1 min at home'}</small></span><Play size={16} aria-hidden="true" />
@@ -691,7 +718,7 @@ export function CareerWorldPanel({ courtNoir = false, extra = [], onResume, rpg,
       { id: 'season', label: t('Season', 'Сезон'), icon: CalendarDays, off: state.cleared < FRONTIERS.length || !long?.actualCompetitionWorld,
         panel: <TourBoard courtNoir={courtNoir} state={state} inc={inc} rpg={rpg} act={act} season={season} disabled={disabled} t={t} ru={ru} onCompete={onCompete} onGear={onEventGear} onLeaveTour={onLeaveTour} onTraining={onTraining} /> },
       { id: 'stats', label: t('Stats', 'Цифры'), icon: BarChart3, off: state.matchSeq < NUMBERS_FROM,
-        panel: <Fold id="cw-numbers" open icon={<Medal size={20} aria-hidden="true" />} title={t('Career in numbers', 'Карьера в цифрах')}><CareerNumbers state={state} rpg={rpg} t={t} ru={ru} /></Fold> },
+        panel: <Fold id="cw-numbers" open icon={<Medal size={20} aria-hidden="true" />} title={t('Career in numbers', 'Карьера в цифрах')}><CareerNumbers notebook={courtNoir && !ru} state={state} rpg={rpg} t={t} ru={ru} /></Fold> },
       { id: 'album', label: t('Album', 'Летопись'), icon: Images, off: !inc.career?.log.length && !chronicle(inc.world, []).length,
         panel: <Chronicle inc={inc} album={{ state, season, record, onNext: disabled ? undefined : onAlbum }} t={t} ru={ru} /> },
       ...extra,

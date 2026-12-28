@@ -84,3 +84,5 @@
   .x2[data-court-noir] [data-cn-living-training] .cn-lh-choice { padding:4px 5px; gap:4px; }
   .x2[data-court-noir] [data-cn-living-training] .cn-lh-choice small { font-size:10px; }
 }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-energy > div > b > small { font-weight:600; color:var(--cn-muted); }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-art-accessory { bottom:2%; }

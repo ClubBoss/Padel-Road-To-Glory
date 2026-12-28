@@ -3227,7 +3227,7 @@ export function WaveX2CareerView({
               } : undefined}
             choose={model=>chooseRacket?.(model)}/>}
         {tab === 'athlete' && (
-          <WaveX2Athlete
+          <WaveX2Athlete sealedCases={sealed}
             livingTraining={livingSheet || undefined}
             livingGearReq={livingGearReq}
             gearTiles={Boolean(incremental?.inc.world)} {...(incremental?.inc.world ? { sectionOpen, openingStrip: <>{athleteTab === 'equipment' && caseRow}{(!freshSection || ['gear', 'talents', 'partner'].includes(freshSection)) && worldStrip}</>, pairStory: (id: string) => <PairStory id={id} inc={incremental!.inc} state={state} ru={t('en','ru') === 'ru'} /> } : {})} partnerRanks={personalRank&&Object.fromEntries(personalRank.people.filter(p=>p.partner).map(p=>[p.partner!,p]))}

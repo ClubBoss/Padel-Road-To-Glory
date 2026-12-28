@@ -125,6 +125,16 @@ describe('People', () => {
 });
 
 describe('Awards', () => {
+  it('every earned item can be read even when a shelf has more than three; an undated item stays undated', () => {
+    const s=saves.get(150)!, shelves=achievements(s.delta,s.inc!,undefined);
+    expect(shelves.some(row=>row.done>3)).toBe(true);
+    for(const row of shelves) {
+      expect(row.earned).toHaveLength(row.done);
+      expect(new Set(row.earned.map(f=>f.id)).size).toBe(row.done);
+      expect(row.latest).toEqual(row.earned.slice(0,3));
+      expect(row.earned.every(f=>f.done && (!f.seq || f.seq<=s.delta.matchSeq))).toBe(true);
+    }
+  });
   it('only grow as a career goes on, and each has its own id', () => {
     let before = 0;
     for (const n of MARKS) { const s = saves.get(n)!, shelves = achievements(s.delta, s.inc!, undefined), { done, total } = tally(shelves); expect(done).toBeGreaterThanOrEqual(before); expect(total).toBeGreaterThan(200); before = done; }

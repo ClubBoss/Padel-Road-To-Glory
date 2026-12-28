@@ -1,3 +1,5 @@
+import { trainerPreview } from '../livingHome/trainerPreview';
+import { LIVING_CAP } from '../livingHome/rules';
 import { homeBenefitText } from '../careerReputation/model';
 import { useCollectionMastery } from '../collectionMastery/context';
 import { PrimeOrDone } from '../longTerm/PrimeCadence';
@@ -424,9 +426,10 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
   const bankTarget = bankPlan && (bankPlan.kind === 'move' ? names[inc.tier + 1] : trackCopy(t,bankPlan.track)[0]);
   // Read-only Clubhouse summary cues derived strictly from existing authority:
   // affordable trainer count (non-capped tracks only) and passive hourly rate.
+  const enduranceAtCap = state.livingV1 ? state.livingV1.endurance.level >= LIVING_CAP : earthCapped;
   const affordableTracks = clubhouse && !busy ? TRACKS.filter(k => {
     if (inc.local[k] >= cap) return false;
-    const isCapped = k === 'endurance' ? earthCapped : k !== 'computer' && state.athlete.axes[k] >= DEVELOPMENT_CAP;
+    const isCapped = k === 'endurance' ? enduranceAtCap : k !== 'computer' && state.athlete.axes[k] >= DEVELOPMENT_CAP;
     if (isCapped && lastTrack !== k) return false;
     return quote(inc, cashCents, k, 1).count > 0;
   }).length : 0;
@@ -645,7 +648,7 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
           const nextLvl = lvl + 1, ms = nextMilestone(c, lvl);
           const nextY = full ? null : quote(inc, Number.MAX_SAFE_INTEGER, k, 1).afterYield;
           const price = quote(inc, Number.MAX_SAFE_INTEGER, k, 1).cost;
-          const capped = k === 'endurance' ? earthCapped : k !== 'computer' && state.athlete.axes[k] >= DEVELOPMENT_CAP;
+          const capped = k === 'endurance' ? enduranceAtCap : k !== 'computer' && state.athlete.axes[k] >= DEVELOPMENT_CAP;
           const base = k === 'endurance' ? EARTH_EFFORT : k === 'computer' ? 0 : homeEffort(state, k);
           const perSession = (rate: number) => k === 'computer' ? clipFans(inc, rate, milestones) : base + trainingBonus(base, rate);
           const progress = prop.curve && !capped && k !== 'computer' && k !== 'endurance' && !clipBlocked
@@ -674,7 +677,7 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
           const moveAfterMax = nextHomePrice === null ? null : nextHomePrice - (cashCents - max.cost);
           const milestoneRate = c.milestones.find(([level]) => level === ms)?.[1];
           const postponed = (cost: number) => TRACKS.find(other => {
-            if (k === other || (other === 'endurance' ? earthCapped : other !== 'computer' && state.athlete.axes[other] >= DEVELOPMENT_CAP)) return false;
+            if (k === other || (other === 'endurance' ? enduranceAtCap : other !== 'computer' && state.athlete.axes[other] >= DEVELOPMENT_CAP)) return false;
             const option = quote(inc, cashCents, other, 1);
             return option.count && option.cost > cashCents - cost;
           });
@@ -684,7 +687,7 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
             max.count >= 2 && !maxAlternate
             ? TRACKS.flatMap(other => {
                 if (other === k || other === 'computer' ||
-                    (other === 'endurance' ? earthCapped : state.athlete.axes[other] >= DEVELOPMENT_CAP)) return [];
+                    (other === 'endurance' ? enduranceAtCap : state.athlete.axes[other] >= DEVELOPMENT_CAP)) return [];
                 const before = quote(inc, cashCents, other, 'max').count;
                 const after = quote(inc, cashCents - max.cost, other, 'max').count;
                 return after >= 1 && before - after >= 2 ? [{ other, before, after }] : [];
@@ -709,7 +712,7 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
                   {!computerBudgetId && <small id={finalHomeCapId}>{capped ? finalHomeCapId
                     ? t('Buying cannot improve this capped attribute or unlock another home.',
                       'Покупка не повысит характеристику и не откроет новый дом.')
-                    : t(...choiceCopy.capped) : <>{benefit} <span className="x2-num">+{perSession(y)}</span>{nextY !== null && <> → <span className={'x2-num' + (isMilestone(c, nextLvl) ? ' inc2-ms' : '')}>+{perSession(nextY)}</span></>}</>}</small>}
+                    : t(...choiceCopy.capped) : !ru && state.livingV1 && k!=='computer' ? trainerPreview(k,y,nextY) : <>{benefit} <span className="x2-num">+{perSession(y)}</span>{nextY !== null && <> → <span className={'x2-num' + (isMilestone(c, nextLvl) ? ' inc2-ms' : '')}>+{perSession(nextY)}</span></>}</>}</small>}
                   {computerBudgetId && <small id={computerBudgetId} data-testid={computerBudgetId}>
                     {!compareComputer && t(`At ${inc.fans} fans: keep +${perSession(y)} per clip`, `При ${inc.fans} фанатах: без покупки +${perSession(y)} за ролик`)}
                     {computerChoices.map((choice, index) => <span key={choice.name}>{(!compareComputer || index > 0) && <br />}{choice.name} +{choice.fans} · {t(

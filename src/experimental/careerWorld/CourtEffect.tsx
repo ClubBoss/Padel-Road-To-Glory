@@ -84,6 +84,14 @@ export function RivalHabits({ rival, call, ru }: { rival: string; call?: CallPai
   return <dl className="cw-habits" data-testid="cw-rival-habits" aria-label={ru ? `Как играют ${rival}` : `How ${rival} play`}>{rows.map(([Icon, en, name], i) =>
     <div key={en}><dt><Icon size={15} aria-hidden="true" />{ru ? name : en}</dt><dd className="x2-num">≈{habits[i]}%<i aria-hidden="true"><em style={{ width: `${habits[i]! * 2}%` }} /></i></dd></div>)}</dl>;
 }
+/** Called only for a matchup without an established rival edge. Match the
+ * existing 0.4% comparison threshold; spread is better when it is smaller. */
+export function scoutFormRead(you: CourtForm, rival: CourtForm): string {
+  const edge = [you.shot > rival.shot * 1.004 && 'drive', you.run > rival.run * 1.004 && 'speed',
+    you.spread < rival.spread * (1 - .004) && 'accuracy'].filter(Boolean);
+  return edge.length === 3 ? 'You lead in drive, speed and accuracy'
+    : edge.length ? 'Your edge: ' + edge.join(' and ') : 'Similar drive, speed and accuracy';
+}
 /** Matchday: both sides on one scale and, where they lead, the one drill that answers it. */
 export function CourtDuel({ state, you = state.athlete.athleteName, rpg, rival, plan, title, club, cup, elite, call, onDrill, disabled, ru, t }: { /** The pair that came for the Crown. */ call?: CallPairV1; state: DeltaState; /** The player's own name. */ you?: string; rpg?: RpgState; rival: string; plan: MatchPlan; title: boolean; club?: number; cup?: DeltaArenaEvent; elite?: boolean;
   onDrill?: (axis: PrimaryAxisId, keyboard: boolean) => void; disabled?: boolean; ru: boolean; t: T }) {
@@ -99,7 +107,7 @@ export function CourtDuel({ state, you = state.athlete.athleteName, rpg, rival, 
   const edge = duel.gap === 'power' ? 'They hit harder' : duel.gap === 'agility' ? 'They move faster' : duel.gap === 'control' ? 'They place shots more precisely' : undefined;
   const metric = duel.gap && AXIS_ROW[duel.gap];
   return <section className="cw-court-effect" data-testid="cw-court-duel">
-    {brief && <p className="duel-edge"><b>{edge ?? 'No clear rival edge on these three measures'}</b>
+    {brief && <p className="duel-edge"><b>{edge ?? scoutFormRead(duel.me, duel.them)}</b>
       {metric && <small>{rival}: {courtValue(metric, duel.them[metric], false, duel.me[metric])} {unit(metric, false)} · {you}: {courtValue(metric, duel.me[metric], false, duel.them[metric])} {unit(metric, false)}</small>}</p>}
     {brief ? <MatchDisclosure id="road8-scout-compare" title="Compare court numbers">{comparisons}</MatchDisclosure> : comparisons}
     {duel.gap && onDrill && !busy && !gapCapped && <button type="button" className="x2-btn is-small is-quiet" data-testid="cw-duel-drill" data-axis={duel.gap} disabled={disabled} onClick={e => onDrill(duel.gap!, e.detail === 0)}>

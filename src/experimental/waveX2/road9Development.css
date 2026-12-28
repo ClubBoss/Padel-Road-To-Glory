@@ -1,0 +1,26 @@
+/* Ordinary EN career: bring the next partner decision into the player's first view. */
+.r9-pair-card {display:grid; gap:7px; min-width:0; padding:9px 12px; color:#f3eee2; background:#17282c; border-radius:12px;}
+.r9-pair-card.r9-current {background:linear-gradient(115deg,#263d39,#17282c);}
+.r9-pair-person {display:flex; align-items:center; gap:12px; min-width:0;}
+.r9-pair-person > div:last-child {display:grid; min-width:0; gap:2px;}
+.r9-pair-person small,.r9-pair-delta small {font-size:11px; color:#aec5bf;}
+.r9-pair-person strong {font:600 clamp(18px,5vw,24px)/1.15 var(--cn-display,system-ui);}
+.r9-pair-person span,.r9-pair-delta span,.r9-pair-more {font-size:13px;line-height:1.35;}
+.r9-pair-portraits {position:relative;width:49px;height:49px;flex:none;display:flex;align-items:end;}
+.r9-current .r9-pair-portraits {width:73px;}
+.r9-pair-portraits img {width:49px;height:49px;object-fit:contain;}
+.r9-pair-portraits img + img {margin-left:-21px;}
+.r9-pair-delta {display:flex;gap:3px 9px;flex-wrap:wrap;align-items:baseline;}
+.r9-pair-delta small {flex-basis:100%;}
+.r9-pair-delta [data-up] b {color:#8de6ca;}
+.r9-pair-delta span:not([data-up]) b {color:#ffb291;}
+.r9-pair-actions {display:flex;gap:6px;align-items:center;}
+.r9-pair-actions button {flex:1; min-height:44px;}
+.r9-pair-actions button.r9-trial {background:#2d4945;color:#eff8eb;border:1px solid #77afa0;}
+.r9-pair-more > summary {min-height:44px;display:flex;align-items:center;gap:.5em;cursor:pointer;color:#bdd0c9;}
+.r9-pair-more > summary::after {content:'⌄'; margin-inline-start:auto;}
+.r9-pair-more[open] > summary::after {content:'⌃';}
+.r9-pair-more > div {display:grid;gap:7px;padding:2px 0 6px;}
+.r9-pair-more p,.r9-trial-note {margin:0;font-size:13px;}
+.r9-pair-numbers {display:flex;gap:.5em;flex-wrap:wrap;}
+.r9-sp-breakdown > summary {cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:3px;}

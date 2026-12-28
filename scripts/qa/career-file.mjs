@@ -21,7 +21,7 @@ async function phone(w, h, career, tap) {
   return page;
 }
 const home = async page => { await page.locator('[data-testid="wx-tab-home"], .hl-intro, [role="dialog"]').first().waitFor(); await page.waitForTimeout(700); };
-const settings = async page => { await page.locator('button[aria-label="Settings"]').filter({ visible: true }).first().tap(); await page.getByTestId('cw-file').scrollIntoViewIfNeeded(); await page.waitForTimeout(250); };
+const settings = async page => { await page.locator('button[aria-label="Settings"]').filter({ visible: true }).first().tap(); await page.getByTestId('cw-comfort-backup').tap(); await page.waitForTimeout(250); };
 const pick = (page, text, name = 'padel-career.json') => page.getByTestId('cw-file-input').setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(text) });
 /** A tab that was open before the restore: its next write is refused, and Reopen brings the restored career. */
 const follows = async (other, name) => {
@@ -61,7 +61,12 @@ try {
   await c.locator('button:has-text("Start")').first().tap(); await c.waitForTimeout(1500); const skip = c.getByTestId('cw-scene-close'); if (await skip.count()) { await skip.tap(); await c.waitForTimeout(700); } await c.screenshot({ path: join(shots, 'new-phone-2.png') });
   await settings(c); await pick(c, text); await c.getByTestId('cw-file-ask').waitFor(); await c.screenshot({ path: join(shots, 'ask-new.png') });
   const tab = await c.context().newPage(); await tab.goto(url + '/?lang=en'); await home(tab); await c.bringToFront();
-  check('a fresh career is not called a loss', !(await c.getByTestId('cw-file-ask').innerText()).includes('On this phone'));
+  const freshWarning = await c.getByTestId('cw-file-ask').innerText();
+  check('a fresh career is named and no undo is promised', freshWarning.includes('On this phone') && freshWarning.includes('0 sets') && freshWarning.includes('No undo'));
+  await c.keyboard.press('Escape'); await c.getByTestId('cw-file-ask').waitFor({ state: 'detached' });
+  await c.waitForFunction(() => document.activeElement?.getAttribute('data-testid') === 'cw-file-open');
+  check('cancel returns to Restore inside Settings', await c.getByTestId('cw-file-open').evaluate(e => document.activeElement === e));
+  await pick(c, text); await c.getByTestId('cw-file-ask').waitFor();
   await confirm(c); check('new phone has the career', setsOf((await stored(c)).find(r => r.careerId !== 'before-restore')).matchSeq === 30); await follows(tab, 'of another career');
   // The recovery screen: this phone's career no longer opens.
   const broken = row(careers, 4); await c.evaluate(put, { ...broken, payload: 'broken' }); await c.reload(); await c.getByTestId('cw-file-open').waitFor(); await c.screenshot({ path: join(shots, 'recovery.png') });

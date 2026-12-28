@@ -32,11 +32,30 @@ try {
       const menu = page.locator('.live-practice-menu');
       assert.equal(await menu.locator('fieldset legend').first().innerText(), 'Control');
       assert.equal(await menu.getByTestId('cw-control').count(), 1);
+      const settings = menu.getByTestId('road9-court-options');
+      await settings.locator(':scope > summary').tap();
+      const contrast = settings.getByTestId('court-high-contrast-switch');
+      const prior = await contrast.getAttribute('aria-checked');
+      await contrast.tap(); assert.notEqual(await contrast.getAttribute('aria-checked'), prior);
+      await contrast.tap(); assert.equal(await contrast.getAttribute('aria-checked'), prior);
+      await settings.locator(':scope > summary').tap();
       await menu.locator('button[aria-label]').first().tap();
       await page.locator('.live-finish-resume').tap();
       await id('match-speed').tap();
       await id('live-set-open-result').waitFor({timeout: 195000});
-      await id('live-set-open-result').tap(); await id('cw-result-more').tap();
+      await id('live-set-open-result').tap();
+      await id('watch-recorded-rally-compact').tap();
+      const play = id('recorded-rally-play');
+      await play.waitFor();
+      // locator.tap() would scroll an obscured player into view, hiding this 320px regression.
+      const point = await play.evaluate(btn => {
+        const r = btn.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+        return {x, y, visible: btn.contains(document.elementFromPoint(x, y))};
+      });
+      assert.ok(point.visible, 'Playback must be operable without a scroll');
+      await page.touchscreen.tap(point.x, point.y);
+      await id('recorded-rally-dialog').getByRole('button', {name:'Back to Result'}).tap();
+      await id('cw-result-more').tap();
       const sheet = id('cw-result-details');
       for(const name of ['road8-rally-report', 'road8-receipts']) {
         const fold = sheet.getByTestId(name);

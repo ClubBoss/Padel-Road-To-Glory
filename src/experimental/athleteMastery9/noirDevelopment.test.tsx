@@ -76,3 +76,10 @@ it('keeps an actual three-slot kit full and distinguishes free learning from add
   expect(pointAllocationPreview(full,attributeState,'agility',true)?.angleBefore).toBe('no-slot');
   expect(button(attributes({...full,learnedAngle:false}),'convergence-angle')).not.toContain('disabled');
 });
+it('leads with a rank-qualified technique when only the first ordinary Live witness is missing',()=>{
+  const quick={...ordinary,techniqueOrdinaryMatch:undefined,earnedSets:['quick:1','quick:2','quick:3'],sets:3};
+  const spotlight=tree(quick).split('data-testid="ad-talent-spotlight"')[1]?.split('data-testid="am9-talent-constellation"')[0]??'';
+  expect(spotlight).toContain('data-testid="ordinary-technique-net_rush"');
+  expect(spotlight).not.toContain('ordinary-technique-net_rush-action');
+  expect(tree({...quick,techniqueOrdinaryMatch:'ordinary-4',earnedSets:[...quick.earnedSets,'ordinary-4'],sets:4})).toContain('ordinary-technique-net_rush-action');
+});

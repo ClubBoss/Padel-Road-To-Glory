@@ -376,6 +376,13 @@ export function ClubhouseSettingsOptions({ active, label, children }: {
     : <>{children}</>;
 }
 
+/** Keep thumb layout beside Control; less frequent options keep their original switches. */
+function CourtPreferences({ compact, children }: { compact: boolean; children: ReactNode }) {
+  return compact ? <details className="road9-court-options" data-testid="road9-court-options">
+    <summary>Sound, tips &amp; display</summary>{children}
+  </details> : <>{children}</>;
+}
+
 const getPace = () => {
   const raw = Number(params().get('pace'));
   return raw >= 0.5 && raw <= 1.25 ? raw : DEFAULT_PACE;
@@ -2112,6 +2119,29 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     : null;
   const suggestedPlan = unifiedAgency && !careerWorldPage() && hud.changeover
     ? (premiumVisualStamina ? hud.changeover.advice?.plan : observedTacticalOption(hud.changeover.readout, hud.changeover.activeStyle,hud.agencyScout)) : undefined;
+  const compactControlMenu = phoneCourt && ownSet && locale === 'en';
+  const thumbLayoutControl = menuOpen && touchLayoutEnabled && <fieldset className="live-practice-sound">
+          <legend>{phoneCourt && locale === 'en' ? 'Left-handed aim' : translated('Touch controls','Сенсорное управление')}</legend>
+          <button type="button" role="switch" data-testid="court-aim-left-switch"
+            aria-label={phoneCourt && locale === 'en' ? 'Left-handed aim' : translated('Aim with left thumb','Прицел левым пальцем')} aria-checked={aimOnLeft}
+            onClick={() => {
+              const next=!aimOnLeft;
+              aimOnLeftRef.current=next;
+              setPrefersAimOnLeft(next);
+              writeAimOnLeft(next);
+            }}>
+            {aimOnLeft ? translated('Aim: left · Move: right','Прицел слева · Ход справа')
+              : translated('Move: left · Aim: right','Ход слева · Прицел справа')}
+          </button>
+        </fieldset>;
+  const visualSettings = menuOpen && <>
+        <fieldset><legend>{t.guide}</legend>
+          {(['off', 'landing', 'path'] as const).map(g => <button key={g} type="button" aria-pressed={guide === g} onClick={() => setGuide(g)}>{t.guideNames[g]}</button>)}
+        </fieldset>
+        <fieldset><legend>{t.moments}</legend>
+          {(['restrained', 'enhanced'] as const).map(m => <button key={m} type="button" aria-pressed={moments === m} onClick={() => setMoments(m)}>{t.momentNames[m]}</button>)}
+        </fieldset>
+  </>;
   return (
     <main className="live-practice"
       data-career-world={careerWorldPage() || undefined}
@@ -2687,6 +2717,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         </div>
         <ClubhouseSettingsOptions active={clubhouseHud} label={translated('Court options', 'Настройки игры')}>
         {phoneCourt && ownSet && locale === 'en' && <fieldset className="live-practice-sound"><legend>Control</legend><ControlChoice /></fieldset>}
+        {compactControlMenu && thumbLayoutControl}
+        <CourtPreferences compact={compactControlMenu}>
         {experience && !compareAudio && <fieldset className="live-practice-sound"><legend>{translated('Court sound', 'Звук корта')}</legend>
           {clubhouseHud && selective && disposable?.onExplicitFeedback ? <ClubhouseSoundSwitch enabled={feedback} ru={locale === 'ru'} onToggle={toggleCourtSound} />
             : <button type="button" role="switch" aria-label={translated('Court sound', 'Звук корта')} aria-checked={feedback}
@@ -2696,20 +2728,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             </button>}
         </fieldset>}
         {fixedCourtPreferenceNote && <p className="live-practice-help" data-testid="court-preference-settings">{fixedCourtPreferenceNote}</p>}
-        {touchLayoutEnabled && <fieldset className="live-practice-sound">
-          <legend>{phoneCourt && locale === 'en' ? 'Left-handed aim' : translated('Touch controls','Сенсорное управление')}</legend>
-          <button type="button" role="switch" data-testid="court-aim-left-switch"
-            aria-label={phoneCourt && locale === 'en' ? 'Left-handed aim' : translated('Aim with left thumb','Прицел левым пальцем')} aria-checked={aimOnLeft}
-            onClick={() => {
-              const next=!aimOnLeft;
-              aimOnLeftRef.current=next;
-              setPrefersAimOnLeft(next);
-              writeAimOnLeft(next);
-            }}>
-            {aimOnLeft ? translated('Aim: left · Move: right','Прицел слева · Ход справа')
-              : translated('Move: left · Aim: right','Ход слева · Прицел справа')}
-          </button>
-        </fieldset>}
+        {!compactControlMenu && thumbLayoutControl}
         {teaching && (firstTouch.show || firstTouch.done) && <fieldset className="live-practice-sound">
           <legend>Control tips</legend>
           <button type="button" role="switch" data-testid="court-touch-tips" aria-label="Show control tips" aria-checked={touchTipsOpen}
@@ -2738,6 +2757,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             {translated('Bolder ball rim and shape-coded pair tags.', 'Чёткий контур мяча и значки пар по форме.')}
           </p>
         </fieldset>}
+        {compactControlMenu && visualSettings}
+        </CourtPreferences>
 
         {angleLabActive && <p className="live-practice-help" data-testid="soft-angle-a1-practice">
           {translated('Soft Angle A1 · unrewarded practice', 'Мягкий угол A1 · тренировка без наград')} · {angleLab === 'adaptive'
@@ -2806,12 +2827,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           {!playtest && exhibition && <p className="live-practice-help">{translated('Court art uses representative portraits and equipment.', 'На корте используются типовые изображения игроков и экипировки.')}</p>}
           {visualMode === 'premium-v1' && <p className="live-practice-help">{translated('Dotted arc: intended shot path. The ball can travel differently.', 'Пунктир: намеченная траектория. Мяч может полететь иначе.')}</p>}
         </>}
-        <fieldset><legend>{t.guide}</legend>
-          {(['off', 'landing', 'path'] as const).map(g => <button key={g} type="button" aria-pressed={guide === g} onClick={() => setGuide(g)}>{t.guideNames[g]}</button>)}
-        </fieldset>
-        <fieldset><legend>{t.moments}</legend>
-          {(['restrained', 'enhanced'] as const).map(m => <button key={m} type="button" aria-pressed={moments === m} onClick={() => setMoments(m)}>{t.momentNames[m]}</button>)}
-        </fieldset>
+        {!compactControlMenu && visualSettings}
         {compareAudio ? <>
           <fieldset><legend>{translated('Court sound', 'Звук корта')}</legend>
             <button type="button" aria-pressed={audioMode === 'synth'} onClick={() => setAudioMode('synth')}>{translated('Original synth', 'Исходный звук')}</button>

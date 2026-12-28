@@ -19,7 +19,7 @@ import { HomeMantel } from '../collectionMastery/HomeMantel';
 import { useCollectionMastery } from '../collectionMastery/context';
 import { configOf } from '../incrementalV02/state';
 import { trainingLine } from '../livingHome/LivingHome';
-import { drillOf, ENERGY_MS, LIVING_CAP, livingLevel } from '../livingHome/rules';
+import { drillOf, LIVING_CAP, livingLevel } from '../livingHome/rules';
 import { useLongTerm } from '../longTerm/context';
 import type { ClubRevisitProgress, ClubRevisitWin } from '../road8/clubRevisit';
 import { Coins, Dumbbell, Layers, Handshake, Target, Trophy } from 'lucide-react';
@@ -30,7 +30,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 import { CareerHorizonCard, followGoal, type HorizonRoutes } from './CareerHorizonCard';
 import type { HorizonGoal } from './careerHorizonPlan';
 import { ReturnSummaryCard } from './ReturnSummaryCard';
-import { beginReturnSession, milestoneTitles, returnSnapshot, settleAway, writeReturnSnapshot, type ReturnSummary } from './returnSummary';
+import { beginReturnSession, milestoneTitles, readReturnSnapshot, returnSnapshot, settleAway, writeReturnSnapshot, type ReturnSummary } from './returnSummary';
 import { TrophyShelf } from './TrophyShelf';
 import type { T } from './waveX2Model';
 
@@ -72,7 +72,18 @@ export function useReturnSummary(enabled: boolean, state: DeltaState, rpg: RpgSt
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, id]);
   useEffect(() => {
-    if (summary?.seen) setSummary(settleAway(summary, state.clockMs, returnSnapshot(id, now(), state, rpg, inc)));
+    const ended=state.livingV1?.last;
+    if (!summary?.seen) return;
+    const snap = returnSnapshot(id,now(),state,rpg,inc), settled = settleAway(summary,state.clockMs,snap,
+      ended?.end === 'tired' ? {drill:ended.drill,line:trainingLine(ended)} : undefined);
+    if (settled === summary) return;
+    // The initial session snapshot is read before the offline clock catches up.
+    // Don't pay that night's training another headline on the next visit.
+    if (settled.lines.some(line=>line.id==='training')) {
+      const cache=store(), session=readReturnSnapshot(cache,id,'session');
+      if (session && session.at===summary.at) writeReturnSnapshot(cache,{...session,axes:snap.axes,ranks:snap.ranks,drills:snap.drills},'session');
+    }
+    setSummary(settled);
   }, [summary, id, state, rpg, inc, now]);
   return { summary, close: () => setSummary(undefined) };
 }
@@ -97,15 +108,13 @@ export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, route
   // The promise of the last evening kept: without the money of these hours the next home was still out of reach.
   const saving = inc?.world && summary.earned ? savingFor(state, inc, chosen(inc)) : undefined, home = saving?.kind === 'home' && saving.short === 0 && saving.cash + saving.bank - summary.earned! < saving.left ? saving.name : undefined;
   const word = !ru && inc?.world && morningOf(inc.world, rival, summary.awayMs, home) ? <MorningWord state={state} world={inc.world} rival={rival} awayMs={summary.awayMs} home={home} /> : undefined;
-  // A training that ended while nobody was looking says in one line what it gave.
-  const lines = trained?.end === 'tired' && trained.ms <= summary.awayMs + ENERGY_MS ? [{ id: 'training', en: trainingLine(trained), ru: trainingLine(trained) }, ...summary.lines.filter(l => l.id !== 'drills' && !/^(axis|rank)-/.test(l.id))] : summary.lines;
   // On a quiet return, orient the player with the actual career total, not a
   // made-up new milestone. A closed case still reveals its own contents later.
   const progress = { id:'progress', en: state.cleared > 0
     ? `${state.cleared} club title${state.cleared === 1 ? '' : 's'} earned`
     : state.wins > 0 ? `${state.wins} career win${state.wins === 1 ? '' : 's'} so far`
     : `${state.matchSeq} sets played · your first win is ahead`, ru:'' };
-  return <ReturnSummaryCard compact={compact} word={word} awayMs={summary.awayMs} lines={compact ? [...summary.lines,progress] : lines}
+  return <ReturnSummaryCard compact={compact} word={word} awayMs={summary.awayMs} lines={compact ? [...summary.lines,progress] : summary.lines}
     collectable={bank} onCollect={act ? () => { void act({ op: 'collect' }); } : undefined}
     next={next} onNext={next ? keyboard => { returning.close(); followGoal(next, routes, keyboard); } : undefined}
     {...(inc?.world && routes.match ? { onPlay: (keyboard: boolean) => { returning.close(); routes.match!(keyboard); } } : {})} {...(repeat ? { onRepeat: repeat } : {})}
