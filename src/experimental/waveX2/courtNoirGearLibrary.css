@@ -25,7 +25,10 @@
 [data-testid=cn-gear-workshop] .cn-merge-picker {list-style:none;margin:0;padding:0;display:grid;gap:5px}
 [data-testid=cn-gear-workshop] .cn-merge-picker button {display:flex;align-items:center;min-height:44px;gap:8px;width:100%;text-align:start;border:1px solid var(--cn-a-line);background:var(--cn-a-surface);color:var(--cn-a-ink-text);border-radius:8px}
 [data-testid=cn-gear-workshop] .cn-merge-picker .alpha-item-frame {width:36px;height:36px}
-[data-cn-library-workshop]:has(.cn-athlete-fold[open])>.cn-workshop-focus {display:none}
+[data-testid=cn-gear-workshop] .cn-workshop-inline .collection-upgrade-target {margin:0;padding:10px;border:1px solid var(--cn-a-line,#34464b);border-radius:10px;background:var(--cn-a-raised,#22363b);box-shadow:none;display:grid;gap:7px}
+[data-testid=cn-gear-workshop] .cn-workshop-inline [data-testid=upgrade-target-buy] {min-height:46px;width:100%;border-radius:8px}
+[data-testid=cn-gear-workshop] .cn-workshop-inline [data-testid=upgrade-target-buy]:not(:disabled) {background:linear-gradient(110deg,#f6dfa0,var(--cn-gold-deep,#e8b84e));color:#18231a;border:0;box-shadow:0 2px 0 #987337}
+[data-cn-library] .cn-col-owned-pill {margin-inline-start:6px;padding:2px 7px;border-radius:999px;border:1px solid var(--cn-a-line,#34464b);background:var(--cn-a-raised,#22363b);color:var(--cn-a-teal,#8fe0c8);font-size:11.5px;font-weight:650}
 
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-cn-library] .x2-col-cell .collection-shelf-art {width:64px;height:64px;margin:0 auto 4px}
 .x2[data-court-noir] [data-cn-library] .x2-col-row > .x2-small {margin:0}

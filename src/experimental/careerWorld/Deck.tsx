@@ -15,7 +15,7 @@ export function showDeckCard(node: Element) {
   const panel = node.closest<HTMLElement>('[data-deck-panel]');
   if (!panel) return;
   openSheet(panel);
-  if (!panel.hidden) return;
+  if (!panel.hidden) { panel.dispatchEvent(new CustomEvent(SHOW, { bubbles: true, detail: panel.dataset.deckPanel })); return; }
   for (const other of panel.parentElement!.children) if (other instanceof HTMLElement && other.dataset.deckPanel) other.hidden = other !== panel;
   panel.dispatchEvent(new CustomEvent(SHOW, { bubbles: true, detail: panel.dataset.deckPanel }));
 }
@@ -31,11 +31,13 @@ export function openDeck(id: string, card: string): boolean {
  * `sheet`: the page shows the pictures only, and a section slides up over it. */
 export function Deck({ id, label, cards, sheet = false, bare = false, onLook }: { /** Living Home TEST: the objects of the room open the sections, so the row of pictures is not drawn. */ bare?: boolean; id: string; label: string; cards: readonly DeckCard[]; sheet?: boolean; onLook?: (card: string) => void }) {
   const box = useRef<HTMLElement>(null), [picked, pick] = useState(() => sheet ? undefined : last.get(id));
+  const onLookRef = useRef(onLook);
+  onLookRef.current = onLook;
   const on = cards.filter(c => !c.off), now = on.find(c => c.id === picked) ?? on[0];
   const choose = (to: string) => { last.set(id, to); pick(to); };
   // Before paint: a link from another screen shows its card in the same step in which this row appears.
   useLayoutEffect(() => {
-    const node = box.current, show = (event: Event) => { const to = String((event as CustomEvent).detail); last.set(id, to); pick(to); };
+    const node = box.current, show = (event: Event) => { const to = String((event as CustomEvent).detail); last.set(id, to); pick(to); onLookRef.current?.(to); };
     node?.addEventListener(SHOW, show);
     return () => node?.removeEventListener(SHOW, show);
   }, [id, Boolean(now)]);

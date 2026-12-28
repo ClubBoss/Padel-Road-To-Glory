@@ -349,3 +349,14 @@ it('reveals the nested premium wardrobe before checking whether the collection c
   expect(outer.open).toBe(false);
   expect(shelf.open).toBe(false);
 });
+
+it('opens and focuses the flat Court Noir shelf without a nonexistent summary', () => {
+  const flat = { isConnected:true, getClientRects:()=>[{width:100,height:44}], matches:()=>false, closest:()=>null, ownerDocument:{defaultView:{getComputedStyle:()=>({visibility:'visible'})}}, scrollIntoView:vi.fn(), focus:vi.fn() };
+  const surface = {querySelector:(selector:string)=>selector==='section[data-testid="wx-collection"]'?flat:null} as unknown as HTMLElement;
+  revealGearCollection(surface,true);
+  expect(flat.scrollIntoView).toHaveBeenCalledWith({block:'start',behavior:'instant'});
+  expect(flat.focus).toHaveBeenCalledWith({preventScroll:true});
+  flat.focus.mockClear();
+  revealGearCollection(surface,false);
+  expect(flat.focus).not.toHaveBeenCalled();
+});
