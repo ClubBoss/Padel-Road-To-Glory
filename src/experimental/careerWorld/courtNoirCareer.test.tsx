@@ -4,6 +4,8 @@ import { createDelta } from '../w19/deltaEngine';
 import { freshCareerBlock } from '../careerReputation/model';
 import { freshInc } from '../incrementalV02/state';
 import { freshWorldBlock } from './model';
+import { CrownMasteryCard } from '../livingWorld7/CrownMasteryCard';
+import { CROWN_SERIES_RIVALS } from '../livingWorld7/postCrownSeries';
 import { CareerRoad } from './CareerRoad';
 import { CareerGoal } from './CareerWorld';
 import { StoryBoard } from './StoryBoard';
@@ -79,4 +81,24 @@ describe('Court Noir Career World convergence', () => {
     expect(legacy.match(/data-testid="cw-shelf-/g)?.length).toBe(16);
     expect(legacy).not.toContain('cw-shelves-unstarted');
   });
+});
+
+it('makes relationship goals readable and only offers actually earned scenes in English Court Noir', () => {
+  const { state, inc } = makeState();
+  const screen = (courtNoir: boolean, ru: boolean) => renderToStaticMarkup(<StoryBoard courtNoir={courtNoir} state={state} inc={inc} seen={0} tab="people" onTab={() => {}} onScene={() => {}} ru={ru} />);
+  expect(screen(true, false)).toContain('Wins vs Nora &amp; Sam');
+  expect(screen(true, false)).toContain('Later clubs');
+  expect(screen(true, false)).not.toContain('data-testid="cw-person-nora-1"');
+  expect(screen(false, false)).not.toContain('Later clubs');
+  expect(screen(true, true)).not.toContain('Later clubs');
+});
+
+it('names both genuine Crown challenge pairs before enrollment without granting either victory', () => {
+  const html = (notebook:boolean, ru:boolean, available:boolean) => renderToStaticMarkup(<CrownMasteryCard notebook={notebook} ru={ru} t={ru?tRu:t} available={available} start={()=>{}} prepare={()=>{}} />);
+  const offered=html(true,false,true);
+  for(const rival of CROWN_SERIES_RIVALS) expect(offered).toContain(rival.replace('&','&amp;'));
+  expect(offered).not.toContain('crown-mastery-prepare');
+  expect(html(true,false,false)).toContain('disabled');
+  expect(html(true,true,true)).not.toContain('Challenge opponents');
+  expect(html(false,false,true)).not.toContain('Challenge opponents');
 });

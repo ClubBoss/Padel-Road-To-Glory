@@ -1659,14 +1659,21 @@ export function WaveX2Athlete({
                         {form && state.cleared > 0 && <PartnerLevel step={form.step} ru={ru} />}
                         {pairStory?.(p.id)}
                         {compactComparison && partnerNow && currentPartner ? <>
-                          <div className="pv-pair-tradeoff" data-testid={`inc2-compare-${p.id}`}>
+                          {courtNoir && !ru ? <div className="cn-partner-contrast" data-testid={`inc2-compare-${p.id}`}>
+                            <small>{played ? 'Pair up' : 'Trial'} vs {currentPartner.name}</small>
+                            <div>{DELTA_AXES.every(axis => axes[axis] === nowAxes[axis]) ? <span>Same court stats</span> :
+                              DELTA_AXES.filter(axis => axes[axis] !== nowAxes[axis]).map(axis => <span key={axis}
+                                data-up={axes[axis] > nowAxes[axis] || undefined} data-testid={`pv-partner-tradeoff-${axis}`}>
+                                {AXIS.en[axis]} <b>{signedGear(axes[axis] - nowAxes[axis])}</b>
+                              </span>)}</div>
+                          </div> : <div className="pv-pair-tradeoff" data-testid={`inc2-compare-${p.id}`}>
                             <small>{played ? t('Switch vs','Замена вместо') : t('Trial vs','Проба вместо')} {currentPartner.name}</small>
                             <div>{DELTA_AXES.map(key => <span key={key} data-testid={`pv-partner-tradeoff-${key}`}>
                               {AXIS_SHORT[lang][key]} {signedGear(axes[key] - nowAxes[key])}
                             </span>)}
                               <span>{t('Chemistry','Сыгранность')} {gearTiles ? `${chem}/100` : signedGear(chem - partnerNow.chemistry)}</span>
                             </div>
-                          </div>
+                          </div>}
                           <details className="pv-disclosure pv-pair-detail">
                             <summary>{gearTiles ? t('Details','Подробнее') : t('Player details','Подробнее о напарнике')}</summary>
                             {!ru && gearTiles && partnerFitNote(p.id, state.athlete.axes) && <p className="x2-small" data-testid={`cw-partner-fit-${p.id}`}>{partnerFitNote(p.id, state.athlete.axes)}</p>}

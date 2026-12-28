@@ -3904,7 +3904,7 @@ export function WaveX2CareerView({
                 routes={afterCrownAthleteRoutes} />,
             } : undefined}
             crownMasteryPanel={crownMastery && clubhouse && !problemText && !onReopen
-              ? <CrownMasteryCard t={t} ru={ru} book={crownMastery.book}
+              ? <CrownMasteryCard notebook={courtNoir && Boolean(incremental?.inc.world)} t={t} ru={ru} book={crownMastery.book}
                   available={Boolean(crownMastery.available && postCrownLive && !disabled && !pendingPlay && !modal && preparationNamespace)}
                   start={crownMastery.start} prepare={prepareCrownMasteryRival}
                   rivalPolicy={rivalName => d23RivalPolicyForOrdinaryLive(

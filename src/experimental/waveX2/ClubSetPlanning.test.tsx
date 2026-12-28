@@ -79,3 +79,18 @@ it('keeps the ordinary Live and Quick pair picker reachable after Arena is alrea
   expect(html).not.toContain('Helena &amp; Marco');
   expect(render(crowned)).toBe('');
 });
+
+it('places only the legal named rematch directly on the English decision sheet, without inventing a meeting', () => {
+  const ready = {...initial, localWins:2, matchSeq:5, wins:3, world:{...initial.world!,rivals:{
+    'Rafa & Bea':{played:2,won:1},'Lina & Hugo':{played:1,won:1}
+  }}};
+  const html=renderToStaticMarkup(<ClubSetPlanning notebook state={ready} ru={false} t={en=>en} onChoose={()=>{}} />);
+  expect(html).toContain('Prepare against Rafa &amp; Bea');
+  expect(html).toContain('1W · 1L');
+  expect(html).not.toContain('Lina &amp; Hugo');
+  expect(html).not.toContain('<details');
+  const fresh=renderToStaticMarkup(<ClubSetPlanning notebook state={initial} ru={false} t={en=>en} onChoose={()=>{}} />);
+  expect(fresh).toContain('No recorded sets');
+  const gated=renderToStaticMarkup(<ClubSetPlanning notebook state={ready} ru t={t} onChoose={()=>{}} />);
+  expect(gated).not.toContain('Prepare against');
+});
