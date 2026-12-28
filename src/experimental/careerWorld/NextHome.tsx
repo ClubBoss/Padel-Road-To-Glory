@@ -39,7 +39,7 @@ export function NextHome({ noir = false, state, inc, spend, act, disabled = fals
     <button type="button" className="cw-next-back" data-testid="cw-next-home-back" autoFocus onClick={onBack}><ArrowLeft size={18} aria-hidden="true" />All investments</button>
     <figure><img src={home.plate.src} alt="" decoding="async" /><figcaption><small>Home {tier + 1} of {c.maxTiers}</small><strong>{home.name}</strong></figcaption></figure>
     <p className="cw-next-gives">{spend.gives[0]}</p>
-    <div className="cw-next-need">{noir ? <><div className="cw-next-milestone"><span>{move === null ? 'Gym upgrades' : 'Gym ready'}</span><span>{training}/{total}</span></div>
+    <div className="cw-next-need">{noir ? <><div className="cw-next-milestone"><span>{move === null ? 'Gym upgrades before move' : 'Gym ready'}</span><span>{training}/{total}</span></div>
         <progress aria-label="Gym levels toward the move" value={training} max={total} /></> :
       <><h3>{move === null ? `First bring your home gym to level ${goal}` : 'Your home gym is ready'}</h3>{stations}</>}</div>
     {move !== null ? <button type="button" className="x2-cta is-block" data-testid="cw-next-home-move" disabled={shut || move > cash} onClick={e => void pay([{ op: 'move' }], noir ? e.currentTarget.closest('dialog') : null)}>{move > cash ? `Save ${amount(move - cash)} more` : `Move in · ${amount(move)}`}</button>

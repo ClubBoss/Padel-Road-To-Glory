@@ -132,11 +132,7 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
   })() : undefined;
   const art = selected.id === 'pushups' || selected.id === 'rope';
   const gear = (a: LivingAxis, key = a) => <img key={key} src={`/assets/career-art/gym/${a}-${equipmentStage(trackLevel(inc,a))}.webp`} alt="" width={104} height={104} loading="lazy" decoding="async" draggable={false}/>;
-  return <section className="lh-train cn-lh-train" data-testid="lh-train" data-cn-living-training data-status={life.tired ? 'rest' : now ? 'active' : 'ready'}>
-    <div className="cn-lh-energy" data-testid="cn-lh-status">
-      <div><Stance size={22} aria-hidden="true" /><span><strong>{status}</strong>{life.tired ? <small>Matches stay open</small> : now && !stopping ? <small>{now.name}</small> : null}</span><b>{spell(life.tired ? restLeft(life.energyMs) : life.energyMs)} <small>{life.tired ? 'to wake' : 'energy'}</small></b></div>
-      <span className="lh-bar" role="img" aria-label={`Energy ${Math.floor(life.energyMs / ENERGY_MS * 100)}%`} style={share(life.energyMs / ENERGY_MS)}><i/></span>
-    </div>
+  const workout = <>
     <div className="cn-lh-selected" data-testid="cn-lh-selected" data-drill={selected.id}>
       <div className="cn-lh-art" data-art={art ? 'exercise-preview' : 'trainer-equipment'}>
         {art ? <><div className="cn-lh-frame"><img src={`/assets/career-art/home/${selected.id}.webp`} alt="" width={1280} height={320} loading="lazy" decoding="async" draggable={false}/></div>
@@ -155,7 +151,7 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
         </div>)}
       </div>
     </div>
-    <button type="button" className="cn-primary cn-lh-action" data-testid="cn-lh-action" disabled={!allowed}
+    <button type="button" className={`cn-primary cn-lh-action${stopping ? ' is-stop' : ''}`} data-testid="cn-lh-action" disabled={!allowed}
       onClick={e=>void run(stopping ? {op:'home-stop'} : {op:'home-train', drill:selected.id}, e.currentTarget.closest<HTMLDialogElement>('dialog[data-testid="living-training"]'), e.detail===0)}>
       {stopping ? <Square size={15} fill="currentColor" aria-hidden="true" /> : life.tired ? <BedDouble size={18} aria-hidden="true" /> : <ChevronRight size={19} aria-hidden="true"/>}{label}
     </button>
@@ -169,7 +165,8 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
           // the newly selected exercise and its command, not a clipped preview.
           if (e.detail !== 0) {
             const body=e.currentTarget.closest<HTMLElement>('.cw-sheet-body');
-            if (body?.scrollTop) body.scrollTop=0;
+            if (life.tired) body?.querySelector<HTMLElement>('.cn-lh-selected')?.scrollIntoView({block:'nearest'});
+            else if (body?.scrollTop) body.scrollTop=0;
           }
         }}>
           <Icon size={18} aria-hidden="true"/><span><b>{drill.name}</b><small>{drill.axes.map(a=>AXIS_WORD[a]).join(' · ')}</small></span>{current ? <span className="cn-lh-running-dot" aria-label="Running"/> : neededHere || suggestedHere ? <span className="cn-lh-needed-dot" aria-label={neededHere?'Needed':'Suggested'}/> : null}
@@ -179,7 +176,7 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
     {locked.length>0 && <details className="cn-lh-more" data-testid="cn-lh-locked"><summary><Lock size={16} aria-hidden="true"/>Later exercises · {locked.length}<ChevronRight size={16} aria-hidden="true"/></summary>
       <ul>{locked.map(drill=><li key={drill.id} data-testid={`lh-drill-${drill.id}`}><span><b>{drill.name}</b><small>{drill.axes.map(a=>AXIS_WORD[a]).join(' · ')}</small></span><span>Opens in home {drill.home+1}</span></li>)}</ul>
     </details>}
-    {life.last && <p className="lh-last" data-testid="lh-last"><Check size={16} aria-hidden="true"/>{trainingLine(life.last)}</p>}
+    {!life.tired && life.last && <p className="lh-last" data-testid="lh-last"><Check size={16} aria-hidden="true"/>{trainingLine(life.last)}</p>}
     <details className="cn-lh-more cn-lh-training-detail" data-testid="cn-lh-details">
       <summary>Training details<ChevronRight size={16} aria-hidden="true"/></summary>
       {axes.map(a=><p key={a.axis}>{AXIS_WORD[a.axis]}: {Number(a.rate.toFixed(3))} Effort/min{a.level<LIVING_CAP && <> · Lv {a.level+1} in ~{spell(a.left/a.rate*60_000)} of training</>}</p>)}
@@ -190,6 +187,17 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
       <p>Next-level estimates are active training time at current rates; long goals take more than one session.</p>
       <p>Matches give effort to the training attributes, or one attribute in turn without training. Matches never require energy.</p>
     </details>
+  </>;
+  return <section className="lh-train cn-lh-train" data-testid="lh-train" data-cn-living-training data-status={life.tired ? 'rest' : now ? 'active' : 'ready'}>
+    <div className="cn-lh-energy" data-testid="cn-lh-status">
+      <div><Stance size={22} aria-hidden="true" /><span><strong>{status}</strong>{life.tired ? <small>Matches stay open</small> : now && !stopping ? <small>{now.name}</small> : null}</span><b>{spell(life.tired ? restLeft(life.energyMs) : life.energyMs)} <small>{life.tired ? 'to wake' : 'energy'}</small></b></div>
+      <span className="lh-bar" role="img" aria-label={`Energy ${Math.floor(life.energyMs / ENERGY_MS * 100)}%`} style={share(life.energyMs / ENERGY_MS)}><i/></span>
+    </div>
+    {life.tired ? <>
+      <p className="cn-lh-rest-copy">Choose a workout after waking. Training won’t restart by itself.</p>
+      {life.last && <div className="cn-lh-rest-receipt" data-testid="cn-lh-rest-receipt"><Check size={18} aria-hidden="true"/><span><small>Last workout</small><strong data-testid="lh-last">{trainingLine(life.last)}</strong></span></div>}
+      <details className="cn-lh-more cn-lh-rest-plan" data-testid="cn-lh-rest-plan"><summary>Plan next workout <ChevronRight size={16} aria-hidden="true"/></summary><div className="cn-lh-rest-workout">{workout}</div></details>
+    </> : workout}
   </section>;
 }
 

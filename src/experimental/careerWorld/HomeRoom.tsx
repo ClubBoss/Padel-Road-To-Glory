@@ -152,7 +152,7 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, equipped,
       <span className="cw-ring"><Drill size={16} aria-hidden="true" /></span><b className="x2-num">{clock(life.drill.leftMs)}</b></span>}
     {living && <button type="button" className="lh-hero" data-testid="lh-hero" disabled={disabled} aria-label={living.says} onClick={onTrain}
       style={lying ? { left: `${bedX}%`, top: `${bedY}%`, width: '26%', height: '18%' } : { left: `${feet[0]}%`, top: `${(feet[1] + exerciseTop) / 2}%`, width: isExercise ? `${tall}%` : '16%', height: `${feet[1] - exerciseTop}%` }} />}
-    {living?.badge && <span className="cw-room-drill" data-testid="lh-badge" aria-hidden="true"
+    {living && living.pose !== 'idle' && living.badge && <span className="cw-room-drill" data-testid="lh-badge" aria-hidden="true"
       style={{ left: `${lying ? bedX : feet[0]}%`, top: `${lying ? bedY - 9 : exerciseTop - 2}%`, '--part': `${Math.round(living.part * 100)}%` } as CSSProperties}>{living.badge}</span>}
     {!noir && life.bankCents >= 100 && life.onCollect && <button type="button" className="cw-room-bank" data-testid="cw-room-bank" disabled={disabled} onClick={life.onCollect}
       aria-label={t(`Collect ${formatCashCents(life.bankCents)}`, `Забрать ${formatCashCents(life.bankCents)}`)}>

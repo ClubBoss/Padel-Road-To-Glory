@@ -20,7 +20,7 @@ export function momentBetween(before: Seen, now: Seen): Moment | undefined {
 export function MomentCard({ moment, inc, onClose, t, ru }: { moment: Moment; inc: IncState; onClose: () => void; t: T; ru: boolean }) {
   const l = (p: Pair) => p[ru ? 1 : 0], max = configOf(inc).maxTiers;
   const room = (tier: number) => homeEvolution(tier, max, ru, true);
-  const home = room(moment.kind === 'move' ? moment.tier : max - 1), old = moment.kind === 'move' ? room(moment.tier - 1) : undefined;
+  const home = room(moment.kind === 'move' ? moment.tier : max - 1);
   const project = moment.kind === 'project' ? PROJECTS[moment.number - 1]! : undefined, place = moment.kind === 'project' ? PROJECT_PLACE[moment.number - 1]! : 0;
   const benefit = moment.kind === 'move' ? HOME_BENEFITS[moment.tier] : undefined;
   const title = project ? l(project.title) : moment.kind === 'wing' ? t(`Legacy Wing ${moment.wing}`, `Крыло наследия ${moment.wing}`) : home?.name ?? '';
@@ -29,7 +29,7 @@ export function MomentCard({ moment, inc, onClose, t, ru }: { moment: Moment; in
       : [...(benefit ? effectLines(benefit).map(l).map(x => x.charAt(0).toUpperCase() + x.slice(1)) : []), t(`Home ${(moment as { tier: number }).tier + 1} of ${max}`, `Дом ${(moment as { tier: number }).tier + 1} из ${max}`)];
   return <section className="x2-sheet cw-moment" data-testid="cw-moment" data-kind={moment.kind}>
     {project ? <div className="cw-moment-club" style={clubStyle(place, moment.kind === 'project' ? moment.number - 1 : 0)}><span style={{ backgroundImage: `url("${projectArt(moment.kind === 'project' ? moment.number : 1)}")` }} /></div>
-      : <div className="cw-moment-room">{old && <img src={old.plate.src} alt="" decoding="async" />}{home && <img className="cw-moment-new" src={home.plate.src} alt="" decoding="async" />}</div>}
+      : <div className="cw-moment-room">{home && <img src={home.plate.src} alt="" decoding="async" fetchPriority="high" />}</div>}
     <small>{project ? venueName(FRONTIERS[place]!.name, ru) : moment.kind === 'wing' ? t('Your estate grows', 'Поместье растёт') : t('Welcome home', 'С новосельем')}</small>
     <h2 id="cw-moment-title">{title}</h2>
     <p>{lines.map(x => <span key={x}>{x}</span>)}</p>

@@ -33,7 +33,7 @@ import './freezeExperience.css';
 import { ClubRunway } from '../convergenceCup/ClubRunway';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { rivalChapter } from '../livingCareerV05/livingV05';
-import { Pencil, ArrowUpRight, BookOpen, Coins, Compass, Dumbbell, History, Layers, Play, Shirt, Swords, Target, Trophy, Video, House, Handshake } from 'lucide-react';
+import { Pencil, ArrowUpRight, BookOpen, Coins, Dumbbell, History, Layers, Play, Shirt, Swords, Target, Trophy, Video, Handshake } from 'lucide-react';
 import { livingHomeState, type RecentHomeSet } from './livingHomeModel';
 import './livingHome.css';
 import './premiumHome.css';
@@ -758,10 +758,10 @@ export function WaveX2Home({
           <img src={paintedArt("/assets/visual-world/home/bag.webp")} alt="" width={40} height={40} /><span>Wardrobe</span>
         </button>}
         {noirImprove && <button type="button" data-testid="cn-home-improve" disabled={disabled || busyPlay} onClick={showInvest}>
-          <House size={28} aria-hidden="true" /><span>Improve</span>
+          <img className="cn-home-improve-art" src={mobileRoomThumbnail(nextHome?.plate.src ?? plate.src)} alt="" width={40} height={40} decoding="async" /><span>Improve</span>
         </button>}
         {noirClub && <button type="button" data-testid="cn-home-clubhouse" aria-haspopup="dialog" disabled={disabled || busyPlay} onClick={openClubhouse}>
-          <Compass size={28} aria-hidden="true" /><span>Club{noirSpReady && <i className="cn-action-dot is-gold" aria-label="Skill points ready" />}</span>
+          <img src={paintedArt(DUET_CLUB_EMBLEMS[frontier.index] ?? DUET_CLUB_EMBLEMS[0]!)} alt="" width={40} height={40} decoding="async" /><span>Club{noirSpReady && <i className="cn-action-dot is-gold" aria-label="Skill points ready" />}</span>
         </button>}
       </nav>}
       {noir && (buildUp || titleReturn) && <div className="cn-home-alternates">{alternateTicket}</div>}

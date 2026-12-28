@@ -78,7 +78,7 @@ export function RoomThings({ tier, world, disabled, onShop }: { tier: number; wo
     {(['wall', 'floor'] as const).map(place => { const thing = thingById(show[place]); return thing && <span key={thing.id} className="cw-lived" data-place={place} data-testid={`cw-room-${place}`} role="img" aria-label={thing.name} style={box(at[place], place === 'floor')}><ThingArt id={thing.id} /></span>; })}
     {(() => { const pet = thingById(show.pet); return pet && <button type="button" className="cw-lived cw-pet" data-place="pet" data-testid="cw-room-pet" data-mood={won === undefined ? undefined : won ? 'glad' : 'near'} aria-label={pet.name} disabled={disabled} style={box(at.pet, true)} onClick={() => setHop(n => n + 1)}>
       <span key={hop} data-hop={hop > 0 || undefined}><ThingArt id={pet.id} /></span>{hop > 0 && <Heart key={`h${hop}`} size={18} fill="#ff6b81" strokeWidth={0} aria-hidden="true" />}</button>; })()}
-    {onShop && <button type="button" className="cw-room-shop" data-testid="cw-room-shop" disabled={disabled} aria-label="Things for your home" onClick={onShop}><PawPrint size={20} aria-hidden="true" /></button>}
+    {onShop && <button type="button" className="cw-room-shop" data-testid="cw-room-shop" disabled={disabled} aria-label="Things for your home" onClick={onShop}><PawPrint size={20} aria-hidden="true" /><span className="cn-room-decor" aria-hidden="true"><ThingArt id="cactus" /><small>Decor</small></span></button>}
   </>;
 }
 

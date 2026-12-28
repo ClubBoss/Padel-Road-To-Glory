@@ -4,6 +4,7 @@
   background: var(--cn-ink);
   color: var(--cn-text);
   gap: 8px;
+  padding-bottom: 10px;
 }
 .x2[data-court-noir] #court-noir-home .x2-room {
   background:
@@ -19,6 +20,7 @@
   width: min(100%, 460px);
   margin: 0 auto;
   aspect-ratio: 1;
+  container-type: inline-size;
 }
 .x2[data-court-noir] #court-noir-home .cw-room-heading {
   padding: 6px var(--cn-gutter) 4px;
@@ -63,11 +65,22 @@
   cursor: default;
 }
 /* Keep active authored corners and the rest/exercise sprite untouched. */
+.cw-room-shop .cn-room-decor { display: none; }
 .x2[data-court-noir] #court-noir-home .cw-room-shop {
+  width: 52px;
+  height: 50px;
+  border-radius: 12px;
   background: var(--cn-surface);
   border-color: var(--cn-line);
   color: var(--cn-teal);
   box-shadow: none;
+}
+.x2[data-court-noir] #court-noir-home .cw-room-shop > svg { display: none; }
+.x2[data-court-noir] #court-noir-home .cn-room-decor { display: grid; place-items: center; gap: 0; color: var(--cn-text); font: 650 10px/1.2 var(--cn-body); }
+.x2[data-court-noir] #court-noir-home .cn-room-decor > svg { width: 28px; height: 28px; }
+.x2[data-court-noir] #court-noir-home .cw-room .cw-nail > :is(img,svg) {
+  position: absolute; left:50%; top:50%; translate:-50% -50%;
+  width:auto; height:28px; height:min(14cqi,54px); max-width:100%; max-height:none; object-fit:contain;
 }
 .x2[data-court-noir] #court-noir-home .x2-ticket {
   margin-inline: var(--cn-gutter);
@@ -151,6 +164,7 @@
   height: 40px;
   object-fit: contain;
 }
+.x2[data-court-noir] #court-noir-home .cn-home-rail .cn-home-improve-art { border-radius: 7px; mask-image: radial-gradient(ellipse 70% 65%, #000 65%, transparent 100%); }
 .x2[data-court-noir] #court-noir-home .cn-home-rail > button > svg { color: var(--cn-teal); margin-block: 5px; }
 .x2[data-court-noir] #court-noir-home .cn-home-rail > button > span { position: relative; }
 .x2[data-court-noir] #court-noir-home .cn-action-dot {
@@ -303,8 +317,8 @@
 #court-noir-home .cn-invest .cw-spend button > b > small, #court-noir-home .cn-invest-benefit { font: 500 12px/1.3 var(--x2-body, sans-serif); color: #ccd8d8; }
 #court-noir-home .cn-invest .cw-spend button > b > svg { display: none; }
 #court-noir-home .cn-home-fold > summary { min-height:44px; display:flex; align-items:center; gap:8px; cursor:pointer; }
-#court-noir-home .cn-home-fold > summary::after { content:'▸'; margin-left:auto; }
-#court-noir-home .cn-home-fold[open] > summary::after { content:'▾'; }
+#court-noir-home .cn-home-fold > summary { list-style:none; }
+#court-noir-home .cn-home-fold > summary::-webkit-details-marker { display:none; }
 #court-noir-home .cn-home-fold > summary span { color:#c1d1d1; font-variant-numeric: tabular-nums; }
 #court-noir-home .cn-next-stage { margin:0 0 4px; color:#c1d1d1; font-size:12px; }
 @media (max-height:660px) { #court-noir-home .cw-next-home[data-noir] figure img { height:126px; } }
@@ -313,7 +327,8 @@
 #court-noir-home .cn-drill-return summary { position:relative; min-height:44px; padding:3px 18px 3px 0; display:grid; align-content:center; cursor:pointer; }
 #court-noir-home .cn-drill-return summary small { color:#b7c7c9; font-size:11px; }
 #court-noir-home .cn-drill-return summary strong { color:#d9efc7; font-size:15px; }
-#court-noir-home .cn-drill-return summary::after { content:'⌄'; position:absolute; right:4px; top:14px; color:#b7c7c9; }
+#court-noir-home .cn-drill-return summary::after { content:''; position:absolute; right:4px; top:14px; margin:0; width:8px; height:8px; border:solid #b7c7c9; border-width:0 2px 2px 0; rotate:45deg; }
+#court-noir-home .cn-drill-return details[open] summary::after { rotate:225deg; margin:0; }
 #court-noir-home .cn-drill-return summary::-webkit-details-marker { display:none; }
 #court-noir-home .cn-drill-return p { margin:2px 0; font-size:13px; }
 #court-noir-home .cn-drill-return button { min-height:44px; border:0; padding:4px 8px; color:inherit; background:none; font:600 13px/1.25 var(--x2-body,sans-serif); cursor:pointer; }
@@ -321,8 +336,8 @@
 #court-noir-home [data-deck-panel=more] .cn-archive-fold,
 #court-noir-home [data-deck-panel=more] > .pv-home-disclosure { margin:0; padding:0; border:0; border-bottom:1px solid #36474b; border-radius:0; background:transparent; box-shadow:none; }
 #court-noir-home .cn-archive-fold > summary { display:flex; align-items:center; gap:12px; min-height:56px; padding:2px 4px; cursor:pointer; }
-#court-noir-home .cn-archive-fold > summary::after { content:'⌄'; margin-left:auto; color:#bccece; }
-#court-noir-home .cn-archive-fold[open] > summary::after { transform:rotate(180deg); }
+#court-noir-home :is(.cn-home-fold,.cn-archive-fold) > summary::after { content:''; flex:none; width:8px; height:8px; margin:0 4px 0 auto; border:solid #bccece; border-width:0 2px 2px 0; rotate:45deg; transform:none; }
+#court-noir-home :is(.cn-home-fold,.cn-archive-fold)[open] > summary::after { rotate:225deg; margin-top:4px; }
 #court-noir-home .cn-archive-fold > summary::-webkit-details-marker { display:none; }
 #court-noir-home .cn-archive-fold > summary strong,#court-noir-home .cn-archive-fold > summary small { display:block; }
 #court-noir-home .cn-archive-fold > summary small { color:#bed1cf; font-size:12px; }
@@ -353,3 +368,22 @@
   .x2[data-court-noir] #court-noir-home > .cw-case-row > b { min-height: 44px; min-width: 76px; }
   #court-noir-home .cn-drill-return summary { padding-block: 0; line-height: 1.15; }
 }
+
+/* Secondary cards can scroll under the Home dock; give them a calm scroll
+ * edge and room to clear it, without covering the compact return shortcuts. */
+.x2[data-court-noir]:has(#court-noir-home):not(:has(#court-noir-home > :is(.cw-case-row,.cn-drill-return))) .x2-dock::before {
+  content: ''; position:absolute; inset:-12px 0 auto; height:12px; pointer-events:none; background:linear-gradient(transparent,var(--cn-ink));
+}
+@media (max-height:600px) and (orientation:portrait) {
+  .x2[data-court-noir] #court-noir-home:not(:has(> :is(.cw-case-row,.cn-drill-return))) .premium-home-stage {
+    width:min(100%,max(188px,calc(100svh - 380px)));
+  }
+}
+@media (min-height:661px) and (orientation:portrait) {
+  .x2[data-court-noir] #court-noir-home:has(.lh-ready):not(:has(> :is(.cw-case-row,.cn-drill-return))) .premium-home-stage {
+    width:min(100%,460px,max(310px,calc(100svh - 512px)));
+  }
+}
+/* A funding plan already contains its exact gym requirement and breakdown.
+ * The independent gym catalogue remains available through All investments. */
+#court-noir-home [data-deck-panel='invest']:has(> [data-testid='cw-next-home']) > :not([data-testid='cw-next-home']) { display:none; }
