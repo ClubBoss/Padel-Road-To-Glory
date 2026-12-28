@@ -79,7 +79,7 @@ export function pointAllocationPreview(rpg: RpgState, delta: DeltaState, axis: A
     full, canFreeRpgPoint: next.activeAngle && next.learnedAngle && angleAccess(next) };
 }
 
-export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTechnique, onReviewNetRush, netRush = false, compact = false, detailId = 'allocate-review-detail' }: {
+export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTechnique, onReviewNetRush, netRush = false, compact = false, sportingChoice = false, detailId = 'allocate-review-detail' }: {
   choice: NonNullable<ReturnType<typeof pointAllocationPreview>>;
   t: T;
   onInvest: () => void;
@@ -88,6 +88,8 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTec
   onReviewNetRush?: (opener: HTMLButtonElement) => void;
   netRush?: boolean;
   compact?: boolean;
+  /** Current English ordinary Sporting Choice only. Historical disclosures stay intact. */
+  sportingChoice?: boolean;
   detailId?: string;
 }) {
   const name = t(names[choice.axis][0], names[choice.axis][1]);
@@ -125,6 +127,7 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTec
   const reviewRush = netRush && choice.rushCompetes && onReviewNetRush;
   const rushTierGain = netRush && choice.rushTierBefore && choice.rushTierAfter &&
     choice.rushTierAfter > choice.rushTierBefore ? choice.rushTierAfter : undefined;
+  const visibleAlternative = sportingChoice && (techniqueAlternative || reviewRush);
   const kit = gearValue(choice.kit);
   const signedKit = kit > 0 ? '+'+kit : String(kit);
   if (compact) return <div className="legacy-point-review road13-point-review" data-testid="allocate-review">
@@ -138,18 +141,21 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTec
       <small>Permanent · {choice.remaining} {choice.remaining===1?'point':'points'} left</small>
       {choice.techniquesWaiting.length > 0 && <small data-testid="allocate-technique-waiting">
         Keep this point if you want to equip {choice.techniquesWaiting[0]} instead.
+        {visibleAlternative && ' Equipping reserves a refundable point.'}
       </small>}
     </div>
     <div className="legacy-point-actions">
       <button type="button" data-testid="allocate-confirm" aria-describedby={detailId} onClick={onInvest}>Invest 1 point in {name}</button>
+      {sportingChoice && reviewRush && <button type="button" data-testid="allocate-review-net-rush" onClick={event=>reviewRush(event.currentTarget)}>Review Net Rush for Live</button>}
+      {sportingChoice && techniqueAlternative && <button type="button" data-testid="allocate-review-technique" onClick={onReviewTechnique}>Review Soft Angle for Live</button>}
       <button type="button" data-testid="allocate-keep" onClick={onKeep}>Keep point</button>
     </div>
-    {(choice.comparison || reviewRush || techniqueAlternative || rushTierGain) && <details className="r9-sp-breakdown">
+    {(choice.comparison || (!sportingChoice && (reviewRush || techniqueAlternative)) || rushTierGain) && <details className="r9-sp-breakdown">
       <summary>Base, rank &amp; gear</summary>
       {choice.comparison && <GrowthComparison comparison={choice.comparison} t={t}/>}
       {rushTierGain && <small data-testid="allocate-rush-tier-gain">Net Rush mastery {choice.rushTierBefore} → {rushTierGain}. Requires an equipped technique and an Auto opening.</small>}
-      {reviewRush && <button type="button" data-testid="allocate-review-net-rush" onClick={event=>reviewRush(event.currentTarget)}>Review Net Rush for Live</button>}
-      {techniqueAlternative && <button type="button" data-testid="allocate-review-technique" onClick={onReviewTechnique}>Review Soft Angle for Live</button>}
+      {!sportingChoice && reviewRush && <button type="button" data-testid="allocate-review-net-rush" onClick={event=>reviewRush(event.currentTarget)}>Review Net Rush for Live</button>}
+      {!sportingChoice && techniqueAlternative && <button type="button" data-testid="allocate-review-technique" onClick={onReviewTechnique}>Review Soft Angle for Live</button>}
     </details>}
   </div>;
   return <div className="legacy-point-review" data-testid="allocate-review">

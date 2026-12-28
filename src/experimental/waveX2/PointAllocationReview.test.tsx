@@ -5,6 +5,7 @@ import { createArchiveCareer } from '../v10g/sportFirst';
 import { prepareDeltaMatch } from '../w19/deltaEngine';
 import { LegacyAthlete } from './LegacyAthlete';
 import { PointAllocationReview, pointAllocationPreview, pointAllocationReceipt } from './PointAllocationReview';
+import { NoirDevelopment } from '../athleteMastery9/noirDevelopmentContext';
 
 const noop = () => {};
 const delta = createArchiveCareer(1000,'sport-stable');
@@ -206,4 +207,68 @@ it('shows a receipt only after the exact viewed rank and one-point change is dur
   expect(pointAllocationReceipt(mark,{...next, xp:next.xp+1},delta)).toBeNull();
   expect(pointAllocationReceipt(mark,next,delta)).toMatchObject({axis:'control',rankBefore:0,rankAfter:1,remaining:0,lessons:['soft_angle']});
   expect(pointAllocationReceipt(mark,next,{...delta, trialPartner:'mateo'})).toMatchObject({lessons:[]});
+});
+
+
+const earlyOrdinary = {
+  ...earned, techniqueProfileV1: 'ordinary-techniques-v1' as const,
+  techniqueOrdinaryMatch:earned.earnedSets[0],
+};
+const earlyLearned = {...earlyOrdinary,ranks:{...earlyOrdinary.ranks,control:1},learnedAngle:true};
+
+it('offers the actual last-point alternative outside the collapsed gear explanation in current ordinary English UX',()=>{
+  const atTwo=creditSet(earlyLearned,{id:'second-ordinary',won:false});
+  const choice=pointAllocationPreview(atTwo,delta,'power',true)!;
+  expect(choice).toMatchObject({angleBefore:'can-equip',angleAfter:'needs-point',remaining:0});
+  const render=(c:typeof choice, current=true)=>renderToStaticMarkup(<PointAllocationReview choice={c} t={text} compact
+    sportingChoice={current} onInvest={noop} onKeep={noop} onReviewTechnique={noop}/>);
+  const html=render(choice);
+  expect(html).toMatch(/data-testid="allocate-review-technique"[^>]*>Review Soft Angle for Live/);
+  expect(html.indexOf('allocate-review-technique')).toBeLessThan(html.indexOf('Base, rank &amp; gear'));
+  expect(html.match(/data-testid="allocate-review-technique"/g)).toHaveLength(1);
+  expect(html).toContain('refundable');
+  expect(render(choice,false).indexOf('allocate-review-technique')).toBeGreaterThan(render(choice,false).indexOf('Base, rank &amp; gear'));
+  const three=creditSet(creditSet(atTwo,{id:'third',won:true}),{id:'fourth',won:true});
+  expect(render(pointAllocationPreview(three,delta,'power',true)!)).not.toContain('allocate-review-technique');
+  expect(atTwo.activeAngle).toBe(false);
+});
+
+it('shows truthful learned but unavailable state and conditional V6 contact instruction while preserving the historical path',()=>{
+  const render=(rpg:Parameters<typeof LegacyAthlete>[0]['rpg']=earlyLearned,options:Partial<Parameters<typeof LegacyAthlete>[0]>={})=>renderToStaticMarkup(
+    <NoirDevelopment.Provider value={true}><LegacyAthlete rpg={rpg} delta={delta} ru={false} disabled={false} act={noop}
+      integratedRpg staminaCareer reviewPermanentAllocation sportingChoice {...options}/></NoirDevelopment.Provider>);
+  const html=render();
+  expect(html).toContain('Learned · not equipped');
+  expect(html).toContain('At the net, drag wide across court and slightly up.');
+  expect(html).toContain('8 Athlete XP');
+  expect(html).toContain('refundable');
+  expect(html).toContain('ordinary Live');
+  expect(html).toContain('not every rally');
+  expect(html).toMatch(/data-testid="convergence-angle" disabled=""/);
+  const atTwo=creditSet(earlyLearned,{id:'second-ordinary',won:false});
+  const available=render(atTwo);
+  expect(available).toContain('1 point available');
+  expect(available).not.toContain('8 Athlete XP');
+  expect(render(earlyLearned,{sportingChoice:false})).toContain('A prepared short diagonal volley aims closer.');
+  expect(render(earlyLearned,{sportingChoice:false})).not.toContain('At the net, drag wide across court and slightly up.');
+  expect(render(earlyLearned,{disabled:true})).not.toContain('8 Athlete XP');
+  expect(render(earlyLearned,{delta:{...delta,trialPartner:'mateo'}})).not.toContain('At the net, drag wide across court and slightly up.');
+});
+
+it('changes only the existing same-rival preparation CTA when an equipped technique has a lawful practice context',()=>{
+  const rpg={...creditSet(earlyLearned,{id:'second-ordinary',won:false}),activeAngle:true};
+  const preparedReturn={rival:'Mia & Leo',mode:'live' as const,open:noop};
+  const render=(options:Partial<Parameters<typeof LegacyAthlete>[0]>={})=>renderToStaticMarkup(
+    <NoirDevelopment.Provider value={true}><LegacyAthlete rpg={rpg} delta={delta} ru={false} disabled={false} act={noop}
+      integratedRpg staminaCareer reviewPermanentAllocation sportingChoice preparedReturn={preparedReturn} ordinaryPracticeReturn {...options}/></NoirDevelopment.Provider>);
+  const html=render();
+  expect(html).toContain('Mia &amp; Leo');
+  expect(html).toContain('Match setup · practice or play');
+  expect(html).toContain('Focus on Soft Angle');
+  expect(html.match(/data-testid="wx-attributes-prepared-return"/g)).toHaveLength(1);
+  expect(render({ordinaryPracticeReturn:false})).toContain('Back to Live setup');
+  expect(render({rpg:{...rpg,activeAngle:false}})).not.toContain('Match setup · practice or play');
+  expect(render({preparedReturn:{...preparedReturn,mode:'quick'}})).toContain('Back to Quick setup');
+  expect(render({disabled:true})).not.toContain('Match setup · practice or play');
+  expect(render({delta:prepareDeltaMatch(delta,false,'balanced')})).not.toContain('Match setup · practice or play');
 });
