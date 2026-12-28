@@ -942,11 +942,21 @@ export function WaveX2Matchday({
   // Career World: the one choice of this screen comes first, what is known about the rivals right under it.
   const planFirst = careerWorldPage(), calm = planFirst && Boolean(rivalMemory), called = Boolean(call) && calm, prepared = premiumOrdinary || premiumTitlePrep || called, scouting = !invalid && !draft && rivalName && rivalMemory?.(rivalName);
   const noirPlan = courtNoir && calm && showMatch;
+  // This is the same already-legal Live action as the ordinary Matchday
+  // footer. A native modal must close before invoking it; no extra prepare,
+  // alternate live mode, Quick result or draft recovery is introduced.
+  const launchLive = () => onPlay(selection, quicker ? 3 : undefined);
+  const preparePlay = noirPlan && !ru && !draft && live && !invalid && !quickRunning &&
+    !selectedVeteran && !arenaEvent && !tour && (premiumOrdinary || premiumTitlePrep)
+    ? <button type="button" className="x2-cta road11-prep-play" data-testid="road11-prep-play"
+        disabled={disabled || pending || invalid} onClick={() => { prepareSheet.current?.close(); launchLive(); }}>
+      <Play size={18} aria-hidden="true" /><span>{playLabel}{!pending && <small>{rivalName}{quicker ? ' · Quicker Auto 3×' : alone ? ' · Manual' : ''}</small>}</span>
+    </button> : undefined;
   const scoutRead = careerWorldPage() && !ru && rivalName ? planMatchupRead(rivalName, displayPlan, rivalHistory?.(rivalName), (call ?? calledDraft)?.style) : undefined;
   const scoutNote = noirPlan ? scoutRead?.fitNote : scoutRead?.historyNote ?? scoutRead?.fitNote;
   const scoutTechnical = noirPlan && scouting && scoutRead?.tendency ? <div className="cn-scout-technical">
-    <strong>{scoutRead.tendency.label}</strong>{scoutRead.tendency.stats && <small>{scoutRead.tendency.stats}</small>}
-    {scoutNote && <small>{scoutNote}</small>}{scoutRead.historyNote && <small>{scoutRead.historyNote}</small>}</div> : undefined;
+    <span className="road11-scout-type">{scoutRead.tendency.label}</span>{scoutNote && <strong className="road11-scout-fit">{scoutNote}</strong>}
+    {scoutRead.tendency.stats && <small>{scoutRead.tendency.stats}</small>}{scoutRead.historyNote && <small>{scoutRead.historyNote}</small>}</div> : undefined;
   const noirTourScout = noirPlan && Boolean((lateLive || tour && arenaEvent) && scouting);
   const scoutButton = calm && scouting && <button type="button" data-testid="cw-rival-open" aria-haspopup="dialog" onClick={() => openSheet(rivalSheet.current)}>
     <BarChart3 size={18} aria-hidden="true" />{noirPlan ? 'Scout rivals' : 'You and them'}</button>;
@@ -1301,7 +1311,7 @@ export function WaveX2Matchday({
         {calm && sideDoor?.other && sideRow}
         {!noirPlan && calm && (scouting || prepared) && <div className="cw-match-more">{scoutButton}{prepareButton}</div>}
         {calm && scouting && <Sheet ref={rivalSheet} id="cw-rival-sheet" title={rivalName}>{scoutTechnical}{scouting}</Sheet>}
-        {calm && prepared ? <Sheet ref={prepareSheet} id={premiumOrdinary ? 'pv-match-prepare' : 'pv-title-prepare'} title="Match preparation">
+        {calm && prepared ? <Sheet ref={prepareSheet} id={premiumOrdinary ? 'pv-match-prepare' : 'pv-title-prepare'} title="Match preparation" footer={preparePlay}>
           {!(noirPlan && !ru) && <>
             {noirPlan && scoutNote && tacticAction}
             {!premiumTitlePrep && <>{programStakes}{firstLiveGuide}{sessionNote}</>}
@@ -1452,7 +1462,7 @@ export function WaveX2Matchday({
             {live ? (
               <button type="button" className={premiumOrdinary ? "x2-cta is-block pv-primary" : "x2-cta is-block"} data-testid="wx-play-now" ref={nextPlay}
                 aria-describedby={[clubStakes && 'wx-club-match-stakes', showSessionNote && 'wx-live-session-note', showTitleLiveNote && 'wx-title-live-note'].filter(Boolean).join(' ') || undefined}
-                disabled={disabled || pending || invalid} onClick={() => onPlay(selection, quicker ? 3 : undefined)}>
+                disabled={disabled || pending || invalid} onClick={launchLive}>
                 <Play size={18} aria-hidden="true" />
                 {!pending && launchPreparation
                   ? <span>{playLabel}<small data-testid="wx-play-receive">{worldFormat && `${FORMAT_NAME[worldFormat][ru ? 1 : 0]} · `}{launchPreparation}</small></span>

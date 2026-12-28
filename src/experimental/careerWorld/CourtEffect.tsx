@@ -101,6 +101,14 @@ export function scoutFormRead(you: CourtForm, rival: CourtForm): string {
   return edge.length === 3 ? 'You lead in drive, speed and accuracy'
     : edge.length ? 'Your edge: ' + edge.join(' and ') : 'Similar drive, speed and accuracy';
 }
+/** Read a reference characteristic in plain language. Use the same
+ * small 0.4% cutoff as the existing duel summary; no win-odds estimate. */
+export function scoutAxisLeads(a: CourtForm,b: CourtForm): readonly {label:string;lead:'you'|'them'|'close'}[] {
+  const lead = (now: number, other: number) => now > other * 1.004 ? 'you' as const : other > now * 1.004 ? 'them' as const : 'close' as const;
+  return [{label:'Drive',lead:lead(a.shot,b.shot)}, {label:'Movement',lead:lead(a.run,b.run)},
+    {label:'Accuracy',lead:a.spread < b.spread * (1-.004) ? 'you' : b.spread < a.spread * (1-.004) ? 'them' : 'close'}];
+}
+
 /** Matchday: both sides on one scale and, where they lead, the one drill that answers it. */
 export function CourtDuel({ state, you = state.athlete.athleteName, rpg, rival, plan, title, club, cup, elite, call, onDrill, disabled, ru, t }: { /** The pair that came for the Crown. */ call?: CallPairV1; state: DeltaState; /** The player's own name. */ you?: string; rpg?: RpgState; rival: string; plan: MatchPlan; title: boolean; club?: number; cup?: DeltaArenaEvent; elite?: boolean;
   onDrill?: (axis: PrimaryAxisId, keyboard: boolean) => void; disabled?: boolean; ru: boolean; t: T }) {
@@ -119,6 +127,10 @@ export function CourtDuel({ state, you = state.athlete.athleteName, rpg, rival, 
   return <section className="cw-court-effect" data-testid="cw-court-duel">
     {brief && <p className="duel-edge"><b>{edge ?? scoutFormRead(duel.me, duel.them)}</b>
       {metric && <small>{rival}: {courtValue(metric, duel.them[metric], false, duel.me[metric])} {unit(metric, false)} · {you}: {courtValue(metric, duel.me[metric], false, duel.them[metric])} {unit(metric, false)}</small>}</p>}
+    {brief && <dl className="road11-scout-leads" data-testid="road11-scout-leads" aria-label="Reference court strengths, not match odds">
+      {scoutAxisLeads(duel.me,duel.them).map(({label,lead}) => <div key={label} data-lead={lead}><dt>{label}</dt>
+        <dd>{lead === 'you' ? 'Your edge' : lead === 'them' ? 'Rival edge' : 'Close'}</dd></div>)}
+    </dl>}
     {brief ? <MatchDisclosure id="road8-scout-compare" title="Compare court numbers">{comparisons}</MatchDisclosure> : comparisons}
     {duel.gap && onDrill && !busy && !gapCapped && <button type="button" className="x2-btn is-small is-quiet" data-testid="cw-duel-drill" data-axis={duel.gap} disabled={disabled} onClick={e => onDrill(duel.gap!, e.detail === 0)}>
       <Dumbbell size={16} aria-hidden="true" />{state.livingV1 && !ru ? `Train ${AXIS_NAME[duel.gap][0]}` : t(`Train ${AXIS_NAME[duel.gap][0]} · 1 min`, `Тренировать: ${AXIS_NAME[duel.gap][1]} · 1 мин`)}</button>}
