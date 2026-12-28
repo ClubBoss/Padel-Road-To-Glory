@@ -3,11 +3,11 @@ import { NoirDevelopment } from '../athleteMastery9/noirDevelopmentContext';
 import { ChevronDown } from 'lucide-react';
 import type { PrimaryAxisId } from '../../core/types';
 import { staminaCareerBenefit } from './staminaCareerCopy';
-import { angleAccess, availableSp, type Axis, type RpgState } from '../../lib/legacies/progression';
+import { availableSp, type Axis, type RpgState } from '../../lib/legacies/progression';
 import type { DeltaState } from '../w19/deltaEngine';
 import { AthleteTrainerBudget, type AthleteTrainerBudgetControls } from '../incrementalV02/AthleteTrainerBudget';
 import { buildPracticeHref, BUILD_SITUATIONS } from './buildChoice';
-import { BUILD_MASTERY_TARGET, CAREER_BUILDS, buildLiveAxes, buildProgress, buildSteps, enduranceProgress, isHybridBuild, type CareerBuild } from './careerBuild';
+import { BUILD_MASTERY_TARGET, CAREER_BUILDS, buildAngleAccess, buildLiveAxes, buildProgress, buildSteps, enduranceProgress, isHybridBuild, type CareerBuild } from './careerBuild';
 import { AXIS, type T } from './waveX2Model';
 
 const FEED: Record<'overhead' | 'glass' | 'volley', [string, string]> = {
@@ -91,6 +91,7 @@ export function CareerBuildCard({ state, rpg, build, onChoose, onTrain, onAlloca
       {build === 'endurance' && <p className="x2-small" data-testid="wx-career-build-endurance-effect">
         {staminaCareer ? staminaCareerBenefit(t) : t('In career Live sets, Endurance can steady hard stretched or off-glass returns after a long run in the same point. It adds no speed or reach. Its effect is still under evaluation.',
           'В живых сетах карьеры выносливость может снизить разброс трудных возвратов в растяжке или от стекла после долгого бега в розыгрыше. Скорости и радиуса не добавляет. Эффект ещё оценивается.')}</p>}
+      {!ru && steps.needsLiveSet && <p className="x2-small" data-testid="wx-build-live-witness">Soft Angle requires an ordinary Live set and permanent Control rank 1. Quick sets do not qualify.</p>}
       {target && <p className="x2-small" data-testid="wx-career-build-target">
         {t(`Mastery direction: ${target.en} (${target.id}). Its court option is not released yet; your ranks already count toward it.`,
           `Направление мастерства: ${target.ru} (${target.id}). Игровая опция ещё не выпущена; ранги уже идут в зачёт.`)}
@@ -109,7 +110,7 @@ export function CareerBuildCard({ state, rpg, build, onChoose, onTrain, onAlloca
         {steps.angleReview && onReviewAngle && <button type="button" className="x2-btn is-small is-quiet" style={{ minHeight: 44 }} disabled={disabled}
           data-testid="wx-career-build-review-angle" data-angle={steps.angleReview} onClick={onReviewAngle}>
           {steps.angleReview === 'equip' ? t('Review Soft Angle for Live', 'Посмотреть «Мягкий угол» для Live')
-            : steps.angleReview === 'equipped' ? t('Review equipped Soft Angle', 'Посмотреть оснащённый «Мягкий угол»')
+            : !ru && steps.angleReview==='needs-slot' ? 'Soft Angle · free an equipped slot' : steps.angleReview === 'equipped' ? t('Review equipped Soft Angle', 'Посмотреть оснащённый «Мягкий угол»')
             : t('Soft Angle · learned', '«Мягкий угол» · изучен')}</button>}
         {steps.drillAxis && onTrain && <button type="button" className="x2-btn is-small" style={{ minHeight: 44 }} disabled={disabled}
           data-testid="wx-career-build-drill" onClick={() => onTrain(steps.drillAxis!)}>
@@ -192,7 +193,7 @@ export function ResultBuildStep({ state, rpg, build, onOpen, ru, t }: {
 }) {
   const steps = buildSteps(state, rpg, build);
   const next = steps.pointNeedsTechniqueReview
-    ? rpg && angleAccess(rpg) ? t('review the skill point or Soft Angle', 'выбрать вложение очка или «Мягкий угол»')
+    ? rpg && buildAngleAccess(rpg) ? t('review the skill point or Soft Angle', 'выбрать вложение очка или «Мягкий угол»')
       : t('review what investing unlocks', 'посмотреть, что откроет вложение очка')
     : steps.angleReview === 'equip' ? t('review Soft Angle for Live', 'посмотреть «Мягкий угол» для Live')
     : steps.pointAxis ? t(`place a point in ${axisLabel(steps.pointAxis, false)}`, `вложить очко в «${axisLabel(steps.pointAxis, true)}»`)
