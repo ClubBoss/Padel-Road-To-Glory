@@ -1140,3 +1140,150 @@
   }
   .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] [data-testid='cw-career-road'][data-court-noir-road] .cw-map-rival .x2-pair { width:62px; height:44px; }
 }
+
+/* Story reads like an illustrated chapter book, not a clipped carousel.
+   Only the current English notebook uses the left-aligned snap. */
+.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] [data-testid='cw-story-shelf'] .cw-chapters[data-notebook] {
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline-start: 2px;
+}
+.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] [data-testid='cw-story-shelf'] .cw-chapters[data-notebook] > li {
+  scroll-snap-align: start;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] [data-testid='cw-story-shelf'] .cw-tabs button {
+  padding-block: 10px 6px;
+}
+.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] [data-testid='cw-story-shelf'] .cw-tabs button[data-fresh]::after {
+  top: 3px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+}
+@media (max-width: 350px) {
+  .x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] [data-testid='cw-story-shelf'] .cw-tabs strong {
+    font-size: 13px;
+  }
+}
+
+/* A single earned scene fits on the same row at phone widths; all earned
+   episodes still have their individual buttons when there are several. */
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-folio-people li[data-scene-count='1'] {
+  grid-template-columns: 40px minmax(0,1fr) auto;
+  column-gap: 8px;
+}
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-folio-people li[data-scene-count='1'] > img {
+  width: 40px;
+  height: 40px;
+}
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-folio-people li:is([data-scene-count='2'],[data-scene-count='3']) > .cn-folio-scenes {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: -5px;
+}
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-folio-people .cn-folio-scenes button {
+  min-height: 44px;
+  padding-inline: 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-folio-person-copy {
+  overflow-wrap: anywhere;
+}
+
+/* The existing goal picker remains one tap. Tinted skill badges keep the
+   small symbols readable next to the painted room, trophy and portraits. */
+.x2[data-court-noir] [data-testid='cn-personal-goals'] .cn-goal-list i[data-ambition-kind] {
+  border: 1px solid #58746a;
+  border-radius: 50%;
+  color: #a7d9c8;
+  background: radial-gradient(circle at 36% 26%,#47615b,#203b39);
+  box-shadow: inset 0 1px #ffffff18;
+}
+.x2[data-court-noir] [data-testid='cn-personal-goals'] .cn-goal-list i[data-ambition-kind='skill-power'],
+.x2[data-court-noir] [data-testid='cn-personal-goals'] .cn-goal-list i[data-ambition-kind='collection'] {
+  border-color: #9e8054;
+  color: #f0d187;
+  background: radial-gradient(circle at 34% 24%,#705c3a,#3b352c);
+}
+.x2[data-court-noir] [data-testid='cn-personal-goals'] .cn-goal-list i[data-ambition-kind] > svg {
+  width: 25px;
+  height: 25px;
+  stroke-width: 1.8;
+}
+
+/* One clear primary sporting action. The alternate pairs are still the
+   existing admission-checked choices, never auto-started or promised prizes. */
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] [data-testid='cw-career-pairs'] .cn-folio-lead .cn-circuit-primary {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-height: 46px;
+  margin-top: 5px;
+  background: linear-gradient(115deg,#f6dfa0,var(--cnc-gold));
+  color: var(--cnc-ink);
+  border: 1px solid var(--cnc-gold);
+  border-radius: 9px;
+  box-shadow: 0 2px #99763c;
+  font: 700 15px/1.2 var(--cnc-body);
+  cursor: pointer;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] [data-testid='cw-career-pairs'] .cn-folio-choices {
+  padding: 10px;
+  gap: 8px;
+  border: 1px solid var(--cnc-line);
+  border-radius: var(--cnc-radius);
+  background: var(--cnc-surface);
+}
+.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-folio-choices h3,
+.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-folio-choices > small {
+  padding-inline: 2px;
+}
+
+/* Keep the permitted records and circuit tools together in the same native
+   disclosures, with a single marker and matching sentence-case label. */
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] :is(.cn-folio-archive,.cn-folio-circuit) > details {
+  border: 1px solid var(--cnc-line);
+  border-radius: var(--cnc-radius);
+  background: var(--cnc-surface);
+  overflow: hidden;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] :is(.cn-folio-archive,.cn-folio-circuit) > details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px 13px;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--cnc-text);
+  font: 650 14px/1.3 var(--cnc-body);
+  border: 0;
+  list-style: none;
+}
+.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] :is(.cn-folio-archive,.cn-folio-circuit) > details > summary::-webkit-details-marker {
+  display: none;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] :is(.cn-folio-archive,.cn-folio-circuit) > details > summary > :is(svg.lucide-chevron-down,svg.lucide-chevron-right) {
+  display: none;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] :is(.cn-folio-archive,.cn-folio-circuit) > details > summary::after {
+  content: '›';
+  flex: none;
+  display: block;
+  width: auto;
+  height: auto;
+  margin: 0 0 0 auto;
+  border: 0;
+  rotate: none;
+  opacity: 1;
+  color: var(--cnc-muted);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1;
+  transform: none;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] :is(.cn-folio-archive,.cn-folio-circuit) > details[open] > summary::after {
+  transform: rotate(90deg);
+}

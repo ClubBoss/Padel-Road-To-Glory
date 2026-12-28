@@ -221,7 +221,7 @@ function AmbitionPicker({ notebook=false, career, state, inc, act, onDone, disab
   };
   if(notebook) return <div className="cn-goal-list" data-testid="cn-ambitions">
     <ul>{list.map(a=><li key={a.id}><button type="button" data-testid={`cw-ambition-${a.id}`} disabled={disabled||saving||!act} aria-pressed={mine===a.id} onClick={()=>void commit(a.id)}>
-      <i><AmbitionArt id={a.id} goal={a.goal!} state={state} inc={inc} ru={ru}/></i><span><strong>{a.name[0]}</strong><small>{shortTitle(a.goal!,false)}</small></span>
+      <i data-ambition-kind={a.id.startsWith('skill-')||a.id==='collection'?a.id:undefined}><AmbitionArt id={a.id} goal={a.goal!} state={state} inc={inc} ru={ru}/></i><span><strong>{a.name[0]}</strong><small>{shortTitle(a.goal!,false)}</small></span>
       {mine===a.id?<Check size={19} aria-hidden="true"/>:<ChevronDown size={15} style={{transform:'rotate(-90deg)'}} aria-hidden="true"/>}
     </button></li>)}</ul>
     {mine&&<button type="button" className="x2-btn is-quiet cw-wide" data-testid="cw-ambition-clear" disabled={disabled||saving||!act} onClick={()=>void commit(null)}>Clear personal goal</button>}

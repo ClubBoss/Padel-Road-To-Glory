@@ -86,6 +86,8 @@ it('places only the legal named rematch directly on the English decision sheet, 
   }}};
   const html=renderToStaticMarkup(<ClubSetPlanning notebook state={ready} ru={false} t={en=>en} onChoose={()=>{}} />);
   expect(html).toContain('Prepare against Rafa &amp; Bea');
+  expect(html).toContain('data-mode="live"');
+  expect(html).toContain('data-optional-rivalry="true"');
   expect(html).toContain('1W · 1L');
   expect(html).not.toContain('Lina &amp; Hugo');
   expect(html).not.toContain('<details');

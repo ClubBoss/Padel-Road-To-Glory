@@ -25,12 +25,33 @@ export const AHEAD: readonly Pair[] = [['Start', 'Начало'], ['First win', 
 const NEED: Readonly<Record<Person['by'], readonly [LucideIcon, string, string]>> = { sets: [Users, 'Sets together', 'Сеты вместе'], lessons: [GraduationCap, 'Lessons', 'Уроки'], wins: [Trophy, 'Wins', 'Победы'], career: [CalendarDays, 'Sets played', 'Сыграно сетов'] };
 const MENTOR: readonly Who[] = ['elena', 'sofia', 'lucas', 'marco'];
 
-function Chapters({ inc, count, chapter, seen, onScene, onGo, ru }: { inc: IncState | undefined; count: number; chapter?: Chapter; seen: number; onScene: (scene: SceneId) => void; onGo?: Go; ru: boolean }) {
+// The rail uses its own inner leading edge, not a magic half-card offset.
+export function chapterRailOffset(cardLeft:number,firstLeft:number,notebook:boolean) {
+  return Math.max(0,cardLeft-(notebook?firstLeft:48));
+}
+function Chapters({ inc, count, chapter, seen, onScene, onGo, ru, notebook }: { notebook?:boolean; inc: IncState | undefined; count: number; chapter?: Chapter; seen: number; onScene: (scene: SceneId) => void; onGo?: Go; ru: boolean }) {
   const list = useRef<HTMLOListElement>(null), l = (p: Pair) => p[ru ? 1 : 0], left = chapter?.left.filter(q => !q.wait).slice(0, 3) ?? [];
   // Start at the newest chapter, so a long career does not open on its first page.
-  useLayoutEffect(() => { const box = list.current, card = box?.children[count - 1] as HTMLElement | undefined; if (box && card) box.scrollLeft = Math.max(0, card.offsetLeft - 48); }, [count]);
-  return <><ol className="cw-chapters" ref={list}>{AHEAD.map((ahead, id) => <li key={id}>
-    {id < count ? <button type="button" data-testid={`cw-chapter-${id}`} data-unread={id >= seen || undefined} data-sealed={chapter?.sealed.includes(id) || undefined} style={stage(CHAPTER_CLUB[id]!, inc?.career?.projects ?? 0)} onClick={() => onScene(id)}>
+  useLayoutEffect(() => {
+    const box = list.current;
+    if (!box) return;
+    const align = () => {
+      const card=box.children[count-1] as HTMLElement|undefined, first=box.firstElementChild as HTMLElement|undefined;
+      if (card && first) box.scrollLeft=chapterRailOffset(card.offsetLeft,first.offsetLeft,Boolean(notebook));
+    };
+    if (!notebook) { align(); return; }
+    // Deck mounts every panel in its closed dialog. Its first layout effect
+    // measures zero width; wait for the actual visible rail, and realign only
+    // on an opening or viewport width change, never during a person's swipe.
+    let width=0;
+    const measure=()=>{const next=box.clientWidth;if(next===width)return;width=next;if(width>0)align();};
+    measure();
+    if(typeof ResizeObserver==='undefined')return;
+    const observer=new ResizeObserver(measure);observer.observe(box);
+    return ()=>observer.disconnect();
+  }, [count,notebook]);
+  return <><ol className="cw-chapters" data-notebook={notebook||undefined} ref={list}>{AHEAD.map((ahead, id) => <li key={id}>
+    {id < count ? <button type="button" data-testid={`cw-chapter-${id}`} data-current-chapter={notebook&&id===count-1||undefined} aria-current={notebook&&id===count-1?'step':undefined} data-unread={id >= seen || undefined} data-sealed={chapter?.sealed.includes(id) || undefined} style={stage(CHAPTER_CLUB[id]!, inc?.career?.projects ?? 0)} onClick={() => onScene(id)}>
       {chapter?.sealed.includes(id) && <i className="cw-seal" role="img" aria-label={ru ? 'Все шаги главы сделаны' : 'Every step of the chapter is done'}><Star size={16} fill="currentColor" aria-hidden="true" /></i>}
       <img src={FACE[CHAPTER_FACE[id]!]()} alt="" width={56} height={56} decoding="async" loading="lazy" /><strong>{l(chapterTitle(id))}</strong></button>
       : <span className="cw-chapter-ahead"><Lock size={20} aria-hidden="true" /><strong>{l(ahead)}</strong></span>}</li>)}</ol>
@@ -44,12 +65,12 @@ function People({ state, inc, onScene, ru, notebook }: { notebook?: boolean; sta
     const unseen = (r: typeof rows[number]) => scenes.some(n => n <= r.open && !seen.includes(sceneMark(r.person.id, n)));
     const met = rows.filter(r => r.met).sort((a,b) => Number(unseen(b)) - Number(unseen(a)));
     const later = rows.filter(r => !r.met);
-    const personRow = ({ person, open, have, need, met: reached }: typeof rows[number]) => <li key={person.id} data-testid={`cw-person-${person.id}`} data-met={reached || undefined}>
+    const personRow = ({ person, open, have, need, met: reached }: typeof rows[number]) => <li key={person.id} data-testid={`cw-person-${person.id}`} data-met={reached || undefined} data-scene-count={open}>
       <img src={FACE[person.id]()} alt="" width={46} height={46} decoding="async" loading="lazy" />
-      <div><strong>{NAMES[person.id][0]}</strong><small>{!reached ? 'Later club' : open === 3 ? 'All three stories earned' :
-        `${person.by === 'wins' ? 'Wins vs '+person.key : NEED[person.by][1]} · ${have}/${need}`}</small>
+      <div className="cn-folio-person-copy"><strong>{NAMES[person.id][0]}</strong><small>{!reached ? 'Later club' : open === 3 ? 'All three stories earned' :
+        `${person.by === 'wins' ? 'Wins vs '+person.key : NEED[person.by][1]} · ${have}/${need}`}</small></div>
       {open > 0 && <div className="cn-folio-scenes">{scenes.filter(n => n <= open).map(n => <button key={n} type="button" data-testid={`cw-person-${person.id}-${n}`} aria-label={`${NAMES[person.id][0]}: scene ${n}`} data-unread={!seen.includes(sceneMark(person.id,n)) || undefined}
-        onClick={() => onScene(`${person.id}-${n}`)}><Play size={13} aria-hidden="true" />{seen.includes(sceneMark(person.id,n)) ? 'Replay' : 'Read'} {n}</button>)}</div>}</div></li>;
+        onClick={() => onScene(`${person.id}-${n}`)}><Play size={13} aria-hidden="true" />{seen.includes(sceneMark(person.id,n)) ? 'Replay' : 'Read'} {n}</button>)}</div>}</li>;
     return <div className="cn-folio"><ul className="cn-folio-people">{met.map(personRow)}</ul>{later.length > 0 && <details className="cn-folio-fold">
       <summary>Later clubs · {later.length} contacts</summary><ul className="cn-folio-people">{later.map(personRow)}</ul></details>}</div>;
   }
@@ -129,7 +150,7 @@ export function StoryBoard({ courtNoir = false, state, inc, cups, chapter, seen,
     onTab(next); tabs.current?.querySelector<HTMLElement>(`[data-testid="cw-board-${next}"]`)?.focus();
   };
   const page: Readonly<Record<BoardTab, ReactNode>> = {
-    chapters: <Chapters inc={inc} count={count} chapter={chapter} seen={seen} onScene={onScene} onGo={onGo} ru={ru} />,
+    chapters: <Chapters notebook={courtNoir&&!ru} inc={inc} count={count} chapter={chapter} seen={seen} onScene={onScene} onGo={onGo} ru={ru} />,
     rivals: <RivalBook notebook={courtNoir && !ru} state={state} world={inc.world} onGo={onGo} />,
     people: <People notebook={courtNoir} state={state} inc={inc} onScene={onScene} ru={ru} />, feats: <Feats courtNoir={courtNoir} shelves={shelves} inc={inc} onGo={onGo} ru={ru} /> };
   return <section className="x2-card cw-club-board" data-testid="cw-story-shelf" aria-label={ru ? 'Доска клуба' : 'Club board'}>

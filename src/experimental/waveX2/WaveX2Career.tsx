@@ -578,8 +578,8 @@ export function WaveX2Career({
     <small>{tour ? 'Tour in progress' : 'Club circuit'}</small>
     <strong>{tour ? `${tour.elite ? 'Elite ' : ''}${tour.format === 'mastery' ? 'Mastery' : 'Styles'} tour` : current ? venueName(current.name,false) : 'After the Crown'}</strong>
     <span>{tour ? `${tour.rounds.length} round${tour.rounds.length===1?'':'s'} won` : current ? `${current.champion.name} · ${progress.ready ? 'Title set open' : progress.wins+'/'+progress.needed+' club wins'}` : 'Four club titles earned'}</span>
-    {goalFirst && current && progress.ready && !disabled && onPrepareWorldPair && <button type="button" data-testid="cn-circuit-prepare-title" onClick={e => onPrepareWorldPair({kind:'title'}, e.detail === 0)}>Prepare title set</button>}
-    {tour && !disabled && onOpenMatchday && <button type="button" data-testid="cn-circuit-tour" onClick={e => onOpenMatchday(e.detail === 0)}>Open Matchday</button>}
+    {goalFirst && current && progress.ready && !disabled && onPrepareWorldPair && <button type="button" className="cn-circuit-primary" data-testid="cn-circuit-prepare-title" onClick={e => onPrepareWorldPair({kind:'title'}, e.detail === 0)}>Prepare title set</button>}
+    {tour && !disabled && onOpenMatchday && <button type="button" className="cn-circuit-primary" data-testid="cn-circuit-tour" onClick={e => onOpenMatchday(e.detail === 0)}>Open Matchday</button>}
   </header>;
   return (
     <div ref={route} className={playtest ? 'x2-enter x6 x7-career' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="wx-career-hub" data-premium-career={premiumCareer || undefined}>
@@ -590,8 +590,8 @@ export function WaveX2Career({
       {worldPanel ? <>
         {worldPanel([
           ...(ranked ? [{ id: 'ranked', label: t('Ranked', 'Рейтинг'), icon: Trophy, panel: <div className="cw-rows" data-testid="pv-career-competitions">{ranked}</div> }] : []),
-          ...(pairsOpen ? [{ id: 'pairs', label: t('Pairs', 'Пары'), icon: Swords, panel: <div className="cw-rows" data-testid="cw-career-pairs">{notebook ? <div className="cn-folio">{pairFront}{plans}{journeyPanel}{crownMasteryPanel && (tour ? bookFold('Crown Mastery · after this tour', crownMasteryPanel) : crownMasteryPanel)}{goalFirst && bookFold('Club map & title history', <>{header}{titleMoment}</>)}{bookFold(state.cleared >= FRONTIERS.length ? 'Post-Crown challenges' : 'Club goals & conversations',tasks)}{bookFold('Rivalries & scouting',<>{circle}{wall}</>)}</div> : <>{goalFirst && header}{titleMoment}{journeyPanel}{tasks}{plans}{circle}{wall}</>}</div> }] : []),
-          { id: 'archive', label: t('Records', 'Архив'), icon: Archive, panel: <div className="cw-rows" data-testid="cw-career-archive">{notebook ? <div className="cn-folio">{recordFront}{replay}{story8}{records}{bookFold('Club journal & school',around)}{tour ? deskTools : bookFold('Arena, sponsors & study',deskTools)}</div> : <>{records}{story8}{around}{desk}</>}</div> },
+          ...(pairsOpen ? [{ id: 'pairs', label: t('Pairs', 'Пары'), icon: Swords, panel: <div className="cw-rows" data-testid="cw-career-pairs">{notebook ? <div className="cn-folio cn-folio-circuit">{pairFront}{plans}{journeyPanel}{crownMasteryPanel && (tour ? bookFold('Crown Mastery · after this tour', crownMasteryPanel) : crownMasteryPanel)}{goalFirst && bookFold('Club map & title history', <>{header}{titleMoment}</>)}{bookFold(state.cleared >= FRONTIERS.length ? 'Post-Crown challenges' : 'Club goals & conversations',tasks)}{bookFold('Rivalries & scouting',<>{circle}{wall}</>)}</div> : <>{goalFirst && header}{titleMoment}{journeyPanel}{tasks}{plans}{circle}{wall}</>}</div> }] : []),
+          { id: 'archive', label: t('Records', 'Архив'), icon: Archive, panel: <div className="cw-rows" data-testid="cw-career-archive">{notebook ? <div className="cn-folio cn-folio-archive">{recordFront}{replay}{story8}{records}{bookFold('Club journal & school',around)}{tour ? deskTools : bookFold('Arena, sponsors & study',deskTools)}</div> : <>{records}{story8}{around}{desk}</>}</div> },
         ])}
       </> : <>{header}{records}{titleMoment}{tasks}{story8}{plans}{around}{circle}{desk}{wall}</>}
     </div>
