@@ -1,0 +1,57 @@
+.match-disclosure { min-width: 0; margin: 4px 0; border-block-start: 1px solid var(--cn-line, #43616b); }
+.match-disclosure > summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; color: var(--cn-text, #f2f4f3); font-weight: 650; list-style: none; }
+.match-disclosure > summary::-webkit-details-marker { display: none; }
+.match-disclosure[open] > summary > svg { transform: rotate(180deg); }
+.match-disclosure > div { display: grid; gap: 9px; padding-block-end: 7px; min-width: 0; }
+.cw-court-effect .duel-edge { margin: 0; font-size: .95rem; color: var(--cn-text, #f2f4f3); }
+.cw-court-effect .duel-edge small { display: block; color: var(--cn-muted, #aebfc5); margin-block-start: 3px; }
+.live-practice-menu[data-match-controls] .clubhouse-settings-options > .live-practice-sound { margin-top: 4px; margin-bottom: 6px; }
+
+/* The H2H pill used to turn a rival's grid card back into a single flex row.
+ * Keep the portrait, name, record, and win prize in bounded rows on narrow screens. */
+@media (max-width: 480px) {
+  .x2.x2.x2.x2.x2[data-court-noir] [data-testid="wx-matchday-view"] dialog [data-testid="wx-opponent-selector"].wf-rival-selector {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .x2.x2.x2.x2.x2[data-court-noir] [data-testid="wx-matchday-view"] dialog [data-testid="wx-opponent-selector"].wf-rival-selector > button:not(.is-title) {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    grid-template-rows: minmax(20px, auto) auto auto;
+    justify-items: start;
+    align-items: center;
+    align-content: center;
+    min-width: 0;
+    min-height: 78px;
+    padding: 7px 6px;
+    gap: 3px 5px;
+    text-align: start;
+  }
+  .x2.x2.x2[data-court-noir] [data-testid="wx-matchday-view"] dialog .wf-rival-selector > button:not(.is-title) .wf-rival-art {
+    grid-area: 1 / 1 / span 2 / 2;
+    inline-size: 40px;
+    max-inline-size: 100%;
+  }
+  .x2.x2.x2[data-court-noir] [data-testid="wx-matchday-view"] dialog .wf-rival-selector > button:not(.is-title) .wf-rival-art > .x2-pair {
+    inline-size: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow: hidden;
+  }
+  .x2.x2.x2[data-court-noir] [data-testid="wx-matchday-view"] dialog .wf-rival-selector > button:not(.is-title) .wf-rival-name {
+    grid-area: 1 / 2;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+  .x2.x2.x2[data-court-noir] [data-testid="wx-matchday-view"] dialog .wf-rival-selector > button:not(.is-title) .x2-pick-record {
+    grid-area: 2 / 2;
+    white-space: nowrap;
+  }
+  .x2.x2.x2[data-court-noir] [data-testid="wx-matchday-view"] dialog .wf-rival-selector > button:not(.is-title) > :is(.cw-pick-tags,.cw-win-prize) {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    min-width: 0;
+    max-width: 100%;
+    justify-self: center;
+  }
+}

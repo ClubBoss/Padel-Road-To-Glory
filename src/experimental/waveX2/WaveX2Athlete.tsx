@@ -22,10 +22,11 @@ import { masteryCopies, masteryLevel, masteryItemRate, MASTERY_ROMAN, EQUIPMENT_
 import { GrowthComparison, growthComparison, growthComparisonScope } from './GrowthComparison';
 import type { AthleteKitColor } from './athleteDisplayName';
 import { focusKitFitting } from './kitFocus';
+import { NoirDevelopment } from '../athleteMastery9/noirDevelopmentContext';
 import { DevelopmentJourney } from './JourneyGoalsCard';
 import { BuildChoiceCard } from './BuildChoiceCard';
 import type { BuildChoice } from './buildChoice';
-import { availableSp, permanentRank, type RpgState } from '../../lib/legacies/progression';
+import { availableSp, canTrainElementAtCap, permanentRank, type RpgState } from '../../lib/legacies/progression';
 import { choiceCopy } from '../incrementalV02/choiceCopy';
 import './maxAthlete.css';
 import './freezeExperience.css';
@@ -176,7 +177,7 @@ export function WaveX2Athlete({
   ownedKitPresetNamespace,
   buildChoice,
   onBuildChoice,
-  careerBuildCard,
+  careerBuildCard, careerPlanLabel,
   preferKitAxis,
   onBuyCase,
   onOpenPastSeriesCase,
@@ -220,6 +221,7 @@ export function WaveX2Athlete({
   onBuildChoice?: (choice: BuildChoice | undefined) => void;
   /** Optional career build card (careerBuild1); replaces the detached training-focus card when supplied. */
   careerBuildCard?: ReactNode;
+  careerPlanLabel?: string;
   /** Axis the career build asked the kit fitting to list first. */
   preferKitAxis?: PrimaryAxisId;
   onConfirmKitFitting?: (fitting: KitFitting) => Promise<boolean>;
@@ -485,7 +487,7 @@ export function WaveX2Athlete({
     bringTool(wardrobeTargetRef.current);
     if(wardrobeTargetRef.current)wardrobeTargetRef.current.open=true;
     requestAnimationFrame(()=>{
-      const control=athleteView.current?.querySelector<HTMLElement>('[data-testid="upgrade-target-select"], [data-testid="upgrade-target-locked"]');
+      const control=wardrobeTargetRef.current?.querySelector<HTMLElement>('[data-testid="cn-target-identity"], [data-testid="upgrade-target-select"], [data-testid="upgrade-target-locked"]');
       control?.scrollIntoView({block:'center',behavior:'instant'});
       control?.focus({preventScroll:true});
     });
@@ -656,20 +658,20 @@ export function WaveX2Athlete({
           </button>
         </div>;
   const freeSp = !disabled && !state.draft && playingRpg ? availableSp(playingRpg) : 0;
-  const attributesTool = progressionPanel && <Tool id="cw-tool-attributes" label="Attributes" icon={SlidersHorizontal} badge={freeSp > 0 ? `+${freeSp}` : undefined} hint={freeSp > 0 ? `${freeSp} to invest` : undefined}>{progressionPanel}</Tool>;
+  const attributesTool = progressionPanel && <Tool id="cw-tool-attributes" label="Attributes" icon={SlidersHorizontal} badge={freeSp > 0 ? `+${freeSp}` : undefined} hint={freeSp > 0 ? `${freeSp} to invest` : undefined}><NoirDevelopment.Provider value={courtNoir && !ru}>{progressionPanel}</NoirDevelopment.Provider></Tool>;
   const ordinaryTree = tab === 'talents' && playingRpg?.techniqueProfileV1 === 'ordinary-techniques-v1';
-  const trainingContext = <>{playtest && convergence && tab === 'training' && !livingTraining && <DevelopmentJourney state={state} t={t} ru={ru} curve={curve}
-        onTrain={disabled || earthActive || state.draft || state.tour?.active || state.training || !state.development || state.development.home || state.development.coach ? undefined : axis => onTrainAxis(axis, false)}/>}
-
-      {playtest && convergence && tab === 'training' && careerBuildCard}
-
-      {playtest && convergence && tab === 'training' && !careerBuildCard && onBuildChoice && <BuildChoiceCard choice={buildChoice} onChoose={onBuildChoice} ru={ru} t={t}
-        onTrain={disabled || earthActive || state.draft || state.tour?.active || state.training || !state.development || state.development.home || state.development.coach || (buildChoice && state.athlete.axes[buildChoice] >= DEVELOPMENT_CAP) ? undefined : axis => onTrainAxis(axis, false)}
-        onGear={buildChoice && onConfirmKitFitting && focusKitFitting(state, buildChoice) ? () => onTab('equipment') : undefined}/>}</>;
-  const trainingIdentity = <>{training && displayNameEditor}
-      {training && clubhouse && playingRpg?.techniqueProfileV1 === 'ordinary-techniques-v1' &&
-        <AthleteSpecializationCard rpg={playingRpg} delta={state} ru={ru} t={t} /> }</>;
-
+  const noirDevelop = courtNoir && !ru;
+  const journey = playtest && convergence && training && !livingTraining && <DevelopmentJourney state={state} t={t} ru={ru} curve={curve} noir={noirDevelop}
+    onTrain={disabled || earthActive || state.draft || state.tour?.active || state.training || !state.development || state.development.home || state.development.coach ? undefined : axis => onTrainAxis(axis, false)}/>;
+  const plan = playtest && convergence && training && (careerBuildCard || (onBuildChoice && <BuildChoiceCard choice={buildChoice} onChoose={onBuildChoice} ru={ru} t={t}
+    onTrain={disabled || earthActive || state.draft || state.tour?.active || state.training || !state.development || state.development.home || state.development.coach || (buildChoice && state.athlete.axes[buildChoice] >= DEVELOPMENT_CAP) ? undefined : axis => onTrainAxis(axis, false)}
+    onGear={buildChoice && onConfirmKitFitting && focusKitFitting(state, buildChoice) ? () => onTab('equipment') : undefined}/>));
+  const trainingContext = <>{journey}{plan}</>;
+  const specialization = training && clubhouse && playingRpg?.techniqueProfileV1 === 'ordinary-techniques-v1' && <AthleteSpecializationCard rpg={playingRpg} delta={state} ru={ru} t={t} />;
+  const trainingIdentity = noirDevelop && training ? <div className="r8-identity">
+    <div className="r8-profile-heading"><HeroFace alt="" width={60} height={60}/><div><small>Player profile</small><strong>{displayName || state.athlete.athleteName}</strong></div></div>
+    {specialization}{displayNameEditor && <details className="r8-fold"><summary>Name &amp; appearance</summary>{displayNameEditor}</details>}</div>
+    : <>{training && displayNameEditor}{specialization}</>;
   /** Career World keeps the page for the choice at hand: everything else is a round picture that opens a sheet. */
   const profileTool = () => (athleteProfileCard || training) && <Tool id="cw-tool-profile" label="Profile" title="Athlete profile" icon={IdCard}>{trainingIdentity}{athleteProfileCard}</Tool>;
   const unfoldContext = (node: HTMLDetailsElement) => {
@@ -677,7 +679,7 @@ export function WaveX2Athlete({
     for (const fold of node.querySelectorAll<HTMLDetailsElement>(':scope > div > details')) fold.open = true;
   };
   const profileDetail = (athleteProfileCard || training) && <details className="cn-athlete-fold" onToggle={event => { if (event.target === event.currentTarget) unfoldContext(event.currentTarget); }}><summary data-testid="cw-tool-profile"><IdCard size={19} aria-hidden="true" />Profile</summary><div>{trainingIdentity}{athleteProfileCard}</div></details>;
-  const attributesDetail = progressionPanel && <details className="cn-athlete-fold" onToggle={event => { if (event.target === event.currentTarget) unfoldContext(event.currentTarget); }}><summary data-testid="cw-tool-attributes"><SlidersHorizontal size={19} aria-hidden="true" />Attributes{freeSp > 0 && <b>+{freeSp}</b>}</summary><div>{progressionPanel}</div></details>;
+  const attributesDetail = progressionPanel && <details className="cn-athlete-fold" onToggle={event => { if (event.target === event.currentTarget) unfoldContext(event.currentTarget); }}><summary data-testid="cw-tool-attributes"><SlidersHorizontal size={19} aria-hidden="true" />Attributes{freeSp > 0 && <b>+{freeSp}</b>}</summary><div><NoirDevelopment.Provider value={noirDevelop}>{progressionPanel}</NoirDevelopment.Provider></div></details>;
   /** What is worn in the chosen slot. Career World shows the other choices first: the worn item is already on the figure above. */
   const wornItem = <>
             {experience && kit ? <EquippedKitSpotlight slot={slot} id={equippedId} ru={ru} t={t}
@@ -718,10 +720,10 @@ export function WaveX2Athlete({
             </button>}
   </>;
   const fittingPanel = onConfirmKitFitting && <KitFittingPanel state={state} disabled={disabled || equipAttempt?.phase === 'saving'} ru={ru} t={t}
-              explainUnavailable={gearTiles} target={developmentMatch} presetNamespace={developmentMatch?.mode === 'live' ? ownedKitPresetNamespace : undefined} confirm={onConfirmKitFitting} preferAxis={preferKitAxis ?? buildChoice}
+              courtNoir={courtNoir && !ru} explainUnavailable={gearTiles} target={developmentMatch} presetNamespace={developmentMatch?.mode === 'live' ? ownedKitPresetNamespace : undefined} confirm={onConfirmKitFitting} preferAxis={preferKitAxis ?? buildChoice}
               effect={careerWorldPage() ? kit => <KitEffect state={state} rpg={playingRpg} kit={kit} ru={ru} t={t} /> : undefined} />;
   const duplicatePanel = <DuplicateFocusPanel state={state} t={t} disabled={disabled} buy={id=>void buyCase({kind:'sport',mergeTarget:id})}/>;
-  const targetPanel = <UpgradeTargetPanel state={state} t={t} ru={ru} disabled={disabled||equipAttempt?.phase==='saving'} picked={selectedUpgradeTarget}
+  const targetPanel = <UpgradeTargetPanel courtNoir={courtNoir && !ru} state={state} t={t} ru={ru} disabled={disabled||equipAttempt?.phase==='saving'} picked={selectedUpgradeTarget}
             onPick={setSelectedUpgradeTarget} reviewFit={clubhouse&&convergence&&onConfirmKitFitting?reviewOwnedItem:undefined}
             buy={id=>void buyCase({kind:'sport',upgradeTarget:id})}/>;
   const collectionPanel = <CollectionPanel living reveal courtNoir={courtNoir} initialOpen={courtNoir} receiptTarget={receiptTarget} onReceiptTargetApplied={()=>setReceiptTarget(undefined)} seriesTarget={seriesTarget} onSeriesTargetApplied={()=>setSeriesTarget(undefined)} recordedHistory={clubhouse} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
@@ -1217,24 +1219,29 @@ export function WaveX2Athlete({
               <details className={`pv-wardrobe-disclosure${courtNoir?' cn-collection-shell':''}`} ref={wardrobeCollectionRef}><summary>Collection</summary>{collectionPanel}</details>
               <OutfitInsigniaShelf state={state} t={t} /></Tool>}
             {courtNoir ? <Tool id="cw-tool-upgrade" label="Workshop" title="Kit workshop" icon={ChevronsUp}>
-              <div className="cn-athlete-workshop" data-testid="cn-gear-workshop">
+              <div className="cn-athlete-workshop" data-testid="cn-gear-workshop" data-cn-library-workshop={!ru||undefined}>
                 {equippedId && <div className="cn-workshop-focus" data-testid="cn-workshop-focus">
                   <CollectionItemArt id={equippedId} compact/>
-                  <div><small>Selected worn item</small><strong>{archiveModelName(t,equippedId,true)}</strong>
+                  <div><small>{ru?'Selected worn item':'Worn gear'}</small><strong>{archiveModelName(t,equippedId,true)}</strong>
                     {copies&&<span>{'Merge ' + MASTERY_ROMAN[masteryLevel(copies.get(equippedId)??0)-1]}</span>}
                   </div></div>}
                 {targetOpen && <details className="cn-athlete-fold" ref={wardrobeTargetRef}><summary><Target size={19} aria-hidden="true" />Upgrade target</summary><div>{targetPanel}</div></details>}
                 {(equipmentMasteryPanel || (!gearReturn && !gearMatch)) && <details className="cn-athlete-fold">
                   <summary><ChevronsUp size={19} aria-hidden="true" />Merge &amp; copies</summary><div>
                     {!gearReturn && !gearMatch && duplicatePanel}
-                    {equipmentMasteryPanel && (archive?.equipmentMastery === 1 ? <MergeShelf archive={archive} t={t} ru={ru} /> : equipmentMasteryPanel)}
+                    {equipmentMasteryPanel && (archive?.equipmentMastery === 1 ? <MergeShelf courtNoir={!ru} selected={equippedId} archive={archive} t={t} ru={ru} /> : equipmentMasteryPanel)}
                   </div>
                 </details>}
                 {clubhouse && convergence && onConfirmKitFitting && !gearReturn && <details className="cn-athlete-fold" onToggle={event => { if (event.target === event.currentTarget) unfoldContext(event.currentTarget); }}><summary data-testid="cw-tool-fit"><Shirt size={19} aria-hidden="true" />Fit kit</summary><div>{fittingPanel}</div></details>}
                 <details className="cn-athlete-fold"><summary data-testid="cw-tool-stats"><BarChart3 size={19} aria-hidden="true" />Kit &amp; athlete</summary><div>
                   {wornBonus && DELTA_AXES.some(key => wornBonus[key]) && <KitEffect state={state} rpg={playingRpg} ru={ru} t={t} />}
+                  {!ru ? <details className="cn-library-more"><summary>Base attributes &amp; athlete profile</summary>
                   {convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />}
                   {athleteProfileCard}
+                  </details> : <>
+                  {convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />}
+                  {athleteProfileCard}
+                  </>}
                 </div></details>
               </div>
             </Tool> : <>
@@ -1652,14 +1659,21 @@ export function WaveX2Athlete({
                         {form && state.cleared > 0 && <PartnerLevel step={form.step} ru={ru} />}
                         {pairStory?.(p.id)}
                         {compactComparison && partnerNow && currentPartner ? <>
-                          <div className="pv-pair-tradeoff" data-testid={`inc2-compare-${p.id}`}>
+                          {courtNoir && !ru ? <div className="cn-partner-contrast" data-testid={`inc2-compare-${p.id}`}>
+                            <small>{played ? 'Pair up' : 'Trial'} vs {currentPartner.name}</small>
+                            <div>{DELTA_AXES.every(axis => axes[axis] === nowAxes[axis]) ? <span>Same court stats</span> :
+                              DELTA_AXES.filter(axis => axes[axis] !== nowAxes[axis]).map(axis => <span key={axis}
+                                data-up={axes[axis] > nowAxes[axis] || undefined} data-testid={`pv-partner-tradeoff-${axis}`}>
+                                {AXIS.en[axis]} <b>{signedGear(axes[axis] - nowAxes[axis])}</b>
+                              </span>)}</div>
+                          </div> : <div className="pv-pair-tradeoff" data-testid={`inc2-compare-${p.id}`}>
                             <small>{played ? t('Switch vs','Замена вместо') : t('Trial vs','Проба вместо')} {currentPartner.name}</small>
                             <div>{DELTA_AXES.map(key => <span key={key} data-testid={`pv-partner-tradeoff-${key}`}>
                               {AXIS_SHORT[lang][key]} {signedGear(axes[key] - nowAxes[key])}
                             </span>)}
                               <span>{t('Chemistry','Сыгранность')} {gearTiles ? `${chem}/100` : signedGear(chem - partnerNow.chemistry)}</span>
                             </div>
-                          </div>
+                          </div>}
                           <details className="pv-disclosure pv-pair-detail">
                             <summary>{gearTiles ? t('Details','Подробнее') : t('Player details','Подробнее о напарнике')}</summary>
                             {!ru && gearTiles && partnerFitNote(p.id, state.athlete.axes) && <p className="x2-small" data-testid={`cw-partner-fit-${p.id}`}>{partnerFitNote(p.id, state.athlete.axes)}</p>}
@@ -1831,7 +1845,13 @@ export function WaveX2Athlete({
         {gearTiles && !kit && !pairing && !ordinaryTree && <div className="cw-launch-row cw-tool-row">
           {training && !courtNoir && !elementFirst && elementTraining && <Tool id="cw-tool-elements" label="Elements" title="Element training" icon={Flame}>{elementTraining}</Tool>}
           {training && attributesTool}
-          {training && <Tool id="cw-tool-goals" label="Goals" title="Training goals and plans" icon={ClipboardList}>{trainingContext}{courtNoir && !elementFirst && elementTraining && <details className="cn-athlete-fold"><summary data-testid="cw-tool-elements"><Flame size={19} aria-hidden="true" />Element training</summary><div>{elementTraining}</div></details>}</Tool>}
+          {training && <Tool id="cw-tool-goals" label="Goals" title="Training goals and plans" icon={ClipboardList}>{noirDevelop ? <div className="r8-goals-sheet">
+            {state.development?.home && <p role="status" className="r8-kicker" data-testid="r8-active-drill">{state.development.home.axis} drill · {state.development.home.paused ? 'paused' : 'in progress'}</p>}
+            {!careerPlanLabel && journey}{plan && <details className="r8-fold" open={careerPlanLabel ? true : undefined} onToggle={event=>{if(event.target===event.currentTarget)unfoldContext(event.currentTarget);}}>
+              <summary data-testid="r8-change-plan">Training plan{careerPlanLabel && <> · <span>{careerPlanLabel}</span></>}</summary><div><NoirDevelopment.Provider value={true}>{plan}</NoirDevelopment.Provider></div></details>}
+            {careerPlanLabel && journey && <details className="r8-fold"><summary>Other career goals</summary>{journey}</details>}
+            {!elementFirst && elementTraining && playingRpg && canTrainElementAtCap(playingRpg) && <details className="r8-fold"><summary data-testid="cw-tool-elements">Element training</summary><div><NoirDevelopment.Provider value={true}>{elementTraining}</NoirDevelopment.Provider></div></details>}
+          </div> : <>{trainingContext}{courtNoir && !elementFirst && elementTraining && <details className="cn-athlete-fold"><summary data-testid="cw-tool-elements"><Flame size={19} aria-hidden="true" />Element training</summary><div>{elementTraining}</div></details>}</>}</Tool>}
           {profileTool()}
         </div>}
         {!gearTiles && training && <details className="pv-panel pv-disclosure pv-athlete-more">

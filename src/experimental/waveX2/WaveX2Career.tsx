@@ -1,5 +1,7 @@
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import './premiumVisualCareer.css';
+import './careerNotebook.css';
+import { duetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
 import type { SchoolDrillBridge } from '../livingWorld7/SchoolDrillAction';
 import {sponsorCentsH,passiveCapacity,collectable,audienceCentsH,type IncState} from '../incrementalV02/state';
 import type { CrownMentorChoices, MentorDisciplineBridge } from '../livingWorld7/LivingWorld';
@@ -281,13 +283,14 @@ export function WaveX2Career({
         liveRecord={liveTitleRecord}
         nextIntent={earnedArrivalIntent} onPrepare={disabled ? undefined : onPrepareWorldPair} />}
   </>;
+  const notebook = courtNoir && !ru && Boolean(worldPanel);
   const tasks = <>
       {clubhouseTalk && !disabled && <ClubhouseTalk state={state} ru={ru} t={t}
         routes={{ ...clubhouseTalk, cup: onOpenArenaCup, tours: onOpenArenaTours }} />}
 
       {earlyStoryBoard && <ClubBoard state={state} ru={ru} t={t} onOpenChapter={onOpenChapter} entryHook />}
 
-      {crownMasteryPanel}
+      {!notebook && crownMasteryPanel}
       {livingWorld && (state.cleared === FRONTIERS.length
         ? <AfterCrown state={state} ru={ru} t={t} disabled={disabled} training={crownTraining}
             onPrepareRematch={onPrepareAfterCrownRematch} postCrownRivalPreparation={postCrownRivalPreparation} onOpenArenaCup={onOpenArenaCup}
@@ -322,7 +325,7 @@ export function WaveX2Career({
   const plans = <>
       {livingWorld && partnershipControls && <PartnershipPursuit state={state} t={t} controls={partnershipControls} />}
       {clubhouse && living && !disabled && onPlanClubSet &&
-        <ClubSetPlanning state={state} ru={ru} t={t} onChoose={onPlanClubSet} postCrownLive={postCrownLive} />}
+        <ClubSetPlanning notebook={notebook} state={state} ru={ru} t={t} onChoose={onPlanClubSet} postCrownLive={postCrownLive} />}
   </>;
   const around = <>
       {clubhouseWorld ? (
@@ -352,12 +355,14 @@ export function WaveX2Career({
         exhibitSearch={rivalExhibition?.search} exhibitHost={rivalExhibition?.hostname} exhibitSide={rivalExhibition?.sideEnabled} onExhibition={rivalExhibition?.open} /></CareerDisclosure>}
 
   </>;
-  const desk = <>
+  const replay = <>
       {playtest && !state.draft && (liveRecord || state.last) && (
         <CareerDisclosure enabled={compactCareer} id="last-set" label={t('Last set · replay','Последний сет · повтор')}><LastSetReplay key={`${state.matchSeq}:${liveRecord?.matchId ?? 'canonical'}:${reviewCurrentLive}:${lang}`}
           pointReview={reviewCurrentLive} live={liveRecord} canonical={state.last?.match} t={t} /></CareerDisclosure>
       )}
 
+  </>;
+  const deskTools = <>
       {!living && <section className="x2-road" data-testid="wx-trophy-ladder" aria-label={t('Career stages', 'Этапы карьеры')}>
         {FRONTIERS.map((f, i) => {
           const won = i < state.cleared;
@@ -552,9 +557,30 @@ export function WaveX2Career({
         </div>
       </details>}
   </>;
+  const desk = <>{replay}{deskTools}</>;
   const wall = <>
       <RivalryWall state={state} t={t} ru={ru} />
   </>;
+  const tour = state.tour?.active;
+  const bookFold = (label: string, content: ReactNode) => <details className="cn-folio-fold"><summary>{label}</summary>{content}</details>;
+  const recorded = state.last?.match;
+  const lastLive = liveRecord?.setup.seq === state.matchSeq ? liveRecord : undefined;
+  const opponent = lastLive?.setup.rivalName ?? recorded?.opponentName;
+  const score = lastLive?.outcome.finalScore ?? recorded?.finalScore;
+  const recordFront = <header className="cn-folio-lead" data-testid="cn-career-record-line">
+    {opponent && score && !state.draft && <><small>Last recorded set</small><strong>{opponent} <b>{score.gamesPlayer}–{score.gamesOpponent}</b></strong></>}
+    <span>{state.matchSeq} {state.matchSeq === 1 ? 'set' : 'sets'} · {state.wins} won · {state.cleared}/{FRONTIERS.length} club titles</span>
+  </header>;
+  const venueArt = notebook && current ? duetMatchdayBackdrop(current.index, true) : null;
+  const pairFront = <header className="cn-folio-lead" data-testid="cn-career-circuit-line" style={venueArt ? {
+    backgroundImage: `linear-gradient(90deg,#11241ef2 0%,#11241ed6 54%,#11241e80),url("${venueArt}")`,
+    backgroundPosition: 'center', backgroundSize: 'cover' } : undefined}>
+    <small>{tour ? 'Tour in progress' : 'Club circuit'}</small>
+    <strong>{tour ? `${tour.elite ? 'Elite ' : ''}${tour.format === 'mastery' ? 'Mastery' : 'Styles'} tour` : current ? venueName(current.name,false) : 'After the Crown'}</strong>
+    <span>{tour ? `${tour.rounds.length} rounds won` : current ? `${current.champion.name} · ${progress.ready ? 'Title set open' : progress.wins+'/'+progress.needed+' club wins'}` : 'Four club titles earned'}</span>
+    {goalFirst && current && progress.ready && !disabled && onPrepareWorldPair && <button type="button" data-testid="cn-circuit-prepare-title" onClick={e => onPrepareWorldPair({kind:'title'}, e.detail === 0)}>Prepare title set</button>}
+    {tour && !disabled && onOpenMatchday && <button type="button" data-testid="cn-circuit-tour" onClick={e => onOpenMatchday(e.detail === 0)}>Open Matchday</button>}
+  </header>;
   return (
     <div ref={route} className={playtest ? 'x2-enter x6 x7-career' : 'x2-enter'} style={{ display: 'flex', flexDirection: 'column', gap: 12 }} data-testid="wx-career-hub" data-premium-career={premiumCareer || undefined}>
 
@@ -564,8 +590,8 @@ export function WaveX2Career({
       {worldPanel ? <>
         {worldPanel([
           ...(ranked ? [{ id: 'ranked', label: t('Ranked', 'Рейтинг'), icon: Trophy, panel: <div className="cw-rows" data-testid="pv-career-competitions">{ranked}</div> }] : []),
-          ...(pairsOpen ? [{ id: 'pairs', label: t('Pairs', 'Пары'), icon: Swords, panel: <div className="cw-rows" data-testid="cw-career-pairs">{goalFirst && header}{titleMoment}{journeyPanel}{tasks}{plans}{circle}{wall}</div> }] : []),
-          { id: 'archive', label: t('Records', 'Архив'), icon: Archive, panel: <div className="cw-rows" data-testid="cw-career-archive">{records}{story8}{around}{desk}</div> },
+          ...(pairsOpen ? [{ id: 'pairs', label: t('Pairs', 'Пары'), icon: Swords, panel: <div className="cw-rows" data-testid="cw-career-pairs">{notebook ? <div className="cn-folio">{pairFront}{plans}{journeyPanel}{crownMasteryPanel && (tour ? bookFold('Crown Mastery · after this tour', crownMasteryPanel) : crownMasteryPanel)}{goalFirst && bookFold('Club map & title history', <>{header}{titleMoment}</>)}{bookFold(state.cleared >= FRONTIERS.length ? 'Post-Crown challenges' : 'Club goals & conversations',tasks)}{bookFold('Rivalries & scouting',<>{circle}{wall}</>)}</div> : <>{goalFirst && header}{titleMoment}{journeyPanel}{tasks}{plans}{circle}{wall}</>}</div> }] : []),
+          { id: 'archive', label: t('Records', 'Архив'), icon: Archive, panel: <div className="cw-rows" data-testid="cw-career-archive">{notebook ? <div className="cn-folio">{recordFront}{replay}{story8}{records}{bookFold('Club journal & school',around)}{tour ? deskTools : bookFold('Arena, sponsors & study',deskTools)}</div> : <>{records}{story8}{around}{desk}</>}</div> },
         ])}
       </> : <>{header}{records}{titleMoment}{tasks}{story8}{plans}{around}{circle}{desk}{wall}</>}
     </div>

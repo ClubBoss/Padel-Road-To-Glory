@@ -112,6 +112,11 @@ export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, route
     onClose={returning.close} t={t} ru={ru} disabled={disabled} />;
 }
 
+/** Secondary records open on request; their saved title count and build are visible before opening. */
+export function HomeArchiveFold({ id, label, detail, art, children }: { id: string; label: string; detail: string; art: ReactNode; children: ReactNode }) {
+  return <details className="cn-archive-fold" data-testid={id}><summary><span className="cn-archive-art">{art}</span>
+    <span><strong>{label}</strong><small>{detail}</small></span></summary>{children}</details>;
+}
 /** Trophy shelf and career horizon: success shown at home, and goals for this season and the long term. */
 export function HomeLifeSection({ courtNoir = false, onLook, open = () => true, athlete, gym, more, onAwards, season, record, cups, state, rpg, inc, act, routes, t, ru, disabled, veteranProgress, veteranWins, rival, direction, activeArena = false, clubhouse = false }: {
   /** Court Noir distinguishes queue/development from the room drill action. */ courtNoir?: boolean;
@@ -134,12 +139,12 @@ export function HomeLifeSection({ courtNoir = false, onLook, open = () => true, 
       { id: 'train', label: t(courtNoir ? 'Development' : 'Train', 'Тренировка'), icon: Dumbbell, off: living || activeArena || !drillsOpen(state) && !athlete, mark: Boolean(rpg && availableSp(rpg) > 0),
         panel: <>{!activeArena && <DrillQueueCard own={rpg && { power: permanentRank(rpg, 'power'), agility: permanentRank(rpg, 'agility'), control: permanentRank(rpg, 'control') }} state={state} inc={inc} act={act} disabled={disabled} rival={rival} direction={direction} t={t} ru={ru} />}{athlete}</> },
       { id: 'goals', label: t('Goals', 'Цели'), icon: Target, off: !open('goals'), mark: Boolean(careerView(state, inc)?.choice),
-        panel: <><HomeGoals career={career} state={state} inc={inc} routes={activeArena ? {} : routes} t={t} ru={ru} disabled={disabled || activeArena} />
+        panel: <><HomeGoals noir={courtNoir && !ru} career={career} state={state} inc={inc} routes={activeArena ? {} : routes} t={t} ru={ru} disabled={disabled || activeArena} />
           <ReputationCard onAwards={onAwards} state={state} inc={inc} act={act} disabled={disabled} t={t} ru={ru} /></> },
       { id: 'invest', label: t('Invest', 'Вложить'), icon: Coins, off: !gym && !open('invest'), mark: !activeArena && bigBuyReady(state, inc, direction, chosen(inc)),
-        panel: <>{!activeArena && open('invest') && <SpendCard direction={direction} focus={chosen(inc)} act={act} disabled={disabled} state={state} inc={inc} t={t} ru={ru} routes={disabled ? {} : routes} />}{gym}</> },
+        panel: <>{!activeArena && open('invest') && <SpendCard noir={courtNoir && !ru} direction={direction} focus={chosen(inc)} act={act} disabled={disabled} state={state} inc={inc} t={t} ru={ru} routes={disabled ? {} : routes} />}{gym}</> },
       { id: 'deals', label: 'Sponsors', icon: Handshake, off: !open('goals') || !dealsOpen(state), mark: !inc.world.deals?.now || Boolean(inc.world.deals.now.end),
-        panel: <DealCard state={state} inc={inc} act={act} disabled={disabled} /> },
+        panel: <DealCard noir={courtNoir && !ru} state={state} inc={inc} act={act} disabled={disabled} /> },
       { id: 'titles', label: t('Titles', 'Титулы'), icon: Trophy, off: titles.length === 0,
         panel: <TitleLog owned={titles} inc={inc} album={{ state, season, record, onNext: disabled || activeArena ? undefined : (goal, keyboard) => followGoal(goal, routes, keyboard) }} t={t} ru={ru} /> },
       { id: 'more', label: t('More', 'Ещё'), icon: Layers, off: !more, panel: living ? <>{athlete}{more}</> : more },

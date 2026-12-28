@@ -7,7 +7,8 @@ export type TrainingMatchTarget = { rival: string; mode?: 'live' | 'quick'; /** 
 /** Present the committed drill credit. This is navigation to setup, not a match action. */
 export type DrillContinuation = { remaining: number; open: (keyboard: boolean) => void };
 
-export function TrainingMatchHandoff({ receipt, target, continuation, t, ru }: {
+export function TrainingMatchHandoff({ compact = false, receipt, target, continuation, t, ru }: {
+  compact?: boolean;
   receipt: DrillReceipt;
   target?: TrainingMatchTarget;
   continuation?: DrillContinuation;
@@ -21,6 +22,15 @@ export function TrainingMatchHandoff({ receipt, target, continuation, t, ru }: {
     control: t('Shot placement', 'Точность удара'),
     endurance: undefined,
   }[receipt.axis];
+  if (compact && !ru) {
+    const rank = receipt.gain > 0, headline = rank ? `${name} +${receipt.gain} rank${receipt.gain === 1 ? '' : 's'}` : `${name} +${receipt.effort} effort`;
+    return <section className="cn-drill-return" data-testid="training-match-handoff" aria-label="After training">
+      <details><summary data-testid="wx-training-receipt"><small>Training complete</small><strong>{headline}</strong></summary>
+        <p>{rank ? `${receipt.effort} effort credited.${effect ? ' Improves ' + effect.toLowerCase() + '.' : ''}` : 'Effort saved toward the next rank.'}</p>
+        {continuation && <button type="button" data-testid="training-review-axis" onClick={e => continuation.open(e.detail === 0)}>Review {name} drills · {continuation.remaining} effort to next rank</button>}
+      </details>{target && <button type="button" data-testid="training-match-setup" aria-label={`Match setup: ${target.rival}`} onClick={e => target.open(e.detail === 0)}>Match setup <span aria-hidden="true">›</span></button>}
+    </section>;
+  }
   return (
     <section className="x2-card" data-testid="training-match-handoff" aria-label={t('After training', 'После тренировки')}>
       <p className="x2-small" role="status" data-testid="wx-training-receipt">

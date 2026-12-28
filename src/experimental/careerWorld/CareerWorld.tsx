@@ -1,3 +1,4 @@
+import { formatCashCents } from '../../core/economy/ledger';
 import './eventBoard.css';
 import { NextHome } from './NextHome';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -164,16 +165,17 @@ const COUNT = / \((\d+\/\d+)\)$/;
 const countOf = (goal: HorizonGoal, ru: boolean) => goal.title[ru ? 1 : 0].match(COUNT)?.[1];
 const shortTitle = (goal: HorizonGoal, ru: boolean) => goal.title[ru ? 1 : 0].replace(COUNT, '');
 /** Home: the goal that matters now as one large button, the others as pictures one swipe away. */
-export function HomeGoals({ career, state, inc, routes, disabled = false, t, ru }: { career: CareerGoals; state: DeltaState; inc: IncState; routes: HorizonRoutes; disabled?: boolean; t: T; ru: boolean }) {
+export function HomeGoals({ noir = false, career, state, inc, routes, disabled = false, t, ru }: { noir?: boolean; career: CareerGoals; state: DeltaState; inc: IncState; routes: HorizonRoutes; disabled?: boolean; t: T; ru: boolean }) {
   const [next, ...rest] = career.goals, may = (g: HorizonGoal) => !disabled && Boolean(g.panel ? routes.panel : g.veteran ? routes.veteran : g.choice ? routes.choose : routes[g.route]);
   if (!next) return null;
   const tile = (g: HorizonGoal, big: boolean) => <button type="button" className={big ? 'cw-goal-big' : 'cw-goal-tile'} data-testid={`career-horizon-go-${g.id}`} disabled={!may(g)} onClick={e => followGoal(g, routes, e.detail === 0)}>
     <span className="cw-goal-art"><GoalArt goal={g} career={career} state={state} inc={inc} ru={ru} />{countOf(g, ru) && <em className="x2-num">{countOf(g, ru)}</em>}</span>
     <span className="cw-goal-text">{big && g.mine && <small className="cw-mine"><Star size={13} fill="currentColor" aria-hidden="true" />{t('My goal', 'Моя цель')}</small>}<strong>{shortTitle(g, ru)}</strong>{big && <Chips text={g.brings} ru={ru} />}<span className="cw-bar" style={part(amount(g))} aria-hidden="true"><i /></span></span>
     {big && <Play size={20} fill="currentColor" aria-hidden="true" />}</button>;
+  const shelf = <ul className="cw-goal-shelf" data-testid="career-horizon-more" aria-label={t('More goals', 'Другие цели')}>{rest.slice(0, 7).map(g => <li key={g.id}>{tile(g, false)}</li>)}</ul>;
   return <section className="x2-card cw-goals" data-testid="career-horizon" aria-label={t('Career goals', 'Цели карьеры')}>
     <div data-testid="career-horizon-next">{tile(next, true)}</div>
-    {rest.length > 0 && <ul className="cw-goal-shelf" data-testid="career-horizon-more" aria-label={t('More goals', 'Другие цели')}>{rest.slice(0, 7).map(g => <li key={g.id}>{tile(g, false)}</li>)}</ul>}
+    {rest.length > 0 && (noir ? <details className="cn-home-fold" data-testid="cn-home-other-goals"><summary>Other goals <span>{Math.min(7, rest.length)}</span></summary>{shelf}</details> : shelf)}
   </section>;
 }
 /** The top of Career: the road of four clubs and the one goal that matters now, with the pair or the object it is about. */
@@ -639,21 +641,20 @@ export function DrillQueueCard({ state, inc, act, disabled, rival, direction = [
 export const bigBuyReady = (state: DeltaState, inc: IncState, direction?: readonly PrimaryAxisId[], focus?: string) => Boolean(inc.world && inc.career && state.matchSeq >= FIRST_SETS) &&
   spendPlan(state, inc, direction, focus).some(r => r.id !== 'trainer' && state.athlete.economy.cashCents >= r.cents);
 export const drillsOpen = (state: DeltaState) => Boolean(state.development) && state.matchSeq >= FIRST_SETS;
-export function SpendCard({ state, inc, act, disabled = false, direction, focus, t, ru, routes }: { direction?: readonly PrimaryAxisId[]; /** The career goal the player chose. */ focus?: string; state: DeltaState; inc: IncState | undefined; act?: Act; disabled?: boolean; t: T; ru: boolean; routes: HorizonRoutes }) {
+export function SpendCard({ noir = false, state, inc, act, disabled = false, direction, focus, t, ru, routes }: { noir?: boolean; direction?: readonly PrimaryAxisId[]; /** The career goal the player chose. */ focus?: string; state: DeltaState; inc: IncState | undefined; act?: Act; disabled?: boolean; t: T; ru: boolean; routes: HorizonRoutes }) {
   const { run, note } = useCommand(act, t), [looking, look] = useState(false);
   if (!inc?.world || !inc.career || state.matchSeq < FIRST_SETS) return null;
   const rows = spendPlan(state, inc, direction, focus), l = (p: Pair) => p[ru ? 1 : 0], cash = state.athlete.economy.cashCents, home = homeEvolution(Math.min(inc.tier + 1, configOf(inc).maxTiers - 1), configOf(inc).maxTiers, ru, true);
   if (!rows.length) return null;
   const nextHome = rows.find(r => r.id === 'home');
-  if (looking && nextHome) return <NextHome state={state} inc={inc} spend={nextHome} act={act} disabled={disabled} onBack={() => look(false)} />;
-  return <Fold id="cw-spend" open icon={<Coins size={20} aria-hidden="true" />} title={t('Invest', 'Вложить деньги')}>
-    <ul className="cw-spend">{rows.map(r => { const Icon = r.id === 'trainer' ? AXIS_ICON[r.track as PrimaryAxisId] : HeartHandshake, room = (r.id === 'home' || r.id === 'wing') && home ? mobileRoomThumbnail(home.plate.src) ?? home.plate.src : undefined, project = r.id === 'project' ? Number(r.number) : undefined;
+  if (looking && nextHome) return <NextHome noir={noir} state={state} inc={inc} spend={nextHome} act={act} disabled={disabled} onBack={() => look(false)} />;
+  const choices = <ul className="cw-spend">{rows.map(r => { const Icon = r.id === 'trainer' ? AXIS_ICON[r.track as PrimaryAxisId] : HeartHandshake, room = (r.id === 'home' || r.id === 'wing') && home ? mobileRoomThumbnail(home.plate.src) ?? home.plate.src : undefined, project = r.id === 'project' ? Number(r.number) : undefined;
       return <li key={r.id} data-kind={r.id} data-best={r.best} data-testid={`cw-spend-${r.id}`}><button type="button" disabled={disabled || Boolean(state.draft) || (project ? !act || cash < r.cents : !routes.home)} onClick={e => project ? run({ op: 'career-project', number: project }) : r.id === 'home' ? look(true) : r.id !== 'project' && routes.buy ? routes.buy(r.id, r.track, e.detail === 0) : routes.home?.(e.detail === 0)}>
         {project ? <ProjectPicture number={project} /> : <span className="cw-thumb" style={room ? { backgroundImage: `url("${room}")` } : undefined}>{!room && <Icon size={30} strokeWidth={1.5} aria-hidden="true" />}</span>}
-        <span className="cw-offer"><strong>{r.id === 'home' && home ? home.name : l(r.title)}</strong><Chips text={r.gives} ru={ru}>{r.after && cash < r.cents && chipsOf(l(r.after)).map(c => <span key={c.label} role="img" aria-label={c.label} title={c.label}><c.icon size={15} aria-hidden="true" /><b className="x2-num">{c.value}</b></span>)}</Chips><span className="cw-bar" style={part(cash / r.cents)} aria-hidden="true"><i /></span></span>
-        <b className="x2-num">{dollars(r.cents)}{r.best && <Star size={14} fill="currentColor" aria-label={t('Best use now', 'Лучшее сейчас')} />}</b></button></li>; })}</ul>
-    {note}
-  </Fold>;
+        <span className="cw-offer"><strong>{r.id === 'home' && home ? home.name : l(r.title)}</strong> {noir ? <small className="cn-invest-benefit">{r.gives[0]}</small> : <Chips text={r.gives} ru={ru}>{r.after && cash < r.cents && chipsOf(l(r.after)).map(c => <span key={c.label} role="img" aria-label={c.label} title={c.label}><c.icon size={15} aria-hidden="true" /><b className="x2-num">{c.value}</b></span>)}</Chips>}<span className="cw-bar" style={part(cash / r.cents)} aria-hidden="true"><i /></span></span>
+        <b className="x2-num">{noir && <small>{r.id === 'home' || r.id === 'wing' ? 'Plan total' : r.id === 'trainer' ? 'Next level' : 'Fund'}</small>}{noir ? formatCashCents(r.cents) : dollars(r.cents)}{r.best && <Star size={14} fill="currentColor" aria-label={t('Best use now', 'Лучшее сейчас')} />}</b></button></li>; })}</ul>;
+  if (noir) return <section className="cn-invest" data-testid="cw-spend"><header><span>Available cash</span><strong>{formatCashCents(cash)}</strong></header>{choices}{note}</section>;
+  return <Fold id="cw-spend" open icon={<Coins size={20} aria-hidden="true" />} title={t('Invest', 'Вложить деньги')}>{choices}{note}</Fold>;
 }
 
 /** Home: the cabinet. Every title with its own trophy, the score, the pair it was won against and the day. */

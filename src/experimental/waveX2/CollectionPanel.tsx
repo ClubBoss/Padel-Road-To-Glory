@@ -2,7 +2,7 @@ import { bestCollectionTier } from '../bplus/collectionPlan';
 import { CollectionDesiredChance, CollectionFacts } from '../bplus/CollectionFacts';
 import { masteryCopies } from '../bplus/equipmentMastery';
 import { useEffect, useId, useRef, useState } from 'react';
-import { archiveIdentityName, archiveModelName, archiveSeriesName, basicCollectionSlots } from '../bplus/archiveLabels';
+import { archiveIdentityName, archiveModelName, archiveRarityName, archiveSeriesName, basicCollectionSlots } from '../bplus/archiveLabels';
 import {
   ARCHIVE_GRADES, ARCHIVE_MODELS, ARCHIVE_SLOTS, ARCHIVE_TIERS, archiveModelsFor, archiveFamilyId, upgradeTargetEligible, racketRoleOf, archiveModel, archiveTier, commissionAllowed, commissionOptions, commissionPrice, type ArchiveCase, type ArchiveSlot, type ArchiveTier,
 } from '../bplus/archive';
@@ -22,6 +22,7 @@ import { AlphaRarityOutfits } from './AlphaRarityOutfits';
 import type { KitFitting } from './kitFitting';
 import './livingCareerProgress.css';
 import './collectionShelf.css';
+import './courtNoirGearLibrary.css';
 import { CollectionItemArt, CollectionItemIdentity, CollectionItemMastery } from './CollectionItemIdentity';
 import type { CollectionReceiptTarget } from './ReceiptCollectionPath';
 import { careerWorldPage } from '../careerWorld/flag';
@@ -114,6 +115,14 @@ export function collectionCompareReturnTarget(opener: HTMLButtonElement | undefi
   return focusable(opener) ? opener : focusable(summary) ? summary : null;
 }
 
+/** The navigation control is before the model. Align there rather than jumping past it. */
+export function focusCollectionInspection(inspection: HTMLElement | null, back: HTMLButtonElement | null, keyboard: boolean) {
+  if (!inspection) return;
+  const start = back ?? inspection;
+  start.scrollIntoView({block:'start',behavior:'instant'});
+  if (keyboard) start.focus({preventScroll:true});
+}
+
 /** Open the existing shelf after an explicit Career handoff, without changing any gear. */
 export function revealGearCollection(surface: HTMLElement | null, keyboard: boolean) {
   const shelf = surface?.querySelector<HTMLDetailsElement>('details[data-testid="wx-collection"]');
@@ -155,7 +164,13 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
   const [open, setOpen] = useState(initialOpen);
   const viewId = useId();
   const [view, setView] = useState<'slot' | 'set'>(initialView);
-  const [slot, setSlot] = useState<ArchiveSlot>('racket');
+  const gallery = courtNoir && !ru;
+  // Begin with something the player actually owns in this series, not eight empty racket frames.
+  // Receipt and Career handoffs can still select their exact model/series.
+  const [slot, setSlot] = useState<ArchiveSlot>(() => initialPicked ? archiveModel(initialPicked).slot :
+    gallery ? SLOT_ORDER.find(sl => state.archive?.owned.some(id => {
+      const m=archiveModel(id); return m.slot===sl && m.tier===archiveTier(state.cleared);
+    })) ?? 'racket' : 'racket');
   const [filter, setFilter] = useState<'all' | 'owned' | 'missing'>('all');
   const current = archiveTier(state.cleared);
   const [pools, setPools] = useState(Boolean(initialPicked && archiveModel(initialPicked).tier !== current));
@@ -169,6 +184,7 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
   const [caseHandoff, setCaseHandoff] = useState<{ quote:PastSeriesQuote; keyboard:boolean; target:ModelId }>();
   const [picked, setPicked] = useState<ModelId | undefined>(initialPicked);
   const inspection = useRef<HTMLDivElement>(null);
+  const backNav = useRef<HTMLButtonElement>(null);
   const receiptFocus=useRef<CollectionReceiptTarget|undefined>(undefined);
   function inspectReceiptTarget(target:CollectionReceiptTarget){
     const model=archiveModel(target.model);
@@ -180,8 +196,7 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
     window.requestAnimationFrame(()=>{
       const el=inspection.current;
       if(!el||el.dataset.model!==target.model||receiptFocus.current!==target)return;
-      el.scrollIntoView({block:'start',behavior:'instant'});
-      if(target.keyboard)el.focus({preventScroll:true});
+      focusCollectionInspection(el,backNav.current,target.keyboard);
       receiptFocus.current=undefined;
     });
   }
@@ -206,7 +221,7 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
   }, []);
 
   useEffect(() => {
-    if (reveal && picked) inspection.current?.scrollIntoView({block:'nearest'});
+    if (reveal && picked) (backNav.current ?? inspection.current)?.scrollIntoView({block:'nearest'});
   }, [picked, reveal]);
   const sum = collectionSummary(state);
   const road7Collection = living && road7ExperienceEnabled();
@@ -240,10 +255,15 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
     if (role) label = label + ' · ' + (careerWorldPage() ? (role === 'drive' ? t('Power', 'Сила') : t('Control', 'Контроль')) : role === 'drive' ? 'Drive' : 'Precision');
     return (
       <button key={m.id} type="button" className={`x2-col-cell x2-r-${m.grade} is-${st}`} data-testid={`wx-col-model-${m.id}`} data-state={st}
-        aria-pressed={picked === m.id} aria-label={`${archiveModelName(t, m.id, true)} · ${stateText(st, m)}`} onClick={() => setPicked(picked === m.id ? undefined : m.id)}>
+        aria-pressed={picked === m.id} aria-label={`${archiveModelName(t, m.id, true)} · ${stateText(st, m)}`} onClick={event => {
+          const keyboard=event.detail===0;
+          setPicked(picked === m.id ? undefined : m.id);
+          if(gallery) requestAnimationFrame(()=>focusCollectionInspection(inspection.current,backNav.current,keyboard));
+        }}>
         {living ? <>
           <span className="collection-shelf-art">{st === 'locked' ? <KitIcon slot={m.slot} id={m.id} /> : <CollectionItemArt id={m.id} compact />}</span>
           <strong>{label}</strong>
+          {gallery && <small className="cn-model-grade">{archiveRarityName(t,m.grade)}</small>}
           <span className="collection-shelf-status" aria-hidden="true">
             {st === 'equipped' ? t('Equipped', 'Надето') : st === 'owned' ? t('Owned', 'Есть')
               : st === 'past' ? t('Past', 'Прошлая') : st === 'locked' ? t('Locked', 'Закрыто') : t('In cases', 'В кейсах')}
@@ -316,6 +336,7 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
               setTier(m.tier);
               setGrade(m.grade);
               setCaseHandoff({quote:pastQuote,keyboard:event.detail===0,target:picked});
+              if(gallery) setPicked(undefined);
               setView('set');
             }}>
             {t('Review this series’ Sport case', 'Проверить спорт-кейс этой серии')} · {pastQuote.cost} PP
@@ -361,11 +382,34 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
         : t('Every model for this slot is owned.', 'Все модели этого слота уже есть.')}</p>;
   };
 
+  // A model gets its own view inside the same sheet, never an extra modal.
+  function backToModels(keyboard:boolean) {
+    const id=picked;
+    setPicked(undefined);
+    requestAnimationFrame(()=>{
+      const target=shelf.current?.querySelector<HTMLElement>(`[data-testid="wx-col-model-${id}"]`) ??
+        shelf.current?.querySelector<HTMLElement>('[role=tab][aria-selected=true]');
+      target?.scrollIntoView({block:'nearest',behavior:'instant'}); if(keyboard) target?.focus({preventScroll:true});
+    });
+  }
   const setGrid = () => {
     const shownTier = living && !pools ? current : tier;
     const grades = gradesFor(shownTier);
     const g = grades.includes(grade) ? grade : grades[0]!;
     const basic = basicCollectionSlots(owned, shownTier).length;
+    const gradeCounts = (gr:Grade) => ARCHIVE_MODELS.filter(m=>m.tier===shownTier && m.grade===gr && ownedFamilies.has(archiveFamilyId(m.id))).length;
+    const gradeOptions = grades.map(gr => <option value={gr} key={gr}>{archiveRarityName(t,gr)} · {gradeCounts(gr)}/6</option>);
+    const coverage = living && <div className="alpha-collection-coverage x2-small" data-testid="alpha-collection-coverage">
+          <span>{t('Apparel collected', 'Одежда собрана')}: {(['jersey', 'shorts', 'shoes', 'wristband'] as const).filter(slot => owned.includes(`${shownTier}:${slot}:${g}`)).length}/4</span>
+          <span>{SLOT[lang].racket}: {ownedFamilies.has(`${shownTier}:racket:${g}`) ? t('Owned', 'Есть') : t('Not owned', 'Нет')}</span>
+          <span>{SLOT[lang].overgrip}: {owned.includes(`${shownTier}:overgrip:${g}`) ? t('Owned', 'Есть') : t('Not owned', 'Нет')}</span>
+        </div>;
+    const outfits = <>
+        {living && state.archive?.outfitPacing === 2 && <AlphaRarityOutfits key={`${state.athlete.createdAtMs}:${shownTier}:rarity`} state={state} tier={shownTier} ru={ru} t={t} disabled={disabled} confirm={onFitCollection} />}
+        {living && state.archive?.outfitStyles === 1 && <AlphaOutfitStyles key={`${state.athlete.createdAtMs}:${shownTier}:styles`} state={state} tier={shownTier} disabled={disabled} ru={ru} t={t} confirm={onFitCollection} />}
+        {living && state.archive?.equipmentMastery === 1 && state.archive.outfitPacing !== 2 && <AlphaOutfitFitting key={`${state.athlete.createdAtMs}:${shownTier}`} state={state} tier={shownTier} disabled={disabled} ru={ru} t={t} confirm={onFitCollection} />}
+        {living && state.archive?.equipmentMastery !== 1 && onFitCollection && <CollectionSetFitting key={`${state.athlete.createdAtMs}:${shownTier}:${g}`} state={state} tier={shownTier} grade={g} disabled={disabled} ru={ru} t={t} confirm={onFitCollection} />}
+      </>;
     return (
       <>
         {(!living || pools) && <div className="x2-col-chips" role="group" aria-label={t('Tier', 'Уровень')}>
@@ -378,7 +422,7 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
         <p className="x2-small" data-testid="wx-col-basic" data-count={basic}>
           {t(`Basic set · any rarity, Tier ${shownTier}: ${basic}/6`, `Базовый набор · любая редкость, уровень ${shownTier}: ${basic}/6`)}{basic === 6 ? ' ✓' : ''}
         </p>
-        {state.archive?.incremental3V1 === 1 && shownTier <= current && (courtNoir
+        {!gallery && state.archive?.incremental3V1 === 1 && shownTier <= current && (courtNoir
           ? <details className="cn-set-facts"><summary>Collection chances</summary><CollectionFacts state={state} tier={shownTier} t={t}/></details>
           : <CollectionFacts state={state} tier={shownTier} t={t}/>)}
         {onCommission && shownTier <= current && commissionOptions(state, shownTier).length > 0 && <p className="x2-small" data-testid="wx-col-commission-facts">
@@ -401,7 +445,9 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
               if (keyboard) button.focus({preventScroll:true});
             });
           }} />}
-        <div className="x2-col-chips" role="group" aria-label={t('Rarity set', 'Набор по редкости')}>
+        {gallery ? <label className="cn-catalog-field"><span>Rarity set</span>
+          <select value={g} data-testid="cn-rarity-choice" onChange={e=>{setGrade(e.currentTarget.value as Grade);setPicked(undefined);}}>{gradeOptions}</select>
+        </label> : <div className="x2-col-chips" role="group" aria-label={t('Rarity set', 'Набор по редкости')}>
           {grades.map(gr => {
             const n = ARCHIVE_MODELS.filter(m => m.tier === shownTier && m.grade === gr && ownedFamilies.has(archiveFamilyId(m.id))).length;
             return (
@@ -410,31 +456,22 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
               </button>
             );
           })}
-        </div>
-        {living && <div className="alpha-collection-coverage x2-small" data-testid="alpha-collection-coverage">
-          <span>{t('Apparel collected', 'Одежда собрана')}: {(['jersey', 'shorts', 'shoes', 'wristband'] as const).filter(slot => owned.includes(`${shownTier}:${slot}:${g}`)).length}/4</span>
-          <span>{SLOT[lang].racket}: {ownedFamilies.has(`${shownTier}:racket:${g}`) ? t('Owned', 'Есть') : t('Not owned', 'Нет')}</span>
-          <span>{SLOT[lang].overgrip}: {owned.includes(`${shownTier}:overgrip:${g}`) ? t('Owned', 'Есть') : t('Not owned', 'Нет')}</span>
         </div>}
+        {!gallery && coverage}
         <div className="x2-col-set" data-testid="wx-col-set" data-tier={shownTier} data-grade={g}>
           {SLOT_ORDER.flatMap(sl => catalogue.filter(m => m.tier === shownTier && m.grade === g && m.slot === sl).map(m => cell(m,SLOT[lang][sl])))}
         </div>
         <p className="x2-small">{t(`Prestige set · exact rarity: ${archiveIdentityName(t, g)} ${ARCHIVE_MODELS.filter(m => m.tier === shownTier && m.grade === g && ownedFamilies.has(archiveFamilyId(m.id))).length}/6`,
           `Престижный набор · точная редкость: ${archiveIdentityName(t, g)} ${ARCHIVE_MODELS.filter(m => m.tier === shownTier && m.grade === g && ownedFamilies.has(archiveFamilyId(m.id))).length}/6`)}</p>
-        {living && state.archive?.outfitPacing === 2 && <AlphaRarityOutfits key={`${state.athlete.createdAtMs}:${shownTier}:rarity`}
-          state={state} tier={shownTier} ru={ru} t={t} disabled={disabled} confirm={onFitCollection} />}
-        {living && state.archive?.outfitStyles === 1 && <AlphaOutfitStyles key={`${state.athlete.createdAtMs}:${shownTier}:styles`}
-          state={state} tier={shownTier} disabled={disabled} ru={ru} t={t} confirm={onFitCollection} />}
-        {living && state.archive?.equipmentMastery === 1 && state.archive.outfitPacing !== 2 && <AlphaOutfitFitting key={`${state.athlete.createdAtMs}:${shownTier}`}
-          state={state} tier={shownTier} disabled={disabled} ru={ru} t={t} confirm={onFitCollection} />}
-        {living && state.archive?.equipmentMastery !== 1 && onFitCollection && <CollectionSetFitting key={`${state.athlete.createdAtMs}:${shownTier}:${g}`}
-          state={state} tier={shownTier} grade={g} disabled={disabled} ru={ru} t={t} confirm={onFitCollection} />}
+        {gallery ? <details className="cn-library-more" data-testid="cn-series-details"><summary>Outfits &amp; collection details</summary>{coverage}
+          {state.archive?.incremental3V1===1 && shownTier<=current && <CollectionFacts state={state} tier={shownTier} t={t}/>}
+          {outfits}</details> : outfits}
       </>
     );
   };
 
   return (
-    <details className={`x2-card x2-collection${living ? " collection-shelf" : ""}`} data-testid="wx-collection" data-cn-collection={courtNoir||undefined} ref={shelf} open={open} onToggle={e => setOpen(e.currentTarget.open)}>
+    <details className={`x2-card x2-collection${living ? " collection-shelf" : ""}`} data-testid="wx-collection" data-cn-collection={courtNoir||undefined} data-cn-library={gallery||undefined} ref={shelf} open={open} onToggle={e => setOpen(e.currentTarget.open)}>
       <summary data-testid="wx-collection-summary">
         <span>
           {!courtNoir&&<span className="x2-eyebrow">{t('Collection', 'Коллекция')}</span>}{' '}
@@ -442,7 +479,7 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
             ? <span className="x2-num" data-testid="wx-col-owned">{t(`${sum.owned} owned`, `В наличии: ${sum.owned}`)}</span>
             : <><span className="x2-num">{sum.owned}/{sum.total}</span>
               <span className="x2-small"> · {t('Basic sets', 'Базовые')} {sum.basic}/4 · {t('Prestige', 'Престиж')} {sum.prestige}/{sum.prestigeTotal}</span></>}
-          {road7Collection && (
+          {road7Collection && !gallery && (
             <span className="r7-col-progress" aria-hidden="true" data-testid="r7-col-progress">
               <span className="r7-col-progress-bar">
                 <span style={{ width: `${Math.min(100, Math.round((sum.owned / Math.max(1, sum.total)) * 100))}%` }} />
@@ -454,15 +491,19 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
       </summary>
       {open && (
         <div className="x2-col-body">
+          {gallery && picked ? <>
+            <button type="button" className="cn-back-models" ref={backNav} data-testid="cn-back-models" onClick={e=>backToModels(e.detail===0)}>‹ Back to {view==='slot' ? SLOT[lang][slot] : 'set'}</button>
+            {inspect}
+          </> : <>
           {living && <div className="lc-col-head">
             <p className="x2-small lc-col-current" data-testid="wx-col-current-series">
-              {t('Current cases', 'Текущие кейсы')} · {archiveSeriesName(t, current)} <strong className="x2-num">{activeSeries.owned}/{activeSeries.available}</strong>
+              {!gallery && <>{t('Current cases', 'Текущие кейсы')} · </>}{archiveSeriesName(t, current)} <strong className="x2-num">{activeSeries.owned}/{activeSeries.available}</strong>
             </p>
             <button type="button" className="x2-btn is-small is-quiet lc-col-pools" data-testid="wx-col-pools" aria-expanded={pools}
               onClick={() => { setPools(!pools); setTier(current); setPicked(undefined); setCaseHandoff(undefined); }}>
-              {pools ? t('Hide other series', 'Скрыть другие серии') : t('Browse other series', 'Другие серии')}
+              {gallery ? (pools?'Current series':'All series') : pools ? t('Hide other series', 'Скрыть другие серии') : t('Browse other series', 'Другие серии')}
             </button>
-            {collectionPick && (pools ? tier !== collectionPick.tier : true) && <button type="button" className="x2-btn is-small is-quiet lc-col-pools"
+            {collectionPick && (!gallery || pools) && (pools ? tier !== collectionPick.tier : true) && <button type="button" className="x2-btn is-small is-quiet lc-col-pools"
               data-testid="wx-col-best-series" onClick={() => { setPools(true); setTier(collectionPick.tier); if(courtNoir)setView('set'); setPicked(undefined); setCaseHandoff(undefined); }}>
               {t(`Best for the collection: ${archiveSeriesName(t, collectionPick.tier)} · at least ${collectionPick.newChance}% a new model`,
                 `Лучше всего для коллекции: ${archiveSeriesName(t, collectionPick.tier)} · новая модель с шансом от ${collectionPick.newChance}%`)}
@@ -498,6 +539,16 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
           <div className="x2-col-view-panel" role="tabpanel" id={`${viewId}-panel`} aria-labelledby={`${viewId}-${view}`}>
           {view === 'slot' ? (
             <>
+              {gallery ? <div className="cn-catalog-controls">
+                <label className="cn-catalog-field"><span>Equipment slot</span>
+                  <select data-testid="cn-catalog-slot" value={slot} onChange={e=>{setSlot(e.currentTarget.value as ArchiveSlot); setPicked(undefined);}}>
+                    {SLOT_ORDER.map(sl=><option key={sl} value={sl}>{SLOT[lang][sl]}</option>)}
+                  </select></label>
+                <label className="cn-catalog-field"><span>Show</span>
+                  <select data-testid="cn-catalog-filter" value={filter} onChange={e=>{setFilter(e.currentTarget.value as typeof filter);setPicked(undefined);}}>
+                    <option value="all">All models</option><option value="owned">Owned</option><option value="missing">Missing</option>
+                  </select></label>
+                </div> : <>
               <div className={`x2-col-chips${careerWorldPage() ? ' cw-col-slots' : ''}`} role="group" aria-label={t('Slot', 'Слот')}>
                 {SLOT_ORDER.map(sl => (
                   <button key={sl} type="button" className="x2-col-chip" aria-pressed={slot === sl} data-testid={`wx-col-slot-${sl}`} onClick={() => { setSlot(sl); setPicked(undefined); }}>
@@ -512,7 +563,7 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
                     {f === 'all' ? t('All', 'Все') : f === 'owned' ? t('Owned', 'Есть') : t('Missing', 'Нет')}
                   </button>
                 ))}
-              </div>
+              </div></>}
               {living && <p className="x2-small" data-testid="wx-col-slot-coverage">{t(
                 `${slotOwned}/${slotModels.length} owned · ${SLOT[lang][slot]}`,
                 `${slotOwned}/${slotModels.length} в коллекции · ${SLOT[lang][slot]}`,
@@ -520,7 +571,7 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
               {slotGrid()}
             </>
           ) : setGrid()}
-          {inspect}
+          {!gallery && inspect}
           {recordedHistory && living && state.archive && state.archive.cases.length > 0 && <details className="collection-case-history" data-testid="wx-collection-case-history">
             <summary>{state.archive.cashCommissionV1===1?t('Recent collection acquisitions','Недавние пополнения коллекции'):t('Recent case history', 'Недавняя история кейсов')}</summary>
             {completedSets.length > 0 && <p data-testid="wx-collection-completed-sets">{t('Completed basic sets: ', 'Собраны базовые наборы: ')}{completedSets.map(series => archiveSeriesName(t, series)).join(', ')}</p>}
@@ -536,7 +587,7 @@ export function CollectionPanel({ reveal = false, living = false, courtNoir = fa
               </li>)}
             </ul>
           </details>}
-          </div>
+          </div></>}
         </div>
       )}
     </details>

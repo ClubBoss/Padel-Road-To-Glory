@@ -1,3 +1,4 @@
+import { MatchDisclosure, revealMatchDetail } from './MatchDisclosure';
 import { outcomeWord } from '../careerWorld/scouting';
 import { matchFormat } from '../livePractice/courtLaw';
 import { planWord } from '../careerWorld/planNames';
@@ -1058,6 +1059,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
                 const target = firstEarnedGear.current;
                 if(!target)return;
                 openSheet(target);
+                revealMatchDetail(target);
                 target.focus({preventScroll:true});
                 target.scrollIntoView({block:'start',inline:'nearest'});
               }}>
@@ -1413,6 +1415,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
                 const target=firstEarnedGear.current;
                 if(!target)return;
                 openSheet(target);
+                revealMatchDetail(target);
                 target.focus({preventScroll:true});
                 target.scrollIntoView({block:'start',inline:'nearest'});
               }}>
@@ -1497,7 +1500,13 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
           </div> : options}
         </footer>
         {calm && <Sheet id="cw-result-details" title="Set details" ref={details}>
-          {setStory}{news !== 'item' && spotlight}{news !== 'point' && pointCard}{athleteCadence}{receipts}{after}{road}
+          {noirScene ? <>
+            <MatchDisclosure title={inspectFinal ? 'Set story & replay' : 'Set story'} id="road8-rally-report">{setStory}</MatchDisclosure>
+            <MatchDisclosure title="Rewards &amp; progress" id="road8-receipts">
+              <p>Cash +{formatResultCash(displayedCash, false)} · XP +{rpgGain ?? reward.xp}{shownPp > 0 && <> · PP +{shownPp}</>}</p>
+              {news !== 'item' && spotlight}{news !== 'point' && pointCard}{athleteCadence}{receipts}{after}{road}
+            </MatchDisclosure>
+          </> : <>{setStory}{news !== 'item' && spotlight}{news !== 'point' && pointCard}{athleteCadence}{receipts}{after}{road}</>}
           {promoteTraining ? trainAction : promoteSetup && setupReviewAction}{news === 'point' ? null : directAllocation}{options}
         </Sheet>}
       </section>

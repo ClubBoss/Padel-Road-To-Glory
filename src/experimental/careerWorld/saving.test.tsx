@@ -14,6 +14,8 @@ describe('What the career saves for', () => {
     expect(savingWord(saving())).toBe('$450 to go');
     expect(savingWord(saving({ short: 0, cash: 50_000, bank: 10_000 }))).toBe('Collect!');
     expect(savingWord(saving({ short: 0, cash: 60_000 }))).toBe('Move in!');
+    expect(savingWord(saving({ short: 0, cash: 60_000, gymLeft: true }))).toBe('Fund gym');
+    expect(savingWord(saving({ short: 0, cash: 50_000, bank: 10_000, gymLeft: true }))).toBe('Collect!');
     expect(savingWord(saving({ short: 0, cash: 60_000, kind: 'project' }))).toBe('Ready!');
   });
   it('rounds the missing money up', () => {

@@ -7,11 +7,12 @@ import { liveSpecializationOption } from '../talentV03/liveSpecialization';
 import type { CrownDisciplineProof } from './crownDisciplines';
 import { PLAN_LABELS } from '../waveX2/LivingPlans';
 import type { T } from '../waveX2/waveX2Model';
+import { X3PairArt } from '../waveX3/X3PairArt';
 import { CROWN_SERIES_RIVALS } from './postCrownSeries';
 import { suggestedCrownPlan, type CrownMastery, type CrownMasteryRound } from './crownMastery';
 
-export function CrownMasteryCard({ book, available, ru, t, start, prepare, rivalPolicy, training, discipline }: {
-  book?: CrownMastery; available: boolean; ru: boolean; t: T; start: () => void;
+export function CrownMasteryCard({ notebook = false, book, available, ru, t, start, prepare, rivalPolicy, training, discipline }: {
+  notebook?: boolean; book?: CrownMastery; available: boolean; ru: boolean; t: T; start: () => void;
   prepare: (rival: string, plan: MatchPlan, side: 'left' | 'right' | undefined, keyboard: boolean) => void;
   rivalPolicy?: (rival: string) => OpponentPolicyV1 | undefined;
   training?: { axis: (round:CrownMasteryRound) => 'agility'|'endurance'|undefined;
@@ -21,20 +22,23 @@ export function CrownMasteryCard({ book, available, ru, t, start, prepare, rival
 }) {
   const tactic = (plan: MatchPlan) => PLAN_LABELS[ru ? 'ru' : 'en'][plan];
   const complete = book?.rounds.length === 2;
-  return <section className="x2-card" data-testid="crown-mastery" aria-labelledby="crown-mastery-title">
-    <p className="x2-eyebrow">{t('Optional · after four club titles', 'По желанию · после четырёх клубных титулов')}</p>
+  const compact = notebook && !ru;
+  const order = compact ? [...CROWN_SERIES_RIVALS].sort((a,b) => Number(Boolean(book?.rounds.some(r => r.rival === a))) - Number(Boolean(book?.rounds.some(r => r.rival === b)))) : CROWN_SERIES_RIVALS;
+  return <section className="x2-card" data-notebook={compact || undefined} data-testid="crown-mastery" aria-labelledby="crown-mastery-title">
+    <p className="x2-eyebrow">{compact ? 'Optional · club challenge' : t('Optional · after four club titles', 'По желанию · после четырёх клубных титулов')}</p>
     <h3 id="crown-mastery-title" className="x2-h3">{t('Crown Mastery', 'Мастерство после Короны')}</h3>
-    <p className="x2-small">{complete
+    <p className="x2-small">{compact ? (complete ? 'Two winning setups saved.' : 'Win one Live set against each pair with different opening plans.') : complete
       ? t('Two rivals, two different plans. Reuse either winning setup in another Live set.',
         'Две пары, два плана. Любой победный план можно использовать в новом сете на корте.')
       : t('Beat both pairs on court, using a different opening plan for each. Each win saves its plan and receiving side. No extra rewards or tournament entry.',
         'Обыграйте обе пары на корте, начав с разными планами. Победа сохранит план и сторону приёма. Без дополнительных наград и допуска к турниру.')}</p>
+    {compact && !book && <ul className="cn-folio-roster" aria-label="Challenge opponents">{order.map(name => <li key={name}><span className="cn-folio-face" aria-hidden="true"><X3PairArt name={name} /></span><strong>{name}</strong></li>)}</ul>}
     {book ? <>
       <p className="x2-small" role="status" data-testid="crown-mastery-progress">
         {t(`${book.rounds.length}/2 winning setups`, `Победные планы: ${book.rounds.length}/2`)}
       </p>
       <ul className="grid gap-3">
-        {CROWN_SERIES_RIVALS.map(rival => {
+        {order.map(rival => {
           const won = book.rounds.find(round => round.rival === rival);
           const plan = won?.plan ?? suggestedCrownPlan(rival,book.rounds[0]?.plan);
           const policy = available ? rivalPolicy?.(rival) : undefined;
@@ -42,7 +46,7 @@ export function CrownMasteryCard({ book, available, ru, t, start, prepare, rival
           const comparison = rivalOpeningComparison(plan,policy,t,won ? undefined : book.rounds[0]?.plan);
           const drill=won && available ? training?.axis(won) : undefined;
           return <li key={rival} className="x2-inset">
-            <strong>{rival}</strong>
+            {compact && <span className="cn-folio-face" aria-hidden="true"><X3PairArt name={rival} /></span>}<strong>{rival}</strong>
             {won
               ? <p className="x2-small">{t(`Won with ${tactic(plan)} · ${won.side ? 'received ' + won.side : 'default side'}`,
                 `Победный план: ${tactic(plan)} · ${won.side ? 'приём ' + (won.side === 'left' ? 'слева' : 'справа') : 'обычная сторона'}`)}</p>
@@ -119,7 +123,8 @@ export function CrownMasteryCard({ book, available, ru, t, start, prepare, rival
         </>}
       </section>}
     </> : <button type="button" className="x2-btn" style={{minHeight:44}} data-testid="crown-mastery-start"
-      disabled={!available} onClick={start}>{t('Take on the challenge', 'Принять вызов')}</button>}
+      disabled={!available} onClick={start}>{compact ? 'Start challenge' : t('Take on the challenge', 'Принять вызов')}</button>}
+    {compact && <small>No extra rewards or tournament entry.</small>}
     {!available && <p className="x2-small">{t('Finish your current activity to prepare another set.',
       'Закончите текущее занятие, чтобы подготовить новый сет.')}</p>}
   </section>;

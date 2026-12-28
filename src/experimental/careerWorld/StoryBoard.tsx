@@ -37,8 +37,22 @@ function Chapters({ inc, count, chapter, seen, onScene, onGo, ru }: { inc: IncSt
     {left.length > 0 && <ul className="cw-left" data-testid="cw-left" aria-label={ru ? 'Осталось из прошлых глав' : 'Left from earlier chapters'}>{left.map(q => { const Icon = KIND[q.kind]; return <li key={q.id}><button type="button" data-testid={`cw-left-${q.id}`} disabled={!onGo} onClick={e => onGo?.(q.goal, e.detail === 0)}><Icon size={20} aria-hidden="true" /><strong>{l(q.name)}</strong><span className="x2-num">{q.have}/{q.need}</span><ChevronRight size={18} aria-hidden="true" /></button></li>; })}</ul>}</>;
 }
 
-function People({ state, inc, onScene, ru }: { state: DeltaState; inc: IncState; onScene: (scene: SceneId) => void; ru: boolean }) {
+function People({ state, inc, onScene, ru, notebook }: { notebook?: boolean; state: DeltaState; inc: IncState; onScene: (scene: SceneId) => void; ru: boolean }) {
   const seen = inc.world!.guide?.seen ?? [], l = (p: Pair) => p[ru ? 1 : 0];
+  if (notebook && !ru) {
+    const rows = peopleOf(state, inc.world!), scenes = [1, 2, 3] as const;
+    const unseen = (r: typeof rows[number]) => scenes.some(n => n <= r.open && !seen.includes(sceneMark(r.person.id, n)));
+    const met = rows.filter(r => r.met).sort((a,b) => Number(unseen(b)) - Number(unseen(a)));
+    const later = rows.filter(r => !r.met);
+    const personRow = ({ person, open, have, need, met: reached }: typeof rows[number]) => <li key={person.id} data-testid={`cw-person-${person.id}`} data-met={reached || undefined}>
+      <img src={FACE[person.id]()} alt="" width={46} height={46} decoding="async" loading="lazy" />
+      <div><strong>{NAMES[person.id][0]}</strong><small>{!reached ? 'Later club' : open === 3 ? 'All three stories earned' :
+        `${person.by === 'wins' ? 'Wins vs '+person.key : NEED[person.by][1]} · ${have}/${need}`}</small>
+      {open > 0 && <div className="cn-folio-scenes">{scenes.filter(n => n <= open).map(n => <button key={n} type="button" data-testid={`cw-person-${person.id}-${n}`} aria-label={`${NAMES[person.id][0]}: scene ${n}`} data-unread={!seen.includes(sceneMark(person.id,n)) || undefined}
+        onClick={() => onScene(`${person.id}-${n}`)}><Play size={13} aria-hidden="true" />{seen.includes(sceneMark(person.id,n)) ? 'Replay' : 'Read'} {n}</button>)}</div>}</div></li>;
+    return <div className="cn-folio"><ul className="cn-folio-people">{met.map(personRow)}</ul>{later.length > 0 && <details className="cn-folio-fold">
+      <summary>Later clubs · {later.length} contacts</summary><ul className="cn-folio-people">{later.map(personRow)}</ul></details>}</div>;
+  }
   return <ul className="cw-people">{peopleOf(state, inc.world!).map(({ person, open, have, need, met }) => { const [Icon, en, rus] = NEED[person.by], name = l(NAMES[person.id]); return <li key={person.id} data-testid={`cw-person-${person.id}`} data-met={met || undefined}>
     <img src={FACE[person.id]()} alt="" width={56} height={56} decoding="async" loading="lazy" />
     <div><strong>{name}</strong>{open < 3 && <span className="cw-person-need" role="img" aria-label={`${ru ? rus : en}: ${have}/${need}`}><Icon size={15} aria-hidden="true" /><span className="cw-bar" style={part(have / need)}><i /></span><b className="x2-num">{have}/{need}</b></span>}</div>
@@ -102,7 +116,7 @@ export function StoryBoard({ courtNoir = false, state, inc, cups, chapter, seen,
   const page: Readonly<Record<BoardTab, ReactNode>> = {
     chapters: <Chapters inc={inc} count={count} chapter={chapter} seen={seen} onScene={onScene} onGo={onGo} ru={ru} />,
     rivals: <RivalBook state={state} world={inc.world} onGo={onGo} />,
-    people: <People state={state} inc={inc} onScene={onScene} ru={ru} />, feats: <Feats courtNoir={courtNoir} shelves={shelves} inc={inc} onGo={onGo} ru={ru} /> };
+    people: <People notebook={courtNoir} state={state} inc={inc} onScene={onScene} ru={ru} />, feats: <Feats courtNoir={courtNoir} shelves={shelves} inc={inc} onGo={onGo} ru={ru} /> };
   return <section className="x2-card cw-club-board" data-testid="cw-story-shelf" aria-label={ru ? 'Доска клуба' : 'Club board'}>
     <div className="cw-tabs" data-tabs={TABS.length} role="tablist" aria-label={ru ? 'Доска клуба' : 'Club board'} ref={tabs} onKeyDown={move}>{TABS.map(([id, name, n, fresh]) => <button key={id} type="button" role="tab" id={`cw-tab-${id}`} aria-controls="cw-board-page" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} data-testid={`cw-board-${id}`} data-fresh={fresh || undefined} onClick={() => onTab(id)}><strong>{name[ru ? 1 : 0]}</strong><span className="x2-num">{n}</span></button>)}</div>
     <div role="tabpanel" id="cw-board-page" aria-labelledby={`cw-tab-${tab}`}>{page[tab]}</div>

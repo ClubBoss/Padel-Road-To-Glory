@@ -1,0 +1,22 @@
+/* Athlete worksheets are deliberately local to the integrated English Court Noir journey. */
+.r8-library,.r8-field-kit,.r8-guide,.r8-goals-sheet,.r8-journey,.r8-identity{display:grid;gap:9px;min-width:0;color:#eaf0ec}
+.r8-filter{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#afbfbd;font-size:13px}
+.r8-filter select{background:#142b31;color:#ecf3ec;border:1px solid #4a6769;border-radius:7px;padding:0 9px;max-width:78%;min-height:44px;font:inherit}
+.r8-tech-list,.r8-field-kit ol,.r8-guide ol{display:grid;gap:0;list-style:none;padding:0;margin:0}
+.r8-tech-row,.r8-empty{box-sizing:border-box;display:grid;grid-template-columns:32px 1fr 16px;align-items:center;gap:10px;width:100%;min-height:51px;padding:4px 9px;text-align:left;border:0;border-bottom:1px solid #385053;background:transparent;color:#f1f3ed;font:inherit}
+.r8-tech-row:focus-visible,.r8-fold summary:focus-visible,.r8-open-library:focus-visible{outline:2px solid #eac779;outline-offset:-2px}
+.r8-tech-row:hover{background:#203b40}.r8-tech-row .cw-technique-court{height:40px;width:24px;justify-self:center}
+.r8-tech-row>span,.r8-goal>div,.r8-profile-heading>div,.r8-element-hero>div{min-width:0}
+.r8-tech-row small,.r8-tech-row strong,.r8-goal strong,.r8-guide small,.r8-guide strong,.r8-profile-heading strong,.r8-element-hero strong{display:block;line-height:1.25}
+.r8-tech-row small,.r8-guide small,.r8-foot,.r8-empty,.r8-goal small,.r8-profile-heading small,.r8-element-hero small{font-size:12px;color:#aec3c3}
+.r8-tech-end,.r8-guide b,.r8-empty b{color:#d9be83}
+.r8-empty,.r8-guide li{min-height:45px;border-bottom:1px solid #354b4e}.r8-empty b,.r8-guide b{font:600 14px ui-monospace,monospace}
+.r8-guide li{display:grid;grid-template-columns:28px 1fr;align-items:baseline;gap:9px;padding:8px 0}.r8-guide small{margin-top:3px}.r8-foot{margin:0;line-height:1.4}
+.r8-kicker{margin:0 0 4px;color:#d8c98e;text-transform:uppercase;letter-spacing:.07em;font-size:11px;font-weight:700}
+.r8-fold{padding:0;border-top:1px solid #3a5051}.r8-fold>summary{display:list-item;cursor:pointer;min-height:44px;padding:12px 0 8px;line-height:1.3;box-sizing:border-box;font-weight:650;color:#e5eee8}
+.r8-fold>summary span{color:#d8c98e;font-size:12px}.r8-fold[open]>div{padding-bottom:6px}
+.r8-goal{display:grid;grid-template-columns:45px 1fr;align-items:center;gap:6px 9px;padding:7px 0}
+.r8-goal.is-lead{grid-template-columns:58px 1fr}.r8-goal img{object-fit:contain;max-width:100%;image-rendering:pixelated}
+.r8-goal>button,.r8-goal-pace{grid-column:1/-1}.r8-progress{display:flex;align-items:center;gap:6px;margin-top:5px}.r8-progress span{font-variant-numeric:tabular-nums;font-size:12px}.r8-progress progress{width:min(110px,55%);height:7px;accent-color:#8ac7ab}
+.r8-profile-heading,.r8-element-hero{display:flex;align-items:center;gap:12px}.r8-profile-heading img,.r8-element-hero img{object-fit:contain;image-rendering:pixelated}.r8-profile-heading strong{font-size:21px}
+.r8-goals-sheet .r8-fold>div>details[open]>summary{display:none}

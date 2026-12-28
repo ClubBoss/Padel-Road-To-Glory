@@ -737,6 +737,7 @@ export function WaveX2Home({
           </button>
         )}
       </section>}
+      {noir && !ru && !activeCompetition && showTrainingMatch && <TrainingMatchHandoff compact receipt={drillReceipt} target={trainingMatch} continuation={continuation || undefined} ru={ru} t={t} />}
       {visualPilot && !world && (firstGear || (!activeTour && onOpenCases && collectionMastery && caseReadiness(state))) &&
         <div className="pv-home-reward-action" data-testid="pv-home-reward-action">{rewardActions}</div>}
       {noir && world?.reward}
@@ -773,7 +774,7 @@ export function WaveX2Home({
       </nav>}
       {!world && notes}
       {!visualPilot && activeCompetition && !worldFirst && gymAnchor}
-      {!activeCompetition && showTrainingMatch && <TrainingMatchHandoff receipt={drillReceipt} target={trainingMatch} continuation={continuation || undefined} ru={ru} t={t} />}
+      {(!noir || ru) && !activeCompetition && showTrainingMatch && <TrainingMatchHandoff receipt={drillReceipt} target={trainingMatch} continuation={continuation || undefined} ru={ru} t={t} />}
       {!world && development}
       {cupRunway && <ClubRunway state={state} ru={ru} t={t} />}
       {typeof incremental?.panel === 'function' ? incremental.panel(world && development, world && world.open?.('invest') !== false && <>{(firstGear || onOpenCases && collectionMastery && caseReadiness(state)) && <div className="pv-home-reward-action">{rewardActions}</div>}{world.more}{notes}</>) : incremental?.panel}

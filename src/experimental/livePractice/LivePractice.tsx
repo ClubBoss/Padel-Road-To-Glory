@@ -1,3 +1,4 @@
+import { ControlChoice } from '../careerWorld/ControlChoice';
 import type { MatchFormat } from './courtLaw';
 import { outcomeWord } from '../careerWorld/scouting';
 import { planWord, STYLE_PLAN } from '../careerWorld/planNames';
@@ -1958,7 +1959,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const recoveryActor = renderedVenue && hud.cue === 'recovery' ? hud.glassActor : undefined;
   const shotCueActor = renderedVenue && (hud.cue === 'lob' || hud.cue === 'bandeja' || hud.cue === 'smash') ? hud.shotActor : undefined;
   const showIntentInMode = !(clubhouseHud && isResolvedSwingCue(hud.cue));
-  const handoff = manualHandoffReadout({ clubhouse: clubhouseHud, phase: hud.phase, authority,
+  const handoff = manualHandoffReadout({ clubhouse: clubhouseHud, manualOnly: alone, phase: hud.phase, authority,
     speed: pacing.speed, speedEnabled: fastForward, cue: hud.cue, aimLabel: hud.aimLabel, racketPending: hud.manualShot });
   // Before service contact, the kernel fixes every athlete's position. A left thumb
   // is accepted for the following rally, not evidence that the server is moving.
@@ -1970,7 +1971,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     phase: hud.phase, authority, speed: pacing.speed, speedEnabled: fastForward,
     blocked: pacing.locked || menuOpen || Boolean(hud.set?.winner), cue: hud.cue, aimLabel: hud.aimLabel,
   });
-  const guidance = aimOnLeft
+  const guidance = alone && locale === 'en' ? `Drag on the ${aimOnLeft ? 'right' : 'left'} to move. Lift your thumb to stop.` : aimOnLeft
     ? translated('Drag on the right to move. Release for Auto.','Ведите справа для движения. Отпустите для автоигры.')
     : translated('Drag on the left to move. Release for Auto.', 'Ведите слева для движения. Отпустите для автоигры.');
   const zoneGuide = experience && disposable?.aimVersion === HELD_FAMILY_V2;
@@ -2307,12 +2308,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                 <span><strong>{translated('Auto serve','Автоподача')}</strong>{translated('No touch needed','Без касания')}</span>
                 <span><strong>{translated('Drag & hold','Потяните и держите')}</strong>{translated('↔ Aim · ↑ Fast · ↓ Safe','↔ Цель · ↑ Быстрее · ↓ Мягче')}</span>
               </> : <><span><strong><Move size={14} aria-hidden="true" />{translated('Drag to move', 'Веди для движения')}</strong>
-                {phoneCourt ? translated('Release for Auto. Your partner keeps the plan.', 'Отпусти для Авто. Партнёр держит план.') : translated('Release for Auto', 'Отпусти для Авто')}</span>
+                {alone && locale === 'en' ? 'Lift your thumb to stop. Your partner keeps the plan.' : phoneCourt ? translated('Release for Auto. Your partner keeps the plan.', 'Отпусти для Авто. Партнёр держит план.') : translated('Release for Auto', 'Отпусти для Авто')}</span>
               <span><strong>{holdAimGuide ? holdAim : translated('Drag to aim', 'Веди для прицела')}</strong>
                 {phoneCourt ? <span className="cw-aim-legend"><AimDial /><span>↖ ↗ {cornerLegend(locale==='ru').short}</span></span> : (catalogueLegend && catalogueLegend.short) || (pressureIntentInCopy ? translated('↑ Pressure · ↓ Lob', '↑ Давление · ↓ Свеча') : translated('↑ Drive · ↓ Lob', '↑ Драйв · ↓ Свеча'))}</span></>}
               {firstCourtPreferenceNote && <small className="court-preference-note" data-testid="court-preference-notice">{firstCourtPreferenceNote}</small>}
             </div> :
-            <div className="playtest-guidance">{experience
+            <div className="playtest-guidance">{alone && locale === 'en' ? guidance : experience
               ? aimOnLeft ? translated('Right: move · Left: aim · Release for Auto', 'Справа движение · Слева прицел · Отпустите для Авто')
                 : translated('Left: move · Right: aim · Release for Auto', 'Слева движение · Справа прицел · Отпустите для Авто')
               : <>{guidance}<br />{swing}</>}
@@ -2666,7 +2667,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           </>}
         </section>
       )}
-      {menuOpen && <aside className="live-practice-menu" aria-label={t.menu}
+      {menuOpen && <aside className="live-practice-menu" data-match-controls={phoneCourt && ownSet && locale === 'en' || undefined} aria-label={t.menu}
         role={clubhouseHud ? 'dialog' : undefined} aria-modal={clubhouseHud || undefined} onKeyDown={event => {
           if (event.key === 'Escape') { event.preventDefault(); dismissMenu(); return; }
           if (!clubhouseHud || event.key !== 'Tab') return;
@@ -2685,6 +2686,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           <button type="button" ref={menuClose} aria-label={t.close} onClick={() => dismissMenu()}><X size={18} aria-hidden="true" /></button>
         </div>
         <ClubhouseSettingsOptions active={clubhouseHud} label={translated('Court options', 'Настройки игры')}>
+        {phoneCourt && ownSet && locale === 'en' && <fieldset className="live-practice-sound"><legend>Control</legend><ControlChoice /></fieldset>}
         {experience && !compareAudio && <fieldset className="live-practice-sound"><legend>{translated('Court sound', 'Звук корта')}</legend>
           {clubhouseHud && selective && disposable?.onExplicitFeedback ? <ClubhouseSoundSwitch enabled={feedback} ru={locale === 'ru'} onToggle={toggleCourtSound} />
             : <button type="button" role="switch" aria-label={translated('Court sound', 'Звук корта')} aria-checked={feedback}
@@ -2712,9 +2714,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           <legend>Control tips</legend>
           <button type="button" role="switch" data-testid="court-touch-tips" aria-label="Show control tips" aria-checked={touchTipsOpen}
             onClick={() => setTouchTips(!touchTipsOpen)}>{touchTipsOpen ? 'On' : 'Off'}</button>
-          <p className="live-practice-help">Learn the remaining drag on court. Auto is always available.</p>
+          <p className="live-practice-help">{alone ? 'Try the next gesture on court. Change Control here anytime.' : 'Learn the remaining drag on court. Auto is always available.'}</p>
         </fieldset>}
-        {phoneCourt && <ComfortCourt ownSet={ownSet} />}
+        {phoneCourt && <ComfortCourt ownSet={ownSet && locale !== 'en'} />}
         {allowCourtContrast && <fieldset className="live-practice-sound">
           <legend>{phoneCourt && locale === 'en' ? 'Clearer ball and pairs' : translated('High-contrast court', 'Высокий контраст корта')}</legend>
           <button
@@ -2796,8 +2798,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         {clubhouseHud ? <details className="clubhouse-court-help">
           <summary>{translated('Controls and court guide', 'Управление и подсказки')}</summary>
           {mode === 'set' && <p className="live-practice-help">{t.setNote}</p>}
-          <p className="live-practice-help">{guidance} {swing} {t.speedHelp}</p>
-          <p className="live-practice-help">{translated('Dotted arc: intended shot path. The ball can travel differently.', 'Пунктир: намеченная траектория. Мяч может полететь иначе.')}</p>
+          <p className="live-practice-help">{guidance} {swing} {!(alone && locale === 'en') && t.speedHelp}</p>
+          <p className="live-practice-help">{phoneCourt && ownSet && locale === 'en' ? 'A wider aim mark means more spread. A trail shows where the ball has been; Path is a prediction.' : translated('Dotted arc: intended shot path. The ball can travel differently.', 'Пунктир: намеченная траектория. Мяч может полететь иначе.')}</p>
         </details> : <>
           {mode === 'set' && <p className="live-practice-help">{t.setNote}</p>}
           {playtest && <p className="live-practice-help">{guidance} {swing} {t.speedHelp}</p>}

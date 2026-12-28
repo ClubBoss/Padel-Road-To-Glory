@@ -1,3 +1,4 @@
+import { MatchDisclosure } from './MatchDisclosure';
 import { ordinaryKitBonus } from './gearCompare';
 import { careerWorldPage } from '../careerWorld/flag';
 import { groundOf } from '../careerWorld/grounds';
@@ -958,10 +959,15 @@ export function WaveX2Matchday({
       : t('Split time between net and baseline.', 'Чередуйте игру у сетки и задней линии.')}
   </p>;
 
+  const notesOwnTactic = Boolean(noirPlan && !ru && scoutNote && prepared && tacticAction);
+  // Some career profiles already use the same sentence in the extended matchup read.
+  // Keep the actionable instruction exactly once, retaining any distinct Live or Quick read.
+  const separatePlanRead = (hint: string) => !notesOwnTactic || hint !== WORLD_PLAN_HINT[lang][displayPlan];
+  const fallbackPlanRead = ((draft ? canPlayLive : live && !invalid) ? LIVE_PLAN_HINT : PLAN_HINT)[lang][displayPlan];
   const preparationDetails = <>
         {compactScouting ? <div className="alpha-matchup" data-testid="wx-tactic-hint">
           <p className="x2-small" id="living-plan-hint" aria-live="polite">
-            <strong>{PLAN_LABELS[lang][displayPlan]}:</strong> {LIVE_PLAN_HINT[lang][displayPlan]}
+            {separatePlanRead(LIVE_PLAN_HINT[lang][displayPlan]) && <><strong>{PLAN_LABELS[lang][displayPlan]}:</strong> {LIVE_PLAN_HINT[lang][displayPlan]}</>}
           </p>
           <details className="alpha-matchup-details" data-testid="wx-tactic-details">
             <summary>{t('Scouting & matchup read', 'Разбор пары и тактики')}<ChevronDown size={14} aria-hidden="true" /></summary>
@@ -981,7 +987,7 @@ export function WaveX2Matchday({
             </div>
           </details>
         </div> : <p className="x2-small" id={living ? 'living-plan-hint' : undefined} aria-live={living ? 'polite' : undefined} data-testid={living ? 'wx-tactic-hint' : undefined}>{freshMatchup ? <>
-          <strong>{t('Your pair', 'Ваша пара')}:</strong> {LIVE_PLAN_HINT[lang][displayPlan]}<br />
+          {separatePlanRead(LIVE_PLAN_HINT[lang][displayPlan]) && <><strong>{t('Your pair', 'Ваша пара')}:</strong> {LIVE_PLAN_HINT[lang][displayPlan]}<br /></>}
           <span data-testid="wx-live-pair-style">{otherPlan}</span>
           {prepRead && <><br /><span data-testid="wx-live-pair-strengths">{prepRead}</span></>}
           <br /><strong>{t('Watch the rally', 'В розыгрыше')}:</strong> <span data-testid="wx-live-matchup-read">{matchupRead(displayPlan, freshMatchup.rivalStyle, t, rivalPolicy)}</span>
@@ -993,7 +999,7 @@ export function WaveX2Matchday({
               : t('This Live plan is different.', 'План для Live отличается.')}
           </span></>}
 
-          </> : <> {((draft ? canPlayLive : live && !invalid) ? LIVE_PLAN_HINT : PLAN_HINT)[lang][displayPlan]}
+          </> : <> {separatePlanRead(fallbackPlanRead) && fallbackPlanRead}
           {pairPlan && <span data-testid="wx-live-pair-style"> {otherPlan}</span>}
           {tourPlanConsequence && <span data-testid="wx-tour-plan-consequence" className="x2-tour-plan-consequence"> {tourPlanConsequence}</span>}
           </>}
@@ -1295,13 +1301,18 @@ export function WaveX2Matchday({
         {!noirPlan && calm && (scouting || prepared) && <div className="cw-match-more">{scoutButton}{prepareButton}</div>}
         {calm && scouting && <Sheet ref={rivalSheet} id="cw-rival-sheet" title={rivalName}>{scoutTechnical}{scouting}</Sheet>}
         {calm && prepared ? <Sheet ref={prepareSheet} id={premiumOrdinary ? 'pv-match-prepare' : 'pv-title-prepare'} title="Match preparation">
-          {noirPlan && scoutNote && tacticAction}
-          {!premiumTitlePrep && <>{programStakes}{firstLiveGuide}{sessionNote}</>}
+          {!(noirPlan && !ru) && <>
+            {noirPlan && scoutNote && tacticAction}
+            {!premiumTitlePrep && <>{programStakes}{firstLiveGuide}{sessionNote}</>}
+          </>}
           {opponentPreparation}
           {gearDoor && !draft && !invalid && !disabled && !pending && <button type="button" className="x2-btn is-quiet"
             data-testid="cw-match-gear-door" onClick={e => gearDoor(e.detail === 0)}>Review gear</button>}
-          {!premiumTitlePrep && <>{longerPrepCues}{partnerReview}{paceSetup}</>}{!sideDoor?.other && sideRow}
-          {preparationDetails}{liveBuild}
+          {!premiumTitlePrep && <>{!(noirPlan && !ru) && longerPrepCues}{partnerReview}{paceSetup}</>}{!sideDoor?.other && sideRow}
+          {noirPlan && !ru ? <MatchDisclosure id="road8-prep-notes" title="Tactics &amp; match notes">
+            {notesOwnTactic && tacticAction}
+            {!premiumTitlePrep && <>{programStakes}{firstLiveGuide}{sessionNote}{longerPrepCues}</>}{preparationDetails}{liveBuild}
+          </MatchDisclosure> : <>{preparationDetails}{liveBuild}</>}
         </Sheet> : premiumOrdinary ? <details className="pv-panel pv-disclosure pv-match-prepare" data-testid="pv-match-prepare">
           <summary>{t('Preparation', 'Подготовка')}<span className="pv-prep-rivals">{t('Rivals, lineup & kit', 'Соперники, состав и комплект')}</span><ChevronDown size={16} aria-hidden="true" /></summary>
           <div className="pv-match-prepare-body">

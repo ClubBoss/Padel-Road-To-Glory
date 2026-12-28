@@ -1,0 +1,27 @@
+/* Only the English Court Noir catalog and workshop opt into these surfaces. */
+[data-cn-library] .cn-catalog-controls {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+[data-cn-library] .cn-catalog-field,[data-testid=cn-gear-workshop] .cn-catalog-field {display:grid;gap:2px;min-width:0;font-size:12px;color:var(--cn-a-muted,#b4c9bf)}
+[data-cn-library] select,[data-testid=cn-gear-workshop] .cn-catalog-field select {box-sizing:border-box;width:100%;min-width:0;min-height:44px;border:1px solid #59706b;border-radius:8px;padding:3px 6px;background:#20332f;color:#edf8f1;font:600 15px/1.2 system-ui}
+[data-cn-library] .cn-back-models,.cn-library-more>summary {min-height:44px;align-content:center;color:var(--cn-a-teal,#a6e0ca);cursor:pointer}
+[data-cn-library] .cn-back-models {position:sticky;top:0;z-index:2;background:#172b32;border:none;text-align:start;padding:0 4px;font:600 15px system-ui}
+[data-cn-library] .cn-model-grade {color:var(--cn-a-muted,#b4c9bf);font:500 12px system-ui}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .lc-col-head {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;padding:0;background:none;border:0;min-height:0}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .lc-col-head p {margin:0}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .lc-col-head button {width:auto;flex:0 1 auto;padding:4px 8px;min-height:44px}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .x2-col-cell {padding:6px;gap:2px;min-width:0}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .x2-col-cells {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+[data-cn-library] .x2-col-row {margin:0}
+
+[data-testid=cn-gear-workshop] .cn-gear-feature {display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--cn-a-line,#526660)}
+[data-testid=cn-gear-workshop] .cn-gear-feature>.alpha-item-frame {width:64px;height:64px;}
+[data-testid=cn-gear-workshop] .cn-gear-feature small,[data-testid=cn-gear-workshop] .cn-merge-picker small {display:block;color:var(--cn-a-muted,#bdd2c8);text-transform:capitalize;font-size:12px}
+[data-testid=cn-gear-workshop] .cn-gear-feature strong {display:block;font-size:18px;color:var(--cn-a-ink-text,#effbf4);line-height:1.12}
+[data-testid=cn-gear-workshop] .cn-gear-feature+p progress {width:100%}
+[data-testid=cn-gear-workshop] .cn-merge-picker {list-style:none;margin:0;padding:0;display:grid;gap:5px}
+[data-testid=cn-gear-workshop] .cn-merge-picker button {display:flex;align-items:center;min-height:44px;gap:8px;width:100%;text-align:start;border:1px solid var(--cn-a-line);background:var(--cn-a-surface);color:var(--cn-a-ink-text);border-radius:8px}
+[data-testid=cn-gear-workshop] .cn-merge-picker .alpha-item-frame {width:36px;height:36px}
+[data-cn-library-workshop]:has(.cn-athlete-fold[open])>.cn-workshop-focus {display:none}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-cn-library] .x2-col-cell .collection-shelf-art {width:64px;height:64px;margin:0 auto 4px}
+.x2[data-court-noir] [data-cn-library] .x2-col-row > .x2-small {margin:0}
+[data-cn-library] .lc-col-head:has([aria-expanded='false']) .lc-col-current {width:auto}

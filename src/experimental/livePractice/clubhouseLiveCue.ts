@@ -106,6 +106,7 @@ export function liveReadoutPriority(cue: string | undefined, hasAimLabel: boolea
  * actual authority, never inferred from a pointer release or speed button. */
 export function manualHandoffReadout(input: {
   clubhouse: boolean;
+  manualOnly?: boolean;
   phase: string;
   authority: 'auto' | 'manual' | 'shot';
   speed: number;
@@ -115,7 +116,7 @@ export function manualHandoffReadout(input: {
   racketPending?: boolean;
 }) {
   const { clubhouse, phase, authority, speed, speedEnabled, cue, aimLabel, racketPending } = input;
-  const active = clubhouse && (phase === 'live' || phase === 'ready') && authority !== 'auto';
+  const active = clubhouse && !input.manualOnly && (phase === 'live' || phase === 'ready') && authority !== 'auto';
   return {
     takeover: active && speedEnabled && speed === 1 && cue === 'takeover' && !aimLabel,
     // Steering only. A committed racket action must resolve before Auto;

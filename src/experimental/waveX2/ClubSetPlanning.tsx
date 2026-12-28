@@ -1,4 +1,5 @@
-import { ChevronDown } from 'lucide-react';
+import { X3PairArt } from '../waveX3/X3PairArt';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { recordedSets } from '../livingWorld7/worldModel';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { deltaFrontier, type DeltaState } from '../w19/deltaEngine';
@@ -24,11 +25,12 @@ export function clubSetChoices(state: DeltaState, postCrownLive = false) {
   });
 }
 
-export function ClubSetPlanning({ state, ru, t, onChoose, postCrownLive = false }: {
+export function ClubSetPlanning({ state, ru, t, onChoose, notebook = false, postCrownLive = false }: {
   state: DeltaState;
   ru: boolean;
   t: T;
   postCrownLive?: boolean;
+  notebook?: boolean;
   onChoose: (name: string, keyboard: boolean) => void;
 }) {
   const choices = clubSetChoices(state, postCrownLive);
@@ -38,6 +40,15 @@ export function ClubSetPlanning({ state, ru, t, onChoose, postCrownLive = false 
     matchIntent(state, { kind: 'ordinary', name: pair.name }, true)?.postCrownOrdinaryLive === true);
   const optionalRivalry = !arenaQualifier && titleReady;
   if (choices.length < (optionalRivalry ? 1 : 2)) return null;
+  if (notebook && !ru) return <section className="cn-folio-choices" data-testid="wx-career-club-planning" aria-label="Opponent preparation">
+    <h3>{optionalRivalry ? 'Rivals to revisit' : 'Choose your opponent'}</h3>
+    {choices.map(pair => { const record = recordedSets(state, pair.name); return <button key={pair.name} type="button"
+      aria-label={`Prepare against ${pair.name}`} onClick={e => onChoose(pair.name, e.detail === 0)}>
+      <span className="cn-folio-face" aria-hidden="true"><X3PairArt variant="chip" name={pair.name} /></span>
+      <span><strong>{pair.name}</strong><small>{record ? `${record.won}W · ${record.lost}L` : 'No recorded sets'} · {styleTail(pair.style, false)}</small></span><ChevronRight size={17} aria-hidden="true" />
+    </button>; })}
+    <small>{arenaQualifier && !crownModes ? 'Opens Quick setup' : 'Opens match setup'}</small>
+  </section>;
   return <details className="x2-details clubhouse-club-set" data-testid="wx-career-club-planning" data-mode={crownModes ? "live-or-quick" : arenaQualifier ? "quick" : "live"}
     data-optional-rivalry={optionalRivalry || undefined}>
     <summary>{optionalRivalry ? t('Optional rival matches', 'Необязательные встречи с соперниками') : crownModes ? t('Choose a post-Crown opponent', 'Выбрать соперника после Короны') : arenaQualifier ? t('Choose an Arena qualifier · Quick', 'Выбрать соперника для отбора · быстрый сет')
