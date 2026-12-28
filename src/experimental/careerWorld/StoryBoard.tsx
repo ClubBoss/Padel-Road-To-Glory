@@ -13,7 +13,7 @@ import type { Chapter } from './quests';
 import { RivalBook } from './RivalBook';
 import { rivalBook, starTally } from './rivalStars';
 import { FACE, KIND, part, stage } from './Story';
-import { CHAPTER_CLUB, CHAPTER_FACE, NAMES, type Who } from './storyBeats';
+import { CHAPTER_CLUB, CHAPTER_FACE, NAMES, PERSON_EVENT_LABELS, type Who } from './storyBeats';
 import { CHAPTER_COUNT, chapterTitle, peopleOf, PEOPLE, sceneMark, storyCount, unwatched, type Person, type SceneId } from './storyline';
 import { setLabel, titleName } from './view';
 
@@ -69,8 +69,8 @@ function People({ state, inc, onScene, ru, notebook }: { notebook?: boolean; sta
       <img src={FACE[person.id]()} alt="" width={46} height={46} decoding="async" loading="lazy" />
       <div className="cn-folio-person-copy"><strong>{NAMES[person.id][0]}</strong><small>{!reached ? 'Later club' : open === 3 ? 'All three stories earned' :
         `${person.by === 'wins' ? 'Wins vs '+person.key : NEED[person.by][1]} · ${have}/${need}`}</small></div>
-      {open > 0 && <div className="cn-folio-scenes">{scenes.filter(n => n <= open).map(n => <button key={n} type="button" data-testid={`cw-person-${person.id}-${n}`} aria-label={`${NAMES[person.id][0]}: scene ${n}`} data-unread={!seen.includes(sceneMark(person.id,n)) || undefined}
-        onClick={() => onScene(`${person.id}-${n}`)}><Play size={13} aria-hidden="true" />{seen.includes(sceneMark(person.id,n)) ? 'Replay' : 'Read'} {n}</button>)}</div>}</li>;
+      {open > 0 && <div className="cn-folio-scenes">{scenes.filter(n=>n<=open).map(n=>{const unread=!seen.includes(sceneMark(person.id,n)),label=PERSON_EVENT_LABELS[person.id][n-1]!;return <button key={n} type="button" data-testid={`cw-person-${person.id}-${n}`} aria-label={`${unread?'Read':'Replay'} ${NAMES[person.id][0]}: ${label}`} data-unread={unread||undefined} data-latest-scene={n===open||undefined}
+        onClick={()=>onScene(`${person.id}-${n}`)}><Play size={13} aria-hidden="true" /><span>{label}</span>{unread&&n===open&&<i className="cn-scene-new" aria-hidden="true"/>}</button>})}</div>}</li>;
     return <div className="cn-folio"><ul className="cn-folio-people">{met.map(personRow)}</ul>{later.length > 0 && <details className="cn-folio-fold">
       <summary>Later clubs · {later.length} contacts</summary><ul className="cn-folio-people">{later.map(personRow)}</ul></details>}</div>;
   }

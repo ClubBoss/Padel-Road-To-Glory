@@ -186,3 +186,15 @@ export const PEOPLE_BEATS: Readonly<Record<'rosa' | 'mateo' | 'nora' | 'elena' |
       add(['rosa'], '“The other one is not for sale,” she says. “And not for washing.”', { place: 'bakery' })],
   ],
 };
+
+/** Short English labels describe the already-authored scene, without revealing
+ * a reveal or inventing a new event. Only earned scenes display these labels. */
+export const PERSON_EVENT_LABELS: Readonly<Record<keyof typeof PEOPLE_BEATS, readonly [string,string,string]>> = {
+  mateo: ['Ten sets together', 'Early warm-up', 'The signed ball'],
+  nora: ['Handshake at the net', 'The score sheet', 'Watching newcomers'],
+  elena: ['Left-hand lesson', 'The old racket', 'After six lessons'],
+  sofia: ['Missing lunchbox', 'Covering corners', 'Fifty sets together'],
+  lucas: ['The notebook', 'Drawing positions', 'The last page'],
+  marco: ['Calling the attack', 'The old court tile', 'Finishing a sentence'],
+  rosa: ['Three loaves', 'The rolling pin', 'The two aprons'],
+};

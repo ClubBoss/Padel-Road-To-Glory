@@ -47,6 +47,8 @@ import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import './clubhouseCareer.css';
 import { crownSeriesCareerObjective, type ObjectiveCandidate } from '../livingWorld7/nextObjective';
 import type { DeckCard } from '../careerWorld/Deck';
+import { titleArt } from '../careerWorld/titleStake';
+import { titleName, setLabel } from '../careerWorld/view';
 import { unfold } from '../careerWorld/HomeRoom';
 import { AfterCrown, TitleMomentCard, WorldBook, openClubRivals, type PostCrownRivalPreparation } from '../livingWorld7/LivingWorld';
 import { PartnershipPursuit, type PartnershipPursuitControls } from '../livingWorld7/PartnershipPursuitPanel';
@@ -355,13 +357,18 @@ export function WaveX2Career({
         exhibitSearch={rivalExhibition?.search} exhibitHost={rivalExhibition?.hostname} exhibitSide={rivalExhibition?.sideEnabled} onExhibition={rivalExhibition?.open} /></CareerDisclosure>}
 
   </>;
-  const replay = <>
-      {playtest && !state.draft && (liveRecord || state.last) && (
-        <CareerDisclosure enabled={compactCareer} id="last-set" label={t('Last set · replay','Последний сет · повтор')}><LastSetReplay key={`${state.matchSeq}:${liveRecord?.matchId ?? 'canonical'}:${reviewCurrentLive}:${lang}`}
-          pointReview={reviewCurrentLive} live={liveRecord} canonical={state.last?.match} t={t} /></CareerDisclosure>
-      )}
-
-  </>;
+  const recorded = state.last?.match;
+  const lastLive = liveRecord?.setup.seq === state.matchSeq ? liveRecord : undefined;
+  const opponent = lastLive?.setup.rivalName ?? recorded?.opponentName;
+  const score = lastLive?.outcome.finalScore ?? recorded?.finalScore;
+  const replayContent = <LastSetReplay key={`${state.matchSeq}:${liveRecord?.matchId ?? 'canonical'}:${reviewCurrentLive}:${lang}`}
+    pointReview={reviewCurrentLive} live={liveRecord} canonical={recorded} t={t} />;
+  const replay = playtest && !state.draft && (liveRecord || state.last) && (notebook
+    ? <details className="x2-details cn-record-replay" data-testid="cm-career-disclosure-last-set">
+      <summary>{opponent&&score?<><span className="cn-record-opponent"><X3PairArt name={opponent} /></span><span className="cn-record-score"><small>{score.gamesPlayer>score.gamesOpponent?'Won':score.gamesPlayer<score.gamesOpponent?'Lost':'Last recorded set'} · Set {state.matchSeq}</small><strong>{opponent} <b>{score.gamesPlayer}–{score.gamesOpponent}</b></strong><small><Play size={12} aria-hidden="true"/> Watch replay</small></span></>:<span>Last set · replay</span>}<ChevronDown size={16} aria-hidden="true"/></summary>
+      <div className="x2-details-body">{replayContent}</div>
+    </details>
+    : <CareerDisclosure enabled={compactCareer} id="last-set" label={t('Last set · replay','Последний сет · повтор')}>{replayContent}</CareerDisclosure>);
   const deskTools = <>
       {!living && <section className="x2-road" data-testid="wx-trophy-ladder" aria-label={t('Career stages', 'Этапы карьеры')}>
         {FRONTIERS.map((f, i) => {
@@ -563,13 +570,15 @@ export function WaveX2Career({
   </>;
   const tour = state.tour?.active;
   const bookFold = (label: string, content: ReactNode) => <details className="cn-folio-fold"><summary>{label}</summary>{content}</details>;
-  const recorded = state.last?.match;
-  const lastLive = liveRecord?.setup.seq === state.matchSeq ? liveRecord : undefined;
-  const opponent = lastLive?.setup.rivalName ?? recorded?.opponentName;
-  const score = lastLive?.outcome.finalScore ?? recorded?.finalScore;
-  const recordFront = <header className="cn-folio-lead" data-testid="cn-career-record-line">
-    {opponent && score && !state.draft && <><small>{score.gamesPlayer>score.gamesOpponent?'Won':score.gamesPlayer<score.gamesOpponent?'Lost':'Last recorded set'} · Set {state.matchSeq}</small><strong>{opponent} <b>{score.gamesPlayer}–{score.gamesOpponent}</b></strong></>}
-    <span>{state.matchSeq} {state.matchSeq === 1 ? 'set' : 'sets'} · {state.wins} won · {state.cleared}/{FRONTIERS.length} club titles</span>
+  // Show a title only when the career actually owns it. Old saves may know
+  // that a club title was earned but not the match/date, so never invent either.
+  const world=pilotInc?.world, latest=world?.titles.at(-1), titleId=latest?.[0]??(state.cleared>0?`club-${Math.min(state.cleared,FRONTIERS.length)-1}`:undefined), trophy=titleId&&titleArt(titleId);
+  const recordFront = <header className="cn-record-lead" data-testid="cn-career-record-line">
+    {titleId?<div className="cn-record-title" data-testid="cn-record-title">
+      <i>{trophy?<img src={trophy} alt="" width={72} height={72} decoding="async" loading="lazy"/>:<Trophy size={52} aria-hidden="true"/>}</i>
+      <div><small>{latest?'Latest recorded title':'Club title earned'}</small><strong>{titleName(titleId)[0].replace(': club title','')}</strong>{latest&&world&&<><span>{latest[2]} <b>{latest[3]}–{latest[4]}</b></span><small>{setLabel(world, latest[1],false)}</small></>}</div>
+    </div>:state.matchSeq===0?<strong>First set ahead</strong>:null}
+    <span className="cn-record-totals">{state.matchSeq} {state.matchSeq === 1 ? 'set' : 'sets'} · {state.wins} won · {state.cleared}/{FRONTIERS.length} club titles</span>
   </header>;
   const venueArt = notebook && current ? duetMatchdayBackdrop(current.index, true) : null;
   const pairFront = <header className="cn-folio-lead" data-testid="cn-career-circuit-line" style={venueArt ? {
