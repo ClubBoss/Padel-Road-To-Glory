@@ -98,6 +98,7 @@ import { clubExhibitionRally } from './clubExhibitionRally';
 import { PHYSICAL_V1, physicalBuildsV1, upgradePhysicalFixture } from './physicalV1';
 import { canDiscoverLob, discoverLob, readLobLearning, learnedAim, learnedRacket, type LobLearningMode } from './lobLearningV1';
 import { LiveSet } from './liveSet';
+import { canTeachCourtGesture, englishSetGuide, idleCourtControlLabel } from './courtGuideCopy';
 import { PHYSICAL_COORDINATION_SCALE, executionForSetup, type ScaleId } from './sportingSetup';
 import { LocomotionTracker, resolveAll } from './locomotion';
 import { automaticServeOpening, careerManualServiceWindow, practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
@@ -1970,15 +1971,17 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     speed: pacing.speed, speedEnabled: fastForward, cue: hud.cue, aimLabel: hud.aimLabel, racketPending: hud.manualShot });
   // Before service contact, the kernel fixes every athlete's position. A left thumb
   // is accepted for the following rally, not evidence that the server is moving.
+  const englishCareerCourt = phoneCourt && ownSet && locale === 'en';
+  const idleLabel = englishCareerCourt && control !== 'manual' ? idleCourtControlLabel(control) : t.auto;
   const modeLabel = hud.phase === 'paused' ? t.paused : manualServiceCareer && hud.manualServeWindow && authority==='manual'
     ? hud.aimLabel ?? translated('Auto serve','Автоподача') : handoff.takeover ? t.takeover : authority === 'manual' ? translated('Manual move', 'Движение вручную')
-    : live && showIntentInMode && hud.aimLabel ? hud.aimLabel : authority === 'shot' ? translated('Manual shot', 'Удар вручную') : t.auto;
+    : live && showIntentInMode && hud.aimLabel ? hud.aimLabel : authority === 'shot' ? translated('Manual shot', 'Удар вручную') : idleLabel;
   const showFastTouchHint = fastAutoTouchHint({
     eligible: clubhouseHud && (disposable?.loaded.setup.champion === false || Boolean(titleFinalVenue)),
     phase: hud.phase, authority, speed: pacing.speed, speedEnabled: fastForward,
     blocked: pacing.locked || menuOpen || Boolean(hud.set?.winner), cue: hud.cue, aimLabel: hud.aimLabel,
   });
-  const guidance = alone && locale === 'en' ? `Drag on the ${aimOnLeft ? 'right' : 'left'} to move. Lift your thumb to stop.` : aimOnLeft
+  const guidance = englishCareerCourt && control === 'assisted' ? `Drag on the ${aimOnLeft ? 'right' : 'left'} to move. Release for auto help.` : alone && locale === 'en' ? `Drag on the ${aimOnLeft ? 'right' : 'left'} to move. Lift your thumb to stop.` : aimOnLeft
     ? translated('Drag on the right to move. Release for Auto.','Ведите справа для движения. Отпустите для автоигры.')
     : translated('Drag on the left to move. Release for Auto.', 'Ведите слева для движения. Отпустите для автоигры.');
   const zoneGuide = experience && disposable?.aimVersion === HELD_FAMILY_V2;
@@ -1987,12 +1990,14 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   // Keep the same two accepted gestures across the career, not just the three-point opener.
   // Later Auto-only sets stay quiet; the player can explicitly request the missing hint.
   const teaching = phoneCourt && Boolean(playtest && zoneGuide);
-  const madeTouch = !live || hud.manualServeWindow || menuOpen || hud.set?.winner ? undefined
+  const teachableRally = !englishCareerCourt || canTeachCourtGesture({ phase: hud.phase, serving: Boolean(hud.manualServeWindow), menu: menuOpen,
+    result: Boolean(hud.result || hud.set?.winner), changeover: Boolean(hud.changeover) });
+  const madeTouch = !live || !teachableRally || hud.manualServeWindow || menuOpen || hud.set?.winner ? undefined
     : hud.aimHolding || authority === 'shot' ? 'aim' : authority === 'manual' && !stick.current?.hidden ? 'run' : undefined;
   useEffect(() => { if (teaching && madeTouch) setTriedManual(true); }, [teaching, madeTouch]);
   const firstTouch = useFirstTouch(teaching, madeTouch);
   const touchTipsOpen = touchLessonVisible(hud.set?.format, touchTips, triedManual);
-  const touchVisible = teaching && touchTipsOpen && live && !hud.manualServeWindow && !menuOpen && !hud.set?.winner && Boolean(firstTouch.show || firstTouch.done);
+  const touchVisible = teaching && touchTipsOpen && live && teachableRally && !hud.manualServeWindow && !menuOpen && !hud.set?.winner && Boolean(firstTouch.show || firstTouch.done);
   const catalogueLegend = !ownServiceGuide && manualTechniqueLegend(disposable?.loaded.setup.manualServiceCareerV1,
     disposable?.loaded.setup.techniqueLoadoutV1,Boolean(rankedCourt) && !wholeCourt,locale==='ru');
   const serviceGestureHelp = aimOnLeft
@@ -2217,7 +2222,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             <span className="live-practice-authority" data-mode={hud.phase === 'paused' ? 'paused' : authority} data-auto-touch={showFastTouchHint || undefined}>
               <i aria-hidden="true" />{showFastTouchHint ? <>
                 <span className="live-practice-auto-default">{modeLabel}</span>
-                <span className="live-practice-auto-touch">{translated('Auto · Touch for 1× control', 'Авто · Касание: управление 1×')}</span>
+                <span className="live-practice-auto-touch">{englishCareerCourt && control === 'assisted' ? 'Assisted · Touch for 1×' : translated('Auto · Touch for 1× control', 'Авто · Касание: управление 1×')}</span>
               </> : modeLabel}
             </span>
             {courtVenuePill && hud.phase === 'ready' && !clubExhibitionLabel && (
@@ -2818,11 +2823,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         {mode === 'match' && <p className="live-practice-help">{t.feedNote}</p>}
         {clubhouseHud ? <details className="clubhouse-court-help">
           <summary>{translated('Controls and court guide', 'Управление и подсказки')}</summary>
-          {mode === 'set' && <p className="live-practice-help">{t.setNote}</p>}
+          {mode === 'set' && <p className="live-practice-help" data-testid="court-format-guide">{locale === 'en' ? englishSetGuide(hud.set) : t.setNote}</p>}
           <p className="live-practice-help">{guidance} {swing} {!(alone && locale === 'en') && t.speedHelp}</p>
           <p className="live-practice-help">{phoneCourt && ownSet && locale === 'en' ? 'A wider aim mark means more spread. A trail shows where the ball has been; Path is a prediction.' : translated('Dotted arc: intended shot path. The ball can travel differently.', 'Пунктир: намеченная траектория. Мяч может полететь иначе.')}</p>
         </details> : <>
-          {mode === 'set' && <p className="live-practice-help">{t.setNote}</p>}
+          {mode === 'set' && <p className="live-practice-help" data-testid="court-format-guide">{locale === 'en' ? englishSetGuide(hud.set) : t.setNote}</p>}
           {playtest && <p className="live-practice-help">{guidance} {swing} {t.speedHelp}</p>}
           {!playtest && exhibition && <p className="live-practice-help">{translated('Court art uses representative portraits and equipment.', 'На корте используются типовые изображения игроков и экипировки.')}</p>}
           {visualMode === 'premium-v1' && <p className="live-practice-help">{translated('Dotted arc: intended shot path. The ball can travel differently.', 'Пунктир: намеченная траектория. Мяч может полететь иначе.')}</p>}
