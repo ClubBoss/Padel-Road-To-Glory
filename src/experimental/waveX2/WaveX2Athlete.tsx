@@ -677,11 +677,11 @@ export function WaveX2Athlete({
   const trainingContext = <>{journey}{plan}</>;
   const specialization = training && clubhouse && playingRpg?.techniqueProfileV1 === 'ordinary-techniques-v1' && <AthleteSpecializationCard rpg={playingRpg} delta={state} ru={ru} t={t} />;
   const trainingIdentity = noirDevelop && training ? <div className="r8-identity">
-    <div className="r8-profile-heading"><HeroFace alt="" width={60} height={60}/><div><small>Player profile</small><strong>{displayName || state.athlete.athleteName}</strong></div></div>
-    {specialization}{talentWorkbench && subTabs.includes('talents') && <button type="button" className="x2-btn is-small is-quiet" data-testid="r9-profile-techniques" onClick={()=>{closeSheets();onTab('talents');}}>Manage techniques</button>}{displayNameEditor && <details className="r8-fold"><summary>Name &amp; appearance</summary>{displayNameEditor}</details>}</div>
+    <div className="r8-profile-heading"><HeroFace alt="" width={54} height={54}/><div><small>Player profile</small><strong>{displayName || state.athlete.athleteName}</strong></div></div>
+    {specialization}{talentWorkbench && subTabs.includes('talents') && <button type="button" className="x2-btn cn-primary r9-profile-cta" data-testid="r9-profile-techniques" onClick={()=>{closeSheets();onTab('talents');}}>Manage techniques</button>}{displayNameEditor && <details className="r8-fold"><summary>Name &amp; appearance</summary>{displayNameEditor}</details>}</div>
     : <>{training && displayNameEditor}{specialization}</>;
   /** Career World keeps the page for the choice at hand: everything else is a round picture that opens a sheet. */
-  const profileTool = () => (athleteProfileCard || training) && <Tool id="cw-tool-profile" label="Profile" title="Athlete profile" icon={IdCard}>{trainingIdentity}{athleteProfileCard}</Tool>;
+  const profileTool = () => (athleteProfileCard || training) && <Tool id="cw-tool-profile" label="Profile" title="Athlete profile" icon={IdCard}><NoirDevelopment.Provider value={noirDevelop}>{trainingIdentity}{athleteProfileCard}</NoirDevelopment.Provider></Tool>;
   // Exclusive details without relying on the newer native details[name] behavior (Chrome 107).
   const chooseGearTask = (event: React.SyntheticEvent<HTMLDetailsElement>) => {
     const fold=event.currentTarget;
@@ -692,7 +692,7 @@ export function WaveX2Athlete({
     if (!node.open) return;
     for (const fold of node.querySelectorAll<HTMLDetailsElement>(':scope > div > details')) fold.open = true;
   };
-  const profileDetail = (athleteProfileCard || training) && <details className="cn-athlete-fold" onToggle={event => { if (event.target === event.currentTarget) unfoldContext(event.currentTarget); }}><summary data-testid="cw-tool-profile"><IdCard size={19} aria-hidden="true" />Profile</summary><div>{trainingIdentity}{athleteProfileCard}</div></details>;
+  const profileDetail = (athleteProfileCard || training) && <details className="cn-athlete-fold" onToggle={event => { if (event.target === event.currentTarget) unfoldContext(event.currentTarget); }}><summary data-testid="cw-tool-profile"><IdCard size={19} aria-hidden="true" />Profile</summary><div><NoirDevelopment.Provider value={noirDevelop}>{trainingIdentity}{athleteProfileCard}</NoirDevelopment.Provider></div></details>;
   const attributesDetail = progressionPanel && <details className="cn-athlete-fold" onToggle={event => { if (event.target === event.currentTarget) unfoldContext(event.currentTarget); }}><summary data-testid="cw-tool-attributes"><SlidersHorizontal size={19} aria-hidden="true" />Attributes{freeSp > 0 && <b>+{freeSp}</b>}</summary><div><NoirDevelopment.Provider value={noirDevelop}>{progressionPanel}</NoirDevelopment.Provider></div></details>;
   /** What is worn in the chosen slot. Career World shows the other choices first: the worn item is already on the figure above. */
   const wornItem = <>
@@ -1402,7 +1402,7 @@ export function WaveX2Athlete({
             </div>
           )}
 
-          {training && elementFirst && !elementLast && elementTraining}
+          {training && elementFirst && !elementLast && <NoirDevelopment.Provider value={noirDevelop}>{elementTraining}</NoirDevelopment.Provider>}
           {axis === 'endurance' && earthTraining}
           {training && earthActive && !elementActive && axis !== 'endurance' && <div className="x2-row">
             <p className="x2-small" role="status">{t('Endurance training is already active.', 'Уже идёт тренировка выносливости.')}</p>
@@ -1613,7 +1613,7 @@ export function WaveX2Athlete({
               );
             })}
           </div>
-          {elementLast && <div className="cw-element-drill">{elementTraining}</div>}
+          {elementLast && <div className="cw-element-drill"><NoirDevelopment.Provider value={noirDevelop}>{elementTraining}</NoirDevelopment.Provider></div>}
           {training && !gearTiles && !elementFirst && elementTraining && <details className="pv-panel pv-disclosure pv-advanced-drill" data-testid="pv-idle-element-training">
             <summary>{t('Post-cap element training', 'Тренировка стихий после лимита')}</summary>
             {elementTraining}
