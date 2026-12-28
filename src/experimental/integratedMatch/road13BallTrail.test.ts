@@ -66,7 +66,7 @@ describe('Road 13 observed post-flight ball trail', () => {
     const trail = Array.from({ length: 20 }, (_, i) => ({ mode: 'world-3d' as const, x: i, y: 1, z: 0 }));
     const frame = { visualMode: 'premium-v1', ballDepth: true, ball: {trail, trailColor:'#fff3a6'} } as unknown as MatchRenderFrame;
     const options = {reducedMotion:false,highContrastCourt:false,showContactOverlay:false,elapsedSec:0};
-    const path = {...frame,projectedFlightGuide:true};
+    const path: MatchRenderFrame = {...frame,projectedFlightGuide:true};
     expect(renderer['trailSegmentCount'](path,options)).toBe(10);
     const paints: Array<{color:string;alpha:number}> = [];
     const ctx = {save:vi.fn(),restore:vi.fn(),beginPath:vi.fn(),moveTo:vi.fn(),lineTo:vi.fn(),setLineDash:vi.fn(),lineCap:'',lineDashOffset:0,strokeStyle:'',globalAlpha:1,lineWidth:1,stroke(){paints.push({color:this.strokeStyle,alpha:this.globalAlpha});}};
