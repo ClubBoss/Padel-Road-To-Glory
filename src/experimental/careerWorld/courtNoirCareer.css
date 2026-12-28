@@ -41,7 +41,7 @@
 }
 
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world][data-alpha-art][data-premium-visual-pilot] [data-testid='wx-career-hub'] [data-testid='cw-career-road'] {
-  height: clamp(206px, calc(100svh - 364px), 344px);
+  height: clamp(192px, calc(100svh - 388px), 312px);
   margin: -12px -12px 0;
   background:
     linear-gradient(180deg, rgba(16, 28, 34, .68) 0%, rgba(16, 28, 34, .08) 28%, rgba(16, 28, 34, .22) 64%, var(--cnc-ink) 98%),
@@ -51,7 +51,7 @@
 
 /* When 5+ career destinations unlock (2-row rail), reserve room so Row 2 is never clipped above the dock */
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world][data-alpha-art][data-premium-visual-pilot] [data-testid='wx-career-hub']:has([data-testid='cw-career-deck'] .cw-launch-row > button:nth-child(5)) [data-testid='cw-career-road'] {
-  height: clamp(180px, calc(100svh - 462px), 264px);
+  height: clamp(172px, calc(100svh - 470px), 248px);
 }
 
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world][data-alpha-art][data-premium-visual-pilot] [data-testid='wx-career-hub']:has([data-testid='cw-career-deck'] .cw-launch-row > button:nth-child(5)) .cw-road-goal .cw-goal.cw-goal {
@@ -97,6 +97,16 @@
   stroke: var(--cnc-gold);
 }
 
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world][data-alpha-art][data-premium-visual-pilot] [data-testid='wx-career-hub'] [data-testid='cw-career-road'] .cw-stop:not([data-ahead]):not([data-now]) {
+  width: 44px;
+  height: 44px;
+  margin: -22px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world][data-alpha-art][data-premium-visual-pilot] [data-testid='wx-career-hub'] [data-testid='cw-career-road'] .cw-stop[data-now] {
+  width: 62px;
+  height: 62px;
+  margin: -31px;
+}
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world][data-alpha-art][data-premium-visual-pilot] [data-testid='wx-career-hub'] [data-testid='cw-career-road'] .cw-stop > button {
   border: 2.5px solid var(--cnc-gold);
   background: var(--cnc-ink);
@@ -307,6 +317,9 @@
 }
 
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world][data-alpha-art][data-premium-visual-pilot] [data-testid='wx-career-hub'] [data-testid='cw-career-deck'] .cw-launch-row:has(> button:nth-child(5)) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world][data-alpha-art][data-premium-visual-pilot] [data-testid='wx-career-hub'] [data-testid='cw-career-deck'] .cw-launch-row:has(> button:nth-child(7)) {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
@@ -1123,7 +1136,7 @@
   .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] [data-testid='cw-career-road'][data-court-noir-road] .cw-stop[data-now] { width:60px; height:60px; margin:-30px; }
   .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] [data-testid='cw-career-road'][data-court-noir-road] .cw-stop[data-ahead] { width:32px; height:32px; margin:-16px; }
   .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] [data-testid='cw-career-road'][data-court-noir-road] .cw-map-rival {
-    width:68px; height:48px; margin:-24px -34px;
+    width:62px; height:44px; margin:-26px -31px;
   }
-  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] [data-testid='cw-career-road'][data-court-noir-road] .cw-map-rival .x2-pair { width:68px; height:48px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] [data-testid='cw-career-road'][data-court-noir-road] .cw-map-rival .x2-pair { width:62px; height:44px; }
 }

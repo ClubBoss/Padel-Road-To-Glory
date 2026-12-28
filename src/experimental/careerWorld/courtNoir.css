@@ -50,6 +50,10 @@
 }
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .x2-main {
   background-color: var(--cn-ink);
+  scroll-padding-bottom: calc(var(--x2-dock-h, 58px) + env(safe-area-inset-bottom, 0px) + 18px);
+}
+.x2[data-court-noir] .x2-top .x2-coin {
+  font-variant-numeric: tabular-nums;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] :is(.x2-top, .x2-dock) {
   background: #111e24;
