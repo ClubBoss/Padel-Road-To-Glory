@@ -1355,3 +1355,23 @@ it('puts the review of a signed noir result directly inside Details, ahead of op
     }
   } finally { vi.unstubAllGlobals(); }
 });
+
+it('uses the existing first-title reaction once to identify optional doors, never a second Play or award',()=>{
+  const initial=createArchiveCareer(1000,'sport-stable');
+  const state={...initial, matchSeq:3,cleared:1,titles:1,wins:3,localWins:0,archive:{...initial.archive!,cases:[{kind:'earned' as const,milestone:'milestone:title:1' as const,seq:3,tier:1 as const,ppHalf:0,cashCents:0,draws:[]}]}};
+  const rival='Inez & Dani',base=playLiveSet(stageSetup('advanced').setup,PHYSICAL_POWER_V1_SCALE,'idle');
+  const record={...base,slot:`${state.athlete.createdAtMs}:delta:3`,setup:{...base.setup,seq:3,frontierIndex:0,rivalName:rival,champion:true},outcome:{...base.outcome,winner:'near' as const,finalScore:{...base.outcome.finalScore,gamesPlayer:4,gamesOpponent:2,setsWonPlayer:1,setsWonOpponent:0}}};
+  const reward={...loss,scoreLabel:'4–2',rival,champion:true,won:true};
+  const careerInc={...freshInc(state),world:{...freshWorldBlock(state),titles:[['club-0',3,rival,4,2] as const]}};
+  const search='?manualServiceCareer1=6&collectionMastery1=2&visualPilot1=1&unifiedPremiumTestV1=1&careerReputation1=1&authoredKitMotion1=1&racketRolesV1=1&rarityOverlapV1=1&regionalRotation1=1&worldDraw1=1&careerWorld1=1&unifiedCareerWorldV1=1&club4ChangeoverV1=1';
+  try {
+    vi.stubGlobal('window',{location:{pathname:'/playtest',hostname:'localhost',search},matchMedia:()=>({matches:false})});
+    const render=(change:Partial<Parameters<typeof LivingResult>[0]>={})=>renderToStaticMarkup(<CollectionMasteryProvider value={{variant:2,record:earnedRecord('test',undefined)}}><LivingResult {...actions} clubhouse courtNoir explainRewardSource state={state} reward={reward} liveRecord={record} careerInc={careerInc} nextIntent={matchIntent(state)} {...change}/></CollectionMasteryProvider>);
+    const html=render();
+    expect(html).toContain('data-first-champion-doors="true"');
+    expect(html).toContain('Sofia trial and sponsor offers available');
+    expect(html.match(/data-testid="wx-reward-next"/g)).toHaveLength(1);
+    expect(html.match(/data-testid="wx-result-career-reaction"/g)).toHaveLength(1);
+    for(const change of [{ru:true},{problemText:'Retry'},{state:{...state,cleared:2}},{reward:{...reward,won:false}},{careerInc:undefined}])expect(render(change)).not.toContain('data-first-champion-doors');
+  }finally{vi.unstubAllGlobals();}
+});

@@ -721,3 +721,26 @@
 @media (max-height:660px) and (orientation:portrait) {
   .x2[data-court-noir] #court-noir-home:has(> .cw-return) .cw-room .cn-room-trophy { bottom:0; }
 }
+
+/* One first-champion cue uses the existing Club shortcut and sheet; no new
+   Home card or competing Play action. On short phones the compact label
+   cannot push a rail action under the fixed dock. */
+.x2[data-court-noir] #court-noir-home .cn-home-first-note {
+  display:block;
+  color:var(--cn-gold);
+  font-size:10px;
+  font-weight:650;
+  line-height:1.1;
+}
+.cn-first-door > img {
+  width:32px;
+  height:32px;
+  border-radius:9px;
+  object-fit:cover;
+}
+.cn-work-sources { margin-top:-3px; color:var(--cn-muted); line-height:1.3; }
+@media (max-height:660px) and (orientation:portrait) {
+  .x2[data-court-noir] #court-noir-home[data-first-champion] .cn-home-rail { padding-block:3px; }
+  .x2[data-court-noir] #court-noir-home[data-first-champion] .cn-home-rail > button { padding-block:2px; gap:1px; }
+  .x2[data-court-noir] #court-noir-home[data-first-champion] .cn-home-rail > button > img { width:30px; height:30px; }
+}

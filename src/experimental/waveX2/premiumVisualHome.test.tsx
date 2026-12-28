@@ -157,3 +157,27 @@ it('shows real bank balance in the Work shortcut without collecting or returning
   expect(show(99,true)).not.toContain('cn-home-work-ready');
   expect(show(3398,true).match(/data-testid="wx-home-play"/g)).toHaveLength(1);
 });
+
+it('first champion makes earned optional doors discoverable without duplicating Play or forcing either action', () => {
+  const show=(d:DeltaState, doors: {sofia?:()=>void;sponsor?:boolean}|undefined,ru=false,blocked=false)=>renderToStaticMarkup(
+    <WaveX2Home state={d} playtest living experience premium2 clubhouse courtNoir ru={ru} t={(en,local)=>ru?local:en}
+      disabled={blocked} busyPlay={false} onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop}
+      onOpenTraining={noop} onUpgradeHome={noop} onCollect={noop}
+      incremental={{tier:0,tiers:8,world:{titles:['club-0'],bankCents:0,hourCents:1550,sponsorRateCents:1200,audienceRateCents:350,firstChampion:doors},panel:null}}/>);
+  const champion={...state,cleared:1,matchSeq:4,wins:3};
+  const h=show(champion,{sofia:noop,sponsor:true});
+  expect(h).toContain('data-first-champion="true"');
+  expect(h).toContain('data-testid="cn-home-new-doors"');
+  expect(h).toContain('data-testid="cn-first-sofia"');
+  expect(h).toContain('Try Sofia');
+  expect(h).toContain('data-testid="cn-first-sponsors"');
+  expect(h).toContain('Sponsor offers');
+  expect(h.match(/data-testid="wx-home-play"/g)).toHaveLength(1);
+  expect(h).toContain('Sponsor $12/h');
+  expect(h).toContain('Audience $3.50/h');
+  expect(show(champion,{sponsor:true})).not.toContain('cn-first-sofia');
+  expect(show(champion,{sofia:noop})).not.toContain('cn-first-sponsors');
+  expect(show(champion,undefined)).not.toContain('cn-home-new-doors');
+  expect(show(champion,{sofia:noop,sponsor:true},true)).not.toContain('cn-home-new-doors');
+  expect(show(champion,{sofia:noop,sponsor:true},false,true)).not.toContain('cn-home-new-doors');
+});

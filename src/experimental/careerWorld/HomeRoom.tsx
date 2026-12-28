@@ -20,6 +20,10 @@ export type HomeRoomLife = Readonly<{
   drill?: Readonly<{ axis: PrimaryAxisId; part: number; leftMs: number }>;
   /** Money waiting in the home bank. */ bankCents: number; onCollect?: () => void;
   /** What the career earns by itself in an hour; shown while there is nothing to collect yet. */ hourCents?: number;
+  /** Existing hourly sponsor and audience components of the passive rate. */
+  sponsorRateCents?: number; audienceRateCents?: number;
+  /** Optional first-champion routes, supplied only when their existing actions are legal. */
+  firstChampion?: Readonly<{ sofia?: (keyboard: boolean) => void; sponsor?: boolean }>;
   /** What a full home bank holds and how long an empty one takes to fill. */ full?: Readonly<{ cents: number; hours: number }>;
   more?: ReactNode;
   /** Things the player bought for the home and the way to choose them. */ lived?: ReactNode;
