@@ -3290,6 +3290,10 @@ export function WaveX2CareerView({
               </summary>
               <LegacyAthlete staminaCareer={staminaCareer} integratedRpg={integratedRpg} cupWithRpg clubhouseCadence={clubhouse} directEarthTraining={completeRpg} rpg={convergence.rpg} delta={state} remaining={earthRemaining}
                 reviewPermanentAllocation={reviewAllocation}
+                sportingChoice={manualServiceCareerV1===6 && !openArena && !competitionActive && !state.draft && !driveLocked}
+                ordinaryPracticeReturn={Boolean(manualServiceCareerV1===6 && ordinaryTechniqueSetup &&
+                  sameOrdinaryLivePreparation(ordinaryTechniqueSetup,preparation) && !state.training && !state.development?.home &&
+                  !state.development?.coach && convergence.earth===undefined && !new URLSearchParams(location.search).has('offline') && !new URLSearchParams(location.search).has('localoffline') && !new URLSearchParams(location.search).has('proof'))}
                 comparePointPlans={reviewAllocation && convergence.athletePlan}
                 controlPlan={controlPlan}
                 ordinaryQuickPrep={developmentPreparationEnabled && trainingMode === 'quick'}

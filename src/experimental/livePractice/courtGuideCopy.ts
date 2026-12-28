@@ -13,7 +13,7 @@ export function englishSetGuide(set?: { format?: MatchFormat }): string {
     : games === 1 ? 'One game wins; at 40–40, the next point wins.'
     : games ? `First to ${games} games wins; at 40–40, the next point wins the game.`
     : 'First to 4 games by two; at 4–4, a tie-break to 7 points by two. At 40–40, the next point wins the game.';
-  return `${rule} ${serve}`;
+  return `${rule} ${format === 'points3' ? '' : 'Regular games count 0, 15, 30, 40, game. '}${serve}`;
 }
 
 /** Readout for the automatic phase, not a new control choice. Strict Manual

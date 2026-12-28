@@ -114,11 +114,17 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
   const available = HOME_DRILLS.filter(d => d.home <= inc.tier);
   const isFull = (d: HomeDrill) => d.axes.every(a => livingLevel(state, a) >= LIVING_CAP);
   const fits = (d: HomeDrill, axis: LivingAxis | undefined) => !isFull(d) && Boolean(axis && d.axes.includes(axis));
-  const recommended = available.find(d => fits(d, needed?.axis)) ?? available.find(d => fits(d, suggested));
+  const required = available.find(d => fits(d, needed?.axis));
+  const recommended = required ?? available.find(d => fits(d, suggested));
+  // A player returning after a stopped/completed exercise should recognize the
+  // real last workout. Only offer it as a preview if the same training is
+  // still lawful at this home's tier and an attribute can still grow.
+  const previous = life.last && life.last.ms > 0
+    ? available.find(d => d.id === life.last!.drill && !isFull(d)) : undefined;
   const [selection, choose] = useState<DrillId | undefined>(now?.id);
   // Only a new actual running exercise resets the local preview selection.
   useEffect(() => { if (now) choose(now.id); }, [now]); // HOME_DRILLS contains stable objects
-  const selected = available.find(d => d.id === selection) ?? now ?? recommended ?? available.find(d => !isFull(d)) ?? available[0]!;
+  const selected = available.find(d => d.id === selection) ?? now ?? required ?? previous ?? recommended ?? available.find(d => !isFull(d)) ?? available[0]!;
   const full = isFull(selected), stopping = now?.id === selected.id, switching = Boolean(now && !stopping);
   const allowed = !off && (stopping || (!life.tired && life.energyMs > 0 && !full));
   const locked = HOME_DRILLS.filter(d => d.home > inc.tier);
@@ -143,7 +149,7 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
           : <div className="cn-lh-equipment">{selected.axes.map(a=>gear(a))}</div>}
       </div>
       <div className="cn-lh-selected-info">
-        {(selectedNeeded || selectedSuggested) && <span className="cn-kicker">{selectedNeeded ? `Goal · Lv ${needed!.target}` : 'Suggested'}</span>}
+        {(selectedNeeded || selectedSuggested || !now && selected.id === previous?.id) && <span className="cn-kicker">{selectedNeeded ? `Goal · Lv ${needed!.target}` : !now && selected.id === previous?.id ? 'Last workout' : 'Suggested'}</span>}
         <strong>{selected.name}</strong>
         {axes.map(a=><div className="cn-lh-axis" key={a.axis} data-testid={`cn-lh-axis-${a.axis}`}>
           <div><b>{AXIS_WORD[a.axis]}</b><span>Lv {a.level}</span></div>

@@ -60,3 +60,20 @@ describe('Court Noir Living training presentation', () => {
     expect(html).toContain('data-testid="lh-drill-overheads"');
   });
 });
+
+it('reopens on the previous legal worked exercise when idle, without starting, but still prioritizes a required title exercise', () => {
+  const stopped:DeltaState={...state,livingV1:{...state.livingV1!,energyMs:6000000,last:{drill:'wall',ms:300000,from:[5],to:[6],end:'stopped'}}};
+  const optional=(s:DeltaState=stopped,config:IncState=inc)=>renderToStaticMarkup(<TrainingSheet state={s} inc={config} courtNoir act={()=>undefined} disabled={false} suggested="power"/>);
+  const resumed=optional();
+  expect(resumed).toContain('data-testid="cn-lh-selected" data-drill="wall"');
+  expect(resumed).toContain('Last workout');
+  expect(main(resumed)).toContain('Start training');
+  expect(resumed).toContain('Wall ball, 5 min');
+  expect(render(stopped)).toContain('data-testid="cn-lh-selected" data-drill="pushups"');
+  const locked={...stopped,livingV1:{...stopped.livingV1!,last:{drill:'throws' as const,ms:300000,from:[4,5],to:[4,5],end:'stopped' as const}}};
+  expect(optional(locked)).toContain('data-testid="cn-lh-selected" data-drill="pushups"');
+  const full={...stopped,athlete:{...stopped.athlete,axes:{...stopped.athlete.axes,control:30}}};
+  expect(optional(full)).toContain('data-testid="cn-lh-selected" data-drill="pushups"');
+  const resting={...stopped,livingV1:{...stopped.livingV1!,energyMs:0,tired:true as const}};
+  expect(main(optional(resting))).toMatch(/<button[^>]+ disabled/);
+});

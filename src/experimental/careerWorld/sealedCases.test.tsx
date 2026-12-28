@@ -1,10 +1,10 @@
 import { existsSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ArchiveCase } from '../bplus/archive';
 import type { DeltaState } from '../w19/deltaEngine';
 import { createArchiveCareer } from '../v10g/sportFirst';
-import { CaseHero, CaseOpening, CaseRow, CaseSaved, caseRevealPages } from './CaseOpening';
+import { CaseHero, CaseOpening, CaseRow, CaseSaved, caseRevealPages, confirmCaseWear } from './CaseOpening';
 import { openCase, readNote, sealedIn, veiled } from './sealedCases';
 
 const shirt = '1:jersey:common' as const, shoes = '1:shoes:rare' as const;
@@ -111,5 +111,46 @@ describe('a won case stays closed until it is opened', () => {
     expect(html).toMatch(/data-testid="cw-case-done"[^>]*>Keep current kit<\/button>/);
     const again = won(shirt, true), copy = renderToStaticMarkup(<CaseOpening receipt={again} state={career([again], [shirt])} onWear={() => {}} onClose={() => {}} />);
     expect(copy).not.toContain('cw-case-wear'); expect(copy).toContain('Done');
+  });
+});
+
+
+describe('an earned case choice waits for the actual wear write', () => {
+  it('allows a single write while busy, stays on a failed save, and closes the first journey only after a confirmed success', async () => {
+    const lock={current:false}, pending=vi.fn(), failed=vi.fn(), close=vi.fn();
+    let resolve!: (ok:boolean)=>void;
+    const write=vi.fn(()=>new Promise<boolean>(ok=>{resolve=ok;}));
+    const first=confirmCaseWear(shirt,write,lock,pending,failed,close);
+    expect(lock.current).toBe(true);expect(pending).toHaveBeenCalledWith(true);expect(failed).toHaveBeenCalledWith(false);
+    await confirmCaseWear(shoes,write,lock,pending,failed,close);
+    expect(write).toHaveBeenCalledExactlyOnceWith(shirt);expect(close).not.toHaveBeenCalled();
+    resolve(false);await first;
+    expect(lock.current).toBe(false);expect(failed).toHaveBeenLastCalledWith(true);expect(close).not.toHaveBeenCalled();
+    const retry=confirmCaseWear(shirt,write,lock,pending,failed,close);
+    expect(failed).toHaveBeenLastCalledWith(false);resolve(true);await retry;
+    expect(close).toHaveBeenCalledTimes(1);expect(pending).toHaveBeenLastCalledWith(false);
+  });
+  it('keeps later case summaries intact after success and catches a rejected wear write', async () => {
+    const lock={current:false},pending=vi.fn(),failed=vi.fn();
+    await confirmCaseWear(shirt,()=>Promise.reject(new Error('write rejected')),lock,pending,failed);
+    expect(failed).toHaveBeenLastCalledWith(true);expect(lock.current).toBe(false);
+    await confirmCaseWear(shirt,()=>Promise.resolve(true),lock,pending,failed);
+    expect(failed).toHaveBeenLastCalledWith(false);expect(pending).toHaveBeenLastCalledWith(false);
+  });
+  it('shows a single primary Wear and continue choice even with a banked unopened case, and names Keep current kit', () => {
+    const box=won(shirt),html=renderToStaticMarkup(<CaseOpening courtNoir firstJourney receipt={box} state={career([box],[shirt])} onWear={()=>{}} onClose={()=>{}} remaining={1} onNext={()=>{}}/>);
+    expect(html).toMatch(/class="x2-cta is-block" data-testid="cw-case-wear"/);
+    expect(html).toMatch(/class="cw-case-next-secondary" data-testid="cw-case-next"[^>]*>Next case · 1 left/);
+    expect(html).toMatch(/data-testid="cw-case-done"[^>]*>Keep current kit<\/button>/);
+    const worn=renderToStaticMarkup(<CaseOpening courtNoir receipt={box} state={career([box],[shirt],{jersey:shirt})} onWear={()=>{}} onClose={()=>{}} remaining={1} onNext={()=>{}}/>);
+    expect(worn).toContain('On you now');expect(worn).toMatch(/class="x2-cta is-block" data-testid="cw-case-next"/);expect(worn).not.toContain('cw-case-wear');
+  });
+  it('uses the same cumulative exact model Merge thresholds as catalogue and workshop in Court Noir earned receipts', () => {
+    const mastery=(duplicate:boolean)=>({...won(shirt,duplicate),masteryChest:{version:1 as const,bonusPpHalf:0,pricePpHalf:0}});
+    const boxes=[mastery(false),mastery(true),mastery(true),mastery(true)],state=career(boxes,[shirt]);state.archive!.equipmentMastery=1;
+    const render=(receipt:ArchiveCase)=>renderToStaticMarkup(<CaseOpening courtNoir receipt={receipt} state={state} onWear={()=>{}} onClose={()=>{}}/>);
+    expect(render(boxes[1]!)).toMatch(/data-level="2" data-kind="promoted".*value="1" max="3".*1\/3 exact copies toward Merge III/s);
+    expect(render(boxes[2]!)).toMatch(/data-level="2" data-kind="progress".*value="2" max="3".*2\/3 exact copies toward Merge III/s);
+    expect(render(boxes[3]!)).toMatch(/data-level="3" data-kind="promoted".*value="3" max="6".*3\/6 exact copies toward Merge IV/s);
   });
 });

@@ -241,6 +241,9 @@
 .x2[data-court-noir] .cw-case[data-court-noir-reveal] > footer { flex-shrink: 0; width: min(100%,400px); max-width: none; margin-top: auto; gap: 4px; }
 .x2.x2.x2[data-court-noir] .cw-case[data-court-noir-reveal] > footer > .x2-cta { min-height: 50px; border: 1px solid var(--cn-gold); border-radius: var(--cn-radius); background: linear-gradient(0deg,var(--cn-gold-deep),var(--cn-gold)); color: var(--cn-ink); box-shadow: 0 2px 0 #977131; font-size: 16px; text-shadow: none; }
 .x2[data-court-noir] .cw-case[data-court-noir-reveal] > footer :is(button,summary) { min-height: var(--cn-hit); }
+/* A second waiting case is optional; keep the wear decision the one primary action. */
+.x2.x2.x2[data-court-noir] .cw-case[data-court-noir-reveal] > footer > .cw-case-next-secondary { min-height:44px; border:1px solid #57716b; border-radius:var(--cn-radius); background:#1c3035; color:#c5e0d7; font:700 15px/1.2 var(--x2-body,system-ui); box-shadow:none; text-shadow:none; }
+.x2[data-court-noir] .cw-case[data-court-noir-reveal] > footer > .cw-case-next-secondary:disabled {opacity:.5; cursor:default;}
 /* The user may skip the chest motion, reveal, or leave without fitting. On
    narrow/short phones keep those hit areas and compress only the artwork. */
 @media (max-width: 350px), (max-height: 650px) {

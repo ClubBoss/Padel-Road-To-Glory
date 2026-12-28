@@ -14,12 +14,12 @@ it('advises on aim only after a shot that really risked going out', () => {
   expect(aimAdvice(shot(0, -9.7))).toBe('Aim shorter');
   expect(aimAdvice(undefined)).toBeUndefined();
 });
-it('says how a game is counted before the first serve of a match of one or two games only', () => {
-  for (const format of ['games1', 'games2'] as const) {
+it('shows the actual short-game winning target only at a zero score before the first serve', () => {
+  for (const [format, target] of [['games1', 'One game wins'], ['games2', 'First to 2 games'], ['games3', 'First to 3 games']] as const) {
     const set = new LiveSet('near', format);
-    expect(gameCount(liveSetStatus(set))).toBeDefined();
+    expect(gameCount(liveSetStatus(set))).toBe(target);
     set.record(won);
     expect(gameCount(liveSetStatus(set))).toBeUndefined();
   }
-  for (const format of ['points3', 'games3', 'set'] as const) expect(gameCount(liveSetStatus(new LiveSet('near', format)))).toBeUndefined();
+  for (const format of ['points3', 'set'] as const) expect(gameCount(liveSetStatus(new LiveSet('near', format)))).toBeUndefined();
 });
