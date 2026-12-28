@@ -1,3 +1,4 @@
+import './recordedRally.css';
 import { piece } from '../waveX2/piece';
 import { Suspense, useEffect, useLayoutEffect, useId, useRef, useState } from 'react';
 import type { LiveMatchRecord } from '../liveSettlement/record';

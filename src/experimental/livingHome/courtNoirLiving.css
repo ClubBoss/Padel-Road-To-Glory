@@ -86,3 +86,23 @@
 }
 .x2[data-court-noir] [data-cn-living-training] .cn-lh-energy > div > b > small { font-weight:600; color:var(--cn-muted); }
 .x2[data-court-noir] [data-cn-living-training] .cn-lh-art-accessory { bottom:2%; }
+
+/* Native dialogs are already in the top layer. An opacity animation made the
+ * room text visually collide with the Rest sheet during opening; slide only. */
+.x2[data-court-noir] dialog.cw-sheet[data-testid='living-training'][open] { opacity:1; }
+.x2[data-court-noir] dialog.cw-sheet[data-testid='living-training']::backdrop { background:#071015d9; }
+@media (prefers-reduced-motion:no-preference) {
+  .x2[data-court-noir] dialog.cw-sheet[data-testid='living-training'][open] { animation:cn-living-sheet-up .22s cubic-bezier(.2,.8,.3,1); }
+}
+@keyframes cn-living-sheet-up { from { transform:translateY(20%); } to { transform:translateY(0); } }
+.x2[data-court-noir] [data-cn-living-training][data-status='rest'] .cn-lh-energy {
+  background:var(--cn-surface); border:1px solid var(--cn-line); border-radius:var(--cn-radius); padding:12px; gap:10px;
+}
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-rest-copy { margin:0 2px; color:var(--cn-muted); font:550 13px/1.35 var(--cn-body); }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-rest-receipt { display:flex; align-items:flex-start; gap:10px; padding:10px; background:var(--cn-raised); border:1px solid var(--cn-line); border-radius:var(--cn-radius); }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-rest-receipt > svg { flex:none; color:var(--cn-teal); }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-rest-receipt > span { display:grid; gap:3px; }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-rest-receipt small { font:550 12px/1.2 var(--cn-body); color:var(--cn-muted); }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-rest-receipt strong { font:650 14px/1.3 var(--cn-body); color:var(--cn-text); }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-rest-workout { display:grid; gap:10px; padding-top:4px; }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-action.is-stop:not(:disabled) { background:var(--cn-surface); border:1px solid var(--cn-line); color:var(--cn-text); box-shadow:none; }

@@ -37,6 +37,9 @@ describe('Court Noir athlete presentation',()=>{
     expect(html).toContain('data-testid="wx-kit-fit-unavailable"');
     expect(html).toContain('data-testid="cw-tool-fit"');
     expect(html).toContain('data-testid="cw-tool-stats"');
+    expect(html.indexOf('data-testid="cw-tool-cases"')).toBeLessThan(html.indexOf('data-testid="wx-slot-detail"'));
+    expect(html).toContain('data-testid="cn-worn-details"');
+    expect(html).toContain('Exact base bonuses');
     expect(html).toContain('data-testid="wx-buy-case"');
   });
   it('uses icon directions and accessible comparison verdict instead of an overlapping Better badge in Court Noir',()=>{
@@ -93,6 +96,8 @@ describe('Court Noir athlete presentation',()=>{
     expect(html).toContain('19%');
     expect(html).toMatch(/data-testid="wx-buy-case"[^>]+disabled/);
     expect(html).toContain('data-testid="cn-workshop-focus"');
+    expect(html).toContain('Counted sets');
+    expect(html).toMatch(/data-testid="wx-pp-sets"[^>]*>[\s\S]*?data-testid="cn-counted-sets"/);
   });
   it('does not add any Court Noir markup to the older visual-only profile',()=>{
     for(const tab of ['equipment','training'] as const){

@@ -9,14 +9,15 @@ export function courtStaminaValues(athletes: readonly {id:ActorId;staminaV1?:num
 }
 
 /** Keep the four DOM cells stable while the simulation advances; don't cause a React render per tick. */
-export function syncCourtStaminaReadout(output:HTMLOutputElement,values:readonly CourtStaminaValue[]):void {
+export function syncCourtStaminaReadout(output:HTMLOutputElement,values:readonly CourtStaminaValue[],shortNames=false):void {
   for(const {id,name,percent} of values){
     const cell=output.querySelector(`[data-stamina-actor="${id}"]`);
     if(!cell)continue;
     const label=cell.querySelector('[data-stamina-name]');
     const number=cell.querySelector('[data-stamina-value]');
     const meter=cell.querySelector('meter');
-    if(label&&label.textContent!==name)label.textContent=name;
+    const visibleName=shortNames ? name.trim().split(/\s+/,1)[0] || name : name;
+    if(label&&label.textContent!==visibleName)label.textContent=visibleName;
     const formatted=`${percent}%`;
     if(number&&number.textContent!==formatted)number.textContent=formatted;
     if(meter){

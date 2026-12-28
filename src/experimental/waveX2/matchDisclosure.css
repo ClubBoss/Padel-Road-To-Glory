@@ -55,3 +55,10 @@
     justify-self: center;
   }
 }
+
+/* Fixed top-layer native match sheets are opaque from the first frame. */
+.x2[data-court-noir] [data-testid="wx-matchday-view"] dialog.cw-sheet[open] { animation: none; }
+.x2[data-court-noir] [data-testid="wx-matchday-view"] dialog .wf-rival-selector > button.is-title { grid-column: 1 / -1; }
+.x2[data-court-noir] [data-testid="wx-matchday-view"] .road10-rival-stars { font: 600 12px/1.2 var(--cn-body, sans-serif); letter-spacing: 0; text-transform: none; color: var(--cn-muted, #aebfc5); white-space: nowrap; }
+.x2[data-court-noir] [data-testid="wx-matchday-view"] .match-program-label { white-space: nowrap; padding: 3px 6px; font-size: 11px; }
+.x2[data-court-noir] [data-testid="wx-matchday-view"] .road10-duel-scale { color: var(--cn-muted, #aebfc5); font-size: 12px; }

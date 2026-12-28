@@ -1,5 +1,6 @@
 import { Compass, Droplets, Flame, GitMerge, Mountain, Shield, Sparkles, Wind } from 'lucide-react';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
+import { NoirDevelopment } from './noirDevelopmentContext';
 import {
   availableSp,
   permanentRank,
@@ -135,6 +136,7 @@ export function AthleteSpecializationCard({
   t: T;
 }) {
   const visualPilot = usePremiumVisualPilot(), body = useBodyLevels();
+  const noir = useContext(NoirDevelopment) && !ru;
   const [compareId, setCompareId] = useState<BuildPathSpec['id'] | undefined>(undefined);
   const archetype = deriveAthleteArchetype(rpg, ru);
   const gear = archiveBonus(delta.archive?.equipped ?? {});
@@ -202,6 +204,7 @@ export function AthleteSpecializationCard({
     <section
       className={`am9-spec-card${visualPilot ? ' am9-pv-spec pv-panel' : ''}`}
       data-testid="am9-specialization-card"
+      data-noir-spec={noir || undefined}
       data-archetype={archetype.family}
       aria-label={t('Athlete specialization', 'Специализация спортсмена')}
     >
@@ -209,7 +212,7 @@ export function AthleteSpecializationCard({
         <div>
           <span className="am9-spec-kicker">
             <Compass size={12} aria-hidden="true" />
-            <span>{t('Specialization by permanent ranks', 'Специализация по постоянным рангам')}</span>
+            <span>{noir ? 'Playing style · permanent ranks' : t('Specialization by permanent ranks', 'Специализация по постоянным рангам')}</span>
           </span>
           <strong className="am9-spec-title" data-testid="am9-archetype-title">{archetype.title}</strong>
         </div>
@@ -234,7 +237,7 @@ export function AthleteSpecializationCard({
               <div className="am9-pillar-label">
                 <AxisGlyph axis={meta.axis} size={13} />
                 <span>{meta.axis === 'endurance' && visualPilot && ru ? 'Выносливость' : ru ? meta.ruName : meta.enName}</span>
-                {!visualPilot && <small>{ru ? meta.ruRole : meta.enRole}</small>}
+                {(!visualPilot || noir) && <small>{ru ? meta.ruRole : meta.enRole}</small>}
               </div>
               {!visualPilot && <div className="am9-pillar-track" aria-hidden="true">
                 <span className="am9-pillar-fill is-perm" style={{ width: `${permPct}%` }} />
@@ -247,7 +250,7 @@ export function AthleteSpecializationCard({
               </div>}
               <div className="am9-pillar-nums x2-num">
                 <strong title={t('Permanent rank (unlocks techniques)', 'Постоянный ранг (открывает приёмы)')}>
-                  {t('R', 'Р')}{perm}
+                  {noir ? `Rank ${perm}` : `${t('R', 'Р')}${perm}`}
                 </strong>
                 {meta.axis !== 'endurance' && (
                   <span className="am9-pillar-eff">

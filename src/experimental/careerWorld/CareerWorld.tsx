@@ -1,3 +1,4 @@
+import { startHomeProgram } from '../v10c/development';
 import { formatCashCents } from '../../core/economy/ledger';
 import './eventBoard.css';
 import { NextHome } from './NextHome';
@@ -44,7 +45,7 @@ import { CrownResult } from './CrownCard';
 import { freshStars } from './rivalStars';
 import { ClubsWon, GROUND_NAME } from './GroundStrip';
 import { netTimeOf, type NetTime } from './netTime';
-import { diagnosisOf, type MatchDiagnosis } from './matchDiagnosis';
+import { diagnosisAction, diagnosisOf, type MatchDiagnosis } from './matchDiagnosis';
 import { rivalTendency, seasonEventReadiness } from './matchupScout';
 import { albumPage, pairPage } from './albumPage';
 import { ambitionChoices, chosen, type CareerGoals } from './ambition';
@@ -220,7 +221,7 @@ function AmbitionPicker({ notebook=false, career, state, inc, act, onDone, disab
   };
   if(notebook) return <div className="cn-goal-list" data-testid="cn-ambitions">
     <ul>{list.map(a=><li key={a.id}><button type="button" data-testid={`cw-ambition-${a.id}`} disabled={disabled||saving||!act} aria-pressed={mine===a.id} onClick={()=>void commit(a.id)}>
-      <i><AmbitionArt id={a.id} goal={a.goal!} state={state} inc={inc} ru={ru}/></i><span><strong>{a.name[0]}</strong><small>{shortTitle(a.goal!,false)}</small></span>
+      <i data-ambition-kind={a.id.startsWith('skill-')||a.id==='collection'?a.id:undefined}><AmbitionArt id={a.id} goal={a.goal!} state={state} inc={inc} ru={ru}/></i><span><strong>{a.name[0]}</strong><small>{shortTitle(a.goal!,false)}</small></span>
       {mine===a.id?<Check size={19} aria-hidden="true"/>:<ChevronDown size={15} style={{transform:'rotate(-90deg)'}} aria-hidden="true"/>}
     </button></li>)}</ul>
     {mine&&<button type="button" className="x2-btn is-quiet cw-wide" data-testid="cw-ambition-clear" disabled={disabled||saving||!act} onClick={()=>void commit(null)}>Clear personal goal</button>}
@@ -533,10 +534,9 @@ function LossCoach({ read, part, onFix, busy, ru, living = false, diagnosis, pra
   const l = (p: Pair) => p[ru ? 1 : 0], rest = part !== 'advice', face = read.lesson && clubMentor(read.lesson.lesson.mentor, ru)?.face;
   const showDiagnosis = !ru && Boolean(diagnosis);
   // A measured weakness gets one primary action. Keep the original alternatives in Details.
-  const action = showDiagnosis ? diagnosis!.action : undefined;
-  const specific = action?.kind === 'practice' ? practiceAllowed : action?.kind === 'drill' && (living ? canTrainDiagnosis : read.advice.some(a => a.id === 'drill' && a.axis === action.axis));
-  const primary = specific && onFix && (!part || part === 'advice') ? action : undefined;
-  const advice = specific && onFix
+  const action = showDiagnosis ? diagnosisAction(diagnosis, canTrainDiagnosis, practiceAllowed) : undefined;
+  const primary = action && onFix && (!part || part === 'advice') ? action : undefined;
+  const advice = showDiagnosis && onFix
     ? (part === 'advice' ? [] : read.advice.filter(a => !(a.id === 'drill' && action?.kind === 'drill' && a.axis === action.axis)))
     : part ? read.advice.filter((a, i) => (i === 0 || a.id === 'pair') === (part === 'advice')) : read.advice;
   return <div className="cw-loss" data-testid="cw-result-loss" data-recovery-action={primary?.kind}>
@@ -595,7 +595,8 @@ export function ResultWorld({ part: piece, road, state, inc, record, direction, 
   const grew = live ? growthOfSet(record, world.grown) : undefined;
   const diagnosis = live && !wonNow ? diagnosisOf(record) : undefined;
   const living = Boolean(state.livingV1);
-  const canTrainDiagnosis = diagnosis?.action.kind === 'drill' && state.athlete.axes[diagnosis.action.axis] < 30;
+  const canTrainDiagnosis = diagnosis?.action.kind === 'drill' && state.athlete.axes[diagnosis.action.axis] < 30 &&
+    (living || Boolean(loss?.advice.some(a => a.id === 'drill') && startHomeProgram(state, diagnosis.action.axis) !== state));
   const deal = world.deals?.now && world.deals.now.from < seq, voice = world.said?.[0] === seq;
   if (!stars.length && !world.crown && here === undefined && !deal && !voice && !path && !lost && !moments.length && !lesson && !counted && !turned && !shown && !loss && !diagnosis && !club && !signed && !net && !tried && !grew) return null;
   // The first screen of the result holds one line: what to do after a defeat, the Crown, the club where this pair was beaten for the first time, or what growth has won.

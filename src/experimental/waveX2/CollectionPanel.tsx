@@ -8,6 +8,7 @@ import {
 } from '../bplus/archive';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
 import { GearDeltaLine } from './GearDecision';
+import { GearSlotPicker } from './GearSlotPicker';
 import { KitIcon, kitSource, catalogKitEnabled, catalogKitSource } from './PlaytestKit';
 import { AXIS_SHORT, SLOT, compareToEquipped, gearValue } from './gearCompare';
 import { ARENA_NAMES, venueName, type T } from './waveX2Model';
@@ -539,15 +540,11 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
           <div className="x2-col-view-panel" role="tabpanel" id={`${viewId}-panel`} aria-labelledby={`${viewId}-${view}`}>
           {view === 'slot' ? (
             <>
-              {gallery ? <div className="cn-catalog-controls">
-                <label className="cn-catalog-field"><span>Equipment slot</span>
-                  <select data-testid="cn-catalog-slot" value={slot} onChange={e=>{setSlot(e.currentTarget.value as ArchiveSlot); setPicked(undefined);}}>
-                    {SLOT_ORDER.map(sl=><option key={sl} value={sl}>{SLOT[lang][sl]}</option>)}
-                  </select></label>
-                <label className="cn-catalog-field"><span>Show</span>
-                  <select data-testid="cn-catalog-filter" value={filter} onChange={e=>{setFilter(e.currentTarget.value as typeof filter);setPicked(undefined);}}>
-                    <option value="all">All models</option><option value="owned">Owned</option><option value="missing">Missing</option>
-                  </select></label>
+              {gallery ? <div className="cn-catalog-controls cn-catalog-direct">
+                <GearSlotPicker slots={SLOT_ORDER} picked={slot} testId="cn-catalog-slot" itemPrefix="wx-col-slot" onPick={sl=>{setSlot(sl);setPicked(undefined);}}/>
+                <div className="cn-catalog-filters" data-testid="cn-catalog-filter" role="group" aria-label="Show">
+                  {(['all','owned','missing'] as const).map(f=><button key={f} type="button" aria-pressed={filter===f} data-testid={`wx-col-filter-${f}`} onClick={()=>{setFilter(f);setPicked(undefined);}}>{f==='all'?'All models':f==='owned'?'Owned':'Missing'}</button>)}
+                </div>
                 </div> : <>
               <div className={`x2-col-chips${careerWorldPage() ? ' cw-col-slots' : ''}`} role="group" aria-label={t('Slot', 'Слот')}>
                 {SLOT_ORDER.map(sl => (

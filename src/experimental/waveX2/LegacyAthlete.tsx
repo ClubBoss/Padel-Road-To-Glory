@@ -5,7 +5,7 @@ import { staminaCareerBenefit } from './staminaCareerCopy';
 import { PointPlans, type ControlPlanReview } from './PointPlans';
 import { NoirDevelopment } from '../athleteMastery9/noirDevelopmentContext';
 import { useContext, useEffect, useId, useRef, useState } from 'react';
-import { hasLongAthlete, allocate, angleAccess, availableSp, axes, athleteLevel, nextAthleteXp, nextAthletePointXp, level, netRushAccess, permanentRank, techniqueAccessV1, techniqueEquippedCountV1, techniqueLearnedV1, techniqueProfileSignedOrdinary, thresholds, type Axis, type RpgState } from '../../lib/legacies/progression';
+import { hasLongAthlete, LONG_ATHLETE_POINT_LEVELS, LONG_ATHLETE_THRESHOLDS, allocate, angleAccess, availableSp, axes, athleteLevel, nextAthleteXp, nextAthletePointXp, level, netRushAccess, permanentRank, techniqueAccessV1, techniqueEquippedCountV1, techniqueLearnedV1, techniqueProfileSignedOrdinary, thresholds, type Axis, type RpgState } from '../../lib/legacies/progression';
 import { TECHNIQUE_ACTIVE_CAP_V1, TECHNIQUE_PROFILE_V1, techniqueCatalogue } from '../athleteMastery9/techniqueRegistryV1';
 import { ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
@@ -40,6 +40,10 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
   const n = athleteLevel(rpg);
   const nextXp = nextAthleteXp(rpg);
   const nextPoint = nextAthletePointXp(rpg);
+  const nextPointLevel = nextPoint === undefined ? undefined
+    : nextPoint <= thresholds[thresholds.length - 1]
+      ? thresholds.indexOf(nextPoint as typeof thresholds[number]) + 1
+      : LONG_ATHLETE_POINT_LEVELS.find(l => LONG_ATHLETE_THRESHOLDS[l - 1] === nextPoint);
   const earthEffort = rpg.effort.endurance;
   const nextEarth = earthEffort < 30 ? 30 : earthEffort < 90 ? 90 : undefined;
   const ordinary = noir && rpg.techniqueProfileV1 === TECHNIQUE_PROFILE_V1;
@@ -132,15 +136,27 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
   ) : undefined;
 
   return <section className="legacy-athlete" data-testid="convergence-athlete" data-r8-attributes={noir || undefined} aria-label={t('Four Legacies athlete','Атлет четырёх школ')}>
-    <div className="legacy-athlete-header"><strong>{t('Athlete','Атлет')} · {t('Level','Ур.')} {n}</strong><b data-testid="convergence-budget" ref={budgetFocus} tabIndex={reviewPermanentAllocation ? -1 : undefined}>{free > 0 && !wait ? t('Allocate: ', 'Вложить: ') : t('Points: ', 'Очки: ')}{free}</b></div>
-    {hasLongAthlete(rpg) && nextPoint!==undefined && rpg.xp>=160 && <small>{t("Next skill point at","Следующее очко развития при")} {nextPoint} XP</small>}
-    {hasLongAthlete(rpg) && nextPoint===undefined && <small>{t("All skill points earned. Further levels mark career experience.","Все очки развития получены. Дальнейшие уровни отражают опыт карьеры.")}</small>}
+    <div className="legacy-athlete-header"><strong>{t('Athlete','Атлет')} · {t('Level','Ур.')} {n}</strong><b data-ready={free > 0 && !wait ? 'true' : undefined} data-testid="convergence-budget" ref={budgetFocus} tabIndex={reviewPermanentAllocation ? -1 : undefined}>{free > 0 && !wait ? t('Allocate: ', 'Вложить: ') : t('Points: ', 'Очки: ')}{free}</b></div>
+    {!noir && hasLongAthlete(rpg) && nextPoint!==undefined && rpg.xp>=160 && <small>{t("Next skill point at","Следующее очко развития при")} {nextPoint} XP</small>}
+    {!noir && hasLongAthlete(rpg) && nextPoint===undefined && <small>{t("All skill points earned. Further levels mark career experience.","Все очки развития получены. Дальнейшие уровни отражают опыт карьеры.")}</small>}
     <div className="legacy-cadence" data-testid="convergence-cadence">
       {nextXp ? <>
         {clubhouseCadence
           ? <AthleteCadenceMeter label={hasLongAthlete(rpg)?t('XP toward next level','Опыт до следующего уровня'):t('XP toward next point','Опыт до следующего очка')} xp={rpg.xp} target={nextXp} />
           : <progress aria-label={hasLongAthlete(rpg)?t('XP toward next level','Опыт до следующего уровня'):t('XP toward next point','Опыт до следующего очка')} value={rpg.xp} max={nextXp} />}
-        <small>{t('Athlete XP','XP атлета')} {rpg.xp}/{nextXp} · {t('Win +12 XP, loss +10 XP', 'Победа +12 XP, поражение +10 XP')}</small>
+        {noir ? <>
+          <small className="cn-xp-line"><span>Level {n} → {n + 1} · {rpg.xp}/{nextXp} XP</span><span>Win +12 · loss +10</span></small>
+          {hasLongAthlete(rpg) && nextPoint !== undefined && nextPoint !== nextXp && (
+            <small className="cn-xp-point-milestone" data-testid="cn-next-point-milestone">
+              Next skill point: {nextPointLevel ? `Level ${nextPointLevel} (${nextPoint} XP)` : `${nextPoint} XP`}
+            </small>
+          )}
+          {hasLongAthlete(rpg) && nextPoint === undefined && (
+            <small className="cn-xp-point-milestone" data-testid="cn-next-point-milestone">
+              All skill points earned · levels track career XP
+            </small>
+          )}
+        </> : <small>{t('Athlete XP','XP атлета')} {rpg.xp}/{nextXp} · {t('Win +12 XP, loss +10 XP', 'Победа +12 XP, поражение +10 XP')}</small>}
       </> : <small>{hasLongAthlete(rpg)?t('All skill points earned. Sets still advance career goals.', 'Все очки развития получены. Сеты продолжают двигать карьеру.'):t('All 8 points earned. Sets still advance career goals; XP no longer grants points.', 'Все 8 очков получены. Сеты двигают карьеру, но опыт больше не даёт очков.')}</small>}
     </div>
     {showQuickPrep && <p className="x2-small" data-testid="convergence-quick-prep"><strong>{t(
@@ -171,7 +187,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
           aria-describedby={[showQuickPrep && !noir && liveStatLegend, selection?.axis === axis && 'allocate-review-detail'].filter(Boolean).join(' ') || undefined}
           aria-label={(ready ? reviewPermanentAllocation ? t('Review permanent point: ', 'Проверить вложение очка: ')
             : t('Invest a point: ', 'Вложить очко: ') : '') + copy[axis][ru ? 1 : 0] + ' ' + rank + (unlock ? t('. Opens: ', '. Откроет: ') + unlock : '')}>
-          <span>{noir ? {power:'Shot pace',agility:'Movement',control:'Accuracy',endurance:'Stamina'}[axis] : element}</span><strong>{rank}</strong>
+          <span>{noir ? {power:'Shot pace',agility:'Movement',control:'Accuracy',endurance:'Stamina'}[axis] : element}</span>{' '}<strong>{rank}</strong>{' '}
           <b>{name}</b>{ready && <i aria-hidden="true">+</i>}
           {unlock && <small className="am9-axis-unlock-hint" data-testid={'am9-axis-unlock-'+axis}>→ {unlock}</small>}
         </button>;

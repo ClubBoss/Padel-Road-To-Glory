@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LivePoint } from '../livePractice/liveObjectives';
 import type { LiveMatchRecord } from '../liveSettlement/record';
-import { diagnoseLiveSet, diagnosisOf, rememberDiagnosis } from './matchDiagnosis';
+import { diagnoseLiveSet, diagnosisOf, rememberDiagnosis, diagnosisAction } from './matchDiagnosis';
 
 const pt = (events: unknown[], net?: { ours: [number, number]; theirs: [number, number] }) =>
   ({ events, result: { winner: 'far', reason: 'net' }, ...(net ? { net } : {}) }) as unknown as LivePoint;
@@ -119,4 +119,11 @@ describe('real match weakness diagnosis', () => {
     ]);
     expect(diagnoseLiveSet([clean])).toBeUndefined();
   });
+});
+
+it('never recommends an unrelated drill below a recorded diagnosis', () => {
+  const diagnosis = {kind:'late', fact:'Stretched returns', cue:'Train agility', action:{kind:'drill',axis:'agility'}} as const;
+  expect(diagnosisAction(diagnosis,true,true)).toEqual({kind:'drill',axis:'agility'});
+  expect(diagnosisAction(diagnosis,false,true)).toEqual({kind:'practice'});
+  expect(diagnosisAction(diagnosis,false,false)).toBeUndefined();
 });

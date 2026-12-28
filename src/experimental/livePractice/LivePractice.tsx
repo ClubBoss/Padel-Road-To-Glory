@@ -1740,7 +1740,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         reserveOutput.hasAttribute('data-stamina-grid') && reserveOutput.dataset.staminaReady !== 'true') && (staminaMode || careerStamina)) {
         const name = (id:ActorId) => (id === 'alex' ? athleteIdentity?.name : undefined) ?? exhibitionRef.current?.names?.[id] ?? copy[locale].names[id];
         if (reserveOutput.hasAttribute('data-stamina-grid')) {
-          syncCourtStaminaReadout(reserveOutput,courtStaminaValues(point.athletes,name));
+          syncCourtStaminaReadout(reserveOutput,courtStaminaValues(point.athletes,name), reserveOutput.hasAttribute("data-short-names"));
         } else {
           const values = point.athletes.map(a => `${name(a.id)} ${Math.round((a.staminaV1 ?? 1) * 100)}%`).join(' · ');
           if (reserveOutput.textContent !== values) reserveOutput.textContent = values;
@@ -2114,9 +2114,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const careerStaminaReadout = careerStamina && !menuOpen && !finishing && !hud.set?.winner
     ? <div className="unified-stamina unified-stamina-career" data-premium-stamina={premiumVisualStamina || undefined}>
         <strong className={premiumVisualStamina ? 'sr-only' : undefined}>{translated('Stamina', 'Выносливость')}</strong>{' '}
-        <output aria-live="off" ref={staminaOutput} data-testid="unified-stamina" data-stamina-grid={premiumVisualStamina || undefined} aria-label={translated('Match stamina by athlete', 'Выносливость по спортсменам')}>
+        <output aria-live="off" ref={staminaOutput} data-testid="unified-stamina" data-short-names={englishCareerCourt && hud.phase === "paused" || undefined} data-stamina-grid={premiumVisualStamina || undefined} aria-label={translated('Match stamina by athlete', 'Выносливость по спортсменам')}>
           {premiumVisualStamina && STAMINA_ACTORS.map(id=><span key={id} data-stamina-actor={id} data-team={id==='alex'||id==='mateo'?'near':'far'}>
-            <span className="live-stamina-values"><span data-stamina-name>{playerLabel(id)}</span><span data-stamina-value>—</span></span>
+            <span className="live-stamina-values"><span data-stamina-name title={playerLabel(id)}>{englishCareerCourt && hud.phase === "paused" ? playerLabel(id).trim().split(/\s+/,1)[0] : playerLabel(id)}</span><span data-stamina-value>—</span></span>
             <meter min={0} max={100} value={0} aria-label={playerLabel(id)} />
           </span>)}
         </output>
@@ -2127,7 +2127,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const compactControlMenu = phoneCourt && ownSet && locale === 'en';
   const thumbLayoutControl = menuOpen && touchLayoutEnabled && <fieldset className="live-practice-sound">
           <legend>{phoneCourt && locale === 'en' ? 'Left-handed aim' : translated('Touch controls','Сенсорное управление')}</legend>
-          <button type="button" role="switch" data-testid="court-aim-left-switch"
+          <button type="button" role="switch" className={englishCareerCourt ? "road10-thumb-switch" : undefined} data-testid="court-aim-left-switch"
             aria-label={phoneCourt && locale === 'en' ? 'Left-handed aim' : translated('Aim with left thumb','Прицел левым пальцем')} aria-checked={aimOnLeft}
             onClick={() => {
               const next=!aimOnLeft;
@@ -2664,24 +2664,27 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             </header>}
             {careerStaminaReadout}
             {fixedCourtPreferenceNote && <p className="live-practice-help" data-testid="court-preference-paused">{fixedCourtPreferenceNote}</p>}
-            <button type="button" className="live-finish-resume" ref={pauseResume} onClick={() => controls.current?.togglePause(true)}>
+            <div className={englishCareerCourt ? "road10-pause-actions" : undefined} style={englishCareerCourt ? undefined : {display:"contents"}}>
+              <button type="button" className="live-finish-resume" ref={pauseResume} onClick={() => controls.current?.togglePause(true)}>
               <Play size={16} aria-hidden="true"/>{t.resume}
             </button>
+              {englishCareerCourt && activeVenue && experience && !compareAudio && disposable?.onExplicitFeedback && <ClubhouseSoundSwitch compact enabled={feedback} ru={false} onToggle={toggleCourtSound} testId="pause-quick-sound" />}
+            </div>
             {/* A cup is an event: Auto may play it, but it is seen to the end. */}
             {!hud.changeover && !(phoneCourt && disposable.loaded.setup.courtLawV1 === 2) && <>
               <button type="button" data-testid="finish-auto" aria-describedby="finish-note" onClick={() => controls.current?.finish()}>
                 {translated('Finish automatically', 'Доиграть автоматически')}
               </button>
-              <p id="finish-note">{translated('Auto will play out this set. The result counts.', 'Авто доиграет этот сет. Результат пойдёт в зачёт.')}</p>
+              <p id="finish-note">{translated('Auto plays the rest; result counts.', 'Авто доиграет этот сет. Результат пойдёт в зачёт.')}</p>
             </>}
             {showExitNote && (clubhouseHud ? <>
               <button type="button" ref={pauseLeave} aria-describedby="inc2-exit-note" onClick={() => controls.current?.leavePaused()}>
                 {translated('Leave court', 'Покинуть корт')}
               </button>
-              <p id="inc2-exit-note">{translated('Resume uses your last saved score. An unfinished rally restarts from serve.',
+              <p id="inc2-exit-note">{translated('Saved score kept; unfinished point restarts from serve.',
                 'Игра продолжится с последнего сохранённого счёта. Незавершённый розыгрыш начнётся с подачи.')}</p>
             </> : <p id="inc2-exit-note">{translated(...choiceCopy.leaveSet)}</p>)}
-            {activeVenue && experience && !compareAudio && disposable?.onExplicitFeedback && (
+            {!englishCareerCourt && activeVenue && experience && !compareAudio && disposable?.onExplicitFeedback && (
               <div className="clubhouse-pause-sound" data-testid="pause-quick-sound">
                 <span>{translated('Court sound', 'Звук корта')}</span>
                 <ClubhouseSoundSwitch enabled={feedback} ru={locale === 'ru'} onToggle={toggleCourtSound} />

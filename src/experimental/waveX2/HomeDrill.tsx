@@ -49,7 +49,8 @@ export function confirmedHomeDrillStart(before: DeltaState, after: DeltaState | 
 }
 
 const icon = {power: Zap, agility: Footprints, control: Target};
-export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx = false, state, ru, t, open, disabled, receipt, onClose, onTrain, onCoach, onToggle, onStop, onGear, onOptions, onReviewPrimary, practiceReturn, comparePrograms = false, peak}: {
+export function HomeDrill({noir = false, curve, rpg, earthSeconds, completeRpg, nextTrainingUx = false, state, ru, t, open, disabled, receipt, onClose, onTrain, onCoach, onToggle, onStop, onGear, onOptions, onReviewPrimary, practiceReturn, comparePrograms = false, peak}: {
+  noir?: boolean;
   /** V0.2: the authoritative effort curve and trainer bonus, so previews match what is credited. */ curve?: EffortCurve;
   rpg?: RpgState; earthSeconds?: number; completeRpg?: boolean; nextTrainingUx?: boolean; state: DeltaState; ru: boolean; t: T; open: boolean; disabled: boolean; receipt?: DrillReceipt;
   onClose: () => void; onTrain: (a: PrimaryAxisId, long: boolean) => void | Promise<boolean>; onCoach: (a: PrimaryAxisId) => void | Promise<boolean>;
@@ -142,13 +143,15 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
         `${label} · Базовый ранг ${after.athlete.axes[a]}`);
   };
 
-  return <dialog ref={ref} className="hd-sheet" aria-labelledby="hd-title" data-testid="hd-sheet"
+  const noirUi = noir && !ru;
+
+  return <dialog ref={ref} className="hd-sheet" data-court-noir-drill={noirUi || undefined} aria-labelledby="hd-title" data-testid="hd-sheet"
     onCancel={e => {e.preventDefault(); onClose();}} onClick={e => {if (e.target === e.currentTarget) onClose();}}>
     <section className="hd-body">
       <header className="hd-head">
-        <HeroFace width={42} height={42} alt="" aria-hidden="true"/>
+        <HeroFace width={noirUi ? 38 : 42} height={noirUi ? 38 : 42} alt="" aria-hidden="true"/>
         <div>
-          <div className="hd-kicker"><Dumbbell size={13} aria-hidden="true"/>{t('HOME BASE','ДОМ')}</div>
+          <div className="hd-kicker"><Dumbbell size={13} aria-hidden="true"/>{noirUi ? 'Free home drills' : t('HOME BASE','ДОМ')}</div>
           <h2 id="hd-title">{program ? dev.coach ? t('Coach session','Занятие с тренером') : t('Training session','Тренировка') : t('Train at home','Тренировка дома')}</h2>
         </div>
         <button autoFocus type="button" className="hd-close" onClick={onClose} aria-label={t('Close training','Закрыть тренировки')}><X size={19}/></button>
@@ -156,25 +159,30 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
       {!program && <div className="hd-axes" role="group" aria-label={t('Permanent attributes','Постоянные характеристики')}>{AXES.map(key => {
         const Icon = icon[key];
         return <button type="button" key={key} aria-pressed={a===key} data-testid={`hd-axis-${key}`} onClick={() => setAxis(key)}>
-          <Icon size={18} aria-hidden="true"/><span>{names[key]}</span><strong>{rank(key)}</strong>
+          <Icon size={17} aria-hidden="true"/><span>{names[key]}</span><strong>{rank(key)}</strong>
         </button>;
       })}</div>}
-      <div className="hd-progress">
-        <div className="hd-line"><strong>{t('Base','База')} · {names[a]} {comparePrograms ? baseRank : v}</strong>
-          <span data-testid="hd-effort">{peakAxis ? peakAxis.next === null ? t(`Peak ${PEAK_ROMAN[peakAxis.tier - 1]} · complete`, `Пик ${PEAK_ROMAN[peakAxis.tier - 1]} · завершено`)
-            : `${t('Peak', 'Пик')} ${peakAxis.effort}/${peakAxis.next}` : capped ? t('Max','Макс') : `${t('Effort','Усилия')} ${progress}/${goal}`}</span>
+      <div className={noirUi ? 'hd-progress hd-noir-hero' : 'hd-progress'}>
+        <div className="hd-progress-copy">
+          <div className="hd-line"><strong>{noirUi
+            ? <>{names[a]} <span className="hd-rank-step">{capped || atPeak ? `${comparePrograms ? baseRank : v}` : `${comparePrograms ? baseRank : v} → ${(comparePrograms ? baseRank : v) + 1}`}</span></>
+            : <>{t('Base','База')} · {names[a]} {comparePrograms ? baseRank : v}</>}</strong>
+            <span data-testid="hd-effort">{peakAxis ? peakAxis.next === null ? t(`Peak ${PEAK_ROMAN[peakAxis.tier - 1]} · complete`, `Пик ${PEAK_ROMAN[peakAxis.tier - 1]} · завершено`)
+              : `${t('Peak', 'Пик')} ${peakAxis.effort}/${peakAxis.next}` : capped ? t('Max','Макс') : `${t('Effort','Усилия')} ${progress}/${goal}`}</span>
+          </div>
+          {peakAxis && <small className="hd-peak" data-testid="hd-peak">{peakAxis.tier
+            ? t(`Peak Mastery ${PEAK_ROMAN[peakAxis.tier - 1]}`, `Мастерство пика ${PEAK_ROMAN[peakAxis.tier - 1]}`)
+            : t('Peak Mastery: the rank is maxed, trainer effort still counts', 'Мастерство пика: ранг максимален, усилия тренажёров идут в зачёт')}
+            {peakAxis.homeLimited ? peak!.homeCap>=PEAK_HOME_TIERS
+              ? t(' · build the next Legacy Wing at your final home to raise the ceiling',' · постройте следующее крыло наследия в последнем доме, чтобы поднять предел')
+              : t(` · your home reaches tier ${peak!.homeCap}: move to raise it`, ` · дом позволяет уровень ${peak!.homeCap}: переезд поднимет его`)
+              : t(' · recognition only, no stat change', ' · только признание, без изменения характеристик')}</small>}
+          {peakAxis ? <progress aria-label={t('Trainer effort toward the next Peak Mastery tier','Усилия до следующего уровня мастерства пика')} max={peakAxis.next ?? 1} value={peakAxis.next === null ? 1 : Math.min(peakAxis.effort, peakAxis.next)}/>
+            : <progress aria-label={t('Earned effort toward the next attribute rank','Усилия до повышения характеристики')} max={comparePrograms && capped ? 1 : goal} value={capped ? (comparePrograms ? 1 : goal) : progress}/>}
+          <small>{effects[a]}{!capped && !atPeak && t(` · ${goal-progress} more to reach ${(comparePrograms ? baseRank : v)+1}`,` · ещё ${goal-progress} до ${(comparePrograms ? baseRank : v)+1}`)}
+            {comparePrograms && developed > 0 && <> · {t(`Development +${developed}`, `Развитие +${developed}`)}</>}</small>
         </div>
-        {peakAxis && <small className="hd-peak" data-testid="hd-peak">{peakAxis.tier
-          ? t(`Peak Mastery ${PEAK_ROMAN[peakAxis.tier - 1]}`, `Мастерство пика ${PEAK_ROMAN[peakAxis.tier - 1]}`)
-          : t('Peak Mastery: the rank is maxed, trainer effort still counts', 'Мастерство пика: ранг максимален, усилия тренажёров идут в зачёт')}
-          {peakAxis.homeLimited ? peak!.homeCap>=PEAK_HOME_TIERS
-            ? t(' · build the next Legacy Wing at your final home to raise the ceiling',' · постройте следующее крыло наследия в последнем доме, чтобы поднять предел')
-            : t(` · your home reaches tier ${peak!.homeCap}: move to raise it`, ` · дом позволяет уровень ${peak!.homeCap}: переезд поднимет его`)
-            : t(' · recognition only, no stat change', ' · только признание, без изменения характеристик')}</small>}
-        {peakAxis ? <progress aria-label={t('Trainer effort toward the next Peak Mastery tier','Усилия до следующего уровня мастерства пика')} max={peakAxis.next ?? 1} value={peakAxis.next === null ? 1 : Math.min(peakAxis.effort, peakAxis.next)}/>
-          : <progress aria-label={t('Earned effort toward the next attribute rank','Усилия до повышения характеристики')} max={comparePrograms && capped ? 1 : goal} value={capped ? (comparePrograms ? 1 : goal) : progress}/>}
-        <small>{effects[a]}{!capped && !atPeak && t(` · ${goal-progress} more to reach ${(comparePrograms ? baseRank : v)+1}`,` · ещё ${goal-progress} до ${(comparePrograms ? baseRank : v)+1}`)}
-          {comparePrograms && developed > 0 && <> · {t(`Development +${developed}`, `Развитие +${developed}`)}</>}</small>
+        {noirUi && <img className="hd-noir-art" src={`/assets/career-art/gym/${a}-0.webp`} alt="" width={60} height={60} decoding="async" draggable={false} />}
       </div>
       {program ? <>
         {nextTrainingUx && !earthRunning && <ParkedCoachReceipt state={state} receipt={receipt} t={t} ru={ru} />}
@@ -223,11 +231,21 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
             ? t('Waiting for the session to save.', 'Ожидаем сохранения занятия.')
             : t('No new session was confirmed. Review the current session or try again.', 'Новое занятие не подтверждено. Проверьте текущую тренировку или попробуйте снова.')}
         </p>}
-        {earthRunning ? <p className="hd-hint" role="status">{t('Endurance training is active.','Идёт тренировка выносливости.')}</p> : <p className="hd-hint">{t('Free · shared across skills', 'Бесплатно · общие занятия')}
-          {dev.appointments < COACH_CAP && t(` · next in ${refill} min`,` · ещё через ${refill} мин`)}</p>}
-        {completeRpg && !earthRunning && <p className="hd-hint" data-testid="hd-away-start">
-          {t('Started sessions can finish while you’re away. No sets start by themselves.', 'Начатые занятия могут завершиться без вас. Сеты сами не начинаются.')}
-        </p>}
+        {earthRunning ? <p className="hd-hint" role="status">{t('Endurance training is active.','Идёт тренировка выносливости.')}</p>
+          : noirUi ? <details className="hd-noir-note">
+              <summary>Drill &amp; away-session rules{dev.appointments < COACH_CAP ? ` · next visit in ${refill} min` : ''}</summary>
+              <p className="hd-hint">Free · shared across skills{dev.appointments < COACH_CAP && ` · next in ${refill} min`}</p>
+              {completeRpg && <p className="hd-hint" data-testid="hd-away-start">
+                Started sessions can finish while you’re away. No sets start by themselves.
+              </p>}
+            </details>
+          : <>
+              <p className="hd-hint">{t('Free · shared across skills', 'Бесплатно · общие занятия')}
+                {dev.appointments < COACH_CAP && t(` · next in ${refill} min`,` · ещё через ${refill} мин`)}</p>
+              {completeRpg && <p className="hd-hint" data-testid="hd-away-start">
+                {t('Started sessions can finish while you’re away. No sets start by themselves.', 'Начатые занятия могут завершиться без вас. Сеты сами не начинаются.')}
+              </p>}
+            </>}
         {practiceReturn?.mode === 'live' && !disabled && !state.draft && !state.training && !earthRunning && startStatus !== 'saving' &&
           <button type="button" className="hd-skip" data-testid="hd-decline-practice"
             aria-label={t(`Skip drill · ${practiceReturn.rival} match setup`, `Пропустить тренировку · подготовка к матчу с ${practiceReturn.rival}`)}
@@ -246,10 +264,10 @@ export function HomeDrill({curve, rpg, earthSeconds, completeRpg, nextTrainingUx
               // Release modal inertness before the destination layout effect focuses the new axis.
               ref.current?.close();
             }}>
-            {t(`Review ${names[a]} drills`, `К тренировкам: ${names[a]}`)} ›
+            <span>{t(`Review ${names[a]} drills`, `К тренировкам: ${names[a]}`)}</span><span aria-hidden="true">›</span>
           </button>}
-          <button type="button" onClick={event => { ref.current?.close(); onOptions(a, event.detail === 0); }} data-testid="hd-options">{rpg ? t('Endurance', 'Выносливость') + ' ' + permanentRank(rpg, 'endurance') + ' · ' +
-            (earthSeconds === undefined ? t('Athlete', 'Атлет') : earthSeconds + t('s', ' с')) : t('XP & details','XP и детали')} ›</button>
+          <button type="button" onClick={event => { ref.current?.close(); onOptions(a, event.detail === 0); }} data-testid="hd-options"><span>{rpg ? t('Endurance', 'Выносливость') + ' ' + permanentRank(rpg, 'endurance') + ' · ' +
+            (earthSeconds === undefined ? t('Athlete', 'Атлет') : earthSeconds + t('s', ' с')) : t('XP & details','XP и детали')}</span><span aria-hidden="true">›</span></button>
         </div>
       </>}
     </section>

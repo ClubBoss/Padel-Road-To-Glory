@@ -12,6 +12,15 @@ export interface MatchDiagnosis {
   readonly action: { readonly kind: 'drill'; readonly axis: PrimaryAxisId } | { readonly kind: 'practice' };
 }
 
+/** Do not prescribe an unrelated drill below the measured weakness. If its
+ * own drill is unavailable, offer the existing no-reward practice when legal. */
+export function diagnosisAction(diagnosis: MatchDiagnosis | undefined, canTrain: boolean, canPractice: boolean): MatchDiagnosis['action'] | undefined {
+  const action = diagnosis?.action;
+  if (!action) return undefined;
+  if (action.kind === 'drill' && canTrain) return action;
+  return canPractice ? { kind: 'practice' } : undefined;
+}
+
 /** Same threshold as `readSetForm` in model.ts so diagnostics match kernel telemetry exactly. */
 const FULL_STRETCH = 0.7;
 

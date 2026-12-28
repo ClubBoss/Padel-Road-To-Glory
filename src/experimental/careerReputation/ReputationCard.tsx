@@ -4,7 +4,7 @@ import type { IncOp, IncState } from '../incrementalV02/state';
 import type { DeltaState } from '../w19/deltaEngine';
 import { matchIntent, type MatchChoice } from '../waveX2/waveX2Model';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
-import { RANKS, showcaseCrowd, careerEffects, careerView, deedById, effectLines, nextDeeds, nextProject, wantedSeries, type CupProgress, type Deed, type DeedStep, type Pair } from './model';
+import { RANKS, STARTING_RANK, showcaseCrowd, careerEffects, careerView, deedById, effectLines, nextDeeds, nextProject, wantedSeries, type CupProgress, type Deed, type DeedStep, type Pair } from './model';
 import { collectionPlan } from '../bplus/collectionPlan';
 import { archiveModelName } from '../bplus/archiveLabels';
 import './reputation.css';
@@ -60,7 +60,8 @@ export function withDeeds(goals: readonly HorizonGoal[], state: DeltaState, inc:
 function DeedMark({ deed }: { deed: Deed }) { return <b className="rep-points">+{deed.points}</b>; }
 
 /** Home: who this athlete is known as, the open career choice, and the history behind it. */
-export function ReputationCard({ state, inc, act, disabled, onAwards, t, ru }: {
+export function ReputationCard({ state, inc, act, disabled, onAwards, t, ru, homeNoir = false }: {
+  homeNoir?: boolean;
   /** Career World: opens the awards behind this rank. */ onAwards?: (keyboard: boolean) => void;
   state: DeltaState; inc: IncState | undefined; act?: (op: IncOp) => unknown; disabled: boolean; t: T; ru: boolean;
 }) {
@@ -77,7 +78,7 @@ export function ReputationCard({ state, inc, act, disabled, onAwards, t, ru }: {
   const cash = state.athlete.economy.cashCents;
   if (inc.world) return <section className="x2-card rep-card" data-testid="career-reputation" data-rank={view.rank}>
     <div className="cw-emblem"><span className="cw-ring" style={{ '--part': `${next ? Math.round((points - view.from) / (next.need - view.from) * 100) : 100}%` } as CSSProperties}><Star fill="currentColor" aria-hidden="true" /></span>
-      <div><strong data-testid="career-reputation-name">{l(view.name)}</strong>
+      <div><strong data-testid="career-reputation-name">{homeNoir && !ru && view.name === STARTING_RANK ? 'Local Newcomer' : l(view.name)}</strong>
         <span className="cw-pips" role="img" aria-label={t(`Reputation rank ${view.rank} of ${RANKS.length}`, `Ранг репутации ${view.rank} из ${RANKS.length}`)}>{RANKS.map((_, i) => <i key={i} data-on={i < view.rank || undefined} />)}</span>
         <small className="x2-num">{next ? `${points} / ${next.need}` : points}</small></div>
       {onAwards && <button type="button" className="cw-awards" data-testid="cw-open-awards" aria-label={t('All awards', 'Все награды')} onClick={e => onAwards(e.detail === 0)}><Medal size={24} aria-hidden="true" /></button>}</div>

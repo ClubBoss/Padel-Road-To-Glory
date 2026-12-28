@@ -88,7 +88,7 @@ export function ElementTraining({ rpg, state, runningId, remaining, disabled, ac
   development?: { crowned: boolean };
 }) {
   const visualPilot = usePremiumVisualPilot();
-  const noir = useContext(NoirDevelopment);
+  const noir = useContext(NoirDevelopment) && t('en', 'ru') !== 'ru';
   const [selected, setSelected] = useState<ElementTrainingAxis>();
   if (!canTrainElementAtCap(rpg)) return null;
   const running = elementSessionAxis(runningId);
@@ -98,17 +98,32 @@ export function ElementTraining({ rpg, state, runningId, remaining, disabled, ac
   const shown = running ?? selected ?? selectable ?? ELEMENT_TRAINING_AXES[0];
   const explanation = <p>{t(`Each free ${EARTH_SESSION_SECONDS}s session adds ${EARTH_EFFORT} effort to one element. At 30 and 90 effort it gains a permanent rank, at most two per element.`,
       `Каждое бесплатное занятие (${EARTH_SESSION_SECONDS} с) добавляет ${EARTH_EFFORT} усилий одной стихии. На 30 и 90 усилиях она получает постоянный ранг, не больше двух на стихию.`)}</p>;
-  return <section className={`x2-card x2-small${visualPilot ? ' am9-pv-element pv-panel' : ''}`} data-testid="wx-element-training"  aria-label={t('Element training', 'Тренировка стихий')}>
-    <strong>{visualPilot ? t('Element training','Тренировка стихий') : development ? t('After level 8 · earned training deepens your build', 'После 8 уровня · заработанные тренировки углубляют сборку')
+  return <section className={`x2-card x2-small${visualPilot ? ' am9-pv-element pv-panel' : ''}`} data-testid="wx-element-training" data-noir-mastery={noir || undefined} aria-label={t('Element training', 'Тренировка стихий')}>
+    <strong>{noir ? 'Mastery training' : visualPilot ? t('Element training','Тренировка стихий') : development ? t('After level 8 · earned training deepens your build', 'После 8 уровня · заработанные тренировки углубляют сборку')
       : t('Element training · deepen a build without new points', 'Тренировка стихий · развитие сборки без новых очков')}</strong>
     {development && !noir && <DevelopmentSummary rpg={rpg} crowned={development.crowned} t={t} compact={visualPilot} />}
     {visualPilot ? <div className="am9-pv-element-picker" role="group" aria-label={t('Choose an element to train','Выберите стихию для тренировки')}
       data-testid="am9-pv-element-picker">
       {ELEMENT_TRAINING_AXES.map(axis => <button key={axis} type="button" aria-pressed={shown === axis}
         className="x2-btn is-small is-quiet" disabled={Boolean(running && running !== axis)}
-        onClick={() => setSelected(axis)}>{t(NAME[axis][0], NAME[axis][1])}</button>)}
+        onClick={() => setSelected(axis)}>{noir ? <><span>{NAME[axis][2]}</span><small>{NAME[axis][0]}</small></> : t(NAME[axis][0], NAME[axis][1])}</button>)}
     </div> : explanation}
-    {noir && <div className="r8-element-hero"><img src={`/assets/career-art/gym/${shown}-0.webp`} alt="" width="52" height="52"/><div><small>{NAME[shown][0]} school</small><strong>{NAME[shown][2]} mastery</strong></div></div>}
+    {noir && (() => {
+      const heroNext = elementNextRank(rpg, shown, integrated);
+      const heroTech = TECHNIQUE[shown];
+      const consequence = heroNext.goal === undefined ? 'Both training ranks earned'
+        : heroNext.opens && heroTech ? `Unlocks ${heroTech[1]} at rank ${heroNext.rankAfter}`
+        : heroNext.tier && heroTech ? `${heroTech[1]} tier ${heroNext.tier.from} → ${heroNext.tier.to}`
+        : `+1 ${NAME[shown][2]} in Live sets`;
+      return <div className="r8-element-hero">
+        <img src={`/assets/career-art/gym/${shown}-0.webp`} alt="" width="56" height="56"/>
+        <div>
+          <small>{NAME[shown][0]} school · permanent training</small>
+          <strong>{NAME[shown][2]} mastery</strong>
+          <span className="cn-mastery-effect" data-testid="cn-mastery-consequence">{consequence}</span>
+        </div>
+      </div>;
+    })()}
     <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 12 }}>{(visualPilot ? [shown] : ELEMENT_TRAINING_AXES).map(axis => {
       const n = elementNextRank(rpg, axis, integrated);
       const [el, elRu, name, nameRu] = NAME[axis];
@@ -129,9 +144,11 @@ export function ElementTraining({ rpg, state, runningId, remaining, disabled, ac
           <small>{noir && n.goal !== undefined ? `${n.effort}/${n.goal} effort · ${n.sessions} ${n.sessions===1?'session':'sessions'}` : next}</small>
         </div> : <span><b>{label}.</b> {next}</span>}
         {running === axis && remaining !== undefined
-          ? <><strong role="status">{state.draft ? t('Paused during match', 'Пауза на время матча') : t('Training', 'Тренировка')} · {Math.ceil(remaining / 1000)}{t('s', ' с')}</strong>
-            <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}} data-testid="wx-element-stop"
-              disabled={disabled || Boolean(state.draft)} onClick={() => act({type:'cancel-earth'})}>{t('Stop unfinished session','Остановить занятие')}</button></>
+          ? <div className={noir ? 'cn-element-running' : undefined}>
+              <strong role="status">{state.draft ? t('Paused during match', 'Пауза на время матча') : noir ? `Training ${name}` : t('Training', 'Тренировка')} · {Math.ceil(remaining / 1000)}{t('s', ' с')}</strong>
+              <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}} data-testid="wx-element-stop"
+                disabled={disabled || Boolean(state.draft)} onClick={() => act({type:'cancel-earth'})}>{t('Stop unfinished session','Остановить занятие')}</button>
+            </div>
           : n.goal !== undefined && development && developmentBlock(rpg, axis, development.crowned) === 'budget'
             ? <small data-testid={`wx-element-${axis}-blocked`} data-block="budget">{development.crowned
               ? t('The shared training budget is full. Your ranks stay as they are.', 'Общий запас рангов от тренировок исчерпан. Ваши ранги остаются.')

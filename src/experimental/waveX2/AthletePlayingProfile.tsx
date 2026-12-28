@@ -1,3 +1,5 @@
+import { useContext } from 'react';
+import { NoirDevelopment } from '../athleteMastery9/noirDevelopmentContext';
 import { useLongTerm } from '../longTerm/context';
 import { PrimeCadence } from '../longTerm/PrimeCadence';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
@@ -19,12 +21,14 @@ const courtRole = {
 } as const;
 
 export function SavedAthleteCadence({ rpg, t, state }: { rpg: RpgState; t: T; state?: DeltaState }) {
+  const noir = useContext(NoirDevelopment) && t('en', 'ru') !== 'ru';
   const target = nextAthleteXp(rpg);
   const longTerm = useLongTerm();
   if (longTerm && !target && state) return <PrimeCadence rpg={rpg} axes={state.athlete.axes} effort={longTerm.effort} t={t} ru={t('en', 'ru') === 'ru'} />;
+  const lv = athleteLevel(rpg);
   return <div className="x2-small" data-testid="saved-athlete-cadence">
     {target ? <>
-      <span>{t('Athlete XP', 'XP атлета')} {rpg.xp}/{target}</span>
+      <span>{noir ? `Level ${lv} → ${lv + 1} · ${rpg.xp}/${target} XP` : `${t('Athlete XP', 'XP атлета')} ${rpg.xp}/${target}`}</span>
       <AthleteCadenceMeter xp={rpg.xp} target={target}
         label={hasLongAthlete(rpg)?t('XP toward next level','Опыт до следующего уровня'):t('XP toward next point', 'Опыт до следующего очка')} />
     </> : <>

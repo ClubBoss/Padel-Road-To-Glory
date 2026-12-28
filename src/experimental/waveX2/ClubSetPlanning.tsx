@@ -40,7 +40,8 @@ export function ClubSetPlanning({ state, ru, t, onChoose, notebook = false, post
     matchIntent(state, { kind: 'ordinary', name: pair.name }, true)?.postCrownOrdinaryLive === true);
   const optionalRivalry = !arenaQualifier && titleReady;
   if (choices.length < (optionalRivalry ? 1 : 2)) return null;
-  if (notebook && !ru) return <section className="cn-folio-choices" data-testid="wx-career-club-planning" aria-label="Opponent preparation">
+  if (notebook && !ru) return <section className="cn-folio-choices" data-testid="wx-career-club-planning" data-mode={crownModes ? "live-or-quick" : arenaQualifier ? "quick" : "live"}
+    data-optional-rivalry={optionalRivalry || undefined} aria-label="Opponent preparation">
     <h3>{optionalRivalry ? 'Rivals to revisit' : 'Choose your opponent'}</h3>
     {choices.map(pair => { const record = recordedSets(state, pair.name); return <button key={pair.name} type="button"
       aria-label={`Prepare against ${pair.name}`} onClick={e => onChoose(pair.name, e.detail === 0)}>

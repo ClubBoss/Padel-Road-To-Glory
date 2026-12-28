@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react';
 import { careerWorldPage } from '../careerWorld/flag';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { racketRoleName, archiveIdentityName, archiveModelName, archiveSeriesName, archiveRarityName } from '../bplus/archiveLabels';
@@ -10,10 +11,14 @@ import { AXIS, type T } from './waveX2Model';
 import './equippedKitSpotlight.css';
 import { CollectionItemArt, CollectionItemIdentity } from './CollectionItemIdentity';
 
-export function EquippedKitSpotlight({ slot, id, mode, ru, t }: {
+// Only glance labels are rounded. The exact base value remains available on tap.
+export const compactGearBonus = (n:number) => n<0.1 && n>0 ? '+<0.1' : `${Math.abs(n-Math.round(n*10)/10)>1e-9?'≈':''}+${Math.round(n*10)/10}`;
+
+export function EquippedKitSpotlight({ slot, id, mode, ru, t, compact = false }: {
   slot: ArchiveSlot;
   id: ArchiveLoadout[ArchiveSlot];
   mode?: SlotRenderMode;
+  compact?:boolean;
   ru: boolean;
   t: T;
 }) {
@@ -22,6 +27,19 @@ export function EquippedKitSpotlight({ slot, id, mode, ru, t }: {
   const item = id ? archiveModel(id) : undefined;
   const role=id && racketRoleOf(id);
   const bonuses = item ? DELTA_AXES.filter(axis => item.bonus[axis] > 0) : [];
+  const exact = item && <dl className="club-worn-bonuses equipped-kit-bonuses"
+      aria-label={t('Bonuses from this equipped item', 'Бонусы надетого предмета')}>
+      {bonuses.map(axis => <div key={axis}><dt>{AXIS[lang][axis]}</dt><dd>+{gearValue(item.bonus[axis])}</dd></div>)}
+    </dl>;
+  const honesty = <p className="x2-small" data-testid="wx-slot-honesty">{role ? (role==='drive' ? t('Diamond · power first.', 'Ромб · акцент на силе.') : t('Round · control first.', 'Круг · акцент на контроле.')) : mode === 'authored_geometry'
+        ? t('Racket shape is shown on court.', 'На корте видна форма ракетки.')
+        : mode === 'palette_layer'
+          ? t('Equipment color is shown on court.', 'На корте виден цвет экипировки.')
+          : mode === 'fallback_base'
+            ? t('The court uses a shared model.', 'На корте используется общая модель.')
+            : mode === 'unsupported'
+              ? t('Stats only. The court keeps its base look.', 'Только характеристики. Вид на корте не меняется.')
+              : t('No court preview for this slot.', 'Нет предпросмотра этого слота на корте.')}</p>;
   return <div className="club-worn-item equipped-kit-spotlight" data-testid="equipped-kit-spotlight">
     <div className="equipped-kit-art" aria-hidden="true">{id ? <CollectionItemArt id={id} /> : <KitIcon slot={slot} />}</div>
     <div className="equipped-kit-detail">
@@ -32,20 +50,14 @@ export function EquippedKitSpotlight({ slot, id, mode, ru, t }: {
       {item && premium
         ? <span className="pv-worn-tier">{t('Tier', careerWorldPage() ? 'Уровень' : 'Тир')} {item.tier} · <span className={`x2-r-${item.grade}`}>{archiveRarityName(t,item.grade)}</span></span>
         : id && <CollectionItemIdentity id={id} t={t} />}
-      <p className="x2-small" data-testid="wx-slot-honesty">{role ? (role==='drive' ? t('Diamond · power first.', 'Ромб · акцент на силе.') : t('Round · control first.', 'Круг · акцент на контроле.')) : mode === 'authored_geometry'
-        ? t('Racket shape is shown on court.', 'На корте видна форма ракетки.')
-        : mode === 'palette_layer'
-          ? t('Equipment color is shown on court.', 'На корте виден цвет экипировки.')
-          : mode === 'fallback_base'
-            ? t('The court uses a shared model.', 'На корте используется общая модель.')
-            : mode === 'unsupported'
-              ? t('Stats only. The court keeps its base look.', 'Только характеристики. Вид на корте не меняется.')
-              : t('No court preview for this slot.', 'Нет предпросмотра этого слота на корте.')}</p>
+      {!compact && honesty}
+      {compact && item && bonuses.length>0 && <details className="cn-worn-details" data-testid="cn-worn-details">
+        <summary aria-label="Base item bonuses; open exact values"><span className="cn-bonus-glance">{bonuses.map(axis=><span key={axis}><small>{AXIS[lang][axis]}</small><b>{compactGearBonus(item.bonus[axis])}</b></span>)}</span><ChevronDown size={15} aria-hidden="true" /></summary>
+        <div className="cn-exact-bonus"><small>Exact base bonuses</small>{exact}{honesty}</div>
+      </details>}
+      {compact && (!item || bonuses.length===0) && <div className="cw-sr">{honesty}</div>}
     </div>
-    {item && bonuses.length > 0 && <dl className="club-worn-bonuses equipped-kit-bonuses"
-      aria-label={t('Bonuses from this equipped item', 'Бонусы надетого предмета')}>
-      {bonuses.map(axis => <div key={axis}><dt>{AXIS[lang][axis]}</dt><dd>+{gearValue(item.bonus[axis])}</dd></div>)}
-    </dl>}
+    {!compact && item && bonuses.length>0 && exact}
   </div>;
 }
 
@@ -63,12 +75,13 @@ export function compareAppearanceNote(slot: ArchiveSlot, worn: ArchiveLoadout[Ar
 }
 
 /** Only shown for the one open compare: collection art, not a speculative avatar. */
-export function KitComparisonStage({slot, worn, alternative, t, compact = false}: {
+export function KitComparisonStage({slot, worn, alternative, t, compact = false, wornMerge, alternativeMerge}: {
   slot: ArchiveSlot;
   worn?: ArchiveLoadout[ArchiveSlot];
   alternative: NonNullable<ArchiveLoadout[ArchiveSlot]>;
   t: T;
   compact?: boolean;
+  wornMerge?:string; alternativeMerge?:string;
 }) {
   const premium = usePremiumVisualPilot();
   const modelName = (id: NonNullable<ArchiveLoadout[ArchiveSlot]>) => {
@@ -82,12 +95,12 @@ export function KitComparisonStage({slot, worn, alternative, t, compact = false}
   return <section className="equipped-compare-stage" data-testid="wx-compare-kit-art"
     aria-label={t('Compare item appearances', 'Сравнение внешнего вида предметов')}>
     <figure className={`equipped-compare-plate is-worn${wornGrade ? ` x2-r-${wornGrade}` : ''}`}>
-      <span>{compact ? t('Worn', 'Надето') : t('Worn now', 'Сейчас надето')}</span>
+      <span>{compact ? t('Worn', 'Надето') : t('Worn now', 'Сейчас надето')}{compact&&wornMerge&&<b className="cn-model-merge"> · Merge {wornMerge}</b>}</span>
       <div className="equipped-kit-art" aria-hidden="true">{premium && worn ? <CollectionItemArt id={worn} compact /> : <KitIcon slot={slot} id={worn}/>}</div>
       <figcaption>{worn ? modelName(worn) : t('Starter kit','Стартовый комплект')}</figcaption>
     </figure>
     <figure className={`equipped-compare-plate is-owned x2-r-${altGrade}`}>
-      <span>{compact ? t('Switch to', 'Выбрано') : t('Owned alternative', 'В коллекции')}</span>
+      <span>{compact ? t('Switch to', 'Выбрано') : t('Owned alternative', 'В коллекции')}{compact&&alternativeMerge&&<b className="cn-model-merge"> · Merge {alternativeMerge}</b>}</span>
       <div className="equipped-kit-art" aria-hidden="true">{premium ? <CollectionItemArt id={alternative} compact /> : <KitIcon slot={slot} id={alternative}/>}</div>
       <figcaption>{modelName(alternative)}</figcaption>
     </figure>

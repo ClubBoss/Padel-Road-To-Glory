@@ -9,6 +9,10 @@ import { TECHNIQUE_IDS_V1, TECHNIQUE_PROFILE_V1 } from './techniqueRegistryV1';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { NoirDevelopment } from './noirDevelopmentContext';
 import { LegacyAthlete } from '../waveX2/LegacyAthlete';
+import { HomeDrill } from '../waveX2/HomeDrill';
+import { ElementTraining } from '../waveX2/ElementTraining';
+import { AthleteSpecializationCard } from './AthleteSpecializationCard';
+import { SavedAthleteCadence } from '../waveX2/AthletePlayingProfile';
 import { pointAllocationPreview } from '../waveX2/PointAllocationReview';
 import { DevelopmentJourney } from '../waveX2/JourneyGoalsCard';
 
@@ -82,4 +86,65 @@ it('leads with a rank-qualified technique when only the first ordinary Live witn
   expect(spotlight).toContain('data-testid="ordinary-technique-net_rush"');
   expect(spotlight).not.toContain('ordinary-technique-net_rush-action');
   expect(tree({...quick,techniqueOrdinaryMatch:'ordinary-4',earnedSets:[...quick.earnedSets,'ordinary-4'],sets:4})).toContain('ordinary-technique-net_rush-action');
+});
+
+it('Cluster A: converges HomeDrill, truthful XP milestones, Mastery and Profile in Court Noir without altering legacy or RU',()=>{
+  const state = createArchiveCareer(1000,'sport-stable');
+  const noop = () => {};
+  const t = (en: string, _ru: string) => en;
+  const tRu = (_en: string, ru: string) => ru;
+
+  // UX-S08 HomeDrill: noir marker + gym art + collapsed note + all controls preserved; legacy untouched
+  const drillNoir = renderToStaticMarkup(<HomeDrill noir state={state} rpg={ordinary} completeRpg nextTrainingUx comparePrograms
+    curve={{requirement:()=>30,bonus:()=>0}} open ru={false} t={t} disabled={false}
+    onClose={noop} onTrain={noop} onCoach={noop} onToggle={noop} onStop={noop} onOptions={noop} onReviewPrimary={()=>true}/>);
+  expect(drillNoir).toContain('data-court-noir-drill="true"');
+  expect(drillNoir).toContain('/assets/career-art/gym/power-0.webp');
+  expect(drillNoir).toContain('data-testid="hd-start"');
+  expect(drillNoir).toContain('data-testid="hd-coach"');
+  expect(drillNoir).toContain('data-testid="hd-away-start"');
+  expect(drillNoir).toContain('data-testid="hd-review-primary"');
+  expect(drillNoir).toContain('data-testid="hd-options"');
+  const drillLegacy = renderToStaticMarkup(<HomeDrill state={state} rpg={ordinary} completeRpg nextTrainingUx comparePrograms
+    curve={{requirement:()=>30,bonus:()=>0}} open ru={false} t={t} disabled={false}
+    onClose={noop} onTrain={noop} onCoach={noop} onToggle={noop} onStop={noop} onOptions={noop}/>);
+  expect(drillLegacy).not.toContain('data-court-noir-drill');
+  expect(drillLegacy).toContain('HOME BASE');
+
+  // UX-S39 Attributes: truthful Level 19 -> 20 XP bar vs Level 25 (401 XP) skill-point milestone + spaced stat/rank markup
+  const longRpg: RpgState = {...ordinary, athleteDevelopmentV1: 2, xp: 316, sets: 30, ranks:{power:3,agility:3,control:3,endurance:0}};
+  const attrNoir = attributes(longRpg, true);
+  expect(attrNoir).toContain('Level 19 → 20 · 316/321 XP');
+  expect(attrNoir).toContain('Next skill point: Level 25 (401 XP)');
+  expect(attrNoir).toContain('<strong>3</strong> <b>Power</b>');
+  const attrLegacy = attributes(longRpg, false);
+  expect(attrLegacy).toContain('Next skill point at 401 XP');
+  expect(attrLegacy).not.toContain('cn-next-point-milestone');
+
+  // UX-S41 Mastery: stat-first picker & consequence in noir, RU unchanged
+  vi.stubGlobal('window',{location:careerWorldUrl()});
+  const masteryNoir = renderToStaticMarkup(<CollectionMasteryProvider value={{variant:2,record:earnedRecord('fixture',undefined)}}>
+    <NoirDevelopment.Provider value={true}><ElementTraining rpg={longRpg} state={state} disabled={false} act={noop} t={t} development={{crowned:false}}/></NoirDevelopment.Provider>
+  </CollectionMasteryProvider>);
+  expect(masteryNoir).toContain('data-noir-mastery="true"');
+  expect(masteryNoir).toContain('<span>Power</span><small>Fire</small>');
+  expect(masteryNoir).toContain('data-testid="cn-mastery-consequence"');
+  expect(masteryNoir).toContain('data-testid="wx-element-power-train"');
+  const masteryRu = renderToStaticMarkup(<CollectionMasteryProvider value={{variant:2,record:earnedRecord('fixture',undefined)}}>
+    <NoirDevelopment.Provider value={true}><ElementTraining rpg={longRpg} state={state} disabled={false} act={noop} t={tRu} development={{crowned:false}}/></NoirDevelopment.Provider>
+  </CollectionMasteryProvider>);
+  expect(masteryRu).not.toContain('data-noir-mastery');
+  expect(masteryRu).toContain('Тренировка стихий');
+
+  // UX-S42 Athlete Profile: noir marker + Rank N + SavedAthleteCadence level clarity
+  const profileNoir = renderToStaticMarkup(<CollectionMasteryProvider value={{variant:2,record:earnedRecord('fixture',undefined)}}>
+    <NoirDevelopment.Provider value={true}>
+      <AthleteSpecializationCard rpg={longRpg} delta={state} ru={false} t={t} />
+      <SavedAthleteCadence rpg={longRpg} t={t} state={state} />
+    </NoirDevelopment.Provider>
+  </CollectionMasteryProvider>);
+  expect(profileNoir).toContain('data-noir-spec="true"');
+  expect(profileNoir).toContain('Playing style · permanent ranks');
+  expect(profileNoir).toContain('Rank 3');
+  expect(profileNoir).toContain('Level 19 → 20 · 316/321 XP');
 });
