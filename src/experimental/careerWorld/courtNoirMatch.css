@@ -355,3 +355,12 @@
 }
 
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] [data-testid='wx-vs-stage'] .x2-side-art > .x2-pair.is-wide { grid-column: 1 / -1; }
+/* Match preparation sheet: full-width secondary buttons and clean scroll clearance. */
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cw-sheet .match-program-partner-action > button {
+  width: 100%;
+  min-height: 44px;
+  justify-content: center;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-matchday-view'] dialog.cw-sheet .cw-sheet-body {
+  padding-bottom: 24px;
+}

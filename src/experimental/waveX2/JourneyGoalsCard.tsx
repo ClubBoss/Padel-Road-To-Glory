@@ -2,7 +2,6 @@ import type { DeltaState } from '../w19/deltaEngine';
 import type { PrimaryAxisId } from '../../core/types';
 import type { EffortCurve } from '../v10c/development';
 import { developmentJourney } from './developmentJourney';
-import { Trophy, Shirt } from 'lucide-react';
 import type { T } from './waveX2Model';
 
 /** Optional goals from persisted progress. A drill only starts after an explicit action through the existing handler. */
@@ -14,7 +13,7 @@ export function DevelopmentJourney({ state, t, ru, curve, onTrain, noir = false 
   if (noir && !ru) {
     const axisName = (axis: PrimaryAxisId) => axis.charAt(0).toUpperCase() + axis.slice(1);
     const entry = (o: typeof objectives[number], lead=false) => <div key={o.id} className={lead?'r8-goal is-lead':'r8-goal'} data-testid={`wx-journey-${o.id}`}>
-      {o.axis ? <img src={`/assets/career-art/gym/${o.axis}-0.webp`} alt="" width={58} height={58}/> : o.kind==='kit' ? <Shirt size={32} aria-hidden="true"/> : <Trophy size={32} aria-hidden="true"/>}
+      {o.axis ? <img src={`/assets/career-art/gym/${o.axis}-0.webp`} alt="" width={58} height={58}/> : <img src={o.kind==='kit' ? '/assets/career-art/awards/collection.webp' : '/assets/career-art/awards/arena.webp'} alt="" width={52} height={52}/>}
       <div><small>{o.kind==='attribute' ? 'Base rank' : o.kind==='kit' ? 'Equipment' : 'Career'}</small><strong>{o.en}</strong>
       <div className="r8-progress"><progress aria-label={o.en} value={o.have} max={o.need}/><span>{o.have}/{o.need}</span></div></div>
       {o.axis && o.drills && onTrain ? <button type="button" className={lead ? 'x2-btn cn-goal-cta is-primary' : 'x2-btn cn-goal-cta'} data-testid={`wx-journey-train-${o.id}`} onClick={()=>onTrain(o.axis!)}>Start free drill · {axisName(o.axis)}</button>:null}

@@ -138,3 +138,75 @@
 /* Career tablists use an !important display override; the active reveal is
  * the sole scene, so collection tabs must remain hidden until its summary. */
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-cn-collection]:has([data-cn-past-case] .cn-paid-receipt:not([data-page='summary'])) .x2-col-body > .x2-seg[role='tablist'] {display:none!important;}
+
+/* Court Noir Case Rewards Summary: cohesive showcase card instead of raw ledger copy. */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-paid-receipt[data-page='summary'] {
+  padding: 14px 12px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--cn-paid-accent) 42%, var(--cn-line));
+  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--cn-paid-accent) 16%, transparent), transparent 58%), var(--cn-raised);
+  gap: 10px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-paid-summary > .x2-unlock {
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--cn-paid-accent) 48%, var(--cn-line));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--cn-paid-accent) 12%, var(--cn-surface)), var(--cn-surface) 70%);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-paid-summary [data-testid='target-receipt-outcome'] {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(16, 28, 34, .56);
+  border: 1px solid var(--cn-line);
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--cn-muted);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-paid-summary [data-testid='target-receipt-outcome'] > strong {
+  display: block;
+  color: var(--cn-text);
+  font-size: 12.5px;
+  margin-bottom: 2px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-paid-summary [data-testid='wx-mastery-chest-points'],
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-paid-summary .x2-dup-cash {
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: rgba(16, 28, 34, .44);
+  border: 1px solid rgba(146, 223, 207, .16);
+  color: var(--cn-text);
+  font-size: 12px;
+  line-height: 1.3;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-paid-summary .x2-dup-cash {
+  color: var(--cn-gold);
+  border-color: rgba(241, 212, 119, .24);
+  font-weight: 600;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-paid-summary .pv-receipt-collection {
+  gap: 8px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-paid-summary .pv-receipt-collection .x2-btn {
+  width: 100%;
+  justify-content: center;
+  border-radius: 10px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-paid-summary .pv-receipt-collection .x2-inset {
+  display: grid;
+  gap: 8px;
+  padding: 11px 12px;
+  border-radius: 11px;
+  background: rgba(16, 28, 34, .54);
+  border: 1px solid var(--cn-line);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-paid-summary .pv-receipt-collection .x2-inset > strong {
+  font-size: 13px;
+  color: var(--cn-text);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-paid-summary .pv-receipt-collection .x2-inset > p.x2-small {
+  margin: 0;
+  font-size: 11px;
+  color: var(--cn-muted);
+  opacity: .78;
+}
