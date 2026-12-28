@@ -13,40 +13,43 @@ const names = {
   power: ['Power','Сила'], agility: ['Agility','Ловкость'],
   control: ['Control','Контроль'], endurance: ['Endurance','Выносливость'],
 } as const;
-type Angle = 'locked' | 'equipped' | 'learn-no-point' | 'learn-and-equip' | 'needs-point' | 'can-equip';
+type Angle = 'locked' | 'equipped' | 'learn-no-point' | 'learn-and-equip' | 'needs-point' | 'can-equip' | 'no-slot';
 
-function angleStatus(rpg: RpgState): Angle {
-  if (!angleAccess(rpg)) return 'locked';
+function angleStatus(rpg: RpgState, ordinary=false): Angle {
+  if (!(ordinary ? techniqueAccessV1(rpg,'soft_angle') : angleAccess(rpg))) return 'locked';
   if (rpg.activeAngle) return 'equipped';
+  if (ordinary && techniqueEquippedCountV1(rpg) >= TECHNIQUE_ACTIVE_CAP_V1) return 'no-slot';
   if (!rpg.learnedAngle) return availableSp(rpg) > 0 ? 'learn-and-equip' : 'learn-no-point';
   return availableSp(rpg) > 0 ? 'can-equip' : 'needs-point';
 }
 
 /** A comparison only: allocate returns a projected immutable RPG value. Do not commit
  * it here; the actual Invest button still uses the current saved-career authority. */
-export function pointAllocationPreview(rpg: RpgState, delta: DeltaState, axis: Axis) {
+export function pointAllocationPreview(rpg: RpgState, delta: DeltaState, axis: Axis, ordinary=false) {
   if (delta.draft || availableSp(rpg) <= 0) return null;
   const next = allocate(rpg, axis);
   if (next === rpg) return null;
   const base = axis === 'endurance' ? 0 : delta.athlete.axes[axis];
   const kit = axis === 'endurance' ? 0 : archiveBonus(delta.archive?.equipped ?? {})[axis];
   const remaining = availableSp(next);
+  const rushOpen = (state:RpgState) => ordinary ? techniqueAccessV1(state,'net_rush') : netRushAccess(state);
+  const full = ordinary && techniqueEquippedCountV1(rpg) >= TECHNIQUE_ACTIVE_CAP_V1;
   const rankBefore = permanentRank(rpg, axis), rankAfter = permanentRank(next, axis);
   return { axis, current: base + rankBefore, after: base + rankAfter,
     rankBefore, rankAfter,
     comparison: axis === 'endurance' || !delta.archive ? undefined
       : growthComparison({ axis, base, beforeRank: rankBefore, afterRank: rankAfter, beforeKit: kit }),
     kit, remaining, finalPoint: remaining === 0 && remainingSp(next) === 0,
-    angleBefore: angleStatus(rpg), angleAfter: angleStatus(next),
-    unlocksNetRush: !netRushAccess(rpg) && netRushAccess(next), netRushLearned: next.learnedNetRush === true,
-    rushCompetes: remaining === 0 && netRushAccess(rpg) && rpg.activeNetRush !== true,
-    rushTierBefore: netRushAccess(rpg) ? techniqueTier(rpg, 'rush') : undefined,
-    rushTierAfter: netRushAccess(next) ? techniqueTier(next, 'rush') : undefined,
+    angleBefore: angleStatus(rpg,ordinary), angleAfter: angleStatus(next,ordinary),
+    unlocksNetRush: !rushOpen(rpg) && rushOpen(next), netRushLearned: next.learnedNetRush === true,
+    rushCompetes: remaining === 0 && !full && rushOpen(rpg) && rpg.activeNetRush !== true,
+    rushTierBefore: rushOpen(rpg) ? techniqueTier(rpg, 'rush') : undefined,
+    rushTierAfter: rushOpen(next) ? techniqueTier(next, 'rush') : undefined,
     rushAlreadyEquipped: rpg.activeNetRush === true,
     /** Techniques this very point could put on court instead: open already, off, and nothing else left to pay for them. */
     techniquesWaiting: remaining === 0 && rpg.techniqueProfileV1 === 'ordinary-techniques-v1' && techniqueEquippedCountV1(rpg) < TECHNIQUE_ACTIVE_CAP_V1
       ? techniqueCatalogue(rpg).filter(id => techniqueAccessV1(rpg, id) && !techniqueEquippedV1(rpg, id)).map(id => ordinaryTechniqueName(id, false)) : [],
-    canFreeRpgPoint: next.activeAngle && next.learnedAngle && angleAccess(next) };
+    full, canFreeRpgPoint: next.activeAngle && next.learnedAngle && angleAccess(next) };
 }
 
 export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTechnique, onReviewNetRush, netRush = false, detailId = 'allocate-review-detail' }: {
@@ -63,7 +66,7 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTec
   const rank = t(`${name}: development rank ${choice.rankBefore} → ${choice.rankAfter}`,
     `${name}: ранг развития ${choice.rankBefore} → ${choice.rankAfter}`);
   const angle = choice.angleAfter === choice.angleBefore ? undefined : {
-    locked: undefined, equipped: undefined,
+    locked: undefined, equipped: undefined, 'no-slot': undefined,
     'learn-no-point': choice.finalPoint
       ? t('Learn Soft Angle for free after investing. This build will have no free point left to equip it.',
         'После вложения можно бесплатно изучить «Мягкий угол», но свободных очков для оснащения не останется.')
@@ -81,7 +84,7 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTec
     (choice.angleAfter === 'needs-point' || choice.angleAfter === 'learn-no-point');
   const rush = netRush && choice.unlocksNetRush ? [
     !choice.netRushLearned && t('Learn Net Rush for free after investing.','После вложения можно бесплатно изучить атаку у сетки.'),
-    choice.remaining > 0
+    choice.full ? 'Free an equipped slot before adding Net Rush.' : choice.remaining > 0
       ? t('One more free point equips it for Live.','Ещё одно свободное очко позволит оснастить приём для Live.')
       : choice.canFreeRpgPoint
         ? t('You can equip it if you free the point used by Soft Angle.',

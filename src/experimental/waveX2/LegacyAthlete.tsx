@@ -5,8 +5,8 @@ import { staminaCareerBenefit } from './staminaCareerCopy';
 import { PointPlans, type ControlPlanReview } from './PointPlans';
 import { NoirDevelopment } from '../athleteMastery9/noirDevelopmentContext';
 import { useContext, useEffect, useId, useRef, useState } from 'react';
-import { hasLongAthlete, allocate, angleAccess, availableSp, axes, athleteLevel, nextAthleteXp, nextAthletePointXp, level, netRushAccess, permanentRank, techniqueAccessV1, techniqueLearnedV1, thresholds, type Axis, type RpgState } from '../../lib/legacies/progression';
-import { techniqueCatalogue } from '../athleteMastery9/techniqueRegistryV1';
+import { hasLongAthlete, allocate, angleAccess, availableSp, axes, athleteLevel, nextAthleteXp, nextAthletePointXp, level, netRushAccess, permanentRank, techniqueAccessV1, techniqueEquippedCountV1, techniqueLearnedV1, techniqueProfileSignedOrdinary, thresholds, type Axis, type RpgState } from '../../lib/legacies/progression';
+import { TECHNIQUE_ACTIVE_CAP_V1, TECHNIQUE_PROFILE_V1, techniqueCatalogue } from '../athleteMastery9/techniqueRegistryV1';
 import { ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -42,11 +42,21 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
   const nextPoint = nextAthletePointXp(rpg);
   const earthEffort = rpg.effort.endurance;
   const nextEarth = earthEffort < 30 ? 30 : earthEffort < 90 ? 90 : undefined;
-  const canLearn = angleAccess(rpg);
+  const ordinary = noir && rpg.techniqueProfileV1 === TECHNIQUE_PROFILE_V1;
+  const softAngleAccess = (s:RpgState) => ordinary ? techniqueAccessV1(s,'soft_angle') : angleAccess(s);
+  const canLearn = softAngleAccess(rpg);
+  const rushOpen = ordinary ? techniqueAccessV1(rpg,'net_rush') : netRushAccess(rpg);
+  const full = ordinary && techniqueEquippedCountV1(rpg) >= TECHNIQUE_ACTIVE_CAP_V1;
+  const signed = !ordinary || techniqueProfileSignedOrdinary(rpg);
+  const techniqueLock = (axis: 'Control'|'Agility') => ordinary
+    ? (!signed ? 'Locked · finish an ordinary Live set' : `Locked · permanent ${axis} rank 1 needed`)
+    : axis==='Control' ? t('Locked · finish 1 set and reach permanent Control rank 1','Закрыт · завершите 1 сет и достигните постоянного ранга Контроля 1')
+    : t('Locked · finish 1 set and reach permanent Agility rank 1','Закрыта · завершите 1 сет и достигните постоянного ранга Ловкости 1');
+  const mayChangeTechnique = !disabled && !delta.draft && (!ordinary || !delta.tour?.active && !delta.trialPartner && !delta.sportResearch);
   const angleState = rpg.activeAngle ? t('Equipped · 1 point in use','Оснащён · занято 1 очко')
-    : rpg.learnedAngle ? t('Learned · not equipped','Изучен · не оснащён')
+    : rpg.learnedAngle ? (full ? 'Learned · all 3 slots occupied' : t('Learned · not equipped','Изучен · не оснащён'))
     : canLearn ? t('Ready to learn · free','Можно изучить · бесплатно')
-    : t('Locked · finish 1 set and reach permanent Control rank 1','Закрыт · завершите 1 сет и достигните постоянного ранга Контроля 1');
+    : techniqueLock('Control');
   const wait = disabled || Boolean(delta.draft);
   const showQuickPrep = ordinaryQuickPrep && !wait;
   const liveStatLegend = useId();
@@ -63,7 +73,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
   const key = reviewPermanentAllocation ? JSON.stringify([delta.athlete.createdAtMs,delta.matchSeq,rpg.xp,rpg.sets,
     rpg.ranks,rpg.effort,rpg.learnedAngle,rpg.activeAngle,rpg.learnedNetRush,rpg.activeNetRush,delta.athlete.axes,delta.archive?.equipped]) : '';
   const selection = reviewPermanentAllocation && !wait && picked?.key === key
-    ? pointAllocationPreview(rpg, delta, picked.axis) : null;
+    ? pointAllocationPreview(rpg, delta, picked.axis, ordinary) : null;
   // "+" only opens the decision. On a phone it opens under the tab bar, so bring its buttons into view.
   const reviewedAxis = selection?.axis;
   useEffect(() => {
@@ -99,20 +109,20 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
     if (action && !action.disabled && !wait) action.focus();
   }
   const nearCap = !hasLongAthlete(rpg) && level(rpg) >= thresholds.length - 1;
-  const specializationCue = !wait && reviewPermanentAllocation && !selection ? (
+  const specializationCue = mayChangeTechnique && reviewPermanentAllocation && !selection ? (
     canLearn && !rpg.learnedAngle
       ? {
           kind: 'learn-free' as const,
           text: t('Soft Angle is unlocked to learn for free (0 points).', '«Мягкий угол» можно изучить бесплатно (0 очков).'),
           action: t('Review Soft Angle', 'Открыть «Мягкий угол»'),
         }
-      : free === 1 && canLearn && rpg.learnedAngle && !rpg.activeAngle
+      : free === 1 && !full && canLearn && rpg.learnedAngle && !rpg.activeAngle
         ? {
             kind: 'tradeoff' as const,
             text: t('1 point available: invest permanently in an attribute or equip Soft Angle for Live.', 'Доступно 1 очко: вложите его в характеристику навсегда или оснастите «Мягкий угол» для Live.'),
             action: t('Review Soft Angle', 'Открыть «Мягкий угол»'),
           }
-      : free === 1 && nearCap && !canLearn && !rpg.activeAngle && angleAccess(allocate(rpg, 'control'))
+      : free === 1 && nearCap && !canLearn && !rpg.activeAngle && softAngleAccess(allocate(rpg, 'control'))
         ? {
             kind: 'near-cap-control' as const,
             text: t('Near cap: investing a point in Control also unlocks free Soft Angle learning.', 'Близко к лимиту: вложение очка в Контроль также откроет бесплатное изучение «Мягкого угла».'),
@@ -216,9 +226,9 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
       <strong>{t('Soft Angle','Мягкий угол')}</strong>
       <small data-testid="convergence-angle-state">{angleState}</small>
       <p>{t('A prepared short diagonal volley aims closer. It can still miss or be returned.', 'Подготовленный короткий удар с лёта по диагонали целится ближе. Возможны ошибка или ответ соперника.')}</p>
-      <button type="button" ref={techniqueControl} data-testid="convergence-angle" disabled={wait || (!rpg.learnedAngle ? !angleAccess(rpg) : !rpg.activeAngle && free===0)}
+      <button type="button" ref={techniqueControl} data-testid="convergence-angle" disabled={!mayChangeTechnique || (!rpg.learnedAngle ? !canLearn : !rpg.activeAngle && (free===0 || full || ordinary && !canLearn))}
         onClick={() => act({type:rpg.learnedAngle ? 'toggle-angle' : 'learn-angle'})}>
-        {rpg.activeAngle ? t('Unequip · return 1 point', 'Снять · вернуть 1 очко') : rpg.learnedAngle ? t('Equip · use 1 point', 'Оснастить · занять 1 очко') : t('Learn Soft Angle · free', 'Изучить Мягкий угол · бесплатно')}
+        {rpg.activeAngle ? t('Unequip · return 1 point', 'Снять · вернуть 1 очко') : rpg.learnedAngle ? (full ? 'Free an equipped slot first' : t('Equip · use 1 point', 'Оснастить · занять 1 очко')) : ordinary && !canLearn ? 'Locked' : t('Learn Soft Angle · free', 'Изучить Мягкий угол · бесплатно')}
       </button>
       {integratedRpg && <TechniqueMastery rpg={rpg} technique="angle" t={t} />}
       </div>
@@ -230,16 +240,16 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
           reviewingRush.opener.focus();
         }}>{t('Back to point decision','К выбору вложения')}</button>}
       <small data-testid="convergence-net-rush-state">{rpg.activeNetRush ? t('Equipped · 1 point in use','Оснащена · занято 1 очко')
-        : rpg.learnedNetRush ? t('Learned · not equipped','Изучена · не оснащена')
-        : netRushAccess(rpg) ? t('Ready to learn · free','Можно изучить · бесплатно')
-        : t('Locked · finish 1 set and reach permanent Agility rank 1','Закрыта · завершите 1 сет и достигните постоянного ранга Ловкости 1')}</small>
+        : rpg.learnedNetRush ? (full ? 'Learned · all 3 slots occupied' : t('Learned · not equipped','Изучена · не оснащена'))
+        : rushOpen ? t('Ready to learn · free','Можно изучить · бесплатно')
+        : techniqueLock('Agility')}</small>
       <p>{staminaCareer ? t('In Auto, an unhurried volley at the net can go to the short front corner when the court read says the return gets harder. Net Rush does not replace your Manual shot choice. Ordinary Live sets only.',
         'В Авто спокойный удар с лёта у сетки может уйти в короткий передний угол, если соперникам будет труднее ответить. Атака у сетки не меняет ваш выбор удара в ручном режиме. Только обычные Live-сеты.')
         : t('In Auto, an unhurried volley at the net goes to the short front corner when the court read says the return gets harder. Same cost as Soft Angle; Manual shots are never changed. Ordinary Live sets only.',
         'В Авто спокойный удар с лёта у сетки идёт в короткий передний угол, если по расположению соперникам будет труднее ответить. Цена как у «Мягкого угла»; ручные удары не меняются. Только обычные Live-сеты.')}</p>
-      <button type="button" data-testid="convergence-net-rush" disabled={wait || (!rpg.learnedNetRush ? !netRushAccess(rpg) : !rpg.activeNetRush && free===0)}
+      <button type="button" data-testid="convergence-net-rush" disabled={!mayChangeTechnique || (!rpg.learnedNetRush ? !rushOpen : !rpg.activeNetRush && (free===0 || full || ordinary && !rushOpen))}
         onClick={() => act({type:rpg.learnedNetRush ? 'toggle-net-rush' : 'learn-net-rush'})}>
-        {rpg.activeNetRush ? t('Unequip · return 1 point', 'Снять · вернуть 1 очко') : rpg.learnedNetRush ? t('Equip · use 1 point', 'Оснастить · занять 1 очко') : t('Learn Net Rush · free', 'Изучить атаку у сетки · бесплатно')}
+        {rpg.activeNetRush ? t('Unequip · return 1 point', 'Снять · вернуть 1 очко') : rpg.learnedNetRush ? (full ? 'Free an equipped slot first' : t('Equip · use 1 point', 'Оснастить · занять 1 очко')) : ordinary && !rushOpen ? 'Locked' : t('Learn Net Rush · free', 'Изучить атаку у сетки · бесплатно')}
       </button>
       <TechniqueMastery rpg={rpg} technique="rush" t={t} />
       </div>}
