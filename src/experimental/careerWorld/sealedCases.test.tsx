@@ -102,11 +102,13 @@ describe('a won case stays closed until it is opened', () => {
     expect(html).toMatch(/<details class="cn-case-numbers"><summary>Court numbers<\/summary><small[^>]+data-testid="cw-case-court-effect"[^>]*>Reference (drive|running|placed-shot spread)/);
     expect(html).toContain('+7 Padel Points');
     expect(html).toContain('Wear &amp; continue');
+    expect(html).toMatch(/data-testid="cw-case-done"[^>]*>Keep current kit<\/button>/);
     expect(html).not.toContain('<details class="cn-case-numbers" open');
   });
   it('gives the item, the points and one button to wear it', () => {
     const box = won(shirt), html = renderToStaticMarkup(<CaseOpening receipt={box} state={career([box], [shirt])} onWear={() => {}} onClose={() => {}} />);
     expect(html).toContain('Backyard Rally Jersey'); expect(html).toContain('+7 Padel Points'); expect(html).toContain('data-testid="cw-case-wear"');
+    expect(html).toMatch(/data-testid="cw-case-done"[^>]*>Keep current kit<\/button>/);
     const again = won(shirt, true), copy = renderToStaticMarkup(<CaseOpening receipt={again} state={career([again], [shirt])} onWear={() => {}} onClose={() => {}} />);
     expect(copy).not.toContain('cw-case-wear'); expect(copy).toContain('Done');
   });

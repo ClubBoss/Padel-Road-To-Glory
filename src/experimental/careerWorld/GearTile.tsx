@@ -17,12 +17,13 @@ function GearName({ id, t }: { id: Parameters<typeof archiveModel>[0]; t: T }) {
 export function GearTile({ id, grade, name, level, comparison, open, minimalOpen = false, onToggle, t, ru }: {
   id: Parameters<typeof archiveModel>[0]; grade: string; name: string; level?: string; comparison: GearComparison; open: boolean; minimalOpen?: boolean; onToggle: () => void; t: T; ru: boolean;
 }) {
-  const isBetter = !ru && (comparison.verdict === 'upgrade' || comparison.verdict === 'starter');
+  // Compact Court Noir already shows direction arrows and the addressed slot.
+  // A separate Better badge would cover the third (delta) grid row.
+  const isBetter = !ru && !minimalOpen && (comparison.verdict === 'upgrade' || comparison.verdict === 'starter');
   if (open && minimalOpen) {
     return <button type="button" className="cw-gear-tile is-minimal-open" data-testid={`wx-compare-${id}`} data-grade={grade} data-verdict={comparison.verdict} aria-expanded={open} onClick={onToggle}
       aria-label={`${t('Close comparison', 'Закрыть сравнение')}: ${name}. ${gearVerdictShort(comparison, t)}, ${gearDeltaText(comparison, ru)}`}>
       <span className="cn-compare-bar-title">Compare</span>
-      {isBetter && <em className="cw-tile-badge" data-testid="cw-tile-upgrade" aria-hidden="true">Better</em>}
       {level && <b aria-hidden="true">Merge {level}</b>}
     </button>;
   }
