@@ -1,3 +1,4 @@
+import { contractChallenge } from './careerChallenge';
 import { firstChampionDoors } from './firstChampionDoors';
 import { MatchDisclosure, revealMatchDetail } from './MatchDisclosure';
 import { outcomeWord } from '../careerWorld/scouting';
@@ -132,6 +133,7 @@ interface LivingResultProps {
   postCrownTacticalReview?: PostCrownTacticalActions;
   /** Career Reputation TEST: the committed home block, read-only. */
   careerInc?: IncState;
+  onReviewContract?: (keyboard:boolean)=>void;
   /** Career World TEST: the chosen build and the existing actions a defeat can point to. */ worldDirection?: readonly PrimaryAxisId[]; onWorldFix?: (fixes: readonly Fix[], keyboard: boolean) => void;
   /** Career World TEST: the steps of the current chapter. */ worldSteps?: ReactNode; /** Career World TEST: the case this set won is still closed; nothing here says what is inside. */ caseRow?: ReactNode;
   worldCareer?: CareerGoals; onWorldGoal?: (goal: HorizonGoal, keyboard: boolean) => void;
@@ -379,7 +381,7 @@ function qualifyingNext(state: DeltaState, reward: WaveXRewardInfo, record: Live
   return { wins, rival: authority.rivalName, titleReady: authority.champion };
 }
 
-export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps, caseRow, worldCareer, onWorldGoal,
+export function LivingResult({ careerInc, onReviewContract, worldDirection, onWorldFix, worldSteps, caseRow, worldCareer, onWorldGoal,
   athleteDisplayName, athleteKitColor,
   courtNoir = false, premium2 = false, clubhouse = false, cupAvailableAfterCrown = false, conciseLossResult = false,
   state, reward, liveRecord, resultPP, livePpBlock, rpgGain, athleteRpg, keyboardSafe, experience, explainRewardSource, preserveLossTraining, newPoint, freshReward, canSpendDevelopmentPoint, bankedWinDevelopmentRival, firstGlassPractice, firstWinFreeTraining, trainerInvestment, onDevelopment, onReviewCase, t, ru, busy, equipping, equipFailed, problemText,
@@ -1026,7 +1028,9 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
     ? firstChampionDoors(state,careerInc) : undefined;
   const titleDoorsCopy = newTitleDoors?.sofia && newTitleDoors.sponsor ? 'Sofia trial and sponsor offers available'
     : newTitleDoors?.sofia ? 'Sofia trial available' : newTitleDoors?.sponsor ? 'Sponsor offers available' : undefined;
-  const visibleReaction = noirScene && reward.won && careerReaction?.kind !== 'rival' ? careerReaction : undefined;
+  const resultContract=noirScene && !problemText && !busy && !titleArt && reward.won && careerInc?.world?.seq===state.matchSeq ? contractChallenge(state,careerInc) : undefined;
+  const readyContract=resultContract?.status==='ready' && onReviewContract ? resultContract : undefined;
+  const visibleReaction = !readyContract && noirScene && reward.won && careerReaction?.kind !== 'rival' ? careerReaction : undefined;
   const pointWaits = (newPoint || waitingPoints > 0) && unifiedAlphaVisualWorldEnabled();
   const itemNews = Boolean(firstGearId) || Boolean(spotlightDraw && (!spotlightDraw.duplicate || spotlightMerge?.kind === 'promoted'));
   const news = !calm ? undefined : sealed ? 'case' : itemNews ? 'item' : pointWaits ? 'point' : undefined;
@@ -1420,6 +1424,7 @@ export function LivingResult({ careerInc, worldDirection, onWorldFix, worldSteps
                 <strong>{reward.rival}</strong>
               </div>
             </div>}
+            {readyContract && <button type="button" className="cn-result-reaction cn-result-contract living-result-career-reaction" data-testid="wx-result-contract-ready" onClick={event=>onReviewContract?.(event.detail===0)}>Sponsor reward ready · {readyContract.badge.replace(/ ready$/,'')} <span aria-hidden="true">›</span></button>}
             {visibleReaction && <p className="cn-result-reaction living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind={visibleReaction.kind} data-first-champion-doors={Boolean(titleDoorsCopy)||undefined}>{titleDoorsCopy??visibleReaction.text}</p>}
             {(!calm || news === 'item') && spotlight}
             {noirCasePayoff && earnedPayoff}

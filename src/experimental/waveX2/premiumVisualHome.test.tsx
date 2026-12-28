@@ -181,3 +181,20 @@ it('first champion makes earned optional doors discoverable without duplicating 
   expect(show(champion,{sofia:noop,sponsor:true},true)).not.toContain('cn-home-new-doors');
   expect(show(champion,{sofia:noop,sponsor:true},false,true)).not.toContain('cn-home-new-doors');
 });
+
+it('keeps the active or completed sponsor challenge in the existing Club route and Work shortcut',()=>{
+ const champion={...state,cleared:2,matchSeq:13,wins:7};
+ const show=(challenge: {status:'active'|'ready'|'ended';badge:string;title:string;detail:string}|undefined)=>renderToStaticMarkup(
+  <WaveX2Home state={champion} playtest living experience premium2 clubhouse courtNoir ru={false} t={en=>en}
+   disabled={false} busyPlay={false} onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop} onOpenTraining={noop} onUpgradeHome={noop} onCollect={noop}
+   incremental={{tier:0,tiers:8,world:{titles:['club-0','club-1'],bankCents:0,hourCents:2400,firstChampion:{lucas:noop,challenge}},panel:null}}/>);
+ const active=show({status:'active',badge:'Rayo 0/3',title:'Rayo Juice',detail:'Win 3 sets with Aggression · 18 sets left'});
+ expect(active).toContain('data-testid="cn-home-new-doors">Rayo 0/3');
+ expect(active).toContain('data-testid="cn-first-lucas"');
+ expect(active).toContain('Win 3 sets with Aggression');
+ expect(active.match(/data-testid="wx-home-play"/g)).toHaveLength(1);
+ const ready=show({status:'ready',badge:'$60 ready',title:'Sponsor reward ready',detail:'Collect $60'});
+ expect(ready).toContain('$60 ready');
+ expect(ready).toContain('Sponsor reward ready');
+ expect(show(undefined)).not.toContain('Rayo 0/3');
+});

@@ -3,10 +3,13 @@ name: Root entry browser smoke
 # survives a reload and a language switch. A skipped step fails the run. Runs the premium candidate entry too.
 on:
   pull_request:
+  # On-demand full real-time witness; PRs use timer-complete virtual continuation
+  # after the same real touch, speed and durable resume checks. No extra auto run.
+  workflow_dispatch:
 
 concurrency:
-  group: root-browser-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: root-browser-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   root-smoke:
@@ -15,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: '1.4.5'
@@ -28,7 +31,7 @@ jobs:
       - name: Root entry smoke
         env:
           SMOKE_URL: http://127.0.0.1:4173
-          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
           mkdir -p artifacts/root-smoke
@@ -43,7 +46,8 @@ jobs:
           OUT=artifacts/root-smoke/root.json node scripts/qa/root-browser-smoke.mjs
       - name: Unified career browser journey
         env:
-          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+          WAVE9_CLOCK_MODE: ${{ github.event_name == 'pull_request' && 'virtual' || 'real' }}
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
           OUT=artifacts/root-smoke/unified-career node scripts/qa/unified-career-browser.mjs

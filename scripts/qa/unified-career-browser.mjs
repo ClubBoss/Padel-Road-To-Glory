@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { chromium, newPage, OUT, save, serve } from './browser-helpers.mjs';
+import { waitForLiveSetResult } from './browser-set-clock.mjs';
 
 const DIST = process.env.DIST ?? 'dist';
 const SHA = process.env.CANDIDATE_SHA;
@@ -201,7 +202,10 @@ try {
   await layout(page, 'resumed live court');
   await setSpeed(3);
   console.log('Earned gear, manual handoff and checkpoint resume passed');
-  await page.getByTestId('live-set-result').waitFor({ timeout: 360_000 });
+  report.continuationClock = await waitForLiveSetResult({
+    page, result: page.getByTestId('live-set-result'), mode: process.env.WAVE9_CLOCK_MODE ?? 'real',
+    fixedDate: fixedTime + 61_000, timeout: 360_000,
+  });
   await live.getByRole('button', { name: 'Посмотреть награду' }).click({ timeout: 25_000 });
   await reward.waitFor();
   await seq(2);
