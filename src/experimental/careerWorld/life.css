@@ -95,3 +95,9 @@
 @keyframes cw-saving-ready { 50% { box-shadow: 0 0 0 6px rgba(255, 212, 71, .14), 0 3px 14px rgba(255, 212, 71, .35); } }
 /* A window over the page covers the name and the picture too; they stand above the room only while nothing lies on it. */
 .x2.x2.x2.x2.x2.x2[data-career-world] .pv-home[data-world]:has(.x2-sheet-backdrop) .cw-room-heading { z-index: 1; }
+
+/* A contract is not a dialog: never put the destructive action behind a second X. */
+.x2 .cw-sponsor-end { display:flex; flex-wrap:wrap; align-items:center; gap:0 12px; border-top:1px solid var(--cn-line); }
+.x2 .cw-sponsor-end p { flex-basis:100%; margin:8px 0 0; font-size:14px; }
+.x2 .cw-sponsor-end button { min-height:44px; padding:0 4px; border:0; color:var(--cn-muted); background:transparent; font-size:14px; text-decoration:underline; text-underline-offset:3px; }
+.x2 .cw-sponsor-end button[data-testid="cw-deal-keep"] { color:var(--cn-teal); font-weight:700; }

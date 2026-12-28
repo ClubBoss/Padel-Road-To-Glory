@@ -31,6 +31,8 @@ export type ReturnSnapshot = Readonly<{
   peakProgress?: { tiers: readonly number[]; wings: number };
   /** Career World TEST only: the home bank and the finished home drills when the career was last seen. */
   bank?: number; drills?: number;
+  /** Last observed active exercise, presentation cache only; absent in older observations. */
+  training?: string;
 }>;
 
 const RANK_AXES = ['power', 'agility', 'control', 'endurance'] as const;
@@ -48,6 +50,7 @@ export function returnSnapshot(id: string, at: number, state: DeltaState, rpg: R
     ...(PARTNERS_CATALOG[state.athlete.selectedPartnerId]
       ? { partner: state.athlete.selectedPartnerId, partnerRank: getPartnerGrowth(state.athlete, state.athlete.selectedPartnerId).rank } : {}),
     milestones: careerMilestones(state, rpg, inc).map(m => m.id),
+    ...(state.livingV1?.now ? {training:state.livingV1.now.drill} : {}),
     ...(inc?.world ? { bank: inc.bankCents, drills: Object.values(inc.world.drills).reduce((a, b) => a + b, 0) } : {}),
     ...(peak ? {peakProgress:{tiers:peak.axes.map(a=>a.tier),wings:inc?.legacyWings ?? 0}} : {}) };
 }
@@ -60,7 +63,7 @@ export function readReturnSnapshot(store: Pick<Storage, 'getItem'> | undefined, 
     return x && x.v === 1 && x.id === id && n(x.at) && n(x.sets) && n(x.wins) && n(x.cleared) && n(x.medals) && n(x.xp) &&
       n(x.level) && n(x.points) && n(x.fans) && n(x.owned) && n(x.home) && Array.isArray(x.axes) && x.axes.every(n) &&
       Array.isArray(x.ranks) && x.ranks.every(n) &&
-      (x.bank === undefined || n(x.bank)) && (x.drills === undefined || n(x.drills)) &&
+      (x.training === undefined || typeof x.training === 'string') && (x.bank === undefined || n(x.bank)) && (x.drills === undefined || n(x.drills)) &&
       (x.partner === undefined || typeof x.partner === 'string') &&
       (x.peakProgress === undefined || (x.peakProgress && Array.isArray(x.peakProgress.tiers) && x.peakProgress.tiers.length === AXES.length &&
       x.peakProgress.tiers.every(v=>n(v)&&v<=10) && n(x.peakProgress.wings) && x.peakProgress.wings<=2)) &&
@@ -157,10 +160,13 @@ export function awayLines(seen: ReturnSnapshot, now: ReturnSnapshot): ReturnLine
 
 /** `seen` waits for the career clock to catch up with the return; only then is the absence settled and countable. */
 export type ReturnSummary = Readonly<{ awayMs: number; lines: ReturnLine[]; seen?: ReturnSnapshot; at?: number; /** Cents the bank earned meanwhile. */ earned?: number }>;
-export function settleAway(summary: ReturnSummary, clockMs: number, now: ReturnSnapshot): ReturnSummary {
+export function settleAway(summary: ReturnSummary, clockMs: number, now: ReturnSnapshot, ended?: { drill:string; line:string }): ReturnSummary {
   if (!summary.seen || summary.at === undefined || clockMs < summary.at - 5_000) return summary;
   const earned = now.sets === summary.seen.sets ? Math.max(0, (now.bank ?? 0) - (summary.seen.bank ?? 0)) : 0;
-  return { awayMs: summary.awayMs, ...(earned ? { earned } : {}), lines: [...awayLines(summary.seen, now), ...summary.lines] };
+  const observed = ended && !now.training && summary.seen.training === ended.drill && now.sets === summary.seen.sets;
+  const lines = [...awayLines(summary.seen, now), ...summary.lines];
+  return { awayMs: summary.awayMs, ...(earned ? { earned } : {}), lines: observed
+    ? [{id:'training', en:ended.line, ru:ended.line}, ...lines.filter(l => l.id !== 'drills' && !l.id.startsWith('axis-'))] : lines };
 }
 /**
  * Start a new session after a long absence: report everything since the previous session began, then
