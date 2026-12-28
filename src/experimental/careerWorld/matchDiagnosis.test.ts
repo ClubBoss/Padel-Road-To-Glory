@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LivePoint } from '../livePractice/liveObjectives';
-import { diagnoseLiveSet } from './matchDiagnosis';
+import type { LiveMatchRecord } from '../liveSettlement/record';
+import { diagnoseLiveSet, diagnosisOf, rememberDiagnosis } from './matchDiagnosis';
 
 const pt = (events: unknown[], net?: { ours: [number, number]; theirs: [number, number] }) =>
   ({ events, result: { winner: 'far', reason: 'net' }, ...(net ? { net } : {}) }) as unknown as LivePoint;
@@ -94,6 +95,21 @@ describe('real match weakness diagnosis', () => {
       { kind: 'point', tick: 40, terminal: { actor: 'alex', kind: 'unforced_error' } },
     ]);
     expect(diagnoseLiveSet([first, second, glassFail, glassFail])?.kind).toBe('glass');
+  });
+
+  it('carries the latest verified diagnosis across the encoded/decoded result record, never another match', () => {
+    const record = { matchId: 'loss-1', setupDigest: 'setup-1', outcomeDigest: 'outcome-1', slot: 'slot-1', kernelVersion: 'kernel' } as LiveMatchRecord;
+    const glassFail = pt([
+      { kind: 'stroke', tick: 20, actor: 'alex', action: 'backhand', incoming: 12, stretch: 0.2, offGlass: true },
+      { kind: 'point', tick: 40, terminal: { actor: 'alex', kind: 'unforced_error' } },
+    ]);
+    rememberDiagnosis(record, [glassFail, glassFail]);
+    expect(diagnosisOf(structuredClone(record))?.kind).toBe('glass');
+    expect(diagnosisOf({ ...record, matchId: 'different-match' })).toBeUndefined();
+    expect(diagnosisOf({ ...record, outcomeDigest: 'different-outcome' })).toBeUndefined();
+    expect(diagnosisOf({ ...record, setupDigest: 'different-setup' })).toBeUndefined();
+    rememberDiagnosis({ ...record, matchId: 'later-match' }, []);
+    expect(diagnosisOf(structuredClone(record))).toBeUndefined();
   });
 
   it('returns undefined when no real weakness threshold was crossed', () => {

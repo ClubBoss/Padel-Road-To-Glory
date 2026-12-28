@@ -136,12 +136,17 @@ export function diagnoseLiveSet(points: readonly (LivePoint & { readonly net?: N
   return undefined;
 }
 
-const diagnoses = new WeakMap<LiveMatchRecord, MatchDiagnosis | undefined>();
+// Settlement verifies a record before encoding it. Result receives a decoded
+// copy, so object identity is not stable across that boundary. Keep the one
+// latest verified match's diagnosis in memory; never persist new save data.
+const recordIdentity = (record: LiveMatchRecord) =>
+  [record.matchId, record.setupDigest, record.outcomeDigest, record.slot, record.kernelVersion].join(':');
+let latest: { readonly key: string; readonly diagnosis?: MatchDiagnosis } | undefined;
 
 /** Store in-session diagnosis for a verified live record without touching save schema. */
 export const rememberDiagnosis = (record: LiveMatchRecord, points: readonly (LivePoint & { readonly net?: NetTime })[]): void => {
-  diagnoses.set(record, diagnoseLiveSet(points));
+  latest = { key: recordIdentity(record), diagnosis: diagnoseLiveSet(points) };
 };
 
 export const diagnosisOf = (record: LiveMatchRecord | undefined): MatchDiagnosis | undefined =>
-  record ? diagnoses.get(record) : undefined;
+  record && latest?.key === recordIdentity(record) ? latest.diagnosis : undefined;
