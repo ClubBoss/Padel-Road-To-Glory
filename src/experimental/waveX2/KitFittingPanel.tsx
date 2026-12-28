@@ -6,6 +6,7 @@ import './sportChoiceCards.css';
 import { KitIcon } from './PlaytestKit';
 import { careerWorldPage } from '../careerWorld/flag';
 import { ItemPick } from '../careerWorld/ItemPick';
+import { GearSlotPicker } from './GearSlotPicker';
 import { archiveModelName } from '../bplus/archiveLabels';
 import type { ArchiveLoadout } from '../bplus/archive';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
@@ -178,6 +179,14 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
             }}>{t('Raise ', 'Усилить: ')}{AXIS[lang][axis]}{axis === preferAxis ? t(' · training focus', ' · цель тренировки') : ''}</button>)}
         </div>
       </div>;
+  const presets = presetNamespace && <OwnedKitPresets key={JSON.stringify([presetNamespace, state.athlete.createdAtMs])}
+        namespace={presetNamespace} state={state} allowOlderKitPreview={Boolean(matchday)}
+        preview={sameTarget ? preview?.after : undefined}
+        disabled={disabled || waiting || !sameTarget} ru={ru} t={t} review={fitting => {
+          if (disabled || pending.current || waiting || !sameTarget) return;
+          setPhase(undefined);
+          setRequest({kit:fitting,rival:target?.rival,mode:target?.mode});
+        }} />;
   const Frame = embedded ? 'section' : 'details';
   return (
     <Frame ref={outerDetails} className="x2-card" data-testid="wx-kit-fitting">
@@ -193,14 +202,12 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
           'Сравните несколько своих вещей вместе. Комплект не изменится, пока вы его не примените.')}</p>
       {effect && !embedded && focusRow}
       <div className="x2-list">
-        {courtNoir && activeSlot && <label className="cn-catalog-field"><span>{embedded ? 'Equipment slot' : 'Preview equipment slot'}</span>
-          <select value={activeSlot.slot} data-testid="cn-fit-slot" onChange={e=>setShownSlot(e.currentTarget.value as keyof ArchiveLoadout)}>
-            {slots.map(s=><option key={s.slot} value={s.slot}>{SLOT[lang][s.slot]}{request?.kit.changes[s.slot]?' · previewed':''}</option>)}</select></label>}
+        {courtNoir && activeSlot && <GearSlotPicker slots={slots.map(s=>s.slot)} picked={activeSlot.slot} testId="cn-fit-slot" itemPrefix="cn-fit-slot" onPick={setShownSlot} disabled={disabled||waiting||!sameTarget} previewed={sl=>Boolean(!saved&&request?.kit.changes[sl])}/>}
         {(courtNoir && activeSlot?[activeSlot]:slots).map(({ slot, models }) => {
           const equipped = state.archive?.equipped[slot];
           if (careerWorldPage()) return <div key={slot} className="cw-fit-slot">{!embedded && <h3>{SLOT[lang][slot]}</h3>}
             <ItemPick label={SLOT[lang][slot]} testId={`wx-kit-fit-${slot}`} t={t} picked={(saved ? undefined : request?.kit.changes[slot]) ?? equipped} onPick={id => change(slot, id === equipped ? undefined : id)}
-              disabled={disabled || waiting || Boolean(request && !preview && !saved) || !sameTarget} items={[...(equipped ? [{ id: equipped, note: 'Worn' }] : []), ...models.filter(id => id !== equipped).map(id => ({ id }))]} /></div>;
+              disabled={disabled || waiting || Boolean(request && !preview && !saved) || !sameTarget} showStatus={courtNoir} items={[...(equipped ? [{ id: equipped, note: 'Worn' }] : []), ...models.filter(id => id !== equipped).map(id => ({ id, note:courtNoir?(!saved&&request?.kit.changes[slot]===id?'Previewed':'Owned'):undefined }))]} /></div>;
           return <label className="x2-small" key={slot}>
             {SLOT[lang][slot]}
             <select style={{ minHeight: 44, width: '100%' }}
@@ -213,16 +220,8 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
           </label>;
         })}
       </div>
-      {embedded && focusRow && <details className="cn-library-more"><summary>Auto-fill by goal</summary>{focusRow}</details>}
       {!effect && focusRow}
-      {presetNamespace && <OwnedKitPresets key={JSON.stringify([presetNamespace, state.athlete.createdAtMs])}
-        namespace={presetNamespace} state={state} allowOlderKitPreview={Boolean(matchday)}
-        preview={sameTarget ? preview?.after : undefined}
-        disabled={disabled || waiting || !sameTarget} ru={ru} t={t} review={fitting => {
-          if (disabled || pending.current || waiting || !sameTarget) return;
-          setPhase(undefined);
-          setRequest({kit:fitting,rival:target?.rival,mode:target?.mode});
-        }} />}
+      {!embedded && presets}
       {preview && sameTarget && <div data-testid="wx-kit-fit-preview" className={effect && 'cw-fit-now'}>
         {effect ? effect(preview.after) : <OrdinaryKitComparison preview={preview} ru={ru} t={t} />}
         {sportingCompare && request && warmupKey ? <div className="sport-choice" data-testid="wx-kit-fit-practice">
@@ -309,6 +308,8 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
         {!waiting && !saved && !(effect && preview && sameTarget) && <button type="button" className="x2-btn is-small is-quiet" style={{ minHeight: 44 }}
           onClick={clear}>{t('Clear fitting', 'Сбросить примерку')}</button>}
       </>}
+      {embedded && focusRow && <details className="cn-library-more"><summary>Auto-fill by goal</summary>{focusRow}</details>}
+      {embedded && presets}
     </Frame>
   );
 }

@@ -4,7 +4,7 @@ import { racketRoleOf, archiveModel, archivePrice, archivePurchaseAllowed, archi
 import { archiveModelName, displayMasteryRate } from '../bplus/archiveLabels';
 import { EQUIPMENT_MASTERY_THRESHOLDS, MASTERY_ROMAN, masteryCopies, masteryLevel, masteryItemRate } from '../bplus/equipmentMastery';
 import type { DeltaState } from '../w19/deltaEngine';
-import { compareToEquipped, ordinaryKitBonus, gearValue, gearDeltaText } from '../waveX2/gearCompare';
+import { compareToEquipped, ordinaryKitBonus, gearValue, gearDeltaText, SLOT } from '../waveX2/gearCompare';
 import { type MouseEvent } from 'react';
 import { AdjacentRarityLine, CollectionItemArt } from '../waveX2/CollectionItemIdentity';
 import { KitIcon } from '../waveX2/PlaytestKit';
@@ -69,10 +69,8 @@ export function UpgradeTargetPanel({ state, openedCases, t, disabled, buy, picke
     </div> </>}
     {active ? <p style={{ margin: 0 }} data-testid="upgrade-target-locked">
       {!courtNoir && <><strong>{archiveModelName(t, target, true)}</strong>{worn.has(target) ? t(' · worn', ' · надета') : t(' · in the collection', ' · в коллекции')}<br /></>}<small className="x2-small">{t('Locked until it reaches the next item level.', 'Закреплена, пока не получит следующий уровень.')}</small></p>
-      : courtNoir ? <details data-testid="cn-change-target" className="cn-library-more"><summary>Choose item · {eligible.length}</summary>
-            <label className="cn-catalog-field"><span>Owned equipment</span><select value={target} disabled={disabled} onChange={e=>(onPick??setPicked)(e.currentTarget.value as ModelId)}>
-              {eligible.map(id=><option key={id} value={id}>{archiveModelName(t,id,true)} · {worn.has(id)?'Worn':'Spare'} · {roman(id)}</option>)}
-            </select></label></details>
+      : courtNoir ? <div className="cn-target-picks"><small>Choose owned item · {eligible.length}</small><ItemPick label="Owned upgrade choices" testId="cn-change-target" picked={target} disabled={disabled} onPick={onPick??setPicked} t={t} compact showStatus
+          items={eligible.map(id=>({id,note:`${worn.has(id)?'Worn':'Owned'} · ${SLOT.en[archiveModel(id).slot]}`}))}/></div>
         : world ? <ItemPick label="Item to upgrade" testId="upgrade-target-pick" picked={target} disabled={disabled} onPick={onPick ?? setPicked} t={t}
           items={eligible.map(id => ({ id, note: `${worn.has(id) ? 'Worn' : 'Spare'} · ${roman(id)}` }))} />
       : <label className="x2-small collection-upgrade-target-picker">{t('Choose an owned item, worn or not', 'Выберите свою вещь, надетую или нет')}

@@ -24,7 +24,6 @@ export function GearTile({ id, grade, name, level, comparison, open, minimalOpen
     return <button type="button" className="cw-gear-tile is-minimal-open" data-testid={`wx-compare-${id}`} data-grade={grade} data-verdict={comparison.verdict} aria-expanded={open} onClick={onToggle}
       aria-label={`${t('Close comparison', 'Закрыть сравнение')}: ${name}. ${gearVerdictShort(comparison, t)}, ${gearDeltaText(comparison, ru)}`}>
       <span className="cn-compare-bar-title">Compare</span>
-      {level && <b aria-hidden="true">Merge {level}</b>}
     </button>;
   }
   return <button type="button" className="cw-gear-tile" data-testid={`wx-compare-${id}`} data-grade={grade} data-verdict={comparison.verdict} aria-expanded={open} onClick={onToggle}
