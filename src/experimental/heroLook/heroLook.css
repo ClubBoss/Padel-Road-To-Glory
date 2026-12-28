@@ -6,15 +6,26 @@
 .hl-row button[aria-checked="true"]::before { box-shadow: 0 0 0 2px #14202c, 0 0 0 5px #ffd447, inset 0 -4px 8px rgba(0, 0, 0, .28); }
 .hl-row button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; border-radius: 14px; }
 
-dialog.hl-intro { position: fixed; inset: 0; overflow: hidden; width: min(100vw, 480px); max-width: none; height: 100dvh; max-height: none; margin: 0 auto; padding: 0; border: 0; color: #fff; background: linear-gradient(180deg, rgba(8, 16, 28, .5), rgba(8, 16, 28, .25) 30%, rgba(8, 16, 28, .94) 74%), var(--stage) center top / cover no-repeat #0b1626; }
-.hl-intro::backdrop { background: #060c15; }
-.hl-intro form { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto auto; justify-items: center; gap: 14px; height: 100%; padding: calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom)); }
-.hl-intro h2 { margin: 0; font-size: 26px; line-height: 1.1; text-shadow: 0 2px 6px #000; }
-.hl-face { align-self: end; width: auto; height: min(100%, 112vw, 520px); min-height: 0; max-width: none; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .5)); }
-.hl-name { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: -36px; padding: 0 16px; border-radius: 999px; background: #ffd447; color: #14202c; }
-.hl-name input { width: 9.5em; height: 46px; padding: 0; border: 0; outline: 0; background: none; color: inherit; font-family: inherit; font-size: 19px; font-weight: 700; text-align: center; }
-.hl-name:focus-within { box-shadow: 0 0 0 3px #fff; } .hl-intro .hl-name input:focus-visible { outline: 0 !important; }
-.hl-intro .x2-cta { width: 100%; }
+.hl-intro .hl-rows { display: grid; gap: 10px; width: 100%; max-width: 340px; }
+.hl-intro .hl-row { position: relative; display: flex; justify-content: center; gap: clamp(4px, 2.4vw, 10px); padding-top: 16px; }
+.hl-intro .hl-row::before { content: attr(aria-label); position: absolute; top: 0; left: 50%; translate: -50% 0; font: 650 10.5px/1.1 system-ui, -apple-system, sans-serif; letter-spacing: .09em; text-transform: uppercase; color: #acbdb8; white-space: nowrap; pointer-events: none; }
+.hl-intro .hl-row button { position: relative; flex: 0 1 46px; width: 46px; min-width: 44px; aspect-ratio: 1; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+.hl-intro .hl-row button::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, .48), rgba(255, 255, 255, 0) 46%), var(--tone); box-shadow: 0 0 0 1.5px rgba(240, 240, 230, .28), inset 0 -4px 8px rgba(0, 0, 0, .3); }
+.hl-intro .hl-row[data-hair] button::before { border-radius: 58% 58% 42% 42%; }
+.hl-intro .hl-row button[aria-checked="true"]::before { box-shadow: 0 0 0 2px #101c22, 0 0 0 4.5px #f1d477, inset 0 -4px 8px rgba(0, 0, 0, .28); }
+.hl-intro .hl-row button:focus-visible { outline: 2px solid #8fe0c8; outline-offset: 2px; border-radius: 14px; }
+
+dialog.hl-intro { position: fixed; inset: 0; overflow: hidden; width: min(100vw, 480px); max-width: none; height: 100dvh; max-height: none; margin: 0 auto; padding: 0; border: 0; color: #f0f0e6; background: linear-gradient(180deg, rgba(16, 28, 34, .62) 0%, rgba(16, 28, 34, .22) 30%, rgba(16, 28, 34, .95) 72%, #101c22 100%), var(--stage) center top / cover no-repeat #101c22; }
+.hl-intro::backdrop { background: #071015; }
+.hl-intro form { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto auto; justify-items: center; gap: 12px; height: 100%; padding: calc(16px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom)); }
+.hl-intro h2 { margin: 0; font-size: 25px; line-height: 1.1; letter-spacing: .02em; text-wrap: balance; color: #f0f0e6; text-shadow: 0 2px 10px rgba(7, 16, 21, .8); }
+.hl-face { align-self: end; width: auto; height: min(100%, 108vw, 500px); min-height: 0; max-width: none; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 12px 22px rgba(7, 16, 21, .62)); }
+.hl-name { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: -32px; padding: 0 16px; border-radius: 999px; background: rgba(25, 42, 48, .92); border: 1.5px solid rgba(241, 212, 119, .58); color: #f0f0e6; box-shadow: 0 8px 22px rgba(7, 16, 21, .55); }
+.hl-name svg { color: #f1d477; flex: none; }
+.hl-name input { width: 9.2em; height: 44px; padding: 0; border: 0; outline: 0; background: none; color: inherit; font-family: inherit; font-size: 18px; font-weight: 700; text-align: center; }
+.hl-name:focus-within { border-color: #f1d477; box-shadow: 0 0 0 3px rgba(143, 224, 200, .42), 0 8px 22px rgba(7, 16, 21, .55); } .hl-intro .hl-name input:focus-visible { outline: 0 !important; }
+.hl-intro .x2-cta { width: 100%; min-height: 50px; border: 1px solid #f1d477; border-radius: 12px; background: linear-gradient(115deg, #f6dfa0, #e8b84e); color: #18251d; box-shadow: 0 3px 0 #9e783e, 0 8px 20px rgba(7, 16, 21, .42); text-shadow: none; }
+.hl-intro .x2-cta:focus-visible { outline: 2px solid #8fe0c8 !important; outline-offset: 3px; }
 
 .hl-profile { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; margin-bottom: 10px; }
 .hl-profile img { width: 84px; height: 84px; border-radius: 14px; background: #173044; object-fit: cover; }
@@ -24,7 +35,7 @@ dialog.hl-intro { position: fixed; inset: 0; overflow: hidden; width: min(100vw,
 .x2 .hl-resident, .hl-resident { position: relative; display: inline-flex; align-items: center; gap: 5px; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .hl-resident::after { content: ''; position: absolute; inset: -12px -10px -14px; min-width: 44px; }
 .hl-resident:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 4px; }
-@media (max-width: 350px) { .hl-row { gap: 2px; } }
+@media (max-width: 350px) { .hl-row, .hl-intro .hl-row { gap: 2px; } }
 @media (max-height: 600px) {
   .hl-intro form { gap: 9px; padding: calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom)); }
   .hl-intro h2 { font-size: 22px; }
