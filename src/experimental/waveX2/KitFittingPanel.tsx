@@ -58,9 +58,9 @@ export function SportingKitCards({fitting,matched,t,ru,onTry}:{fitting:KitFittin
   </div>;
 }
 
-export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespace, confirm, preferAxis, initialFitting, effect, explainUnavailable = false }: {
+export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespace, confirm, preferAxis, initialFitting, effect, explainUnavailable = false, courtNoir = false }: {
   /** Gear launches a sheet even when its slot choices are still limited. */
-  explainUnavailable?: boolean;
+  explainUnavailable?: boolean; courtNoir?:boolean;
   /** Career World: what the whole kit gives on court, drawn instead of the bonus tables. */
   effect?: (kit: ArchiveLoadout) => ReactNode;
   /** The build chosen on the Athlete tab: its kit goal is listed first. Only reorders and labels. */
@@ -95,6 +95,8 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
   const [warmupSession, setWarmupSession] = useState<{ key: string; kit: 'worn' | 'proposed' }>();
   const warmupOpener = useRef<HTMLButtonElement | null>(null);
   const slots = kitFittingSlots(state);
+  const [shownSlot, setShownSlot]=useState<keyof ArchiveLoadout>();
+  const activeSlot=slots.find(x=>x.slot===shownSlot)??slots[0];
   const matchday = useContext(MatchdayKitFittingScope);
   const singleMatchdaySlot = matchday && slots.length === 1 ? slots[0]?.slot : undefined;
   const singleWorn = singleMatchdaySlot && state.archive?.equipped[singleMatchdaySlot];
@@ -122,7 +124,7 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
   if (slots.length < 2 && !singleMatchdaySlot && !request) return explainUnavailable
     ? <p className="x2-small" data-testid="wx-kit-fit-unavailable">{state.draft || state.tour?.active
       ? 'Finish your prepared set or active event before fitting a kit.'
-      : 'A kit fitting needs unworn choices in two different equipment slots. Review individual items in Gear until then.'}</p>
+      : courtNoir ? `Unworn choices in ${slots.length}/2 slots. You can compare a single item in Gear; kit fitting opens with choices in two different slots.` : 'A kit fitting needs unworn choices in two different equipment slots. Review individual items in Gear until then.'}</p>
     : null;
   const wornLean = kitLean(state.archive?.equipped ?? {});
   const leanText = wornLean.lean === 'empty' ? t('Worn kit has no recorded bonuses.', 'У надетого комплекта нет учтённых бонусов.')
@@ -190,7 +192,10 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
           'Сравните несколько своих вещей вместе. Комплект не изменится, пока вы его не примените.')}</p>
       {effect && focusRow}
       <div className="x2-list">
-        {slots.map(({ slot, models }) => {
+        {courtNoir && activeSlot && <label className="cn-catalog-field"><span>Preview equipment slot</span>
+          <select value={activeSlot.slot} data-testid="cn-fit-slot" onChange={e=>setShownSlot(e.currentTarget.value as keyof ArchiveLoadout)}>
+            {slots.map(s=><option key={s.slot} value={s.slot}>{SLOT[lang][s.slot]}{request?.kit.changes[s.slot]?' · previewed':''}</option>)}</select></label>}
+        {(courtNoir && activeSlot?[activeSlot]:slots).map(({ slot, models }) => {
           const equipped = state.archive?.equipped[slot];
           if (careerWorldPage()) return <div key={slot} className="cw-fit-slot"><h3>{SLOT[lang][slot]}</h3>
             <ItemPick label={SLOT[lang][slot]} testId={`wx-kit-fit-${slot}`} t={t} picked={(saved ? undefined : request?.kit.changes[slot]) ?? equipped} onPick={id => change(slot, id === equipped ? undefined : id)}

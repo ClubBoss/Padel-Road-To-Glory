@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { Check } from 'lucide-react';
-import { ARCHIVE_GRADES, ARCHIVE_SLOTS, ARCHIVE_TIERS, archiveFamilyId, archiveModel, type ArchiveProgress } from '../bplus/archive';
+import { ARCHIVE_GRADES, ARCHIVE_SLOTS, ARCHIVE_TIERS, archiveFamilyId, archiveModel, type ArchiveProgress, type ModelId } from '../bplus/archive';
 import { archiveModelName, archiveSeriesName, archiveShortName, displayMasteryRate } from '../bplus/archiveLabels';
 import { EQUIPMENT_MASTERY_THRESHOLDS, masteryCopies, masteryItemRate, masteryLevel } from '../bplus/equipmentMastery';
 import { CollectionItemArt } from '../waveX2/CollectionItemIdentity';
@@ -8,7 +9,8 @@ import type { T } from '../waveX2/waveX2Model';
 const LEVEL: readonly string[] = ['I', 'II', 'III', 'IV', 'V'];
 
 /** Every owned item as a picture with its level and the copies still missing. Same facts and law as EquipmentMasteryPanel. */
-export function MergeShelf({ archive, t, ru }: { archive: ArchiveProgress; t: T; ru: boolean }) {
+export function MergeShelf({ archive, t, ru, courtNoir=false, selected }: { archive: ArchiveProgress; t: T; ru: boolean; courtNoir?:boolean; selected?:ModelId }) {
+  const [chosen,setChosen]=useState<ModelId>();
   const progress = masteryCopies(archive.cases);
   const items = archive.owned.map(id => {
     const copies = progress.get(id) ?? 0, level = masteryLevel(copies);
@@ -16,6 +18,21 @@ export function MergeShelf({ archive, t, ru }: { archive: ArchiveProgress; t: T;
   }).sort((a, b) => Number(b.worn) - Number(a.worn) || b.level - a.level || b.copies - a.copies);
   const sets = ARCHIVE_TIERS.flatMap(tier => ARCHIVE_GRADES.map(grade => ({ key: `${tier}:${grade}`, name: archiveSeriesName(t, tier), grade,
     count: ARCHIVE_SLOTS.filter(slot => archive.owned.some(id => archiveFamilyId(id) === `${tier}:${slot}:${grade}`)).length }))).filter(set => set.count > 0);
+  const feature=items.find(item=>item.id===(chosen??selected))??items[0];
+  if(courtNoir && feature){
+    const {id,copies,level,next,worn}=feature;
+    return <div className="cw-merge" data-testid="equipment-mastery">
+      <div className="cn-gear-feature" data-testid="cn-merge-feature" data-model={id}>
+        <CollectionItemArt id={id} compact/><div><small>{worn?'Worn':'Owned spare'} · Merge {LEVEL[level-1]}</small><strong>{archiveModelName(t,id,true)}</strong></div></div>
+      <p>{next ? <><strong>{next-copies} more exact {next-copies===1?'copy':'copies'}</strong> for Merge {LEVEL[level]}.<progress aria-label="Exact copies" value={copies} max={next}/></> : 'Top level. Extra copies no longer add power.'}</p>
+      <p className="x2-small">Only copies of this exact model count. They add up automatically; nothing is consumed.</p>
+      {items.length>1 && <details className="cn-library-more"><summary>Other owned gear · {items.length-1}</summary><ul className="cn-merge-picker">{items.filter(it=>it.id!==id).map(it=>
+        <li key={it.id}><button type="button" data-testid={`equipment-mastery-item-${it.id}`} onClick={e=>{
+          const group=e.currentTarget.closest('details'); if(group) {group.open=false;group.querySelector('summary')?.focus({preventScroll:true});} setChosen(it.id);
+        }}><CollectionItemArt id={it.id} compact/><span>{archiveModelName(t,it.id,true)}<small>{it.worn?'Worn':'Spare'} · Merge {LEVEL[it.level-1]}</small></span></button></li>)}</ul></details>}
+      {sets.length>0&&<details className="cn-library-more"><summary>Collection sets · {sets.length} started</summary><ul>{sets.map(set=><li key={set.key}>{set.name} · {set.grade}: {set.count}/6</li>)}</ul></details>}
+    </div>;
+  }
   return <div className="cw-merge" data-testid="equipment-mastery">
     <p>{t('An exact duplicate from a case levels up your item. The bonus works on court while you wear it.', 'Точный дубликат из кейса поднимает уровень вещи. Действует на надетые вещи в Live.')}</p>
     <ul className="cw-merge-items">{items.map(({ id, copies, level, next, worn }) => {
