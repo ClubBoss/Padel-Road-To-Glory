@@ -1,4 +1,6 @@
 import './courtEffect.css';
+import { MatchDisclosure } from '../waveX2/MatchDisclosure';
+import { careerWorldPage } from './flag';
 import type { CSSProperties } from 'react';
 import { ArrowRight, ChevronsUp, Crosshair, Dumbbell, Footprints, Grid3x3, HeartPulse, Undo2, type LucideIcon } from 'lucide-react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -89,10 +91,17 @@ export function CourtDuel({ state, you = state.athlete.athleteName, rpg, rival, 
   if (!duel) return null;
   const busy = Boolean(state.development?.home || state.development?.coach || state.training);
   const gapCapped = duel.gap ? (state.livingV1 ? livingLevel(state, duel.gap) >= LIVING_CAP : state.athlete.axes[duel.gap] >= 30) : false;
-  return <section className="cw-court-effect" data-testid="cw-court-duel">
-    <h3><b>{you}</b><span>{rival}</span></h3>
+  const brief = !ru && careerWorldPage();
+  const comparisons = <><h3><b>{you}</b><span>{rival}</span></h3>
     <CourtBars now={duel.me} them={duel.them} ru={ru} label={t(`${you} and ${rival} on court`, `${you} и ${rival} на корте`)} />
     <RivalHabits rival={rival} call={call} ru={ru} />
+    </>;
+  const edge = duel.gap === 'power' ? 'They hit harder' : duel.gap === 'agility' ? 'They move faster' : duel.gap === 'control' ? 'They place shots more precisely' : undefined;
+  const metric = duel.gap && AXIS_ROW[duel.gap];
+  return <section className="cw-court-effect" data-testid="cw-court-duel">
+    {brief && <p className="duel-edge"><b>{edge ?? 'No clear rival edge on these three measures'}</b>
+      {metric && <small>{rival}: {courtValue(metric, duel.them[metric], false, duel.me[metric])} {unit(metric, false)} · {you}: {courtValue(metric, duel.me[metric], false, duel.them[metric])} {unit(metric, false)}</small>}</p>}
+    {brief ? <MatchDisclosure id="road8-scout-compare" title="Compare court numbers">{comparisons}</MatchDisclosure> : comparisons}
     {duel.gap && onDrill && !busy && !gapCapped && <button type="button" className="x2-btn is-small is-quiet" data-testid="cw-duel-drill" data-axis={duel.gap} disabled={disabled} onClick={e => onDrill(duel.gap!, e.detail === 0)}>
       <Dumbbell size={16} aria-hidden="true" />{state.livingV1 && !ru ? `Train ${AXIS_NAME[duel.gap][0]}` : t(`Train ${AXIS_NAME[duel.gap][0]} · 1 min`, `Тренировать: ${AXIS_NAME[duel.gap][1]} · 1 мин`)}</button>}
     {duel.gap && gapCapped && !ru && <p className="x2-small cw-cap-note" data-testid="cw-duel-capped">{AXIS_NAME[duel.gap][0]} is at max rank (30) · adjust kit or game plan</p>}

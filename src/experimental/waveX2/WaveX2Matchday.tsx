@@ -1,3 +1,4 @@
+import { MatchDisclosure } from './MatchDisclosure';
 import { ordinaryKitBonus } from './gearCompare';
 import { careerWorldPage } from '../careerWorld/flag';
 import { groundOf } from '../careerWorld/grounds';
@@ -1295,13 +1296,17 @@ export function WaveX2Matchday({
         {!noirPlan && calm && (scouting || prepared) && <div className="cw-match-more">{scoutButton}{prepareButton}</div>}
         {calm && scouting && <Sheet ref={rivalSheet} id="cw-rival-sheet" title={rivalName}>{scoutTechnical}{scouting}</Sheet>}
         {calm && prepared ? <Sheet ref={prepareSheet} id={premiumOrdinary ? 'pv-match-prepare' : 'pv-title-prepare'} title="Match preparation">
-          {noirPlan && scoutNote && tacticAction}
-          {!premiumTitlePrep && <>{programStakes}{firstLiveGuide}{sessionNote}</>}
+          {!(noirPlan && !ru) && <>
+            {noirPlan && scoutNote && tacticAction}
+            {!premiumTitlePrep && <>{programStakes}{firstLiveGuide}{sessionNote}</>}
+          </>}
           {opponentPreparation}
           {gearDoor && !draft && !invalid && !disabled && !pending && <button type="button" className="x2-btn is-quiet"
             data-testid="cw-match-gear-door" onClick={e => gearDoor(e.detail === 0)}>Review gear</button>}
-          {!premiumTitlePrep && <>{longerPrepCues}{partnerReview}{paceSetup}</>}{!sideDoor?.other && sideRow}
-          {preparationDetails}{liveBuild}
+          {!premiumTitlePrep && <>{!(noirPlan && !ru) && longerPrepCues}{partnerReview}{paceSetup}</>}{!sideDoor?.other && sideRow}
+          {noirPlan && !ru ? <MatchDisclosure id="road8-prep-notes" title="Tactics &amp; match notes">
+            {!premiumTitlePrep && <>{programStakes}{firstLiveGuide}{sessionNote}{longerPrepCues}</>}{preparationDetails}{liveBuild}
+          </MatchDisclosure> : <>{preparationDetails}{liveBuild}</>}
         </Sheet> : premiumOrdinary ? <details className="pv-panel pv-disclosure pv-match-prepare" data-testid="pv-match-prepare">
           <summary>{t('Preparation', 'Подготовка')}<span className="pv-prep-rivals">{t('Rivals, lineup & kit', 'Соперники, состав и комплект')}</span><ChevronDown size={16} aria-hidden="true" /></summary>
           <div className="pv-match-prepare-body">

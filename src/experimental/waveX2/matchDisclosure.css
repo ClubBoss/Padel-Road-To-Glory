@@ -1,0 +1,8 @@
+.match-disclosure { min-width: 0; margin: 4px 0; border-block-start: 1px solid var(--cn-line, #43616b); }
+.match-disclosure > summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; color: var(--cn-text, #f2f4f3); font-weight: 650; list-style: none; }
+.match-disclosure > summary::-webkit-details-marker { display: none; }
+.match-disclosure[open] > summary > svg { transform: rotate(180deg); }
+.match-disclosure > div { display: grid; gap: 9px; padding-block-end: 7px; min-width: 0; }
+.cw-court-effect .duel-edge { margin: 0; font-size: .95rem; color: var(--cn-text, #f2f4f3); }
+.cw-court-effect .duel-edge small { display: block; color: var(--cn-muted, #aebfc5); margin-block-start: 3px; }
+.live-practice-menu[data-match-controls] .clubhouse-settings-options > .live-practice-sound { margin-top: 4px; margin-bottom: 6px; }

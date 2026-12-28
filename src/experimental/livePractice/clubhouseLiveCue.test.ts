@@ -24,6 +24,8 @@ describe('Clubhouse handoff in the existing status', () => {
   const moving = { clubhouse:true, phase:'live', authority:'manual', speed:1,
     speedEnabled:true, cue:'takeover' } as const;
   it('acknowledges actual takeover and stops the acknowledgement as soon as Auto resumes', () => {
+    // Fully Manual is not a temporary takeover; lifting the thumb stops movement.
+    expect(manualHandoffReadout({...moving, manualOnly:true})).toEqual({takeover:false,releaseHint:false});
     expect(manualHandoffReadout(moving)).toEqual({takeover:true,releaseHint:true});
     expect(manualHandoffReadout({...moving,authority:'auto'})).toEqual({takeover:false,releaseHint:false});
     expect(manualHandoffReadout({...moving,speed:2}).takeover).toBe(false);
