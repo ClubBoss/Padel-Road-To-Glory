@@ -377,9 +377,16 @@ export function ClubhouseSettingsOptions({ active, label, children }: {
     : <>{children}</>;
 }
 
+function revealOpenedDetails(el: HTMLDetailsElement) {
+  if (!el.open || typeof el.scrollIntoView !== 'function') return;
+  const reduced = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  requestAnimationFrame(() => el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'end' }));
+}
+
 /** Keep thumb layout beside Control; less frequent options keep their original switches. */
 function CourtPreferences({ compact, children }: { compact: boolean; children: ReactNode }) {
-  return compact ? <details className="road9-court-options" data-testid="road9-court-options">
+  return compact ? <details className="road9-court-options" data-testid="road9-court-options"
+    onToggle={event => revealOpenedDetails(event.currentTarget)}>
     <summary>Sound, tips &amp; display</summary>{children}
   </details> : <>{children}</>;
 }
@@ -2225,7 +2232,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                 <span className="live-practice-auto-touch">{englishCareerCourt && control === 'assisted' ? 'Assisted · Touch for 1×' : translated('Auto · Touch for 1× control', 'Авто · Касание: управление 1×')}</span>
               </> : modeLabel}
             </span>
-            {courtVenuePill && hud.phase === 'ready' && !clubExhibitionLabel && (
+            {courtVenuePill && hud.phase === 'ready' && !clubExhibitionLabel && !(englishCareerCourt && !titleFinalVenue && Boolean(criticalStake)) && (
               <span className="live-court-venue-pill" data-testid={titleFinalVenue ? 'live-title-final-pill' : 'live-court-venue'} title={rankedCourt?venueCourtLabel(rankedCourt.venue,locale):undefined}>{courtVenuePill}</span>
             )}
             {(hud.phase === 'ready' || (hud.phase==='live' && hud.manualServeWindow)) && <span className="live-practice-serve">
@@ -2824,11 +2831,29 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             onClick={() => { setMode(m); modeRef.current = m; setMenuOpen(false); if (m === 'match') controls.current?.startMatch(); else if (m === 'set') controls.current?.startSet(); else controls.current?.start(hud.scenario); }}>{t.modeNames[m]}</button>)}
         </fieldset></>}
         {mode === 'match' && <p className="live-practice-help">{t.feedNote}</p>}
-        {clubhouseHud ? <details className="clubhouse-court-help">
+        {clubhouseHud ? <details className="clubhouse-court-help" onToggle={event => revealOpenedDetails(event.currentTarget)}>
           <summary>{translated('Controls and court guide', 'Управление и подсказки')}</summary>
-          {mode === 'set' && <p className="live-practice-help" data-testid="court-format-guide">{locale === 'en' ? englishSetGuide(hud.set) : t.setNote}</p>}
-          <p className="live-practice-help">{guidance} {swing} {!(alone && locale === 'en') && t.speedHelp}</p>
-          <p className="live-practice-help">{phoneCourt && ownSet && locale === 'en' ? 'A wider aim mark means more spread. A trail shows where the ball has been; Path is a prediction.' : translated('Dotted arc: intended shot path. The ball can travel differently.', 'Пунктир: намеченная траектория. Мяч может полететь иначе.')}</p>
+          {phoneCourt && ownSet && locale === 'en' ? <div className="road13-court-guide" data-testid="road13-court-guide">
+            {mode === 'set' && <div className="road13-guide-row">
+              <strong>Format</strong>
+              <p className="live-practice-help" data-testid="court-format-guide">{englishSetGuide(hud.set)}</p>
+            </div>}
+            <div className="road13-guide-row">
+              <strong>Touch &amp; pace</strong>
+              <p className="live-practice-help">{aimOnLeft
+                ? 'Right: drag to move · Left: tap to swing, drag to aim (hold to place).'
+                : 'Left: drag to move · Right: tap to swing, drag to aim (hold to place).'}{' '}
+                {alone ? 'Lift to stop.' : 'Release anytime for Auto; speed button sets 1×–3× or Key points.'}</p>
+            </div>
+            <div className="road13-guide-row">
+              <strong>Aim &amp; trail</strong>
+              <p className="live-practice-help">Wider aim mark means more spread. Trail shows actual ball flight; Path previews the target arc.</p>
+            </div>
+          </div> : <>
+            {mode === 'set' && <p className="live-practice-help" data-testid="court-format-guide">{locale === 'en' ? englishSetGuide(hud.set) : t.setNote}</p>}
+            <p className="live-practice-help">{guidance} {swing} {!(alone && locale === 'en') && t.speedHelp}</p>
+            <p className="live-practice-help">{translated('Dotted arc: intended shot path. The ball can travel differently.', 'Пунктир: намеченная траектория. Мяч может полететь иначе.')}</p>
+          </>}
         </details> : <>
           {mode === 'set' && <p className="live-practice-help" data-testid="court-format-guide">{locale === 'en' ? englishSetGuide(hud.set) : t.setNote}</p>}
           {playtest && <p className="live-practice-help">{guidance} {swing} {t.speedHelp}</p>}

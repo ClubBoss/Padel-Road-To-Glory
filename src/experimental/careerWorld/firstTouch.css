@@ -1,13 +1,13 @@
 /* The finger stands on the half of the court it speaks about, so the picture itself says where to touch. */
-.live-practice .cw-touch { position: absolute; z-index: 12; bottom: max(12px, env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 3px; width: min(50%, 198px); padding: 9px 10px; border-radius: 16px; border: 1px solid rgba(255, 212, 71, .34); background: rgba(8, 18, 30, .78); backdrop-filter: blur(8px); box-shadow: 0 8px 22px rgba(0, 0, 0, .42); color: #fff; text-align: center; pointer-events: none; }
+.live-practice .cw-touch { position: absolute; z-index: 12; bottom: max(12px, env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 4px; width: min(49%, 194px); padding: 9px 11px; border-radius: 16px; border: 1px solid rgba(244, 200, 104, .46); background: linear-gradient(165deg, rgba(16, 30, 36, .9), rgba(10, 19, 24, .94)); backdrop-filter: blur(10px); box-shadow: inset 0 1px 0 rgba(255, 240, 204, .14), 0 10px 26px rgba(0, 0, 0, .5); color: #f6f2e8; text-align: center; pointer-events: none; }
 .live-practice .cw-touch[data-side='left'] { left: 10px; }
 .live-practice .cw-touch[data-side='right'] { right: 10px; }
-.cw-touch strong { font-size: 15px; line-height: 1.2; color: #fff4d6; }
-.cw-touch small { font-size: 12px; line-height: 1.25; color: #c7d9e4; }
-.cw-touch-pad { display: grid; place-items: center; width: 112px; height: 48px; border-radius: 99px; background: rgba(255, 255, 255, .09); color: #ffd447; }
-.cw-touch[data-touch='aim'] .cw-touch-pad { width: 64px; height: 64px; }
-.cw-touch[data-done] { border-color: rgba(105, 224, 158, .55); }
-.cw-touch[data-done] .cw-touch-pad { width: 52px; height: 52px; background: #2f9e6b; color: #fff; }
+.cw-touch strong { font-size: 14px; font-weight: 750; line-height: 1.2; color: #fff4d6; letter-spacing: -.01em; }
+.cw-touch small { font-size: 11.5px; line-height: 1.25; color: #c7d9e0; }
+.cw-touch-pad { display: grid; place-items: center; width: 108px; height: 46px; border-radius: 99px; border: 1px solid rgba(244, 200, 104, .24); background: rgba(255, 255, 255, .07); color: #ffd966; }
+.cw-touch[data-touch='aim'] .cw-touch-pad { width: 60px; height: 60px; }
+.cw-touch[data-done] { border-color: rgba(105, 224, 158, .62); }
+.cw-touch[data-done] .cw-touch-pad { width: 50px; height: 50px; border-color: rgba(154, 245, 196, .55); background: #268f60; color: #fff; }
 @media (prefers-reduced-motion: no-preference) {
   .live-practice .cw-touch { animation: cw-touch-in .24s ease-out both; }
   .cw-touch[data-touch='run']:not([data-done]) svg { animation: cw-touch-run 2s ease-in-out infinite; }
