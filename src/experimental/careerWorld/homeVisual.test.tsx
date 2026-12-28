@@ -1,15 +1,18 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { createDelta, type DeltaState } from '../w19/deltaEngine';
-import { freshInc } from '../incrementalV02/state';
+import { configOf, freshInc } from '../incrementalV02/state';
 import { freshLiving } from '../livingHome/rules';
-import { TrainingSheet } from '../livingHome/LivingHome';
+import { ReadyCard, TrainingSheet } from '../livingHome/LivingHome';
 import { ReputationCard } from '../careerReputation/ReputationCard';
 import { homeEvolution } from '../waveX2/HomeEvolution';
 import { HomeRoom, type HomeRoomLife } from './HomeRoom';
 import { MomentCard } from './HomeMoment';
-import { RoomThings } from './OffCourt';
+import { HomeShop, RoomThings } from './OffCourt';
 import { freshWorldBlock } from './model';
+import { NextHome } from './NextHome';
+import { spendPlan } from './view';
+import { tierCap, TRACKS } from '../incrementalV02/economy';
 
 const t = (en: string) => en, ru = (_: string, value: string) => value;
 const state = createDelta(0), inc = freshInc(state);
@@ -54,5 +57,41 @@ describe('truthful Home artwork and controls', () => {
     expect(cards(false,true)).toContain('data-rank="0"');
     expect(cards(false,false)).toContain('Unknown name');
     expect(cards(true,true)).toContain('Пока без имени');
+  });
+});
+
+describe('second glance detail without losing exact Home actions',()=>{
+  it('makes progress glanceable while retaining the complete requirements and lawful routes in one sheet',()=>{
+    const ready={ask:{body:5,gear:1},body:4,weakest:'power' as const,gear:0,ready:false},go=()=>{};
+    const html=renderToStaticMarkup(<ReadyCard title="Municipal title" ready={ready} wins={{have:0,need:2}} compactHome onTrain={go} onGear={go} onPlay={go} onGoals={go} bodyHelp="Every attribute must reach 5." gearHelp="12 more PP" earn={{label:'Win a case',open:go}}/>);
+    expect(html).toContain('data-testid="lh-ready-summary"');
+    expect(html).toContain('data-testid="lh-ready-sheet"');
+    expect(html).toContain('Power 4/5');
+    expect(html).toContain('Gear 0/1');
+    expect(html).toContain('Wins 0/2');
+    expect(html).toContain('Every attribute must reach 5.');
+    expect(html).toContain('12 more PP');
+    expect(html).toContain('data-testid="lh-earn-gear"');
+  });
+  it('distinguishes each station target, combined progress and actual affordable next purchase',()=>{
+    const cap=tierCap(configOf(inc),inc.tier),total=cap*TRACKS.length;
+    const local={...inc.local,power:1},i={...inc,local};
+    const spend=spendPlan(state,i).find(x=>x.id==='home')!;
+    const html=renderToStaticMarkup(<NextHome noir state={state} inc={i} spend={spend} act={()=>true} onBack={()=>{}}/>);
+    expect(html).toContain('All 5 stations to Lv');
+    expect(html).toContain(`1/${total} local levels`);
+    expect(html).toContain('Move cost');
+    expect(html).toContain('After this');
+    expect(html).toContain('Gym breakdown');
+  });
+  it('exposes every decor category and exact affordability, without fake discounts',()=>{
+    const poor={...state,wins:1,athlete:{...state.athlete,economy:{...state.athlete.economy,cashCents:2847}}};
+    const html=renderToStaticMarkup(<HomeShop noir state={poor} inc={{...inc,world:freshWorldBlock()}} act={()=>true} onClose={()=>{}}/>);
+    expect(html).toContain('data-testid="cn-decor-pet"');
+    expect(html).toContain('data-testid="cn-decor-floor"');
+    expect(html).toContain('data-testid="cn-decor-wall"');
+    expect(html).toContain('$28.47');
+    expect(html).toContain('Save $121.53 more');
+    expect(html.match(/<button[^>]+data-testid="cw-shop-do"[^>]*>/)?.[0]).toContain('disabled');
   });
 });
