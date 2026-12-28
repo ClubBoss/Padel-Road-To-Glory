@@ -812,10 +812,7 @@
   text-align: center;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] #court-noir-home .cw-sheet .inc2-even-funding small {
-  font-size: 11.5px;
-  line-height: 1.35;
-  color: var(--cn-muted, #adc2c2);
-  opacity: 1;
+  display: none;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] #court-noir-home .cw-sheet .clubhouse-home-upgrades {
   border: 1px solid var(--cn-line, #35474b);
@@ -878,7 +875,7 @@
   color: var(--cn-text, #f4f7f8);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] #court-noir-home .cw-sheet .inc2-move {
-  padding: 10px 12px;
+  padding: 9px 11px;
   border-radius: 11px;
   background: rgba(16, 28, 34, .42);
   border: 1px solid rgba(146, 223, 207, .14);
@@ -886,7 +883,5 @@
   color: var(--cn-muted, #adc2c2);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] #court-noir-home .cw-sheet .inc2-foot {
-  font-size: 11px;
-  color: var(--cn-muted, #9bb2b4);
-  opacity: .78;
+  display: none;
 }
