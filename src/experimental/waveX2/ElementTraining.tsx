@@ -21,6 +21,7 @@ const AXIS_NAME = { power: ['Power', 'Сила'], agility: ['Agility', 'Ловк
 /** Athlete Development challenger: the shared training budget, sessions earned by play and the advanced mastery goal. */
 function DevelopmentSummary({ rpg, crowned, t, compact = false }: { rpg: RpgState; crowned: boolean; t: T; compact?: boolean }) {
   const st = developmentStatus(rpg, crowned);
+  const noir = useContext(NoirDevelopment) && t('en', 'ru') !== 'ru';
   const goal = advancedGoal(rpg, crowned);
   const ru = t('en', 'ru') === 'ru';
   const goalName = goal ? ordinaryTechniqueName(goal.id, ru) : '';
@@ -38,7 +39,7 @@ function DevelopmentSummary({ rpg, crowned, t, compact = false }: { rpg: RpgStat
   </>;
   return <div style={{ display: 'grid', gap: 6 }}>
     <p data-testid="wx-dev-status" data-used={st.used} data-budget={st.budget} data-open={st.open}>
-      {compact ? t(`Ranks ${st.used}/${st.budget} · Sessions ready: ${st.open}`,
+      {noir ? <>Training ranks {st.used}/{st.budget} · {ELEMENT_TRAINING_AXES.some(axis => !developmentBlock(rpg,axis,crowned)) ? `${st.open} earned sessions left` : st.used >= st.budget ? 'Rank budget full' : 'No session available'}</> : compact ? t(`Ranks ${st.used}/${st.budget} · Sessions ready: ${st.open}`,
         `Ранги ${st.used}/${st.budget} · Занятий доступно: ${st.open}`) : t(`Training ranks ${st.used}/${st.budget}${crowned ? '' : ' · 4 after the Crown'}. Each 10 XP after level 8 opens one session: ${st.open} open now.`,
         `Ранги от тренировок ${st.used}/${st.budget}${crowned ? '' : ' · после Короны 4'}. Каждые 10 XP после 8 уровня открывают одно занятие: сейчас открыто ${st.open}.`)}
     </p>

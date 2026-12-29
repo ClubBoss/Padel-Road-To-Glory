@@ -156,16 +156,16 @@ export function HomeDrill({noir = false, curve, rpg, earthSeconds, completeRpg, 
         </div>
         <button autoFocus type="button" className="hd-close" onClick={onClose} aria-label={t('Close training','Закрыть тренировки')}><X size={19}/></button>
       </header>
-      {!program && <div className="hd-axes" role="group" aria-label={t('Permanent attributes','Постоянные характеристики')}>{AXES.map(key => {
+      {!program && <div className="hd-axes" role="group" aria-label={noirUi ? 'Base attribute ranks' : t('Permanent attributes','Постоянные характеристики')}>{AXES.map(key => {
         const Icon = icon[key];
         return <button type="button" key={key} aria-pressed={a===key} data-testid={`hd-axis-${key}`} onClick={() => setAxis(key)}>
-          <Icon size={17} aria-hidden="true"/><span>{names[key]}</span><strong>{rank(key)}</strong>
+          <Icon size={17} aria-hidden="true"/><span>{names[key]}</span><strong>{noirUi ? state.athlete.axes[key] : rank(key)}</strong>
         </button>;
       })}</div>}
       <div className={noirUi ? 'hd-progress hd-noir-hero' : 'hd-progress'}>
         <div className="hd-progress-copy">
           <div className="hd-line"><strong>{noirUi
-            ? <>{names[a]} <span className="hd-rank-step">{capped || atPeak ? `${comparePrograms ? baseRank : v}` : `${comparePrograms ? baseRank : v} → ${(comparePrograms ? baseRank : v) + 1}`}</span></>
+            ? <>Base <span className="hd-rank-step">{capped || atPeak ? `${baseRank}` : `${baseRank} → ${baseRank + 1}`}</span></>
             : <>{t('Base','База')} · {names[a]} {comparePrograms ? baseRank : v}</>}</strong>
             <span data-testid="hd-effort">{peakAxis ? peakAxis.next === null ? t(`Peak ${PEAK_ROMAN[peakAxis.tier - 1]} · complete`, `Пик ${PEAK_ROMAN[peakAxis.tier - 1]} · завершено`)
               : `${t('Peak', 'Пик')} ${peakAxis.effort}/${peakAxis.next}` : capped ? t('Max','Макс') : `${t('Effort','Усилия')} ${progress}/${goal}`}</span>
@@ -179,8 +179,8 @@ export function HomeDrill({noir = false, curve, rpg, earthSeconds, completeRpg, 
               : t(' · recognition only, no stat change', ' · только признание, без изменения характеристик')}</small>}
           {peakAxis ? <progress aria-label={t('Trainer effort toward the next Peak Mastery tier','Усилия до следующего уровня мастерства пика')} max={peakAxis.next ?? 1} value={peakAxis.next === null ? 1 : Math.min(peakAxis.effort, peakAxis.next)}/>
             : <progress aria-label={t('Earned effort toward the next attribute rank','Усилия до повышения характеристики')} max={comparePrograms && capped ? 1 : goal} value={capped ? (comparePrograms ? 1 : goal) : progress}/>}
-          <small>{effects[a]}{!capped && !atPeak && t(` · ${goal-progress} more to reach ${(comparePrograms ? baseRank : v)+1}`,` · ещё ${goal-progress} до ${(comparePrograms ? baseRank : v)+1}`)}
-            {comparePrograms && developed > 0 && <> · {t(`Development +${developed}`, `Развитие +${developed}`)}</>}</small>
+          <small>{effects[a]}{!noirUi && !capped && !atPeak && t(` · ${goal-progress} more to reach ${(comparePrograms ? baseRank : v)+1}`,` · ещё ${goal-progress} до ${(comparePrograms ? baseRank : v)+1}`)}
+            {comparePrograms && developed > 0 && <> · {t(`Development +${developed}${noirUi?' separate':''}`, `Развитие +${developed}`)}</>}</small>
         </div>
         {noirUi && <img className="hd-noir-art" src={`/assets/career-art/gym/${a}-0.webp`} alt="" width={60} height={60} decoding="async" draggable={false} />}
       </div>
