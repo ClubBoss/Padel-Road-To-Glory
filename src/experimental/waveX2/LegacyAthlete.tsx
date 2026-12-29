@@ -94,7 +94,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
   const savedPoint = noir && !wait ? pointAllocationReceipt(pendingPoint,rpg,delta) : null;
   const savedLesson = mayChangeTechnique && savedPoint?.lessons.find(id=>id==='soft_angle' || (integratedRpg && id==='net_rush'));
   const savedBase = savedPoint && savedPoint.axis !== 'endurance' ? delta.athlete.axes[savedPoint.axis] : 0;
-  const backToMatch = savedPoint ? preparedReturn ?? matchReturn : undefined;
+  const backToMatch = savedPoint && matchReturn ? preparedReturn ?? matchReturn : undefined;
   // Passive clock ticks are deliberately not part of the key: the reviewed rank,
   // point budget, technique and worn kit stay valid only while these inputs match.
   const key = reviewPermanentAllocation ? JSON.stringify([delta.athlete.createdAtMs,delta.matchSeq,rpg.xp,rpg.sets,

@@ -129,7 +129,7 @@ import { clubSetChoices } from './ClubSetPlanning';
 import { CupEntryBlocked } from '../convergenceCup/CupEntryBlocked';
 import type { CupEntryBlock } from '../convergenceCup/legaciesCup';
 import { ordinaryTechniquePreparation } from './ordinaryTechniqueReview';
-import { developmentMatchMode } from './developmentMatchReturn';
+import { developmentMatchMode, earlyDevelopmentPointRoute } from './developmentMatchReturn';
 import { quickLobTrainingChoice } from './quickLobTrainingChoice';
 import { livingUniverseEnabled } from '../livingUniverse/livingUniverseFlag';
 import { deriveUniverseContext } from '../livingUniverse/universeContext';
@@ -2580,7 +2580,8 @@ export function WaveX2CareerView({
     ? { rival: trainingTarget.rivalName, mode: trainingMode, chosen: trainingTarget !== next, open: (keyboard: boolean) => openDevelopmentMatchday(trainingTarget, trainingMode, keyboard) }
     : undefined;
   // Points already earned can be spent on the way to court. Opening the sheet spends nothing.
-  const unspentPoints = careerWorldPage() && premiumAthlete && incremental?.inc.version === INC_VERSION_V2 && convergence &&
+  const earlyDevelopmentRoute = !competitionActive && earlyDevelopmentPointRoute(state, matchdayIntent);
+  const unspentPoints = earlyDevelopmentRoute && careerWorldPage() && premiumAthlete && incremental?.inc.version === INC_VERSION_V2 && convergence &&
     !competitionActive && !state.draft && !state.tour?.active && !state.trialPartner && !disabled && !problemText && !onReopen && !pendingPlay
     ? availableSp(convergence.rpg) : 0;
   const matchSkillPoints = unspentPoints > 0 ? { count: unspentPoints, open: (keyboard: boolean) => {
@@ -3312,7 +3313,7 @@ export function WaveX2CareerView({
                 ordinaryQuickPrep={developmentPreparationEnabled && trainingMode === 'quick'}
                 preparedReturn={preparedDevelopment && preparedIntent && trainingMode && !disabled && !problemText && !onReopen && !pendingPlay
                   ? {rival: preparedIntent.rivalName, mode: trainingMode, open: openMatchday} : undefined}
-                matchReturn={developmentMatch}
+                matchReturn={earlyDevelopmentRoute ? developmentMatch : undefined}
                 disabled={disabled || (reviewAllocation && Boolean(problemText || onReopen || pendingPlay))}
                 ru={ru} act={convergence.act} />
             </details> : undefined}
