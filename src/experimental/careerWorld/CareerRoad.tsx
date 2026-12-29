@@ -13,7 +13,7 @@ import { CHAPTER_CLUB, CHAPTER_FACE } from './storyBeats';
 import { CHAPTER_COUNT, chapterTitle, storyCount } from './storyline';
 import './careerRoad.css';
 
-export type RoadProps = Readonly<{ state: DeltaState; inc: IncState; cups?: CupProgress; chapter?: Chapter; /** Chapters already watched. */ seen: number; onScene: (chapter: number) => void; onRivals: (keyboard: boolean) => void; ru?: boolean; courtNoir?: boolean }>;
+export type RoadProps = Readonly<{ state: DeltaState; inc: IncState; cups?: CupProgress; chapter?: Chapter; /** Chapters already watched. */ seen: number; onScene: (chapter: number) => void; onRivals: (keyboard: boolean) => void; ru?: boolean; courtNoir?: boolean; /** The club draw below shows the pairs, so the map does not repeat them. */ drawn?: boolean }>;
 type Point = readonly [x: number, y: number];
 /** Seven stops across the court, in % of the picture. */
 const STOPS: readonly Point[] = [[10, 82], [27, 66], [44, 80], [67, 58], [41, 38], [68, 24], [90, 12]];
@@ -32,12 +32,12 @@ const line = (to: number, stops = STOPS) => stops.slice(0, to + 1).map(([x, y], 
 }).join('');
 
 /** The career as one picture: the chapters behind, the one being lived, what waits ahead and the pairs beside the road. */
-export function CareerRoad({ state, inc, cups, chapter, seen, onScene, onRivals, ru = false, courtNoir = false }: RoadProps) {
+export function CareerRoad({ state, inc, cups, chapter, seen, onScene, onRivals, ru = false, courtNoir = false, drawn = false }: RoadProps) {
   if (!inc.world) return null;
-  const count = Math.max(1, storyCount(state, cups)), { from, now } = roadWindow(count), rivals = rivalBook(state, inc.world).slice(-BESIDE.length).reverse();
+  const count = Math.max(1, storyCount(state, cups)), { from, now } = roadWindow(count), rivals = drawn ? [] : rivalBook(state, inc.world).slice(-BESIDE.length).reverse();
   const noir = courtNoir && !ru, stops = noir ? NOIR_STOPS : STOPS;
   const club = state.cleared < FRONTIERS.length ? venueName(FRONTIERS[state.cleared]!.name, false) : 'World Circuit';
-  return <><section className="cw-map" data-court-noir-road={noir || undefined} data-testid="cw-career-road" aria-label={`Career road: chapter ${count} of ${CHAPTER_COUNT}`} style={stage(CHAPTER_CLUB[count - 1]!, inc.career?.projects ?? 0)}>
+  return <><section className="cw-map" data-court-noir-road={noir || undefined} data-drawn={drawn || undefined} data-testid="cw-career-road" aria-label={`Career road: chapter ${count} of ${CHAPTER_COUNT}`} style={stage(CHAPTER_CLUB[count - 1]!, inc.career?.projects ?? 0)}>
     {noir && <div className="cw-map-stage" data-testid="cw-road-stage"><b>{club}</b><span className="x2-num">Ch. {count}/{CHAPTER_COUNT}</span></div>}
     <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d={line(stops.length - 1, stops)} />{now > 0 && <path className="is-done" d={line(now, stops)} />}</svg>
     <ol>{stops.map(([x, y], i) => {

@@ -12,6 +12,8 @@ import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
 import { configOf, incCurve, sponsorCentsH, type IncOp, type IncState } from '../incrementalV02/state';
 import { clubMentor } from '../livingWorld7/boardModel';
 import { openClubRivals } from '../livingWorld7/LivingWorld';
+import { ClubDraw } from './ClubDraw';
+import { clubDraw, sinceLastTry } from './clubPairs';
 import { recordedSets } from '../livingWorld7/worldModel';
 import { useLongTerm } from '../longTerm/context';
 import { around, duoLog, personalRanking, type RankedPerson } from '../longTerm/personalRank';
@@ -333,7 +335,9 @@ function goalActionLabel(next: HorizonGoal): string {
   if (next.route === 'home') return 'Home gym';
   return 'Career';
 }
-export function CareerGoal({ courtNoir = false, onResume, state, inc, act, career, disabled = false, next, onNext, t, ru }: { courtNoir?: boolean; onResume?: (keyboard: boolean) => void; state: DeltaState; inc?: IncState; act?: Act; career?: CareerGoals; disabled?: boolean; next?: HorizonGoal; onNext?: (keyboard: boolean) => void; t: T; ru: boolean }) {
+/** The road to the club title: the draw shows the same step with the pairs in it. */
+export const clubStep = (g: HorizonGoal) => !g.mine && (g.id === 'club-title' || g.id === 'first-win');
+export function CareerGoal({ draw, courtNoir = false, onResume, state, inc, act, career, disabled = false, next, onNext, t, ru }: { /** The club draw. It stands for the club goal and its button; a goal the player has chosen keeps its own card above it. */ draw?: ReactNode; courtNoir?: boolean; onResume?: (keyboard: boolean) => void; state: DeltaState; inc?: IncState; act?: Act; career?: CareerGoals; disabled?: boolean; next?: HorizonGoal; onNext?: (keyboard: boolean) => void; t: T; ru: boolean }) {
   const sheet=useRef<HTMLDialogElement>(null), notebook=courtNoir && !ru;
   const [open, setOpen] = useState(false), mine = career?.mine, may = Boolean(inc?.world && act && state.matchSeq >= FIRST_SETS);
   useEffect(() => {
@@ -343,19 +347,21 @@ export function CareerGoal({ courtNoir = false, onResume, state, inc, act, caree
     return ()=>dialog?.removeEventListener('close',closed);
   },[notebook,open]);
   const l = (p: Pair) => p[ru ? 1 : 0], from = next?.from ?? 0, rival = next && (next.veteran?.rival ?? (next.choice && 'name' in next.choice ? next.choice.name : undefined));
-  const club = Math.min(state.cleared, FRONTIERS.length - 1), cups = state.cleared >= FRONTIERS.length ? career?.sources?.cups : undefined;
+  const club = Math.min(state.cleared, FRONTIERS.length - 1), cups = state.cleared >= FRONTIERS.length ? career?.sources?.cups : undefined, drawn = Boolean(draw && next && clubStep(next));
   return <section className="x2-card cw-goal" data-testid="wx-career-now" style={{ '--stage': clubLayers(club, inc?.career?.projects ?? 0) } as CSSProperties} aria-label={t('Career goal', 'Цель карьеры')}>
 {cups ? <WorldRoad cups={cups} t={t} ru={ru} /> : <ol className="cw-road" aria-label={t(`Club titles: ${state.cleared}/${FRONTIERS.length}`, `Титулы клубов: ${state.cleared}/${FRONTIERS.length}`)}>{FRONTIERS.map((f, i) => <li key={f.id} data-state={i < state.cleared ? 'won' : i === state.cleared ? 'now' : undefined}>
       <button type="button" disabled={i > state.cleared} title={venueName(f.name, ru)} aria-label={`${venueName(f.name, ru)}${i < state.cleared ? t(', title won', ', титул взят') : ''}`} onClick={e => openClubRivals(i, e.detail === 0)}>
         {i > state.cleared ? <Lock size={18} aria-hidden="true" /> : <img src={DUET_CLUB_EMBLEMS[i]} alt="" width={44} height={44} decoding="async" />}{i < state.cleared && <Check size={13} strokeWidth={3} aria-hidden="true" />}</button></li>)}</ol>}
     {cups && <WorldPlaceLine state={state} inc={inc} cups={cups} />}
-    {next && <div className="cw-goal-now">
+    {drawn && draw}
+    {next && !drawn && <div className="cw-goal-now">
       {rival && !next.mine ? <X3PairArt name={rival} eager /> : <span className="cw-goal-art">{inc ? <GoalArt goal={next} career={career} state={state} inc={inc} ru={ru} /> : <TitleArt id={goalTitle(next, state)} />}{countOf(next, ru) && <em className="x2-num">{countOf(next, ru)}</em>}</span>}
       <div>{next.mine && <small className="cw-mine"><Star size={13} fill="currentColor" aria-hidden="true" />{t('My goal', 'Моя цель')}</small>}<strong>{shortTitle(next, ru)}</strong><Chips text={next.brings} ru={ru} />
         <span className="cw-bar" style={part((next.have - from) / Math.max(1, next.need - from))} aria-hidden="true"><i /></span></div>
     </div>}
     {/* A ranked event cannot be entered during an Arena tour; the tour's own button stands above. */}
-    {next && !state.draft && !(next.route === 'cup' && state.tour?.active) && <button type="button" className="x2-cta is-block lc-play" data-testid="cw-goal-go" disabled={!onNext} onClick={e => onNext?.(e.detail === 0)}><Play size={18} aria-hidden="true" />{courtNoir && !ru ? goalActionLabel(next) : !ru&&next.id.startsWith('resume-')?'Continue event':t('Go', 'Вперёд')}</button>}
+    {next && !drawn && !state.draft && !(next.route === 'cup' && state.tour?.active) && <button type="button" className="x2-cta is-block lc-play" data-testid="cw-goal-go" disabled={!onNext} onClick={e => onNext?.(e.detail === 0)}><Play size={18} aria-hidden="true" />{courtNoir && !ru ? goalActionLabel(next) : !ru&&next.id.startsWith('resume-')?'Continue event':t('Go', 'Вперёд')}</button>}
+    {draw && !drawn && draw}
     {onResume && (state.draft || !next || next.route === 'cup' && !next.id.startsWith('resume-')) && <button type="button" className="x2-cta is-block lc-play" data-testid="cw-goal-resume" disabled={disabled} onClick={e => onResume(e.detail === 0)}><Play size={18} aria-hidden="true" />{t('To the match', 'К матчу')}</button>}
     {mine && !mine.goal && <p className="cw-ambition-line" data-testid="cw-ambition-done" data-done><Check size={20} strokeWidth={3} aria-hidden="true" /><strong>{l(mine.name)}</strong><span>{t('Goal reached', 'Цель достигнута')}</span></p>}
     {may && <button type="button" className="x2-btn is-quiet cw-wide" data-testid="cw-ambition-open" aria-expanded={notebook?undefined:open} aria-haspopup={notebook?'dialog':undefined} disabled={disabled} onClick={() => {if(notebook){setOpen(true);openSheet(sheet.current);}else setOpen(!open);}}>{mine?.goal ? t('Change my goal', 'Сменить цель') : t('Choose my goal', 'Выбрать свою цель')}<ChevronDown size={16} aria-hidden="true" /></button>}
@@ -854,7 +860,7 @@ export function TitleLog({ notebook=false, inc, owned, album, t, ru }: { noteboo
 }
 
 /** The career's own chapter list on the Career tab. */
-export function CareerWorldPanel({ courtNoir = false, extra = [], onResume, rpg, state, inc, act, disabled, t, ru, next, onNext, onCompete, onEventGear, onLeaveTour, onTraining, onPrepare, career, season, record, onAlbum, story, life, strip, mentor, mentorsOpen = true }: { courtNoir?: boolean; /** The road of the career above the goal. */ life?: Omit<RoadProps, 'state' | 'inc'> & { unwatched?: boolean };
+export function CareerWorldPanel({ up, courtNoir = false, extra = [], onResume, rpg, state, inc, act, disabled, t, ru, next, onNext, onCompete, onEventGear, onLeaveTour, onTraining, onPrepare, career, season, record, onAlbum, story, life, strip, mentor, mentorsOpen = true }: { /** The pair Match would open now. */ up?: string; courtNoir?: boolean; /** The road of the career above the goal. */ life?: Omit<RoadProps, 'state' | 'inc'> & { unwatched?: boolean };
   /** Sections the Career tab adds: ranked events, pairs, records. */ extra?: readonly DeckCard[]; /** A started set or a running tour: the way back to it. */ onResume?: (keyboard: boolean) => void; /** The mentor the current chapter asks a lesson of. */ mentor?: number;
   /** The chapters of the story, what opens next and whether the mentors have been met. */ story?: ReactNode; strip?: ReactNode; mentorsOpen?: boolean;
   season?: SeasonSources; /** The last settled Live set, for its own replay. */ record?: LiveMatchRecord; onAlbum?: (goal: HorizonGoal, keyboard: boolean) => void;
@@ -865,7 +871,10 @@ export function CareerWorldPanel({ courtNoir = false, extra = [], onResume, rpg,
 }) {
   const long = useLongTerm();
   if (!inc?.world || !careerView(state, inc)) return null;
-  return <>{life && <CareerRoad {...life} state={state} inc={inc} ru={ru} courtNoir={courtNoir} />}<div className={life && 'cw-road-goal'}><CareerGoal courtNoir={courtNoir} onResume={onResume} state={state} inc={inc} act={act} career={career} disabled={disabled} next={next} onNext={disabled ? undefined : onNext} t={t} ru={ru} /></div>
+  const club = courtNoir && !ru && !disabled ? clubDraw(state, inc.world) : undefined;
+  const draw = club && <ClubDraw draw={club} up={next && clubStep(next) ? up : undefined} since={sinceLastTry(state, inc.world, rpg)} onClub={openClubRivals}
+    onPick={onAlbum && ((choice, keyboard) => onAlbum({ id: 'club-draw', term: 'season', route: 'match', choice, have: club.wins, need: club.needed, title: [club.name, club.name] }, keyboard))} />;
+  return <>{life && <CareerRoad {...life} state={state} inc={inc} ru={ru} courtNoir={courtNoir} drawn={Boolean(draw)} />}<div className={life && 'cw-road-goal'}><CareerGoal draw={draw} courtNoir={courtNoir} onResume={onResume} state={state} inc={inc} act={act} career={career} disabled={disabled} next={next} onNext={disabled ? undefined : onNext} t={t} ru={ru} /></div>
     {strip}
     <Deck sheet id="cw-career-deck" label={t('Career', 'Карьера')} cards={[
       { id: 'story', label: t('Story', 'Сюжет'), icon: BookOpen, off: !story, mark: life?.unwatched, panel: story },

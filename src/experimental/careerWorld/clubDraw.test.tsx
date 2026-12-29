@@ -1,0 +1,54 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { expect, it } from 'vitest';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import { matchIntent, nextMatch } from '../waveX2/waveX2Model';
+import { ClubDraw } from './ClubDraw';
+import { clubDraw, pairSoFar, sinceLastTry } from './clubPairs';
+import { kitLawOf } from '../liveSettlement/deltaAdapter';
+import { freshWorldBlock, type RivalMemory, type WorldBlock } from './model';
+
+const base = createArchiveCareer(1000, 'sport-stable');
+const at = (change: Partial<typeof base> = {}, world: Partial<WorldBlock> = {}, seq = 3) => { const state = { ...base, matchSeq: seq, wins: 2, ...change }; return { state, world: { ...freshWorldBlock(state), seq, ...world } }; };
+const lost = (change: Partial<RivalMemory> = {}): RivalMemory => ({ first: [2, 0, 0, 2], last: [3, 0, 1, 2], run: -2, near: [3, 0, 1, 2], plans: {}, ...change });
+const show = (c: ReturnType<typeof at>, up = nextMatch(c.state).rivalName) => renderToStaticMarkup(<ClubDraw draw={clubDraw(c.state, c.world)!} up={up} onPick={() => {}} />);
+
+it('shows the three pairs of the club and only the choices Matchday already accepts', () => {
+  const c = at({ localWins: 1 }), draw = clubDraw(c.state, c.world)!;
+  expect(draw.pairs.map(p => p.name)).toEqual(['Mia & Leo', 'Nora & Sam', 'Inez & Dani']);
+  expect(draw.pairs.map(p => Boolean(p.choice))).toEqual([true, true, false]);
+  for (const p of draw.pairs) if (p.choice) expect(matchIntent(c.state, p.choice)?.rivalName).toBe(p.name);
+  expect(show(c)).toContain('Title holders'); expect(show(c)).not.toContain('cd-pick-title');
+});
+it('opens the title row exactly when the title set is open, and marks one next set, the one Match would open', () => {
+  const c = at({ localWins: 2 }), draw = clubDraw(c.state, c.world)!, html = show(c);
+  expect(draw.open).toBe(true); expect(draw.pairs[2]!.choice).toEqual({ kind: 'title' });
+  expect(html.match(/data-testid="cw-draw-go"/g)).toHaveLength(1); expect(html).toMatch(/data-holder="true" data-up="true"/);
+  // Another pair chosen on Match moves the mark, and the title stays one tap away.
+  const other = show(c, 'Nora & Sam'); expect(other.match(/data-testid="cw-draw-go"/g)).toHaveLength(1); expect(other).toContain('cd-pick-title');
+});
+it('keeps the won title with its score in sight and names what comes next', () => {
+  const c = at({ cleared: 1, localWins: 0 }, { titles: [['club-0', 3, 'Inez & Dani', 2, 1]] }), draw = clubDraw(c.state, c.world)!, html = show(c);
+  expect(draw.clubs[0]).toMatchObject({ state: 'won', score: [2, 1] }); expect(html).toContain('title won 2:1');
+  expect(draw.next).toBe('Coastal Masters'); expect(draw.sponsor![1]).toBeGreaterThan(draw.sponsor![0]);
+  expect(clubDraw(at({ cleared: 3 }).state, c.world)!.next).toBe('World Circuit');
+});
+it('is only the road to the Crown: nothing after it, before the first set or during a match', () => {
+  const c = at(); expect(clubDraw({ ...c.state, cleared: 4 }, c.world)).toBeUndefined(); expect(clubDraw({ ...c.state, matchSeq: 0 }, c.world)).toBeUndefined();
+  expect(clubDraw({ ...c.state, draft: {} as never }, c.world)).toBeUndefined();
+});
+it('says the closest loss only while the losing run is open and at least one game was won', () => {
+  const { state } = at(), so = (m: RivalMemory) => pairSoFar(state, { rivals: { 'Inez & Dani': m } }, 'Inez & Dani');
+  expect(so(lost()).closest).toEqual([1, 2]); expect(so(lost({ near: [2, 0, 0, 2] })).closest).toBeUndefined(); expect(so(lost({ run: 1 })).closest).toBeUndefined();
+  expect(pairSoFar(state, { rivals: {} }, 'Inez & Dani')).toEqual({ met: false, won: 0, lost: 0 });
+});
+it('compares the player with the one of the last lost title set, and stays silent without that memory', () => {
+  const { state } = at({ localWins: 2 }), law = kitLawOf(state, undefined, state.archive!.equipped, state.athlete.selectedPartnerId);
+  const row = (agility: number) => [3, [law.bare.power, law.bare.agility - agility, law.bare.control], [law.points.power, law.points.agility, law.points.control], [0, 0, 0]] as const;
+  const read = (grown: WorldBlock['grown'], m = lost()) => sinceLastTry(state, at({ localWins: 2 }, { rivals: { 'Inez & Dani': m }, ...(grown ? { grown } : {}) }).world, undefined);
+  expect(read([row(1)])).toEqual({ axes: [['agility', 1]], gear: 0 }); expect(read([row(0)])).toBeUndefined();
+  expect(read(undefined)).toBeUndefined(); expect(read([row(1)], lost({ run: 1 }))).toBeUndefined();
+});
+it('changes nothing it reads', () => {
+  const c = at({ localWins: 2 }, { rivals: { 'Inez & Dani': lost() } }), was = JSON.stringify(c);
+  show(c); sinceLastTry(c.state, c.world, undefined); expect(JSON.stringify(c)).toBe(was);
+});
