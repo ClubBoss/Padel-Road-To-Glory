@@ -162,7 +162,7 @@ import { formatCashCents, formatCompactCashCents } from '../../core/economy/ledg
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { CourtSide, PrimaryAxisId } from '../../core/types';
 import { archiveModelName, archiveSeriesName } from '../bplus/archiveLabels';
-import { archiveModel, archiveTier, buyArchiveCase, commissionArchiveModel, equipArchiveModel, type ArchiveCase, type ArchiveSlot, type ArchiveRequest } from '../bplus/archive';
+import { dailyWinsToday, archiveModel, archiveTier, buyArchiveCase, commissionArchiveModel, equipArchiveModel, type ArchiveCase, type ArchiveSlot, type ArchiveRequest } from '../bplus/archive';
 import { firstEarnedHomeGear, firstJourneyStep } from './firstEarnedHomeGear';
 import type { LiveMatchRecord, RecorderCheckpoint } from '../liveSettlement/record';
 import { AXES, DEVELOPMENT_CAP, effortProgress, startCoach, startHomeProgram, toggleHomeProgram } from '../v10c/development';
@@ -210,7 +210,7 @@ import { WaveX2Career } from './WaveX2Career';
 import { blockedRecordedSet, blockedRecordedSetCopy, savedSetPhase } from './savedSetPresentation';
 import { WaveX2Home } from './WaveX2Home';
 import { livingArenaAvailable, WaveX2Matchday } from './WaveX2Matchday';
-import { cupNeedsCourt, earnedCaseForLastSet, callIntent, matchIntent, nextMatch, rematchSelection, venueName, type MatchChoice, type MatchSelection, type T } from './waveX2Model';
+import { titleProgress, cupNeedsCourt, earnedCaseForLastSet, callIntent, matchIntent, nextMatch, rematchSelection, venueName, type MatchChoice, type MatchSelection, type T } from './waveX2Model';
 import { confirmReceiptPreparation, equipFromReceipt, receiptAction } from './resultReceipt';
 import './waveX2.css';
 import './betaResult.css';
@@ -1814,7 +1814,7 @@ export function WaveX2CareerView({
   const openOne = (one: ArchiveCase) => { unseal(one); setUnboxed(one); };
   // Opening is an optional presentation of an already-settled case. Keep the
   // exact receipt across an equip update that may replace the saved object.
-  const unboxedReceipt = unboxed?.kind === 'earned'
+  const unboxedReceipt = unboxed?.kind === 'daily' ? state.archive?.cases.find(c => c.kind === 'daily' && c.seq === unboxed.seq) : unboxed?.kind === 'earned'
     ? state.archive?.cases.find(c => c.kind === 'earned' && c.seq === unboxed.seq && c.milestone === unboxed.milestone)
     : undefined;
   const caseRow = !showReward && sealed.length > 0 && !state.draft ? <CaseRow count={sealed.length} disabled={worldBlocked} onOpen={() => openOne(sealed[0]!)} /> : undefined;
@@ -1924,7 +1924,7 @@ export function WaveX2CareerView({
   // Living Home TEST: the next big match, its three demands and the ways to meet them.
   const living2 = state.livingV1 && incremental?.inc, livingStage = living2 && state.cleared >= FRONTIERS.length ? nextStage(rankedCup?.titles, rankedCompetition?.view.road?.div) : undefined;
   const livingReady = living2 ? clubReadiness(state) ?? (livingStage && readiness(state, stageAsk(livingStage))) : undefined;
-  const livingBusy = Boolean(state.draft || state.tour?.active || competitionActive), livingWins = state.cleared < FRONTIERS.length ? { have: Math.min(2, state.localWins), need: 2 } : undefined;
+  const livingBusy = Boolean(state.draft || state.tour?.active || competitionActive), livingWins = state.cleared < FRONTIERS.length ? { have: titleProgress(state).wins, need: 2 } : undefined;
   const livingGear = livingReady && !livingBusy ? gearGuidance(known,livingReady.ask.gear,plan,sealed.length) : undefined;
   const livingNow = drillOf(state.livingV1?.now?.drill);
   // Living Home's new directions are English-only, including names in the hints.
@@ -4054,7 +4054,7 @@ export function WaveX2CareerView({
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
         <Suspense fallback={<div className="x2-sheet-backdrop"><section className="x2-sheet" role="status" aria-live="polite">{t('Opening your result…','Открываем результат…')}</section></div>}>
-        <ResultPresentation onReviewContract={!worldBlocked&&!resultBusy&&!competitionActive&&!state.draft&&sectionOpen('goals')&&sponsorChallenge?.status==='ready' ? keyboard=>{onDismissReward(state);goFromControl('home',keyboard);window.setTimeout(()=>openDeck('cw-home-deck','deals'),80);} : undefined} courtNoir={courtNoir} caseRow={wonNow?.kind === 'earned' && (wonNow.milestone === 'milestone:first-win' ? <CaseHero disabled={resultBusy} onOpen={() => openOne(wonNow)} /> : <CaseSaved count={sealed.length} />)} worldSteps={worldChapter ? <ResultSteps chapter={worldChapter} scene={resultScene} onScene={id => { onDismissReward(); setWorldScene(id); }} busy={worldBlocked || resultBusy} onGo={rankedResult ? undefined : (goal, keyboard) => { onDismissReward(); followStep(goal, keyboard); }} ru={ru} /> : undefined} worldCareer={worldCareer} onWorldGoal={worldBlocked || resultBusy ? undefined : (goal, keyboard) => { onDismissReward(); followGoal(goal, homeLifeRoutes, keyboard); }} careerInc={incremental?.inc} worldDirection={worldDirection} onWorldFix={incremental?.inc.world && !worldBlocked && !resultBusy ? (fixes, keyboard) => {
+        <ResultPresentation onReviewContract={!worldBlocked&&!resultBusy&&!competitionActive&&!state.draft&&sectionOpen('goals')&&sponsorChallenge?.status==='ready' ? keyboard=>{onDismissReward(state);goFromControl('home',keyboard);window.setTimeout(()=>openDeck('cw-home-deck','deals'),80);} : undefined} courtNoir={courtNoir} caseRow={wonNow && (wonNow.kind === 'earned' && wonNow.milestone === 'milestone:first-win' ? <CaseHero disabled={resultBusy} onOpen={() => openOne(wonNow)} /> : <CaseSaved count={sealed.length} today={dailyWinsToday(state)} disabled={resultBusy} onOpen={() => openOne(wonNow)} />)} worldSteps={worldChapter ? <ResultSteps chapter={worldChapter} scene={resultScene} onScene={id => { onDismissReward(); setWorldScene(id); }} busy={worldBlocked || resultBusy} onGo={rankedResult ? undefined : (goal, keyboard) => { onDismissReward(); followStep(goal, keyboard); }} ru={ru} /> : undefined} worldCareer={worldCareer} onWorldGoal={worldBlocked || resultBusy ? undefined : (goal, keyboard) => { onDismissReward(); followGoal(goal, homeLifeRoutes, keyboard); }} careerInc={incremental?.inc} worldDirection={worldDirection} onWorldFix={incremental?.inc.world && !worldBlocked && !resultBusy ? (fixes, keyboard) => {
             onDismissReward();
             const drill = fixes.find(f => f.do === 'drill');
             const practice = fixes.find(f => f.do === 'practice');

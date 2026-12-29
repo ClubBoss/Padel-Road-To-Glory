@@ -60,7 +60,7 @@ describe('Match -> Result -> Reward -> Next Match UX wave invariants', () => {
     expect(html).toContain('+3 Padel Points');
     expect(html).toContain('Wear &amp; continue');
     expect(html).toContain('Keep current kit');
-    const saved = renderToStaticMarkup(<CaseSaved count={2} />);
+    const saved = renderToStaticMarkup(<CaseSaved count={2} onOpen={() => {}} />);
     expect(saved).toContain('2 waiting at Home');
   });
 

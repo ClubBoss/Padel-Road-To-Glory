@@ -1,10 +1,11 @@
 /**
  * Does a long career run out of things to earn? Whole careers by simulated sets, read after every set.
  *
- *   npm run -s career:pace -- [--careers=3] [--sets=600] [--habit=returning|active] [--life=off]
+ *   npm run -s career:pace -- [--careers=3] [--sets=600] [--habit=returning|active] [--life=off] [--season=12]
  *
  * One line per hundred sets: home, Cash purchases, cases, new items, and the longest run of sets with none of the three.
  * Sponsor contracts and things for the home are taken as well unless --life=off, which shows the career without them.
+ * --season is the number of sets a day for the daily cases of a new career; --season=0 plays a career from before them.
  * It shows dead stretches only. Whether the rewards are wanted, and what they do for return visits, is for people.
  */
 import { playCareer } from './playable';
@@ -17,7 +18,7 @@ async function main() {
   for (let i = 0; i < Number(arg('careers', '3')); i++) {
     const every = Array.from({ length: sets }, (_, k) => k + 1);
     const rows = await playCareer(BASE_SEED + i + Number(arg('from', '0')), habit, 'rpg3', sets, 'mixed', undefined, every, .9, 'collector', undefined, false, 2, true, false,
-      { reputation: true, projects: true, clips: true, world: true, unified: true, life: arg('life', 'on') !== 'off', court: arg('court', 'off') !== 'off' });
+      { reputation: true, projects: true, clips: true, world: true, unified: true, life: arg('life', 'on') !== 'off', court: arg('court', 'off') !== 'off', ...(Number(arg('season', '12')) ? { season: Number(arg('season', '12')) } : {}) });
     const count = (n: number) => {
       const r = rows[n]!;
       return { bought: Object.values(r.trainerLevels).reduce((a, b) => a + b, 0) + r.home + r.wings, things: r.things, deals: r.deals, kept: r.dealsKept, dealCents: r.dealCents, earned: r.earnedCents, wins: r.wins, cases: r.paidCases, items: r.owned };

@@ -82,8 +82,10 @@ export const archiveTier = (cleared: number) => ARCHIVE_TIERS[Math.min(cleared, 
 export type ArchiveRequest = { kind: 'sport'; mergeTarget?: ModelId; upgradeTarget?: ModelId } | { kind: 'focus'; slot: ArchiveSlot };
 type CaseSource = ArchiveRequest | { kind: 'earned'; milestone: string };
 type CommissionSource = { kind: 'commission'; model: ModelId; paidCents: number; txSeq: number };
+/** A win of the day that brought no milestone item of its own. `day` is the player's calendar day; the price, Cash and protections of bought cases never touch it. */
+type DailySource = { kind: 'daily'; day: number };
 type Draw = { id: ModelId; duplicate: boolean; protection?: 'slot' | 'dry' | 'focus' | 'apparel' | 'legendary' | 'merge' | 'target' | 'target-pity' };
-export type ArchiveCase = (CaseSource | CommissionSource) & {
+export type ArchiveCase = (CaseSource | CommissionSource | DailySource) & {
   seq: number;
   tier: ArchiveTier;
   draws: Draw[];
@@ -119,6 +121,8 @@ export interface ArchiveProgress {
   // Stable candidate only: one compact eligibility bit per actually settled set.
   eligibility?: string;
   eligibleSets?: number;
+  /** New careers from the club season on: the last day with a rewarded win and how many it had. Absent in every older save. */
+  dailyWinsV1?: { day: number; used: number };
   cases: ArchiveCase[];
   owned: ModelId[];
   equipped: ArchiveLoadout;
@@ -241,7 +245,7 @@ function legendaryGuarantee(p: ArchiveProgress, tier: ArchiveTier, source: CaseS
 }
 
 function settleCase(p: ArchiveProgress, seed: number, source: CaseSource, tier: ArchiveTier, seq: number, cashRoom: number): ArchiveProgress {
-  const caseId = source.kind === 'earned' ? source.milestone : 'purchase:' + (p.cases.filter(c=>c.kind!=='commission').length + 1);
+  const caseId = source.kind === 'earned' ? source.milestone : 'purchase:' + (p.cases.filter(c=>c.kind!=='commission'&&c.kind!=='daily').length + 1);
   const rng = new Mulberry32Rng(`${seed}:archive-v1:${tier}:${caseId}`);
   const owned = new Set(p.owned);
   const families = p.racketRolesV1===1 ? new Set<ModelId>(p.owned.map(archiveFamilyId)) : owned;
@@ -363,6 +367,41 @@ function applyCase(s: DeltaState, p: ArchiveProgress, source: CaseSource, tier: 
   const txSeq = s.txSeq + 1;
   const credit = creditCash(s.athlete.economy, cash, 'delta:' + txSeq + ':archive-duplicate');
   return credit.applied ? { ...s, archive, txSeq, athlete: { ...s.athlete, economy: credit.ledger } } : s;
+}
+
+/** Rewarded wins a day. A milestone case counts as one of them and is never lost to the limit. */
+export const DAILY_WINS = 5;
+/** One common case: an item of the club's own series (95 common, 5 rare) and PP once in five. No Cash, no price, no protection counters. */
+function settleDaily(p: ArchiveProgress, seed: number, tier: ArchiveTier, seq: number, day: number): ArchiveProgress {
+  const rng = new Mulberry32Rng(`${seed}:daily-case-v1:${tier}:${seq}`);
+  const grade = rng.nextInt(0, 100) < 95 ? 'common' : 'rare', slot = ARCHIVE_SLOTS[rng.nextInt(0, ARCHIVE_SLOTS.length)]!;
+  const role = rng.nextInt(0, 2) === 0 ? 'drive' : 'precision', bonusPpHalf = rng.nextInt(0, 100) < 20 ? 2 * tier : 0;
+  const id = `${tier}:${slot}:${grade}${slot === 'racket' && p.racketRolesV1 === 1 ? ':' + role : ''}` as ModelId;
+  const duplicate = p.owned.includes(id), focus = { ...p.focus };
+  delete focus[id];
+  return { ...p, owned: duplicate ? p.owned : [...p.owned, id], focus, ppHalf: p.ppHalf + bonusPpHalf, cases: [...p.cases,
+    { kind: 'daily', day, tier, seq, draws: [{ id, duplicate }], ppHalf: bonusPpHalf, cashCents: 0, masteryChest: { version: 1, bonusPpHalf, pricePpHalf: 0 } }] };
+}
+/** After a settled win of a career that has daily cases. A clock moved back gives nothing until the calendar catches up; the win itself is never touched. */
+export function grantDailyCase(before: DeltaState, after: DeltaState, day: number): DeltaState {
+  const p = after.archive, was = p?.dailyWinsV1;
+  if (!p || !was || after.wins !== before.wins + 1 || after.matchSeq !== before.matchSeq + 1 || !Number.isSafeInteger(day) || day < 1 || day < was.day) return after;
+  const used = day === was.day ? was.used : 0;
+  if (used >= DAILY_WINS) return after;
+  const next = p.cases.some(c => c.kind === 'earned' && c.seq === after.matchSeq) ? p : settleDaily(p, after.athlete.createdAtMs, archiveTier(before.cleared), after.matchSeq, day);
+  return { ...after, archive: { ...next, dailyWinsV1: { day, used: used + 1 } } };
+}
+/** Calendar day on the player's own clock. */
+export const dayOfClock = (at: number): number => Math.floor((at - new Date(at).getTimezoneOffset() * 60_000) / 86_400_000);
+/** Rewarded wins of the last day that had one. */
+export function dailyWinsToday(s: DeltaState): { used: number; of: number } | undefined {
+  const was = s.archive?.dailyWinsV1;
+  return was && was.used > 0 ? { used: was.used, of: DAILY_WINS } : undefined;
+}
+/** Rewarded wins left today; undefined for a career without daily cases. */
+export function dailyWinsLeft(s: DeltaState, at: number): number | undefined {
+  const was = s.archive?.dailyWinsV1, day = dayOfClock(at);
+  return was && (day < was.day ? 0 : day === was.day ? DAILY_WINS - was.used : DAILY_WINS);
 }
 
 export function settleArchiveMatch(before: DeltaState, after: DeltaState, entitlement: EquipmentCase | undefined, reward = after.last?.archiveReward): DeltaState {
@@ -547,6 +586,7 @@ export function validArchive(s: DeltaState): boolean {
   let cash = 0;
   let caseIdx = 0;
   let matchedProvClips = 0;
+  let dailyDay = 0, dailyUsed = 0;
   let commissioned = 0, previousCommissionTx=0;
   const ledger=s.athlete.economy, commissionReceipts=new Set<string>();
   const deltaTxs=ledger.processedTxIds.map(id=>/^delta:(\d+):/.exec(id)?.[1]).filter(x=>x!==undefined).map(Number);
@@ -567,6 +607,15 @@ export function validArchive(s: DeltaState): boolean {
       replay = settleCommission(replay, entry.model, seq,entry.txSeq);
       if (JSON.stringify(replay.cases.at(-1)) !== JSON.stringify(entry)) return false;
       commissioned += entry.paidCents;
+      caseIdx++;
+      continue;
+    }
+    if (entry.kind === 'daily') {
+      if (!p.dailyWinsV1 || entry.seq <= seq || entry.tier !== tier || !Number.isSafeInteger(entry.day) || entry.day < dailyDay || p.economyPilotHistory?.wins[entry.seq - 1] !== '1') return false;
+      dailyUsed = entry.day === dailyDay ? dailyUsed + 1 : 1; dailyDay = entry.day; seq = entry.seq;
+      if (dailyUsed > DAILY_WINS) return false;
+      replay = settleDaily(replay, s.athlete.createdAtMs, tier, seq, entry.day);
+      if (JSON.stringify(replay.cases.at(-1)) !== JSON.stringify(entry)) return false;
       caseIdx++;
       continue;
     }
@@ -620,11 +669,16 @@ export function validArchive(s: DeltaState): boolean {
     cash += entry.cashCents;
     caseIdx++;
   }
+  if (Object.hasOwn(p, 'dailyWinsV1')) {
+    const d = p.dailyWinsV1;
+    if (!d || Object.keys(d).sort().join() !== 'day,used' || p.incremental3V1 !== 1 || !Number.isSafeInteger(d.day) || !Number.isInteger(d.used) || d.day < 0 || d.used < 0 || d.used > DAILY_WINS ||
+        (d.used === 0) !== (d.day === 0) || d.day < dailyDay || (d.day === dailyDay && d.used < dailyUsed) || d.used > s.wins) return false;
+  }
   if (prov?.clippedArchiveCases && matchedProvClips !== Object.keys(prov.clippedArchiveCases).length) return false;
   replay = recordSets(replay, seq, s.matchSeq, archiveTier(cleared), p.eligibility);
   applyPilotThrough(s.matchSeq);
   if (expected.size || cleared !== s.cleared || elite.styles + elite.mastery !== Math.min(ELITE_CASE_CAP, (completed?.styles ?? 0) + (completed?.mastery ?? 0)) ||
-      cash > s.athlete.economy.lifetimeEarnedCents || p.cashCommissionV1===1 && commissioned > ledger.lifetimeSpentCents-((ledger.incAuthority?.spentCents??0)-(ledger.incAuthority?.refundedCents??0)) || ledger.processedTxIds.some(id=>typeof id==='string'&&id.includes(':archive-commission:')&&!commissionReceipts.has(id)) || p.revision < s.matchSeq + p.cases.filter(c => c.kind !== 'earned').length ||
+      cash > s.athlete.economy.lifetimeEarnedCents || p.cashCommissionV1===1 && commissioned > ledger.lifetimeSpentCents-((ledger.incAuthority?.spentCents??0)-(ledger.incAuthority?.refundedCents??0)) || ledger.processedTxIds.some(id=>typeof id==='string'&&id.includes(':archive-commission:')&&!commissionReceipts.has(id)) || p.revision < s.matchSeq + p.cases.filter(c => c.kind !== 'earned' && c.kind !== 'daily').length ||
       replay.eligibleSets !== p.eligibleSets || replay.eligibility !== p.eligibility || replay.ppHalf !== p.ppHalf || replay.carryHalf !== p.carryHalf || JSON.stringify(replay.owned) !== JSON.stringify(p.owned) ||
       JSON.stringify(replay.dry) !== JSON.stringify(p.dry) || JSON.stringify(replay.focus) !== JSON.stringify(p.focus)) return false;
   const validLoadout = (loadout: ArchiveLoadout | undefined, owned: readonly ModelId[]) => Boolean(loadout &&

@@ -19,7 +19,7 @@ export function resultCaseOpportunity(state:DeltaState,reward:WaveXRewardInfo,pr
 }) {
   const a=state.archive;
   if(!a||a.mode!=='sport-stable'||state.draft||state.tour?.active||state.trialPartner||!state.matchSeq||
-    reward.champion||reward.arenaEvent||a.cases.some(c=>c.kind!=='earned'&&c.seq>=state.matchSeq))return;
+    reward.champion||reward.arenaEvent||a.cases.some(c=>c.kind!=='earned'&&c.kind!=='daily'&&c.seq>=state.matchSeq))return;
   const earned=earnedCaseForLastSet(state);
   if(!earned&&a.cases.some(c=>c.kind==='earned'&&c.seq===state.matchSeq))return;
   const pilotReward=a.economyPilotV1===1?pilotRewardForSet(state,state.matchSeq):undefined;

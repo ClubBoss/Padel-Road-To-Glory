@@ -75,3 +75,9 @@ it('gives room-first return a voluntary direct entry and keeps the exact bank ac
   const quiet=renderToStaticMarkup(<ReturnSummaryCard dedicated compact awayMs={8*3600000} lines={[{id:'fans',en:'144 new fans',ru:''}]} collectable={0} onCollect={()=>{}} onPlay={()=>{}} onClose={()=>{}} t={en=>en} ru={false}/>);
   expect(quiet).toContain('data-testid="cn-return-entry"');expect(quiet).not.toContain('data-bank-ready');expect(quiet).toContain('Your return');
 });
+
+it('says after a loss what the rematch pays, in the place of the consolation line', () => {
+  const r = clubRoad(at({ localWins: 1 }).state, at({ localWins: 1 }).world, set('Mia & Leo', false))!;
+  const plain = renderToStaticMarkup(<ResultRoad road={r} />), back = renderToStaticMarkup(<ResultRoad road={r} back={{ cents: 240, about: false, gear: true, rating: 6 }} />);
+  expect(plain).not.toContain('cr-back'); expect(back).toContain('A win pays'); expect(back).toContain('For a win: $2.40 and a case, club rating +6');
+});

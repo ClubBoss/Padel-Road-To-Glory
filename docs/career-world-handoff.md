@@ -721,3 +721,11 @@ Home is calmer (Elmar, 30 Dec: "экраны превратились в бух�
 - **S30 Catalogue** is one album page: rarity runs across, racket shapes run down, a missing piece is a quiet drawing without "Missing" and "In current cases" (the button name still says both). Series, count, filter and All series share one row. A series with four rarities keeps two columns.
 - **S19 Court, English career:** between points only "Alex serves" stands over the court; the venue or title is named before the first point, the control mode returns with the rally. Ranked labels, set point, cup set and the touch hint are unchanged. No match rule, input, price or odds change.
 - `tsconfig.tsbuildinfo` is a build cache and is no longer tracked.
+
+### Every win counts: daily win cases and the club rating, 30 Dec
+Approved by Elmar on a card ("Да, после замеров"). **New ordinary careers only** (option `clubSeasonV1`); the Living Home trial and every older career keep their rules and their bytes.
+- **Up to 5 win cases a day.** A real win brings one ordinary case (95/5 common/rare, the odds of the existing common case; PP once in five, no cash). A win that already brings a milestone case counts toward the five, so before the Crown most days show milestone cases. A loss brings none and keeps cash and XP. State: `archive.dailyWinsV1 {day, used}`, case kind `daily`; the day never goes back with the clock.
+- **One rating per club.** Win +6, loss -2, never below 0; the title set opens at 8 and stays open. A title starts the next club from 0. State: `delta.clubRatingV1 {points, open}`. The two wins of the old rule still hold as well.
+- **On screen.** One bar with the cup of the club on Home, Career and Result; "+6" beside the prize on Match; the sealed case says "Win n of 5 today". After any loss (old careers too) the line under the road says what the rematch pays, by `winPrize`.
+- **Measured** on 8 seeds x 200 sets, 12 sets a day, against the old rules: the last club comes at most 10 sets earlier in one or two careers, others the same; 1 to 9 more items at 200 sets. Prices, odds and cash rules are unchanged.
+- **To go back:** a build before this section cannot read careers started with it. Do not revert the whole commit once people play it; turn `clubSeasonV1` off in `UnifiedCareer.tsx` for new careers and keep the readers.

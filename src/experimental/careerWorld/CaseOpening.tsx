@@ -31,12 +31,12 @@ export function CaseRow({ count, onOpen, disabled }: { count: number; onOpen: ()
 }
 
 
-/** A routine reward is banked already. Opening it is not a step between matches. */
-export function CaseSaved({ count }: { count: number }) {
-  return <div className="cw-case-saved" data-testid="cw-case-saved">
+/** A routine reward is banked already. It opens in one tap here, and just as well later: it is never a step between matches. */
+export function CaseSaved({ count, today, onOpen, disabled }: { count: number; /** Rewarded wins of this day, in a career that counts them. */ today?: Readonly<{ used: number; of: number }>; onOpen: () => void; disabled?: boolean }) {
+  return <button type="button" className="cw-case-saved" data-testid="cw-case-saved" disabled={disabled} onClick={onOpen} aria-label="Open the case you won">
     <img src={caseArt('common', 'closed')} alt="" width={56} height={56} decoding="async" />
-    <span><strong>Case added</strong><small>{count} waiting at Home</small></span><Check size={20} aria-hidden="true" />
-  </div>;
+    <span><strong>Case added</strong><small>{today ? `Win ${today.used} of ${today.of} today` : `${count} waiting at Home`}</small></span><b>Open</b>
+  </button>;
 }
 
 const SPARKS = Array.from({ length: 8 }, (_, i) => i);

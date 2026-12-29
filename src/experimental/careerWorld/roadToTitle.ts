@@ -1,7 +1,7 @@
 import { FRONTIERS } from '../w181/idleBattlerEngine';
-import type { DeltaState } from '../w19/deltaEngine';
+import { CLUB_RATING, type DeltaState } from '../w19/deltaEngine';
 import { sponsorCentsH } from '../incrementalV02/state';
-import { titleProgress, venueName } from '../waveX2/waveX2Model';
+import { titleProgress, venueName, type ClubRating } from '../waveX2/waveX2Model';
 import type { RivalMemory, SetFact, SetScore, WorldBlock } from './model';
 
 /**
@@ -12,6 +12,7 @@ export type ClubRoad = Readonly<{
   club: number; wins: number; needed: number; /** The title set can be played now. */ open: boolean; champion: string;
   /** This very set has filled the last filled place. */ fresh: boolean; lost: boolean; /** The lost set was the title set itself. */ title: boolean;
   /** Several losses in a row to the same pair, first and last, when the last one was closer; or the closest of them. */ tries?: Tries;
+  /** New careers: the points on the way to the title set, and what this set moved. */ rating?: ClubRating; moved?: string;
 }>;
 export type Tries = Readonly<{ n: number; from: readonly [number, number]; to: readonly [number, number]; closer: boolean }>;
 const margin = (s: SetScore) => s[2] - s[3], games = (s: SetScore) => [s[2], s[3]] as const;
@@ -30,8 +31,9 @@ export function clubRoad(state: DeltaState, world: WorldBlock, fact: SetFact | u
   if (!fact || fact.seq !== state.matchSeq || world.seq !== state.matchSeq || fact.event || fact.call || fact.ranked || fact.veteran || state.tour?.active || state.cleared >= FRONTIERS.length) return undefined;
   const here = FRONTIERS[state.cleared]!, regular = here.ordinaryRivals.some(r => r.name === fact.rival), title = fact.champion && fact.rival === here.champion.name;
   if (title ? fact.won : !regular || fact.champion) return undefined;
-  const { wins, needed, ready } = titleProgress(state), tries = fact.won ? undefined : triesOf(Object.hasOwn(world.rivals, fact.rival) ? world.rivals[fact.rival] : undefined);
-  return { club: state.cleared, wins, needed, open: ready, champion: here.champion.name, fresh: fact.won && state.localWins <= needed, lost: !fact.won, title, ...(tries ? { tries } : {}) };
+  const { wins, needed, ready, rating } = titleProgress(state), tries = fact.won ? undefined : triesOf(Object.hasOwn(world.rivals, fact.rival) ? world.rivals[fact.rival] : undefined);
+  return { club: state.cleared, wins, needed, open: ready, champion: here.champion.name, fresh: fact.won && state.localWins <= needed, lost: !fact.won, title, ...(tries ? { tries } : {}),
+    ...(rating ? { rating, ...(rating.open || (!fact.won && !rating.points) ? {} : { moved: fact.won ? `+${CLUB_RATING.win}` : `−${CLUB_RATING.loss}` }) } : {}) };
 }
 
 /** The club a title has just opened: its place on the road, the pairs that play there and what the title changed at home. */

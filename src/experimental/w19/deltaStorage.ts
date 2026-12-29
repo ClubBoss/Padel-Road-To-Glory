@@ -66,7 +66,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     if (typeof envelope.payload !== 'string' || computeChecksum(envelope.payload) !== envelope.checksum) return null;
     const parsed = JSON.parse(envelope.payload) as DeltaState;
     // Role IDs are admitted only through the disposable candidate envelope and its profile binding.
-    if(!allowD23Live&&(Object.hasOwn(parsed.archive??{},'racketRolesV1')||Object.hasOwn(parsed.archive??{},'rarityOverlapV1')))return null;
+    if(!allowD23Live&&(Object.hasOwn(parsed.archive??{},'racketRolesV1')||Object.hasOwn(parsed.archive??{},'rarityOverlapV1')||Object.hasOwn(parsed.archive??{},'dailyWinsV1')||Object.hasOwn(parsed,'clubRatingV1')))return null;
     const equipment=parsed.equipment as (NonNullable<DeltaState['equipment']>&{packedCases?:unknown})|undefined;
     if (equipment && Object.hasOwn(equipment,'packedCases')) {
       if (!equipment.caseLedger || Object.hasOwn(equipment,'cases')) return null;
@@ -96,6 +96,10 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
       (s.study !== null && (!Number.isSafeInteger(s.study.remainingMs) || s.study.remainingMs <= 0 ||
         s.study.remainingMs > 150000 || !Number.isSafeInteger(s.study.xp) || s.study.xp < 12 ||
         s.study.xp > 40 || typeof s.study.paused !== 'boolean'))) return null;
+    const rating = s.clubRatingV1;
+    if (Object.hasOwn(s, 'clubRatingV1') !== Object.hasOwn(s.archive ?? {}, 'dailyWinsV1') || (rating !== undefined && (!rating || Object.keys(rating).sort().join() !== 'open,points' ||
+        ![0, 2, 4, 6, 8].includes(rating.points) || typeof rating.open !== 'boolean' || (rating.points === 8 && !rating.open) || (rating.open && s.localWins < 2) ||
+        (s.localWins === 0 && rating.points > 0) || (s.cleared === 4 && (rating.open || rating.points > 0))))) return null;
     if (!s.athlete.perkMastery || typeof s.athlete.perkMastery !== 'object' ||
         Array.isArray(s.athlete.perkMastery) || new Set(s.learned).size !== s.learned.length) return null;
     for (const axis of s.learned) {
