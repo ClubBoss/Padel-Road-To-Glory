@@ -146,6 +146,7 @@ import type { CareerFiles } from '../liveSettlement/careerFile';
 import { tideSoftAngleDecision } from './LegacyPier';
 import { LegacyAthlete } from './LegacyAthlete';
 import { LEGACIES_DB } from "./livingSession";
+import { DockArtwork } from './DockArtwork';
 import { Award, ChevronRight, Dumbbell, Home, Layers, Shirt, Star, Map as MapIcon, Play, RotateCcw, Settings, Shield, Swords, Trophy, User, Volume2, VolumeX } from 'lucide-react';
 import { careerWorldPage } from '../careerWorld/flag';
 import { lazy, Suspense, useCallback, useMemo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -3188,7 +3189,7 @@ export function WaveX2CareerView({
                   else if (saving.short > 0 || saving.kind === 'project') homeLifeRoutes.panel?.('spend', keyboard); else homeLifeRoutes.buy?.(saving.kind as 'home' | 'wing', undefined, keyboard); }} />,
                 titles: cabinetTitleIds(state,reputationCups?.titles,incremental.inc.world.titles), firstChampion:homeChampionDoors,
                 sponsorRateCents:sponsorCentsH(state),audienceRateCents:audienceCentsH(incremental.inc), bankCents: collectable(incremental.inc, state), hourCents: sponsorCentsH(state) + audienceCentsH(incremental.inc), full: { cents: passiveCapacity(incremental.inc, state), hours: bankHours(incremental.inc) }, onCollect: () => { void incremental.act({ op: 'collect' }); },
-                ...(state.development?.home ? { drill: { axis: state.development.home.axis, part: 1 - state.development.home.remainingMs / state.development.home.durationMs, leftMs: state.development.home.remainingMs } } : {}),
+                ...(state.development?.home ? { drill: { axis: state.development.home.axis, part: 1 - state.development.home.remainingMs / state.development.home.durationMs, leftMs: state.development.home.remainingMs, running: !state.development.home.paused && !state.development.coach && !state.draft && !state.training && state.development.home.remainingMs > 0 } } : {}),
                 more: <>{homeLife && !state.draft && (courtNoir && !ru ? <HomeArchiveFold id="cn-home-record" label="Trophies & milestones" detail={`${state.cleared} club title${state.cleared === 1 ? '' : 's'}`} art={state.cleared > 0 ? <TitleArt id={`club-${state.cleared - 1}`} /> : <Trophy size={20} aria-hidden="true" />}>
                   <TrophyShelf mantel state={state} rpg={convergence?.rpg} inc={incremental.inc} veteranWins={clubRevisitWins} t={t} ru={ru} /></HomeArchiveFold> :
                   <TrophyShelf mantel state={state} rpg={convergence?.rpg} inc={incremental.inc} veteranWins={clubRevisitWins} t={t} ru={ru} />)}{courtNoir && !ru && buildStrip ? <HomeArchiveFold id="cn-home-build" label="Playing style" detail={careerBuild ? buildName(careerBuild,false) : 'Choose a build'} art={<User size={24} aria-hidden="true" />}>{buildStrip}</HomeArchiveFold> : buildStrip}</> } } : {}),
@@ -4485,7 +4486,7 @@ export function WaveX2CareerView({
           ['career', Trophy, t('Career', 'Карьера')],
         ] as const).map(([id, Icon, label]) => (
           <RouteFeedbackButton fastNavigation={Boolean(visualPilot && (id!=='matchday'||!availableVeteranReview))} key={id} type="button" data-testid={`wx-tab-${id}`} aria-current={tab === id ? 'page' : undefined} onClick={event => id==='matchday' && availableVeteranReview ? returnVeteranPreparation(event.detail===0) : goFromControl(id, event.detail === 0)}>
-            <Icon size={20} aria-hidden="true" />
+            {courtNoir && !ru ? <DockArtwork kind={id} /> : <Icon size={20} aria-hidden="true" />}
             {label}
             {id === 'matchday' && state.draft && <span className="x2-dock-badge" aria-label={t('Match in progress', 'Матч в процессе')} />}
             {id === 'athlete' && dockPoints > 0 && <span className="x2-dock-count x2-num" data-testid="wx-dock-points" aria-label={`${dockPoints} skill points to use`}>+{dockPoints}</span>}
