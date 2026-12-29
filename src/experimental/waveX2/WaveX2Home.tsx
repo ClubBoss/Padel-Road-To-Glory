@@ -46,7 +46,7 @@ import '../careerWorld/courtNoirHome.css';
 import { TrainingMatchHandoff, type DrillContinuation, type TrainingMatchTarget } from './TrainingMatchHandoff';
 import { savedSetCopy, type SavedSetPhase } from './savedSetPresentation';
 import { HOME_MS } from '../v10c/development';
-import { HomeRoom, openClips, unfold, type HomeRoomLife } from '../careerWorld/HomeRoom';
+import { HomeRoom, openCabinet, openClips, unfold, type HomeRoomLife } from '../careerWorld/HomeRoom';
 import { angleAccess, availableSp, effortRank, netRushAccess, nextTierRank, permanentRank, techniqueAxis, techniqueTier, remainingSp, type RpgState, type TechniqueId } from '../../lib/legacies/progression';
 import { SavedAthleteCadence } from './AthletePlayingProfile';
 import type { DrillReceipt } from './drillProgress';
@@ -356,9 +356,12 @@ export function WaveX2Home({
   </>;
   const world = visualPilot && evolution ? incremental?.world : undefined;
   const noir = courtNoir && Boolean(world);
+  const roomFirst = noir && !world?.living;
   // The two wins and the trophy stand beside the words while this set belongs to the road of the present club.
   const roadPips = noir && !ru && ticketLine && !draftOpen && !eventChoice && !next?.call && state.cleared < 4;
   const workSheet = useRef<HTMLDialogElement>(null);
+  const householdSheet = useRef<HTMLDialogElement>(null);
+  const leaveHousehold = () => householdSheet.current?.close();
   const clubSheet = useRef<HTMLDialogElement>(null);
   const [clubPanels, setClubPanels] = useState<readonly string[]>([]);
   const worldCan = (section: 'gear' | 'clips' | 'invest') => Boolean(world && (!world.open || world.open(section)));
@@ -392,7 +395,7 @@ export function WaveX2Home({
     style={evolution && !evolution.authored ? {filter:homePlateFinish(evolution.tier)} : undefined} draggable={false} decoding="async"
     {...(isX3 ? ({ fetchPriority: 'high' } as Record<string, string>) : {})} />;
   const plateDetails = evolution && <HomeEvolutionDetails tier={evolution.tier} authored={evolution.authored} legacyWings={peakDrillsAllowed(state.archive) ? incremental?.legacyWings : undefined}/>;
-  const stage = world ? <HomeRoom tier={evolution!.tier} plate={plateImage} details={plateDetails} kitColor={athleteKitColor} life={world} noir={noir} equipped={state.archive?.equipped} disabled={disabled || busyPlay} t={t}
+  const stage = world ? <HomeRoom tier={evolution!.tier} plate={plateImage} details={plateDetails} kitColor={athleteKitColor} life={world} noir={noir} externalTrophies={roomFirst} equipped={state.archive?.equipped} disabled={disabled || busyPlay} t={t}
     onGear={onOpenWardrobe} onTrain={onOpenTraining}
     hero={<WaveX3AthleteHero equipped={state.archive?.equipped} pose="home" asleep={world.living?.pose === 'rest'} className="" testId="wx-room-athlete" />} /> : (
     <div className="x2-room-plate-wrap">
@@ -659,10 +662,32 @@ export function WaveX2Home({
           <span className="cw-ticket-other"><X3PairArt name={titleReturn.rivalName} /><span aria-hidden="true"><small>{t('Title set','Титульный сет')}</small><strong>{titleReturn.rivalName}</strong></span><Trophy size={20} aria-hidden="true" /></span>
         </button>}
   </>;
+  const compactCase = roomFirst && !activeCompetition && Boolean(world?.reward);
+  const homeActions = compactCase ? <div className="cn-home-play-row">{actions}{world?.reward}</div> : actions;
+  const workAction = noir && world && noirWork ? <button type="button" data-testid="cn-home-work" aria-haspopup="dialog" disabled={disabled || busyPlay} onClick={() => { leaveHousehold(); openSheet(workSheet.current); }}>
+          <img src={paintedArt("/assets/visual-world/home/camera.webp")} alt="" width={40} height={40} /><span>Work{noirCollect && <small className="cn-home-work-ready" data-testid="cn-home-work-ready">{formatCashCents(world.bankCents)} ready</small>}</span>
+        </button> : null;
+  const householdRail = noir && world ? <nav className="cn-home-rail" aria-label="Clubhouse shortcuts">
+        <button type="button" data-testid="cw-room-train" disabled={disabled || busyPlay} onClick={() => { leaveHousehold(); onOpenTraining(); }}>
+          <img src={paintedArt("/assets/visual-world/home/weights.webp")} alt="" width={40} height={40} /><span>{t('Training','Тренировка')}{world.living && <small className="cn-lh-rail-status" data-testid="cn-lh-home-status">{world.living.pose === 'rest' ? 'Resting' : world.living.pose === 'idle' ? 'Ready' : 'Active'}</small>}</span>
+        </button>
+        {workAction}
+        {worldCan('gear') && <button type="button" data-testid="cw-room-gear" disabled={disabled || busyPlay} onClick={e => { leaveHousehold(); onOpenWardrobe(e.detail === 0); }}>
+          <img src={paintedArt("/assets/visual-world/home/bag.webp")} alt="" width={40} height={40} /><span>Wardrobe</span>
+        </button>}
+        {noirImprove && <button type="button" data-testid="cn-home-improve" disabled={disabled || busyPlay} onClick={e => { leaveHousehold(); showInvest(e); }}>
+          <img className="cn-home-improve-art" src={mobileRoomThumbnail(nextHome?.plate.src ?? plate.src)} alt="" width={40} height={40} decoding="async" /><span>Improve</span>
+        </button>}
+        {noirClub && <button type="button" data-testid="cn-home-clubhouse" aria-haspopup="dialog" disabled={disabled || busyPlay} onClick={() => { leaveHousehold(); openClubhouse(); }}>
+          <img src={paintedArt(DUET_CLUB_EMBLEMS[frontier.index] ?? DUET_CLUB_EMBLEMS[0]!)} alt="" width={40} height={40} decoding="async" /><span>Club{firstDoors && <small className="cn-home-first-note" data-testid="cn-home-new-doors">{doorsLabel}</small>}{noirSpReady && <i className="cn-action-dot is-gold" aria-label="Skill points ready" />}</span>
+        </button>}
+        {roomFirst && world.roomShop && <button type="button" data-testid="cw-room-shop" disabled={disabled || busyPlay} onClick={() => { leaveHousehold(); world.roomShop?.(); }} aria-label="Things for your home"><House size={24} aria-hidden="true"/><span>Decor</span></button>}
+        {roomFirst && world.titles.length > 0 && <button type="button" data-testid="cw-room-trophies" aria-label={t(`Trophy cabinet: ${world.titles.length}`,`Витрина титулов: ${world.titles.length}`)} onClick={e=>{ leaveHousehold(); openCabinet(e.currentTarget,e.detail===0); }}><Trophy size={24} aria-hidden="true"/><span>Titles</span></button>}
+      </nav> : null;
   return (
-    <div id={noir ? "court-noir-home" : undefined} data-world={world ? '' : undefined} data-first-champion={firstDoors||undefined} className={'x2-home x2-enter' + (playtest ? ' x7-home' : '') + (room ? ' lh-home' : '') + (experience ? ' freeze-home' : '') + (premiumHome ? ' premium-home-reflow' : '') + (complete ? ' completion-home' : '') + (clubhouse ? ' clubhouse-home' : '') + (visualPilot ? ' pv-home' : '')} data-testid="wx-home-screen">
+    <div id={noir ? "court-noir-home" : undefined} data-world={world ? '' : undefined} data-first-champion={firstDoors||undefined} data-room-first={roomFirst||undefined} className={'x2-home x2-enter' + (playtest ? ' x7-home' : '') + (room ? ' lh-home' : '') + (experience ? ' freeze-home' : '') + (premiumHome ? ' premium-home-reflow' : '') + (complete ? ' completion-home' : '') + (clubhouse ? ' clubhouse-home' : '') + (visualPilot ? ' pv-home' : '')} data-testid="wx-home-screen">
       <section className="x2-room" data-testid="wx-living-room" data-housing-tier={evolution?.tier ?? tier} data-home-appearance={evolution?.appearance} aria-label={roomName}>
-        {world ? <div className="cw-room-heading">{plaque}{world.saving}</div> : premiumHome && plaque}
+        {world ? <div className={roomFirst ? "cw-room-heading cn-identity-strip" : "cw-room-heading"} data-testid={roomFirst ? "cn-identity-strip" : undefined}>{plaque}{world.saving}</div> : premiumHome && plaque}
         {premiumHome ? <div className="premium-home-stage">{stage}</div> : stage}
         {!premiumHome && !world && plaque}
         {!world && nextMove}
@@ -691,7 +716,7 @@ export function WaveX2Home({
           (firstWinGoal ? t('Win your first set', 'Выиграйте первый сет')
             : !draftOpen && !eventChoice ? next?.champion ? t('Win the club title','Выиграть титул клуба')
               : world ? titleReturn && !ru ? 'Title set is open' : world.objective ?? `${winsToGo(Math.max(1, progress.needed - progress.wins))} to the title set` : t(`Title set · ${progress.wins}/${progress.needed}`, `Титульный сет · ${progress.wins}/${progress.needed}`) : goal)}{roadPips && <RoadPips club={state.cleared} wins={progress.wins} needed={progress.needed} />}</p>
-          {noir && !ru && rival && ticketLine?.tone === 'first' ? <div className="cw-ticket-style"><PairStyle pair={rival} note="New pair" /></div> : world && ticketLine && ticketSets ? <div className="cw-ticket-versus" data-testid="pv-home-record" data-tone={ticketLine.tone}><Versus won={ticketSets.won} lost={ticketSets.lost} label={ticketLine.text} /></div> : ticketLine && <p className="pv-home-record" data-testid="pv-home-record" data-tone={ticketLine.tone}>{ticketLine.text}</p>}</> : <div className="x2-ticket-head">
+          {noir && !ru && rival && ticketLine?.tone === 'first' ? <div className="cw-ticket-style"><PairStyle pair={rival} note="New pair" /></div> : world && ticketLine && ticketSets ? roomFirst ? null : <div className="cw-ticket-versus" data-testid="pv-home-record" data-tone={ticketLine.tone}><Versus won={ticketSets.won} lost={ticketSets.lost} label={ticketLine.text} /></div> : ticketLine && <p className="pv-home-record" data-testid="pv-home-record" data-tone={ticketLine.tone}>{ticketLine.text}</p>}</> : <div className="x2-ticket-head">
           {playtest ? (
             <div>
               <span className="x2-eyebrow club-venue-eyebrow">
@@ -725,7 +750,7 @@ export function WaveX2Home({
           )}
         </div>}
 
-        {actionBeforeLineup && actions}
+        {actionBeforeLineup && homeActions}
         {!noir && alternateTicket}
         {!visualPilot && rewardActions}
         {!visualPilot && actionBeforeLineup && !draftOpen && storyPin}
@@ -741,7 +766,7 @@ export function WaveX2Home({
         {!visualPilot && complete && !draftOpen && last && <p className="completion-home-last" data-testid="completion-home-last">
           <History size={14} aria-hidden="true" /> {t('Last set', 'Прошлый сет')} · {last.scoreLabel} · {last.rival}
         </p>}
-        {!actionBeforeLineup && actions}
+        {!actionBeforeLineup && homeActions}
         {playtest && clubhouse && living && crownSeriesResume && !draftOpen && !activeTour &&
           !state.trialPartner && !disabled && !busyPlay && (
           <button type="button" className="x2-btn is-quiet" style={{ minHeight:44 }}
@@ -753,25 +778,21 @@ export function WaveX2Home({
       {noir && !ru && !activeCompetition && showTrainingMatch && <TrainingMatchHandoff compact receipt={drillReceipt} target={trainingMatch} continuation={continuation || undefined} ru={ru} t={t} />}
       {visualPilot && !world && (firstGear || (!activeTour && onOpenCases && collectionMastery && caseReadiness(state))) &&
         <div className="pv-home-reward-action" data-testid="pv-home-reward-action">{rewardActions}</div>}
-      {noir && world?.reward}
-      {noir && world && <nav className="cn-home-rail" aria-label="Clubhouse shortcuts">
-        <button type="button" data-testid="cw-room-train" disabled={disabled || busyPlay} onClick={onOpenTraining}>
-          <img src={paintedArt("/assets/visual-world/home/weights.webp")} alt="" width={40} height={40} /><span>{t('Training','Тренировка')}{world.living && <small className="cn-lh-rail-status" data-testid="cn-lh-home-status">{world.living.pose === 'rest' ? 'Resting' : world.living.pose === 'idle' ? 'Ready' : 'Active'}</small>}</span>
+      {noir && !compactCase && world?.reward}
+      {roomFirst ? <div className="cn-home-secondary">
+        <button type="button" className="cn-home-actions" data-testid="cn-home-actions" aria-haspopup="dialog" onClick={() => openSheet(householdSheet.current)}>
+          <House size={20} aria-hidden="true"/><strong>Home activities</strong>
+          {noirCollect && world && <small>Work · {formatCashCents(world.bankCents)} ready</small>}
+          <span aria-hidden="true">›</span>
         </button>
-        {noirWork && <button type="button" data-testid="cn-home-work" aria-haspopup="dialog" disabled={disabled || busyPlay} onClick={() => openSheet(workSheet.current)}>
-          <img src={paintedArt("/assets/visual-world/home/camera.webp")} alt="" width={40} height={40} /><span>Work{noirCollect && <small className="cn-home-work-ready" data-testid="cn-home-work-ready">{formatCashCents(world.bankCents)} ready</small>}</span>
-        </button>}
-        {worldCan('gear') && <button type="button" data-testid="cw-room-gear" disabled={disabled || busyPlay} onClick={e => onOpenWardrobe(e.detail === 0)}>
-          <img src={paintedArt("/assets/visual-world/home/bag.webp")} alt="" width={40} height={40} /><span>Wardrobe</span>
-        </button>}
-        {noirImprove && <button type="button" data-testid="cn-home-improve" disabled={disabled || busyPlay} onClick={showInvest}>
-          <img className="cn-home-improve-art" src={mobileRoomThumbnail(nextHome?.plate.src ?? plate.src)} alt="" width={40} height={40} decoding="async" /><span>Improve</span>
-        </button>}
-        {noirClub && <button type="button" data-testid="cn-home-clubhouse" aria-haspopup="dialog" disabled={disabled || busyPlay} onClick={openClubhouse}>
-          <img src={paintedArt(DUET_CLUB_EMBLEMS[frontier.index] ?? DUET_CLUB_EMBLEMS[0]!)} alt="" width={40} height={40} decoding="async" /><span>Club{firstDoors && <small className="cn-home-first-note" data-testid="cn-home-new-doors">{doorsLabel}</small>}{noirSpReady && <i className="cn-action-dot is-gold" aria-label="Skill points ready" />}</span>
-        </button>}
-      </nav>}
-      {noir && world && returnPanel}
+        <Sheet ref={householdSheet} id="cn-home-activities-sheet" title="Home activities">
+          {householdRail}
+          <details className="cn-home-recent"><summary><History size={17} aria-hidden="true"/>Recent activity</summary>{returnPanel}
+            <div onClickCapture={e=>{ if ((e.target as HTMLElement).closest('[data-testid="cw-story-row"]')) leaveHousehold(); }}>{world?.story}</div>
+          </details>
+        </Sheet>
+      </div> : householdRail}
+      {noir && world && !roomFirst && returnPanel}
       {noir && (buildUp || titleReturn) && <div className="cn-home-alternates">{alternateTicket}</div>}
       {noir && world && noirWork && <Sheet ref={workSheet} id="cn-home-work-sheet" title="Work">
         <div className="cn-work-body">
@@ -813,7 +834,7 @@ export function WaveX2Home({
         </div>
       </Sheet>}
       {((compactReturn && !noir) || (noir && !world)) && returnPanel}
-      {world?.story}
+      {!roomFirst && world?.story}
       {visualPilot && !world && <nav className="pv-home-rail" aria-label={t('Clubhouse shortcuts','Быстрый доступ')}>
         {roomActions}
         {gymAnchor}

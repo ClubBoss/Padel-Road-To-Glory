@@ -27,6 +27,7 @@ export type HomeRoomLife = Readonly<{
   /** What a full home bank holds and how long an empty one takes to fill. */ full?: Readonly<{ cents: number; hours: number }>;
   more?: ReactNode;
   /** Things the player bought for the home and the way to choose them. */ lived?: ReactNode;
+  /** Existing Decor callback, surfaced outside the ordinary room artwork. */ roomShop?: () => void;
   /** The raffle racket of the story, or the ticket that stays when the racket is given away. Opens the chapter it belongs to. */ keepsake?: Readonly<{ peel: Peel; given: boolean; onOpen?: () => void }>;
   /** Living Home TEST: what the athlete is doing, the equipment as its trainers' levels draw it, and the sponsors behind the income. */ living?: Readonly<{ pose: 'idle' | 'rest' | DrillId; part: number; badge?: ReactNode; says: string; kit: ReactNode; onDeals?: () => void }>;
   /** Living Home TEST: the line over Play while the title set waits for more than wins. */ objective?: string;
@@ -113,8 +114,8 @@ export function openCabinet(from: HTMLElement, keyboard: boolean) {
  * The whole room with the athlete at true size inside it: feet on the floor, head below the door frame.
  * Earned trophies stand on the ledge of the wall and a running drill is shown above the athlete.
  */
-export function HomeRoom({ tier, plate, details, hero, kitColor, life, equipped, disabled, onGear, onTrain, t, noir = false }: {
-  noir?: boolean; tier: number; plate: ReactNode; details?: ReactNode; hero: ReactNode; kitColor?: string; life: HomeRoomLife; equipped?: ArchiveLoadout; disabled: boolean; onGear: (keyboard: boolean) => void; onTrain: () => void; t: T;
+export function HomeRoom({ tier, plate, details, hero, kitColor, life, equipped, disabled, onGear, onTrain, t, noir = false, externalTrophies = false }: {
+  noir?: boolean; externalTrophies?: boolean; tier: number; plate: ReactNode; details?: ReactNode; hero: ReactNode; kitColor?: string; life: HomeRoomLife; equipped?: ArchiveLoadout; disabled: boolean; onGear: (keyboard: boolean) => void; onTrain: () => void; t: T;
 }) {
   const spot = homeSpot(tier), shown = onLedge(life.titles, spot.places), [x0, y0, x1, y1] = spot.ledge;
   const Drill = life.drill && AXIS_ICON[life.drill.axis], living = life.living, plateTier = Math.max(0, Math.min(THINGS.length - 1, tier));
@@ -142,7 +143,7 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, equipped,
         style={style} onClick={e => does === 'gear' ? onGear(e.detail === 0) : does === 'train' ? onTrain() : openClips(e.currentTarget, e.detail === 0)}>
         {object}<i><Icon size={13} aria-hidden="true" /></i></button>; })}
     {life.lived}
-    {shown.length > 0 && <button type="button" className={noir ? "cw-ledge cn-room-trophy" : "cw-ledge"} data-testid="cw-room-trophies" onClick={e => openCabinet(e.currentTarget, e.detail === 0)}
+    {shown.length > 0 && !externalTrophies && <button type="button" className={noir ? "cw-ledge cn-room-trophy" : "cw-ledge"} data-testid="cw-room-trophies" onClick={e => openCabinet(e.currentTarget, e.detail === 0)}
       aria-label={t(`Trophy cabinet: ${life.titles.length}`, `Витрина титулов: ${life.titles.length}`)}
       style={noir ? undefined : { left: `${x0 - 3}%`, right: `${100 - x1 - 3}%`, top: `${y1 - 9}%`, bottom: `${100 - y0 - 2}%` }}>
       {noir && <><Trophy size={24} aria-hidden="true" /><small>Titles</small></>}
