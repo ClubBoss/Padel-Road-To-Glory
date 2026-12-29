@@ -3304,6 +3304,7 @@ export function WaveX2CareerView({
                 ordinaryQuickPrep={developmentPreparationEnabled && trainingMode === 'quick'}
                 preparedReturn={preparedDevelopment && preparedIntent && trainingMode && !disabled && !problemText && !onReopen && !pendingPlay
                   ? {rival: preparedIntent.rivalName, mode: trainingMode, open: openMatchday} : undefined}
+                matchReturn={developmentMatch}
                 disabled={disabled || (reviewAllocation && Boolean(problemText || onReopen || pendingPlay))}
                 ru={ru} act={convergence.act} />
             </details> : undefined}

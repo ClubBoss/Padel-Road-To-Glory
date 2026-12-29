@@ -24,8 +24,10 @@ const copy = {
   endurance: ['Earth · Endurance', 'Земля · Выносливость'],
 } as const;
 
-export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWithRpg = false, directEarthTraining = false, reviewPermanentAllocation = false, ordinaryQuickPrep = false, preparedReturn, clubhouseCadence = false, comparePointPlans = false, controlPlan, integratedRpg = false, staminaCareer = false, sportingChoice = false, ordinaryPracticeReturn = false }: {
+export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWithRpg = false, directEarthTraining = false, reviewPermanentAllocation = false, ordinaryQuickPrep = false, preparedReturn, clubhouseCadence = false, comparePointPlans = false, controlPlan, integratedRpg = false, staminaCareer = false, sportingChoice = false, ordinaryPracticeReturn = false, matchReturn }: {
   preparedReturn?: TrainingMatchTarget;
+  /** The way back to the next rival after a point is saved, when no exact preparation was recorded. */
+  matchReturn?: TrainingMatchTarget;
   /** Decoded current ordinary court law, not inferred from XP, query or learned status. */
   sportingChoice?: boolean;
   /** Existing exact prepared ordinary target, with no active training or protected practice boundary. */
@@ -91,6 +93,8 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
   const [pendingPoint, setPendingPoint] = useState<PointAllocationMark>();
   const savedPoint = noir && !wait ? pointAllocationReceipt(pendingPoint,rpg,delta) : null;
   const savedLesson = mayChangeTechnique && savedPoint?.lessons.find(id=>id==='soft_angle' || (integratedRpg && id==='net_rush'));
+  const savedBase = savedPoint && savedPoint.axis !== 'endurance' ? delta.athlete.axes[savedPoint.axis] : 0;
+  const backToMatch = savedPoint ? preparedReturn ?? matchReturn : undefined;
   // Passive clock ticks are deliberately not part of the key: the reviewed rank,
   // point budget, technique and worn kit stay valid only while these inputs match.
   const key = reviewPermanentAllocation ? JSON.stringify([delta.athlete.createdAtMs,delta.matchSeq,rpg.xp,rpg.sets,
@@ -161,7 +165,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
     {!noir && hasLongAthlete(rpg) && nextPoint!==undefined && rpg.xp>=160 && <small>{t("Next skill point at","Следующее очко развития при")} {nextPoint} XP</small>}
     {!noir && hasLongAthlete(rpg) && nextPoint===undefined && <small>{t("All skill points earned. Further levels mark career experience.","Все очки развития получены. Дальнейшие уровни отражают опыт карьеры.")}</small>}
     {savedPoint && <div role="status" className="road13-saved-point" data-testid="road13-point-saved">
-      <strong>{copy[savedPoint.axis][0].split(' · ')[1]} rank {savedPoint.rankBefore} → {savedPoint.rankAfter} saved</strong>
+      <strong>{copy[savedPoint.axis][0].split(' · ')[1]} {savedBase + savedPoint.rankBefore} → {savedBase + savedPoint.rankAfter} saved</strong>
       <small>{savedPoint.remaining} {savedPoint.remaining===1?'skill point':'skill points'} left. No Cash or XP spent.</small>
       {savedPoint.lessons.length > 0 && <small>
         {savedPoint.lessons.map(id=>ordinaryTechniqueName(id,false)).join(' and ')} ready to learn for free.
@@ -174,6 +178,9 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
           const action = savedLesson==='soft_angle' ? techniqueControl.current : rushControl.current;
           action?.focus();
         }}>Review {ordinaryTechniqueName(savedLesson,false)}</button>}
+      {backToMatch && <button type="button" className={savedPoint.remaining === 0 ? 'x2-cta road13-back-to-match' : 'x2-btn is-quiet road13-back-to-match'}
+        data-testid="attributes-back-to-match" onClick={event => backToMatch.open(event.detail === 0)}>
+        Match setup · {backToMatch.rival}</button>}
     </div>}
     <div className="legacy-cadence" data-testid="convergence-cadence">
       {nextXp ? <>
@@ -203,13 +210,15 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
       'Эти очки и «Мягкий угол» не влияют на быстрые сеты. Тренируйте силу, ловкость или контроль, чтобы приблизиться к базовому рангу, который учитывается в быстром сете.',
     )}</p>}
     {showQuickPrep && !noir && <small id={liveStatLegend}>{t('Live stats below include development ranks and equipped kit.', 'Ниже характеристики для Live с учётом развития и экипировки.')}</small>}
-    {noir && <p className="r8-kicker">Development ranks · not base or gear</p>}
+    {noir && <p className="r8-kicker">Base + points · no gear</p>}
     <div className="legacy-axes">
       {axes.map(axis => {
         const core = (axis === 'endurance' ? 0 : delta.athlete.axes[axis]) + permanentRank(rpg, axis);
         const kit = axis === 'endurance' ? 0 : gear[axis];
         const [element, name] = copy[axis][ru ? 1 : 0].split(' · ');
-        const rank = noir ? String(permanentRank(rpg,axis)) : core + (kit ? ' +' + gearValue(kit) : '');
+        // Court Noir shows the number the athlete tiles show, and says how much of it came from points.
+        const fromPoints = noir ? permanentRank(rpg,axis) : 0;
+        const rank = noir ? String(core) : core + (kit ? ' +' + gearValue(kit) : '');
         const ready = !wait && free > 0;
         const reviewRpg = ready && rpg.techniqueProfileV1 === 'ordinary-techniques-v1' &&
           !delta.tour?.active && !delta.trialPartner && !delta.sportResearch ? allocate(rpg,axis) : undefined;
@@ -225,6 +234,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
             : t('Invest a point: ', 'Вложить очко: ') : '') + copy[axis][ru ? 1 : 0] + ' ' + rank + (unlock ? t('. Opens: ', '. Откроет: ') + unlock : '')}>
           <span>{noir ? <span className="cn-attr-axis-label">{axis === 'power' ? <Flame size={14} aria-hidden="true" /> : axis === 'agility' ? <Footprints size={14} aria-hidden="true" /> : axis === 'control' ? <Crosshair size={14} aria-hidden="true" /> : <Mountain size={14} aria-hidden="true" />}{{power:'Shot pace',agility:'Movement',control:'Accuracy',endurance:'Stamina'}[axis]}</span> : element}</span>{' '}<strong>{rank}</strong>{' '}
           <b>{name}</b>{ready && <i aria-hidden="true">+</i>}
+          {fromPoints > 0 && <small className="road13-from-points" data-testid={'road13-from-points-'+axis}>+{fromPoints} from {fromPoints === 1 ? 'a point' : 'points'}</small>}
           {unlock && <small className="am9-axis-unlock-hint" data-testid={'am9-axis-unlock-'+axis}>→ {unlock}</small>}
         </button>;
       })}
@@ -243,7 +253,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
       {specializationCue.action && <button type="button" className="x2-btn is-small is-quiet" data-testid="legacy-open-soft-angle"
         onClick={openTechniqueSection}>{specializationCue.action}</button>}
     </div>}
-    {!wait && preparedReturn && <div className="x2-row" data-testid="wx-attributes-prepared-return">
+    {!wait && preparedReturn && (!backToMatch || canReturnToPractice) && <div className="x2-row" data-testid="wx-attributes-prepared-return">
       <small>{t(`Prepared rival: ${preparedReturn.rival}`, `Выбранный соперник: ${preparedReturn.rival}`)}</small>
       <button type="button" className="x2-btn is-small" style={{minHeight:44}}
         onClick={event => preparedReturn.open(event.detail === 0)}>
