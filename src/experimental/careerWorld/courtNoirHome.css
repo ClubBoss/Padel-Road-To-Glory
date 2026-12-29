@@ -1363,3 +1363,34 @@
   outline: 2px solid var(--cn-gold);
   outline-offset: 2px;
 }
+
+/* An unaffordable club project is still a real aspiration, but must not
+ * monopolize the mobile investment chooser ahead of available gym actions.
+ * Keep the full-width illustration once the project can actually be funded. */
+#court-noir-home .cn-invest .cw-spend li[data-kind="project"] button:disabled {
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 8px 12px 8px 8px;
+}
+#court-noir-home .cn-invest .cw-spend li[data-kind="project"] button:disabled .cw-club {
+  grid-column: auto;
+  width: 76px;
+  height: 64px;
+  aspect-ratio: auto;
+}
+#court-noir-home .cn-invest .cw-spend li[data-kind="project"] button:disabled .cw-offer {
+  padding: 0;
+}
+#court-noir-home .cn-invest .cw-spend li[data-kind="project"] button:disabled b {
+  padding-right: 0;
+}
+@media (max-width:350px) {
+  #court-noir-home .cn-invest .cw-spend li[data-kind="project"] button:disabled {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  #court-noir-home .cn-invest .cw-spend li[data-kind="project"] button:disabled .cw-club {
+    width: 56px;
+    height: 52px;
+  }
+}
