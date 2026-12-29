@@ -29,7 +29,7 @@ function protect(raw) {
  const h=unwrap(raw.career[0].payload),d=unwrap(h.delta);
  return {seq:d.matchSeq,identity:d.athlete.createdAtMs,wins:d.wins,cleared:d.cleared,titles:d.titles,
   claims:sortedClaims(raw.claims),bank:d.bankCents,xp:d.xp,housing:d.housing,gear:d.equipment,kit:d.athleteKit,learned:d.learned,equipped:d.equipped,inc:h.inc,world:d.world,athlete:d.athlete,rpg:h.rpg,archive:d.archive,axes:d.athlete.axes,economy:d.athlete.economy,
-  result:h.result,draft:d.draft,tour:d.tour,rating:d.ratingTestV1,training:d.training,development:d.development};
+  result:h.result,reservation:h.reservation,interrupted:h.interrupted,draft:d.draft,tour:d.tour,rating:d.ratingTestV1,training:d.training,development:d.development};
 }
 function inputs(indexFile) {
  const index=read(indexFile),dir=path.dirname(indexFile);
@@ -44,7 +44,7 @@ function inputs(indexFile) {
   const protectedValue=protect(value), d=unwrap(unwrap(value.career[0].payload).delta);
   assert(protectedValue.seq===ref.seq,'Fixture sequence differs from pin');
   assert(value.claims.length===ref.claims,'Fixture claim count differs from pin');
-  samples[key]={key,kind:'signed-qa-carrier',file,sha:ref.sha256,seq:ref.seq,producer:ref.producer,value,protected:protectedValue,clock:d.clockMs};
+  samples[key]={key,kind:'signed-qa-carrier',file,sha:ref.sha256,seq:ref.seq,producer:ref.producer,value,protected:protectedValue,clock:d.clockMs,identity:unwrap(value.career[0].payload).identity};
  }
  return {register:index.register,samples,indexHash:hashFile(indexFile)};
 }
@@ -66,18 +66,22 @@ async function snapshot(page) {
  });
 }
 async function init(page,url,sample,mode) {
- if(sample.kind==='signed-qa-carrier')await page.clock.setFixedTime(sample.clock);
+ const caseMode=mode==='case-flow'||mode==='receipt-case-readback';
+ if(sample.kind==='signed-qa-carrier')await page.clock.setFixedTime(caseMode?Number(sample.identity):sample.clock);
  await page.goto(url+'/?lang=en');
  await page.locator('[data-testid=hero-intro-go],[data-testid=wx-tab-home]').first().waitFor();
  await dismiss(page);await sel(page,'wx-tab-home').waitFor();
  if(sample.kind==='signed-qa-carrier'){
-  await page.evaluate(async value=>{
+  await page.evaluate(async ({value,caseMode,identity})=>{
    const name=(await indexedDB.databases()).find(x=>x.name?.includes('ledger')).name;
    await new Promise((ok,no)=>{const q=indexedDB.open(name);q.onsuccess=()=>{const db=q.result,t=db.transaction(['career','claims'],'readwrite');for(const k of ['career','claims']){const st=t.objectStore(k);st.clear();for(const row of value[k])st.put(row);}t.oncomplete=()=>{db.close();ok();};t.onerror=()=>no(t.error);};q.onerror=()=>no(q.error);});
-   localStorage.clear();sessionStorage.clear();
+   const noteKey='padel_rtg_career_world_sealed_cases_v1';const originalNote=caseMode?localStorage.getItem(noteKey):null;
+   if(caseMode){const n=JSON.parse(originalNote??'null');if(!n||n.id!==identity||n.from!==0||n.opened.length!==0)throw Error('Refuse case readback: no real app-generated empty-career reveal note');}
+   localStorage.clear();sessionStorage.clear();if(originalNote)localStorage.setItem(noteKey,originalNote);
    for(const [k,v] of value.local??[])localStorage.setItem(k,v);
-  },sample.value);
-  if(mode==='receipt-readback'){
+  },{value:sample.value,caseMode,identity:sample.identity});
+  if(caseMode)await page.clock.setFixedTime(sample.clock);
+  if(mode==='receipt-readback'||mode==='receipt-case-readback'){
    const h=unwrap(sample.value.career[0].payload),r=h.result?.receipt;
    assert(r&&r.seq===sample.seq&&r.identity===h.identity&&sample.value.claims.some(c=>c.state==='applied'&&c.matchId===r.matchId&&c.outcomeDigest===r.outcomeDigest),'Receipt must have exact matching applied claim');
    await page.evaluate(async ({id,r,matchId})=>{const db=(await indexedDB.databases()).find(x=>x.name?.includes('ledger'))?.name;sessionStorage.setItem(db+':pending-receipt',JSON.stringify([id,r,matchId]));},{id:h.identity,r:r.reservation,matchId:r.matchId});
@@ -103,18 +107,52 @@ async function closeSheets(page) {
  // A lingering modal must not produce a false anchor from the underlying view.
  assert(await page.locator('dialog[open]:visible,[role=dialog][aria-modal=true]:visible').count()===0,'Previous modal could not close');
 }
+// The actual case button pulses, so Playwright's stability requirement may
+// reject a visibly tappable target. Use a real touchscreen tap only after
+// checking the center hit, never invoke the DOM handler or force-click.
+async function realTap(page,id) {
+ const t=sel(page,id);await t.waitFor();
+ const b=await t.evaluate(e=>{const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return {x,y,hit:!e.disabled&&e.contains(document.elementFromPoint(x,y))};});
+ assert(b.hit,'Real touch target not hit: '+id);await page.touchscreen.tap(b.x,b.y);
+}
+async function seekCase(page,target) {
+ const dialog=sel(page,'cw-case');
+ if(!await dialog.isVisible().catch(()=>false)){await realTap(page,'cw-case-open');await dialog.waitFor();}
+ const order=['opening','item','cash','pp','summary'];
+ for(let i=0;i<6;i++){
+  const at=await dialog.getAttribute('data-page');if(at===target)return;
+  assert(order.indexOf(at)<order.indexOf(target),'Case stage already passed: '+at);
+  if(at==='opening'){try{await realTap(page,'cw-case-reveal');}catch{ /* genuine timer may finish concurrently; wait for item */ }await page.locator('[data-testid=cw-case][data-page=item]').waitFor();}
+  else{await realTap(page,'cw-case-advance');await page.locator('[data-testid=cw-case]:not([data-page="'+at+'"])').waitFor();}
+ }
+ throw Error('Could not reach real case page '+target);
+}
 async function routeCapture(page,variant) {
- if(variant.mode!=='receipt-readback')await closeSheets(page);
- for(const id of variant.steps){
-  const button=sel(page,id);await button.waitFor();
+ if(!['receipt-readback','receipt-case-readback','case-flow','court-readback'].includes(variant.mode))await closeSheets(page);
+ if(variant.mode==='court-readback'){
+  if(!await sel(page,'live-practice-court').isVisible().catch(()=>false)){
+   await sel(page,'wx-tab-home').tap();await sel(page,'wx-home-play').tap();await sel(page,'wx-play-live').tap();await sel(page,'live-practice-court').waitFor();
+  }
+  if(variant.courtStage!=='live'){
+   const pause=page.getByRole('button',{name:'Pause',exact:true});if(await pause.isVisible().catch(()=>false))await pause.tap();
+   await sel(page,'pause-matchup-cast').waitFor();
+  }
+  if(variant.courtStage==='menu')await page.getByRole('button',{name:'Menu',exact:true}).tap();
+ }else if(variant.mode==='case-flow'){
+  await seekCase(page,variant.casePage??'summary');
+  if(variant.reload)await realTap(page,'cw-case-done');
+ }else for(const id of variant.steps){
+  const button=typeof id==='object'?page.locator(id.selector).filter({visible:true}).first():sel(page,id);await button.waitFor();
   if((await button.getAttribute('aria-selected'))!=='true'&&(await button.getAttribute('aria-current'))!=='page'){
    await button.tap();await page.waitForTimeout(130);
   }
  }
+ if(variant.casePage)await page.locator('[data-testid=cw-case][data-page="'+variant.casePage+'"]').waitFor();
+ if(variant.reload){await page.reload();await sel(page,'wx-tab-home').waitFor();await dismiss(page);assert(await page.locator('[data-testid=cw-case-open]:visible').count()===0,'Earned reveal note did not persist');}
  const anchor=sel(page,variant.anchor);await anchor.waitFor();
  await page.evaluate(()=>{const d=document.querySelector('dialog[open] .cw-sheet-body');if(d)d.scrollTop=0;const x=document.querySelector('.x2-main');if(x)x.scrollTop=0;document.scrollingElement.scrollTop=0;});
  if(variant.scroll)await anchor.evaluate(e=>e.scrollIntoView({block:'start',behavior:'instant'}));
- await page.evaluate(async()=>{const bounded=p=>Promise.race([p,new Promise(resolve=>setTimeout(resolve,1200))]);await bounded(document.fonts.ready);const images=[...document.images].filter(e=>e.getBoundingClientRect().top<innerHeight&&e.getBoundingClientRect().bottom>0);await bounded(Promise.all(images.map(e=>e.complete?Promise.resolve():e.decode().catch(()=>{}))));});
+ if(variant.mode!=='court-readback')await page.evaluate(async()=>{const bounded=p=>Promise.race([p,new Promise(resolve=>setTimeout(resolve,1200))]);await bounded(document.fonts.ready);const images=[...document.images].filter(e=>e.getBoundingClientRect().top<innerHeight&&e.getBoundingClientRect().bottom>0);await bounded(Promise.all(images.map(e=>e.complete?Promise.resolve():e.decode().catch(()=>{}))));});
  return anchor.evaluate((e,primary)=>{const r=e.getBoundingClientRect(),d=document.querySelector('.x2-dock')?.getBoundingClientRect(),m=document.querySelector('dialog[open]')??document.querySelector('[role=dialog][aria-modal=true]');const ui=m??document.querySelector('main')??document.body;const t=primary?[...ui.querySelectorAll('[data-testid]')].find(x=>x.dataset.testid===primary&&x.getClientRects().length):null;
  const measure=t=>{if(!t)return null;const b=t.getBoundingClientRect(),top=Math.max(0,b.top),bottom=Math.min(innerHeight,m?innerHeight:d?.top??innerHeight,b.bottom),left=Math.max(0,b.left),right=Math.min(innerWidth,b.right);const visibleWidth=Math.max(0,right-left),visibleHeight=Math.max(0,bottom-top);const hit=visibleWidth>0&&visibleHeight>0&&t.contains(document.elementFromPoint((left+right)/2,(top+bottom)/2));return {testId:primary,label:t.innerText.trim().slice(0,200),width:b.width,height:b.height,visibleWidth,visibleHeight,clipped:visibleHeight+0.5<b.height||visibleWidth+0.5<b.width,hit,disabled:Boolean(t.disabled),touch44:b.width>=44&&b.height>=44};};
  return {primary:measure(t),renderedScreenTextSample:ui.innerText.trim().replace(/\s+/g,' ').slice(0,240),top:r.top,bottom:r.bottom,width:r.width,height:r.height,dockTop:d?.top??innerHeight,visibleInViewport:r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth,
@@ -174,7 +212,8 @@ async function run(args) {
   try{
    for(const items of groups.values()){
     const {sample,viewport}=items[0],[width,height]=viewport.split('x').map(Number);
-    const ctx=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:1,locale:'en-US',reducedMotion:'reduce'}),page=await ctx.newPage();page.setDefaultTimeout(5000);
+    items.sort((a,b)=>(a.variant.order??0)-(b.variant.order??0));
+    const ctx=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:1,locale:'en-US',reducedMotion:items[0].variant.mode==='case-flow'?'no-preference':'reduce'}),page=await ctx.newPage();page.setDefaultTimeout(5000);
     const errors=[];page.on('pageerror',e=>errors.push(String(e)));
     try{
      const before=await init(page,url,sample,items[0].variant.mode);

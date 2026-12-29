@@ -2,6 +2,7 @@
  * of the owner-provided live register; absent routes deliberately stay UNKNOWN. */
 const v=(id,sample,steps,anchor,scope='FULL',primary=null,scroll=false)=>({id,sample,steps,anchor,scope,primary,scroll});
 const receipt=(id,sample,steps,anchor,primary=null)=>({...v(id,sample,steps,anchor,'PARTIAL',primary),mode:'receipt-readback'});
+const flow=(id,steps,anchor,order,casePage,primary=null,reload=false)=>({...v(id,'first1',steps,anchor,'PARTIAL',primary),mode:'case-flow',order,casePage,reload});
 const A='wx-tab-athlete', M='wx-tab-matchday', H='wx-tab-home', C='wx-tab-career';
 export const recipes = {
   'UX-S03': {family:'home',coverage:'Fresh ordinary Home first view',variants:[v('fresh','fresh',[H],'wx-home-play','FULL','wx-home-play')]},
@@ -50,6 +51,24 @@ export const recipes = {
   'UX-S62': {family:'career',coverage:'Records archive entry; no deep backup or later competition history',variants:[v('records','early13',[C,'cw-career-deck-archive'],'cm-career-disclosure-last-set','PARTIAL')]},
   'UX-AG02': {family:'athlete',coverage:'Fresh Athlete Training with zero sets; Gear gated until first win',variants:[v('fresh-athlete','fresh',[A],'wx-training-panel','FULL','wx-train-power')]},
   'UX-AG04': {family:'home',coverage:'Name/look editor actual existing athlete; no changes',variants:[v('name-look','early13',[H,'hero-edit'],'hero-intro','FULL','hero-intro-go')]},
+  'UX-S02': {family:'career',coverage:'Opened actual reached chapter illustration readback; no scene acknowledgement',variants:[{...v('chapter-scene','early13',[C,'cw-career-deck-story','cw-board-chapters','cw-chapter-2'],'cw-scene','PARTIAL','cw-scene-next'),mode:'scene-view'}]},
+  'UX-S05': {family:'home',coverage:'Authentic ordinary 60-set career, settled with all claims',variants:[v('late-ordinary','later60',[H],'wx-home-play','FULL','wx-home-play')]},
+  'UX-S24': {family:'result',coverage:'Actual signed first-win receipt readback with app-generated pending case note; not new settlement',variants:[{...receipt('first-win','first1',[],'cw-case-open','cw-case-open'),mode:'receipt-case-readback'}]},
+  'UX-S28': {family:'athlete',coverage:'Actual owned Grip alternative in 30-set career, no equip',variants:[v('owned-compare','later30',[A,'wx-subtab-equipment','wx-slot-overgrip','cn-compare-owned','wx-compare-2:overgrip:common'],'cn-compare-verdict','PARTIAL',null,true)]},
+
+  'UX-U12': {family:'career',coverage:'Reached later chapter gallery at 60 real simulated sets; not all future scenes',variants:[v('later-chapters','later60',[C,'cw-career-deck-story','cw-board-chapters'],'cn-chapter-hero','PARTIAL')]},
+  'UX-S64': {family:'result',coverage:'Actual already-earned first-win case with empty-career native reveal note, anticipation before reveal; not a new payout',variants:[flow('opening',[H,'cw-case-open'],'cw-case',1,'opening','cw-case-reveal')]},
+  'UX-S65': {family:'result',coverage:'First-win earned item reveal, exact signed archive receipt, not new grant',variants:[flow('item',[],'cw-case-item',2,'item','cw-case-advance')]},
+  'UX-S66': {family:'result',coverage:'Actual separate cash and PP reveal pages from same earned receipt',variants:[flow('cash',['cw-case-advance'],'cw-case-cash',3,'cash','cw-case-advance'),flow('pp',['cw-case-advance'],'cw-case-pp',4,'pp','cw-case-advance')]},
+  'UX-S67': {family:'result',coverage:'Actual earned receipt summary, no Wear action',variants:[flow('summary',['cw-case-advance'],'cw-case-done',5,'summary','cw-case-done')]},
+  'UX-S26': {family:'result',coverage:'Aggregate receipt view within the same genuine reveal flow; separate stage evidence S64–S67',variants:[flow('aggregate',[],'cw-case',6,'summary','cw-case-done')]},
+  'UX-U13': {family:'result',coverage:'From genuine banked case Home through reveal to Keep current kit, then reload; no new payout and no kit change; readback not freshly earned browser match',variants:[flow('keep-reload',['cw-case-done'],'wx-home-play',7,null,'wx-home-play',true)]},
+  'UX-U11': {family:'match',coverage:'Actual interrupted signed two-point checkpoint, Home and actual review-resume entry for genuine interrupted checkpoint; actual resumed court evidence S19/S21/AG03',variants:[v('interrupted-home','interrupted8',[H],'wx-home-play','PARTIAL','wx-home-play'),v('interrupted-review','interrupted8',[H,'wx-home-play'],'wx-play-live','PARTIAL','wx-play-live')]},
+  'UX-S32': {family:'athlete',coverage:'Older-series case quote against genuinely earned PP; no purchase',variants:[v('older-quote','later30',[A,'wx-subtab-equipment','wx-collection-shortcut','wx-col-pools','wx-col-tier-1','wx-col-view-slot','wx-col-slot-wristband','wx-col-model-1:wristband:common','wx-col-review-past-case'],'wx-past-series-quote','PARTIAL','wx-past-series-buy',true)]},
+  'UX-S41': {family:'athlete',coverage:'Mastery/element training review from actual 60-set carrier; no enrollment',variants:[v('mastery','later60',[A,'wx-subtab-training','cw-tool-elements'],'cw-tool-elements-sheet','PARTIAL')]},
+  'UX-S19': {family:'match',coverage:'Real resumed two-point interrupted title court (Assisted Auto); exact applied claims/score preserved, no full new set',variants:[{...v('actual-court','interrupted8',[],'live-practice-court','PARTIAL','match-speed'),mode:'court-readback',order:1,courtStage:'live'}]},
+  'UX-S21': {family:'match',coverage:'Actual resumed title court paused at same score; no settlement or control change',variants:[{...v('pause','interrupted8',[],'pause-matchup-cast','PARTIAL'),mode:'court-readback',order:2,courtStage:'pause'}]},
+  'UX-AG03': {family:'match',coverage:'Genuine in-court settings of same paused title set; opens menu, no toggle',variants:[{...v('court-settings','interrupted8',[],'cw-control-assisted','FULL'),mode:'court-readback',order:3,courtStage:'menu'}]},
   'UX-S63': {family:'settings',coverage:'Settings first view; no settings changed',variants:[v('settings','early3',['cw-settings-open'],'cw-comfort')]},
 };
 
@@ -95,7 +114,7 @@ const missing = {
  'UX-S33':'Needs genuine older-series paid receipt carrier; no case purchase in read-only runner.',
  'UX-S38':'Needs isolated Living Home profile and actual selectable training list.',
  'UX-S41':'Needs unlocked specialized training/mastery route with verified signed carrier.',
- 'UX-S51':'Needs genuine Home chapter entry and read-mark-safe route for chapter card.',
+ 'UX-S51':'Actual Home Recent activity story row clicked on 6ed, but nested cw-story-sheet/quests did not become visible; requires native route fix/proof, not substitute Career gallery.',
  'UX-S60':'Needs compatible genuine post-Crown carrier/pairs route.',
  'UX-S61':'Needs compatible genuine post-Crown season/standings entry.',
  'UX-U01':'Needs authentic active ranked competition carrier and actual ranked route.',

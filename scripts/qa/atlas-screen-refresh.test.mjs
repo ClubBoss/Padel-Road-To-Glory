@@ -15,14 +15,22 @@ it('Match-only scoped CSS does not make unrelated screen recipes stale',()=>{
 it('shared, unknown or removed runtime files force refresh of every mapped route',()=>{
  for(const c of [{status:'M',path:'src/experimental/waveX2/WaveX2CareerView.tsx'},{status:'M',path:'public/assets/court.png'},{status:'D',path:'src/experimental/careerWorld/courtNoirMatch.css'},{status:'A',path:'src/new.ts'}])assert.equal(changeImpact([c]).all,true);
  assert.equal(changeImpact([{status:'M',path:'docs/career-world-handoff.md'}]).all,false);
- assert.equal(Object.keys(recipes).length,47);
+ assert.equal(Object.keys(recipes).length,64);
  assert.equal(recipes['UX-S16'].variants.length,2);
  assert(recipes['UX-S16'].variants.every(v=>v.scope==='PARTIAL'));
 });
 
 it('protects missing physical and transactional scope; receipt views stay partial and separate',()=>{
  assert.match(missingReason('UX-U09'),/physical iPhone/);
- assert.match(missingReason('UX-S65'),/actual item reveal/);
+ assert.match(missingReason('UX-S51'),/did not become visible/);
  for(const id of ['UX-S23','UX-S25'])assert(recipes[id].variants.every(v=>v.mode==='receipt-readback'&&v.scope==='PARTIAL'));
  assert.equal(recipes['UX-AG02'].variants[0].sample,'fresh');
+});
+
+it('requires actual case flow and interrupted replay modes, never generic substitutes',()=>{
+ assert.equal(recipes['UX-S24'].variants[0].mode,'receipt-case-readback');
+ for(const id of ['UX-S64','UX-S65','UX-S66','UX-S67','UX-U13'])assert(recipes[id].variants.every(v=>v.mode==='case-flow'&&v.scope==='PARTIAL'));
+ assert.equal(recipes['UX-U11'].variants[0].sample,'interrupted8');
+ assert.equal(recipes['UX-S19'].variants[0].mode,'court-readback');
+ assert.match(missingReason('UX-AG01'),/Crown/);
 });

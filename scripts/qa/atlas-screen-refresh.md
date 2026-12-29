@@ -4,7 +4,7 @@ This is a local QA extension of the existing phone-careers/phone-audit and
 browser-helpers, not an Atlas mirror or another evaluation system. It opens
 the real release build in disposable Chrome contexts, visits approved read-only
 screen paths and emits a compact manifest + JPEG per verified viewport.
-No AI call or grading is needed per image. Historical result readback is supported only for a signed receipt whose match ID and outcome digest exactly match an already-applied claim; a fresh disposable session sets the app's existing pending-receipt view marker, and protects the entire original ledger. No match is simulated or settled. Such screenshots are PARTIAL, not proof of an actual new result transition. No new matches, purchases, training,
+No AI call or grading is needed per image. Historical result readback is supported only for a signed receipt whose match ID and outcome digest exactly match an already-applied claim; a fresh disposable session sets the app's existing pending-receipt view marker, and protects the entire original ledger. No match is simulated or settled. Such screenshots are PARTIAL, not proof of an actual new result transition. No new matches during browser screen capture, purchases, training,
 equip, allocation, case claims, live player saves, Atlas/HQ edits or publishing.
 
 ## Inputs
@@ -94,3 +94,13 @@ Atlas, or publish anything.
 Add new route recipes only after a real reachable fixture/action path has been
 identified and verified. Never simulate an award, skip a locked route, or
 fabricate a screenshot to fill a missing register slot.
+
+## Additional actual QA carrier and view modes
+
+The bounded optional `atlas-screen-carriers.mts` generator uses the existing MemoryAuthority and actual LiveMatchRecorder, checkpoint verification, and settlement to earn every recorded claim in a disposable QA career. It gives itself no stats or gear: only legal allocation of earned points is allowed. Strict elapsed/set bound and no player storage. Pin each generated row/claims export to the exact runtime commit/tree and hash. The browser runner refuses any mismatch. A long run is not evidence of a human playing.
+
+The first-win case mode starts with an actual app-created empty same-identity disposable career and preserves only its real auto-generated unopened-case note (never crafts a note). It restores the signed earned carrier unchanged, validates existing applied claims, and uses actual reveal buttons/timers. The case was already granted at legal settlement; reveal changes only the disposable presentation note, not currency, gear, points, or claim ledger. No Wear click. It records actual opening, item, Cash, PP, aggregate, and Keep/Reload; these are PARTIAL because the browser did not play a new set to earn it. Summary images S26/S67 describe the same genuine stage, not independent gameplay evidence.
+
+Interrupted court mode starts from an actual two-point recorder checkpoint with the complete applied-claim prefix. The native game opens the genuine saved match, captures the real court, pauses and opens Settings without toggles. Protected claim, athlete, archive, inc/world, result, reservation and interrupted checkpoint must match byte-equivalent parsed authority before each shot; any new settled result or unexpected checkpoint change rejects evidence. No full set continuation claimed.
+
+Where a route cannot actually appear (e.g., Home chapter card inside a closed parent sheet on 6ed69276), record UNKNOWN with exact blocker, never substitute a related Career gallery.
