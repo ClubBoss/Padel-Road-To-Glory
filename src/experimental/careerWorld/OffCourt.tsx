@@ -24,8 +24,9 @@ function useSave(act: Act | undefined) {
 }
 const Marks = ({ have, need }: { have: number; need: number }) => <span className="cw-pips" role="img" aria-label={`${have} of ${need}`}>{Array.from({ length: need }, (_, i) => <i key={i} data-on={i < have || undefined} />)}</span>;
 /** How well the sponsor knows the player: stars, and the gift on the way to the second one. */
-function Bond({ kept }: { kept: number }) {
+function Bond({ kept, labelled = false }: { kept: number; labelled?: boolean }) {
   const stars = starsOf(kept);
+  if(labelled) return <span className="cw-bond cn-deal-bond"><Star size={13} aria-hidden="true" />Bond {stars}/{STARS.length}</span>;
   return <span className="cw-bond" role="img" aria-label={`${stars} of ${STARS.length} stars${kept < GIFT_AFTER ? `, a gift after ${GIFT_AFTER - kept} more` : ''}`}>
     {STARS.map((n, i) => <Star key={n} size={13} fill={i < stars ? 'currentColor' : 'none'} data-on={i < stars || undefined} />)}{kept < GIFT_AFTER && <Gift size={14} />}</span>;
 }
@@ -54,7 +55,7 @@ export function DealCard({ noir = false, state, inc, act, disabled = false }: { 
         <div className="cn-deal-top">
           <BrandLogo id={now.brand} />
           <div className="cn-deal-id">
-            <Bond kept={activeKept} />
+            <Bond kept={activeKept} labelled />
             <strong>{TASKS[now.task].say(now.need)}</strong>
           </div>
           <div className="cn-deal-reward">
@@ -84,11 +85,11 @@ export function DealCard({ noir = false, state, inc, act, disabled = false }: { 
         return <li key={o.brand.id}><button type="button" data-testid={`cw-deal-${o.brand.id}`} aria-label={`Accept ${o.brand.name}: ${TASKS[o.task].say(o.need)} within ${sets(o.sets)} for ${dollars(o.cents)}`} disabled={busy} onClick={() => run({ op: 'world-deal', brand: o.brand.id })}>
           <BrandLogo id={o.brand.id} />
           <span className="cw-deal-text">
-            <small>{o.brand.name}<Bond kept={k} /></small>
+            <small>{o.brand.name}<Bond kept={k} labelled /></small>
             <strong>{TASKS[o.task].say(o.need)}</strong>
-            {g && <em className="cn-deal-offer-gift"><Gift size={12} aria-hidden="true" />{earned ? `${g.name} unlocked` : `${g.name} · ${k}/${GIFT_AFTER}`}</em>}
+            {g && <em className="cn-deal-offer-gift"><Gift size={12} aria-hidden="true" />{earned ? `${g.name} unlocked` : `${g.name} · ${k}/${GIFT_AFTER} kept`}</em>}
           </span>
-          <span className="cw-deal-terms"><b className="x2-num">{dollars(o.cents)}</b><span role="img" aria-label={`within ${sets(o.sets)}`}><CalendarDays size={13} aria-hidden="true" />{sets(o.sets)}</span></span>
+          <span className="cw-deal-terms"><b className="x2-num">{dollars(o.cents)}</b><span role="img" aria-label={`within ${sets(o.sets)}`}><CalendarDays size={13} aria-hidden="true" />{sets(o.sets)}</span><span className="cn-deal-accept">Accept</span></span>
         </button></li>;
       })}</ul>}
       {now && !now.end && state.matchSeq > now.from && <div className="cw-sponsor-end">
