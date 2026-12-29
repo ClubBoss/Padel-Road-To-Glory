@@ -47,7 +47,7 @@ export function ReturnSummaryCard({ awayMs, lines, collectable, onCollect, next,
         </button>}
       </div>}
       {otherFacts.length > 0 && <details className="cw-return-more" data-testid="return-summary-more">
-        <summary>{t('More while away','Ещё за время отсутствия')} <span aria-hidden="true">›</span></summary>
+        <summary>More while away <span aria-hidden="true">›</span></summary>
         <ul>{otherFacts.map(line=><li key={line.id} data-testid={`return-line-${line.id}`}>{line.en}</li>)}</ul>
       </details>}
     </section>;

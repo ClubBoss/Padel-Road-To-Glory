@@ -796,7 +796,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
     ? masteryDuplicateOutcome(state.archive,earned,spotlightDraw.id) : undefined;
   const spotlightFloor = spotlightMerge ? EQUIPMENT_MASTERY_THRESHOLDS[spotlightMerge.level-1]! : 0;
   const spotlightLabel = !spotlightDraw ? undefined : !spotlightDraw.duplicate ? t('Earned gear','Полученная вещь')
-    : spotlightMerge?.kind === 'promoted' ? t(`Upgrade · Level ${MASTERY_ROMAN[spotlightMerge.level-1]}`,`Улучшение · уровень ${MASTERY_ROMAN[spotlightMerge.level-1]}`)
+    : spotlightMerge?.kind === 'promoted' ? t(`Upgrade · Level ${spotlightMerge.level}`,`Улучшение · уровень ${MASTERY_ROMAN[spotlightMerge.level-1]}`)
     : spotlightMerge?.kind === 'progress' ? t(`Upgrade · ${spotlightMerge.copies-spotlightFloor}/${spotlightMerge.next-spotlightFloor} copies`,`Улучшение · копии ${spotlightMerge.copies-spotlightFloor}/${spotlightMerge.next-spotlightFloor}`)
     : spotlightMerge?.kind === 'max' ? t('Extra copy · maximum level','Лишняя копия · максимальный уровень')
     : t('Duplicate earned','Получен дубликат');
