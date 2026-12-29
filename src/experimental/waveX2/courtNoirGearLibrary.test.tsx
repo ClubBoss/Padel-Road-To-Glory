@@ -203,3 +203,20 @@ it('returns from an exact model selection to the newly selected target and its a
   selectUpgradeTargetModel(jersey,select);
   expect(select).toHaveBeenLastCalledWith(jersey);
 });
+
+it('renders player-first full-width detail card, rarity pills, plain-English stats, and truthful verdict cues without altering rules',()=>{
+  vi.stubGlobal('window',{location:careerWorldUrl()});
+  const detail=screen('1:racket:epic');
+  expect(detail).toContain('cn-inspect-card');
+  expect(detail).toContain('data-grade="epic"');
+  expect(detail).toContain('cn-rarity-pill');
+  expect(detail).toContain('Tier 1');
+  expect(detail).toContain('Power');
+  expect(detail).not.toContain('PWR');
+
+  const weakerSpare:ModelId='1:jersey:common', wornRare:ModelId='1:jersey:rare';
+  const weakFixture={...state,archive:{...archive,owned:[weakerSpare,wornRare],equipped:{jersey:wornRare},ppHalf:48}};
+  const targetHtml=renderToStaticMarkup(<UpgradeTargetPanel courtNoir state={weakFixture} picked={weakerSpare} onPick={()=>{}} t={en=>en} disabled={false} buy={()=>{}} reviewFit={()=>{}}/>);
+  expect(targetHtml).toContain('Weaker than worn · compare before fitting');
+  expect(targetHtml).toContain('Copies level up automatically. Targeted case · copy not guaranteed.');
+});
