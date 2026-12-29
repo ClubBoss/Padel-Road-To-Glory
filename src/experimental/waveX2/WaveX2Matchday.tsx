@@ -16,7 +16,8 @@ import { useControl } from '../careerWorld/controlMode';
 import { SideCourt } from '../careerWorld/MiniCourt';
 import { WORLD_PLAN_HINT } from '../careerWorld/planNames';
 import { FORMAT_NAME, nextFormat } from '../careerWorld/scouting';
-import { arenaStep, winsToGo } from '../careerWorld/arenaStep';
+import { arenaStep } from '../careerWorld/arenaStep';
+import { matchdayArenaContext } from './matchdayArenaContext';
 import { sportingChoiceContactHint } from '../talentV03/ordinaryTechniqueCopy';
 import { admittedClubOrdinaryPair } from '../road8/clubRevisit';
 import { receivesOpeningServe } from '../livePractice/serviceSideV3';
@@ -706,7 +707,7 @@ export function WaveX2Matchday({
     : groundOf(state, { rival: rivalName, ...(call ? { call: call.id } : {}), ...(selectedVeteran ? { revisit: selectedVeteran.club } : {}), ...(arenaEvent ? { event: arenaEvent } : {}) });
   /** What this set is for after the last club: the way to the next cup, or the tour it belongs to. */
   const step = careerWorldPage() && showMatch && !selectedVeteran ? arenaStep(state) : undefined;
-  const arenaTag = !step || !arenaEvent && !step.winsLeft ? undefined : arenaEvent ? step.tour && `${step.tour.name} ${step.tour.won}/${step.tour.of}` : `${winsToGo(step.winsLeft)} to the cup`;
+  const arenaTag = matchdayArenaContext({ step, called: Boolean(call || calledDraft), tourActive: Boolean(tour), cupSelected: Boolean(arenaEvent) });
   const formatTitle = selectedVeteran ? t('Veteran club Live','Ветеранский сет Live') : !showMatch ? t('No match selected', 'Матч не выбран') : call || calledDraft ? isGuestId((call ?? calledDraft)!.id) ? 'Old friends' : 'Crown set' : arenaEvent
     ? ARENA_NAMES[lang][arenaEvent]
     : isTitle ? titleLabel : arenaTag && step?.tour ? step.tour.name : living ? t('Club set', 'Клубный сет') : t('Club doubles', 'Клубная пара');
