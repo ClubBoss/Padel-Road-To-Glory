@@ -1,3 +1,4 @@
+import { EarthTraining } from '../waveX2/EarthTraining';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
 import { careerWorldUrl } from '../../../scripts/career-world-profile.mjs';
@@ -188,4 +189,20 @@ it('Wave B: converges Talents status bar/library/guide, Training goals CTA, and 
   expect(journeyNoir).toMatch(/Start free drill · (Power|Agility|Control)/);
   const journeyRu = renderToStaticMarkup(<DevelopmentJourney state={postWin} ru={true} t={(_e, ru) => ru} noir onTrain={noop} />);
   expect(journeyRu).not.toContain('data-noir-journey');
+});
+
+it('distinguishes development ranks from base and gear, and reports the actual complete Endurance drill rank gain',()=>{
+  const rpg={...ordinary,effort:{...ordinary.effort,endurance:0}};
+  const html=attributes(rpg,true);
+  expect(html).toContain('Development ranks · not base or gear');
+  expect(html).toContain('Home drills raise base Power, Agility and Control.');
+  const earth=renderToStaticMarkup(<NoirDevelopment.Provider value={true}><EarthTraining
+    rpg={rpg} state={createArchiveCareer(1000,'sport-stable')} credit={156} disabled={false}
+    act={()=>{}} t={en=>en} staminaCareer /></NoirDevelopment.Provider>);
+  expect(earth).toContain('After this completed drill: rank 0 → 2');
+  expect(earth).toContain('Free +156 effort');
+  const short=renderToStaticMarkup(<NoirDevelopment.Provider value={true}><EarthTraining
+    rpg={rpg} state={createArchiveCareer(1000,'sport-stable')} credit={15} disabled={false}
+    act={()=>{}} t={en=>en} staminaCareer /></NoirDevelopment.Provider>);
+  expect(short).toContain('15 more effort to rank 1 after this drill');
 });

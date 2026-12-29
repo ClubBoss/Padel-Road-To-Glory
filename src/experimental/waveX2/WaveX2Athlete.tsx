@@ -1031,7 +1031,7 @@ export function WaveX2Athlete({
       {premiumWardrobe && !gearTiles && tab === 'talents' && talentWorkbench &&
         playingRpg?.techniqueProfileV1 === 'ordinary-techniques-v1' && progressionPanel}
       {tab === 'talents' && talentWorkbench ? gearTiles ? <NoirPointEntry.Provider value={noirDevelop && ordinaryTree && freeSp > 0 ? attributesTool : undefined}><MoreTools.Provider value={ordinaryTree ? courtNoir ? <>{(!noirDevelop || !freeSp) && attributesDetail}{profileDetail}</> : <>{attributesTool}{profileTool()}</> : undefined}>{talentWorkbench}</MoreTools.Provider></NoirPointEntry.Provider> : talentWorkbench : (experience && kit) || (premiumAthlete && pairing) || livingTraining && training ? null : beta && archive && !training ? <AthleteRibbon state={state} t={t} ru={ru}/> :
-      <div className={training && earthTraining ? "x2-stats max-rpg-axes" : "x2-stats"} data-testid="wx-stat-ribbon">
+      <div className={training && earthTraining ? "x2-stats max-rpg-axes" : "x2-stats"} data-testid="wx-stat-ribbon" aria-label={noirDevelop && training ? "Base plus development ranks, before gear" : undefined}>
         {DELTA_AXES.map(a => {
           if (training) {
             const Icon = { power: Zap, agility: Footprints, control: Target }[a];
@@ -1062,6 +1062,7 @@ export function WaveX2Athlete({
         </button>}
       </div>}
 
+      {noirDevelop && training && !livingTraining && Boolean(playingRpg && DELTA_AXES.some(key=>permanentRank(playingRpg,key)>0)) && <small className="cn-stat-source" data-testid="cn-stat-source">Base + development · no gear</small>}
       {!premiumWardrobe && trainingContext}
 
       {lastQuickDrill && <div className="x2-row" data-testid="wx-quick-lob-training-choice">
@@ -1421,7 +1422,7 @@ export function WaveX2Athlete({
           )}
 
           {training && elementFirst && !elementLast && <NoirDevelopment.Provider value={noirDevelop}>{elementTraining}</NoirDevelopment.Provider>}
-          {axis === 'endurance' && earthTraining}
+          {axis === 'endurance' && <NoirDevelopment.Provider value={noirDevelop}>{earthTraining}</NoirDevelopment.Provider>}
           {training && earthActive && !elementActive && axis !== 'endurance' && <div className="x2-row">
             <p className="x2-small" role="status">{t('Endurance training is already active.', 'Уже идёт тренировка выносливости.')}</p>
             <button type="button" className="x2-btn is-small" style={{minHeight:44}} data-testid="wx-open-active-earth"
@@ -1556,7 +1557,7 @@ export function WaveX2Athlete({
                     <div className={premiumAthlete ? "x6-stage em2-drill-stage" : "x6-stage"} data-athlete-kit-color={athleteKitColor} data-club-stage={clubhouse && unifiedAlphaVisualWorldEnabled() ? Math.min(3, state.cleared) : undefined}>
                       {courtNoir ? <img data-testid="cn-drill-art" className="cn-drill-art" src={`/assets/career-art/gym/${a}-0.webp`} alt="" width={128} height={128} decoding="async" draggable={false} /> : <WaveX3AthleteHero equipped={equipped} pose="showcase" className="" testId="wx-drill-athlete" />}
                       <div>
-                        <span className="x2-eyebrow">{earthTraining ? ({power:t('Shot pace','Скорость удара'),agility:t('Court coverage','Движение по корту'),control:t('Shot placement','Точность удара')}[a]) : t('Permanent', 'Навык')}</span>
+                        <span className="x2-eyebrow">{noirDevelop ? 'Next base rank' : earthTraining ? ({power:t('Shot pace','Скорость удара'),agility:t('Court coverage','Движение по корту'),control:t('Shot placement','Точность удара')}[a]) : t('Permanent', 'Навык')}</span>
                         <h3>{AXIS[lang][a]} <span className="club-drill-ranks">{noirDevelop ? <span data-testid="road13-drill-base-rank">Base {perm[a]}{capped ? ' · MAX' : ` → ${perm[a]+1}`}</span>
                           : capped ? t('MAX', 'МАКС') : beta ? `${shownRank} → ${shownRank+1}` : '+1'}</span></h3>
                         {!capped && <strong className="x2-num">{noirDevelop ? `${effort}/${goal} effort` : <>{earthTraining ? t('Effort for +1','Усилия для +1') : t('Effort','Усилие')} {effort}/{goal}</>}</strong>}
@@ -1569,7 +1570,7 @@ export function WaveX2Athlete({
                             background:'repeating-linear-gradient(135deg, #e7bc81 0 2px, #624f38 2px 4px)',
                           }} />}
                         </div>
-                        {noirDevelop && developmentRank > 0 && <small className="road13-drill-development" data-testid="road13-drill-permanent">Development +{developmentRank} · unchanged</small>}
+                        {noirDevelop && developmentRank > 0 && <small className="road13-drill-development" data-testid="road13-drill-permanent">Development +{developmentRank} · separate</small>}
                         {gearTiles && !capped && <DrillEffect state={state} rpg={playingRpg} axis={a} ru={ru} t={t} />}
                         {convergence && !gearTiles && (premiumWardrobe || developmentRank > 0) && <small className="x2-small" data-testid="wx-drill-development-contribution">{t(
                           premiumWardrobe ? `Base ${perm[a]} · Development +${developmentRank} · Gear separate` : `${perm[a]} base rank + ${developmentRank} development rank. Gear is separate.`,

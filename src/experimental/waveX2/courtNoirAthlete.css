@@ -1424,3 +1424,11 @@
     gap: 6px;
   }
 }
+.x2[data-court-noir] [data-court-noir-athlete] .cn-stat-source,
+.x2[data-court-noir] [data-court-noir-athlete] .cn-next-rank-court {
+  display:block; font-size:11.5px; line-height:1.2; color:var(--cn-muted,#adc2c2);
+}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-stat-source { text-align:center; }
+.x2[data-court-noir] [data-court-noir-athlete] .cn-earth-explanation > summary {
+  min-height:44px; align-content:center; cursor:pointer; font-size:13px;
+}
