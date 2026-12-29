@@ -32,8 +32,14 @@ describe('the first touches', () => {
     expect([side('run', false), side('aim', false), side('run', true), side('aim', true)]).toEqual(['left', 'right', 'right', 'left']);
     expect(renderToStaticMarkup(<FirstTouch aimOnLeft={false} />)).toBe('');
     expect(renderToStaticMarkup(<FirstTouch show="aim" aimOnLeft={false} />)).toContain('Toward a corner');
-    expect(renderToStaticMarkup(<FirstTouch done="aim" aimOnLeft={false} />)).toContain('Aim input received');
-    expect(renderToStaticMarkup(<FirstTouch done="run" aimOnLeft={false} />)).toContain('Move input received');
+    const aimed = renderToStaticMarkup(<FirstTouch done="aim" aimOnLeft={false} />);
+    const moved = renderToStaticMarkup(<FirstTouch done="run" aimOnLeft={false} />);
+    expect(aimed).toContain('aria-hidden="true">Aim received');
+    expect(aimed).toContain('cw-touch-status-text">Aim input received');
+    expect(moved).toContain('aria-hidden="true">Move received');
+    expect(moved).toContain('cw-touch-status-text">Move input received');
+    expect(aimed).toContain('role="status"');
+    expect(moved).not.toContain('Drag to run');
   });
 });
 
