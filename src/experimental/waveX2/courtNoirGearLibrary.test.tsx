@@ -220,3 +220,23 @@ it('renders player-first full-width detail card, rarity pills, plain-English sta
   expect(targetHtml).toContain('Weaker than worn · compare before fitting');
   expect(targetHtml).toContain('Copies level up automatically. Targeted case · copy not guaranteed.');
 });
+
+it('keeps the model grid in view by putting the optional ownership filters behind one labelled control',()=>{
+  const html=screen();
+  expect(html).toMatch(/<details[^>]*data-testid="cn-catalog-filter-drawer"[^>]*>/);
+  expect(html).not.toMatch(/<details[^>]*data-testid="cn-catalog-filter-drawer"[^>]*\bopen(?:=|>| )/);
+  expect(html).toContain('data-testid="wx-col-filter-owned"');
+  expect(html).toContain('data-testid="wx-col-model-1:jersey:common"');
+});
+
+it('shows the six collection slots first in stable equipment order; the missing action remains available',()=>{
+  const html=screen(undefined,true,'set');
+  const rack=html.indexOf('data-testid="cn-basic-slot-racket"');
+  const shoes=html.indexOf('data-testid="cn-basic-slot-shoes"');
+  const jersey=html.indexOf('data-testid="cn-basic-slot-jersey"');
+  const next=html.indexOf('data-testid="cn-next-missing"');
+  expect(rack).toBeGreaterThan(-1);
+  expect(rack).toBeLessThan(shoes);
+  expect(shoes).toBeLessThan(jersey);
+  expect(jersey).toBeLessThan(next);
+});

@@ -951,15 +951,17 @@ export function WaveX2Athlete({
                   {targetOpen && <details open onToggle={chooseGearTask} className="cn-athlete-fold cn-workshop-inline" ref={wardrobeTargetRef as React.RefObject<HTMLDetailsElement>}>
                     <summary><ChevronsUp size={19} aria-hidden="true" />Find copies</summary>{targetPanel}</details>}
                   {clubhouse && convergence && onConfirmKitFitting && !gearReturn && <details onToggle={chooseGearTask} className="cn-athlete-fold"><summary data-testid="cw-tool-fit"><Shirt size={19} aria-hidden="true" />Fit whole kit</summary><div>{fittingPanel}</div></details>}
-                  <details onToggle={chooseGearTask} className="cn-athlete-fold"><summary data-testid="cw-tool-stats"><BarChart3 size={19} aria-hidden="true" />Kit stats &amp; all copies</summary><div>
-                    {wornBonus && DELTA_AXES.some(key => wornBonus[key]) && <KitEffect state={state} rpg={playingRpg} ru={ru} t={t} compactStats/>}
-                    {equipmentMasteryPanel && (archive?.equipmentMastery === 1 ? <MergeShelf courtNoir selected={equippedId} archive={seenCases && seenCases !== archive.cases ? {...archive,cases:seenCases} : archive} t={t} ru={ru} canFindCopies={canOpenTarget} onFindCopies={openUpgradeTarget} /> : equipmentMasteryPanel)}
-                    {!gearReturn && !gearMatch && duplicatePanel}
+                  <details onToggle={chooseGearTask} className="cn-athlete-fold"><summary data-testid="cw-tool-stats"><BarChart3 size={19} aria-hidden="true" />Court stats</summary><div>
+                    <KitEffect state={state} rpg={playingRpg} ru={ru} t={t} compactStats/>
                     <details className="cn-library-more"><summary>Base attributes &amp; athlete profile</summary>
                       {convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />}
                       {athleteProfileCard}
                     </details>
                   </div></details>
+                  {(equipmentMasteryPanel || (!gearReturn && !gearMatch)) && <details onToggle={event=>{chooseGearTask(event);const fold=event.currentTarget;if(event.target===fold&&fold.open)requestAnimationFrame(()=>fold.querySelector('summary')?.scrollIntoView({block:'start',behavior:'instant'}));}} className="cn-athlete-fold"><summary data-testid="cw-tool-item-levels"><ChevronsUp size={19} aria-hidden="true" />Item levels &amp; copies</summary><div>
+                    {equipmentMasteryPanel && (archive?.equipmentMastery === 1 ? <MergeShelf courtNoir selected={equippedId} archive={seenCases && seenCases !== archive.cases ? {...archive,cases:seenCases} : archive} t={t} ru={ru} canFindCopies={canOpenTarget} onFindCopies={openUpgradeTarget} /> : equipmentMasteryPanel)}
+                    {!gearReturn && !gearMatch && duplicatePanel}
+                  </div></details>}
                 </> : <>
                 {targetOpen && <details className="cn-athlete-fold" ref={wardrobeTargetRef as React.RefObject<HTMLDetailsElement>}><summary><Target size={19} aria-hidden="true" />Upgrade target</summary><div>{targetPanel}</div></details>}
                 {(equipmentMasteryPanel || (!gearReturn && !gearMatch)) && <details className="cn-athlete-fold">
@@ -1200,15 +1202,15 @@ export function WaveX2Athlete({
                       } : {})}>
                       {clubhouse && kit && <KitComparisonStage slot={m.slot} worn={equippedId} alternative={m.id} t={t} compact={courtNoir && !ru} wornMerge={wornLevel?String(wornLevel):undefined} alternativeMerge={level?String(level):undefined} />}
                       {courtNoir && !ru && (() => {
-                        const gains = DELTA_AXES.filter(a => shown.deltas[a] > 0).map(a => `+${AXIS.en[a]}`);
-                        const losses = DELTA_AXES.filter(a => shown.deltas[a] < 0).map(a => `−${AXIS.en[a]}`);
+                        const gains = DELTA_AXES.filter(a => shown.deltas[a] > 0).map(a => AXIS.en[a]);
+                        const losses = DELTA_AXES.filter(a => shown.deltas[a] < 0).map(a => AXIS.en[a]);
                         const label = shown.verdict === 'upgrade' || shown.verdict === 'starter'
                           ? 'Upgrade · no stat loss'
                           : shown.verdict === 'weaker'
                             ? 'Weaker than worn'
                             : shown.verdict === 'equal'
                               ? 'Same court stats as worn'
-                              : `Playstyle trade-off · ${[...gains, ...losses].join(', ')}`;
+                              : `More ${gains.join(', ')} · Less ${losses.join(', ')}`;
                         return <div className={`cn-compare-verdict is-${shown.verdict}`} data-testid="cn-compare-verdict" data-verdict={shown.verdict}>{label}</div>;
                       })()}
                       {gearTiles && <KitEffect state={state} rpg={playingRpg} kit={proposed} ru={ru} t={t} />}
