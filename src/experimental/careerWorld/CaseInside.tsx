@@ -3,7 +3,7 @@ import { archiveModel, archiveModelsFor, type ArchiveProgress, type ArchiveTier 
 import { drawShare } from '../collectionMastery/rules';
 import { masteryChestCash } from '../bplus/equipmentMastery';
 import { formatCashCents } from '../../core/economy/ledger';
-import { PackageOpen, Coins } from 'lucide-react';
+import { PackageOpen, Coins, ChevronDown } from 'lucide-react';
 import { PadelBallIcon } from './PadelBallIcon';
 
 const GRADE = { common: 'Common', rare: 'Rare', epic: 'Epic', legendary: 'Legendary' } as const;
@@ -14,15 +14,22 @@ export function seriesOwned(archive: ArchiveProgress, tier: ArchiveTier): readon
 /** What the case of today holds, before it is bought. The odds are the ones the draw itself uses. English only for now. */
 export function CaseInside({ archive, tier, series, courtNoir = false, casual=false, contentsId }: { archive: ArchiveProgress; tier: ArchiveTier; series: string; courtNoir?: boolean; casual?:boolean; contentsId?:string }) {
   const [have, all] = seriesOwned(archive, tier);
+  const odds = <><ul aria-label="Base rarity odds">{drawShare(tier).map(([grade, percent]) => <li key={grade} data-grade={grade}><small>{GRADE[grade]}</small><b className="x2-num">{percent}%</b></li>)}</ul>
+    <small className="cn-case-disclaimer">Discovery and guarantees can change the next draw.</small></>;
   if (courtNoir) return <section className="cn-case-odds" data-testid="cn-case-odds">
-    {casual&&archive.equipmentMastery===1&&<div className="cn-case-contents" data-testid="cn-case-contents" id={contentsId} aria-label="Case contents">
-      <span><PackageOpen size={13} aria-hidden="true"/>1 random item</span>
-      <span><Coins size={13} aria-hidden="true"/>{formatCashCents(masteryChestCash(tier))} Cash</span>
-      <span><PadelBallIcon size={14}/>Bonus PP chance</span>
-    </div>}
-    <header><strong>Base rarity odds</strong><small>{have}/{all} owned</small></header>
-    <ul aria-label="Base rarity odds">{drawShare(tier).map(([grade, percent]) => <li key={grade} data-grade={grade}><small>{GRADE[grade]}</small><b className="x2-num">{percent}%</b></li>)}</ul>
-    <small className="cn-case-disclaimer">Discovery and guarantees can change the next draw.</small>
+    {casual&&archive.equipmentMastery===1?<><div className="cn-case-contents" data-testid="cn-case-contents" id={contentsId} aria-label="Case contents">
+      <div className="cn-case-yields">
+        <span><PackageOpen size={20} aria-hidden="true"/>1 random item</span>
+        <span><Coins size={20} aria-hidden="true"/>{formatCashCents(masteryChestCash(tier))} Cash</span>
+        <span><PadelBallIcon size={20}/>Bonus PP chance</span>
+      </div>
+      <small className="cn-case-condition">Exact copies can level up gear. Specific item not guaranteed.</small>
+    </div>
+    <details className="cn-case-odds-drawer" data-testid="cn-case-odds-drawer">
+      <summary><strong>Base rarity odds</strong><small>{have}/{all} owned</small><ChevronDown size={16} aria-hidden="true"/></summary>
+      <div className="cn-case-odds-detail">{odds}</div>
+    </details></>:<>
+    <header><strong>Base rarity odds</strong><small>{have}/{all} owned</small></header>{odds}</>}
   </section>;
   return <div className="cw-inside" data-testid="cw-case-inside">
     <ul aria-label="Chance of each rarity">{drawShare(tier).map(([grade, percent]) => <li key={grade} data-grade={grade}><b className="x2-num">{percent}%</b><small>{GRADE[grade]}</small></li>)}</ul>
@@ -32,11 +39,11 @@ export function CaseInside({ archive, tier, series, courtNoir = false, casual=fa
 
 /** Actual series and balance; post-price balance excludes any random bonus. */
 export function CaseShopHero({ tier, series, pp, price, casual=false }: {tier: ArchiveTier; series: string; pp: number; price: number; casual?:boolean}) {
-  return <div className="cn-shop-hero" data-testid="cn-shop-hero">
+  return <div className="cn-shop-hero" data-compact-case={casual||undefined} data-testid="cn-shop-hero">
     <img src="/assets/career-art/cases/common-closed.webp" alt="" width={128} height={128} decoding="async" draggable={false}/>
     <div><small className="cn-kicker">Sport case · Tier {tier}</small><h3>{series}</h3>
       <span className="cn-shop-balance"><PadelBallIcon size={17} /><b>{casual&&pp<price?`${pp}/${price}`:pp} PP</b></span>
-      <progress value={Math.min(pp,price)} max={price} aria-label="Points available toward this case"/>
+      {(!casual||pp<price)&&<progress value={Math.min(pp,price)} max={price} aria-label="Points available toward this case"/>}
       {pp < price ? <small>{price-pp} more PP needed</small> : casual&&<small data-testid="cn-case-after-price">{pp-price} PP left before bonus</small>}
     </div>
   </div>;

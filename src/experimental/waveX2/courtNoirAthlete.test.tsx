@@ -102,6 +102,10 @@ describe('Court Noir athlete presentation',()=>{
     expect(html).toContain('data-testid="cn-shop-hero"');
     expect(html).toContain('data-testid="cn-case-odds"');
     expect(html).toContain('<strong>Base rarity odds</strong>');
+    expect(html).toMatch(/<details[^>]*data-testid="cn-case-odds-drawer"[^>]*><summary[^>]*>[\s\S]*?Base rarity odds[\s\S]*?<\/summary>/);
+    expect(html).not.toMatch(/<details[^>]*data-testid="cn-case-odds-drawer"[^>]*\bopen(?:=""|\s|>)/);
+    expect(html).toContain('Specific item not guaranteed');
+
     expect(html).toContain('Discovery and guarantees can change the next draw.');
     expect(html).toContain('data-testid="cn-case-contents" id="cn-case-contents-note"');
     expect(html).toMatch(/aria-describedby="cn-case-contents-note[^"]*" data-testid="wx-buy-case"/);
