@@ -1079,3 +1079,41 @@
 .x2[data-court-noir] #court-noir-home .cn-work-body > button.cn-work-collect:disabled {
   opacity: .52; box-shadow: none;
 }
+
+/* English Career World gym: one clear row per actual trainer; values use the
+   full card width so the level badge never crowds the effect. Native details
+   keep existing reserve/Max consequences accessible before the purchase. */
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] #court-noir-home .cw-sheet .inc2-track[data-compact-trainer] {
+  padding: 8px; gap: 5px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] #court-noir-home .cw-sheet .inc2-track[data-compact-trainer] .inc2-track-top {
+  display: grid; grid-template-columns: 30px minmax(0,1fr) auto; align-items: center; gap: 5px 8px;
+}
+.x2[data-court-noir] .inc2-track[data-compact-trainer] .inc2-track-name { display: contents; }
+.x2[data-court-noir] .inc2-track[data-compact-trainer] .inc2-track-art { width: 30px; height: 30px; }
+.x2[data-court-noir] .inc2-track[data-compact-trainer] .inc2-track-name > b { grid-column: 2; grid-row: 1; }
+.x2[data-court-noir] .inc2-track[data-compact-trainer] .inc2-level { grid-column: 3; grid-row: 1; }
+.x2[data-court-noir] .inc2-track[data-compact-trainer] .inc2-track-name > small {
+  grid-column: 1 / -1; min-width: 0; overflow-wrap: anywhere; font-size: 13px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] #court-noir-home .cw-sheet .inc2-track[data-compact-trainer] .inc2-note {
+  padding: 2px 6px; min-height: 0;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] #court-noir-home .cw-sheet .inc2-track[data-compact-trainer] .inc2-buy-primary {
+  background: linear-gradient(110deg,#f6dfa0,var(--cn-gold-deep)); color:#18251d; border-color:var(--cn-gold);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] #court-noir-home .cw-sheet .inc2-trainer-tradeoffs {
+  flex: 1 0 100%; min-width: 0;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] #court-noir-home .cw-sheet .inc2-trainer-tradeoffs > summary {
+  min-height: 44px; align-content: center; font-size:13px; cursor:pointer;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] #court-noir-home .cw-sheet .inc2-trainer-tradeoffs .inc2-max-tradeoff {
+  display: block; font-size:13px; padding-block: 4px; overflow-wrap:anywhere;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] #court-noir-home .cw-sheet .inc2-gym-overview {
+  margin: 0 8px; min-width:0;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] #court-noir-home .cw-sheet .inc2-gym-overview > summary {
+  min-height:44px; padding:8px; align-content:center; font-size:13px; cursor:pointer;
+}
