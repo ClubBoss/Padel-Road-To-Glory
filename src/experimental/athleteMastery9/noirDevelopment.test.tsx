@@ -214,7 +214,7 @@ it('Wave B: converges Talents status bar/library/guide, Training goals CTA, and 
 it('distinguishes development ranks from base and gear, and reports the actual complete Endurance drill rank gain',()=>{
   const rpg={...ordinary,effort:{...ordinary.effort,endurance:0}};
   const html=attributes(rpg,true);
-  expect(html).toContain('Base + points · no gear');
+  expect(html).toContain('Base + development · no gear');
   expect(html).toContain('Home drills raise base Power, Agility and Control.');
   const earth=renderToStaticMarkup(<NoirDevelopment.Provider value={true}><EarthTraining
     rpg={rpg} state={createArchiveCareer(1000,'sport-stable')} credit={156} disabled={false}

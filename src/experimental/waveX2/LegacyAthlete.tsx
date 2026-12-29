@@ -210,14 +210,19 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
       'Эти очки и «Мягкий угол» не влияют на быстрые сеты. Тренируйте силу, ловкость или контроль, чтобы приблизиться к базовому рангу, который учитывается в быстром сете.',
     )}</p>}
     {showQuickPrep && !noir && <small id={liveStatLegend}>{t('Live stats below include development ranks and equipped kit.', 'Ниже характеристики для Live с учётом развития и экипировки.')}</small>}
-    {noir && <p className="r8-kicker">Base + points · no gear</p>}
+    {noir && <p className="r8-kicker">Base + development · no gear</p>}
     <div className="legacy-axes">
       {axes.map(axis => {
         const core = (axis === 'endurance' ? 0 : delta.athlete.axes[axis]) + permanentRank(rpg, axis);
         const kit = axis === 'endurance' ? 0 : gear[axis];
         const [element, name] = copy[axis][ru ? 1 : 0].split(' · ');
         // Court Noir shows the number the athlete tiles show, and says how much of it came from points.
-        const fromPoints = noir ? permanentRank(rpg,axis) : 0;
+        const fromPoints = noir ? rpg.ranks[axis] : 0;
+        const fromTraining = noir ? permanentRank(rpg,axis) - fromPoints : 0;
+        const developmentSource = fromPoints && fromTraining
+          ? `+${fromPoints} ${fromPoints === 1 ? 'point' : 'points'} · +${fromTraining} training`
+          : fromTraining ? `+${fromTraining} from training`
+          : fromPoints ? `+${fromPoints} from ${fromPoints === 1 ? 'a point' : 'points'}` : undefined;
         const rank = noir ? String(core) : core + (kit ? ' +' + gearValue(kit) : '');
         const ready = !wait && free > 0;
         const reviewRpg = ready && rpg.techniqueProfileV1 === 'ordinary-techniques-v1' &&
@@ -234,7 +239,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
             : t('Invest a point: ', 'Вложить очко: ') : '') + copy[axis][ru ? 1 : 0] + ' ' + rank + (unlock ? t('. Opens: ', '. Откроет: ') + unlock : '')}>
           <span>{noir ? <span className="cn-attr-axis-label">{axis === 'power' ? <Flame size={14} aria-hidden="true" /> : axis === 'agility' ? <Footprints size={14} aria-hidden="true" /> : axis === 'control' ? <Crosshair size={14} aria-hidden="true" /> : <Mountain size={14} aria-hidden="true" />}{{power:'Shot pace',agility:'Movement',control:'Accuracy',endurance:'Stamina'}[axis]}</span> : element}</span>{' '}<strong>{rank}</strong>{' '}
           <b>{name}</b>{ready && <i aria-hidden="true">+</i>}
-          {fromPoints > 0 && <small className="road13-from-points" data-testid={'road13-from-points-'+axis}>+{fromPoints} from {fromPoints === 1 ? 'a point' : 'points'}</small>}
+          {developmentSource && <small className="road13-from-points" data-testid={'road13-from-points-'+axis}>{developmentSource}</small>}
           {unlock && <small className="am9-axis-unlock-hint" data-testid={'am9-axis-unlock-'+axis}>→ {unlock}</small>}
         </button>;
       })}
