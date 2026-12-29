@@ -1,21 +1,26 @@
 import { parkedCoachReceiptVisible, type DrillReceipt } from './drillProgress';
 import type { DeltaState } from '../w19/deltaEngine';
 import { AXIS, type T } from './waveX2Model';
+import { TrainingResult } from './TrainingChoice';
+import type { DrillResult } from './trainingChoiceModel';
 
 export type TrainingMatchTarget = { rival: string; mode?: 'live' | 'quick'; /** The player picked this rival; it is not just the next one. */ chosen?: boolean; open: (keyboard: boolean) => void };
 
 /** Present the committed drill credit. This is navigation to setup, not a match action. */
 export type DrillContinuation = { remaining: number; open: (keyboard: boolean) => void };
 
-export function TrainingMatchHandoff({ compact = false, receipt, target, continuation, t, ru }: {
+export function TrainingMatchHandoff({ compact = false, receipt, target, continuation, result, t, ru }: {
   compact?: boolean;
   receipt: DrillReceipt;
   target?: TrainingMatchTarget;
   continuation?: DrillContinuation;
+  /** Court Noir English: show where the attribute stands now instead of the text receipt. */
+  result?: DrillResult;
   t: T;
   ru: boolean;
 }) {
   const name = receipt.axis === 'endurance' ? t('Endurance', 'Выносливость') : AXIS[ru ? 'ru' : 'en'][receipt.axis];
+  if (result && !ru) return <TrainingResult receipt={receipt} result={result} target={target} continuation={continuation} home={compact} />;
   const effect = {
     power: t('Shot pace', 'Скорость удара'),
     agility: t('Court coverage', 'Движение по корту'),

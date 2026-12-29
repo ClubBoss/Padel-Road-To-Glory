@@ -45,6 +45,7 @@ import { Sheet, openSheet } from '../careerWorld/Sheet';
 import { openDeck } from '../careerWorld/Deck';
 import { paintedArt } from '../careerWorld/paintedArt';
 import '../careerWorld/courtNoirHome.css';
+import type { DrillResult } from './trainingChoiceModel';
 import { TrainingMatchHandoff, type DrillContinuation, type TrainingMatchTarget } from './TrainingMatchHandoff';
 import { savedSetCopy, type SavedSetPhase } from './savedSetPresentation';
 import { HOME_MS } from '../v10c/development';
@@ -111,6 +112,7 @@ export function WaveX2Home({
   drillReceipt,
   trainingMatch,
   drillContinuation,
+  drillResult,
   onUpgradeHome,
   onCollect,
   incremental,
@@ -172,6 +174,7 @@ export function WaveX2Home({
   drillReceipt?: DrillReceipt;
   trainingMatch?: TrainingMatchTarget;
   drillContinuation?: DrillContinuation;
+  drillResult?: DrillResult;
   onUpgradeHome: () => void;
   onCollect: () => void;
   /** V0.2 incremental slice (flag-gated): its home tier drives the room art, and its panel replaces the cosmetic move and sponsor chip. */
@@ -780,7 +783,7 @@ export function WaveX2Home({
           </button>
         )}
       </section>}
-      {noir && !ru && !activeCompetition && showTrainingMatch && <TrainingMatchHandoff compact receipt={drillReceipt} target={trainingMatch} continuation={continuation || undefined} ru={ru} t={t} />}
+      {noir && !ru && !activeCompetition && showTrainingMatch && <TrainingMatchHandoff compact result={drillResult} receipt={drillReceipt} target={trainingMatch} continuation={continuation || undefined} ru={ru} t={t} />}
       {visualPilot && !world && (firstGear || (!activeTour && onOpenCases && collectionMastery && caseReadiness(state))) &&
         <div className="pv-home-reward-action" data-testid="pv-home-reward-action">{rewardActions}</div>}
       {noir && !compactCase && world?.reward}

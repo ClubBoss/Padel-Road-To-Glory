@@ -78,6 +78,8 @@ import { AthleteTrainerBudget, type AthleteTrainerBudgetControls } from '../incr
 import type { DrillReceipt } from './drillProgress';
 import { requestedTrainingAxis, type TrainingFocusRequest } from './trainingFocus';
 import { trainingRankRoutes, type TrainingRankRoute } from './trainingRankRoutes';
+import { TrainingChoice } from './TrainingChoice';
+import { clubCoach, drillResult, trainingAxis } from './trainingChoiceModel';
 import { pausedFocusCoachQuote } from './pausedFocusCoach';
 import { purchasedKitReview } from './purchasedKitReview';
 import { ReceiptCollectionPath, type CollectionReceiptTarget } from './ReceiptCollectionPath';
@@ -382,7 +384,7 @@ export function WaveX2Athlete({
   }, [compareId, premiumAthlete, gearMatch?.focusComparison, gearMatch?.model, collectionReview, courtNoir]);
   const [slot, setSlot] = useState<ArchiveSlot>(() => focusSlot ?? (courtNoir && !ru ? ARCHIVE_SLOTS.find(s => state.archive?.equipped[s]) ?? ARCHIVE_SLOTS.find(s => state.archive?.owned.some(id => archiveModel(id).slot === s)) : undefined) ?? 'racket');
   const [chosenAxis, setAxis] = useState<PrimaryAxisId | 'endurance'>(earthActive && !elementActive ? 'endurance' : (clubhouse && tab === 'training' ? state.development?.coach?.axis : undefined)
-    ?? state.development?.home?.axis ?? focusAxis ?? 'power');
+    ?? state.development?.home?.axis ?? focusAxis ?? (courtNoir && !ru && tab === 'training' ? trainingAxis(state, curve, trainerBudget?.inc.world) : undefined) ?? 'power');
   const training = playtest && tab === 'training' && Boolean(state.development);
   const athleteView = useRef<HTMLDivElement>(null);
   const attributesRequested = useRef(false);
@@ -1465,14 +1467,25 @@ export function WaveX2Athlete({
           </div>}
           {training && drillReceipt && !state.draft && !state.development?.home && !state.development?.coach && !earthActive && (
             !state.training && !disabled && (trainingMatch || creditedContinuation)
-              ? <TrainingMatchHandoff receipt={drillReceipt} target={trainingMatch} continuation={creditedContinuation} ru={ru} t={t} /> :
+              ? <TrainingMatchHandoff result={noirDevelop ? drillResult(state, playingRpg, curve, drillReceipt) : undefined} receipt={drillReceipt} target={trainingMatch} continuation={creditedContinuation} ru={ru} t={t} /> :
             <p className="x2-small" role="status" data-testid="wx-training-receipt">
               {t('Training complete', 'Занятие завершено')} · {drillReceipt.axis === 'endurance' ? t('Endurance', 'Выносливость') : AXIS[lang][drillReceipt.axis]}: {t(
                 `+${drillReceipt.effort} effort`, `+${drillReceipt.effort} усилий`,
               )}{drillReceipt.gain > 0 && t(` · rank +${drillReceipt.gain}`, ` · ранг +${drillReceipt.gain}`)}
             </p>
           )}
-          {training && activeCoach && <div className="x2-row">
+          {training && activeCoach && noirDevelop ? <div className="x2-axis-card club-active-drill cn-active-drill" data-axis={activeCoach.axis} data-testid="wx-active-coach">
+            <div className="cn-active-head">
+              <div className="cn-active-title tc-coach-run">
+                <img src={clubCoach(state).src} alt="" width={40} height={40} decoding="async" />
+                <div><strong>{clubCoach(state).name}: {AXIS[lang][activeCoach.axis]}</strong>
+                  <p className="x2-small x2-num">+{activeCoach.effort} effort on completion</p></div>
+              </div>
+              <span className="cn-active-clock x2-num" role="status">{integrity ? visibleDrillClock(activeCoach) : Math.ceil(activeCoach.remainingMs / 1000) + 's'}</span>
+            </div>
+            {clubhouse && axis !== activeCoach.axis && <div className="cn-active-actions"><button type="button" className="x2-btn is-small cn-active-jump"
+              data-testid="wx-view-coach-drill" onClick={() => focusExistingDrill(activeCoach.axis)}>View coach drill</button></div>}
+          </div> : training && activeCoach && <div className="x2-row">
             <strong role="status">
               {t('Coach', 'Тренер')} · {AXIS[lang][activeCoach.axis]} · {integrity ? visibleDrillClock(activeCoach) : Math.ceil(activeCoach.remainingMs / 1000) + 's'}
             </strong>
@@ -1612,7 +1625,7 @@ export function WaveX2Athlete({
                 </button>
               );
               const rankRoutePlan = routes && <p className="x2-small" data-testid="wx-training-rank-plan">
-                      <strong>{t(`Next base rank ${routes.nextBaseRank} · training time`, `Базовый ранг ${routes.nextBaseRank} · время занятий`)}</strong><br />
+                      <strong>{noirDevelop ? `Time to ${AXIS.en[a]} ${routes.nextBaseRank + developmentRank}` : t(`Next base rank ${routes.nextBaseRank} · training time`, `Базовый ранг ${routes.nextBaseRank} · время занятий`)}</strong><br />
                       {t('At Home:', 'Дома:')} {describeRoute(routes.home)}
                       {routes.oneVisit && <span data-testid="wx-training-rank-plan-coach"><br />
                         {t('Use 1 free visit:', 'Один бесплатный визит:')} {describeRoute(routes.oneVisit)}
@@ -1673,9 +1686,11 @@ export function WaveX2Athlete({
 
               const focusMinutes = (state.world?.functional ? FOCUSED_HOME_MS : EXTENDED_HOME_MS) / 60000;
               const coachVisits = state.development?.appointments ?? 0;
+              /** Court Noir: one chooser shows every free session with its result, so the sheet below keeps only the trainer and the rules. */
+              const desk = noirDevelop && gearTiles && trainer && !capped;
               const noirDrillSheet = noirDevelop ? <div className="cn-drills-sheet" data-axis={a} data-testid="cn-drills-sheet">
                 {rankRoutePlan && <div className="cn-rank-route-banner">{rankRoutePlan}</div>}
-                <div className="cn-drill-choice-grid" role="group" aria-label="Other training options">
+                {!desk && <div className="cn-drill-choice-grid" role="group" aria-label="Other training options">
                   <div className="cn-drill-choice-card is-focus">
                     <div className="cn-choice-top">
                       <span className="cn-choice-ico" aria-hidden="true"><Hourglass size={16} /></span>
@@ -1710,7 +1725,7 @@ export function WaveX2Athlete({
                         : `Coach ${coachVisits}/${COACH_CAP}`}
                     </button>
                   </div>
-                </div>
+                </div>}
                 {trainer && trainerBudget?.inc.version === 2 && !busy ? <div className="cn-trainer-budget-wrap">
                   <AthleteTrainerBudget noir axis={a} state={state} controls={trainerBudget} disabled={disabled} ru={ru} t={t} />
                 </div> : trainer ? !capped && <div className="x2-small" data-testid={`wx-drill-gear-yield-${a}`}>
@@ -1739,7 +1754,10 @@ export function WaveX2Athlete({
               return (
                 <div key={a} data-axis={noirDevelop ? a : undefined} className={training ? `x2-axis-card club-selected-drill${premiumWardrobe ? ' pv-base-drill' : ''}` : "x2-axis-card"}>
                   {training ? <>
-                    <div className={premiumAthlete ? "x6-stage em2-drill-stage" : "x6-stage"} data-axis={noirDevelop ? a : undefined} data-athlete-kit-color={athleteKitColor} data-club-stage={clubhouse && unifiedAlphaVisualWorldEnabled() ? Math.min(3, state.cleared) : undefined}>
+                    {desk ? <TrainingChoice axis={a} state={state} rpg={playingRpg} developed={developmentRank} curve={curve} world={trainerBudget?.inc.world} idle={!busy} pausedCoach={Boolean(pausedCoach)}
+                      pending={pending ?? undefined} disabled={disabled} quiet={Boolean(trainingMatch && drillReceipt?.gain)} start={kind => kind !== 'coach' ? onTrainAxis(a, kind === 'focus') : pausedCoach ? onCoachPausedHome?.(a) : onStartCoach(a)}
+                      ids={{ pick: { coach: `wx-pick-coach-${a}`, home: `wx-pick-home-${a}`, focus: `wx-pick-focus-${a}` }, start: { coach: `wx-coach-${a}`, home: `wx-train-${a}`, focus: `wx-train-ext-${a}` }, effort: 'wx-drill-effort' }} />
+                    : <div className={premiumAthlete ? "x6-stage em2-drill-stage" : "x6-stage"} data-axis={noirDevelop ? a : undefined} data-athlete-kit-color={athleteKitColor} data-club-stage={clubhouse && unifiedAlphaVisualWorldEnabled() ? Math.min(3, state.cleared) : undefined}>
                       {courtNoir ? <img data-testid="cn-drill-art" className="cn-drill-art" src={`/assets/career-art/gym/${a}-0.webp`} alt="" width={128} height={128} decoding="async" draggable={false} /> : <WaveX3AthleteHero equipped={equipped} pose="showcase" className="" testId="wx-drill-athlete" />}
                       <div>
                         <span className="x2-eyebrow">{noirDevelop ? 'Next base rank' : earthTraining ? ({power:t('Shot pace','Скорость удара'),agility:t('Court coverage','Движение по корту'),control:t('Shot placement','Точность удара')}[a]) : t('Permanent', 'Навык')}</span>
@@ -1765,7 +1783,7 @@ export function WaveX2Athlete({
                           premiumWardrobe ? `База ${perm[a]} · Развитие +${developmentRank} · Экипировка отдельно` : `${perm[a]} базовый ранг + ${developmentRank} ранг развития. Экипировка отдельно.`,
                         )}</small>}
                       </div>
-                    </div>
+                    </div>}
                     {/* Career World: the bar above already says how much is left. */}
                     {convergence && !capped && !gearTiles && <p className="x2-small" data-testid="wx-drill-remaining">
                       {t('Effort to next rank', 'Усилий до повышения')} · {Math.max(0,goal-effort)}
@@ -1776,11 +1794,11 @@ export function WaveX2Athlete({
                       {!preview && program?.axis===a && <> · {t('On completion', 'По завершении')} +{completion}</>}
                     </p>}
                     {!premiumWardrobe && rankRoutePlan}
-                    {!(elementLast && capped) && <button type="button" className="x2-cta club-drill-primary" style={convergence ? {minHeight:44}:undefined} data-testid={`wx-train-${a}`} disabled={disabled || busy} onClick={() => onTrainAxis(a, false)}>
+                    {!desk && !(elementLast && capped) && <button type="button" className="x2-cta club-drill-primary" style={convergence ? {minHeight:44}:undefined} data-testid={`wx-train-${a}`} disabled={disabled || busy} onClick={() => onTrainAxis(a, false)}>
                       <Play size={16} aria-hidden="true" />
                       {t('Train', 'Тренировка')} {HOME_MS / 1000}{t('s', ' с')} · {t('Free', 'Бесплатно')} +{homeCredit(state, a, false, curve)} {t('effort', 'усилий')}
                     </button>}
-                    {gearTiles ? !(elementLast && capped) && <div className={noirDevelop ? 'cw-drill-more cn-drill-more' : 'cw-drill-more'}><Tool id="cw-tool-drills" label="Longer drill or coach" title="Focus, coach and time to rank" badge={noirDevelop && state.development ? `Coach ${coachVisits}/${COACH_CAP}` : undefined} icon={Hourglass}>{noirDrillSheet ?? <>{rankRoutePlan}{otherDrillChoices}</>}</Tool></div>
+                    {gearTiles ? !(elementLast && capped) && <div className={noirDevelop ? 'cw-drill-more cn-drill-more' : 'cw-drill-more'}><Tool id="cw-tool-drills" label={desk ? 'Trainer and rank plan' : 'Longer drill or coach'} title={desk ? 'Trainer and rank plan' : 'Focus, coach and time to rank'} badge={noirDevelop && !desk && state.development ? `Coach ${coachVisits}/${COACH_CAP}` : undefined} icon={Hourglass}>{noirDrillSheet ?? <>{rankRoutePlan}{otherDrillChoices}</>}</Tool></div>
                     : premiumWardrobe ? <details className="pv-panel pv-disclosure pv-drill-options" data-testid="pv-training-options">
                       <summary>{t('Focus, coach & time to rank', 'Фокус, тренер и время до ранга')}</summary>
                       {rankRoutePlan}
