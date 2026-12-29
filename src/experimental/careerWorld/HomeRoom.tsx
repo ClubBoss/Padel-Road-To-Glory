@@ -44,13 +44,13 @@ const SPOTS: readonly Spot[] = [
   { feet: [49, 79], tall: 27, ledge: [18.5, 41, 32.5, 34.6], places: 3 },
   { feet: [57, 79], tall: 27, ledge: [20, 35.5, 37.2, 27.6], places: 4 },
   { feet: [50, 80], tall: 27, ledge: [13.2, 43.2, 24.8, 37.6], places: 4 },
-  { feet: [49, 76], tall: 27, ledge: [6, 55.5, 37, 42], places: 5 },
-  { feet: [50, 75], tall: 27, ledge: [6, 55.5, 37, 42], places: 5 },
-  { feet: [52, 76], tall: 27, ledge: [6, 55.5, 37, 42], places: 5 },
+  { feet: [49, 76], tall: 27, ledge: [9.5, 53.5, 35.5, 40.5], places: 5 },
+  { feet: [50, 75], tall: 27, ledge: [9.5, 53, 35.5, 40], places: 5 },
+  { feet: [52, 76], tall: 27, ledge: [9.5, 53, 35.5, 40.5], places: 5 },
   { feet: [46, 77], tall: 27, ledge: [14.5, 46.8, 31.5, 39], places: 5 },
 ];
 /** A free piece of wall in each home for the raffle racket. */
-const NAIL: readonly (readonly [x: number, y: number])[] = [[17, 38], [8.5, 40], [9, 38], [36.8, 34], [36.5, 30], [36.5, 30], [36.5, 30], [7.8, 46]];
+const NAIL: readonly (readonly [x: number, y: number])[] = [[17, 38], [8.5, 40], [9, 38], [36.8, 34], [36.5, 32], [36.5, 30], [22, 22.5], [7.8, 46]];
 export const homeSpot = (tier: number) => SPOTS[Math.max(0, Math.min(SPOTS.length - 1, tier))]!;
 
 type Thing = Readonly<{ does: 'gear' | 'train' | 'clips'; /** Centre and size in % of the plate. */ x: number; y: number; w: number; h: number; /** Drawn over plates that lack such an object; feet stand at the bottom of the box. */ art?: 'bag' | 'weights' | 'camera' }>;

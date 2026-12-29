@@ -76,7 +76,7 @@
 .x2 .cw-story-row { position: relative; display: grid; grid-template-columns: 46px minmax(0, 1fr) 20px; align-items: center; gap: 12px; min-height: 58px; margin: 0 16px; padding: 5px 12px 5px 6px; border: 0; border-radius: 18px; background: rgba(255, 255, 255, .07); color: #f4f7f8; font: inherit; text-align: left; cursor: pointer; }
 .cw-story-row > img { width: 46px; height: 46px; border-radius: 50%; background: #173044; object-fit: cover; object-position: top; }
 .cw-story-row > span:not(.cw-sr) { display: grid; gap: 1px; min-width: 0; } .cw-story-row small { font-size: 13px; color: #b9c9d1; } .cw-story-row strong { font-size: 16px; line-height: 1.2; }
-.cw-story-row[data-mark]::after { content: ''; position: absolute; top: 6px; left: 42px; width: 12px; height: 12px; border: 2px solid #0b1c30; border-radius: 50%; background: #ff7d5c; }
+.cw-story-row[data-mark]::after { content: ''; position: absolute; top: 5px; left: 32px; width: 11px; height: 11px; border: 2px solid #0b1c30; border-radius: 50%; background: #ff7d5c; pointer-events: none; }
 .x2 .cw-story-row:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .x2.x2.x2.x2.x2.x2[data-career-world] .cw-sheet .cw-story { padding: 0; border: 0; background: none; box-shadow: none; }
 .x2.x2.x2.x2.x2.x2[data-career-world] .cw-sheet .cw-story-head { border-radius: 18px; }

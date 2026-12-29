@@ -1,4 +1,5 @@
-import { Check, Coins, Sparkles } from 'lucide-react';
+import { Check, Coins } from 'lucide-react';
+import { PadelBallIcon } from './PadelBallIcon';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { archiveModel, racketRoleOf, type ArchiveCase, type ModelId } from '../bplus/archive';
 import { archiveIdentityName, archiveModelName, archiveRarityName, archiveSeriesName, localize, racketRoleName, slots } from '../bplus/archiveLabels';
@@ -163,16 +164,16 @@ export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining
       {/* All three pictures are here from the start, so none loads in the middle of the show. */}
       <span className="cw-case-chest">{([['common', 'closed'], [best, 'ajar'], [best, 'open']] as const).map(([grade, lid], i) => <img key={lid} src={caseArt(grade, lid)} data-shown={Math.min(step, 2) === i || undefined} alt="" width={640} height={640} draggable={false} />)}</span>
       {step >= 2 && <i className="cw-case-beam" />}{step > 0 && <i key={Math.min(step, 2)} className="cw-case-flash" />}{step >= 2 && SPARKS.map(i => <b key={i} style={{ '--i': i } as CSSProperties} />)}</div>
-    {!open && <footer><button type="button" className="x2-cta is-block" data-testid="cw-case-reveal" onClick={event => { event.stopPropagation(); advance(); }}>Reveal now</button></footer>}
+    {!open && <footer><button type="button" className="cw-tap-cue" data-testid="cw-case-reveal" onClick={event => { event.stopPropagation(); advance(); }}>Tap to open</button></footer>}
     {open && <>
       <div className="cw-reveal-body" aria-live="polite" key={pageIndex}>
         {page.kind === 'item' && <ul className="cw-case-items">{row(rows[page.index]!, page.index)}</ul>}
         {page.kind === 'cash' && <div className="cw-currency-prize" data-testid="cw-case-cash"><Coins size={104} aria-hidden="true" /><b>+{formatResultCash(receipt.cashCents, false)}</b><strong>Cash</strong></div>}
-        {page.kind === 'pp' && <div className="cw-currency-prize" data-testid="cw-case-pp"><Sparkles size={104} aria-hidden="true" /><b>+{receipt.ppHalf / 2}</b><strong>Padel Points</strong></div>}
+        {page.kind === 'pp' && <div className="cw-currency-prize" data-testid="cw-case-pp"><PadelBallIcon size={104} /><b>+{receipt.ppHalf / 2}</b><strong>Padel Points</strong></div>}
         {summary && <><ul className="cw-case-items" data-many={rows.length > 1 || undefined}>{rows.map(row)}</ul>
-          {(receipt.ppHalf > 0 || receipt.cashCents > 0) && <p className="cw-case-extra" aria-label="Rewards from this case">{receipt.cashCents > 0 && <span><Coins aria-hidden="true" size={19} /><b>+{formatResultCash(receipt.cashCents, false)}</b><small>Cash</small></span>}{receipt.ppHalf > 0 && <span><Sparkles size={19} aria-hidden="true" /><b>+{receipt.ppHalf / 2} Padel Points</b></span>}</p>}</>}
+          {(receipt.ppHalf > 0 || receipt.cashCents > 0) && <p className="cw-case-extra" aria-label="Rewards from this case">{receipt.cashCents > 0 && <span><Coins aria-hidden="true" size={19} /><b>+{formatResultCash(receipt.cashCents, false)}</b><small>Cash</small></span>}{receipt.ppHalf > 0 && <span><PadelBallIcon size={19} /><b>+{receipt.ppHalf / 2} Padel Points</b></span>}</p>}</>}
       </div>
-      {!summary ? <footer><button ref={next} type="button" className="x2-cta is-block" data-testid="cw-case-advance" onClick={event => { event.stopPropagation(); advance(); }}>{pageIndex + 1 === pages.length - 1 ? 'See summary' : 'Next'}</button></footer>
+      {!summary ? <footer><button ref={next} type="button" className="cw-tap-cue" data-testid="cw-case-advance" onClick={event => { event.stopPropagation(); advance(); }}>{pageIndex + 1 === pages.length - 1 ? 'Tap for summary' : 'Tap anywhere'}</button></footer>
         : <footer>{wearing && <small role="status">Saving your kit…</small>}{wearFailed && <small role="status">Could not wear it. Try again or continue without changing your kit.</small>}{wear && <button type="button" className="x2-cta is-block" data-testid="cw-case-wear" disabled={disabled || wearing} onClick={() => wearOne(wear,firstJourney)}>{firstJourney ? 'Wear & continue' : 'Wear it'}</button>}
           {onNext && remaining > 0 && <button type="button" className={courtNoir&&wear?'cw-case-next-secondary':'x2-cta is-block'} data-testid="cw-case-next" disabled={disabled || wearing} onClick={nextCase}>Next case · {remaining} left</button>}
           <button ref={done} type="button" className={wear || remaining > 0 ? 'cw-case-later' : 'x2-cta is-block'} data-testid="cw-case-done" disabled={wearing} onClick={close}>{wear && (courtNoir||!remaining) ? 'Keep current kit' : 'Done'}</button></footer>}

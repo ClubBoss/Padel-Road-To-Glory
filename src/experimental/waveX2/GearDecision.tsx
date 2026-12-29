@@ -1,9 +1,10 @@
+import { Check, Crosshair, Flame, Footprints } from 'lucide-react';
 import { TargetReceiptOutcome } from '../collectionMastery/targetReceiptOutcome';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { masteryDuplicateOutcome, MASTERY_ROMAN } from '../bplus/equipmentMastery';
 import type { ReactNode } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
-import { archiveModelName,displayMasteryRate } from '../bplus/archiveLabels';
+import { archiveModelName, archiveRarityName, displayMasteryRate } from '../bplus/archiveLabels';
 import { archiveModel, type ArchiveCase, type ArchiveLoadout, type ArchiveProgress } from '../bplus/archive';
 import { kitSource } from './PlaytestKit';
 import { gearArt } from '../careerWorld/careerArt';
@@ -25,6 +26,28 @@ export function GearDeltaLine({ c, ru, t, testId = 'wx-gear-delta', compare = fa
       {c.verdict !== 'equipped' && c.verdict !== 'equal' && (plain ? changes : delta) && <> · {plain ? changes : delta}</>}
     </span>
   );
+}
+
+function VisualStatChips({ c, ru, signed }: { c: GearComparison; ru: boolean; signed?: (n: number) => string }) {
+  if (c.verdict === 'equipped') return <span className="cn-stat-chips" data-testid="wx-gear-delta" data-verdict="equipped"><span className="cn-stat-chip is-gain"><Check size={13} aria-hidden="true" /> Equipped</span></span>;
+  const rows = [
+    { key: 'power', val: c.deltas.power, Icon: Flame, label: ru ? 'Сила' : 'Power' },
+    { key: 'agility', val: c.deltas.agility, Icon: Footprints, label: ru ? 'Ловкость' : 'Agility' },
+    { key: 'control', val: c.deltas.control, Icon: Crosshair, label: ru ? 'Контроль' : 'Control' },
+  ].filter(r => Math.abs(r.val) > 1e-6);
+  const fmt = (n: number) => {
+    if (signed) return signed(n);
+    const num = Number(Math.abs(n).toFixed(2));
+    return `${n > 0 ? '+' : '−'}${num}`;
+  };
+  return <span className="cn-stat-chips" data-testid="wx-gear-delta" data-verdict={c.verdict}>
+    {rows.map(({ key, val, Icon, label }) => (
+      <span key={key} className={`cn-stat-chip ${val > 0 ? 'is-gain' : 'is-loss'}`} aria-label={`${label} ${fmt(val)}`}>
+        <Icon size={13} aria-hidden="true" /><b>{fmt(val)}</b><i aria-hidden="true">{val > 0 ? '▲' : '▼'}</i>
+      </span>
+    ))}
+    {!rows.length && <span className="cn-stat-chip">= Same stats</span>}
+  </span>;
 }
 
 /**
@@ -58,19 +81,23 @@ export function ReceiptDraws({ receipt, equipped, archive, ru, t, compact = fals
             data-testid={compact ? 'wx-case-draw' : 'wx-reward-item'} data-model={d.id} data-duplicate={d.duplicate ? 'yes' : 'no'} data-verdict={c?.verdict}>
             <CollectionItemArt id={d.id} compact={compact} />
             <div>
-              <span className="x2-eyebrow x2-rarity">{d.duplicate ? t('Duplicate', 'Дубликат') : t('New gear', 'Новое снаряжение')}</span>
+              {!casualReceipt && <span className="x2-eyebrow x2-rarity">{d.duplicate ? t('Duplicate', 'Дубликат') : t('New gear', 'Новое снаряжение')}</span>}
               {d.protection==='apparel' && <span className="x2-small" data-testid="wx-apparel-protection">
                 {t('Filled a missing outfit slot', 'Заполнен недостающий слот комплекта')}
               </span>}
-              <strong style={{ display: 'block', fontSize: 15 }}>{archiveModelName(t, d.id, true)}</strong>
-              <CollectionItemIdentity id={d.id} t={t} />
+              <strong style={{ display: 'block', fontSize: casualReceipt ? 17 : 15 }}>{casualReceipt ? archiveModelName(t, d.id, true).split(' · ')[0] : archiveModelName(t, d.id, true)}</strong>
+              {casualReceipt
+                ? <span className="cn-item-pills"><i data-grade={m.grade}>{archiveRarityName(t, m.grade)}</i><i>T{m.tier}</i></span>
+                : <CollectionItemIdentity id={d.id} t={t} />}
               {!plain && !kitSource({ slot: m.slot, id: d.id }) && !(casualReceipt&&!ru&&careerWorldPage()&&gearArt(d.id)) && <span className="x2-small">{casualReceipt&&!ru?'Shared gear illustration':t('Slot icon', 'Значок слота')} </span>}
               {c && ordinary && <span className="x2-small" data-testid="pv-receipt-ordinary-scope">
                 {t('Ordinary Live · Merge & outfit', 'Обычный Live · улучшения и комплект')}
               </span>}
-              {c ? (action && c.verdict === 'equipped'
-                ? <span role="status" data-testid="px-equipped"><GearDeltaLine plain={plain} c={c} ru={ru} t={t} signed={signed} /></span>
-                : <GearDeltaLine plain={plain} c={c} ru={ru} t={t} signed={signed} />) : (
+              {c ? (casualReceipt
+                ? <VisualStatChips c={c} ru={ru} signed={signed} />
+                : action && c.verdict === 'equipped'
+                  ? <span role="status" data-testid="px-equipped"><GearDeltaLine plain={plain} c={c} ru={ru} t={t} signed={signed} /></span>
+                  : <GearDeltaLine plain={plain} c={c} ru={ru} t={t} signed={signed} />) : (
                 <span className="x2-small" data-testid="wx-duplicate-note" data-merge={event?.kind}>
                   {masteryText ?? (receipt.masteryChest ? t('Exact copy counted for Merge if below maximum', 'Точная копия учитывается для улучшения до максимума') : equipped[m.slot] === d.id ? t('Already owned · equipped', 'Уже есть · надето') : t('Already owned', 'Уже есть в коллекции'))}
                 </span>

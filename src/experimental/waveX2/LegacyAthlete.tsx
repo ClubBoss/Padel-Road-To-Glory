@@ -1,3 +1,4 @@
+import { Crosshair, Flame, Footprints, Mountain } from 'lucide-react';
 import { playerWords } from '../careerWorld/plainWords';
 import { gearValue } from './gearCompare';
 import { TechniqueMastery } from './techniqueMastery';
@@ -222,7 +223,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
           aria-describedby={[showQuickPrep && !noir && liveStatLegend, selection?.axis === axis && 'allocate-review-detail'].filter(Boolean).join(' ') || undefined}
           aria-label={(ready ? reviewPermanentAllocation ? t('Review permanent point: ', 'Проверить вложение очка: ')
             : t('Invest a point: ', 'Вложить очко: ') : '') + copy[axis][ru ? 1 : 0] + ' ' + rank + (unlock ? t('. Opens: ', '. Откроет: ') + unlock : '')}>
-          <span>{noir ? {power:'Shot pace',agility:'Movement',control:'Accuracy',endurance:'Stamina'}[axis] : element}</span>{' '}<strong>{rank}</strong>{' '}
+          <span>{noir ? <span className="cn-attr-axis-label">{axis === 'power' ? <Flame size={14} aria-hidden="true" /> : axis === 'agility' ? <Footprints size={14} aria-hidden="true" /> : axis === 'control' ? <Crosshair size={14} aria-hidden="true" /> : <Mountain size={14} aria-hidden="true" />}{{power:'Shot pace',agility:'Movement',control:'Accuracy',endurance:'Stamina'}[axis]}</span> : element}</span>{' '}<strong>{rank}</strong>{' '}
           <b>{name}</b>{ready && <i aria-hidden="true">+</i>}
           {unlock && <small className="am9-axis-unlock-hint" data-testid={'am9-axis-unlock-'+axis}>→ {unlock}</small>}
         </button>;
@@ -252,7 +253,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
       </button>
       {canReturnToPractice && <small data-testid="road15-focus-practice-route">Match preparation → Tactics &amp; match notes → {practiceNames.map(name=>'Focus on '+name).join(' / ')} when offered. No match starts here.</small>}
     </div>}
-    <small>{noir ? 'Sets earn Athlete XP. Free drills spend no points.' : <>{!showQuickPrep && t('Base + kit. ', 'База + экипировка. ')}{t('Athlete XP earns points; Career XP is separate. Drills cost no points.', 'Очки даёт XP атлета, не XP карьеры. Тренировки очков не тратят.')}</>}</small>
+    <small className={noir ? 'cn-attr-footnote' : undefined}>{noir ? 'Sets earn Athlete XP. Free drills spend no points.' : <>{!showQuickPrep && t('Base + kit. ', 'База + экипировка. ')}{t('Athlete XP earns points; Career XP is separate. Drills cost no points.', 'Очки даёт XP атлета, не XP карьеры. Тренировки очков не тратят.')}</>}</small>
     <div className="legacy-athlete-help">
     {directEarthTraining && <details>
       <summary>{t('What changes on court?', 'Что меняется на корте?')}</summary>

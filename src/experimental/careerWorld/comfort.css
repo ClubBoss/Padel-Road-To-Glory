@@ -28,7 +28,7 @@
 dialog.cw-settings-dialog { box-sizing: border-box; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: inherit; }
 dialog.cw-settings-dialog:not([open]) { display: none; }
 dialog.cw-settings-dialog::backdrop { background: transparent; }
-.cw-comfort .cw-backup-jump { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; margin: 0 4px 0 0; color: var(--cn-teal, #92dfcf); font: inherit; font-size: 13px; font-weight: 700; border: 1px solid rgba(146, 223, 207, .35); border-radius: 999px; background: rgba(146, 223, 207, .1); box-shadow: none; cursor: pointer; }
+.cw-comfort .cw-backup-jump { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0 14px; margin: 0 4px 0 0; color: var(--cn-teal, #92dfcf); font: inherit; font-size: 13px; font-weight: 700; border: 1px solid rgba(146, 223, 207, .35); border-radius: 999px; background: rgba(146, 223, 207, .1); box-shadow: none; cursor: pointer; }
 .cw-comfort .cw-file h3 { scroll-margin-top: 72px; }
 .cw-comfort .cw-file h3:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .cw-comfort .cw-settings-group { display: grid; gap: 0; overflow: clip; border: 1px solid var(--cn-line, #35474b); border-radius: 14px; background: var(--cn-raised, #1e3036); }

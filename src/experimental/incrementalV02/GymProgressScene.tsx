@@ -29,11 +29,14 @@ export function GymProgressScene({inc,t}:{inc:IncState;t:T}) {
     <p>{t('Inspect a station','Выберите зону')}</p>
     <div className="inc2-gym-stations">
       {TRACKS.map(track=>{
-        const Icon=ICONS[track], level=trackLevel(inc,track), full=inc.local[track]>=cap;
+        const level=trackLevel(inc,track), full=inc.local[track]>=cap;
+        const art = track === 'computer'
+          ? '/assets/career-art/icons/home-camera.webp'
+          : `/assets/career-art/gym/${track}-${level >= 100 ? 3 : level >= 50 ? 2 : level >= 10 ? 1 : 0}.webp`;
         return <button key={track} type="button" onClick={e=>reviewStation(e,track)}
           data-testid={`inc2-gym-station-${track}`} data-full={full} data-level={level}
           aria-label={t(`Inspect ${AXIS[track][0]}, level ${level}`,`Открыть: ${AXIS[track][1]}, уровень ${level}`)}>
-          <Icon size={18} aria-hidden="true"/><small>{t(AXIS[track][0],AXIS[track][1])}</small>
+          <img src={art} alt="" width={28} height={28} loading="lazy" decoding="async" style={{ width: 28, height: 28, objectFit: 'contain' }} /><small>{t(AXIS[track][0],AXIS[track][1])}</small>
           <strong>{t('Lv','Ур.')} {level}</strong>
           <span className="inc2-gym-station-meter" aria-hidden="true"><i style={{width:`${Math.min(100,100*inc.local[track]/cap)}%`}}/></span>
         </button>;

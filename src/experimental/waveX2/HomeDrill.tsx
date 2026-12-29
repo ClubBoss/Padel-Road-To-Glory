@@ -211,10 +211,10 @@ export function HomeDrill({noir = false, curve, rpg, earthSeconds, completeRpg, 
         {state.draft && <p className="hd-hint">{t('Finish this match to train.', 'Завершите матч для тренировки.')}</p>}
         <div className={compare ? 'hd-two hd-time-quotes' : 'hd-two'} role="group" aria-label={t('Duration','Длительность')}>
           <button type="button" data-testid="hd-short" aria-pressed={!long} onClick={() => setLong(false)}>{HOME_MS/60000} {t('min','мин')}
-            {compare && <small data-testid="hd-short-quote">{quote(homeCredit(state, a, false, curve))}</small>}</button>
+            {compare && <small data-testid="hd-short-quote">{noirUi && !atPeak && !capped ? `+${homeCredit(state, a, false, curve)} effort` : quote(homeCredit(state, a, false, curve))}</small>}</button>
           <button type="button" data-testid="hd-long" aria-pressed={long} onClick={() => setLong(true)}>
             {(state.world?.functional ? FOCUSED_HOME_MS : EXTENDED_HOME_MS)/60000} {t('min','мин')}
-            {compare && <small data-testid="hd-focus-quote">{quote(homeCredit(state, a, true, curve))}</small>}
+            {compare && <small data-testid="hd-focus-quote">{noirUi && !atPeak && !capped ? `+${homeCredit(state, a, true, curve)} effort` : quote(homeCredit(state, a, true, curve))}</small>}
           </button>
         </div>
         <button className="hd-main" type="button" disabled={blocked || earthRunning} onClick={() => requestStart(() => onTrain(a,long))} data-testid="hd-start">
@@ -222,8 +222,8 @@ export function HomeDrill({noir = false, curve, rpg, earthSeconds, completeRpg, 
           {atPeak ? <span data-testid="hd-peak-gain">+{peakGain(long)} {t('Peak','пик')}</span> : !capped && <span>+{gain} {t('effort','усилий')}</span>}
         </button>
         <button type="button" className="hd-coach" disabled={blocked || earthRunning || !coach} data-testid="hd-coach" onClick={() => requestStart(() => onCoach(a))}>
-          <span><strong>{t('Coach','Тренер')}</strong>{coach && <small>{COACH_MS/1000}{t('s',' с')} · {compare ? t('Uses 1 free visit', '1 бесплатный визит') : t(`+${coach.effort} effort`, `+${coach.effort} усилий`)}</small>}
-            {compare && coach && <small data-testid="hd-coach-quote">{quote(coachEffort)}</small>}</span>
+          <span><strong>{t('Coach','Тренер')}</strong>{coach && <small>{COACH_MS/1000}{t('s',' с')} · {noirUi ? `+${coachEffort} effort` : compare ? t('Uses 1 free visit', '1 бесплатный визит') : t(`+${coach.effort} effort`, `+${coach.effort} усилий`)}</small>}
+            {compare && coach && !noirUi && <small data-testid="hd-coach-quote">{quote(coachEffort)}</small>}</span>
           <span>{dev.appointments}/{COACH_CAP}</span>
         </button>
         {startStatus && <p className="hd-hint" role={startStatus === 'saving' ? 'status' : 'alert'} data-testid="hd-start-status">

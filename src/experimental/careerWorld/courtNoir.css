@@ -240,3 +240,13 @@
   .x2[data-court-noir] { --x2-dock-h: 54px; }
   .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .x2-top { min-height: 48px; padding-block: max(2px, env(safe-area-inset-top)) 2px; }
 }
+/* Optic-yellow padel ball badge for PP currency in top header */
+.x2[data-court-noir] .x2-coin-pp {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.x2[data-court-noir] .x2-coin-pp > b {
+  color: var(--cn-text, #f4f7f8);
+  font-weight: 700;
+}

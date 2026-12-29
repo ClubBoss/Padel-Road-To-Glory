@@ -22,9 +22,10 @@ function picture(url: string): Promise<HTMLImageElement> {
   images.set(url, loading);
   return loading;
 }
-export type PaintedExercise = 'pushups' | 'rope';
+export type PaintedExercise = 'pushups' | 'rope' | 'footwork' | 'wall';
 export const paintedExercise = (pose: DrillId | 'idle' | 'rest' | undefined): PaintedExercise | undefined =>
-  pose === 'pushups' || pose === 'rope' ? pose : undefined;
+  pose === 'pushups' || pose === 'rope' || pose === 'wall' ? pose
+  : pose === 'footwork' || pose === 'ladder' ? 'footwork' : undefined;
 const wristColor = { amber: [204,146,48], teal: [46,147,151] } as const;
 const luminance = (data: Uint8ClampedArray, i: number) => .299 * data[i]! + .587 * data[i+1]! + .114 * data[i+2]!;
 
@@ -65,6 +66,41 @@ function rope(ctx: CanvasRenderingContext2D) {
     ctx.restore();
   }
 }
+/** Wall-ball bounce drawn in code in sync with the 4-frame swing cycle. */
+function wallBall(ctx: CanvasRenderingContext2D) {
+  const spots: readonly [x: number, y: number, r: number, trail?: readonly [number, number]][] = [
+    [282, 138, 6.5, [306, 118]],
+    [292, 192, 6.5, [282, 152]],
+    [284, 108, 7, [262, 126]],
+    [300, 56, 6.5, [272, 92]],
+  ];
+  for (let n = 0; n < 4; n++) {
+    const [bx, by, r, tr] = spots[n]!, x = n * size;
+    ctx.save();
+    ctx.translate(x, 0);
+    if (tr) {
+      ctx.beginPath();
+      ctx.moveTo(tr[0], tr[1]);
+      ctx.lineTo(bx, by);
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(214, 240, 96, 0.38)';
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(bx, by, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#d7ee4a';
+    ctx.fill();
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = '#2b1d21';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(bx - 1.8, by - 1.8, r * 0.34, 0, Math.PI * 2);
+    ctx.fillStyle = '#f8ffbd';
+    ctx.fill();
+    ctx.restore();
+  }
+}
 export function ExerciseSprite({ exercise, equipped, fallback, onReady }: {
   exercise: PaintedExercise; equipped?: ArchiveLoadout; fallback: ReactNode; onReady: (ready: boolean) => void;
 }) {
@@ -88,6 +124,7 @@ export function ExerciseSprite({ exercise, equipped, fallback, onReady }: {
       pixels.putImageData(frame,0,0);
       ctx.clearRect(0,0,width,size); if(exercise==='rope') rope(ctx);
       ctx.drawImage(temp,0,0);
+      if(exercise==='wall') wallBall(ctx);
       setDrawn(key);notify.current(true);
     }).catch(() => { if(active) { setDrawn('');notify.current(false); } });
     return () => { active=false; };

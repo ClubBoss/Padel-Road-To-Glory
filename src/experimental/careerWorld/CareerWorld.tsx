@@ -182,7 +182,7 @@ function GoalArt({ goal, career, state, inc, ru }: { goal: HorizonGoal; career?:
   if (goal.id.startsWith('project-')) return <AmbitionArt id="project" goal={goal} state={state} inc={inc} ru={ru} />;
   const axis = AXES.find(a => goal.id.includes(a));
   if (axis) return <AmbitionArt id={`skill-${axis}`} goal={goal} state={state} inc={inc} ru={ru} />;
-  if (goal.route === 'gear') return <Shirt size={44} strokeWidth={1.5} aria-hidden="true" />;
+  if (goal.route === 'gear') return <img src="/assets/career-art/awards/collection.webp" alt="" width={44} height={44} loading="lazy" decoding="async" />;
   if (goal.route === 'partner') return <AmbitionArt id="partner" goal={goal} state={state} inc={inc} ru={ru} />;
   return <TitleArt id={event ? `medal-${event}` : state.cleared < FRONTIERS.length ? `club-${state.cleared}` : goalTitle(goal, state)} />;
 }
@@ -213,6 +213,10 @@ export function HomeGoals({ noir = false, career, state, inc, routes, disabled =
 function ProjectPicture({ number, done = false }: { number: number; done?: boolean }) {
   return <span className="cw-club" data-done={done || undefined} style={clubStyle(PROJECT_PLACE[number - 1]!, number - 1)}><i style={{ backgroundImage: `url("${projectArt(number)}")` }} /></span>;
 }
+const gymSpriteStage = (inc: IncState | undefined, track: string) => {
+  const lvl = inc && (track === 'power' || track === 'agility' || track === 'control' || track === 'endurance') ? inc.local[track] + inc.tier * 25 : 0;
+  return lvl >= 100 ? 3 : lvl >= 50 ? 2 : lvl >= 10 ? 1 : 0;
+};
 const AMBITION_ICON: Readonly<Record<string, LucideIcon>> = { 'skill-power': Dumbbell, 'skill-agility': Footprints, 'skill-control': Crosshair, collection: Medal };
 /** The picture an ambition is about: the pair, the partner, the next room, the club stage or the cup itself. */
 function AmbitionArt({ id, goal, state, inc, ru }: { id: AmbitionId; goal: HorizonGoal; state: DeltaState; inc: IncState; ru: boolean }) {
@@ -226,6 +230,13 @@ function AmbitionArt({ id, goal, state, inc, ru }: { id: AmbitionId; goal: Horiz
   }
   if (id.startsWith('cup:')) return <TitleArt id={`cup-${id.slice(4)}`} />;
   if (id === 'sport') return <TitleArt id={goalTitle(goal, state)} />;
+  if (id === 'collection') return <img src="/assets/career-art/awards/collection.webp" alt="" width={44} height={44} loading="lazy" decoding="async" />;
+  if (id.startsWith('skill-')) {
+    const axis = id.slice(6);
+    if (axis === 'power' || axis === 'agility' || axis === 'control') {
+      return <img src={`/assets/career-art/gym/${axis}-${gymSpriteStage(inc, axis)}.webp`} alt="" width={44} height={44} loading="lazy" decoding="async" />;
+    }
+  }
   const Icon = AMBITION_ICON[id] ?? Star;
   return <Icon size={44} strokeWidth={1.5} aria-hidden="true" />;
 }
@@ -455,21 +466,45 @@ function SeasonCard({ courtNoir = false, event, state, rpg, division, own, leagu
 const EVENT_NAME: Readonly<Record<SeasonEventId, Pair>> = { league: ['World League', 'Мировая лига'], open: ['Open Cup', 'Открытый кубок'], regional: ['Regional Cup', 'Региональный кубок'], national: ['National Cup', 'Национальный кубок'], world: ['World Cup', 'Мировой чемпионат'] };
 
 const DEED_ICON: Readonly<Record<string, LucideIcon>> = { clips: Video, collection: Shirt, defence: Shield, tours: Swords, home: House };
+const DEED_ART: Readonly<Record<string, string>> = {
+  clips: '/assets/career-art/awards/clips.webp',
+  collection: '/assets/career-art/awards/collection.webp',
+  defence: '/assets/career-art/awards/defence.webp',
+  tours: '/assets/career-art/awards/tours.webp',
+  home: '/assets/career-art/awards/home.webp',
+  lessons: '/assets/career-art/awards/lessons.webp',
+  tactics: '/assets/career-art/awards/tactics.webp',
+  team: '/assets/career-art/awards/team.webp',
+  character: '/assets/career-art/awards/character.webp',
+  arena: '/assets/career-art/awards/arena.webp',
+};
 /** The person, the object or the club a deed was done for, with the number that was reached. */
 export function DeedArt({ id, count: counted = true }: { id: string; count?: boolean }) {
   const deed = deedById(id);
   if (!deed) return <Star strokeWidth={1.4} aria-hidden="true" />;
   const count = counted && deed.need > 1 && deed.family !== 'projects' ? <em className="x2-num">{deed.need}</em> : null, face = deed.family === 'partners' && deed.who ? partnerPortrait(deed.who, true) : undefined, Icon = DEED_ICON[deed.family] ?? Trophy;
+  const awardImg = DEED_ART[deed.family];
   if (deed.family === 'projects') return <ProjectPicture number={deed.need} done />;
   return <>{deed.family === 'rivals' && deed.who ? <X3PairArt name={deed.who} /> : face ? <img className="cw-face" src={face} alt="" loading="lazy" decoding="async" />
-    : deed.event ? <TitleArt id={`medal-${deed.event}`} /> : deed.cup ? <TitleArt id={`cup-${deed.cup}`} /> : deed.family === 'clubs' ? <TitleArt id={`club-${Math.min(deed.need, FRONTIERS.length) - 1}`} /> : <Icon strokeWidth={1.4} aria-hidden="true" />}{count}</>;
+    : deed.event ? <TitleArt id={`medal-${deed.event}`} /> : deed.cup ? <TitleArt id={`cup-${deed.cup}`} /> : deed.family === 'clubs' ? <TitleArt id={`club-${Math.min(deed.need, FRONTIERS.length) - 1}`} /> : awardImg ? <img className="cw-award-art" src={awardImg} alt="" loading="lazy" decoding="async" /> : <Icon strokeWidth={1.4} aria-hidden="true" />}{count}</>;
 }
 const MOMENT_ICON: Readonly<Record<Moment['kind'], LucideIcon>> = { run: Flame, lead: Swords, gap: RotateCcw, peak: Dumbbell, century: CalendarDays, wins: Swords, pair: HeartHandshake, skill: Crosshair };
+const MOMENT_ART: Readonly<Partial<Record<Moment['kind'], string>>> = {
+  run: '/assets/career-art/awards/tactics.webp',
+  lead: '/assets/career-art/awards/arena.webp',
+  gap: '/assets/career-art/awards/defence.webp',
+  peak: '/assets/career-art/awards/character.webp',
+  century: '/assets/career-art/awards/clubs.webp',
+  wins: '/assets/career-art/awards/rivals.webp',
+  pair: '/assets/career-art/awards/team.webp',
+};
 function MomentArt({ moment: { kind, count, rival, axis, partner } }: { moment: Moment }) {
   const Icon = axis ? AXIS_ICON[axis] : MOMENT_ICON[kind];
   const face = partner && partnerPortrait(partner, true);
   if (face) return <img className="cw-face" src={face} alt="" loading="lazy" decoding="async" />;
-  return rival ? <X3PairArt name={rival} /> : <><Icon strokeWidth={1.4} aria-hidden="true" />{count > 0 && <em className="x2-num">{count}</em>}</>;
+  if (rival) return <X3PairArt name={rival} />;
+  const img = axis ? `/assets/career-art/gym/${axis}-1.webp` : MOMENT_ART[kind];
+  return <>{img ? <img className="cw-award-art" src={img} alt="" loading="lazy" decoding="async" /> : <Icon strokeWidth={1.4} aria-hidden="true" />}{count > 0 && <em className="x2-num">{count}</em>}</>;
 }
 function EntryArt({ row, ru }: { row: Entry; ru: boolean }) {
   if (row.kind === 'title') return <TitleArt id={row.id.slice(6)} />;
@@ -739,8 +774,9 @@ export function SpendCard({ noir = false, state, inc, act, disabled = false, dir
   const nextHome = rows.find(r => r.id === 'home');
   if (looking && nextHome) return <NextHome noir={noir} state={state} inc={inc} spend={nextHome} act={act} disabled={disabled} onBack={() => look(false)} />;
   const choices = <ul className="cw-spend">{rows.map(r => { const Icon = r.id === 'trainer' ? AXIS_ICON[r.track as PrimaryAxisId] : HeartHandshake, room = (r.id === 'home' || r.id === 'wing') && home ? mobileRoomThumbnail(home.plate.src) ?? home.plate.src : undefined, project = r.id === 'project' ? Number(r.number) : undefined;
+      const trainerImg = r.id === 'trainer' && (r.track === 'power' || r.track === 'agility' || r.track === 'control') ? `/assets/career-art/gym/${r.track}-${gymSpriteStage(inc, r.track)}.webp` : undefined;
       return <li key={r.id} data-kind={r.id} data-best={r.best} data-testid={`cw-spend-${r.id}`}><button type="button" disabled={disabled || Boolean(state.draft) || (project ? !act || cash < r.cents : !routes.home)} onClick={e => project ? run({ op: 'career-project', number: project }) : r.id === 'home' ? look(true) : r.id !== 'project' && routes.buy ? routes.buy(r.id, r.track, e.detail === 0) : routes.home?.(e.detail === 0)}>
-        {project ? <ProjectPicture number={project} /> : <span className="cw-thumb" style={room ? { backgroundImage: `url("${room}")` } : undefined}>{!room && <Icon size={30} strokeWidth={1.5} aria-hidden="true" />}</span>}
+        {project ? <ProjectPicture number={project} /> : <span className="cw-thumb" style={room ? { backgroundImage: `url("${room}")` } : undefined}>{!room && (trainerImg ? <img src={trainerImg} alt="" width={40} height={40} loading="lazy" decoding="async" /> : <Icon size={30} strokeWidth={1.5} aria-hidden="true" />)}</span>}
         <span className="cw-offer"><strong>{r.id === 'home' && home ? home.name : l(r.title)}</strong> {noir ? <small className="cn-invest-benefit">{r.gives[0]}</small> : <Chips text={r.gives} ru={ru}>{r.after && cash < r.cents && chipsOf(l(r.after)).map(c => <span key={c.label} role="img" aria-label={c.label} title={c.label}><c.icon size={15} aria-hidden="true" /><b className="x2-num">{c.value}</b></span>)}</Chips>}<span className="cw-bar" style={part(cash / r.cents)} aria-hidden="true"><i /></span></span>
         <b className="x2-num">{noir && <small>{r.id === 'home' || r.id === 'wing' ? 'Plan total' : r.id === 'trainer' ? 'Next level' : 'Fund'}</small>}{noir ? formatCashCents(r.cents) : dollars(r.cents)}{r.best && <Star size={14} fill="currentColor" aria-label={t('Best use now', 'Лучшее сейчас')} />}</b></button></li>; })}</ul>;
   if (noir) return <section className="cn-invest" data-testid="cw-spend"><header><span>Available cash</span><strong>{formatCashCents(cash)}</strong></header>{choices}{note}</section>;

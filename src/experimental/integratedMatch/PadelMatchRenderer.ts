@@ -2822,7 +2822,8 @@ export class PadelMatchRenderer {
     const padX = isHero ? 6.5 : 5;
     const boxW = textW + padX * 2 + serverDotW + shapeMarkerW;
     const boxH = fontSize + 5 + (energy === undefined ? 0 : ENERGY_PX);
-    const bx = Math.max(stage.x + 4, Math.min(stage.x + stage.width - boxW - 4, foot.x - boxW * 0.5));
+    const safeMarginX = Math.max(12, Math.round(stage.width * 0.04));
+    const bx = Math.max(stage.x + safeMarginX, Math.min(stage.x + stage.width - boxW - safeMarginX, foot.x - boxW * 0.5));
     let by = Math.min(stage.y + stage.height - boxH - 4, foot.y + 4.5 * foot.scale);
     let cutout = false;
     if (plates) {

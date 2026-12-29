@@ -413,7 +413,7 @@
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cw-gear > .x2-card:not([data-open]) > .cw-gear-tile > span:first-child { grid-row:1 / 4; width:40px; height:40px; }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cw-gear > .x2-card:not([data-open]) > .cw-gear-tile .alpha-item-frame { width:40px; height:40px; }
-.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cw-gear > .x2-card:not([data-open]) > .cw-gear-tile strong { white-space:normal; overflow:visible; overflow-wrap:anywhere; font-size:13px; text-align:left; }
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cw-gear > .x2-card:not([data-open]) > .cw-gear-tile strong { white-space:normal; overflow:visible; overflow-wrap:break-word; font-size:13px; text-align:left; }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cw-gear > .x2-card:not([data-open]) > .cw-gear-tile > small { display:block; grid-row:2; grid-column:2; text-align:left; }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cw-gear > .x2-card:not([data-open]) > .cw-gear-tile .cw-moves { grid-row:3; grid-column:2; justify-content:flex-start; }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cw-gear > .x2-card:not([data-open]) > .cw-gear-tile .cw-tile-badge { top:6px; right:4px; left:auto; }
@@ -732,11 +732,35 @@
   opacity: 1;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-pv-element[data-noir-mastery] .r8-element-hero {
-  padding: 10px 12px;
-  border-radius: 11px;
-  background: #132227;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #1b3137, #122126);
   border: 1px solid var(--cn-a-line);
+  border-top: 2px solid var(--cn-a-gold);
   gap: 12px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-pv-element[data-noir-mastery] .r8-element-hero > img {
+  width: 56px;
+  height: 56px;
+  padding: 5px;
+  border-radius: 10px;
+  background: rgba(11, 22, 27, 0.72);
+  border: 1px solid rgba(241, 212, 119, 0.28);
+  flex: none;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-pv-element[data-noir-mastery] .r8-element-hero > div,
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .r8-goal > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-pv-element[data-noir-mastery] .r8-element-hero small,
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .r8-goal small {
+  display: block;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-pv-element[data-noir-mastery] .r8-element-hero strong,
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .r8-goal strong {
+  display: block;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-pv-element[data-noir-mastery] .r8-element-hero strong {
   font-family: var(--cn-display, var(--x2-display, system-ui));
@@ -944,16 +968,45 @@
   justify-content: center;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cw-sheet .mega-playing-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   background: #132227;
   border: 1px solid var(--cn-a-line);
   border-radius: 10px;
   padding: 9px 10px;
-  gap: 8px;
+  gap: 6px 8px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cw-sheet .mega-playing-bar [data-testid='saved-athlete-cadence'] {
+  flex: 1 1 160px;
+  min-width: 0;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cw-sheet .mega-playing-bar [data-testid='saved-athlete-cadence'] > span {
   color: var(--cn-a-ink-text);
   font-size: 12px;
   font-weight: 600;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cw-sheet .mega-playing-bar [data-testid='wx-playing-profile'] {
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cw-sheet .mega-playing-bar [data-testid='wx-playing-profile'][open] {
+  flex: 1 0 100%;
+}
+@media (max-width: 350px) {
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cw-sheet .mega-playing-bar [data-testid='saved-athlete-cadence'] {
+    flex-basis: 100%;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cw-sheet .mega-playing-bar [data-testid='wx-playing-profile'] {
+    flex: 1 0 100%;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cw-sheet .mega-playing-bar [data-testid='wx-playing-profile'] > summary {
+    width: 100%;
+    justify-content: space-between;
+  }
 }
 @media (max-width: 350px) {
   .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .legacy-athlete[data-r8-attributes] .legacy-axes > button {
@@ -964,6 +1017,33 @@
   .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .legacy-athlete[data-r8-attributes] .legacy-axes > button > strong { font-size: 18px; }
   .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-spec-card[data-noir-spec] .am9-pillar-row { padding: 7px 7px; }
   .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-spec-card[data-noir-spec] .am9-pillar-nums { flex-wrap: wrap; }
+}
+/* Attributes (UX-S39): icon-led axis cards & cleaner visual hierarchy */
+.x2[data-court-noir] [data-court-noir-athlete] .cn-attr-axis-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.x2[data-court-noir] [data-court-noir-athlete] [data-axis='power'] .cn-attr-axis-label > svg { color: #ff8e6e; }
+.x2[data-court-noir] [data-court-noir-athlete] [data-axis='agility'] .cn-attr-axis-label > svg { color: #79e5c6; }
+.x2[data-court-noir] [data-court-noir-athlete] [data-axis='control'] .cn-attr-axis-label > svg { color: #79c4f5; }
+.x2[data-court-noir] [data-court-noir-athlete] [data-axis='endurance'] .cn-attr-axis-label > svg { color: #f2cf75; }
+.x2[data-court-noir] [data-court-noir-athlete] .cn-attr-footnote { display: none; }
+/* All techniques (UX-S45): sharper visual pills & cleaner card separation */
+.x2[data-court-noir] [data-court-noir-athlete] .r8-tech-row {
+  padding: 10px 11px;
+  border-radius: 12px;
+  background: var(--cn-a-raised, #1e3036);
+  border: 1px solid var(--cn-a-line, #35474b);
+}
+.x2[data-court-noir] [data-court-noir-athlete] .r8-tech-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
 }
 @media (max-height: 620px) {
   .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .legacy-athlete[data-r8-attributes] { gap: 7px; }
@@ -1268,6 +1348,17 @@
   background: #1a3034;
   border-color: rgba(143, 224, 200, 0.55);
   color: var(--cn-a-teal);
+}
+/* Safe bottom clearance above fixed mobile dock across Athlete Training, Mastery, Living Training, and Talents (EN320/EN390). */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] {
+  padding-bottom: calc(var(--x2-dock-h, 64px) + 22px);
+  scroll-padding-bottom: calc(var(--x2-dock-h, 64px) + 24px);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-pv-element[data-noir-mastery] {
+  padding-bottom: calc(var(--x2-dock-h, 64px) + 14px);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-pv-tree {
+  padding-bottom: 18px;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cw-own-side[data-noir-side] button[aria-checked='true'] {
   background: #2b443d;

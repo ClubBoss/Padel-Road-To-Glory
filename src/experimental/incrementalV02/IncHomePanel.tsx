@@ -1,3 +1,5 @@
+import { homeEvolution } from '../waveX2/HomeEvolution';
+import { mobileRoomThumbnail } from '../waveX2/mobileRoomThumbnail';
 import { trainerPreview } from '../livingHome/trainerPreview';
 import { LIVING_CAP } from '../livingHome/rules';
 import { homeBenefitText } from '../careerReputation/model';
@@ -7,7 +9,7 @@ import { originalPassiveIncome } from '../economyPilot/profileMarker';
 import { evenHomeFunding } from './homeFunding';
 import { PEAK_ROMAN, peakMastery } from '../peakMastery/peakMastery';
 import { TwoDrillPlan, type DrillPlanTarget } from './HomeDrillItinerary';
-import { ArrowUpRight, ChevronDown, Coins, Footprints, Monitor, Mountain, Star, Target, Users, Video, Zap } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, Coins, Star, Users, Video } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
 import type { PrimaryAxisId } from '../../core/types';
 import { formatCashCents, formatCompactCashCents } from '../../core/economy/ledger';
@@ -46,7 +48,6 @@ export const HOME_NAMES = {
   ru: ['Снятая комната', 'Комната с соседом', 'Клубная студия', 'Лофт у корта', 'Дом тренера', 'Тренировочная вилла', 'Крыло академии', 'Усадьба чемпиона'],
 } as const;
 
-const ICON: Record<Track, typeof Zap> = { power: Zap, agility: Footprints, control: Target, endurance: Mountain, computer: Monitor };
 export const mult = (permille: number) => '×' + (permille / 1000).toFixed(2).replace(/\.?0+$/, '');
 
 function trackCopy(t: T, k: Track) {
@@ -275,8 +276,11 @@ function EvenFundingOffer({ inc, cashCents, act, disabled, t, compact, onFunded 
   };
   return <div className="inc2-even-funding" data-testid="inc2-even-funding">
     <button type="button" disabled={disabled || status === 'funding'} onClick={() => void run()}>
-      {status === 'funding' ? t('Funding…', 'Вкладываем…') : t(`Fund all trainers evenly: +${plan.levels} levels for ${compact(plan.cost)}`,
-        `Вложить во все тренажёры поровну: +${plan.levels} ур. за ${compact(plan.cost)}`)}
+      <img className="inc2-btn-icon" src="/assets/career-art/icons/home-weights.webp" alt="" width={28} height={28} />
+      <span className="inc2-even-label">
+        {status === 'funding' ? t('Funding…', 'Вкладываем…') : t(`+${plan.levels} trainer levels`, `+${plan.levels} ур. тренажёров`)}
+      </span>
+      <b className="inc2-even-cost x2-num">{compact(plan.cost)}</b>
     </button>
     <small>{status === 'failed' ? t('Stopped: nothing more was bought. Your Cash is unchanged from the last level.', 'Остановлено: дальше ничего не куплено. Деньги после последнего уровня не тронуты.')
       : plan.moveAfter ? t(`${compact(plan.left)} left · the next home is then affordable`, `останется ${compact(plan.left)} · затем хватит на переезд`)
@@ -458,6 +462,7 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
   const trainerChoices = (list: ReactNode) => clubhouse
     ? <details className="clubhouse-home-upgrades" data-testid="clubhouse-home-upgrades">
         <summary>
+          <img className="inc2-sum-icon" src="/assets/career-art/icons/home-weights.webp" alt="" width={24} height={24} />
           <span>{t('Trainer upgrades', 'Улучшения тренажёров')}</span>
           {upgradesStatus && <small className="clubhouse-home-summary-cue x2-num" data-testid="inc2-upgrades-status">{upgradesStatus}</small>}
           <ChevronDown size={16} aria-hidden="true" />
@@ -549,9 +554,10 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
   </section>;
   // Keep actual development, collections, trainer quotes and moves in the
   // primary view. Detailed sponsorship and content choices are optional.
-  const gymDisclosure = (id: string, label: string, status: string | null, content: ReactNode) =>
+  const gymDisclosure = (id: string, label: string, status: string | null, content: ReactNode, icon?: string) =>
     <details className="clubhouse-home-upgrades" data-testid={id}>
       <summary>
+        {icon && <img className="inc2-sum-icon" src={icon} alt="" width={24} height={24} />}
         <span>{label}</span>
         {status && <small className="clubhouse-home-summary-cue x2-num">{status}</small>}
         <ChevronDown size={16} aria-hidden="true" />
@@ -585,17 +591,23 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
           </button>}
         </div>
       </section>;
+  const curHomePlate = clubhouse ? homeEvolution(inc.tier, c.maxTiers, ru)?.plate.src : undefined;
+  const nextHomePlate = clubhouse && hasNextHome ? homeEvolution(inc.tier + 1, c.maxTiers, ru)?.plate.src : undefined;
   return (
     <section className="inc2" data-testid="inc2-panel" aria-label={t('Home gym', 'Домашний зал')}>
       <header className="inc2-head">
-        <div>
-          {clubhouse ? <>
-            <span className="x2-eyebrow">{inc.tier + 1}/{c.maxTiers}</span>
-            <h2 className="inc2-title">{t('Home gym', 'Домашний зал')}</h2>
-          </> : <>
-            <span className="x2-eyebrow">{t('Home gym', 'Домашний зал')} · {inc.tier + 1}/{c.maxTiers}</span>
-            <h2 className="inc2-title">{names[inc.tier] ?? names[0]}</h2>
-          </>}
+        <div className="inc2-head-home">
+          {curHomePlate && <img className="inc2-home-thumb" src={mobileRoomThumbnail(curHomePlate)} alt="" width={44} height={44} />}
+          <div>
+            {clubhouse ? <>
+              <strong className="inc2-home-name">{names[inc.tier] ?? names[0]}</strong>
+              <span className="x2-eyebrow">{inc.tier + 1}/{c.maxTiers}</span>
+              <h2 className="inc2-title">{t('Home gym', 'Домашний зал')}</h2>
+            </> : <>
+              <span className="x2-eyebrow">{t('Home gym', 'Домашний зал')} · {inc.tier + 1}/{c.maxTiers}</span>
+              <h2 className="inc2-title">{names[inc.tier] ?? names[0]}</h2>
+            </>}
+          </div>
         </div>
         {lifestyleB && moveChoice ? <CollectBank prop={prop} state={state} plan={bankPlan} disabled={busy} available={available} compact={compact} t={t}/>
           : <button type="button" className="x2-btn is-gold is-small inc2-bank" data-testid="inc2-collect" disabled={busy || available < 1}
@@ -622,7 +634,9 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
       </section>}
       {clubhouse ? athleteLevel(false) : figures}
       {showFunded ? <FundedTrainers levels={funded!} /> : gain && (gymScene ? <GymActivityReceipt inc={inc} state={state} t={t} summary={gain}
-        homeName={names[inc.tier] ?? names[0]} earthCapped={earthCapped} /> : <p className="inc2-gain" key={JSON.stringify(inc.last)} role="status" data-testid="inc2-gain">{gain}</p>)}
+        homeName={names[inc.tier] ?? names[0]} earthCapped={earthCapped} /> : <p className="inc2-gain" key={JSON.stringify(inc.last)} role="status" data-testid="inc2-gain">
+          <img className="inc2-sum-icon" src="/assets/career-art/icons/home-camera.webp" alt="" width={22} height={22} /><span>{gain}</span>
+        </p>)}
       {!compactGym && reputationPanel}
 
       {repeatAxis && fundedRepeat && <FundedHomeRepeat key={`${state.athlete.createdAtMs}/${state.matchSeq}/${repeatAxis}/${fundedRepeat.rival}`}
@@ -640,7 +654,6 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
       {fundingUpFront && <EvenFundingOffer inc={inc} cashCents={cashCents} act={act} disabled={disabled} t={t} compact={compact} onFunded={onFunded} />}
       {trainerChoices(<ul className="inc2-tracks">
         {TRACKS.map(k => {
-          const Icon = ICON[k];
           const [name, benefit] = trackCopy(t, k);
           const lvl = trackLevel(inc, k), y = trackYield(inc, k);
           const one = quote(inc, cashCents, k, 1), max = quote(inc, cashCents, k, 'max');
@@ -703,10 +716,13 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
           const purchaseNote = !full && (!one.count || alternate)
             ? maxAlternate && maxAlternate === alternate ? maxNote : `inc2-buy-note-${k}`
             : undefined;
+          const trainerArt = k === 'computer'
+            ? '/assets/career-art/icons/home-camera.webp'
+            : `/assets/career-art/gym/${k}-${lvl >= 100 ? 3 : lvl >= 50 ? 2 : lvl >= 10 ? 1 : 0}.webp`;
           return (
             <li key={k} className={'inc2-track' + (full ? ' is-full' : '')} data-testid={`inc2-track-${k}`} tabIndex={gymScene || (moveChoice && lifestyleB) ? -1 : undefined}>
               <div className="inc2-track-top">
-                <Icon size={18} aria-hidden="true" />
+                <img className="inc2-track-art" src={trainerArt} alt="" width={36} height={36} loading="lazy" decoding="async" />
                 <div className="inc2-track-name">
                   <b>{name}</b>
                   {!computerBudgetId && <small id={finalHomeCapId}>{capped ? finalHomeCapId
@@ -786,8 +802,10 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
           ? <button type="button" className="x2-btn is-small is-quiet" data-testid="inc2-clip-cancel" disabled={busy} onClick={() => act({ op: 'cancel-content' })}>
               <Video size={14} aria-hidden="true" /> {clipBlocked ? t(...choiceCopy.pending) : t(`Recording · ${Math.ceil(inc.content.remainingMs / 1000)} s`, `Запись · ${Math.ceil(inc.content.remainingMs / 1000)} с`)} · {t(...choiceCopy.cancel)}
             </button>
-          : <button type="button" className="x2-btn is-small" data-testid="inc2-clip" disabled={busy || clipBlocked} onClick={() => act({ op: 'content' })}>
-              <Video size={14} aria-hidden="true" /> {t('Record a clip', 'Снять ролик')} · {c.contentMs / 1000}{t('s', ' с')} · +{computerFans} {t('fans','фанатов')}
+          : <button type="button" className="x2-btn is-small inc2-clip-btn" data-testid="inc2-clip" disabled={busy || clipBlocked} onClick={() => act({ op: 'content' })}>
+              {clubhouse
+                ? <><img className="inc2-sum-icon" src="/assets/career-art/icons/home-camera.webp" alt="" width={24} height={24} /><span>{t('Record a clip', 'Снять ролик')}</span><small className="inc2-clip-pill">+{computerFans} {t('fans','фан.')} · {c.contentMs / 1000}{t('s', 'с')}</small></>
+                : <><Video size={14} aria-hidden="true" /> {t('Record a clip', 'Снять ролик')} · {c.contentMs / 1000}{t('s', ' с')} · +{computerFans} {t('fans','фанатов')}</>}
             </button>}
       </div>}
 
@@ -801,10 +819,21 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
               aria-label={t(`Move to ${names[inc.tier + 1]} for ${formatCashCents(move)}`, `Переехать: ${names[inc.tier + 1]} за ${formatCashCents(move)}`)}>
               <ArrowUpRight size={14} aria-hidden="true" /> {names[inc.tier + 1]} · <span className="x2-num">{compact(move)}</span>
             </button>
-          : <small>{!hasNextHome ? t('Final home', 'Последний дом')
-              : t(`Next home: ${names[inc.tier + 1]}. Bring all five ${moveChoice ? 'upgrades' : 'trainers'} to Lv ${goal} (${ready}/5 ready). Every bonus carries over.`,
+          : !hasNextHome ? <small>{t('Final home', 'Последний дом')}</small>
+            : clubhouse ? <div className="inc2-next-card">
+                {nextHomePlate && <img className="inc2-home-thumb" src={mobileRoomThumbnail(nextHomePlate)} alt="" width={46} height={46} />}
+                <div className="inc2-next-body">
+                  <div className="inc2-next-top">
+                    <strong>{names[inc.tier + 1]}</strong>
+                    <span className="inc2-next-count x2-num">{ready}/5 · Lv {goal}</span>
+                  </div>
+                  <div className="inc2-bar" aria-hidden="true"><span style={{ width: `${Math.round((ready / 5) * 100)}%` }} /></div>
+                  {inc.career && homeBenefitText(inc.tier + 1, ru) && <small className="inc2-next-perk" data-testid="inc2-move-benefit">{homeBenefitText(inc.tier + 1, ru)}</small>}
+                </div>
+              </div>
+            : <small>{t(`Next home: ${names[inc.tier + 1]}. Bring all five ${moveChoice ? 'upgrades' : 'trainers'} to Lv ${goal} (${ready}/5 ready). Every bonus carries over.`,
                   `Следующий дом: ${names[inc.tier + 1]}. Доведите все пять ${moveChoice ? 'улучшений' : 'тренажёров'} до ур. ${goal} (готово ${ready}/5). Все бонусы сохранятся.`)}</small>}
-        {inc.career && hasNextHome && homeBenefitText(inc.tier + 1, ru) && <small data-testid="inc2-move-benefit">{t('It also brings, for good:', 'И навсегда даст:')} {homeBenefitText(inc.tier + 1, ru)}</small>}
+        {!clubhouse && inc.career && hasNextHome && homeBenefitText(inc.tier + 1, ru) && <small data-testid="inc2-move-benefit">{t('It also brings, for good:', 'И навсегда даст:')} {homeBenefitText(inc.tier + 1, ru)}</small>}
         {lastTrack && <small data-testid="inc2-move-last-track">{
           t(`Still needed: ${trackCopy(t, lastTrack)[0]} (${cap - inc.local[lastTrack]} level${cap - inc.local[lastTrack] === 1 ? '' : 's'})`,
             `Осталось: ${trackCopy(t, lastTrack)[0]} · уровней: ${cap - inc.local[lastTrack]}`)
@@ -831,9 +860,9 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
         </button>}
       </div>
       {compactGym && compareComputer && !afterComputer &&
-        gymDisclosure('inc2-optional-computer', t('Computer and clips', 'Компьютер и ролики'), t(`+${computerFans} fans / clip`, `+${computerFans} фанатов / ролик`), computerClipChoice)}
+        gymDisclosure('inc2-optional-computer', t('Computer and clips', 'Компьютер и ролики'), t(`+${computerFans} fans / clip`, `+${computerFans} фанатов / ролик`), computerClipChoice, '/assets/career-art/icons/home-camera.webp')}
       {compactGym && reputationPanel &&
-        gymDisclosure('inc2-reputation-disclosure', t('Club reputation', 'Репутация клуба'), figuresStatus, reputationPanel)}
+        gymDisclosure('inc2-reputation-disclosure', t('Club reputation', 'Репутация клуба'), figuresStatus, reputationPanel, '/assets/career-art/icons/trophy-club-3.webp')}
       <p className="inc2-foot">{state.livingV1 ? 'Clips go on while the athlete trains and pause during matches.' : t('Effort shown per 60s session. Clips pause during training and matches.', 'Усилия указаны за 60 с. Во время тренировок и матчей запись на паузе.')}</p>
       {clubhouse && !reputation && <details className="clubhouse-home-upgrades clubhouse-home-figures" data-testid="clubhouse-home-figures">
         <summary>

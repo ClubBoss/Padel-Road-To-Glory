@@ -129,3 +129,26 @@
 @media (max-height: 500px) { .x2 .living-result[data-outcome='milestone'] .cw-case-stage { width: 88px; height: 70px; } .x2.x2.x2 .cw-case-hero > strong { min-height: 44px; } }
 
 .cw-case-court-effect { color: #c7d9e4; font-size: 13px; line-height: 1.3; }
+/* Brawl-Stars-style tactile tap-anywhere reveal feel. */
+.x2 dialog.cw-case[data-open]:not([data-page='summary']) { cursor: pointer; }
+.x2 .cw-tap-cue {
+  min-height: 44px; padding: 10px 22px; margin: 4px auto 0; border-radius: 999px;
+  border: 1px solid rgba(241, 212, 119, .38); background: rgba(241, 212, 119, .1);
+  color: #f6e3aa; font: 700 13px/1.1 var(--x2-body, inherit); letter-spacing: .08em;
+  text-transform: uppercase; cursor: pointer; transition: transform .12s ease, background .15s ease;
+}
+.x2 .cw-tap-cue:active { transform: scale(.95); background: rgba(241, 212, 119, .2); }
+.x2 dialog.cw-case[data-open]:not([data-page='summary']) .cw-reveal-item,
+.x2 dialog.cw-case[data-open]:not([data-page='summary']) .cw-currency-prize {
+  transition: transform .12s cubic-bezier(.2, 1.4, .4, 1);
+}
+.x2 dialog.cw-case[data-open]:not([data-page='summary']):active .cw-reveal-item,
+.x2 dialog.cw-case[data-open]:not([data-page='summary']):active .cw-currency-prize {
+  transform: scale(.94);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .x2 .cw-tap-cue { animation: cw-tap-pulse 2.2s ease-in-out infinite; }
+  .x2 dialog.cw-case[data-open]:not([data-page='summary']) .cw-reveal-body { animation: cw-brawl-pop .36s cubic-bezier(.18, 1.42, .38, 1) both; }
+  @keyframes cw-tap-pulse { 0%, 100% { opacity: .74; transform: scale(1); } 50% { opacity: 1; transform: scale(1.03); } }
+  @keyframes cw-brawl-pop { from { opacity: 0; transform: scale(.58) translateY(16px); } 65% { opacity: 1; transform: scale(1.05) translateY(-4px); } to { opacity: 1; transform: none; } }
+}

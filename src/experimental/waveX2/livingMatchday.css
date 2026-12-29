@@ -209,12 +209,12 @@
 
 /* Prepared-set choices may be longer than the ordinary Play button. Wrap
    actual actions at text zoom instead of placing one underneath the other. */
-.x2[data-ux-direction="clubhouse"] .living-matchday [data-testid="wx-draft-actions"] .x2-row {
+.x2[data-ux-direction="clubhouse"] .living-matchday :is([data-testid="wx-draft-actions"],[data-testid="wx-draft-secondary-actions"]) .x2-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5em), 1fr));
   gap: 6px;
 }
-.x2[data-ux-direction="clubhouse"] .living-matchday [data-testid="wx-draft-actions"] :is(.x2-btn,.x2-cta) {
+.x2[data-ux-direction="clubhouse"] .living-matchday :is([data-testid="wx-draft-actions"],[data-testid="wx-draft-secondary-actions"]) :is(.x2-btn,.x2-cta) {
   min-block-size: 44px;
   white-space: normal;
   overflow-wrap: anywhere;

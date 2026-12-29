@@ -86,8 +86,8 @@ export function UpgradeTargetPanel({ state, openedCases, t, disabled, buy, picke
       <span style={{ width: 44, height: 44, display: 'grid', placeItems: 'center', flex: 'none' }} data-testid="upgrade-target-art"><KitIcon slot={model.slot} id={target} /></span>
       <p className="x2-eyebrow" style={{ margin: 0 }}>{t('Upgrade target', 'Цель улучшения')}</p>
     </div> </>;
-  const picker = active ? <p style={{ margin: 0 }} data-testid="upgrade-target-locked">
-      {!courtNoir && <><strong>{archiveModelName(t, target, true)}</strong>{worn.has(target) ? t(' · worn', ' · надета') : t(' · in the collection', ' · в коллекции')}<br /></>}<small className="x2-small">{t('Locked until it reaches the next item level.', 'Закреплена, пока не получит следующий уровень.')}</small></p>
+  const picker = active ? <p style={{ margin: 0 }} data-testid="upgrade-target-locked" className={courtNoir ? 'cn-target-lock-pill' : undefined}>
+      {!courtNoir && <><strong>{archiveModelName(t, target, true)}</strong>{worn.has(target) ? t(' · worn', ' · надета') : t(' · in the collection', ' · в коллекции')}<br /></>}<small className="x2-small">{courtNoir ? `Locked until Merge ${MASTERY_ROMAN[Math.min(level, 4)]}` : t('Locked until it reaches the next item level.', 'Закреплена, пока не получит следующий уровень.')}</small></p>
       : courtNoir ? <div className="cn-target-picks" data-testid="cn-owned-targets">
         {eligibleSlots.length>1&&<><small>Choose an owned slot</small><GearSlotPicker slots={eligibleSlots} picked={model.slot} testId="cn-upgrade-slots" itemPrefix="cn-upgrade-slot" onPick={chooseSlot} disabled={disabled}/></>}
         {slotChoices.length>1&&<><small>{SLOT.en[model.slot]} · {slotChoices.length} eligible models</small><ItemPick label={`Owned ${SLOT.en[model.slot]} upgrade choices`} testId="cn-change-target" picked={target} disabled={disabled} onPick={id=>selectUpgradeTargetModel(id,onPick??setPicked,()=>targetIdentityRef.current)} t={t} compact showStatus

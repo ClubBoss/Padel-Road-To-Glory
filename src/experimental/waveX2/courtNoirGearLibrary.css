@@ -159,7 +159,7 @@
 [data-cn-library-workshop] .cn-copy-meter{display:grid;gap:3px;color:var(--cn-a-muted,#bdd2c8);font:500 12px/1.2 system-ui;}
 [data-cn-library-workshop] .cn-copy-meter b{color:var(--cn-a-teal,#8fe0c8);font-size:15px;}
 [data-cn-library-workshop] .cn-copy-meter progress{accent-color:var(--cn-a-teal,#8fe0c8);width:100%;height:7px;}
-[data-cn-library-workshop] .cn-merge-picker button>span:last-child{flex:1;min-width:0;padding:4px 4px 4px 0;overflow-wrap:anywhere;}
+[data-cn-library-workshop] .cn-merge-picker button>span:last-child{flex:1;min-width:0;padding:4px 4px 4px 0;overflow-wrap:break-word;}
 /* A six-slot set never leaves one stranded control on a narrow phone. */
 @media(max-width:350px){
   [data-testid=cn-catalog-slot]:has(>button:nth-child(6)),[data-testid=cn-upgrade-slots]:has(>button:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr));}
@@ -179,3 +179,10 @@
 [data-cn-library-workshop] .cw-fit-now>.cn-fit-exact {flex:1 0 100%;min-width:0;width:100%;}
 [data-cn-library] .cn-model-mastery {display:grid;gap:4px;}
 [data-cn-library] .cn-model-mastery progress {width:100%;accent-color:var(--cn-a-teal,#8fe0c8);}
+/* Find copies (UX-S34): crisp lock pill & hide redundant prose already in Odds details. */
+[data-cn-library-workshop] .cn-target-lock-pill {
+  display: inline-flex; align-items: center; gap: 5px; width: fit-content;
+  padding: 4px 10px; border-radius: 999px;
+  background: rgba(241, 212, 119, .1); border: 1px solid rgba(241, 212, 119, .3);
+}
+[data-cn-library-workshop] .cn-target-lock-pill > small { color: #f3d17b; font-size: 11.5px; font-weight: 650; }

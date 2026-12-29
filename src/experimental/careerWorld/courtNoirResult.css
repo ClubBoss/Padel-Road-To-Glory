@@ -14,17 +14,29 @@
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  background: radial-gradient(90% 50% at 50% 36%, #294441 0%, var(--cn-ink) 100%);
+  background:
+    radial-gradient(92% 52% at 50% 24%, rgba(54, 124, 110, 0.36) 0%, rgba(16, 28, 34, 0.86) 62%, var(--cn-ink) 100%),
+    linear-gradient(180deg, rgba(16, 28, 34, 0.56) 0%, rgba(16, 28, 34, 0.92) 56%, var(--cn-ink) 100%),
+    var(--cn-result-venue, none) center top / cover no-repeat,
+    var(--cn-ink);
   color: var(--cn-text);
   animation: none;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-milestone {
   --cn-result-accent: var(--cn-gold);
-  background: radial-gradient(85% 50% at 50% 34%, #52472d, var(--cn-ink));
+  background:
+    radial-gradient(88% 52% at 50% 22%, rgba(232, 184, 78, 0.34) 0%, rgba(34, 31, 22, 0.82) 58%, var(--cn-ink) 100%),
+    linear-gradient(180deg, rgba(18, 26, 30, 0.44) 0%, rgba(16, 28, 34, 0.9) 58%, var(--cn-ink) 100%),
+    var(--cn-result-venue, none) center top / cover no-repeat,
+    var(--cn-ink);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat {
   --cn-result-accent: var(--cn-loss);
-  background: radial-gradient(85% 48% at 50% 28%, #333c42, var(--cn-ink));
+  background:
+    radial-gradient(85% 48% at 50% 24%, rgba(122, 74, 72, 0.24) 0%, rgba(18, 28, 34, 0.9) 60%, var(--cn-ink) 100%),
+    linear-gradient(180deg, rgba(16, 26, 32, 0.66) 0%, rgba(16, 28, 34, 0.95) 54%, var(--cn-ink) 100%),
+    var(--cn-result-venue, none) center top / cover no-repeat,
+    var(--cn-ink);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-main {
   display: flex;
@@ -56,8 +68,22 @@
   font-size: clamp(27px, 8.7vw, 38px);
   line-height: 1.04;
   color: var(--cn-text);
-  text-shadow: none;
-  overflow-wrap: anywhere;
+  text-shadow: 0 2px 12px rgba(7, 14, 18, 0.72);
+  overflow-wrap: break-word;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-milestone .living-result-heading h2 {
+  color: #fae3a2;
+  text-shadow: 0 2px 16px rgba(232, 184, 78, 0.34), 0 2px 8px rgba(7, 14, 18, 0.8);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-mode-venue {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(12, 24, 30, 0.65);
+  border: 1px solid rgba(146, 223, 207, 0.2);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-top .living-result-mode {
   display: flex;
