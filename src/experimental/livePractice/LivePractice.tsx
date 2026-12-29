@@ -1427,7 +1427,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         const manualServiceAim = (manualServiceTest || manualServiceCareer) && point.hits === 0;
         const manualServeWindow=manualServiceCareer && careerManualServiceWindow(point);
         const serviceRequest = manualServiceAim ? point.aimPreview(true) : undefined;
-        const label = manualServiceAim ? serviceRequest ? (rendererLocale.current === 'ru'
+        // The current interception plan, not a guessed trajectory or a promise
+        // of contact. Keep the normal aim label as soon as this wait ends.
+        const glassWait = phoneCourt && ownSet && readControl() === 'manual' &&
+          rendererLocale.current === 'en' && disposable?.loaded.setup.champion === false &&
+          !disposable.kind && !manualServiceAim && point.waitingForOwnGlassReturn();
+        const label = glassWait ? 'Wait for glass' : manualServiceAim ? serviceRequest ? (rendererLocale.current === 'ru'
           ? serviceRequest.gesture === 'pressure' ? 'Подача: быстрее' : serviceRequest.gesture === 'finesse' ? 'Подача: надёжнее' : 'Подача: точка'
           : serviceRequest.gesture === 'pressure' ? 'Serve: faster' : serviceRequest.gesture === 'finesse' ? 'Serve: safer' : 'Serve: placed') : undefined
           : !serviceOpening && aimVersion ? heldAimFeedback(point, rendererLocale.current,

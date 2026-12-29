@@ -687,6 +687,14 @@ export class PracticePoint {
     return id === 'alex' || id === 'mateo' ? id : undefined;
   }
 
+  /** Presentation-only: the current legal return plan assigns Alex a glass
+   * recovery and the uncommitted held aim is still waiting for that rebound.
+   * A plan may change; this says nothing about eventual reach or contact. */
+  waitingForOwnGlassReturn(): boolean {
+    return this.nearPairChaser() === 'alex' && this.aimCommand?.phase === 'holding' &&
+      Boolean(this.plan?.ball.offGlass && !this.ball.offGlass);
+  }
+
   /**
    * Wave VI.A scheduling guard, read-only: the player still owns movement, holds the racket, has an explicit swing
    * in flight or a buffered aim that has not been used. Fast-forward is refused while this is true.
