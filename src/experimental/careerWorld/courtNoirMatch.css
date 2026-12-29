@@ -364,3 +364,13 @@
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-matchday-view'] dialog.cw-sheet .cw-sheet-body {
   padding-bottom: 24px;
 }
+
+/* Primary play/resume is normal-flow, never floats above the plan. */
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] .cn-leading-play {
+  margin-block: 2px;
+}
+@media (max-height: 660px) {
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] [data-testid='wx-vs-stage'] > .x2-side .x2-side-art { height: 74px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] .cn-plan-heading > button { min-height: 44px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] .cn-leading-play { margin-block: 0; }
+}

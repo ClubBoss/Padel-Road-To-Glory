@@ -960,7 +960,6 @@ export function WaveX2Matchday({
   const scoutTechnical = noirPlan && scouting && scoutRead?.tendency ? <div className="cn-scout-technical">
     <span className="road11-scout-type">{scoutRead.tendency.label}</span>{scoutNote && <strong className="road11-scout-fit">{scoutNote}</strong>}
     {scoutRead.tendency.stats && <small>{scoutRead.tendency.stats}</small>}{scoutRead.historyNote && <small>{scoutRead.historyNote}</small>}</div> : undefined;
-  const noirTourScout = noirPlan && Boolean((lateLive || tour && arenaEvent) && scouting);
   const scoutButton = calm && scouting && <button type="button" data-testid="cw-rival-open" aria-haspopup="dialog" onClick={() => openSheet(rivalSheet.current)}>
     <BarChart3 size={18} aria-hidden="true" />{noirPlan ? 'Scout rivals' : 'You and them'}</button>;
   const prepareButton = calm && prepared && <button type="button" data-testid="cw-prepare-open" aria-haspopup="dialog" onClick={() => openSheet(prepareSheet.current)}>
@@ -1235,6 +1234,48 @@ export function WaveX2Matchday({
       </div>
     </div>;
   }
+  // The same primary action sits beside the faceoff, never over the tactical
+  // control area. Optional preparation and secondary actions remain in flow.
+  const movePrimary = noirPlan && !quickRunning;
+  const normalPrimary = live ? (
+      <button type="button" className={premiumOrdinary ? "x2-cta is-block pv-primary" : "x2-cta is-block"} data-testid="wx-play-now" ref={nextPlay}
+        aria-describedby={[clubStakes && 'wx-club-match-stakes', showSessionNote && 'wx-live-session-note', showTitleLiveNote && 'wx-title-live-note'].filter(Boolean).join(' ') || undefined}
+        disabled={disabled || pending || invalid} onClick={launchLive}>
+        <Play size={18} aria-hidden="true" />
+        {!pending && launchPreparation
+          ? <span>{playLabel}<small data-testid="wx-play-receive">{worldFormat && `${FORMAT_NAME[worldFormat][ru ? 1 : 0]} · `}{launchPreparation}</small></span>
+          : playLabel}
+      </button>
+    ) : crownLiveChoice ? (
+      <button type="button" className={premiumOrdinary ? "x2-cta is-block pv-primary" : "x2-cta is-block"} data-testid="wx-post-crown-live" ref={nextPlay}
+        style={{ minHeight: 44 }} aria-describedby={arenaWinGoal ? "wx-arena-win-progress" : undefined}
+        disabled={disabled || pending || invalid} onClick={() => onPlay(selection, undefined, true)}>
+        <Play size={15} aria-hidden="true" />
+        {pending ? t('Heading to court…', 'Выходим на корт…') : <>
+          {careerWorldPage() ? t('Play on court', 'Играть на корте') : t('Play Live set', 'Играть сет на корте')}{receiveLabel && <> · {receiveLabel}</>}
+        </>}
+      </button>
+    ) : lateLive ? (
+      <button type="button" className="x2-cta is-block" data-testid="wx-late-live" ref={nextPlay} aria-describedby={cupNeedsCourt(intent) && arenaBrief ? 'wx-arena-objective' : undefined}
+        disabled={disabled || pending || invalid} onClick={() => onPlay(selection, undefined, undefined, true)}>
+        <Play size={18} aria-hidden="true" /> {pending ? t('Heading to court…', 'Выходим на корт…') : t('Play on court', 'Играть на корте')}
+      </button>
+    ) : null;
+  const savedPrimary = canPlayLive && !finished && !blockedSet && (
+      <button type="button" className="x2-cta is-block" data-testid="wx-play-live" ref={returnAction} disabled={disabled}
+        onClick={event => { resumeFromKeyboard.current = event.detail === 0; onStartLive(); }}>
+        <Play size={18} aria-hidden="true" />
+         {savedPhase === 'blocked' ? t('Try resuming live set', 'Попробовать продолжить сет')
+          : !ru && careerWorldPage() ? 'Resume set' : checkpoint?.attempts.length ? t('Resume live set', 'Продолжить сет') : careerWorldPage() ? t('Play set', 'Играть сет') : t('Play live set', 'Играть сет')}
+      </button>
+    );
+  const recoveredPrimary = finished ? (
+      <button type="button" className="x2-cta is-block" data-testid="wx-recover-live" ref={returnAction} disabled={disabled} onClick={onRecover}>
+        <RotateCcw size={18} aria-hidden="true" />
+        {t('Recover live result', 'Восстановить результат')}
+      </button>
+    ) : null;
+  const leadingPrimary = movePrimary && (draft ? savedPrimary || recoveredPrimary : normalPrimary);
   return (
     <div
       className={`x2-match x2-enter${living ? " living-matchday" : ""}`}
@@ -1267,14 +1308,14 @@ export function WaveX2Matchday({
         {matchupProgram}
       </div> : matchupProgram}
 
-      {noirTourScout && <div className="cn-tour-scout">{scoutButton}</div>}
+      {leadingPrimary && <div className="x2-dock-action cn-leading-play" data-testid={draft ? "wx-draft-actions" : "wx-play-actions"}>{leadingPrimary}</div>}
       {!showMatch && <p role="status" className="x2-small">{t('That match is no longer available. Choose another opponent.', 'Этот матч больше недоступен. Выберите другого соперника.')}</p>}
       {!premiumOrdinary && !premiumTitlePrep && !called && opponentPreparation}
 
       <section className="x2-card is-flat matchday-game-plan" style={noirPlan ? { border: 0 } : { padding: 0, border: 0 }}>
         {!premiumOrdinary && !called && longerPrepCues}
         {!planFirst && scouting}
-        {noirPlan ? <div className="cn-plan-heading"><span className="cn-kicker">{frozenLivePreparation ? t('Saved for this set', 'План закреплён на этот сет') : t('Game plan', 'План на игру')}</span>{!noirTourScout && scoutButton}</div>
+        {noirPlan ? <div className="cn-plan-heading"><span className="cn-kicker">{frozenLivePreparation ? t('Saved for this set', 'План закреплён на этот сет') : t('Game plan', 'План на игру')}</span>{scoutButton}</div>
           : <span className={premiumOrdinary ? "x2-eyebrow pv-match-plan-label" : "x2-eyebrow"}>{frozenLivePreparation ? t('Saved for this set', 'План закреплён на этот сет') : t('Game plan', 'План на игру')}</span>}
         {frozenLivePreparation ? <div className="matchday-frozen-card" data-testid="wx-frozen-live-preparation">
           <strong>{PLAN_LABELS[lang][displayPlan]}</strong>
@@ -1455,7 +1496,7 @@ export function WaveX2Matchday({
       )}
 
       {!(calm && prepared) && liveBuild}
-      <div className={`x2-dock-action${living && (live || crownLiveChoice) && !draft ? " living-live-launch" : ""}`} data-testid={draft ? 'wx-draft-actions' : 'wx-play-actions'}>
+      <div className={`x2-dock-action${living && (live || crownLiveChoice) && !draft ? " living-live-launch" : ""}`} data-testid={leadingPrimary ? (draft ? "wx-draft-secondary-actions" : "wx-secondary-actions") : draft ? 'wx-draft-actions' : 'wx-play-actions'}>
         {quickRunning && careerWorldPage() ? (
           <button type="button" className="x2-cta is-block" data-testid="wx-quick-running" disabled aria-live="polite">
             <FastForward size={18} aria-hidden="true" /> {t('Playing the set…', 'Играем сет…')}
@@ -1463,30 +1504,7 @@ export function WaveX2Matchday({
         ) : !draft ? (
           <>
             {!premiumOrdinary && paceSetup}
-            {live ? (
-              <button type="button" className={premiumOrdinary ? "x2-cta is-block pv-primary" : "x2-cta is-block"} data-testid="wx-play-now" ref={nextPlay}
-                aria-describedby={[clubStakes && 'wx-club-match-stakes', showSessionNote && 'wx-live-session-note', showTitleLiveNote && 'wx-title-live-note'].filter(Boolean).join(' ') || undefined}
-                disabled={disabled || pending || invalid} onClick={launchLive}>
-                <Play size={18} aria-hidden="true" />
-                {!pending && launchPreparation
-                  ? <span>{playLabel}<small data-testid="wx-play-receive">{worldFormat && `${FORMAT_NAME[worldFormat][ru ? 1 : 0]} · `}{launchPreparation}</small></span>
-                  : playLabel}
-              </button>
-            ) : crownLiveChoice ? (
-              <button type="button" className={premiumOrdinary ? "x2-cta is-block pv-primary" : "x2-cta is-block"} data-testid="wx-post-crown-live" ref={nextPlay}
-                style={{ minHeight: 44 }} aria-describedby={arenaWinGoal ? "wx-arena-win-progress" : undefined}
-                disabled={disabled || pending || invalid} onClick={() => onPlay(selection, undefined, true)}>
-                <Play size={15} aria-hidden="true" />
-                {pending ? t('Heading to court…', 'Выходим на корт…') : <>
-                  {careerWorldPage() ? t('Play on court', 'Играть на корте') : t('Play Live set', 'Играть сет на корте')}{receiveLabel && <> · {receiveLabel}</>}
-                </>}
-              </button>
-            ) : lateLive ? (
-              <button type="button" className="x2-cta is-block" data-testid="wx-late-live" ref={nextPlay} aria-describedby={cupNeedsCourt(intent) && arenaBrief ? 'wx-arena-objective' : undefined}
-                disabled={disabled || pending || invalid} onClick={() => onPlay(selection, undefined, undefined, true)}>
-                <Play size={18} aria-hidden="true" /> {pending ? t('Heading to court…', 'Выходим на корт…') : t('Play on court', 'Играть на корте')}
-              </button>
-            ) : null}
+            {!movePrimary && normalPrimary}
             {!live && !(lateLive && cupNeedsCourt(intent)) && !call && !(alone && (crownLiveChoice || lateLive)) && (
               <button type="button" className={crownLiveChoice || lateLive ? 'x2-btn is-quiet' : 'x2-cta is-block'}
                 data-testid="wx-play-event" ref={crownLiveChoice || lateLive ? undefined : nextPlay}
@@ -1512,20 +1530,9 @@ export function WaveX2Matchday({
           </>
         ) : (
           <>
-            {canPlayLive && !finished && !blockedSet && (
-              <button type="button" className="x2-cta is-block" data-testid="wx-play-live" ref={returnAction} disabled={disabled}
-                onClick={event => { resumeFromKeyboard.current = event.detail === 0; onStartLive(); }}>
-                <Play size={18} aria-hidden="true" />
-                 {savedPhase === 'blocked' ? t('Try resuming live set', 'Попробовать продолжить сет')
-                  : !ru && careerWorldPage() ? 'Resume set' : checkpoint?.attempts.length ? t('Resume live set', 'Продолжить сет') : careerWorldPage() ? t('Play set', 'Играть сет') : t('Play live set', 'Играть сет')}
-              </button>
-            )}
-            {finished ? (
-              <button type="button" className="x2-cta is-block" data-testid="wx-recover-live" ref={returnAction} disabled={disabled} onClick={onRecover}>
-                <RotateCcw size={18} aria-hidden="true" />
-                {t('Recover live result', 'Восстановить результат')}
-              </button>
-            ) : (
+            {!movePrimary && savedPrimary}
+            {!movePrimary && recoveredPrimary}
+            {!finished && (
               <div className="x2-row">
                 {!revisitDraft && !(alone && canPlayLive) && draft.lateLiveV1 !== 1 && ((!liveOnly && !(integratedSporting && titleFinalDraft)) || !canPlayLive) && <button type="button" className={canPlayLive ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="wx-canonical-result" aria-describedby={arenaBrief ? "wx-arena-objective" : undefined} disabled={disabled} onClick={onCanonical}>
                   <FastForward size={15} aria-hidden="true" />
