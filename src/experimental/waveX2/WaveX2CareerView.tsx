@@ -2579,6 +2579,14 @@ export function WaveX2CareerView({
     && !state.development?.home && !state.development?.coach && convergence?.earth === undefined
     ? { rival: trainingTarget.rivalName, mode: trainingMode, chosen: trainingTarget !== next, open: (keyboard: boolean) => openDevelopmentMatchday(trainingTarget, trainingMode, keyboard) }
     : undefined;
+  // Points already earned can be spent on the way to court. Opening the sheet spends nothing.
+  const unspentPoints = careerWorldPage() && premiumAthlete && incremental?.inc.version === INC_VERSION_V2 && convergence &&
+    !competitionActive && !state.draft && !state.tour?.active && !state.trialPartner && !disabled && !problemText && !onReopen && !pendingPlay
+    ? availableSp(convergence.rpg) : 0;
+  const matchSkillPoints = unspentPoints > 0 ? { count: unspentPoints, open: (keyboard: boolean) => {
+    openAllocationFromResult.current = true;
+    goFromControl('athlete', keyboard, 'training');
+  } } : undefined;
   const crownTrainingTarget = tab === 'career' && playtest && living && mayNavigateJournal &&
     developmentPreparationEnabled && preparationNamespace && developmentMatch?.mode === 'quick'
     ? crownTrainingPreparation(state, trainingTarget, plan) : undefined;
@@ -3539,7 +3547,7 @@ export function WaveX2CareerView({
         </>}
         {(tab === 'matchday' && !openArena || tab === 'career') && readyCard}
         {tab === 'matchday' && !competitionActive && (
-          <WaveX2Matchday sponsorChallenge={sponsorChallenge} courtNoir={courtNoir} crownDue={calledIntent && crownDue} quickRunning={quickRunning} liveBuild={incremental?.inc.world ? liveBuild : undefined}
+          <WaveX2Matchday skillPoints={matchSkillPoints} sponsorChallenge={sponsorChallenge} courtNoir={courtNoir} crownDue={calledIntent && crownDue} quickRunning={quickRunning} liveBuild={incremental?.inc.world ? liveBuild : undefined}
             planRecords={incremental?.inc.world ? rival => planRecord(incremental.inc.world!, rival) : undefined}
             rivalHistory={incremental?.inc.world ? rival => Object.hasOwn(incremental.inc.world!.rivals, rival) ? incremental.inc.world!.rivals[rival] : undefined : undefined}
             rivalStars={rivalStars}

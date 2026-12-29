@@ -62,7 +62,7 @@ import { angleAccess } from '../../lib/legacies/progression';
 import { MatchdayTrainingCommitment } from './MatchdayTrainingCommitment';
 import { revealFocusedMatchdayControl } from './matchdayFocus';
 import { partnerPortrait } from './PlaytestKit';
-import { BarChart3, ChevronDown, Crown, ChevronRight, Users, Dumbbell, FastForward, Play, RotateCcw, Shield, Sparkles, Swords, Target, Trophy, X } from 'lucide-react';
+import { Award, BarChart3, ChevronDown, Crown, ChevronRight, Users, Dumbbell, FastForward, Play, RotateCcw, Shield, Sparkles, Swords, Target, Trophy, X } from 'lucide-react';
 import { meeting, recordedSets } from '../livingWorld7/worldModel';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -191,8 +191,11 @@ export function WaveX2Matchday({
   onRecover,
   onStartTour,
   onCancelTour,
+  skillPoints,
 }: {
   courtNoir?: boolean;
+  /** Earned skill points not spent yet, and the way to where they are spent. Optional: play never waits for it. */
+  skillPoints?: Readonly<{ count: number; open: (keyboard: boolean) => void }>;
   sponsorChallenge?: ContractChallenge;
   clubRevisitPicker?: ReactNode;
   /** Career World TEST: what the shown pair means to the career. */ rivalMemory?: (rival: string) => ReactNode; /** How that pair has been beaten so far. */ rivalStars?: (rival: string) => ReactNode; /** The club court of a set after the Crown. */ groundCard?: (rival: string, ground: Ground) => ReactNode;
@@ -1316,7 +1319,10 @@ export function WaveX2Matchday({
       <section className="x2-card is-flat matchday-game-plan" style={noirPlan ? { border: 0 } : { padding: 0, border: 0 }}>
         {!premiumOrdinary && !called && longerPrepCues}
         {!planFirst && scouting}
-        {noirPlan ? <div className="cn-plan-heading"><span className="cn-kicker">{frozenLivePreparation ? t('Saved for this set', 'План закреплён на этот сет') : t('Game plan', 'План на игру')}</span>{scoutButton}</div>
+        {noirPlan ? <div className="cn-plan-heading"><span className="cn-kicker">{frozenLivePreparation ? t('Saved for this set', 'План закреплён на этот сет') : t('Game plan', 'План на игру')}</span>
+          {skillPoints && skillPoints.count > 0 && !ru && !draft && !quickRunning && <button type="button" className="cn-plan-points" data-testid="cn-match-skill-points"
+            onClick={event => skillPoints.open(event.detail === 0)}><Award size={15} aria-hidden="true" />{skillPoints.count} skill {skillPoints.count === 1 ? 'point' : 'points'}</button>}
+          {scoutButton}</div>
           : <span className={premiumOrdinary ? "x2-eyebrow pv-match-plan-label" : "x2-eyebrow"}>{frozenLivePreparation ? t('Saved for this set', 'План закреплён на этот сет') : t('Game plan', 'План на игру')}</span>}
         {frozenLivePreparation ? <div className="matchday-frozen-card" data-testid="wx-frozen-live-preparation">
           <strong>{PLAN_LABELS[lang][displayPlan]}</strong>

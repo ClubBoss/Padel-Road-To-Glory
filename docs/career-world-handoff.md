@@ -694,3 +694,14 @@ Twelve careers were played by Auto on court up to the Crown (19 to 29 sets each,
 - No sports law, price, reward, admission, rating or saved field changed. Off: before the first set, during a match or tour, after the Crown, Russian, other profiles.
 - To go back: revert the commit of this section; careers need nothing.
 - Not known: whether people choose their pairs with it. That is for the closed test.
+
+## Free development in the first days
+
+A career that only plays (nothing spent, worn or trained) was simulated on court: it lost twelve title sets in a row with seven points unspent (one career, not a rate). Over 60 seeds, Auto only, the first title set went 12/60 with nothing done and 17 to 25/60 once the two earned points were spent; wearing the owned items alone gave 14/60. Skill points are the lever that matters most, so three things were changed, all presentation.
+
+- **One number for one attribute.** The attributes sheet showed points only ("Power 0") under tiles saying "Power 4". Its cards now show the tile's number (base + points) and "+1 from a point"; the review says "Control 5 → 6", and so does the saved line.
+- **The way back to court is in the sheet.** After a point is saved: "Match setup · rival", one tap, gold once no point is left. The same target as the Training tab's row.
+- **Match shows points waiting.** A small "3 skill points" button beside the game plan opens the sheet directly. Play never waits for it; it is absent during a saved set, a tour, a trial or a competition.
+- Nothing is spent for the player. No law, price, odds, rating, reward or saved field changed. English Court Noir only.
+- Not done, belongs to the Athlete screen (`WaveX2Athlete.tsx`): the main training button gives 12 of 30 effort and no rank, while the free coach (+24) sits behind "Longer drill or coach".
+- To go back: revert the two commits of this section; careers need nothing.
