@@ -64,6 +64,7 @@ it('preserves the actual sponsor and clip-reach consequences of the unique title
  expect(draw.fame).toEqual(expected);
  const html = renderToStaticMarkup(<ClubDraw draw={draw} up="Inez & Dani" onPick={()=>{}}/>);
  expect(html).toContain(`Clip reach: ${mult(expected[0]!)} to ${mult(expected[1]!)}`);
+ expect(html).not.toContain("$$");
  expect(html).toContain(`Sponsor income: $${draw.sponsor![0]/100} to $${draw.sponsor![1]/100} an hour`);
  expect(html.match(/data-testid="cw-draw-go"/g)).toHaveLength(1);
 });

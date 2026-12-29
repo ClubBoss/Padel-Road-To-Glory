@@ -44,7 +44,7 @@ export function ClubDraw({ draw, up, since, onPick, onClub }: { draw: Draw; /** 
     })}</ul>
     {draw.next && <div className="cd-next" data-testid="cd-next"><p><span>Title opens</span><ArrowRight size={13} aria-hidden="true" /><strong>{draw.next}</strong></p>
       {(draw.sponsor || draw.fame) && <p className="cd-benefits" data-testid="cd-title-benefits">
-        {draw.sponsor && <em role="img" aria-label={`Sponsor income: $${draw.sponsor[0] / 100} to $${draw.sponsor[1] / 100} an hour`}><Coins size={14} aria-hidden="true" />$${draw.sponsor[0] / 100} → $${draw.sponsor[1] / 100}/h</em>}
+        {draw.sponsor && <em role="img" aria-label={`Sponsor income: $${draw.sponsor[0] / 100} to $${draw.sponsor[1] / 100} an hour`}><Coins size={14} aria-hidden="true" />{`$${draw.sponsor[0] / 100} → $${draw.sponsor[1] / 100}/h`}</em>}
         {draw.fame && <em role="img" aria-label={`Clip reach: ${mult(draw.fame[0])} to ${mult(draw.fame[1])}`}><Users size={14} aria-hidden="true" />{mult(draw.fame[0])} → {mult(draw.fame[1])}</em>}
       </p>}</div>}
   </div>;

@@ -62,7 +62,8 @@
 /* Short phone browsers: give the complete tournament and goal tool room,
    while keeping the existing chapter art and all story controls. */
 @media (min-height: 621px) and (max-height: 700px) {
-  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world][data-alpha-art] [data-testid='wx-career-hub'] [data-testid='cw-career-road'][data-drawn] { height: 158px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world][data-alpha-art] [data-testid='wx-career-hub'] [data-testid='cw-career-road'][data-drawn],
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world][data-alpha-art] [data-testid='wx-career-hub']:has([data-testid='cw-career-deck'] .cw-launch-row > button:nth-child(5)) [data-testid='cw-career-road'][data-drawn] { height: 158px; }
   .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cw-map[data-drawn] + .cn-career-map-caption { display: none; }
 }
 @media (max-height: 620px) {
