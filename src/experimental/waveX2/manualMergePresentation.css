@@ -1,0 +1,49 @@
+/* Upgrade by hand: the copies of one item, its button and the moment a level is taken. */
+.mm-meter {display:grid;gap:4px;width:100%}.mm-meter-line{display:flex;align-items:center;justify-content:space-between;gap:4px;color:#f0f8f1;font-size:11px}.mm-meter-line strong{font-variant-numeric:tabular-nums;color:#f6d88c}
+.mm-meter progress{display:block;width:100%;height:6px;border:0;accent-color:#60bbaa}
+.mm-meter[data-ready]>small {font-size:10px;font-weight:800;border-radius:5px;color:#14352c;background:#a6e0b9;padding:4px 1px}
+.mm-claim {display:grid;gap:8px;padding:12px;border:1px solid #5c8074;border-radius:12px;background:#172f30;color:#e9eee6;min-width:0}
+.mm-claim .mm-meter-line{font-size:16px}
+.mm-claim small{color:#c5d5cb;font-size:12px;line-height:1.3}
+.mm-claim button {min-height:44px}
+.mm-claim .mm-upgrade:active:not(:disabled){transform:scale(.98)}
+.mm-celebrate {display:grid;text-align:center;gap:8px;justify-items:center}
+.mm-celebrate-art{position:relative;display:grid;place-items:center;isolation:isolate;width:104px;height:94px;margin-top:3px}
+.mm-celebrate-art>.alpha-item-frame{width:88px;height:88px;animation:mm-upgrade-pop 700ms ease-out both}
+.mm-celebrate-art>.alpha-item-frame>.alpha-item-series{display:none}
+.mm-celebrate-art::before{content:"";position:absolute;inset:1px 6px;z-index:-1;border:2px solid #f6da88;border-radius:22px;box-shadow:0 0 20px #f6da8838;animation:mm-upgrade-ring 700ms ease-out both}
+.mm-upgrade-earned{position:absolute;right:0;bottom:0;display:grid;place-items:center;width:29px;height:29px;border-radius:50%;color:#242411;background:linear-gradient(145deg,#fff3b8,#e5bd62);border:2px solid #ffedab;box-shadow:0 2px 9px #101b21a0;animation:mm-upgrade-pop 650ms ease-out both}
+.x2[data-court-noir] [data-court-noir-athlete] .mm-claim .mm-upgrade.x2-cta:not(:disabled){background:linear-gradient(145deg,#fbe9b0,#d9ae59);color:#27210f;border:1px solid #f4d684;box-shadow:inset 0 -3px #b28b47;min-height:48px;font-weight:800}
+@keyframes mm-upgrade-ring{0%{opacity:.6;transform:scale(.76)}70%{opacity:1;transform:scale(1.1)}100%{opacity:.8;transform:scale(1)}}
+.mm-celebrate>strong{font-size:25px;color:#f6d88c}
+.mm-rank-change{font-size:19px;font-weight:800;color:#bde1c2}
+.mm-gains{display:grid;gap:3px;width:100%;max-width:270px;text-align:left}
+.mm-gains>div{display:flex;justify-content:space-between;text-transform:capitalize;font-size:12px}
+.mm-gains>div>b{color:#abdfc4}
+@keyframes mm-upgrade-pop{0%{transform:scale(.88);filter:brightness(.8)}55%{transform:scale(1.09);filter:brightness(1.28)}100%{transform:scale(1);filter:brightness(1)}}
+@media(prefers-reduced-motion:reduce){.mm-celebrate-art>.alpha-item-frame,.mm-celebrate-art::before,.mm-upgrade-earned{animation:none}.mm-claim .mm-upgrade:active{transform:none}}
+[data-cn-library] [data-mm-inspection]>.mm-claim {grid-column:1/-1}
+[data-cn-library] [data-mm-inspection] .mm-claim {order:1}
+.mm-claim-head {display:grid;grid-template-columns:70px minmax(0,1fr);align-items:center;gap:10px;font-size:16px}
+.mm-claim-head>.alpha-item-frame {width:70px;height:70px}
+.mm-celebrate {scroll-margin-block-start:48px;gap:5px}
+.mm-celebrate button {width:100%}
+/* Inline locker decision: existing selected item is the one primary action. */
+.cn-locker-selection .mm-claim[data-compact] {border:0;padding:0;background:none;gap:3px}
+.cn-locker-selection .mm-claim[data-compact] .mm-upgrade {width:100%;min-height:44px}
+.cn-locker-selection:has(.mm-claim[data-phase=reported]) .cn-locker-actions {display:none}
+.cn-locker-selection:has(.mm-claim[data-compact] [data-ready=true]) .cn-locker-actions > .cn-locker-set {flex:1;min-height:44px}
+.mm-ready {display:grid;gap:6px;margin-bottom:8px}
+.mm-ready>strong {font-size:14px;color:#f6d88c}
+.mm-ready>div {display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.mm-ready button {flex:0 0 auto;padding:0;border:0;border-radius:14px;background:none;box-shadow:0 0 0 2px #a6e0b9}
+.mm-ready button>.alpha-item-frame {width:62px;height:62px}
+.x2[data-court-noir] .mm-ready-open {position:relative;display:inline-flex;align-items:center;gap:4px;justify-self:start;padding:4px 9px 4px 6px;border:0;border-radius:999px;background:#a6e0b9;color:#12332a;font:800 12px/1.1 var(--cn-body,system-ui);white-space:nowrap}
+.mm-ready-open::after {content:"";position:absolute;inset:-12px -8px}
+.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .x2-slot[data-mm-ready] {border-color:#a6e0b9;box-shadow:0 0 0 1px #a6e0b9,0 0 14px #a6e0b955}
+.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .x2-slot[data-mm-ready] .cn-slot-copy {color:#12332a;background:#a6e0b9;border-radius:5px;padding:0 4px}
+.mm-claim .mm-meter[data-ready]>small {text-align:center}
+/* In an open case the item is already on the screen, and the case has its own way out. */
+.cw-merge-prize>.mm-claim {border:0;padding:0;background:none;width:100%}
+.cw-merge-prize .mm-celebrate-art,.cw-merge-prize [data-testid=mm-upgrade-skip] {display:none}
+.cw-merge-prize .mm-celebrate>strong {font-size:21px}

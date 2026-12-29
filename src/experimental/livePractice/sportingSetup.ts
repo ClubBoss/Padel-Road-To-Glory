@@ -1,3 +1,4 @@
+import {markedThirdPair,threePairCard} from '../liveSettlement/threePairRoster';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { hasPartnerGrowthMark, validPartnerGrowthProfile, type PartnerGrowthV1 } from '../longTerm/partnerVeteranGrowth';
 import { canonicalJson } from '../liveSettlement/digest';
@@ -72,6 +73,7 @@ import { isGround, type Ground } from './ground';
 import { hasEconomyPilotMark } from "../economyPilot/profileMarker";
 
 export interface SportingSetup {
+  readonly thirdPairV1?:1;
   readonly partnerGrowthV1?:PartnerGrowthV1;
   readonly clubRevisitV1?:ClubRevisitV1;
   readonly premiumJourneyV1?:1|2|3;
@@ -227,7 +229,16 @@ export const isManualServiceCareerSetup=(setup:Pick<SportingSetup,'racketRolesV1
   (setup.manualServiceCareerV1===1 || setup.manualServiceCareerV1===2 || setup.manualServiceCareerV1===3 || setup.manualServiceCareerV1===4 || setup.manualServiceCareerV1===5 || setup.manualServiceCareerV1===6 && setup.racketRolesV1===1) && setup.premiumJourneyV1===3 && setup.a633CareerV1===2 &&
   setup.staminaCareerV1===1 && onCurrentCourt(setup) && setup.bo3Leg===undefined &&
   (hasWholeCourtMark(setup) ? isWholeCourt(setup) : !isEventSet(setup));
+function validThirdPairSetup(setup:SportingSetup){
+  if(!Object.hasOwn(setup,'thirdPairV1'))return true;
+  const c=threePairCard(setup.frontierIndex,setup.rivalName);
+  const axes=setup.frontierIndex===0?{power:6,agility:4,control:4}:c?.axes;
+  return markedThirdPair(setup)&&Boolean(c&&axes&&(!hasStaminaCareerMark(setup)&&!hasOpponentPolicyMark(setup)||setup.staminaCareerV1===1&&setup.opponentPolicyV1?.far.every((p,i)=>p===c.far[i]))&&
+    !setup.clubRevisitV1&&!setup.callV1&&!setup.worldCourtV1&&!setup.rankedEventV1&&!setup.rankedCupEventV1&&
+    setup.athletes.slice(2).every((a,i)=>a.name===c.name.split(' & ')[i]&&AXES.every(k=>a.permanent[k]===axes[k]&&a.effective[k]===axes[k])));
+}
 export const validStaminaCareerSetup = (setup: SportingSetup, scale: ScaleId): boolean =>
+  validThirdPairSetup(setup) &&
   (!Object.hasOwn(setup,'manualServiceCareerV1') || isManualServiceCareerSetup(setup) && setup.unifiedAlphaV1===1 && hasTechniqueLoadoutV1(setup) && scale===CONVERGENCE_SCALE) &&
   validFrozenPartnerGrowth(setup) &&
   (!hasPremiumJourneyMark(setup)||Boolean(setup.economyPilotV1===1&&(setup.premiumJourneyV1===1&&hasClubRevisitMark(setup)&&!hasA633CareerMark(setup)||(setup.premiumJourneyV1===2||setup.premiumJourneyV1===3)&&setup.a633CareerV1===2&&setup.unifiedAlphaV1===1&&hasTechniqueLoadoutV1(setup)))) &&
@@ -353,7 +364,7 @@ export function sportingSetupFromCareer(career: DeltaState, plan: MatchPlan = 'b
   const eligible = rpg ? AXES.filter(a => rpg.permanent[a] >= 5) : [];
   const active = rpg ? AXES.filter(a => (rpg.activeMask & (1 << AXES.indexOf(a))) !== 0) : [];
   const generated=draft.worldCourtV1;
-  const call=draft.callV1, far=generated??call;
+  const call=draft.callV1, far=generated??call??(draft.thirdPairV1===1?{name:draft.rivalName}:undefined);
   const rivalStyle = call?callKind(call.style):generated?worldCourtStyleKind(generated):rival.styleKind;
   return {
     version: SPORTING_SETUP_VERSION,
@@ -363,6 +374,7 @@ export function sportingSetupFromCareer(career: DeltaState, plan: MatchPlan = 'b
     champion: draft.champion,
     frontierIndex: draft.frontierIndex,
     rivalName: draft.rivalName,
+    ...(draft.thirdPairV1===1?{thirdPairV1:1 as const}:{}),
     ...(generated?{worldCourtV1:generated,rankedCupEventV1:draft.rankedCupEventV1}:{}),...(call?{callV1:call}:{}),
     ...(hasClubRevisitMark(draft)?{clubRevisitV1:draft.clubRevisitV1}:{}),
     ...(hasPremiumJourneyMark(draft)?{premiumJourneyV1:draft.premiumJourneyV1}:{}),

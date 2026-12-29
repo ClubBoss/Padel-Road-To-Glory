@@ -2268,3 +2268,15 @@
 
 /* Between points nobody holds the controls, so the mode waits for the rally and the line over the court stays one line. */
 .live-practice .playtest-status[data-quiet-mode] > .live-practice-authority { display: none; }
+
+/* A shot drill keeps its result over the court. */
+.live-practice[data-shot-drill] .live-practice-result > button[data-testid="academy-skill-repeat"] {
+  width: 100%;
+  justify-content: center;
+}
+.live-practice[data-shot-drill] .live-practice-rehearsal-title small {
+  line-height: 1.2;
+}
+
+/* A friendly set reads like a career set: stamina is the bar under each name, the numbers stay for screen readers. */
+.live-practice[data-quick-match] .unified-stamina-career { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }

@@ -1,7 +1,8 @@
 import type { PrimaryAxes } from '../../core/types';
 import { alphaOutfitBonus } from './alphaOutfits';
 import { archiveModel, archiveScale, ARCHIVE_GRADES, ARCHIVE_SLOTS, type ArchiveLoadout, type ArchiveProgress, type ArchiveSlot, type ArchiveTier, type ModelId } from './archive';
-import { masteryCopies, masteryLevel } from './equipmentMastery';
+import { claimedMasteryCopies } from './manualMerge';
+import { masteryLevel } from './equipmentMastery';
 
 /** Career World TEST: what worn items are worth, in points, under kit law 1 (livePractice/kitLaw.ts). One source for the court and every screen. */
 export type KitItem = Readonly<{ id: ModelId; level: 1 | 2 | 3 | 4 | 5 }>;
@@ -28,6 +29,6 @@ export function kitPoints(kit: readonly KitItem[]): PrimaryAxes {
 }
 
 /** The worn items with their levels, in slot order. */
-export function kitItems(archive: ArchiveProgress, kit: ArchiveLoadout | undefined = archive.equipped, copies: ReadonlyMap<ModelId, number> = masteryCopies(archive.cases)): KitItem[] {
+export function kitItems(archive: ArchiveProgress, kit: ArchiveLoadout | undefined = archive.equipped, copies: ReadonlyMap<ModelId, number> = claimedMasteryCopies(archive)): KitItem[] {
   return ARCHIVE_SLOTS.flatMap(slot => { const id = kit?.[slot]; return id ? [{ id, level: masteryLevel(copies.get(id) ?? 0) }] : []; });
 }

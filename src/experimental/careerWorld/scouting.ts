@@ -13,6 +13,8 @@ export const HABITS: Readonly<Partial<Record<string, Habits>>> = {
   'Lina & Hugo': [50, 5, 15], 'Rafa & Bea': [35, 25, 0], 'Camila & Diego': [50, 10, 5],
   'Marcos & Elena': [40, 25, 5], 'Nadia & Victor': [35, 25, 0], 'Valeria & Tomas': [35, 25, 0],
   'Bruno & Alba': [50, 5, 20], 'Santi & Clara': [40, 25, 5], 'Helena & Marco': [40, 25, 10],
+  // Third pairs: counted the same way in 60 friendly sets a pair, beside the two others of the club.
+  'Gala & Ivo': [50, 5, 20], 'Eva & Pablo': [40, 25, 0], 'Lara & Teo': [50, 5, 15], 'Irene & Omar': [35, 30, 0],
   'Yara & Noa': [35, 25, 5], 'Jules & Ren': [50, 5, 20], 'Aya & Emil': [40, 25, 5],
 };
 

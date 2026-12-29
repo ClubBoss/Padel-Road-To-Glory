@@ -1,3 +1,4 @@
+import {markedThirdPair} from './threePairRoster';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { LiveSet } from '../livePractice/liveSet';
 import { CONVERGENCE_SCALE, styleForPlan, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
@@ -18,14 +19,14 @@ export function club4ChangeoverEligible(setup: SportingSetup): boolean {
     setup.rarityOverlapV1===1 && setup.premiumJourneyV1===3 && setup.a633CareerV1===2 &&
     setup.staminaCareerV1===1 && setup.champion===false &&
     ['bo3Leg','clubRevisitV1','rankedEventV1','rankedCupEventV1','worldCourtV1','arenaEvent','arenaElite'].every(key=>!Object.hasOwn(setup,key)) &&
-    FRONTIERS[setup.frontierIndex]!.ordinaryRivals.some(pair=>pair.name===setup.rivalName);
+    (markedThirdPair(setup)||FRONTIERS[setup.frontierIndex]!.ordinaryRivals.some(pair=>pair.name===setup.rivalName));
 }
 export function changeoverSetupAllowed(setup: SportingSetup, scale: ScaleId, club4Test=false): boolean {
   return setup.heroMasteryV1 !== 2 && scale === CONVERGENCE_SCALE && setup.champion === false && !setup.bo3Leg &&
     Number.isSafeInteger(setup.frontierIndex) && setup.frontierIndex >= 0 && (setup.frontierIndex < FRONTIERS.length - 1 || club4Test && club4ChangeoverEligible(setup)) &&
     (setup.styles?.near === 'balanced' || setup.styles?.near === 'attacking' || setup.styles?.near === 'defensive') &&
     (setup.styles?.far === 'balanced' || setup.styles?.far === 'attacking' || setup.styles?.far === 'defensive') &&
-    Boolean(FRONTIERS[setup.frontierIndex]?.ordinaryRivals.some(pair => pair.name === setup.rivalName));
+    (markedThirdPair(setup)||Boolean(FRONTIERS[setup.frontierIndex]?.ordinaryRivals.some(pair => pair.name === setup.rivalName)));
 }
 
 export function validChangeover(value: unknown, setup: SportingSetup, scale: ScaleId, length: number): value is LiveChangeover {

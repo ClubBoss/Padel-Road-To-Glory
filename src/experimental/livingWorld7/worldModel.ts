@@ -1,3 +1,4 @@
+import { pairsOf } from '../liveSettlement/threePairRoster';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
 import { titleChapter } from '../livingCareerV05/livingV05';
@@ -76,7 +77,7 @@ export function worldBook(state: DeltaState, ru: boolean): WorldClub[] {
     const status: WorldClub['status'] = index < state.cleared ? 'won' : index === state.cleared ? 'current' : 'locked';
     const id = SCHOOL_IDS[index] ?? 'bedrock';
     const school = story.schools.find(s => s.id === id)!;
-    const pairs = status === 'locked' ? [] : [...club.ordinaryRivals.map(p => ({ p, champion: false })), { p: club.champion, champion: true }]
+    const pairs = status === 'locked' ? [] : [...pairsOf(state, index).map(p => ({ p, champion: false })), { p: club.champion, champion: true }]
       .map(({ p, champion }) => ({ name: p.name, style: styleTail(p.style, ru), champion, record: recordedSets(state, p.name) }));
     return {
       index,

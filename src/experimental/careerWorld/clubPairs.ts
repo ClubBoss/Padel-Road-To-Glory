@@ -1,3 +1,4 @@
+import { pairsOf } from '../liveSettlement/threePairRoster';
 import type { PrimaryAxisId } from '../../core/types';
 import { kitLawOf } from '../liveSettlement/deltaAdapter';
 import { configOf, sponsorCentsH, uniqueMilestones, type IncState } from '../incrementalV02/state';
@@ -46,7 +47,7 @@ export function clubDraw(state: DeltaState, world: WorldBlock, inc?: IncState): 
   const fame = config ? [famePermille(config, milestones), famePermille(config, milestones + 1)] as const : undefined;
   return {
     club: state.cleared, name: venueName(here.name, false), wins, needed, open: ready, ...(rating ? { rating } : {}),
-    pairs: [...here.ordinaryRivals.map(r => row(r.name, { kind: 'ordinary', name: r.name })), row(here.champion.name, { kind: 'title' }, true)],
+    pairs: [...pairsOf(state, state.cleared).map(r => row(r.name, { kind: 'ordinary', name: r.name })), row(here.champion.name, { kind: 'title' }, true)],
     clubs: FRONTIERS.map((f, club) => {
       const title = world.titles.find(t => t[0] === `club-${club}`);
       return { club, name: venueName(f.name, false), state: club < state.cleared ? 'won' : club === state.cleared ? 'now' : 'ahead', ...(club < state.cleared && title ? { score: [title[3], title[4]] as const } : {}) };

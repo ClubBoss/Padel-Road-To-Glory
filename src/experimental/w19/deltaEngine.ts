@@ -1,3 +1,5 @@
+import { hasThirdPairs, ordinaryRoster, threePairCard } from '../liveSettlement/threePairRoster';
+import { initManualMerge } from '../bplus/manualMerge';
 import type { Ground } from '../livePractice/ground';
 import { formatPurse, matchFormat, type MatchFormat } from '../livePractice/courtLaw';
 import {hasWorldCourtMark,admittedWorldCourtPair,type WorldCourtHistoryV1} from '../longTerm/worldCourtAdmission';
@@ -261,6 +263,7 @@ export interface DeltaReceipt {
   arenaObjectiveVersion?: DeltaArenaObjectiveVersion;
 }
 interface DeltaEncounter {
+  readonly thirdPairV1?:1;
   readonly worldCourtV1?:WorldCourtProfileV1;
   readonly primeQuickV1?:PrimaryAxes;
   readonly clubRevisitV1?:ClubRevisitV1; /** Career World TEST: a pair of the world that came for the Crown. */ readonly callV1?:CallPairV1;
@@ -308,7 +311,7 @@ export interface DeltaState {
   wins: number;
   localWins: number;
   /** New careers only: a win moves toward the title match, a loss takes a little back, an open title match stays open. */
-  clubRatingV1?: { points: number; open: boolean };
+  clubRatingV1?: { points: number; open: boolean; /** Three ordinary pairs in a club instead of two, from the first day of a career. */ pairs?: 3 };
   cleared: number;
   titles: number;
   arenaMedals?: DeltaArenaEvent[];
@@ -357,7 +360,8 @@ export function createDelta(now: number, background: BackgroundId = 'cafe_runner
   };
 }
 export function deltaFrontier(s: DeltaState) {
-  return FRONTIERS[Math.min(s.cleared, FRONTIERS.length - 1)]!;
+  const f = FRONTIERS[Math.min(s.cleared, FRONTIERS.length - 1)]!;
+  return s.cleared < FRONTIERS.length && hasThirdPairs(s) ? { ...f, ordinaryRivals: ordinaryRoster(f.index, true) } : f;
 }
 // D06: the existing ordinary final-club roster, never an Arena/Cup/title route.
 export function postCrownOrdinaryLivePair(s: DeltaState, rivalName: string | undefined): boolean {
@@ -407,7 +411,7 @@ export function deltaRival(s: DeltaState, champion: boolean, opening: DeltaOpeni
   }
   if (champion || f.index !== 0) return rival;
   // Club regulars are a starter fixture. The retrievers retain their defining speed.
-  const axes = slot === 0
+  const axes = slot === 2 ? { power: 6, agility: 4, control: 4 } : slot === 0
     ? { power: 4, agility: 4, control: opening === 'gentle' ? 3 : 4 }
     : { power: 4, agility: opening === 'gentle' ? 6 : 7, control: 5 };
   return { ...rival, axes };
@@ -764,14 +768,14 @@ export const CLUB_RATING = { open: 8, win: 6, loss: 2 } as const;
 export function startClubSeason(s: DeltaState): DeltaState {
   const p = s.archive;
   return !p || p.incremental3V1 !== 1 || s.matchSeq || s.txSeq || s.draft || s.last || p.cases.length || p.owned.length || p.dailyWinsV1 || s.clubRatingV1 ? s
-    : { ...s, clubRatingV1: { points: 0, open: false }, archive: { ...p, dailyWinsV1: { day: 0, used: 0 } } };
+    : initManualMerge({ ...s, clubRatingV1: { points: 0, open: false, pairs: 3 }, archive: { ...p, dailyWinsV1: { day: 0, used: 0 } } });
 }
 function movedRating(s: DeltaState, e: Pick<DeltaEncounter, 'champion' | 'clubRevisitV1' | 'worldCourtV1'>, won: boolean, advanced: boolean) {
   const r = s.clubRatingV1!;
-  if (advanced) return { points: 0, open: false };
+  if (advanced) return { ...r, points: 0, open: false };
   if (s.cleared >= FRONTIERS.length || e.clubRevisitV1 || e.worldCourtV1 || (e.champion && won)) return r;
   const points = Math.max(0, Math.min(CLUB_RATING.open, r.points + (won ? CLUB_RATING.win : -CLUB_RATING.loss)));
-  return { points, open: r.open || points === CLUB_RATING.open };
+  return { ...r, points, open: r.open || points === CLUB_RATING.open };
 }
 export function canPlayChampion(s: DeltaState): boolean {
   return (s.localWins >= 2 && (!s.clubRatingV1 || s.clubRatingV1.open || s.cleared >= FRONTIERS.length) && titleReady(s)) || (s.sportResearch === 'durable-arena' && s.cleared === FRONTIERS.length);
@@ -802,6 +806,7 @@ function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifier
     ...(s.archive ? { archiveLoadout: { ...s.archive.equipped } } : {}),
     ...(arenaEvent ? { arenaEvent, arenaObjectiveVersion: s.sportingEngine ? 3 as const : DELTA_ARENA_OBJECTIVE_VERSION, ...(elite ? { arenaElite: true as const } : {}) } : {}),
     partnerId: athlete.selectedPartnerId, rivalName: rival.name,
+    ...(!champion&&s.cleared<FRONTIERS.length&&hasThirdPairs(s)&&threePairCard(f.index,rival.name)?{thirdPairV1:1 as const}:{}),
     rivalAxes: { ...rival.axes }, athleteAxes: axes,
   };
   return { athlete, rival, encounter, seed: s.athlete.createdAtMs + ':delta:' + encounter.seq };

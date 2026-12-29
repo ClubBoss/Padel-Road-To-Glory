@@ -1,3 +1,4 @@
+import { isClubPair } from '../liveSettlement/threePairRoster';
 import { styleForPlan } from '../livePractice/sportingSetup';
 import type { CrownMastery } from './crownMastery';
 import type { LiveMatchRecord } from '../liveSettlement/record';
@@ -31,7 +32,7 @@ function latestSet(state: DeltaState, live?: LiveMatchRecord): CareerSet | undef
   if (![gamesPlayer,gamesOpponent].every(n=>Number.isSafeInteger(n) && n>=0) ||
       setsWonPlayer!==Number(won) || setsWonOpponent!==Number(!won) || (won ? gamesPlayer<=gamesOpponent : gamesOpponent<=gamesPlayer)) return;
   return {rival:setup.rivalName,won,score:`${gamesPlayer}–${gamesOpponent}`,
-    ordinary:setup.champion===false && !setup.bo3Leg && FRONTIERS[setup.frontierIndex]?.ordinaryRivals.some(p=>p.name===setup.rivalName)===true};
+    ordinary:setup.champion===false && !setup.bo3Leg && isClubPair(setup.frontierIndex,setup.rivalName)};
 }
 
 export function careerChronicle(state: DeltaState, live?: LiveMatchRecord) {

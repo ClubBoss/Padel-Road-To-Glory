@@ -1,3 +1,4 @@
+import { hasThirdPairs, ordinaryRoster, threePairCard } from '../liveSettlement/threePairRoster';
 import { hasChargeLawMark } from '../livePractice/chargeLaw';
 import { hasStepLawMark } from '../livePractice/stepLaw';
 import { hasTitleEaseMark } from '../livePractice/titleEase';
@@ -66,7 +67,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     if (typeof envelope.payload !== 'string' || computeChecksum(envelope.payload) !== envelope.checksum) return null;
     const parsed = JSON.parse(envelope.payload) as DeltaState;
     // Role IDs are admitted only through the disposable candidate envelope and its profile binding.
-    if(!allowD23Live&&(Object.hasOwn(parsed.archive??{},'racketRolesV1')||Object.hasOwn(parsed.archive??{},'rarityOverlapV1')||Object.hasOwn(parsed.archive??{},'dailyWinsV1')||Object.hasOwn(parsed,'clubRatingV1')))return null;
+    if(!allowD23Live&&(Object.hasOwn(parsed.archive??{},'racketRolesV1')||Object.hasOwn(parsed.archive??{},'rarityOverlapV1')||Object.hasOwn(parsed.archive??{},'dailyWinsV1')||Object.hasOwn(parsed.archive??{},'manualMergeV1')||Object.hasOwn(parsed,'clubRatingV1')))return null;
     const equipment=parsed.equipment as (NonNullable<DeltaState['equipment']>&{packedCases?:unknown})|undefined;
     if (equipment && Object.hasOwn(equipment,'packedCases')) {
       if (!equipment.caseLedger || Object.hasOwn(equipment,'cases')) return null;
@@ -97,7 +98,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
         s.study.remainingMs > 150000 || !Number.isSafeInteger(s.study.xp) || s.study.xp < 12 ||
         s.study.xp > 40 || typeof s.study.paused !== 'boolean'))) return null;
     const rating = s.clubRatingV1;
-    if (Object.hasOwn(s, 'clubRatingV1') !== Object.hasOwn(s.archive ?? {}, 'dailyWinsV1') || (rating !== undefined && (!rating || Object.keys(rating).sort().join() !== 'open,points' ||
+    if (Object.hasOwn(s, 'clubRatingV1') !== Object.hasOwn(s.archive ?? {}, 'dailyWinsV1') || (rating !== undefined && (!rating || !['open,points', 'open,pairs,points'].includes(Object.keys(rating).sort().join()) || (Object.hasOwn(rating, 'pairs') && rating.pairs !== 3) ||
         ![0, 2, 4, 6, 8].includes(rating.points) || typeof rating.open !== 'boolean' || (rating.points === 8 && !rating.open) || (rating.open && s.localWins < 2) ||
         (s.localWins === 0 && rating.points > 0) || (s.cleared === 4 && (rating.open || rating.points > 0))))) return null;
     if (!s.athlete.perkMastery || typeof s.athlete.perkMastery !== 'object' ||
@@ -249,6 +250,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
       if (d.arenaObjectiveVersion !== undefined && (!d.arenaEvent ||
         (d.arenaObjectiveVersion !== 1 && d.arenaObjectiveVersion !== 2 && (d.arenaObjectiveVersion!==3||!s.sportingEngine)))) return null;
       if (d.arenaElite !== undefined && (d.arenaElite !== true || !d.arenaEvent || !s.tour?.active?.elite || !deltaEliteUnlocked(s))) return null;
+      if ((hasThirdPairs(s) && !d.champion && s.cleared < FRONTIERS.length && Boolean(threePairCard(d.frontierIndex, d.rivalName))) !== (d.thirdPairV1 === 1) || (Object.hasOwn(d, 'thirdPairV1') && d.thirdPairV1 !== 1)) return null;
       const rival = deltaRival(s, d.champion, d.opening ?? 'w19', d.arenaEvent, d.arenaElite === true, s.world?.functional&&!d.champion?d.rivalName:undefined,d.clubRevisitV1?.club,d.worldCourtV1,d.callV1);
       if ((d.opening !== undefined && d.opening !== 'club') || d.seq !== s.matchSeq + 1 || d.frontierIndex !== deltaFrontier(s).index ||
           (d.champion && !canPlayChampion(s)) || typeof d.champion !== 'boolean' ||
@@ -282,7 +284,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     if(s.draft&&DELTA_PLANS.some(plan=>s.draft!.choices[plan].sportingEngine!==s.sportingEngine))return null;
     if(Object.hasOwn(s,'worldCourtHistoryV1')&&(!allowD23Live||!validWorldCourtHistory(s.worldCourtHistoryV1,String(s.athlete.createdAtMs))||s.cleared!==FRONTIERS.length))return null;
     const generated=s.worldCourtHistoryV1?Object.values(s.worldCourtHistoryV1).reduce((total,row)=>({played:total.played+row.played,won:total.won+row.won}),{played:0,won:0}):undefined;
-    if (!validCareerWorld(s, [...FRONTIERS.flatMap(f => [f.champion.name, ...f.ordinaryRivals.map(r => r.name)]), ...DELTA_ARENA_EVENTS.map(e => deltaArenaRival(e).name), ...(allowD23Live && s.cleared === FRONTIERS.length ? worldPairs(String(s.athlete.createdAtMs)).map(p => p.name) : [])],generated)) return null;
+    if (!validCareerWorld(s, [...FRONTIERS.flatMap(f => [f.champion.name, ...ordinaryRoster(f.index, hasThirdPairs(s)).map(r => r.name)]), ...DELTA_ARENA_EVENTS.map(e => deltaArenaRival(e).name), ...(allowD23Live && s.cleared === FRONTIERS.length ? worldPairs(String(s.athlete.createdAtMs)).map(p => p.name) : [])],generated)) return null;
     if (!validDevelopment(s) || (s.development && !s.equipment)) return null;
     if (!validArchive(s)) return null;
     for (const record of [s.last, s.draft]) {

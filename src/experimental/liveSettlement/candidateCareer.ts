@@ -44,6 +44,7 @@ import { dayOfClock, grantDailyCase, initEconomyPilot, initUpgradeTarget, initRa
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { startHomeProgram } from '../v10c/development';
 import { reconcileWorldJournal } from '../longTerm/worldLedger';
+import { claimManualMerge, validManualMerge } from '../bplus/manualMerge';
 import { startClubSeason, arenaLiveReady, besideTour, advanceDelta, type DeltaAdvanceOptions, DELTA_PLANS, lockDeltaTactic, postCrownOrdinaryLivePair, prepareDeltaMatch, settleDeltaMatch, startDeltaTour, cancelDeltaTour, type DeltaState, type DeltaTourFormat } from '../w19/deltaEngine';
 import { deserializeDelta,serializeDelta } from '../w19/deltaStorage';
 import { applyCandidateLive, candidateTrialPartner, CANDIDATE_SLOT, decodeCandidate, encodeCandidate, hasRawOpponentPolicy, hasRawOpponentDraft, hasRawHeroDraft, hasRawHeroMastery, hasRawRacketChoice, hasRawStaminaCareer, hasRawCrownMastery, hasRawElementTraining, hasRawEquipmentMastery, hasRawFlatDrivePilot, hasRawTechniqueMastery, hasRawAthleteDevelopment, storedCareerProfileMatches, hasRawEconomyPilot, rawBindsEconomyPilot, wrapCandidate } from './candidateSave';
@@ -89,6 +90,7 @@ export type CandidateAction =
   | {type:'crown-series-cancel'; id:number}
   | { type: 'prepare'; courtSideV1?: 'left' | 'right'; postCrownLive?: true; /** Career World TEST: an Arena cup, or an ordinary set while a tour is open, on court. */ lateLive?: true; revisitClub?:number; /** Career World TEST: the pair that came for the Crown. The save itself says who it is. */ crownCall?: true; args: Parameters<typeof prepareDeltaMatch> extends [unknown, ...infer Args] ? Args : never }
   | { type: 'canonical'; captureTour?: true }
+  | { type: 'manual-merge-upgrade'; id: Parameters<typeof claimManualMerge>[1]; level: number; revision: number }
   | { type: 'develop'; change: (state: DeltaState) => DeltaState }
   | { type: 'buy' }
   | { type: 'equip'; model: Parameters<typeof equipArchiveModel>[1] }
@@ -153,6 +155,10 @@ function techniqueWriteLocked(save:CandidateSave):boolean {
   const s=save.delta;
   return Boolean(s.draft || save.reservation!==null || save.interrupted ||
     s.tour?.active || s.trialPartner || s.sportResearch || save.crownSeries?.active);
+}
+/** An upgrade by hand waits for the same quiet moments as every other career write. The screen asks it too, so a ready item is shown and not pressed. */
+export function canClaimManualMerge(save:CandidateSave):boolean {
+  return Boolean(save.delta.archive?.manualMergeV1&&!techniqueWriteLocked(save)&&!save.rankedCupV1?.active&&!save.rankedWorldV1?.active);
 }
 /** Career World opens the cups by sets won for the Crown and the World League by the World Cup. Every other profile keeps the League first. */
 export function cupRoad(save:CandidateSave):CupRoad|undefined{
@@ -369,7 +375,7 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
       const ordinary = Boolean(draft && setup && save.rpg &&
         s.athlete.economy.ledgerVersion === 2 && !draft.champion && !draft.arenaEvent && !s.tour?.active &&
         !s.trialPartner && !save.crownSeries?.active && draft.partnerId === s.athlete.selectedPartnerId &&
-        isNamedOrdinaryPair(s.cleared,draft.rivalName));
+        isNamedOrdinaryPair(s.cleared,draft.rivalName,draft.thirdPairV1));
       // Integrated RPG v1 binds every admitted ordinary Live set to one versioned kernel, with or without options.
       const integrated = integratedRpg && ordinary;
       const hero = !integratedRpg && heroMasteryEnabled && ordinary && setup?.progression?.angle === true;
@@ -422,6 +428,10 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
           (integratedRpg && s.draft?.champion && !s.draft.arenaEvent && preparedLiveSetup(s, save.rpg)) ||
           (save.rpg && preparedLiveSetup(s, save.rpg))) return null;
       if (!save.interrupted?.finished && s.draft?.selected && DELTA_PLANS.includes(s.draft.selected)) delta = settleDeltaMatch(s, s.draft.selected, action.captureTour === true);
+      break;
+    case 'manual-merge-upgrade':
+      if (!canClaimManualMerge(save)) return null;
+      delta = claimManualMerge(s, action.id, action.level, action.revision);
       break;
     case 'develop':
       if (s.draft) return null;
@@ -818,6 +828,7 @@ export class CandidateCareer {
       }
     }
     if(canonicalJson([save.delta.clubRatingV1??null,save.delta.archive?.dailyWinsV1??null])!==canonicalJson([before.delta.clubRatingV1??null,before.delta.archive?.dailyWinsV1??null]))return {status:'rejected'};
+    if(action.type!=='manual-merge-upgrade'&&canonicalJson(save.delta.archive?.manualMergeV1??null)!==canonicalJson(before.delta.archive?.manualMergeV1??null)||!validManualMerge(save.delta))return {status:'rejected'};
     try {
       const proof = this.strictLive && action.type === 'checkpoint' ? this.verifyCheckpoint(snapshot, action) : undefined;
       if (proof === null) return { status: 'rejected' };

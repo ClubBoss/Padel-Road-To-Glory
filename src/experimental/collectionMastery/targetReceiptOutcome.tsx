@@ -20,6 +20,10 @@ export function targetReceiptOutcome(p:ArchiveProgress|undefined, receipt:Archiv
 }
 
 export function TargetReceiptOutcome({archive,receipt,t}:{archive?:ArchiveProgress;receipt:ArchiveCase;t:T}) {
+  if(archive?.manualMergeV1&&receipt.kind==='sport'&&receipt.upgradeTarget){
+    const id=receipt.upgradeTarget, hit=receipt.draws.some(d=>d.id===id&&d.duplicate);
+    return <p className="x2-small" data-testid="mm-target-receipt">{hit?'Exact target copy saved. Claim upgrades in Collection.':'Original draw kept; no exact target copy.'}</p>;
+  }
   const x=targetReceiptOutcome(archive,receipt);
   if(!x)return null;
   const reason={

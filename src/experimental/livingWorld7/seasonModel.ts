@@ -1,3 +1,4 @@
+import { ordinaryRoster, pairsOf } from '../liveSettlement/threePairRoster';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { canPlayChampion, type DeltaState } from '../w19/deltaEngine';
 import { AXIS, matchIntent, venueName, type MatchChoice } from '../waveX2/waveX2Model';
@@ -70,7 +71,7 @@ export function latestTwist(state: DeltaState, ru: boolean): Twist | undefined {
 /** A pair's sporting identity from the circuit's own ratings: its strongest side. */
 export function rivalStrength(name: string, ru: boolean): string | undefined {
   for (const club of FRONTIERS) {
-    const pair = [...club.ordinaryRivals, club.champion].find(p => p.name === name);
+    const pair = [...ordinaryRoster(club.index, true), club.champion].find(p => p.name === name);
     if (!pair) continue;
     const axes = pair.axes as Partial<Record<Axis, number>>;
     const values = AXES.map(a => axes[a]).filter((v): v is number => Number.isFinite(v));
@@ -85,14 +86,14 @@ export function rivalStrength(name: string, ru: boolean): string | undefined {
 export function cleanSweep(state: DeltaState, index: number): boolean {
   const club = FRONTIERS[index];
   if (!club || index > state.cleared) return false;
-  return [...club.ordinaryRivals, club.champion].every(p => (recordedSets(state, p.name)?.won ?? 0) > 0);
+  return [...pairsOf(state, index), club.champion].every(p => (recordedSets(state, p.name)?.won ?? 0) > 0);
 }
 
 /** What a closed club remembers: the pairs you beat and any that stayed unbeaten. */
 export function clubLegacy(state: DeltaState, index: number): { beaten: number; total: number; unbeaten: string[] } | undefined {
   const club = FRONTIERS[index];
   if (!club || index >= state.cleared) return undefined;
-  const pairs = [...club.ordinaryRivals, club.champion].map(p => p.name);
+  const pairs = [...pairsOf(state, index), club.champion].map(p => p.name);
   const unbeaten = pairs.filter(name => !((recordedSets(state, name)?.won ?? 0) > 0));
   return { beaten: pairs.length - unbeaten.length, total: pairs.length, unbeaten };
 }
@@ -134,7 +135,7 @@ export function seasonView(state: DeltaState, ru: boolean): SeasonView | undefin
   const t = (en: string, r: string) => ru ? r : en;
   const club = FRONTIERS[state.cleared]!;
   const venue = venueName(club.name, ru);
-  const pairs = [...club.ordinaryRivals.map(p => ({ name: p.name, champion: false })), { name: club.champion.name, champion: true }]
+  const pairs = [...pairsOf(state, state.cleared).map(p => ({ name: p.name, champion: false })), { name: club.champion.name, champion: true }]
     .map(p => ({ ...p, rec: recordedSets(state, p.name) as SetRecord | undefined }));
   const title = titlePick(state);
   const pickFor = (p: { name: string; champion: boolean }) => p.champion ? title : ordinaryPick(state, p.name);

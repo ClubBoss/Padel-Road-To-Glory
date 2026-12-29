@@ -8,9 +8,9 @@ import type { LoadedSetup } from '../livePractice/careerSetup';
 
 const LivePractice = piece(() => import('../livePractice/LivePractice').then(module => ({default:module.LivePractice})));
 
-export function OwnWarmupDialog({ loaded, locale, close, partnerRole, contactDrill, cancel, notice, returnTo }: {
-  loaded: LoadedSetup; locale: 'en' | 'ru'; close: () => void; cancel?: () => void; notice?: string; returnTo?: 'racket-choice' | 'partner-choice';
-} & ({partnerRole?: PartnerWarmupRole; contactDrill?: never} | {partnerRole?: never; contactDrill: 'glass' | 'volley'})) {
+export function OwnWarmupDialog({ loaded, locale, close, partnerRole, contactDrill, cancel, notice, returnTo, onShotStar, shotStar }: {
+  loaded: LoadedSetup; locale: 'en' | 'ru'; close: () => void; onShotStar?: () => void; shotStar?: boolean; cancel?: () => void; notice?: string; returnTo?: 'racket-choice' | 'partner-choice';
+} & ({partnerRole?: PartnerWarmupRole; contactDrill?: never} | {partnerRole?: never; contactDrill: 'glass' | 'volley' | 'lob' | 'smash'})) {
   const dialog = useRef<HTMLDialogElement>(null);
   const ru = locale === 'ru';
   const tuned = isRacketModelV2(loaded.setup.racketVariantV1) &&
@@ -36,7 +36,7 @@ export function OwnWarmupDialog({ loaded, locale, close, partnerRole, contactDri
       <p role="status">{ru ? 'Корт загружается…' : 'Loading practice court…'}</p>
       <button type="button" autoFocus onClick={close}>{returnTo==='racket-choice' ? ru ? 'К выбору ракетки' : 'Back to racket choice' : returnTo==='partner-choice' ? ru?'К выбору напарника':'Back to partner choice' : ru ? 'К подготовке матча' : 'Back to Matchday'}</button>
     </div>}>
-      <LivePractice disposable={{kind:'own-warmup',locale,loaded,...(contactDrill ? {contactDrill} : {partnerRole}),physical:true,physicalScale:contactDrill && !tuned && !netRush ? PHYSICAL_COORDINATION_SCALE : CONVERGENCE_SCALE,visualMode:'premium-v1',
+      <LivePractice disposable={{kind:'own-warmup',locale,loaded,...(onShotStar ? {onShotStar, shotStar} : {}),...(contactDrill ? {contactDrill} : {partnerRole}),physical:true,physicalScale:contactDrill && !tuned && !netRush ? PHYSICAL_COORDINATION_SCALE : CONVERGENCE_SCALE,visualMode:'premium-v1',
         onBack:()=>onBack.current(),returnTo,notice:notice ?? (contactDrill ? ru
           ? 'Стандартная подача мяча и тренировочный атлет. Это не повтор очка. Без наград.'
           : 'Standard feed and practice athlete. This is not a replay. No rewards.' : partnerRole ? ru

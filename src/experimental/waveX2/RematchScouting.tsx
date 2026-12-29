@@ -1,3 +1,4 @@
+import { isClubPair } from '../liveSettlement/threePairRoster';
 import { useState } from 'react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { summarizeLivePoints } from '../livePractice/liveMatchReadout';
@@ -19,7 +20,7 @@ export function rematchScoutingRecord(state:DeltaState, rival:string, record?:Li
       record.setup.champion || record.setup.bo3Leg || record.setup.seq!==state.matchSeq ||
       record.slot!==`${state.athlete.createdAtMs}:delta:${state.matchSeq}` || record.setup.seed!==record.slot ||
       record.setup.rivalName!==rival || record.setup.frontierIndex!==Math.min(state.cleared,FRONTIERS.length-1) ||
-      !FRONTIERS[record.setup.frontierIndex]?.ordinaryRivals.some(pair=>pair.name===rival)) return;
+      !isClubPair(record.setup.frontierIndex,rival)) return;
   return record;
 }
 

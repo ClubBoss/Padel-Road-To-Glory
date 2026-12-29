@@ -12,6 +12,10 @@ const COLORS: Record<string, readonly [string,string]> = {
   'Bruno & Alba':['#ad6948','#569da2'],
   'Santi & Clara':['#6c70bb','#ce926e'],
   'Helena & Marco':['#9f7041','#8b6fa3'],
+  'Gala & Ivo':['#b0683f','#4f8f9b'],
+  'Eva & Pablo':['#6d8f5a','#9a6d9e'],
+  'Lara & Teo':['#b85c5c','#5d7bb0'],
+  'Irene & Omar':['#4f8a7c','#c09a55'],
 };
 const SKINS=['#e6b78c','#ce966d','#f1c9a1','#b97750'] as const;
 const HAIR=['#2f2831','#6f4634','#3e322a','#383844'] as const;

@@ -1,3 +1,4 @@
+import { validManualMerge, type ManualMergeState } from './manualMerge';
 import {withPrimeQuick} from '../longTerm/primeQuick';
 import { appendPilotHistory, freshEconomyPilotHistory, pilotEarnedPP, readEconomyPilotCredits, type EconomyPilotHistory } from '../economyPilot/rewards';
 import { masteryChest, masteryChestCash, masteryCopies, masteryLevel, type ChestReceipt } from './equipmentMastery';
@@ -95,6 +96,8 @@ export type ArchiveCase = (CaseSource | CommissionSource | DailySource) & {
 };
 
 export interface ArchiveProgress {
+  /** New careers only: an item gains its level by the player's own press. */
+  manualMergeV1?: ManualMergeState;
   version: 1;
   mode: ArchiveMode;
   revision: number;
@@ -542,6 +545,7 @@ export function validArchive(s: DeltaState): boolean {
     }
   } else if (p.eligibility !== undefined || p.eligibleSets !== undefined || s.last?.archiveReward !== undefined) return false;
 
+  if (!validManualMerge(s)) return false;
   const expected = nativeMilestones(s);
   const elite = { styles: 0, mastery: 0 };
   const completed = s.tour?.eliteCompleted;
@@ -678,7 +682,7 @@ export function validArchive(s: DeltaState): boolean {
   replay = recordSets(replay, seq, s.matchSeq, archiveTier(cleared), p.eligibility);
   applyPilotThrough(s.matchSeq);
   if (expected.size || cleared !== s.cleared || elite.styles + elite.mastery !== Math.min(ELITE_CASE_CAP, (completed?.styles ?? 0) + (completed?.mastery ?? 0)) ||
-      cash > s.athlete.economy.lifetimeEarnedCents || p.cashCommissionV1===1 && commissioned > ledger.lifetimeSpentCents-((ledger.incAuthority?.spentCents??0)-(ledger.incAuthority?.refundedCents??0)) || ledger.processedTxIds.some(id=>typeof id==='string'&&id.includes(':archive-commission:')&&!commissionReceipts.has(id)) || p.revision < s.matchSeq + p.cases.filter(c => c.kind !== 'earned' && c.kind !== 'daily').length ||
+      cash > s.athlete.economy.lifetimeEarnedCents || p.cashCommissionV1===1 && commissioned > ledger.lifetimeSpentCents-((ledger.incAuthority?.spentCents??0)-(ledger.incAuthority?.refundedCents??0)) || ledger.processedTxIds.some(id=>typeof id==='string'&&id.includes(':archive-commission:')&&!commissionReceipts.has(id)) || p.revision < s.matchSeq + p.cases.filter(c => c.kind !== 'earned' && c.kind !== 'daily').length + (p.manualMergeV1?.claims.length ?? 0) ||
       replay.eligibleSets !== p.eligibleSets || replay.eligibility !== p.eligibility || replay.ppHalf !== p.ppHalf || replay.carryHalf !== p.carryHalf || JSON.stringify(replay.owned) !== JSON.stringify(p.owned) ||
       JSON.stringify(replay.dry) !== JSON.stringify(p.dry) || JSON.stringify(replay.focus) !== JSON.stringify(p.focus)) return false;
   const validLoadout = (loadout: ArchiveLoadout | undefined, owned: readonly ModelId[]) => Boolean(loadout &&

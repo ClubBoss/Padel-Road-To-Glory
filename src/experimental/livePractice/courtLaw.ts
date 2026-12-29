@@ -61,6 +61,7 @@ export const RIVAL_EASE: readonly (readonly [ordinary: number, title: number])[]
 /** Rival styles of the club pairs, from the description each pair already carries. Four pairs of each style, and at least two
  * styles in every club, so no plan is right everywhere. Other rivals keep the style of their profile. */
 export const LAW_STYLES: Readonly<Partial<Record<string, Style>>> = {
+  'Gala & Ivo':'attacking','Eva & Pablo':'balanced','Lara & Teo':'attacking','Irene & Omar':'defensive',
   'Mia & Leo': 'balanced', 'Nora & Sam': 'defensive', 'Inez & Dani': 'attacking',
   'Lina & Hugo': 'attacking', 'Rafa & Bea': 'defensive', 'Camila & Diego': 'attacking',
   'Marcos & Elena': 'balanced', 'Nadia & Victor': 'defensive', 'Valeria & Tomas': 'defensive',

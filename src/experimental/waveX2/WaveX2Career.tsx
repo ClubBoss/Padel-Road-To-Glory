@@ -1,3 +1,4 @@
+import { pairsOf } from '../liveSettlement/threePairRoster';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import './premiumVisualCareer.css';
 import './careerNotebook.css';
@@ -256,7 +257,7 @@ export function WaveX2Career({
           <div className="x7-goal"><Trophy size={18} aria-hidden="true" />{road.goal}</div>
           {current && (
             <div className="x7-rivals">
-              {[...current.ordinaryRivals, current.champion].map(r => (
+              {[...pairsOf(state, current.index), current.champion].map(r => (
                 <div key={r.name}>
                   <X3PairArt name={r.name} style={styleTail(r.style, ru)} variant="chip" eager />
                   <span>{r.name}</span>
@@ -411,7 +412,7 @@ export function WaveX2Career({
                       </div>
                     </div>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, marginTop: 10 }}>
-                      {[...f.ordinaryRivals, f.champion].map((r, k) => (
+                      {[...pairsOf(state, f.index), f.champion].map((r, k) => (
                         <div key={r.name} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                           {isX3 ? (
                             <X3PairArt name={r.name} style={styleTail(r.style, ru)} variant="chip" />

@@ -1,3 +1,4 @@
+import {markedThirdPair} from '../liveSettlement/threePairRoster';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -56,7 +57,8 @@ export function validVeteranPreparation(s:DeltaState,pick:VeteranPreparationPick
     canPrepareClubRevisit(s,pick.club,pick.rival) ? pick : undefined;
 }
 /** Never broadens the legacy identity helper. A separate frozen marker is mandatory. */
-export function admittedClubOrdinaryPair(value:{frontierIndex:number;rivalName:string;clubRevisitV1?:ClubRevisitV1;champion?:boolean;bo3Leg?:unknown}) {
+export function admittedClubOrdinaryPair(value:{frontierIndex:number;rivalName:string;clubRevisitV1?:ClubRevisitV1;champion?:boolean;bo3Leg?:unknown;thirdPairV1?:1}) {
+  if(Object.hasOwn(value,'thirdPairV1'))return markedThirdPair(value)&&!hasCallMark(value)&&!hasClubRevisitMark(value);
   if(hasCallMark(value))return admittedCallPair(value);
   if(!hasClubRevisitMark(value))return Number.isInteger(value.frontierIndex)&&
     Boolean(FRONTIERS[value.frontierIndex]?.ordinaryRivals.some(p=>p.name===value.rivalName));

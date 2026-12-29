@@ -1,3 +1,4 @@
+import {THREE_PAIR_CARDS,markedThirdPair,threePairCard} from '../liveSettlement/threePairRoster';
 import { admittedClubOrdinaryPair } from '../road8/clubRevisit';
 import { callPolicy, hasCallMark, readCallPair, type CallMark } from '../longTerm/callPair';
 import { readOpponentPolicyV1, type OpponentPolicyV1, type OpponentProfileId } from './opponentPolicyV1';
@@ -28,6 +29,7 @@ type T = (en: string, ru: string) => string;
 
 /** Read-only lookup of the ordered D23 profile pair for any named club pair (ordinary or champion). */
 export function d23RivalProfilePair(rivalName: string): OpponentPolicyV1['far'] | undefined {
+  const third=THREE_PAIR_CARDS.find(c=>c.name===rivalName);if(third)return third.far;
   if (Object.hasOwn(roster, rivalName)) return roster[rivalName];
   if (Object.hasOwn(championRoster, rivalName)) return championRoster[rivalName];
   return undefined;
@@ -69,13 +71,14 @@ export function rivalPolicyForChampion(rivalName: string): OpponentPolicyV1 | un
   return far && readOpponentPolicyV1({ version: 1, far });
 }
 
-type RivalSetup = Pick<SportingSetup, 'champion' | 'bo3Leg' | 'frontierIndex' | 'rivalName' | 'clubRevisitV1'> & CallMark;
+type RivalSetup = Pick<SportingSetup, 'champion' | 'bo3Leg' | 'frontierIndex' | 'rivalName' | 'clubRevisitV1' | 'thirdPairV1'> & CallMark;
 
 /** Only the caller can affirm existing ordinary Live admission at new match preparation.
  * Never consult the roster again while replaying a frozen policy. */
 export function d23RivalPolicyForOrdinaryLive(
   setup: RivalSetup | undefined, admittedOrdinaryLive: boolean,
 ): OpponentPolicyV1 | undefined {
+  if(admittedOrdinaryLive===true&&setup&&markedThirdPair(setup)&&admittedClubOrdinaryPair(setup))return readOpponentPolicyV1({version:1,far:threePairCard(setup.frontierIndex,setup.rivalName)!.far});
   if (admittedOrdinaryLive === true && setup && hasCallMark(setup)) return admittedClubOrdinaryPair(setup) ? callPolicy(readCallPair(setup.callV1)!.style) : undefined;
   if (admittedOrdinaryLive !== true || !setup || setup.champion !== false || setup.bo3Leg !== undefined ||
       !Number.isSafeInteger(setup.frontierIndex) || !Object.hasOwn(roster, setup.rivalName)) return;

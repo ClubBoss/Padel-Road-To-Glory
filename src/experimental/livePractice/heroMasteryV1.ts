@@ -1,3 +1,4 @@
+import {threePairCard} from '../liveSettlement/threePairRoster';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 
 export const HERO_MASTERY_FIELD = 'heroMasteryV1' as const;
@@ -35,8 +36,8 @@ export function clubhouseLiveHeroMasteryEnabled(path: string, host: string, quer
 export const hasHeroMasteryMark = (value: unknown): boolean =>
   Boolean(value && typeof value === 'object' && Object.hasOwn(value,HERO_MASTERY_FIELD));
 
-export const isNamedOrdinaryPair = (frontier: number, rival: string): boolean =>
-  Number.isInteger(frontier) && Boolean(FRONTIERS[frontier]?.ordinaryRivals.some(pair => pair.name === rival));
+export const isNamedOrdinaryPair = (frontier: number, rival: string, thirdPairV1?:1): boolean =>
+  Number.isInteger(frontier) && Boolean(thirdPairV1===1?threePairCard(frontier,rival):FRONTIERS[frontier]?.ordinaryRivals.some(pair => pair.name === rival));
 
 /** Marker values other than exact numeric 1 to 6 are preserved as unsupported. */
 export function matchesHeroMasteryMark(

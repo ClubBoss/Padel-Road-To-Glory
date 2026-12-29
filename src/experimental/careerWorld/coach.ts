@@ -1,3 +1,4 @@
+import { pairsOf } from '../liveSettlement/threePairRoster';
 import { drillOf, LIVING_CAP, livingLevel } from '../livingHome/rules';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { LAW_STYLES, planFit, type PlanFit } from '../livePractice/courtLaw';
@@ -145,7 +146,7 @@ export function planToTry(rival: string, used: MatchPlan, tried: Readonly<Partia
 export const OTHER_PAIR_RUN = 2;
 /** The pair of the same club the player does best against, once one pair has beaten them several times in a row: any win counts for the title set. */
 export function otherPair(d: DeltaState, world: WorldBlock | undefined, rival: string | undefined): Extract<Advice, { id: 'pair' }> | undefined {
-  const pairs = FRONTIERS[d.cleared]?.ordinaryRivals.map(p => p.name) ?? [], runOf = (name: string) => world && Object.hasOwn(world.rivals, name) ? world.rivals[name]!.run : 0;
+  const pairs = pairsOf(d, d.cleared).map(p => p.name), runOf = (name: string) => world && Object.hasOwn(world.rivals, name) ? world.rivals[name]!.run : 0;
   if (!rival || !pairs.includes(rival) || runOf(rival) > -OTHER_PAIR_RUN) return undefined;
   const name = pairs.filter(p => p !== rival && runOf(p) > runOf(rival) && selectable(d, { kind: 'ordinary', name: p })).sort((a, b) => runOf(b) - runOf(a))[0];
   return name ? { id: 'pair', rival: name, choice: { kind: 'ordinary', name }, why: ['A win here counts for the title set too', 'Победа здесь тоже засчитывается'] } : undefined;

@@ -1,3 +1,4 @@
+import { ordinaryRoster } from '../liveSettlement/threePairRoster';
 import { careerWorldPage } from '../careerWorld/flag';
 import type { CrownCall } from '../careerWorld/crown';
 import type { CallPairV1 } from '../longTerm/callPair';
@@ -50,7 +51,7 @@ export const CALL_STYLE_NAME: Readonly<Record<NpcStyle, string>> = { power: 'Pow
 export function pairStyle(name: string): string | undefined {
   for (const f of FRONTIERS) {
     if (f.champion.name === name) return f.champion.style;
-    const r = f.ordinaryRivals.find(o => o.name === name);
+    const r = ordinaryRoster(f.index, true).find(o => o.name === name);
     if (r) return r.style;
   }
   for (const r of Object.values(DELTA_ARENA_RIVALS)) if (r.name === name) return r.style;

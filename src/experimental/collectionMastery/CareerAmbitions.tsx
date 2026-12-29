@@ -25,7 +25,7 @@ export function CareerAmbitions({ state, rpg, t }: { state: DeltaState; rpg?: Rp
   const cm = useCollectionMastery();
   if (!cm) return null;
   const { cups, finals } = cm.record;
-  const p = state.archive, active = p ? upgradeTargetState(p) : undefined;
+  const p = state.archive, active = p && !p.manualMergeV1 ? upgradeTargetState(p) : undefined;
   const copies = p && active ? masteryCopies(p.cases).get(active.target) ?? 0 : 0, level = masteryLevel(copies);
   const prime = rpg ? primeLevel(rpg) : 0, title = prime > 0 ? primeTitle(prime) : undefined;
   const need = (EQUIPMENT_MASTERY_THRESHOLDS as readonly number[])[level];

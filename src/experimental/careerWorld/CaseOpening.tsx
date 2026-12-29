@@ -1,3 +1,5 @@
+import { manualMergeProgress } from '../bplus/manualMerge';
+import { ManualMergeClaimPanel, ManualMergeMeter, type ClaimManualMerge } from '../waveX2/ManualMergePresentation';
 import { Check, Coins } from 'lucide-react';
 import { PadelBallIcon } from './PadelBallIcon';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
@@ -91,7 +93,7 @@ export async function confirmCaseWear(id:ModelId,write:(id:ModelId)=>unknown,loc
 }
 
 /** The opening is a tap-through of already-earned items. Skip always goes directly to the summary. */
-export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining = 0, disabled, firstJourney = false, rpg, courtNoir = false }: { receipt: ArchiveCase; firstJourney?: boolean; courtNoir?: boolean; rpg?: RpgState; state: DeltaState; onWear: (id: ModelId) => unknown; onClose: () => void; onNext?: () => void; remaining?: number; disabled?: boolean }) {
+export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining = 0, disabled, firstJourney = false, rpg, courtNoir = false, revealed, onUpgrade }: { receipt: ArchiveCase; /** Every case already opened, for a career that upgrades by hand. */ revealed?: readonly ArchiveCase[]; onUpgrade?: ClaimManualMerge; firstJourney?: boolean; courtNoir?: boolean; rpg?: RpgState; state: DeltaState; onWear: (id: ModelId) => unknown; onClose: () => void; onNext?: () => void; remaining?: number; disabled?: boolean }) {
   const box = useRef<HTMLDialogElement>(null), done = useRef<HTMLButtonElement>(null), next = useRef<HTMLButtonElement>(null);
   const [step, setStep] = useState(() => typeof window === 'undefined' || typeof window.matchMedia !== 'function' || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches ? STEPS.length : 0);
   const pages = caseRevealPages(receipt);
@@ -120,6 +122,8 @@ export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining
     const real = base && archive?.equipmentMastery === 1 ? compareToEquipped(archive.equipped, draw.id, archive) : base;
     return { draw, model, better: real, fit: base ? receiptAction(false, base.verdict, real?.verdict) : 'none', copy: draw.duplicate ? masteryDuplicateOutcome(archive, receipt, draw.id) : undefined };
   });
+  const known = [...new Set([...(revealed ?? archive?.cases ?? []), receipt])];
+  const upgradeReady = Boolean(onUpgrade && archive?.manualMergeV1 && receipt.draws.some(d => d.duplicate && manualMergeProgress(archive, d.id, known).ready));
   const wear = rows.length === 1 && rows[0]!.fit === 'equip' ? rows[0]!.draw.id : undefined;
   const row = ({ draw, model, better, fit, copy }: typeof rows[number], index: number) => <li key={`${draw.id}:${index}`} className={`x2-r-${model.grade}`} data-testid="cw-case-item" data-model={draw.id}>
         <small className="cw-prize-rarity">{archiveRarityName(en, model.grade)} · Tier {model.tier}</small>
@@ -128,6 +132,8 @@ export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining
         <strong>{archiveSeriesName(en, model.tier)} {archiveIdentityName(en, model.grade)} {localize(en, slots[model.slot])}{racketRoleOf(draw.id) ? racketRoleName(en, racketRoleOf(draw.id)!) : ''}</strong>
         {fit === 'worn' ? <span className="cw-reveal-delta" data-good><Check size={16} strokeWidth={3} aria-hidden="true" />On you now</span>
           : better ? better.verdict !== 'equal' && <span className="cw-reveal-delta" data-good={fit === 'equip' || undefined} data-verdict={better.verdict}>{fit === 'equip' ? 'Upgrade · ' : better.verdict === 'mixed' ? 'Trade-off · ' : ''}{gearDeltaText(better, false).split(' · ').filter(v => !/^0\s/.test(v)).map(v => v.replace(/PWR|AGI|CTL/, k => FULL[k]!)).join(' · ')}</span>
+          : draw.duplicate && archive?.manualMergeV1 ? <div className="cw-merge-prize" data-testid="mm-earned-copy" onClick={event => event.stopPropagation()}>{summary && rows.findIndex(r => r.draw.id === draw.id) === index
+            ? <ManualMergeClaimPanel compact archive={archive} id={draw.id} visibleCases={known} claim={onUpgrade} disabled={Boolean(disabled || wearing)} /> : <ManualMergeMeter archive={archive} id={draw.id} visibleCases={known} />}</div>
           : copy ? (() => {
             const rate = archive ? Math.round(masteryItemRate(archive, draw.id, copy.copies) * 10) / 10 : 0;
             const bonus = rate > 0 ? ` · total +${rate}% item stats` : '';
@@ -176,7 +182,7 @@ export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining
       {!summary ? <footer><button ref={next} type="button" className="cw-tap-cue" data-testid="cw-case-advance" onClick={event => { event.stopPropagation(); advance(); }}>{pageIndex + 1 === pages.length - 1 ? 'Tap for summary' : 'Tap anywhere'}</button></footer>
         : <footer>{wearing && <small role="status">Saving your kit…</small>}{wearFailed && <small role="status">Could not wear it. Try again or continue without changing your kit.</small>}{wear && <button type="button" className="x2-cta is-block" data-testid="cw-case-wear" disabled={disabled || wearing} onClick={() => wearOne(wear,firstJourney)}>{firstJourney ? 'Wear & continue' : 'Wear it'}</button>}
           {onNext && remaining > 0 && <button type="button" className={courtNoir&&wear?'cw-case-next-secondary':'x2-cta is-block'} data-testid="cw-case-next" disabled={disabled || wearing} onClick={nextCase}>Next case · {remaining} left</button>}
-          <button ref={done} type="button" className={wear || remaining > 0 ? 'cw-case-later' : 'x2-cta is-block'} data-testid="cw-case-done" disabled={wearing} onClick={close}>{wear && (courtNoir||!remaining) ? 'Keep current kit' : 'Done'}</button></footer>}
+          <button ref={done} type="button" className={wear || remaining > 0 || upgradeReady ? 'cw-case-later' : 'x2-cta is-block'} data-testid="cw-case-done" disabled={wearing} onClick={close}>{wear && (courtNoir||!remaining) ? 'Keep current kit' : 'Done'}</button></footer>}
     </>}
   </dialog>;
 }

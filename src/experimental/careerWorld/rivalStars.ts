@@ -1,3 +1,4 @@
+import { pairsOf } from '../liveSettlement/threePairRoster';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { DELTA_ARENA_EVENTS, DELTA_ARENA_RIVALS, type DeltaState } from '../w19/deltaEngine';
@@ -21,7 +22,7 @@ export type BookPair = Readonly<{ name: string; met: boolean; stars: readonly St
 /** Every pair that can still be met. A club champion is played for the title once, so only the last one, who comes back for title defences, is here. */
 export function rivalBook(state: DeltaState, world: WorldBlock): readonly BookPair[] {
   const last = FRONTIERS.length - 1, crowned = state.cleared > last, busy = Boolean(state.draft || state.tour?.active);
-  const names = FRONTIERS.slice(0, state.cleared + 1).flatMap(f => [...f.ordinaryRivals.map(r => ({ name: r.name, past: f.index < Math.min(state.cleared, last) })), ...(f.index === last ? [{ name: f.champion.name, past: false }] : [])]);
+  const names = FRONTIERS.slice(0, state.cleared + 1).flatMap(f => [...pairsOf(state, f.index).map(r => ({ name: r.name, past: f.index < Math.min(state.cleared, last) })), ...(f.index === last ? [{ name: f.champion.name, past: false }] : [])]);
   const cups = crowned ? DELTA_ARENA_EVENTS.map(e => ({ name: DELTA_ARENA_RIVALS[e].name, past: false })) : [];
   return [...names, ...cups].flatMap(({ name, past }) => {
     const memory = memoryOf(world, name), met = Boolean(memory) || Boolean(state.world?.rivals && Object.hasOwn(state.world.rivals, name));

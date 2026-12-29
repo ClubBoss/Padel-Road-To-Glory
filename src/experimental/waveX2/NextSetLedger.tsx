@@ -1,10 +1,11 @@
+import { claimedMasteryCopies } from '../bplus/manualMerge';
 import { careerWorldPage } from '../careerWorld/flag';
 import { ordinaryKitBonus } from './gearCompare';
 import { ChevronDown } from 'lucide-react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { PrimaryAxisId } from '../../core/types';
 import { permanentRank, type RpgState } from '../../lib/legacies/progression';
-import { MASTERY_ROMAN, masteryCopies, masteryLevel, masteryLoadoutBonus } from '../bplus/equipmentMastery';
+import { MASTERY_ROMAN, masteryLevel, masteryLoadoutBonus } from '../bplus/equipmentMastery';
 import { archiveBonus, archiveModel, type ModelId } from '../bplus/archive';
 import { outfitStyleLiveBonus } from '../liveSettlement/deltaAdapter';
 import { archiveModelName } from '../bplus/archiveLabels';
@@ -44,7 +45,7 @@ export function nextSetLedger(state: DeltaState, rpg: RpgState | undefined, plan
     !state.trialPartner && !state.tour?.active && !archive.racketChoiceV1?.selected ? archive : undefined;
   const mastery = mastered ? masteryLoadoutBonus(mastered, mastered.equipped, id => archiveModel(id).bonus) : undefined;
   const activeMastery = mastery && AXES.some(axis => mastery[axis] > 0) ? mastery : undefined;
-  const copies = activeMastery && mastered ? masteryCopies(mastered.cases) : undefined;
+  const copies = activeMastery && mastered ? claimedMasteryCopies(mastered) : undefined;
   const masteryItems = copies && mastered ? Object.values(mastered.equipped).flatMap(id => {
     const level = masteryLevel(copies.get(id) ?? 0);
     return level > 1 ? [{ id, level }] : [];

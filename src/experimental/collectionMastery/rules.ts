@@ -1,6 +1,7 @@
+import { claimedMasteryCopies } from '../bplus/manualMerge';
 import {ordinaryKitBonus,gearValue} from '../waveX2/gearCompare';
 import { archiveModel, type ArchiveProgress, type ArchiveTier, type ModelId } from '../bplus/archive';
-import { masteryCopies, masteryLevel, masteryItemRate, EQUIPMENT_MASTERY_THRESHOLDS } from '../bplus/equipmentMastery';
+import { masteryLevel, masteryItemRate, EQUIPMENT_MASTERY_THRESHOLDS } from '../bplus/equipmentMastery';
 
 /** The exact ordinary draw odds of a Sport case (see ordinaryGrade in bplus/archive.ts). */
 export function drawOdds(tier: ArchiveTier, ru = false): string {
@@ -17,7 +18,7 @@ export function nextLevelGain(id: ModelId, copies: number, p?: ArchiveProgress, 
   if (level >= 5) return;
   const next = (EQUIPMENT_MASTERY_THRESHOLDS as readonly number[])[level]!, b = archiveModel(id).bonus;
   if(p?.rarityOverlapV1===1){
-    const counts=knownCounts??masteryCopies(p.cases), worn={...p.equipped,[archiveModel(id).slot]:id};
+    const counts=knownCounts??claimedMasteryCopies(p), worn={...p.equipped,[archiveModel(id).slot]:id};
     const before=ordinaryKitBonus(p,worn,new Map(counts).set(id,copies));
     const after=ordinaryKitBonus(p,worn,new Map(counts).set(id,next));
     return AXES.filter(([axis])=>after[axis]!==before[axis]).map(([axis,names])=>[names,gearValue(after[axis]-before[axis])]);

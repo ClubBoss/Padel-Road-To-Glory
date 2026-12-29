@@ -6,6 +6,7 @@ const PAIRS: Readonly<Record<string, PlayerType>> = {
   'Mia & Leo': 'allround', 'Nora & Sam': 'wall', 'Inez & Dani': 'hammer', 'Lina & Hugo': 'hands', 'Rafa & Bea': 'wall', 'Camila & Diego': 'hands',
   'Marcos & Elena': 'allround', 'Nadia & Victor': 'wall', 'Valeria & Tomas': 'wall', 'Bruno & Alba': 'hammer', 'Santi & Clara': 'maestro', 'Helena & Marco': 'allround',
   'Yara & Noa': 'wall', 'Jules & Ren': 'hammer', 'Aya & Emil': 'maestro',
+  'Gala & Ivo': 'hands', 'Eva & Pablo': 'allround', 'Lara & Teo': 'hammer', 'Irene & Omar': 'wall',
 };
 const OF_STYLE: Readonly<Record<Style, PlayerType>> = { attacking: 'hammer', balanced: 'allround', defensive: 'wall' };
 export const typeOfPair = (name: string, style: Style = 'balanced'): PlayerType => Object.hasOwn(PAIRS, name) ? PAIRS[name]! : OF_STYLE[style];
