@@ -1142,7 +1142,7 @@ it('shows saved Head-to-Head record on Matchday only for rivals with recorded se
   const frozenHtml = render({ state: changedRoster, intent: matchIntent(drafted), clubhouse: true, premiumProgram: true });
   expect(frozenHtml).toContain('data-partner-id="partner_mateo"');
   expect(frozenHtml).toMatch(/data-testid="wx-frozen-lineup"[^>]*>[^<]*Mateo Vega/);
-  expect(frozenHtml).toContain('1 archive kit item locked');
+  expect(frozenHtml).toContain('1 gear item locked');
 });
 
 it('scopes clay atmosphere to unopened, ordinary, reached Regional Matchday without replacing Play', async()=>{
