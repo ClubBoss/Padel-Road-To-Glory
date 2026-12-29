@@ -1,0 +1,39 @@
+/* All homes as pictures: the first room beside the last one says why to play on. */
+.x2[data-court-noir] #court-noir-home button.cn-home-tier { position: relative; display: inline-flex; align-items: center; gap: 1px; cursor: pointer; font-family: inherit; }
+.x2[data-court-noir] #court-noir-home button.cn-home-tier::after { content: ''; position: absolute; inset: -13px -10px; }
+.x2[data-court-noir] #court-noir-home button.cn-home-tier:focus-visible { outline: 3px solid #fff4d6; outline-offset: 2px; }
+.x2 .cn-homes { display: flex; gap: 10px; margin: 0 -16px; padding: 0 28px; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding: 0 28px; scrollbar-width: none; }
+.x2 .cn-homes::-webkit-scrollbar { display: none; }
+.x2 .cn-homes > li { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
+.cn-homes figure { margin: 0; }
+.cn-homes-art { position: relative; display: block; width: min(100%, calc(88dvh - 260px)); margin: 0 auto; aspect-ratio: 1; }
+.cn-homes-art > img { display: block; width: 100%; height: 100%; object-fit: contain; -webkit-mask-image: radial-gradient(closest-side, #000 86%, transparent); mask-image: radial-gradient(closest-side, #000 86%, transparent); }
+.cn-homes figcaption { display: grid; justify-items: center; gap: 2px; text-align: center; }
+.cn-homes figcaption small { font-size: 13px; color: #c0d2d2; }
+.cn-homes li[data-here] figcaption small { color: #8fe0c8; }
+.cn-homes figcaption strong { font: 650 24px/1.15 var(--cn-display, inherit); color: #f4f7f8; }
+.x2 .cn-homes-rail { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.x2 .cn-homes-rail > button { display: grid; place-items: center; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; color: #a9bfc0; cursor: pointer; }
+.cn-homes-rail span { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid #3c5559; border-radius: 50%; font: 650 12px/1 var(--cn-body, inherit); }
+.cn-homes-rail [data-reached] span { border-color: #8fe0c8; color: #8fe0c8; }
+.cn-homes-rail [aria-current] span { background: #f1d477; border-color: #f1d477; color: #14252b; }
+.cn-homes-rail button:focus-visible span { outline: 3px solid #fff4d6; outline-offset: 2px; }
+.x2 .cn-homes-next { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; }
+/* Decor is tried on in the real room before any money is spent. */
+.cn-try { position: relative; flex: none; height: clamp(150px, 27dvh, 220px); margin: 0 -14px; overflow: hidden; background: #101b20; }
+.cn-try-room { position: absolute; left: 50%; top: 50%; width: 118%; aspect-ratio: 1; transform: translate(-50%, -50%); transition: top .3s, left .3s; isolation: isolate; }
+.cn-try-room > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.cn-try::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#13242f66, transparent 18% 70%, #13242f); pointer-events: none; }
+.cn-try .cw-lived[data-try] { filter: drop-shadow(0 0 7px #ffe08a) drop-shadow(0 0 2px #fff4d6); }
+.cw-shop[data-noir] ul { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
+.cw-shop[data-noir] li > button { min-height: 64px; border-radius: 10px; }
+.cw-shop[data-noir] li > button > svg { width: 38px; height: 38px; }
+.cw-shop[data-noir] li small { font-size: 11px; letter-spacing: -.02em; }
+.cw-shop[data-noir] footer { grid-template-columns: minmax(0, 1fr); padding-top: 0; border-top: 0; }
+@media (prefers-reduced-motion: reduce) { .cn-try-room { transition: none; } }
+.x2-sheet.cw-shop[data-noir] { max-height: 93dvh; }
+.cw-shop[data-noir] footer > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 10px; }
+.cw-shop[data-noir] footer p { grid-column: 1 / -1; grid-row: 2; margin: 0; }
+.cw-shop[data-noir] footer .cn-decor-price { margin: 0; }
+@media (max-height: 600px) { .cn-try { height: 124px; } .cw-shop[data-noir] { gap: 7px; } }
+@media (max-width: 360px) { .x2[data-court-noir] #court-noir-home button.cn-home-tier { padding-inline: 5px; } .cn-home-tier > svg { display: none; } }

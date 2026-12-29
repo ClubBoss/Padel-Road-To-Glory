@@ -49,6 +49,7 @@ import type { DrillResult } from './trainingChoiceModel';
 import { TrainingMatchHandoff, type DrillContinuation, type TrainingMatchTarget } from './TrainingMatchHandoff';
 import { savedSetCopy, type SavedSetPhase } from './savedSetPresentation';
 import { HOME_MS } from '../v10c/development';
+import { HomeTour } from '../careerWorld/HomeTour';
 import { HomeRoom, openCabinet, openClips, unfold, type HomeRoomLife } from '../careerWorld/HomeRoom';
 import { angleAccess, availableSp, effortRank, netRushAccess, nextTierRank, permanentRank, techniqueAxis, techniqueTier, remainingSp, type RpgState, type TechniqueId } from '../../lib/legacies/progression';
 import { SavedAthleteCadence } from './AthletePlayingProfile';
@@ -468,7 +469,8 @@ export function WaveX2Home({
               {!world && <span className="x2-eyebrow">{t('Home', 'Дом')} · {incremental ? `${incremental.tier + 1}/${incremental.tiers}` : `${tier + 1}/4`}</span>}
             </div> : <span className="x2-eyebrow">{t('Home', 'Дом')} · {incremental ? `${incremental.tier + 1}/${incremental.tiers}` : `${tier + 1}/4`}</span>}
             <h2 className="x2-title">{roomName}</h2>
-            {noir && incremental && <span className="cn-home-tier" aria-label={`Home ${incremental.tier + 1} of ${incremental.tiers}`}>{incremental.tier + 1}/{incremental.tiers}</span>}
+            {noir && !ru && world && incremental?.signature ? <HomeTour tier={incremental.tier} tiers={incremental.tiers} disabled={disabled || busyPlay} />
+              : noir && incremental && <span className="cn-home-tier" aria-label={`Home ${incremental.tier + 1} of ${incremental.tiers}`}>{incremental.tier + 1}/{incremental.tiers}</span>}
             {evolution && !world && (
               <div className="r7-home-tier-pips" aria-hidden="true" data-testid="r7-home-tier-pips">
                 {Array.from({ length: incremental!.tiers }, (_, i) => (
