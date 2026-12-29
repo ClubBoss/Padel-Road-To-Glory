@@ -6,7 +6,8 @@ import type { DeltaState } from '../w19/deltaEngine';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
 import { AXIS_WORD } from './body';
 import { timesOf } from './hook';
-import { drillOf, ENDURANCE_RANKS, ENERGY_MS, HOME_DRILLS, LIVING_AXES, LIVING_CAP, livingLevel, perMinute, REST_MS, type DrillId, type HomeDrill, type LivingAxis, type TrainingNote } from './rules';
+import { equipmentStage } from './delivery';
+import { drillOf, ENDURANCE_RANKS, ENERGY_MS, HOME_DRILLS, LIVING_CAP, livingLevel, perMinute, REST_MS, type DrillId, type HomeDrill, type LivingAxis, type TrainingNote } from './rules';
 import type { Readiness } from './demands';
 import { Sheet, openSheet } from '../careerWorld/Sheet';
 import { paintedExercise } from './ExerciseSprite';
@@ -281,20 +282,6 @@ export function Tucked({ tier, children }: { tier: number; children: ReactNode }
 }
 const WOOL = 'M108 27C96 26 88 35 74 41S52 50 42 61C31 66 20 74 16 83 13 91 18 98 23 101 23 108 24 112 28 118 34 122 40 115 48 115S62 108 72 107 86 98 96 98 110 91 120 90 134 84 142 84L157 79C146 66 138 54 132 41 126 30 118 26 108 27Z';
 const LINING = 'M108 27C119 23 128 28 134 39 141 52 149 61 161 71 160 76 158 80 154 83 141 74 132 62 126 49 121 39 114 35 104 34 104 31 106 28 108 27Z';
-/** The look of a trainer follows its level: from second-hand to a champion's. */
-export const equipmentStage = (level: number) => level >= 100 ? 3 : level >= 50 ? 2 : level >= 10 ? 1 : 0;
-/** Where each kind stands round the mat, in % of the corner: left edge, foot from below, and its width at every stage. */
-const PLACES: Readonly<Record<LivingAxis, readonly [left: number, foot: number, wide: readonly [number, number, number, number]]>> = {
-  power: [-3, 34, [21, 26, 34, 36]], control: [59, 74, [17, 19, 26, 21]], agility: [5, 0, [22, 31, 34, 36]], endurance: [27, 70, [19, 20, 21, 21]],
-};
-/** The training corner: a mat and four things, painted for every stage (public/assets/career-art/gym). */
-export function Equipment({ inc }: { inc: IncState }) {
-  const stages = LIVING_AXES.map(a => equipmentStage(trackLevel(inc, a))), art = (name: string, style: CSSProperties) => <img key={name} src={`/assets/career-art/gym/${name}.webp`} alt="" draggable={false} decoding="async" style={style} />;
-  return <span className="lh-kit" aria-hidden="true" data-stage={stages.join('')}>
-    {art(`mat-${Math.min(...stages) >= 2 ? 1 : 0}`, { left: '19%', bottom: '-4%', width: '54%' })}
-    {LIVING_AXES.map((a, i) => ({ a, stage: stages[i]!, at: PLACES[a] })).sort((p, q) => q.at[1] - p.at[1]).map(({ a, stage, at }) => art(`${a}-${stage}`, { left: `${at[0]}%`, bottom: `${at[1]}%`, width: `${at[2][stage]}%` }))}
-  </span>;
-}
 /** The label over the athlete: what goes on and for how long. */
 export function LivingBadge({ state }: { state: DeltaState }) {
   const l = state.livingV1!, now = drillOf(l.now?.drill);
