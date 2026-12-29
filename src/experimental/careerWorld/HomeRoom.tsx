@@ -134,7 +134,9 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, equipped,
   const exercise = paintedExercise(living?.pose) ?? (ordinaryTraining && !living ? ordinaryRoomExercise(life.drill) : undefined), [drawn, setDrawn] = useState<string>();
   const isExercise = exercise !== undefined && drawn === exercise;
   if (!exercise && drawn) setDrawn(undefined);
-  const exerciseFeet = [MATS[plateTier]![0] - (exercise === 'pushups' ? 6 : 2), MATS[plateTier]![1] - 4] as const;
+  // Living Home: footwork goes over the cones or the ladder in front of the mat, everything else stays on the mat.
+  const exerciseFeet = living && exercise === 'footwork' ? [MATS[plateTier]![0] - 10, MATS[plateTier]![1] - 1] as const
+    : [MATS[plateTier]![0] - (exercise === 'pushups' ? 6 : 2), MATS[plateTier]![1] - 4] as const;
   const feet = isExercise ? exerciseFeet : spot.feet, tall = isExercise ? spot.tall * 1.1 : spot.tall;
   const exerciseTop = feet[1] - tall * (exercise === 'pushups' && isExercise ? .68 : 1);
 

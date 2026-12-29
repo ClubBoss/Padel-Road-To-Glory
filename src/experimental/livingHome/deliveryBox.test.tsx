@@ -45,3 +45,9 @@ it('shows a new trial career an empty mat and one named box, and an ordinary car
   const ordinary = renderToStaticMarkup(<Corner s={createDelta(7)} />);
   expect(ordinary).toContain('No boxes'); expect(ordinary).not.toContain('lh-box');
 });
+it('lights the things that lift the running exercise and puts a loose rope into the hands', () => {
+  const use = (using: 'rope' | 'ladder' | undefined, i = inc) => [...renderToStaticMarkup(<Equipment inc={i} using={using} />).matchAll(/data-axis="(\w+)" data-use="(\w+)"/g)].map(m => m.slice(1).join(':')).sort();
+  expect(use(undefined)).toEqual([]);
+  expect(use('ladder')).toEqual(['agility:lit', 'control:lit']);
+  expect(use('rope')).toEqual(['endurance:held']);
+});

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { ArrowRight } from 'lucide-react';
 import type { IncState } from '../incrementalV02/state';
 import { stagesOf, swapLine, THING, type Delivery, type Stage, type Swap } from './delivery';
-import { LIVING_AXES, type LivingAxis } from './rules';
+import { drillOf, LIVING_AXES, type DrillId, type LivingAxis } from './rules';
 import './delivery.css';
 
 /** Where each kind stands round the mat, in % of the corner: left edge, foot from below, and its width at every stage. */
@@ -45,15 +45,17 @@ const calm = () => typeof matchMedia !== 'function' || matchMedia('(prefers-redu
 /** The box falls once for the same delivery, not at every visit to Home. */
 let fell = '';
 
-/** The training corner: a mat and four things, painted for every stage, and the box with the next ones. */
-export function Equipment({ inc, delivery }: { inc: IncState; delivery?: Delivery }) {
+/** The training corner: a mat and four things, painted for every stage, and the box with the next ones.
+ * The things that lift the running exercise are lit; a rope that lies on the floor is in the athlete's hands instead. */
+export function Equipment({ inc, delivery, using }: { inc: IncState; delivery?: Delivery; using?: DrillId }) {
+  const busy = drillOf(using)?.axes ?? [];
   const now = stagesOf(inc), opening = delivery?.opening, kit = useRef<HTMLSpanElement>(null), swaps = opening ?? delivery?.waiting ?? [], out = (a: LivingAxis) => opening?.find(s => s.axis === a);
   const stages = LIVING_AXES.map(a => out(a)?.from ?? delivery?.shown[a] ?? now[a]), dress = Math.max(0, ...swaps.map(s => s.to)) as Stage;
   const what = JSON.stringify(swaps), [falls] = useState(() => { const first = swaps.length > 0 && fell !== what; return first; });
   useEffect(() => { if (swaps.length && !opening) fell = what; });
   useLayoutEffect(() => { if (opening && kit.current) return unpack(kit.current, opening, delivery!.done); }, [opening]); // eslint-disable-line react-hooks/exhaustive-deps
   const thing = (a: LivingAxis, stage: Stage, role?: 'old' | 'new') => { const [left, foot, wide] = PLACES[a];
-    return <img key={`${a}-${stage}`} data-axis={a} data-role={role} src={art(a, stage)} alt="" draggable={false} decoding="async" style={{ left: `${left}%`, bottom: `${foot}%`, width: `${wide[stage]}%` }} />; };
+    return <img key={`${a}-${stage}`} data-axis={a} data-role={role} data-use={!role && busy.includes(a) ? (using === 'rope' && stage < 2 ? 'held' : 'lit') : undefined} src={art(a, stage)} alt="" draggable={false} decoding="async" style={{ left: `${left}%`, bottom: `${foot}%`, width: `${wide[stage]}%` }} />; };
   const back = [...LIVING_AXES].sort((p, q) => PLACES[q][1] - PLACES[p][1]);
   return <span ref={kit} className="lh-kit" aria-hidden="true" data-stage={stages.join('')}>
     <img src={`/assets/career-art/gym/mat-${Math.min(...stages) >= 2 ? 1 : 0}.webp`} alt="" draggable={false} decoding="async" style={{ left: '19%', bottom: '-4%', width: '54%' }} />

@@ -45,6 +45,8 @@ Phone check: `LIVING=1 npx tsx scripts/qa/phone-careers.ts <folder>`, then `LIVI
 
 `delivery.ts`, `DeliveryBox.tsx`, `delivery.css`; the trial only. A new career starts with an empty mat and a free box with the starter kit. When a trainer reaches level 10, 50 or 100, its next thing waits in a box in the training corner; several waiting things share one box. Opening it shows the new thing beside the old one, the old one goes into the box and the new one takes its place. A tap ends the scene early, and reduced motion skips it. The trainer works from the moment it is bought: the box changes only what is drawn. What was already unpacked is a note in localStorage, not a saved field, so losing it only skips the surprise. A career played before this shows its things without boxes.
 
+While an exercise runs, the things that raise its effort are lit (`using` of `Equipment`). Footwork goes over the cones or the ladder, and a rope that lies on the floor is hidden while the athlete skips with it. Nobody lifts the dumbbells: that needs new frames.
+
 ### Home decisions and returns (mobile browser)
 
 Training shows one exercise, its attributes, next level and energy. Exact effort rates (including the split of a combined drill) are in Training details. Invest previews the rate of the **Living** exercise, not ordinary careers’ short-drill reward. New exercises are named when the next home actually unlocks them. The room plan keeps individual stations in Gym breakdown; funding uses the quoted one-level buy or the existing even bundle. Moving shows the room actually bought. Ending a running sponsor contract takes an explicit confirmation, not a second close icon.
