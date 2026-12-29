@@ -1117,3 +1117,7 @@
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] #court-noir-home .cw-sheet .inc2-gym-overview > summary {
   min-height:44px; padding:8px; align-content:center; font-size:13px; cursor:pointer;
 }
+
+/* Investment decisions: total saving gap and review vs direct funding. */
+#court-noir-home .cn-invest .cn-invest-state{font:600 11px/1.3 var(--x2-body,sans-serif);color:#bcd3ca;display:block;margin-top:2px}
+#court-noir-home .cn-invest li[data-best] .cn-invest-state{color:#e8d28b}
