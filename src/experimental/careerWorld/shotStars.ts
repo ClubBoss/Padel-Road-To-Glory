@@ -11,7 +11,8 @@ export function readShotStars(career: number, raw?: string | null): ShotDrill[] 
   } catch { return []; }
 }
 export function addShotStar(career: number, stars: readonly ShotDrill[], drill: ShotDrill): ShotDrill[] {
-  const shots = SHOT_DRILLS.filter(d => d === drill || stars.includes(d));
+  // Another tab may have earned one meanwhile.
+  const kept = readShotStars(career), shots = SHOT_DRILLS.filter(d => d === drill || stars.includes(d) || kept.includes(d));
   try { localStorage.setItem(careerNoteKey(KEY), JSON.stringify({ id: career, shots })); } catch { /* Kept for this visit only. */ }
   return shots;
 }

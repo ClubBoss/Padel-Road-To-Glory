@@ -479,6 +479,8 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
       return s.draft ? { ...save, delta: { ...s, draft: null }, reservation: null, interrupted: null } : null;
   }
   if (delta === s) return null;
+  // A set won by Quick or in a series pays the case of the day like one won on court.
+  if (delta.matchSeq !== s.matchSeq) delta = grantDailyCase(s, delta, dayOfClock(Date.now()));
   if (delta.matchSeq !== s.matchSeq) return { ...save, delta, ...(crownSeries !== save.crownSeries ? {crownSeries} : {}), ...(save.rpg ? { rpg: creditSet(save.rpg, {id: 'quick:' + delta.matchSeq, won: delta.wins > s.wins}) } : {}), interrupted: null, reservation: null, result: { source: 'canonical',...(s.draft?.primeQuickV1&&save.rpg?{primeQuickPreparation:{delta:serializeDelta({...s,last:null}),rpg:save.rpg}}:{}) } };
   return { ...save, delta };
 }
@@ -827,7 +829,9 @@ export class CandidateCareer {
         save={...save,delta,premiumPartnerGrowthV1:1};
       }
     }
-    if(canonicalJson([save.delta.clubRatingV1??null,save.delta.archive?.dailyWinsV1??null])!==canonicalJson([before.delta.clubRatingV1??null,before.delta.archive?.dailyWinsV1??null]))return {status:'rejected'};
+    // The rating and the cases of the day move only with a set that this very action has settled.
+    const settledNow=(action.type==='canonical'||action.type==='crown-series-round')&&save.delta.matchSeq===before.delta.matchSeq+1;
+    if(!settledNow&&canonicalJson([save.delta.clubRatingV1??null,save.delta.archive?.dailyWinsV1??null])!==canonicalJson([before.delta.clubRatingV1??null,before.delta.archive?.dailyWinsV1??null]))return {status:'rejected'};
     if(action.type!=='manual-merge-upgrade'&&canonicalJson(save.delta.archive?.manualMergeV1??null)!==canonicalJson(before.delta.archive?.manualMergeV1??null)||!validManualMerge(save.delta))return {status:'rejected'};
     try {
       const proof = this.strictLive && action.type === 'checkpoint' ? this.verifyCheckpoint(snapshot, action) : undefined;

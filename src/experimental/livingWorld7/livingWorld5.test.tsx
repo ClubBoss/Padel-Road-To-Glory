@@ -52,6 +52,10 @@ describe('season goals (world7, wave 5)', () => {
     expect(cleanSweep(swept, 0)).toBe(true);
     expect(cleanSweep(mid, 0)).toBe(false);
     expect(cleanSweep(swept, 2)).toBe(false);
+    // A third pair counts while it can still be met; once the title is won it leaves the club.
+    const three = { clubRatingV1: { points: 0, open: false, pairs: 3 as const } };
+    expect(cleanSweep({ ...swept, ...three }, 0)).toBe(true);
+    expect(cleanSweep({ ...swept, ...three, cleared: 0 }, 0)).toBe(false);
     expect(seasonView(make({ wins: 9, cleared: 4 }), false)).toBeUndefined();
   });
 

@@ -24,19 +24,19 @@ async function phone(born: number, notes: Record<string, string> = {}) {
 const good = (it: unknown) => { expect(it).not.toHaveProperty('problem'); return it as FoundCareer; };
 
 it('carries a career to another phone byte for byte, with its own notes and nobody else\'s', async () => {
-  const name = athleteDisplayNameKey(DB, 5000)!, side = 'padel_rtg_career_world_side_v1';
-  const a = await phone(5000, { [name]: 'Marta', [side]: '{"id":5000,"side":"left"}', padel_rtg_career_world_comfort_v1: '{"big":true}', [athleteDisplayNameKey(DB, 7)!]: 'Other', secret: 'x' });
+  const name = athleteDisplayNameKey(DB, 5000)!, side = 'padel_rtg_career_world_side_v1', stars = 'padel_rtg_career_world_shot_stars_v1';
+  const a = await phone(5000, { [name]: 'Marta', [side]: '{"id":5000,"side":"left"}', [stars]: '{"id":5000,"shots":["lob"]}', padel_rtg_career_world_comfort_v1: '{"big":true}', [athleteDisplayNameKey(DB, 7)!]: 'Other', secret: 'x' });
   const { text, name: file } = await a.files.save();
   expect(file).toMatch(/^padel-career-\d{4}-\d\d-\d\d\.json$/);
   const b = await phone(9000, { 'padel:return-summary-v1:seen:5000': 'old', padel_rtg_career_world_comfort_v1: '{"big":false}' });
   const found = good(b.files.read(text));
-  expect(Object.keys(found.copy.notes).sort()).toEqual([name, side].sort());
+  expect(Object.keys(found.copy.notes).sort()).toEqual([name, side, stars].sort());
   expect(found.glance).toMatchObject({ name: 'Marta', sets: 0, titles: 0 });
   expect(await b.files.restore(found)).toBe(true);
   const row = await b.authority.read(CANDIDATE_SLOT);
   expect(row).toEqual({ careerId: CANDIDATE_SLOT, rev: 2, payload: (await a.authority.read(CANDIDATE_SLOT))!.payload });
   expect((await b.career.open()).save.identity).toBe('5000');
-  expect(Object.fromEntries(b.store.map)).toEqual({ [name]: 'Marta', [side]: '{"id":5000,"side":"left"}', padel_rtg_career_world_comfort_v1: '{"big":false}' });
+  expect(Object.fromEntries(b.store.map)).toEqual({ [name]: 'Marta', [side]: '{"id":5000,"side":"left"}', [stars]: '{"id":5000,"shots":["lob"]}', padel_rtg_career_world_comfort_v1: '{"big":false}' });
 });
 
 it('names what is wrong with a file and changes nothing', async () => {

@@ -59,6 +59,7 @@ import { continuousCourtPresentationEnabled, wave1CourtReadabilityEnabled } from
 import type { VerifiedLivePpBlock } from '../liveSettlement/candidateSave';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
+import { isClubPair } from '../liveSettlement/threePairRoster';
 import { DELTA_ARENA_EVENTS, winPrize, type DeltaState } from '../w19/deltaEngine';
 import { nextFormat } from '../careerWorld/scouting';
 import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
@@ -442,7 +443,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
     (playedSetup.frontierIndex === state.cleared ||
       (onReturnClubRevisit && admittedClubOrdinaryPair(playedSetup) && playedSetup.clubRevisitV1))
     ? FRONTIERS[playedSetup.clubRevisitV1?.club ?? playedSetup.frontierIndex] : undefined;
-  const playedVenue = ordinaryPlayedFrontier?.ordinaryRivals.some(pair => pair.name === reward.rival)
+  const playedVenue = ordinaryPlayedFrontier && isClubPair(ordinaryPlayedFrontier.index, reward.rival)
     ? ordinaryPlayedFrontier : undefined;
   const playedVenueArt = playedVenue ? DUET_CLUB_EMBLEMS[playedVenue.index] : undefined;
   const lessonEnabled=typeof location!=='undefined'&&premiumSport4Enabled(new URLSearchParams(location.search));

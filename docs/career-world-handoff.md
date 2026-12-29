@@ -738,3 +738,11 @@ Approved by Elmar on a card ("Да, все четыре"). Taken from the TEST b
 - **Third pair in every club (new careers only).** Gala & Ivo, Eva & Pablo, Lara & Teo, Irene & Omar (`liveSettlement/threePairRoster.ts`). `FRONTIERS` stays as it was, because it seeds the World pairs; ask `pairsOf(state, club)` or `deltaFrontier(state)`. After the Crown the old roster applies. State: `clubRatingV1.pairs = 3`, always together with `manualMergeV1`. Careers begun on PR 257 have neither and stay valid.
 - **Measured.** 60 friendly sets a pair with the same career: the third pair of a club is beaten 50, 34, 33 and 24 times, the two others of these clubs 39-47, 26-34, 39-42 and 21-31, so none is a free win or a wall. Two careers of 120 sets on court before and after: the Crown at sets 22-23 against 25-26, 65-87 wins against 68-73 (two careers, a hint only). Six careers of 300 sets by Quick before and after: wins, homes, cash and purchases differ by no more than single careers do; new items 40-48 against 35-47.
 - **To go back:** as above, turn `clubSeasonV1` off for new careers and keep the readers.
+
+## After Codex's review of PR 252-258, 30 Dec
+
+- **Win case for every settled win.** A set settled without the court (Quick after the Crown with a partner on trial, an Arena cup, a round of the Crown series) pays the case of the day too, as the prize on Match says. `settledNow` in `candidateCareer.ts` is the only door through which the rating and the day may change outside `settle`.
+- **Clean sweep.** A third pair leaves with the club title, so afterwards it no longer blocks the achievement; before the title it counts.
+- **Third pair on Result** has the club, the first-win headline and the set summary. **Practice stars** of two tabs are merged; the career file carries them and the delivery box of the Living Home. A Russian career has the same Practice sheet, in English.
+- **By design:** a milestone case (first wins, a title) comes on top of the five a day and never waits for the next day.
+- **Known limit:** the day is the phone's own. Moving the clock forward opens a new day early, moving it back gives nothing until the calendar catches up. A game without a server cannot tell an honest clock from a moved one.

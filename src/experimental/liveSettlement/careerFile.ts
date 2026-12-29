@@ -28,8 +28,8 @@ const record = (value: unknown): value is Record<string, unknown> => Boolean(val
 /** The two careers of one phone never take each other's copies. */
 const isTrial = (db: string) => db.endsWith(LIVING_HOME_DB_SUFFIX);
 export const MAIN_FILE = 'padel-career', TRIAL_FILE = 'padel-living-home';
-const OWN_NOTES = ['sealed_cases', 'home_cards', 'side'].map(name => `padel_rtg_career_world_${name}_v1`);
-/** Notes that belong to one career: its name, look and kit colour, builds, unopened cases, cards met, side. Settings of the phone stay with the phone. */
+const OWN_NOTES = [...['sealed_cases', 'home_cards', 'side', 'shot_stars'].map(name => `padel_rtg_career_world_${name}_v1`), 'padel_rtg_living_delivery_v1'];
+/** Notes that belong to one career: its name, look and kit colour, builds, unopened cases, cards met, side, practice stars, delivery box. Settings of the phone stay with the phone. */
 function noteOf(db: string, id: number, key: string, value: string): boolean {
   if ([athleteDisplayNameKey(db, id), athleteKitColorKey(db, id), heroLookKey(db, id), `${db}:career-build-v1:${id}`, `${db}:match-builds-v1:${id}`, `padel.cm.mantel-seen.v2.${id}`].includes(key)) return true;
   if (!OWN_NOTES.some(name => key === careerNoteKey(name, isTrial(db)))) return false;

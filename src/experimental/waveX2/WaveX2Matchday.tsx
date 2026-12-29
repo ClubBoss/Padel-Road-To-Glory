@@ -985,7 +985,7 @@ export function WaveX2Matchday({
     <BarChart3 size={18} aria-hidden="true" />{noirPlan ? 'Scout rivals' : 'You and them'}</button>;
   const prepareButton = calm && prepared && <button type="button" data-testid="cw-prepare-open" aria-haspopup="dialog" onClick={() => openSheet(prepareSheet.current)}>
     <Users size={18} aria-hidden="true" />Match preparation</button>;
-  const mayPractice = careerWorldPage() && !quickRunning && !finished && Boolean(livePairRpg), hub = Boolean(noirPlan && !ru && mayPractice);
+  const mayPractice = careerWorldPage() && !quickRunning && !finished && Boolean(livePairRpg), hub = Boolean(noirPlan && mayPractice);
   const practiceAction = mayPractice && <button type="button" className="cw-practice-open" data-testid="cw-practice-open" ref={practiceButton} disabled={disabled || pending}
     aria-haspopup={hub ? 'dialog' : undefined} onClick={hub ? () => openSheet(practiceHub.current) : openPractice}>
     <Target size={18} aria-hidden="true" />{hub || ru ? 'Practice' : 'General practice'} <small>{hub ? friendly?.pairs.length ? 'Shots · friendly set' : 'Shots · free rally' : '30 s · no score'}</small></button>;
