@@ -60,10 +60,10 @@ function Chapters({ inc, count, chapter, seen, onScene, onGo, ru, notebook }: { 
         <button type="button" className="x2-cta is-block" data-testid={`cw-chapter-${current}`} data-current-chapter="true" aria-current="step" data-unread={unread||undefined} data-sealed={sealed||undefined} onClick={()=>onScene(current)}><Play size={17} aria-hidden="true"/>{unread?'Read chapter':'Replay chapter'}</button>
       </section>
       {step && !step.done && !step.wait && <div className="cn-chapter-step" data-testid="cn-chapter-step">
-        <small>Next step in this chapter</small>
+        <small>Your next chapter goal</small>
         <strong>{step.name[0]}</strong>
         <div className="cn-chapter-progress"><progress value={Math.min(step.have,step.need)} max={step.need} aria-label={step.name[0]}/><span>{step.have}/{step.need}</span></div>
-        {onGo&&<button type="button" className="x2-btn is-quiet" onClick={e=>onGo(step.goal,e.detail===0)}>Go to step <ChevronRight size={16} aria-hidden="true"/></button>}
+        {onGo&&<button type="button" className="x2-btn is-quiet" onClick={e=>onGo(step.goal,e.detail===0)}>Continue goal <ChevronRight size={16} aria-hidden="true"/></button>}
       </div>}
       {count<CHAPTER_COUNT&&<div className="cn-chapter-locked"><Lock size={18} aria-hidden="true"/><span><small>Next chapter unlock</small><strong>{AHEAD[count]![0]}</strong></span></div>}
       {current>0&&<details className="cn-folio-fold cn-chapter-archive" data-testid="cn-chapter-archive"><summary>Earlier chapters · {current}</summary><ul>{Array.from({length:current},(_,id)=><li key={id}>
@@ -180,9 +180,9 @@ function Feats({ courtNoir = false, shelves, inc, onGo, ru }: { courtNoir?: bool
   const more=[...otherStarted,...untouched.filter(s=>s!==firstClub)];
   if (!notebook) return <ul ref={e => { grid.current = e; }} className="cw-medals">{shelves.map(renderShelf)}</ul>;
   return <div style={{ display: 'grid', gap: 10 }} ref={e => { grid.current = e; }}>
-    <div className="cn-awards-total" data-testid="cn-awards-total"><Trophy size={27} aria-hidden="true"/><span><small>Your achievements</small><strong>{summary.done} earned</strong><small>{summary.total-summary.done} still to discover</small></span><progress value={summary.done} max={Math.max(1,summary.total)} aria-label="Achievements earned"/></div>
+    <div className="cn-awards-total" data-testid="cn-awards-total"><Trophy size={26} aria-hidden="true"/><span><strong>{summary.done} earned</strong><small>{summary.total-summary.done} to discover</small></span><span data-testid="cn-awards-progress"><b>{summary.done}/{summary.total}</b><progress value={summary.done} max={Math.max(1,summary.total)} aria-label="Achievements earned"/></span></div>
+    {nextAward&&<section className="cn-awards-next" data-testid="cn-awards-next"><small>Next milestone</small><div><i><FeatArt id={nextAward.f.id} shelf={nextAward.s.id}/></i><span><strong>{featName(nextAward.f)}</strong><span className="cn-chapter-progress"><progress value={Math.min(nextAward.f.have,nextAward.f.need)} max={nextAward.f.need} aria-label={featName(nextAward.f)}/>{nextAward.f.have}/{nextAward.f.need}{nextAward.s.id==='clubs'?' titles':''}</span></span></div>{onGo&&<button className="x2-cta is-block" type="button" onClick={e=>onGo(nextAward.f.goal!,e.detail===0)} data-testid="cn-awards-go">Go to milestone <ChevronRight size={16} aria-hidden="true"/></button>}</section>}
     {dated&&<button type="button" className="cn-award-lead" data-testid="cn-earned-highlight" onClick={()=>{leadLink.current=true;pick(dated.s.id);}}><i><FeatArt id={dated.f.id} shelf={dated.s.id}/></i><span><small>Latest recorded award</small><strong>{featName(dated.f)}</strong><small>{setLabel(inc.world!,dated.f.seq!,false)}</small></span><ChevronRight size={18} aria-hidden="true"/></button>}
-    {nextAward&&<section className="cn-awards-next" data-testid="cn-awards-next"><small>Next milestone</small><div><i><FeatArt id={nextAward.f.id} shelf={nextAward.s.id}/></i><span><strong>{featName(nextAward.f)}</strong><span className="cn-chapter-progress"><progress value={Math.min(nextAward.f.have,nextAward.f.need)} max={nextAward.f.need} aria-label={featName(nextAward.f)}/>{nextAward.f.have}/{nextAward.f.need}</span></span></div>{onGo&&<button className="x2-cta is-block" type="button" onClick={e=>onGo(nextAward.f.goal!,e.detail===0)} data-testid="cn-awards-go">Go to milestone <ChevronRight size={16} aria-hidden="true"/></button>}</section>}
     {firstClub&&<div className="cn-booklet"><h3>First club title</h3><ul className="cw-medals">{renderShelf(firstClub)}</ul></div>}
     {visible.length>0&&<ul className="cw-medals">{visible.map(renderShelf)}</ul>}
     {more.length>0&&<details className="cw-medals-more" data-testid="cw-shelves-unstarted" open={moreOpen} onToggle={e => setMoreOpen(e.currentTarget.open)}>

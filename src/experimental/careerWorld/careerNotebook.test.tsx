@@ -100,6 +100,7 @@ describe('English career notebook',()=>{
     const h=board('feats');
     expect(h).toContain('data-testid="cn-awards-total"');
     expect(h).toContain('data-testid="cn-awards-next"');
+    expect(h).toContain('data-testid="cn-awards-progress"');
     expect(h).not.toContain('cn-earned-highlight');
   });
   it('album and trophy cabinet focus on a true recorded title and keep undated earned trophies honest',()=>{
@@ -150,6 +151,7 @@ describe('English career notebook',()=>{
     expect(suggested).toContain('Set this goal');
     expect(suggested.match(/data-testid="cw-ambition-sport"/g)).toHaveLength(1);
     expect(suggested).toContain('data-testid="cn-other-goals"');
+    expect(suggested).toContain('data-testid="cn-available-goals"');
     expect(suggested.match(/data-testid="cw-ambition-(?!clear)/g)).toHaveLength(list.length);
     const selectedInc={...inc,world:{...inc.world!,ambition:'skill-control' as const}};
     const selected=markup(sport.goal,selectedInc);

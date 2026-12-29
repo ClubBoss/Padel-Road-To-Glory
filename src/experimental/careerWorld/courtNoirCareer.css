@@ -1898,3 +1898,26 @@
 .cn-mastery-glance strong{font-size:16px;color:#fff0ce;line-height:1.2}
 .cn-mastery-glance small{font-size:12px;color:#cfdfd9;line-height:1.35}
 .x2 .cn-mastery-focus button.x2-btn{width:100%;max-width:none;min-height:44px;background:#254648;border:1px solid #72908a;color:#f4e8c3;font-weight:750}
+
+/* Career notebook: one action and a compact record, not a wall of cards. */
+.x2[data-court-noir] [data-testid='cn-personal-goals'] .cn-available-goals{display:grid;gap:6px}
+.x2[data-court-noir] [data-testid='cn-personal-goals'] .cn-available-goals h3{margin:0;color:#bfd5ce;font-size:14px;font-weight:700}
+.x2[data-court-noir] [data-testid='cn-personal-goals'] .cn-available-goals li>button{min-height:58px;padding:6px;border:1px solid #3b5559;border-radius:9px;background:#172b31}
+.x2[data-court-noir] [data-testid='cn-personal-goals'] .cn-available-goals li>button small{font-size:12px;line-height:1.2}
+.x2 .cn-awards-total{grid-template-columns:28px minmax(0,1fr) minmax(65px,.7fr);gap:8px;padding:9px;align-items:center}
+.x2 .cn-awards-total span{gap:3px}
+.x2 .cn-awards-total strong{font-size:20px}
+.x2 .cn-awards-total b{font-size:14px;color:#f5dd98;text-align:right;font-variant-numeric:tabular-nums}
+.x2 .cn-awards-total progress{height:6px;grid-column:auto}
+.x2 .cn-awards-next{border-color:#8b754d;background:linear-gradient(135deg,#283c3d,#172b30)}
+.x2 .cn-awards-next>div{grid-template-columns:64px minmax(0,1fr)}
+.x2 .cn-awards-next i{width:60px;height:60px}
+.x2 .cn-award-lead{grid-template-columns:50px minmax(0,1fr) 18px;min-height:74px}
+.x2 .cn-award-lead i{width:48px;height:48px}
+.x2 .cn-mentor-choices button[data-active=true] small{color:#f5dd98;font-weight:700}
+@media(max-width:350px){
+ .x2 .cn-awards-total{padding:8px;gap:6px}
+ .x2 .cn-awards-total strong{font-size:18px}
+ .x2 .cn-awards-next>div{grid-template-columns:54px minmax(0,1fr)}
+ .x2 .cn-awards-next i{width:50px;height:50px}
+}
