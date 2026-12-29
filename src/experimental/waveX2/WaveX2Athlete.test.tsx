@@ -505,7 +505,7 @@ it('marks the existing Gear tab only for visible owned items that can fill an em
   try {
     const before=JSON.stringify(state);
     const html=render();
-    expect(html).toMatch(/data-testid="wx-subtab-cue-equipment"[^>]*aria-label="1 owned gear slot ready to fit"[^>]*>Fit/);
+    expect(html).toMatch(/data-testid="wx-subtab-cue-equipment"[^>]*aria-label="1 owned gear slot ready to fit"[^>]*style="left:auto;right:2px;padding-inline:4px"[^>]*>Fit/);
     expect(render({...state,archive:{...archive,owned:['1:jersey:common']}})).not.toContain('ready to fit');
     expect(render({...state,archive:{...archive,equipped:{...archive.equipped,shoes:'1:shoes:common'}}})).not.toContain('ready to fit');
     expect(render({...state,draft:prepareDeltaMatch(state,false,'balanced').draft})).not.toContain('ready to fit');

@@ -1085,7 +1085,7 @@ export function WaveX2Athlete({
                 : k === 'talents'
                   ? t('Talents', 'Таланты')
                   : t('Partner', 'Напарник')}</span>
-            {cue && <small className="club-subtab-cue x2-num" data-testid={`wx-subtab-cue-${k}`} aria-label={fitLabel}>{cue}</small>}
+            {cue && <small className="club-subtab-cue x2-num" data-testid={`wx-subtab-cue-${k}`} aria-label={fitLabel} style={fitCue ? {left: "auto", right: 2, paddingInline: 4} : undefined}>{cue}</small>}
           </button>
           );
         })}
