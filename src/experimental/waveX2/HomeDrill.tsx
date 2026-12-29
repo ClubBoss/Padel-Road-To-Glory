@@ -143,6 +143,12 @@ export function HomeDrill({noir = false, curve, rpg, earthSeconds, completeRpg, 
         `${label} · Базовый ранг ${after.athlete.axes[a]}`);
   };
 
+  // Show the actual result of each duration, not only its gross effort.
+  // This uses the same pure credit function as the existing full preview.
+  const noirOutcome = (effort:number) => {
+    const after=creditEffort(state,a,effort,curve), rankAfter=after.athlete.axes[a], next=effortProgress(after,a,curve);
+    return rankAfter!==baseRank ? `After: base rank ${rankAfter}${next.goal===0?' (MAX)':''}` : `After: ${next.effort}/${next.goal} effort`;
+  };
   const noirUi = noir && !ru;
 
   return <dialog ref={ref} className="hd-sheet" data-court-noir-drill={noirUi || undefined} aria-labelledby="hd-title" data-testid="hd-sheet"
@@ -217,10 +223,10 @@ export function HomeDrill({noir = false, curve, rpg, earthSeconds, completeRpg, 
         {state.draft && <p className="hd-hint">{t('Finish this match to train.', 'Завершите матч для тренировки.')}</p>}
         <div className={compare ? 'hd-two hd-time-quotes' : 'hd-two'} role="group" aria-label={t('Duration','Длительность')}>
           <button type="button" data-testid="hd-short" aria-pressed={!long} onClick={() => setLong(false)}>{HOME_MS/60000} {t('min','мин')}
-            {compare && <small data-testid="hd-short-quote">{noirUi && !atPeak && !capped ? `+${homeCredit(state, a, false, curve)} effort` : quote(homeCredit(state, a, false, curve))}</small>}</button>
+            {compare && <small data-testid="hd-short-quote">{noirUi && !atPeak && !capped ? noirOutcome(homeCredit(state, a, false, curve)) : quote(homeCredit(state, a, false, curve))}</small>}</button>
           <button type="button" data-testid="hd-long" aria-pressed={long} onClick={() => setLong(true)}>
             {(state.world?.functional ? FOCUSED_HOME_MS : EXTENDED_HOME_MS)/60000} {t('min','мин')}
-            {compare && <small data-testid="hd-focus-quote">{noirUi && !atPeak && !capped ? `+${homeCredit(state, a, true, curve)} effort` : quote(homeCredit(state, a, true, curve))}</small>}
+            {compare && <small data-testid="hd-focus-quote">{noirUi && !atPeak && !capped ? noirOutcome(homeCredit(state, a, true, curve)) : quote(homeCredit(state, a, true, curve))}</small>}
           </button>
         </div>
         <button className="hd-main" type="button" disabled={blocked || earthRunning} onClick={() => requestStart(() => onTrain(a,long))} data-testid="hd-start">

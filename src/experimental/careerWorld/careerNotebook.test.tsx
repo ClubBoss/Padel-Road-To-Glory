@@ -10,7 +10,7 @@ import { StoryScene } from './Story';
 import { StoryBoard, chapterRailOffset } from './StoryBoard';
 import { CareerNumbers } from './Numbers';
 import { achievements } from './achievements';
-import { AmbitionPicker, MentorBoard, Chronicle, TitleLog, TourBoard } from './CareerWorld';
+import { AmbitionPicker, MentorBoard, Chronicle, TitleLog, TourBoard, SpendCard } from './CareerWorld';
 import { ambitionChoices, careerGoals } from './ambition';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
 import { LongTermProvider } from '../longTerm/context';
@@ -57,6 +57,15 @@ describe('English career notebook',()=>{
     expect(html).toContain('Club titles');
     expect(html).toContain('data-testid="cn-stats-rivals"');
     expect(html).toContain('cn-stats-growth');
+  });
+  it('distinguishes investment review from an actual funding action, with honest shortfall',()=>{
+    const s={...state,matchSeq:5};
+    const html=renderToStaticMarkup(<SpendCard noir state={s} inc={inc} act={()=>true} t={x=>x} ru={false} routes={{home:()=>{}}}/>);
+    expect(html).toContain('>Review<');
+    expect(html).toContain('Review plan');
+    expect(html).toContain('data-testid="cn-invest-shortfall-home"');
+    expect(html).toContain('to save');
+    expect(renderToStaticMarkup(<SpendCard state={s} inc={inc} act={()=>true} t={x=>x} ru={false} routes={{home:()=>{}}}/>)).not.toContain('cn-invest-shortfall');
   });
   it('shows all and only the earned scenes, with one-scene rows able to stay in one line',()=>{
     const progress={...state,matchSeq:50};
