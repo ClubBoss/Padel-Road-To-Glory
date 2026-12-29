@@ -202,6 +202,9 @@ describe('English career notebook',()=>{
     expect(html).toContain('data-testid="cn-season-menu"');
     expect(html).toContain('data-testid="cn-season-trophy"');
     expect(html).toContain('Championship road');
+    expect(html).toContain('data-testid="cn-selected-title-points"');
+    expect(html).toContain('data-testid="cn-season-menu"');
+    expect(html).not.toContain('cn-road-points');
     expect(html).toContain('Win 3 more sets for your Crown');
     expect(html).not.toContain('data-testid="cw-tour-go"');
     expect(html).toContain('data-testid="cn-standings"');
