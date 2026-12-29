@@ -1298,3 +1298,40 @@
     padding: 6px;
   }
 }
+
+/* S30: one album page. Rarity runs across, racket shapes run down, a missing piece is only a quiet drawing. */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .x2-col-cells[data-page] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 6px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .x2-col-cells[data-page='pairs'] {
+  grid-template-rows: repeat(2, auto);
+  grid-auto-flow: column;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .x2-col-cells[data-page] > .cn-col-card {
+  min-height: 132px;
+  padding: 7px 5px 8px;
+}
+[data-cn-library] .cn-col-card-top { justify-content: center; }
+[data-cn-library] .cn-col-card-top:empty { display: none; }
+[data-cn-library] .cn-col-card-top > .cn-col-status-pill {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1f4a44;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .x2-col-cell.cn-col-card:is(.is-missing, .is-past) .collection-shelf-art {
+  opacity: .6;
+  filter: grayscale(.85) brightness(.8);
+}
+[data-cn-library] .cn-catalog-context { align-items: center; }
+[data-cn-library] .cn-catalog-count { display: grid; gap: 1px; }
+[data-cn-library] .cn-catalog-count > strong { color: #f0e9dc; font-size: 15px; line-height: 1.15; }
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .cn-catalog-context > .lc-col-pools {
+  flex: none;
+  min-height: 44px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  font-size: 12.5px;
+}

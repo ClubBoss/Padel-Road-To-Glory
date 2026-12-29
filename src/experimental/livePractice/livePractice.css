@@ -2265,3 +2265,6 @@
 .live-practice[lang="en"][data-ux-direction="clubhouse"] .live-practice-menu[data-match-controls] fieldset > legend {
   font-size: 12px;
 }
+
+/* Between points nobody holds the controls, so the mode waits for the rally and the line over the court stays one line. */
+.live-practice .playtest-status[data-quiet-mode] > .live-practice-authority { display: none; }
