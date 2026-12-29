@@ -29,14 +29,14 @@ function protect(raw) {
  const h=unwrap(raw.career[0].payload),d=unwrap(h.delta);
  return {seq:d.matchSeq,identity:d.athlete.createdAtMs,wins:d.wins,cleared:d.cleared,titles:d.titles,
   claims:sortedClaims(raw.claims),bank:d.bankCents,xp:d.xp,housing:d.housing,gear:d.equipment,kit:d.athleteKit,learned:d.learned,equipped:d.equipped,inc:h.inc,world:d.world,athlete:d.athlete,rpg:h.rpg,archive:d.archive,axes:d.athlete.axes,economy:d.athlete.economy,
-  result:h.result,reservation:h.reservation,interrupted:h.interrupted,draft:d.draft,tour:d.tour,rating:d.ratingTestV1,training:d.training,development:d.development};
+  result:h.result,reservation:h.reservation,interrupted:h.interrupted,draft:d.draft,living:d.livingV1,tour:d.tour,rating:d.ratingTestV1,training:d.training,development:d.development};
 }
 function inputs(indexFile) {
  const index=read(indexFile),dir=path.dirname(indexFile);
  assert(index.version===1&&index.sample==='detached-disposable-qa','Require an explicitly detached disposable QA input index');
  assert(Array.isArray(index.register)&&index.register.every(r=>/^UX-(S\d{2}|U\d{2}|AG\d{2})$/.test(r.id)),'Register must supply screen IDs from Atlas (not journeys)');
  assert(new Set(index.register.map(r=>r.id)).size===index.register.length,'Duplicate register screen ID');
- const samples={fresh:{key:'fresh',kind:'fresh-browser',sha:null,seq:0}};
+ const samples={fresh:{key:'fresh',kind:'fresh-browser',sha:null,seq:0},livingFresh:{key:'livingFresh',kind:'fresh-browser-living',sha:null,seq:0,clock:1796800400000}};
  for(const [key,ref] of Object.entries(index.samples??{})){
   assert(key!=='fresh'&&ref.sample==='detached-disposable-qa'&&fullSha(ref.producer?.commit)&&fullSha(ref.producer?.tree)&&fullHash(ref.sha256),'Pinned QA fixture provenance required');
   const file=inside(dir,ref.path);assert(hashFile(file)===ref.sha256,'Fixture bytes do not match pin');
@@ -66,9 +66,10 @@ async function snapshot(page) {
  });
 }
 async function init(page,url,sample,mode) {
- const caseMode=mode==='case-flow'||mode==='receipt-case-readback';
+ const caseMode=mode==='case-flow'||mode==='receipt-case-readback',livingMode=sample.kind==='fresh-browser-living';
  if(sample.kind==='signed-qa-carrier')await page.clock.setFixedTime(caseMode?Number(sample.identity):sample.clock);
- await page.goto(url+'/?lang=en');
+ if(livingMode)await page.clock.setFixedTime(sample.clock);
+ await page.goto(url+(livingMode?'/?career=living&lang=en':'/?lang=en'));
  await page.locator('[data-testid=hero-intro-go],[data-testid=wx-tab-home]').first().waitFor();
  await dismiss(page);await sel(page,'wx-tab-home').waitFor();
  if(sample.kind==='signed-qa-carrier'){
@@ -90,7 +91,8 @@ async function init(page,url,sample,mode) {
  }
  // Wait for real signed row decode/presentation, then verify exactly what the real app loaded.
  await page.waitForTimeout(200);
- const p=protect(await snapshot(page));
+ const raw=await snapshot(page),p=protect(raw);
+ if(livingMode){const dbs=await page.evaluate(()=>indexedDB.databases());assert(dbs.length===1&&dbs[0].name.endsWith('_living_home_test_v1')&&p.living?.v===1,'Refuse Living on non-isolated profile');return livingWitness(raw);}
  assert(p.seq===sample.seq,'App did not load pinned fixture sequence');
  assert(sample.kind==='signed-qa-carrier'?stable(p)===stable(sample.protected):p.claims.length===0&&!p.draft,'App authority did not preserve fixture / fresh conditions');
  return p;
@@ -127,9 +129,84 @@ async function seekCase(page,target) {
  }
  throw Error('Could not reach real case page '+target);
 }
+
+/** The only authorized lifecycle is a fresh disposable Living Home with real
+ * push-ups UI start/stop and two bounded clock changes through app persistence.
+ * Every field except the exact power exercise/clock/drill-counter fields stays
+ * immutable, including Cash, PP, awards, archive, match and all other athletes. */
+const LIVING_SEED=1796800400000,LIVING_BAR=7200000,LIVING_REST=30000;
+function livingWitness(raw){
+ const h=unwrap(raw.career[0].payload),d=unwrap(h.delta),life=d.livingV1;
+ assert(life?.v===1&&d.matchSeq===0&&raw.claims.length===0&&!d.draft&&!h.result&&!h.reservation&&!h.interrupted,'Living capture is fresh isolated match-free only');
+ const normal=structuredClone({h:{...h,delta:d},claims:sortedClaims(raw.claims)});
+ const x=normal.h.delta,y=normal.h.inc;
+ const facts={life,clock:d.clockMs,power:d.athlete.axes.power,effort:d.development.effort.power,exactPower:d.development.exact?.power??null,drillCount:h.inc.world.drills.power,drilled:h.inc.world.drilled,seq:d.matchSeq,claims:raw.claims.length};
+ delete x.livingV1;delete x.clockMs;delete x.athlete.axes.power;delete x.development.effort.power;
+ if(x.development.exact){delete x.development.exact.power;if(!Object.keys(x.development.exact).length)delete x.development.exact;}
+ delete y.seen.clockMs;delete y.world.drills.power;delete y.world.drilled;
+ return {facts,immutableHash:sha(stable(normal))};
+}
+function verifyLivingStage(w,stage,initial){
+ assert(w.immutableHash===initial.immutableHash,'Non-authorized Living fields changed (including saved economy, claims, other stats or kit)');
+ const f=w.facts,l=f.life;
+ const fresh=stage==='fresh'||stage==='chooser',active=stage==='active',elapsed=stage==='stop-preview'||stage==='stopped',rest=stage==='rest-home'||stage==='rest-sheet',wake=stage==='wake-home'||stage==='wake-sheet';
+ const same=(a,b)=>stable(a)===stable(b);
+ assert(f.clock===LIVING_SEED+(elapsed?300000:rest?LIVING_BAR:wake?LIVING_BAR+LIVING_REST:0),'Living clock not exact authorized checkpoint');
+ const expectedPower=rest||wake?8:4, expectedCount=elapsed||rest||wake?1:0;
+ assert(f.power===expectedPower&&f.effort===(elapsed?6:0)&&f.drillCount===expectedCount&&same(f.drilled,expectedCount?['power']:[]),'Unexpected exercise or drill-count result');
+ assert(same(f.exactPower,elapsed?{level:4,effort:6}:rest||wake?{level:8,effort:0}:null),'Unexpected exact Power effort/rank');
+ assert(same(l.endurance,{level:5,effort:0}),'Unrelated Endurance changed');
+ if(fresh)assert(l.energyMs===LIVING_BAR&&!l.now&&!l.last&&!l.tired,'Fresh Living must be ready');
+ if(active||stage==='stop-preview')assert(l.energyMs===LIVING_BAR-(elapsed?300000:0)&&same(l.now,{drill:'pushups',ms:elapsed?300000:0,carry:[elapsed?250000:0],from:[4]})&&!l.last&&!l.tired,'Actual started push-ups not persisted');
+ if(stage==='stopped')assert(l.energyMs===LIVING_BAR-300000&&!l.now&&!l.tired&&same(l.last,{drill:'pushups',ms:300000,from:[4],to:[4],end:'stopped'}),'Actual stop did not preserve effort without restart');
+ if(rest||wake)assert(l.energyMs===(rest?0:LIVING_BAR)&&Boolean(l.tired)===rest&&!l.now&&same(l.last,{drill:'pushups',ms:LIVING_BAR,from:[4],to:[8],end:'tired'}),'Actual exhausted or woken state does not match law');
+ return w;
+}
+async function livingHome(page){await closeSheets(page);await sel(page,'wx-tab-home').tap();}
+async function livingSheet(page){
+ if(await sel(page,'living-training').isVisible().catch(()=>false))return;
+ await livingHome(page);await sel(page,'lh-hero').tap();await sel(page,'living-training').waitFor();
+}
+async function livingReload(page,clock){
+ await page.clock.setFixedTime(clock);await page.reload();await sel(page,'wx-tab-home').waitFor();await dismiss(page);await livingHome(page);await page.waitForTimeout(200);
+}
+async function seekLiving(page,stage){
+ const life=async()=>livingWitness(await snapshot(page)).facts.life;
+ const start=async()=>{let l=await life();if(!l.now&&!l.last){await livingSheet(page);await sel(page,'lh-drill-pushups').tap();await realTap(page,'cn-lh-action');await sel(page,'living-training').waitFor({state:'hidden'});await page.waitForTimeout(200);}};
+ const elapsed=async()=>{await start();const l=await life();if(l.now?.ms===0)await livingReload(page,LIVING_SEED+300000);};
+ const rest=async()=>{await start();const l=await life();if(l.now?.ms===0)await livingReload(page,LIVING_SEED+LIVING_BAR);};
+ if(stage==='fresh')await livingHome(page);
+ else if(stage==='chooser'){await livingSheet(page);await sel(page,'lh-drill-pushups').tap();}
+ else if(stage==='active'){await start();await livingHome(page);}
+ else if(stage==='stop-preview'){await elapsed();await livingSheet(page);}
+ else if(stage==='stopped'){await elapsed();await livingSheet(page);if((await life()).now){await realTap(page,'cn-lh-action');await page.waitForTimeout(250);}}
+ else if(stage==='rest-home'||stage==='rest-sheet'){await rest();if(stage==='rest-sheet')await livingSheet(page);else await livingHome(page);}
+ else if(stage==='wake-home'||stage==='wake-sheet'){await rest();if((await life()).tired)await livingReload(page,LIVING_SEED+LIVING_BAR+LIVING_REST);if(stage==='wake-sheet')await livingSheet(page);else await livingHome(page);}
+ else throw Error('Unknown Living stage');
+}
+
+const practiceProgress=new WeakMap();
+async function seekPractice(page,stage){
+ let state=practiceProgress.get(page);
+ if(!state){
+  await closeSheets(page);await sel(page,'wx-tab-matchday').tap();await sel(page,'wx-selected-rival-name').waitFor();
+  const rival=(await sel(page,'wx-selected-rival-name').innerText()).trim(),play=sel(page,'wx-play-now');
+  assert(rival==='Camila & Diego'&&await play.isEnabled()&&/title/i.test(await play.innerText()),'Practice route is not the same eligible signed title setup');
+  state={rival,phase:'opening'};practiceProgress.set(page,state);
+  await sel(page,'cw-practice-open').tap();await sel(page,'wx-own-warmup-dialog').waitFor();await sel(page,'cw-practice-hint').waitFor();state.phase='active';
+ }
+ if(stage==='active')assert(state.phase==='active','Actual Practice already ended');
+ else{
+  if(state.phase==='active'){await sel(page,'cw-practice-end').waitFor({timeout:50000});assert(/No score or rewards/.test(await sel(page,'cw-practice-end').innerText()),'Practice completion must remain unrewarded');state.phase='complete';}
+  if(stage==='returned'&&state.phase==='complete'){await sel(page,'cw-practice-back').tap();await sel(page,'wx-own-warmup-dialog').waitFor({state:'hidden'});await sel(page,'wx-selected-rival-name').waitFor();const rival=(await sel(page,'wx-selected-rival-name').innerText()).trim();const play=sel(page,'wx-play-now');assert(rival===state.rival&&await play.isEnabled()&&/title/i.test(await play.innerText())&&!await sel(page,'wx-play-live').isVisible().catch(()=>false),'Practice did not return to same unstarted title set');state.phase='returned';}
+  assert(state.phase===stage,'Practice lifecycle did not reach declared stage');
+ }
+}
 async function routeCapture(page,variant) {
- if(!['receipt-readback','receipt-case-readback','case-flow','court-readback'].includes(variant.mode))await closeSheets(page);
- if(variant.mode==='court-readback'){
+ if(!['receipt-readback','receipt-case-readback','case-flow','court-readback','living-stop','living-rest','practice-return'].includes(variant.mode))await closeSheets(page);
+ if(variant.practiceStage)await seekPractice(page,variant.practiceStage);
+ else if(variant.livingStage)await seekLiving(page,variant.livingStage);
+ else if(variant.mode==='court-readback'){
   if(!await sel(page,'live-practice-court').isVisible().catch(()=>false)){
    await sel(page,'wx-tab-home').tap();await sel(page,'wx-home-play').tap();await sel(page,'wx-play-live').tap();await sel(page,'live-practice-court').waitFor();
   }
@@ -191,8 +268,9 @@ async function run(args) {
    if(!sample){c.error='pinned fixture unavailable';continue;}
    const prior=previous?.rows.find(x=>x.id===row.id)?.captures.find(x=>x.route===variant.id&&x.viewport===viewport);
    if(prior&&reuseEligible({prior,route:variant.id,viewport,fixtureSha:sample.sha,recipeSha,impact,family:recipe.family})){
-    try{const old=inside(previousDir,prior.image.path);assert(hashFile(old)===prior.image.sha256,'Prior image hash changed');assert(fullSha(prior.capturedAtSource?.commit)&&fullSha(prior.capturedAtSource?.tree)&&git(root,'rev-parse',prior.capturedAtSource.commit+'^{tree}').trim()===prior.capturedAtSource.tree,'Prior capture provenance is invalid');assert(fullHash(prior.capturedPackageHash)&&fullHash(prior.capturedEntryHash),'Prior package provenance is missing');fs.copyFileSync(old,path.join(out,imagePath));
-     Object.assign(c,{authenticated:true,action:'reuse',image:{path:imagePath,sha256:prior.image.sha256},capturedAtSource:prior.capturedAtSource,capturedPackageHash:prior.capturedPackageHash,capturedEntryHash:prior.capturedEntryHash,observed:prior.observed,provenance:sample.producer??null,reuseEvidence:{priorCandidate:previous.candidate,unchangedDependencyScope:recipe.family,changes}});
+    try{const old=inside(previousDir,prior.image.path);assert(hashFile(old)===prior.image.sha256,'Prior image hash changed');assert(fullSha(prior.capturedAtSource?.commit)&&fullSha(prior.capturedAtSource?.tree)&&git(root,'rev-parse',prior.capturedAtSource.commit+'^{tree}').trim()===prior.capturedAtSource.tree,'Prior capture provenance is invalid');assert(fullHash(prior.capturedPackageHash)&&fullHash(prior.capturedEntryHash),'Prior package provenance is missing');let nativeState=null;if(variant.livingStage){const ns=prior.nativeState;assert(ns&&ns.profile==='living_home_test_v1'&&fullHash(ns.sha256)&&fullHash(ns.immutableHash),'Prior Living state witness missing');const pathOld=inside(previousDir,ns.path);assert(hashFile(pathOld)===ns.sha256,'Prior Living raw witness changed');const dest=imagePath.replace(/\.jpg$/,'.state.json');fs.copyFileSync(pathOld,path.join(out,dest));nativeState={...ns,path:dest};}
+     fs.copyFileSync(old,path.join(out,imagePath));
+     Object.assign(c,{authenticated:true,action:'reuse',image:{path:imagePath,sha256:prior.image.sha256},capturedAtSource:prior.capturedAtSource,capturedPackageHash:prior.capturedPackageHash,capturedEntryHash:prior.capturedEntryHash,observed:prior.observed,nativeState,provenance:sample.producer??null,reuseEvidence:{priorCandidate:previous.candidate,unchangedDependencyScope:recipe.family,changes}});
      continue;
     }catch{ /* a missing or altered prior image is always recaptured */ }
    }
@@ -222,9 +300,15 @@ async function run(args) {
       try{
        const observed=await routeCapture(page,variant);assert(observed.visibleInViewport&&observed.anchorInActiveDialog,'Expected screen anchor is not on first viewport or is behind an active dialog');
        assert(!errors.length,'Browser error since starting batch');
-       assert(stable(protect(await snapshot(page)))===stable(before),'Protected career/claims changed during navigation');
+       const raw=await snapshot(page);
+       let nativeState=null;
+       if(variant.livingStage){
+        const witness=verifyLivingStage(livingWitness(raw),variant.livingStage,before);
+        const statePath=imagePath.replace(/\.jpg$/,'.state.json');write(path.join(out,statePath),raw);
+        nativeState={path:statePath,sha256:hashFile(path.join(out,statePath)),immutableHash:witness.immutableHash,facts:witness.facts,profile:'living_home_test_v1',clockTest:true};
+       }else assert(stable(protect(raw))===stable(before),'Protected career/claims changed during navigation');
        await page.screenshot({path:path.join(out,imagePath),type:'jpeg',quality:88,animations:'disabled'});
-       Object.assign(c,{authenticated:true,capturedAtSource:candidate,capturedPackageHash:manifest.packageHash,capturedEntryHash:manifest.entryHash,provenance:sample.producer??null,image:{path:imagePath,sha256:hashFile(path.join(out,imagePath))},observed:{...observed,scrollToAnchor:Boolean(variant.scroll)},elapsedMs:Math.round(performance.now()-at)});
+       Object.assign(c,{authenticated:true,capturedAtSource:candidate,capturedPackageHash:manifest.packageHash,capturedEntryHash:manifest.entryHash,provenance:sample.producer??null,image:{path:imagePath,sha256:hashFile(path.join(out,imagePath))},observed:{...observed,scrollToAnchor:Boolean(variant.scroll)},nativeState,elapsedMs:Math.round(performance.now()-at)});
       }catch(e){c.error=String(e.message).slice(0,300);}
       save();
      }
