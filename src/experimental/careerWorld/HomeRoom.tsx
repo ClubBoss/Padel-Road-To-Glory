@@ -1,3 +1,4 @@
+import type { WorldBlock } from './model';
 import { Fragment, useState } from 'react';
 import { ExerciseSprite, paintedExercise } from '../livingHome/ExerciseSprite';
 import type { ArchiveLoadout } from '../bplus/archive';
@@ -23,6 +24,7 @@ export type HomeRoomLife = Readonly<{
   /** Existing hourly sponsor and audience components of the passive rate. */
   sponsorRateCents?: number; audienceRateCents?: number;
   /** Optional first-champion routes, supplied only when their existing actions are legal. */
+  /** What each pair has been to this career, for the ticket. */ memory?: Pick<WorldBlock, 'rivals'>;
   firstChampion?: Readonly<{ sofia?: (keyboard: boolean) => void; lucas?: (keyboard: boolean) => void; sponsor?: boolean; challenge?: { status: 'active'|'ready'|'ended'; badge:string; title:string; detail:string } }>;
   /** What a full home bank holds and how long an empty one takes to fill. */ full?: Readonly<{ cents: number; hours: number }>;
   more?: ReactNode;

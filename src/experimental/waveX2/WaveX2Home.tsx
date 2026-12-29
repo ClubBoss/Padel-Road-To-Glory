@@ -2,6 +2,8 @@ import { arenaStep, winsToGo } from '../careerWorld/arenaStep';
 import { recordedSets } from '../livingWorld7/worldModel';
 import { Versus } from '../careerWorld/Visual';
 import { PairStyle, RoadPips } from '../careerWorld/ClubRoad';
+import { PairRecord } from '../careerWorld/ClubDraw';
+import { pairSoFar } from '../careerWorld/clubPairs';
 import { homeBenefitText } from '../careerReputation/model';
 import { useEffect, useRef, useState } from 'react';
 import { prewarmOrdinaryCourt } from '../liveSettlement/courtPrewarm';
@@ -391,6 +393,8 @@ export function WaveX2Home({
     && onChooseOpponent && !disabled && !busyPlay && !activeCompetition ? matchIntent(state, {kind:'title'}) : undefined;
   const titleReturn = titleOption?.live && titleOption.champion ? titleOption : undefined;
   const compactReturn = !ru && Boolean(world) && state.matchSeq > 0 && state.matchSeq <= 30;
+  /** Room-first Home: the place beside a pair already met tells what they have been to this career so far. */
+  const ticketPair = noir && !ru && roomFirst && world && rival && world.memory && ticketLine ? { ...pairSoFar(state, world.memory, rival), stars: [], holder: Boolean(next?.champion) } : undefined;
   const ticketSets = world ? recordedSets(state, rival) : undefined, buildSets = world ? recordedSets(state, buildUp?.name) : undefined;
   const plateImage = <img src={plate.src} ref={roomImage} width={tier===0?768:900} height={tier===0?768:900} alt={roomName} className="x2-room-plate" data-testid="wx-room-plate"
     style={evolution && !evolution.authored ? {filter:homePlateFinish(evolution.tier)} : undefined} draggable={false} decoding="async"
@@ -717,7 +721,7 @@ export function WaveX2Home({
           (firstWinGoal ? t('Win your first set', 'Выиграйте первый сет')
             : !draftOpen && !eventChoice ? next?.champion ? t('Win the club title','Выиграть титул клуба')
               : world ? titleReturn && !ru ? 'Title set is open' : world.objective ?? `${winsToGo(Math.max(1, progress.needed - progress.wins))} to the title set` : t(`Title set · ${progress.wins}/${progress.needed}`, `Титульный сет · ${progress.wins}/${progress.needed}`) : goal)}{roadPips && <RoadPips club={state.cleared} wins={progress.wins} needed={progress.needed} />}</p>
-          {noir && !ru && rival && ticketLine?.tone === 'first' ? <div className="cw-ticket-style"><PairStyle pair={rival} note="New pair" /></div> : world && ticketLine && ticketSets ? roomFirst ? null : <div className="cw-ticket-versus" data-testid="pv-home-record" data-tone={ticketLine.tone}><Versus won={ticketSets.won} lost={ticketSets.lost} label={ticketLine.text} /></div> : ticketLine && <p className="pv-home-record" data-testid="pv-home-record" data-tone={ticketLine.tone}>{ticketLine.text}</p>}</> : <div className="x2-ticket-head">
+          {noir && !ru && rival && ticketLine?.tone === 'first' ? <div className="cw-ticket-style"><PairStyle pair={rival} note="New pair" /></div> : ticketPair ? <div className="cw-ticket-style" data-testid="pv-home-record" data-tone={ticketLine?.tone}><PairRecord pair={ticketPair} /></div> : world && ticketLine && ticketSets ? roomFirst ? null : <div className="cw-ticket-versus" data-testid="pv-home-record" data-tone={ticketLine.tone}><Versus won={ticketSets.won} lost={ticketSets.lost} label={ticketLine.text} /></div> : ticketLine && <p className="pv-home-record" data-testid="pv-home-record" data-tone={ticketLine.tone}>{ticketLine.text}</p>}</> : <div className="x2-ticket-head">
           {playtest ? (
             <div>
               <span className="x2-eyebrow club-venue-eyebrow">

@@ -680,3 +680,17 @@ Two new careers were played on the release build (390x664 and 320x568), and save
 - No sports law, price, currency, odds, reward or saved field changed. Off: cups, tours, returns to earlier clubs, the time after the Crown, Russian.
 - To go back: revert the commit of this section; careers need nothing.
 - Not known: whether people come back. That is for the closed test.
+
+## The club draw, days two to seven
+
+Twelve careers were played by Auto on court up to the Crown (19 to 29 sets each, not people): 138 of 258 sets repeated a pair already met, title sets went 36 won and 70 lost, the fourth title took up to 11 tries. The club has three pairs, and the game showed them two taps deep. Code: `careerWorld/clubPairs.ts` (facts), `ClubDraw.tsx`, `clubDraw.css`.
+
+- **Career shows the club as a small tournament** until the Crown: the four clubs with the titles won, the two wins and the trophy, both ordinary pairs, the pair that holds the title, and what the title opens. Each pair has its way of playing, the score of sets with it, the stars, or the closest lost set.
+- **One gold row is the set Match would open.** It stands for the old goal card and its button. Any other open row chooses that pair on Match through the choice Matchday already accepts (`selectable`, `matchIntent`). The title row has no button until the title set is open.
+- **A title try after a lost one says what changed in the player** since that set: attributes with skill points, and worn gear (`inc.world.grown` of the last 20 sets against the same rule today). Nothing is said when none of these differ, because endurance and techniques of that day are not in the save. It is a fact, it holds nobody back.
+- **A goal the player has chosen** keeps its own card and button; the draw stands under it without a gold row.
+- **Home** shows the score with a pair already met, and the closest lost set, where the corner was empty. At 390x664 the room gives way so that Play stands whole above the dock.
+- The road map loses its two unnamed pairs while the draw is there, and on short phones its caption; the chapter number stays.
+- No sports law, price, reward, admission, rating or saved field changed. Off: before the first set, during a match or tour, after the Crown, Russian, other profiles.
+- To go back: revert the commit of this section; careers need nothing.
+- Not known: whether people choose their pairs with it. That is for the closed test.

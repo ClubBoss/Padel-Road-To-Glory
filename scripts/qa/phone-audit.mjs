@@ -38,7 +38,7 @@ const SCREENS = [
   ['training', ['wx-tab-athlete', 'wx-subtab-training'], '[data-testid^="cw-drill-"], [data-testid*="train"] button'],
   ['skills', ['wx-tab-athlete', 'wx-subtab-talents'], '[data-testid*="t3-"], .t3-node'],
   ['partner', ['wx-tab-athlete', 'wx-subtab-partner'], '.x2-partner'],
-  ['career', ['wx-tab-career'], '[data-testid="cw-goal-go"]'],
+  ['career', ['wx-tab-career'], '[data-testid="cw-goal-go"], [data-testid="cw-draw-go"]'],
 ].filter(([name]) => !process.env.SCREENS || process.env.SCREENS.split(',').includes(name));
 async function visit(career, [width, height]) {
   const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: Number(process.env.DPR ?? 1), locale: 'en-US' });

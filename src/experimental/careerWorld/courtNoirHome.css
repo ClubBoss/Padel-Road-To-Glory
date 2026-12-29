@@ -1206,6 +1206,12 @@
   width: min(100%, 390px);
   margin: 0 auto;
 }
+/* The room gives way on middle heights (390x664, a phone browser with its bars) so that Play stands whole above the dock. */
+@media (min-height: 661px) and (orientation: portrait) {
+  .x2[data-court-noir] #court-noir-home[data-room-first] .premium-home-stage {
+    width: min(100%, 390px, max(300px, calc(100svh - 298px)));
+  }
+}
 @media (max-height: 660px) and (orientation: portrait) {
   .x2[data-court-noir] #court-noir-home[data-room-first] .premium-home-stage {
     width: min(100%, 224px, max(204px, calc(100svh - 344px)));
