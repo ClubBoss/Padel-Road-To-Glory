@@ -36,7 +36,7 @@ import './freezeExperience.css';
 import { ClubRunway } from '../convergenceCup/ClubRunway';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { rivalChapter } from '../livingCareerV05/livingV05';
-import { Pencil, ArrowUpRight, BookOpen, Coins, Dumbbell, FileText, History, House, Layers, Play, Shirt, Swords, Target, Trophy, Video, Handshake } from 'lucide-react';
+import { Pencil, ArrowUpRight, BookOpen, Coins, Dumbbell, History, House, Layers, Play, Shirt, Swords, Target, Trophy, Video, Handshake } from 'lucide-react';
 import { livingHomeState, type RecentHomeSet } from './livingHomeModel';
 import './livingHome.css';
 import './premiumHome.css';
@@ -567,7 +567,7 @@ export function WaveX2Home({
         {competitionEntry}
       </details>}
       {visualPilot && evolution && incremental && <details className="pv-panel pv-disclosure pv-home-disclosure">
-        <summary data-testid="pv-home-housing">{noir && !ru && <span className="cn-archive-art" aria-hidden="true"><House size={20} /></span>}<span><strong>{t('Homes', 'Жильё')} · {evolution.tier + 1}/{incremental.tiers}</strong>
+        <summary data-testid="pv-home-housing">{noir && !ru && <span className="cn-archive-art" aria-hidden="true"><img data-testid="cn-more-room-art" src={mobileRoomThumbnail(evolution.plate.src)} alt="" width={48} height={48} loading="lazy" decoding="async" /></span>}<span><strong>{t('Homes', 'Жильё')} · {evolution.tier + 1}/{incremental.tiers}</strong>
           {evolution.tier + 1 < incremental.tiers && <small>{t('Next:', 'Далее:')} {homeEvolution(evolution.tier + 1, incremental.tiers, ru)?.name}</small>}</span>
         </summary>
         <ol className="pv-home-ladder">
@@ -588,7 +588,7 @@ export function WaveX2Home({
         </ol>
       </details>}
       {visualPilot && !activeCompetition && !activeTour && <details className="pv-panel pv-disclosure pv-home-disclosure">
-        <summary>{noir && !ru && <span className="cn-archive-art" aria-hidden="true"><FileText size={20} /></span>}{t('Clubhouse notes', 'Заметки клуба')}</summary>
+        <summary>{noir && !ru && <span className="cn-archive-art" aria-hidden="true"><img data-testid="cn-more-club-art" src={paintedArt(DUET_CLUB_EMBLEMS[frontier.index] ?? DUET_CLUB_EMBLEMS[0]!)} alt="" width={48} height={48} loading="lazy" decoding="async" /></span>}{t('Clubhouse notes', 'Заметки клуба')}</summary>
         {drillStatus}
         {clubGoalLine && !draftOpen && !activeTour && <p className="x2-small" data-testid="wx-home-club-goal">{clubGoalLine}</p>}
         {!activeCompetition && !activeTour && <ChapterBanner state={state} t={t} ru={ru} />}
