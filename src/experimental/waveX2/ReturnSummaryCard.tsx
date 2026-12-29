@@ -1,5 +1,6 @@
 import { ChevronRight, Coins, Dumbbell, History, Play, RotateCcw, Users, X, type LucideIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
+import { Sheet, openSheet } from '../careerWorld/Sheet';
 import { formatCashCents } from '../../core/economy/ledger';
 import '../careerWorld/careerWorld.css';
 import type { HorizonGoal } from './careerHorizonPlan';
@@ -12,13 +13,45 @@ const TILE: Readonly<Record<string, readonly [LucideIcon, string, string]>> = { 
  * looked, offers the existing Collect action and one route to the next goal. It never collects, trains or
  * starts a match by itself.
  */
-export function ReturnSummaryCard({ awayMs, lines, collectable, onCollect, next, onNext, onPlay, onRepeat, onClose, t, ru, disabled = false, word, compact = false }: {
+export function ReturnSummaryCard({ awayMs, lines, collectable, onCollect, next, onNext, onPlay, onRepeat, onClose, t, ru, disabled = false, word, compact = false, dedicated = false }: {
   /** Early World: Home itself already owns collect and the one Play button. */ compact?: boolean;
+  /** English room-first Home: voluntary entry, never automatically opens or collects. */ dedicated?: boolean;
   /** Career World: the partner's first words after hours away. They lead back to the court, so the other goal steps aside. */ word?: ReactNode;
   awayMs: number; lines: readonly ReturnLine[]; collectable: number; onCollect?: () => void;
   next?: HorizonGoal; onNext?: (keyboard: boolean) => void; onPlay?: (keyboard: boolean) => void; onRepeat?: { label: string; run: () => void }; onClose: () => void; t: T; ru: boolean; disabled?: boolean;
 }) {
-  const [en, rus] = awayLabel(awayMs);
+  const [en, rus] = awayLabel(awayMs), sheet=useRef<HTMLDialogElement>(null);
+  if (dedicated && !ru) {
+    const bankReady=collectable>=100&&Boolean(onCollect);
+    const achievement=['titles','medals','home','rank','training','points','level','partner','axis-power','axis-agility','axis-control','drills','sets','income','progress'].map(id=>lines.find(line=>line.id===id)).find(Boolean)??lines[0];
+    const nextAction=next&&onNext&&(compact?next.route!=='match':!word&&!(next.route==='match'&&!next.choice&&!next.veteran))?next:undefined;
+    const otherFacts=lines.filter(line=>line!==achievement&&line.id!=='progress');
+    const finish=()=>{sheet.current?.close();onClose();};
+    return <>
+      <button type="button" className="cn-return-entry" data-testid="cn-return-entry" aria-haspopup="dialog" onClick={()=>openSheet(sheet.current)}>
+        <History size={20} aria-hidden="true"/><span><strong>Welcome back</strong><small>{bankReady?`${formatCashCents(collectable)} ready`:'Your return'}</small></span><ChevronRight size={16} aria-hidden="true"/>
+      </button>
+      <Sheet id="cn-return-sheet" ref={sheet} title="Welcome back">
+        <section className="cn-return-content" data-testid="return-summary" aria-label={`Welcome back · away ${en}`}>
+          <div className="cn-return-hero">
+            <small className="cw-return-away" data-testid="cw-return-away">Away · {en}</small>
+            {word}
+            {bankReady&&<div className="cn-return-amount"><Coins size={24} aria-hidden="true"/><span><small>Home bank ready</small><strong>{formatCashCents(collectable)}</strong></span></div>}
+          </div>
+          {achievement&&<p className="cn-return-achievement" data-testid={`return-line-${achievement.id}`}>{achievement.en}</p>}
+          {bankReady&&<button type="button" className="x2-cta is-block cn-return-collect" data-testid="cw-return-bank-action" disabled={disabled} onClick={onCollect}>Collect {formatCashCents(collectable)}</button>}
+          {!bankReady&&!compact&&onPlay&&<button type="button" className="x2-cta is-block" data-testid="return-summary-play" disabled={disabled} onClick={e=>onPlay(e.detail===0)}>Play</button>}
+          {(otherFacts.length>0||nextAction||onRepeat||bankReady&&!compact&&onPlay)&&<details className="cn-return-details" data-testid="return-summary-more"><summary>More while away</summary>
+            {otherFacts.length>0&&<ul>{otherFacts.map(line=><li key={line.id} data-testid={`return-line-${line.id}`}>{line.en}</li>)}</ul>}
+            {nextAction&&onNext&&<button type="button" className="x2-btn is-quiet" data-testid="return-summary-go" disabled={disabled} onClick={e=>onNext(e.detail===0)}>{nextAction.title[0]}<ChevronRight size={15} aria-hidden="true"/></button>}
+            {!nextAction&&onRepeat&&<button type="button" className="x2-btn is-quiet" data-testid="return-summary-repeat" disabled={disabled} onClick={onRepeat.run}><RotateCcw size={14} aria-hidden="true"/>{onRepeat.label}</button>}
+            {bankReady&&!compact&&onPlay&&<button type="button" className="x2-btn is-quiet" data-testid="return-summary-play" disabled={disabled} onClick={e=>onPlay(e.detail===0)}>Play</button>}
+          </details>}
+          <button type="button" className={bankReady||!compact&&onPlay?'x2-btn is-quiet':'x2-cta is-block'} data-testid="return-summary-close" onClick={finish}>Back home</button>
+        </section>
+      </Sheet>
+    </>;
+  }
   if (compact) {
     // Prefer a saved sporting or developing achievement. Never imply a new
     // title after a loss; the original earned/session facts are the authority.

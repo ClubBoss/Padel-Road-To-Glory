@@ -90,7 +90,8 @@ export function useReturnSummary(enabled: boolean, state: DeltaState, rpg: RpgSt
 
 
 /** The return summary for the top of Home. Collect is the existing incremental op; the other button only navigates. */
-export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, routes, t, ru, disabled, veteranProgress, rival, courtNoir = false }: {
+export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, routes, t, ru, disabled, veteranProgress, rival, courtNoir = false, roomEntry = false }: {
+  /** Room-first only: voluntary summary entry beside Home activities. */ roomEntry?: boolean;
   /** Career World: the pair of the next set. */ rival?: string; /** Court Noir Home has its own Play and Collect, so the short card serves the whole road to the Crown. */ courtNoir?: boolean;
   state: DeltaState; rpg?: RpgState; inc?: IncState; act?: (op: IncOp) => unknown;
   veteranProgress?: ClubRevisitProgress;
@@ -114,7 +115,7 @@ export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, route
     ? `${state.cleared} club title${state.cleared === 1 ? '' : 's'} earned`
     : state.wins > 0 ? `${state.wins} career win${state.wins === 1 ? '' : 's'} so far`
     : `${state.matchSeq} sets played · your first win is ahead`, ru:'' };
-  return <ReturnSummaryCard compact={compact} word={word} awayMs={summary.awayMs} lines={compact ? [...summary.lines,progress] : summary.lines}
+  return <ReturnSummaryCard dedicated={roomEntry} compact={compact} word={word} awayMs={summary.awayMs} lines={compact ? [...summary.lines,progress] : summary.lines}
     collectable={bank} onCollect={act ? () => { void act({ op: 'collect' }); } : undefined}
     next={next} onNext={next ? keyboard => { returning.close(); followGoal(next, routes, keyboard); } : undefined}
     {...(inc?.world && routes.match ? { onPlay: (keyboard: boolean) => { returning.close(); routes.match!(keyboard); } } : {})} {...(repeat && !(compact && state.matchSeq <= 30) ? { onRepeat: repeat } : {})}
