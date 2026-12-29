@@ -705,3 +705,9 @@ A career that only plays (nothing spent, worn or trained) was simulated on court
 - Nothing is spent for the player. No law, price, odds, rating, reward or saved field changed. English Court Noir only.
 - Not done, belongs to the Athlete screen (`WaveX2Athlete.tsx`): the main training button gives 12 of 30 effort and no rank, while the free coach (+24) sits behind "Longer drill or coach".
 - To go back: revert the two commits of this section; careers need nothing.
+
+## The room says why to play on
+
+- **All homes as pictures.** The "2/8" beside the home's name opens eight large rooms, from the first to the last. It only shows; the button under it opens the existing page of the next home with its conditions.
+- **Try before buying.** Decor shows the player's own room with the looked-at thing already in its place. Looking buys and moves nothing. The purchase, prices and saved fields are unchanged.
+- From the review of a reference game; its timers, currency and mini-games were not taken. English Court Noir only. To go back: revert the commit of this section; careers need nothing.

@@ -12,6 +12,8 @@ import { pairFace } from './pairFace';
 import { BrandLogo, ThingArt } from './ThingArt';
 import { speak, VOICES } from './voices';
 import './life.css';
+import './homeTour.css';
+import { homeEvolution, HomeEvolutionDetails } from '../waveX2/HomeEvolution';
 
 /** Sponsor contracts, things for the home and one spoken line after a set. New text is English only for now. */
 type Act = (op: IncOp) => unknown;
@@ -130,9 +132,21 @@ const ROOM: readonly Readonly<Record<Place, Spot>>[] = [
 /** Whether the last set was won, as the memory of that pair keeps it. */
 export const lastWon = (world: WorldBlock): boolean | undefined => Object.values(world.rivals).find(r => r.last[0] === world.seq)?.last[1] === 1 || (Object.values(world.rivals).some(r => r.last[0] === world.seq) ? false : undefined);
 
+const standing = ([x, foot, w, tilt]: Spot, front: boolean): CSSProperties => ({ left: `${x}%`, bottom: `${100 - foot}%`, width: `${w}%`, zIndex: front ? Math.round(foot) : 1, ...(tilt ? { '--tilt': `${tilt}deg` } as CSSProperties : {}) });
+/** The player's own room with the looked-at thing already in its place. Nothing is bought or moved by looking. */
+function TryOn({ tier, thing, show }: { tier: number; thing: Thing; show: Partial<Record<Place, string>> }) {
+  const home = homeEvolution(tier, 8, false, true), at = ROOM[Math.max(0, Math.min(ROOM.length - 1, tier))]!, [x, foot] = at[thing.place];
+  if (!home) return null;
+  const mid = (value: number, slack: number) => Math.max(-slack, Math.min(slack, 50 - value));
+  return <div className="cn-try" data-testid="cn-decor-try" role="img" aria-label={`${thing.name} in your room`}>
+    <div className="cn-try-room" style={{ left: `${50 + mid(x, 8)}%`, translate: `0 ${mid(foot - 7, 28)}%` }}><img src={home.plate.src} alt="" decoding="async" /><HomeEvolutionDetails tier={tier} authored={home.authored} />
+      {(['wall', 'floor', 'pet'] as const).map(place => { const it = place === thing.place ? thing : thingById(show[place]); return it && <span key={it.id} className="cw-lived" data-place={place} data-try={place === thing.place || undefined} style={standing(at[place], place !== 'wall')}><ThingArt id={it.id} /></span>; })}
+    </div></div>;
+}
+
 export function RoomThings({ tier, world, disabled, onShop }: { tier: number; world: WorldBlock; disabled: boolean; onShop?: () => void }) {
   const [hop, setHop] = useState(0), show = world.things?.show ?? {}, at = ROOM[Math.max(0, Math.min(ROOM.length - 1, tier))]!, won = lastWon(world);
-  const box = ([x, foot, w, tilt]: Spot, front: boolean): CSSProperties => ({ left: `${x}%`, bottom: `${100 - foot}%`, width: `${w}%`, zIndex: front ? Math.round(foot) : 1, ...(tilt ? { '--tilt': `${tilt}deg` } as CSSProperties : {}) });
+  const box = standing;
   return <>
     {(['wall', 'floor'] as const).map(place => { const thing = thingById(show[place]); return thing && <span key={thing.id} className="cw-lived" data-place={place} data-testid={`cw-room-${place}`} role="img" aria-label={thing.name} style={box(at[place], place === 'floor')}><ThingArt id={thing.id} /></span>; })}
     {(() => { const pet = thingById(show.pet); return pet && <button type="button" className="cw-lived cw-pet" data-place="pet" data-testid="cw-room-pet" data-mood={won === undefined ? undefined : won ? 'glad' : 'near'} aria-label={pet.name} disabled={disabled} style={box(at.pet, true)} onClick={() => setHop(n => n + 1)}>
@@ -171,11 +185,12 @@ export function HomeShop({ noir = false, state, inc, act, disabled = false, onCl
   return <div className="x2-sheet-backdrop cw-shop-wrap" role="dialog" aria-modal="true" aria-labelledby="cw-shop-title" onKeyDown={keys} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
     <section className="x2-sheet cw-shop" data-noir={noir||undefined} data-testid="cw-shop" ref={sheet}>
       <header><h2 id="cw-shop-title">Make it yours</h2><b className="x2-num">{price(cash)}</b><button type="button" className="cw-shop-close" aria-label="Close" onClick={onClose}><X size={20} aria-hidden="true" /></button></header>
+      {noir && <TryOn tier={inc.tier} thing={thing} show={things?.show ?? {}} />}
       {noir && <nav className="cn-decor-categories" aria-label="Room decor categories">{SHELF.map(([place,name])=><button type="button" key={place} data-testid={`cn-decor-${place}`} aria-pressed={thing.place===place} onClick={()=>category(place)}>{name}</button>)}</nav>}
       <div className="cw-shop-shelves">{SHELF.map(([place, name]) => <div key={place} hidden={noir&&thing.place!==place||undefined}>{!noir&&<h3>{name}</h3>}<ul>{HOME_THINGS.filter(t => t.place === place).map(t => { const has = own(t), shown = things?.show[place] === t.id;
         return <li key={t.id}><button type="button" data-testid={`cw-shop-${t.id}`} aria-pressed={picked === t.id} aria-label={`${t.name}${shown ? ', in the room' : has ? ', yours' : t.from ? ', a sponsor gift' : `, ${dollars(t.cents)}`}`} data-own={has || undefined} data-dear={!has && !t.from && t.cents > cash || undefined} onClick={() => pick(t.id)}>
           <ThingArt id={t.id} /><small className="x2-num">{shown ? <House size={14} /> : has ? <Check size={14} strokeWidth={3} /> : t.from ? <Gift size={14} /> : dollars(t.cents)}</small></button></li>; })}</ul></div>)}</div>
-      <footer data-testid="cw-shop-pick"><span className="cw-shop-art"><ThingArt id={thing.id} /></span><div><strong>{thing.name}</strong><p>{thing.line}</p>{noir&&unaffordable&&<small className="cn-decor-price">Price {price(thing.cents)}</small>}</div>
+      <footer data-testid="cw-shop-pick">{!noir && <span className="cw-shop-art"><ThingArt id={thing.id} /></span>}<div><strong>{thing.name}</strong><p>{thing.line}</p>{noir&&unaffordable&&<small className="cn-decor-price">Price {price(thing.cents)}</small>}</div>
         {sponsor && !mine ? <span className="cw-shop-gift"><BrandLogo id={sponsor.id} /><span><Marks have={GIFT_AFTER - left} need={GIFT_AFTER} /><small>A gift after {GIFT_AFTER} kept contracts</small></span></span>
           : <button type="button" className={mine ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="cw-shop-do" disabled={busy || (!mine && thing.cents > cash)} onClick={() => run({ op: 'world-thing', id: thing.id }, out ? undefined : () => { onClose(); window.setTimeout(() => document.querySelector('.cw-room')?.scrollIntoView({ block: 'center' }), 0); })}>{mine ? out ? 'Put away' : 'Put in the room' : noir&&unaffordable ? <>Save {price(thing.cents-cash)} more</> : <>Bring home · {price(thing.cents)}</>}</button>}
       </footer>{note}
