@@ -101,13 +101,13 @@ describe('Court Noir athlete presentation',()=>{
     const html=render('equipment');
     expect(html).toContain('data-testid="cn-shop-hero"');
     expect(html).toContain('data-testid="cn-case-odds"');
-    expect(html).toContain('Base rarity odds');
+    expect(html).toContain('<strong>Base rarity odds</strong>');
+    expect(html).toContain('Discovery and guarantees can change the next draw.');
     expect(html).toContain('data-testid="cn-case-contents" id="cn-case-contents-note"');
     expect(html).toMatch(/aria-describedby="cn-case-contents-note[^"]*" data-testid="wx-buy-case"/);
     expect(html).toContain('1 random item');
     expect(html).toContain('$0.25');
     expect(html).toContain('Bonus PP chance');
-    expect(html).toContain('Discovery and guarantee protection can affect the next draw.');
     expect(html.match(/data-testid="cn-case-contents"/g)).toHaveLength(1);
 
     for(const grade of ['common','rare','epic'])expect(html).toContain(`data-grade="${grade}"`);

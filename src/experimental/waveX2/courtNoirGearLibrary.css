@@ -186,4 +186,3 @@
   background: rgba(241, 212, 119, .1); border: 1px solid rgba(241, 212, 119, .3);
 }
 [data-cn-library-workshop] .cn-target-lock-pill > small { color: #f3d17b; font-size: 11.5px; font-weight: 650; }
-[data-cn-library-workshop] .collection-upgrade-target > p.x2-small:not([data-testid]) { display: none; }

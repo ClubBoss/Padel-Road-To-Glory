@@ -10,7 +10,6 @@
 .x2[data-court-noir] [data-court-noir-athlete] :is(.cn-shop-hero,.cn-past-preview,.cn-workshop-focus) :is(small,.cn-shop-balance) { color:var(--cn-muted); font-size:12px; line-height:1.25; }
 .x2[data-court-noir] [data-court-noir-athlete] .cn-shop-balance { display: inline-flex; align-items: center; gap: 5px; }
 .x2[data-court-noir] [data-court-noir-athlete] .cn-shop-balance > b { color:var(--cn-gold); font-size:18px; }
-.x2[data-court-noir] [data-court-noir-athlete] .cn-case-odds .cn-case-disclaimer { display: none; }
 .x2[data-court-noir] [data-court-noir-athlete] .cn-padel-ball { flex: none; vertical-align: -2px; }
 .x2[data-court-noir] [data-court-noir-athlete] .cn-shop-hero progress { width:100%; height:5px; accent-color:var(--cn-teal); }
 .x2[data-court-noir] [data-court-noir-athlete] .cn-case-odds { display:grid; gap:6px; min-width:0; margin:0; }

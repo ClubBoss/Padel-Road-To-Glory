@@ -20,9 +20,9 @@ export function CaseInside({ archive, tier, series, courtNoir = false, casual=fa
       <span><Coins size={13} aria-hidden="true"/>{formatCashCents(masteryChestCash(tier))} Cash</span>
       <span><PadelBallIcon size={14}/>Bonus PP chance</span>
     </div>}
-    <header><strong>Rarity odds</strong><small>{have}/{all} owned</small></header>
+    <header><strong>Base rarity odds</strong><small>{have}/{all} owned</small></header>
     <ul aria-label="Base rarity odds">{drawShare(tier).map(([grade, percent]) => <li key={grade} data-grade={grade}><small>{GRADE[grade]}</small><b className="x2-num">{percent}%</b></li>)}</ul>
-    <small className="cn-case-disclaimer">Discovery and guarantee protection can affect the next draw.</small>
+    <small className="cn-case-disclaimer">Discovery and guarantees can change the next draw.</small>
   </section>;
   return <div className="cw-inside" data-testid="cw-case-inside">
     <ul aria-label="Chance of each rarity">{drawShare(tier).map(([grade, percent]) => <li key={grade} data-grade={grade}><b className="x2-num">{percent}%</b><small>{GRADE[grade]}</small></li>)}</ul>
