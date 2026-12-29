@@ -799,7 +799,8 @@ export function WaveX2Home({
         <Sheet ref={householdSheet} id="cn-home-activities-sheet" title="Home activities">
           {householdRail}
           <details className="cn-home-recent"><summary><History size={17} aria-hidden="true"/>Recent activity</summary>{!returnEntry&&returnPanel}
-            <div onClickCapture={e=>{ if ((e.target as HTMLElement).closest('[data-testid="cw-story-row"]')) leaveHousehold(); }}>{world?.story}</div>
+            {/* The chapter sheet is mounted inside this sheet. Keep its parent open while the child is modal; closing the ancestor hides the chapter. */}
+            <div>{world?.story}</div>
           </details>
         </Sheet>
       </div> : householdRail}
