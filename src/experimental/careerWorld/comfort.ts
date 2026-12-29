@@ -15,12 +15,17 @@ export function writeComfort(now: Readonly<Record<Comfort, boolean>>, storage?: 
   try { (storage ?? window.localStorage).setItem(KEY, JSON.stringify(now)); } catch { /* It still holds until the page is closed. */ }
 }
 
-/** Every screen is laid out for a phone 320 px wide. "Bigger" shows that layout across a wider phone, the court included, so nothing can fall out of place. */
+/** Wider phones retain the existing 320px layout magnification. At the
+ * minimum layout width enlarge text without narrowing the playable court. */
 export const SMALLEST = 320;
 const PLAIN = 'width=device-width, initial-scale=1.0', BIG = `width=${SMALLEST}`, REST = ', maximum-scale=5.0, viewport-fit=cover';
 export const viewportFor = (big: boolean): string => (big ? BIG : PLAIN) + REST;
-/** False on the smallest phones, which already show that layout, and on a computer, where the browser's own zoom does this. */
-export const canGrow = (side = Math.min(window.screen?.width ?? 0, window.screen?.height ?? 0), touch = navigator.maxTouchPoints > 0): boolean => touch && side >= SMALLEST + 24 && side < 600;
+const phoneSide = () => Math.min(window.screen?.width ?? 0, window.screen?.height ?? 0);
+/** Do not narrow the viewport on small phones: use the browser's text size
+ * adjustment, preserving existing layout width and pinch-zoom access. */
+export const comfortTextMode = (side = phoneSide(), touch = navigator.maxTouchPoints > 0): 'text' | 'viewport' | 'none' =>
+  !touch || side < SMALLEST || side >= 600 ? 'none' : side < SMALLEST + 24 ? 'text' : 'viewport';
+export const canGrow = (side = phoneSide(), touch = navigator.maxTouchPoints > 0): boolean => comfortTextMode(side, touch) !== 'none';
 export const canBuzz = (): boolean => typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function' && navigator.maxTouchPoints > 0;
 
 const ASKS = /\(\s*prefers-reduced-motion\s*(?::\s*(reduce|no-preference)\s*)?\)/g;
@@ -52,7 +57,12 @@ function setCalm(on: boolean): void {
 export const calmMotion = (): boolean => calm;
 export function applyComfort(now = readComfort()): void {
   if (typeof document === 'undefined') return;
-  const meta = document.querySelector('meta[name="viewport"]'), content = viewportFor(now.big && canGrow());
+  const mode = comfortTextMode();
+  const meta = document.querySelector('meta[name="viewport"]'), content = viewportFor(now.big && mode === 'viewport');
   if (meta && meta.getAttribute('content') !== content) meta.setAttribute('content', content);
+  for (const property of ['text-size-adjust', '-webkit-text-size-adjust']) {
+    if (now.big && mode === 'text') document.documentElement.style.setProperty(property, '112%');
+    else document.documentElement.style.removeProperty(property);
+  }
   if (typeof window.matchMedia === 'function') setCalm(now.calm);
 }

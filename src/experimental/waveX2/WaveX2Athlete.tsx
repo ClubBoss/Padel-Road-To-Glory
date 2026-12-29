@@ -84,7 +84,7 @@ import { ReceiptCollectionPath, type CollectionReceiptTarget } from './ReceiptCo
 import { ReceiptDraws } from './GearDecision';
 import { focusBlock, ppSetProgress, sportCaseReserve } from './economyCopy';
 import { quickLobTrainingChoice } from './quickLobTrainingChoice';
-import { AthletePlayingProfile } from './AthletePlayingProfile';
+import { AthletePlayingProfile, SavedAthleteCadence } from './AthletePlayingProfile';
 import { EquippedKitSpotlight, KitComparisonStage, compareAppearanceNote } from './EquippedKitSpotlight';
 import { AthleteRibbon } from './AthleteRibbon';
 import { CollectionPanel, collectionCompareReturnTarget, collectionSummary } from './CollectionPanel';
@@ -667,7 +667,7 @@ export function WaveX2Athlete({
 
 
   const athleteProfileCard = clubhouse && convergence && detailedKitTotals && convergenceGearRanks && <AthletePlayingProfile
-        state={state} ranks={convergenceGearRanks} ru={ru} t={t} rpg={playingRpg} compact={alphaPresentation}
+        state={state} ranks={convergenceGearRanks} ru={ru} t={t} rpg={playingRpg} compact={alphaPresentation} hideCadence={courtNoir && !ru && training}
         openAttributes={!disabled && progressionPanel ? () => {
           if (tab === 'training') openAttributes();
           else {
@@ -701,7 +701,7 @@ export function WaveX2Athlete({
   const trainingContext = <>{journey}{plan}</>;
   const specialization = training && clubhouse && playingRpg?.techniqueProfileV1 === 'ordinary-techniques-v1' && <AthleteSpecializationCard rpg={playingRpg} delta={state} ru={ru} t={t} />;
   const trainingIdentity = noirDevelop && training ? <div className="r8-identity">
-    <div className="r8-profile-heading"><HeroFace alt="" width={54} height={54}/><div><small>Player profile</small><strong>{displayName || state.athlete.athleteName}</strong></div></div>
+    <div className="r8-profile-heading road14-profile-identity"><HeroFace alt="" width={54} height={54}/><div><strong>{displayName || state.athlete.athleteName}</strong>{athleteProfileCard && playingRpg && <SavedAthleteCadence rpg={playingRpg} t={t} state={state}/>}</div></div>
     {specialization}{talentWorkbench && subTabs.includes('talents') && <button type="button" className="x2-btn cn-primary r9-profile-cta" data-testid="r9-profile-techniques" onClick={()=>{closeSheets();onTab('talents');}}>Manage techniques</button>}{displayNameEditor && <details className="r8-fold"><summary>Name &amp; appearance</summary>{displayNameEditor}</details>}</div>
     : <>{training && displayNameEditor}{specialization}</>;
   /** Career World keeps the page for the choice at hand: everything else is a round picture that opens a sheet. */
@@ -1033,7 +1033,7 @@ export function WaveX2Athlete({
         })}
       </div>
 
-      {openingStrip}
+      {!(noirDevelop && training && subTabs.length === 1) && openingStrip}
       <div role="tabpanel" id={`${tabId}-panel`} aria-labelledby={`${tabId}-${tab}`}
         style={{ display: 'flex', flexDirection: 'column', gap: panelSpacing }}>
       {!premiumWardrobe && trainingIdentity}
@@ -1687,6 +1687,7 @@ export function WaveX2Athlete({
                           : capped ? t('MAX', 'МАКС') : beta ? `${shownRank} → ${shownRank+1}` : '+1'}</span></h3>
                         {noirDevelop ? <div className="cn-drill-effort-row">
                           {!capped && <strong className="x2-num">{effort}/{goal} effort</strong>}
+                          {routes && routes.home.focus === 0 && routes.home.short > 0 && <small className="cn-drill-rank-count" data-testid="cn-drill-rank-count">{routes.home.short === 1 ? 'Next rank after this drill' : `Next rank in ${routes.home.short} short drills`}</small>}
                           {developmentRank > 0 && <small className="road13-drill-development" data-testid="road13-drill-permanent">Development +{developmentRank} · separate</small>}
                         </div> : !capped && <strong className="x2-num">{earthTraining ? t('Effort for +1','Усилия для +1') : t('Effort','Усилие')} {effort}/{goal}</strong>}
                         <div className="x2-meter" role="progressbar" aria-label={t('Earned effort', 'Накопленные усилия')}
@@ -2144,12 +2145,13 @@ export function WaveX2Athlete({
             <Tool id="cw-tool-elements" label="Mastery" title="Element training" icon={Flame}><NoirDevelopment.Provider value={true}>{elementTraining}</NoirDevelopment.Provider></Tool>}
           {training && <Tool id="cw-tool-goals" label="Goals" title="Training goals and plans" icon={ClipboardList}>{noirDevelop ? <div className="r8-goals-sheet">
             {state.development?.home && <p role="status" className="r8-kicker" data-testid="r8-active-drill">{state.development.home.axis} drill · {state.development.home.paused ? 'paused' : 'in progress'}</p>}
-            {!careerPlanLabel && journey}{plan && <details className="r8-fold" open={careerPlanLabel ? true : undefined} onToggle={event=>{if(event.target===event.currentTarget)unfoldContext(event.currentTarget);}}>
-              <summary data-testid="r8-change-plan">Training plan{careerPlanLabel && <> · <span>{careerPlanLabel}</span></>}</summary><div><NoirDevelopment.Provider value={true}>{plan}</NoirDevelopment.Provider></div></details>}
-            {careerPlanLabel && journey && <details className="r8-fold"><summary>Other career goals</summary>{journey}</details>}
+            {plan && <details className="r8-fold" open={careerPlanLabel ? true : undefined} onToggle={event=>{if(event.target===event.currentTarget)unfoldContext(event.currentTarget);}}>
+              <summary data-testid="r8-change-plan">{careerPlanLabel ? <>Training plan · <span>{careerPlanLabel}</span></> : "Choose training focus"}</summary><div><NoirDevelopment.Provider value={true}>{plan}</NoirDevelopment.Provider></div></details>}
+            {!careerPlanLabel && journey}{careerPlanLabel && journey && <details className="r8-fold"><summary>Other career goals</summary>{journey}</details>}
           </div> : <>{trainingContext}{courtNoir && !elementFirst && elementTraining && <details className="cn-athlete-fold"><summary data-testid="cw-tool-elements"><Flame size={19} aria-hidden="true" />Element training</summary><div>{elementTraining}</div></details>}</>}</Tool>}
           {profileTool()}
         </div>}
+        {noirDevelop && training && subTabs.length === 1 && openingStrip}
         {!gearTiles && training && <details className="pv-panel pv-disclosure pv-athlete-more">
           <summary>{t('Training goals and plans', 'Цели и планы тренировок')}</summary>
           {trainingContext}

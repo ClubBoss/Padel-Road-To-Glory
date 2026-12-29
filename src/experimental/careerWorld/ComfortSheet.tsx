@@ -6,7 +6,7 @@ import type { CareerFiles } from '../liveSettlement/careerFile';
 import { CareerFile } from './CareerFile';
 import { CareerSwitch } from './CareerSwitch';
 import { ControlChoice } from './ControlChoice';
-import { applyComfort, canBuzz, canGrow, readComfort, writeComfort, type Comfort } from './comfort';
+import { applyComfort, canBuzz, canGrow, comfortTextMode, readComfort, writeComfort, type Comfort } from './comfort';
 import './comfort.css';
 
 declare const __PADEL_BUILD_ID__: string;
@@ -43,7 +43,7 @@ export function ComfortSheet({ muted, files, trial, onSound, language, onMore, o
       <h3 className="cw-settings-kicker">Display &amp; audio</h3>
       <div className="cw-settings-group">
         <Row id="sound" icon={muted ? VolumeX : Volume2} name="Sound" on={!muted} onToggle={onSound} />
-        {canGrow() && <Row id="big" icon={ALargeSmall} name="Bigger text" on={now.big} onToggle={() => flip('big')} />}
+        {canGrow() && <Row id="big" icon={ALargeSmall} name="Bigger text" note={comfortTextMode() === 'text' ? 'Larger text · same court size' : undefined} on={now.big} onToggle={() => flip('big')} />}
         <Row id="calm" icon={Waves} name="Calm motion" note="No shakes or flashes" on={now.calm} onToggle={() => flip('calm')} />
         {canBuzz() && <Row id="buzz" icon={Vibrate} name="Vibrate on hits" on={now.buzz} onToggle={() => flip('buzz')} />}
       </div>

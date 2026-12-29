@@ -148,7 +148,7 @@ export function MentorBoard({ notebook=false, first, state, inc, act, disabled, 
         </div>
       </div>
       <small className="cn-mentor-sub">Mentors · {world.lessons.length}/{LESSONS.length} lessons complete</small>
-      <div className="cn-mentor-choices">{[0,1,2,3].map(m=>{const teacher=clubMentor(m,false)!,closed=m>state.cleared;return <button key={m} type="button" data-testid={`cw-mentor-${m}`} data-active={active?.mentor===m||undefined} aria-pressed={shown===m} disabled={closed} onClick={()=>pick(m)}>{closed?<Lock size={25} aria-hidden="true"/>:<img src={teacher.face.src} alt="" width={46} height={46} decoding="async"/>}<span><strong>{closed?`Club ${m+1}`:teacher.face.name}</strong><small>{closed?'Locked':`${lessonsDone(world,m)}/6 lessons`}</small></span></button>;})}</div>
+      <div className="cn-mentor-choices">{[0,1,2,3].map(m=>{const teacher=clubMentor(m,false)!,closed=m>state.cleared;return <button key={m} type="button" data-testid={`cw-mentor-${m}`} data-active={active?.mentor===m||undefined} aria-pressed={shown===m} disabled={closed} onClick={()=>pick(m)}>{closed?<Lock size={25} aria-hidden="true"/>:<img src={teacher.face.src} alt="" width={46} height={46} decoding="async"/>}<span><strong>{closed?`Club ${m+1}`:teacher.face.name}</strong><small>{closed?'Locked':active?.mentor===m?'Active lesson':`${lessonsDone(world,m)}/6 lessons`}</small></span></button>;})}</div>
     </section>;
   }
   return <Fold id="cw-mentors" open icon={<GraduationCap size={20} aria-hidden="true" />} title={t('Mentors', 'Наставники')} aside={`${world.lessons.length}/${LESSONS.length}`}>
@@ -272,6 +272,9 @@ export function AmbitionPicker({ notebook=false, next, career, state, inc, act, 
     const exact=matches.filter(a=>a.goal?.brings?.[0]===current?.brings?.[0]);
     const suggested=!mine?(matches.length===1?matches[0]:exact.length===1?exact[0]:undefined):undefined;
     const focus=selected??suggested, other=list.filter(a=>a!==focus), unavailable=disabled||saving||!act;
+    // Present distinct remaining directions without changing their authoritative order or availability.
+    const groups=new Set<string>(), quick=other.filter(a=>{const group=a.id.startsWith('skill-')?'skill':a.id;if(groups.has(group))return false;groups.add(group);return true;}).slice(0,3);
+    const remaining=other.filter(a=>!quick.includes(a));
     const art=(a:Ambition)=><i data-ambition-kind={a.id.startsWith('skill-')||a.id==='collection'?a.id:undefined}><AmbitionArt id={a.id} goal={a.goal!} state={state} inc={inc} ru={ru}/></i>;
     const progress=(g:HorizonGoal)=>g.have<g.need?<span className="cw-bar" style={part(amount(g))} aria-hidden="true"><i /></span>:null;
     const row=(a:Ambition)=> <li key={a.id}><button type="button" data-testid={`cw-ambition-${a.id}`} disabled={unavailable} aria-pressed={mine===a.id} onClick={()=>void commit(a.id)}>{art(a)}<span><strong>{a.name[0]}</strong><small>{a.goal!.title[0]}</small></span>{mine===a.id?<Check size={19} aria-hidden="true"/>:<ChevronDown size={15} style={{transform:'rotate(-90deg)'}} aria-hidden="true"/>}</button></li>;
@@ -283,7 +286,8 @@ export function AmbitionPicker({ notebook=false, next, career, state, inc, act, 
       </section>:career.mine&&!career.mine.goal?<section className="cn-goal-focus" data-testid="cn-goal-focus" data-spotlight="reached"><small>Goal reached</small><strong>{career.mine.name[0]}</strong></section>:current?<section className="cn-goal-focus" data-testid="cn-goal-focus" data-spotlight="step">
         <small>Next on your road</small><div className="cn-goal-focus-body"><i><GoalArt goal={current} state={state} inc={inc} career={career} ru={ru}/></i><span><strong>{current.title[0]}</strong>{progress(current)}</span></div>
       </section>:null}
-      {other.length>0&&((focus||current||career.mine)?<details data-testid="cn-other-goals" className="cn-goal-options"><summary>Other goals <span className="x2-num">{other.length}</span></summary><ul>{other.map(row)}</ul></details>:<ul>{other.map(row)}</ul>)}
+      {quick.length>0&&<section data-testid="cn-available-goals" className="cn-available-goals"><h3>{mine?'Change direction':'Choose a direction'}</h3><ul>{quick.map(row)}</ul></section>}
+      {remaining.length>0&&<details data-testid="cn-other-goals" className="cn-goal-options"><summary>All other goals <span className="x2-num">{remaining.length}</span></summary><ul>{remaining.map(row)}</ul></details>}
       {mine&&<button type="button" className="x2-btn is-quiet cw-wide" data-testid="cw-ambition-clear" disabled={unavailable} onClick={()=>void commit(null)}>Clear personal goal</button>}
       {failed&&<p role="status">Not saved. Try again.</p>}
     </div>;
