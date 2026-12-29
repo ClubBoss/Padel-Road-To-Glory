@@ -224,10 +224,18 @@ it('composes a separate room identity strip, compact earned case beside Play and
   expect(html).toContain('data-testid="cn-identity-strip"');
   expect(html).toMatch(/class="cn-home-play-row"[^>]*>[\s\S]*?data-testid="wx-home-play"[\s\S]*?data-testid="cw-case-open"/);
   expect(html).toContain('data-testid="cn-home-actions"');
+  expect(html).not.toContain('data-attention="true"');
   expect(html.match(/data-testid="cw-room-shop"/g)).toHaveLength(1);
   expect(html.match(/data-testid="cw-room-trophies"/g)).toHaveLength(1);
   expect(html.match(/data-testid="cn-home-work"/g)).toHaveLength(1);
   expect(html).toContain('data-testid="cn-home-work-ready">$18.37 ready');
   expect(html.match(/data-testid="wx-home-play"/g)).toHaveLength(1);
   expect(html.match(/data-testid="cw-case-open"/g)).toHaveLength(1);
+  const withDoor = renderToStaticMarkup(
+    <WaveX2Home state={{...state, cleared: 1, matchSeq: 4, wins: 3}} playtest living experience premium2 clubhouse courtNoir ru={false} t={en=>en}
+      disabled={false} busyPlay={false} onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop} onOpenTraining={noop}
+      onUpgradeHome={noop} onCollect={noop}
+      incremental={{tier:0,tiers:8,world:{titles:['club-0'],bankCents:0,hourCents:1550,firstChampion:{sofia:noop}},panel:null}} />);
+  expect(withDoor).toMatch(/data-testid="cn-home-actions"[^>]*data-attention="true"/);
+  expect(withDoor).toMatch(/data-testid="cn-home-actions"[^>]*>[\s\S]*?<small>Try Sofia<\/small>/);
 });
