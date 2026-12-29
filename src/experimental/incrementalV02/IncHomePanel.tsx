@@ -459,6 +459,7 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
       : null;
   // Only optional purchases move. Income, gains, recording and relocation
   // remain shown and use their existing authority.
+  const compactTrainerCards = compactGym && !ru && careerWorldPage();
   const trainerChoices = (list: ReactNode) => clubhouse
     ? <details className="clubhouse-home-upgrades" data-testid="clubhouse-home-upgrades">
         <summary>
@@ -467,7 +468,9 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
           {upgradesStatus && <small className="clubhouse-home-summary-cue x2-num" data-testid="inc2-upgrades-status">{upgradesStatus}</small>}
           <ChevronDown size={16} aria-hidden="true" />
         </summary>
-        {gymScene && <GymProgressScene inc={inc} t={t} />}
+        {gymScene && (compactTrainerCards
+          ? <details className="inc2-gym-overview"><summary>Gym overview</summary><GymProgressScene inc={inc} t={t} /></details>
+          : <GymProgressScene inc={inc} t={t} />)}
         {peakCap !== null && !busy && wingQuote(inc) !== null && <LegacyWingOffer inc={inc} cashCents={cashCents} act={act} disabled={disabled} t={t} compact={compact} />}
         {peakCap !== null && !busy && !fundingUpFront && <EvenFundingOffer inc={inc} cashCents={cashCents} act={act} disabled={disabled} t={t} compact={compact} onFunded={onFunded} />}
         {list}
@@ -720,15 +723,18 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
             ? '/assets/career-art/icons/home-camera.webp'
             : `/assets/career-art/gym/${k}-${lvl >= 100 ? 3 : lvl >= 50 ? 2 : lvl >= 10 ? 1 : 0}.webp`;
           return (
-            <li key={k} className={'inc2-track' + (full ? ' is-full' : '')} data-testid={`inc2-track-${k}`} tabIndex={gymScene || (moveChoice && lifestyleB) ? -1 : undefined}>
+            <li key={k} className={'inc2-track' + (full ? ' is-full' : '')} data-testid={`inc2-track-${k}`} data-compact-trainer={compactTrainerCards || undefined} tabIndex={gymScene || (moveChoice && lifestyleB) ? -1 : undefined}>
               <div className="inc2-track-top">
                 <img className="inc2-track-art" src={trainerArt} alt="" width={36} height={36} loading="lazy" decoding="async" />
                 <div className="inc2-track-name">
-                  <b>{name}</b>
+                  <b>{compactTrainerCards ? name.replace(/ trainer$/,'') : name}</b>
                   {!computerBudgetId && <small id={finalHomeCapId}>{capped ? finalHomeCapId
                     ? t('Buying cannot improve this capped attribute or unlock another home.',
                       'Покупка не повысит характеристику и не откроет новый дом.')
-                    : t(...choiceCopy.capped) : !ru && state.livingV1 && k!=='computer' ? trainerPreview(k,y,nextY) : <>{benefit} <span className="x2-num">+{perSession(y)}</span>{nextY !== null && <> → <span className={'x2-num' + (isMilestone(c, nextLvl) ? ' inc2-ms' : '')}>+{perSession(nextY)}</span></>}</>}</small>}
+                    : t(...choiceCopy.capped) : compactTrainerCards && !state.livingV1 && k !== 'computer' ? <>
+                    <span className="x2-num">+{perSession(y)}{nextY !== null && perSession(nextY) !== perSession(y) && <> → +{perSession(nextY)}</>}</span> effort/{k === 'endurance' ? 'session' : 'drill'}
+                    {nextY !== null && perSession(nextY) === perSession(y) && ' · same next Lv'}
+                    </> : !ru && state.livingV1 && k!=='computer' ? trainerPreview(k,y,nextY) : <>{benefit} <span className="x2-num">+{perSession(y)}</span>{nextY !== null && (compactGym && !ru && k !== 'computer' && perSession(nextY) === perSession(y) ? <span className="inc2-step-hint"> · unchanged next level</span> : <> → <span className={'x2-num' + (isMilestone(c, nextLvl) ? ' inc2-ms' : '')}>+{perSession(nextY)}</span></>)}</>}</small>}
                   {computerBudgetId && <small id={computerBudgetId} data-testid={computerBudgetId}>
                     {!compareComputer && t(`At ${inc.fans} fans: keep +${perSession(y)} per clip`, `При ${inc.fans} фанатах: без покупки +${perSession(y)} за ролик`)}
                     {computerChoices.map((choice, index) => <span key={choice.name}>{(!compareComputer || index > 0) && <br />}{choice.name} +{choice.fans} · {t(
@@ -762,12 +768,12 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
                   : alternate && !inc.world ? <>{maxAlternate === alternate ? t(...choiceCopy.bothLater) : t(...choiceCopy.later)}: {trackCopy(t, alternate)[0]}</>
                   : ms && milestoneRate && !capped ? <><Star size={11} aria-hidden="true" /> {t(`Level ${ms}: ${mult(milestoneRate)} boost`, `Уровень ${ms}: буст ${mult(milestoneRate)}`)}</> : null}</small>
                 {!full && <>
-                  {(k !== 'computer' || !compareComputer) && <button type="button" className="x2-btn is-small" data-testid={`inc2-buy-${k}`} disabled={busy || one.count < 1}
+                  {(k !== 'computer' || !compareComputer) && <button type="button" className={`x2-btn is-small${compactTrainerCards && !busy && !capped && one.count === 1 && perSession(one.afterYield) > perSession(y) ? ' inc2-buy-primary' : ''}`} data-testid={`inc2-buy-${k}`} disabled={busy || one.count < 1}
                     aria-describedby={[purchaseNote, rankPlanId, computerBudgetId, homeOnlyId, finalHomeCapId, oneReserveId].filter(Boolean).join(' ') || undefined}
                     onClick={() => act({ op: 'buy', track: k, count: 1 })}
                     title={formatCashCents(price)}
                     aria-label={t(`Buy ${name} level ${nextLvl} for ${formatCashCents(price)}`, `Купить ${name}, уровень ${nextLvl}, за ${formatCashCents(price)}`)}>
-                    <span className="x2-num">{compact(price)}</span>
+                    <span className="x2-num">{compactTrainerCards && 'Buy · '}{compact(price)}</span>
                   </button>}
                   <button type="button" className="x2-btn is-small is-quiet" data-testid={`inc2-max-${k}`} disabled={busy || max.count < 2}
                     aria-describedby={[maxNote, rankPlanId, computerBudgetId, homeOnlyId, finalHomeCapId, maxReserveId].filter(Boolean).join(' ') || undefined}
@@ -777,7 +783,8 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
                     {t('Max', 'Макс')} ×{max.count}{max.count >= 2 && <small>{compact(max.cost)}</small>}
                   </button>
                 </>}
-                {oneReserveId && <small className="inc2-max-tradeoff">
+                {(() => {
+                  const tradeoffs = <>                {oneReserveId && <small className="inc2-max-tradeoff">
                   {t('Buy 1', 'Купить 1')}: <span id={oneReserveId}>{cashLeft(one.cost)}</span>
                   {maxReserveId && <> · {t('Max', 'Макс.')}: <span id={maxReserveId}>{cashLeft(max.cost)}</span></>}
                 </small>}
@@ -785,7 +792,12 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
                 {packageCut && <small id={maxNote} className="inc2-max-tradeoff">{
                   t(`After Max: ${trackCopy(t, packageCut.other)[0]} · ${packageCut.before} → ${packageCut.after} affordable levels`,
                     `После «Макс.»: ${trackCopy(t, packageCut.other)[0]} · доступно уровней: ${packageCut.before} → ${packageCut.after}`)
-                }</small>}
+                }</small>}</>;
+                  const hasTradeoffs = oneReserveId || (maxAlternate && maxAlternate !== alternate) || packageCut;
+                  return compactTrainerCards
+                    ? hasTradeoffs && <details className="inc2-trainer-tradeoffs"><summary>Budget details</summary>{tradeoffs}</details>
+                    : tradeoffs;
+                })()}
               </div>
               {moveChoice && !busy && reviewTrainerDrill?.axis === k &&
                 <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}

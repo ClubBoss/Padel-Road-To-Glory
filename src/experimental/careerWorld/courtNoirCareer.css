@@ -1495,3 +1495,23 @@
 .cn-circuit-crown{display:grid;gap:8px}.cn-circuit-crown>span{display:flex;align-items:center;gap:7px;color:#eacb7d;font-size:14px}
 .cn-circuit-caller{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:8px}.cn-circuit-caller>span:last-child{display:grid;gap:4px}
 .cn-circuit-caller>.x2-pair{width:58px;max-width:100%;min-height:0;height:48px}
+
+/* Disclosures are a compact tool list, not competing primary cards. */
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] :is(.cn-folio-archive,.cn-folio-circuit) > details.cn-folio-tool {
+  border-radius: 8px;
+  background: transparent;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] :is(.cn-folio-archive,.cn-folio-circuit) > details.cn-folio-tool > summary {
+  min-height: 44px;
+  padding: 7px 11px;
+  justify-content: flex-start;
+  gap: 10px;
+}
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-folio-tool > summary > svg {
+  flex: none;
+  color: var(--cnc-gold);
+}
+.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-folio-tool > summary > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

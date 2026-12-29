@@ -21,7 +21,7 @@ import { CareerDisclosure } from '../collectionMastery/CareerDrawer';
 import { HonorShelf, StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { ClubSetPlanning } from './ClubSetPlanning';
 import { LivingCareerHeader, LivingCareerLadder } from './LivingCareerHeader';
-import { Swords, Archive, Award, BookOpen, Check, ChevronDown, Coins, Film, Lock, Pause, Play, Trophy, Volume2, VolumeX, X } from 'lucide-react';
+import { Swords, Archive, Award, BookOpen, Check, ChevronDown, Coins, Film, Flag, GraduationCap, Target, UsersRound, Lock, Pause, Play, Trophy, Volume2, VolumeX, X, type LucideIcon } from 'lucide-react';
 import { formatCashCents } from '../../core/economy/ledger';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import {
@@ -276,7 +276,7 @@ export function WaveX2Career({
 
   </>;
   const records = <>
-      {premiumCareer && <CareerDisclosure enabled id="seasons" label={t('Trophies & records','Трофеи и рекорды')}>
+      {premiumCareer && <CareerDisclosure enabled id="seasons" label={courtNoir && !ru && worldPanel ? 'Title history' : t('Trophies & records','Трофеи и рекорды')}>
         <LivingCareerLadder recordsOnly state={state} ru={ru} t={t} chronicle={seasonChronicle}
           onOpenChapter={onOpenChapter} learnedTechnique={learnedTechnique}
           onReviewTechnique={disabled || state.draft || state.tour?.active ? undefined : onReviewTechnique} />
@@ -318,7 +318,7 @@ export function WaveX2Career({
         intent={intent} disabled={disabled} onOpenMatchday={onOpenMatchday} onResumeOrdinaryLive={onResumeOrdinaryLive}
         onReviewTechnique={disabled || state.draft || state.tour?.active ? undefined : onReviewTechnique} /></CareerDisclosure>}
       {careerLife && <details className="clubhouse-career-practice lc-career-details" data-testid="lc-career-details">
-        <summary><span>{t('Athlete story & records', 'История спортсмена и рекорды')}</span><ChevronDown size={16} aria-hidden="true" /></summary>
+        <summary><span>{notebook?'Athlete story & milestones':t('Athlete story & records', 'История спортсмена и рекорды')}</span><ChevronDown size={16} aria-hidden="true" /></summary>
         <AthleteCareerCard state={state} name={athleteName ?? state.athlete.athleteName} ru={ru} t={t}
           disabled={disabled || Boolean(state.draft) || Boolean(state.tour?.active)}
           onPrepare={prepareCareerJourney} />
@@ -571,7 +571,8 @@ export function WaveX2Career({
       <RivalryWall state={state} t={t} ru={ru} />
   </>;
   const tour = state.tour?.active;
-  const bookFold = (label: string, content: ReactNode) => <details className="cn-folio-fold"><summary>{label}</summary>{content}</details>;
+  const bookFold = (label: string, content: ReactNode, Icon: LucideIcon) =>
+    <details className="cn-folio-fold cn-folio-tool"><summary><Icon size={19} aria-hidden="true"/><span>{label}</span></summary>{content}</details>;
   // Show a title only when the career actually owns it. Old saves may know
   // that a club title was earned but not the match/date, so never invent either.
   const world=pilotInc?.world, latest=world?.titles.at(-1), titleId=latest?.[0]??(state.cleared>0?`club-${Math.min(state.cleared,FRONTIERS.length)-1}`:undefined), trophy=titleId&&titleArt(titleId);
@@ -580,7 +581,7 @@ export function WaveX2Career({
       <i>{trophy?<img src={trophy} alt="" width={72} height={72} decoding="async" loading="lazy"/>:<Trophy size={52} aria-hidden="true"/>}</i>
       <div><small>{latest?'Latest recorded title':'Club title earned'}</small><strong>{titleName(titleId)[0].replace(': club title','')}</strong>{latest&&world&&<><span>{latest[2]} <b>{latest[3]}–{latest[4]}</b></span><small>{setLabel(world, latest[1],false)}</small></>}</div>
     </div>:state.matchSeq===0?<strong>First set ahead</strong>:null}
-    <span className="cn-record-totals">{state.matchSeq} {state.matchSeq === 1 ? 'set' : 'sets'} · {state.wins} won · {state.cleared}/{FRONTIERS.length} club titles</span>
+    <span className="cn-record-totals">{state.matchSeq} {state.matchSeq === 1 ? 'set' : 'sets'} · {state.wins} won · {Math.max(0,state.matchSeq-state.wins)} lost · {state.cleared}/{FRONTIERS.length} club titles</span>
   </header>;
   const venueArt = notebook && current ? duetMatchdayBackdrop(current.index, true) : null, crown = !current&&world?crownCall(state,world):undefined;
   const pairFront = <header className="cn-folio-lead" data-testid="cn-career-circuit-line" style={venueArt ? {
@@ -604,8 +605,16 @@ export function WaveX2Career({
       {worldPanel ? <>
         {worldPanel([
           ...(ranked ? [{ id: 'ranked', label: t('Ranked', 'Рейтинг'), icon: Trophy, panel: <div className="cw-rows" data-testid="pv-career-competitions">{ranked}</div> }] : []),
-          ...(pairsOpen ? [{ id: 'pairs', label: t('Pairs', 'Пары'), icon: Swords, panel: <div className="cw-rows" data-testid="cw-career-pairs">{notebook ? <div className="cn-folio cn-folio-circuit">{pairFront}{progress.ready||!current?bookFold(current?'Optional rival matches':'Choose other opponents',plans):plans}{journeyPanel&&bookFold('Athlete journey',journeyPanel)}{crownMasteryPanel && bookFold(tour?'Crown Mastery · after this tour':'Crown Mastery',crownMasteryPanel)}{goalFirst && bookFold('Club map & title history', <>{header}{titleMoment}</>)}{bookFold(state.cleared >= FRONTIERS.length ? 'Post-Crown challenges' : 'Club goals & conversations',tasks)}{bookFold('Rivalries & scouting',<>{circle}{wall}</>)}</div> : <>{goalFirst && header}{titleMoment}{journeyPanel}{tasks}{plans}{circle}{wall}</>}</div> }] : []),
-          { id: 'archive', label: t('Records', 'Архив'), icon: Archive, panel: <div className="cw-rows" data-testid="cw-career-archive">{notebook ? <div className="cn-folio cn-folio-archive">{recordFront}{replay}{story8}{records}{bookFold('Club journal & school',around)}{tour ? deskTools : bookFold('Arena, sponsors & study',deskTools)}</div> : <>{records}{story8}{around}{desk}</>}</div> },
+          ...(pairsOpen ? [{ id: 'pairs', label: t('Pairs', 'Пары'), icon: Swords, panel: <div className="cw-rows" data-testid="cw-career-pairs"> {notebook ? <div className="cn-folio cn-folio-circuit">
+          {pairFront}
+          {progress.ready||!current?bookFold(current?'Other rivals':'Choose opponents',plans,Swords):plans}
+          {journeyPanel&&bookFold('Athlete journey',journeyPanel,Target)}
+          {crownMasteryPanel && bookFold(tour?'Crown Mastery · after tour':'Crown Mastery',crownMasteryPanel,Trophy)}
+          {goalFirst && bookFold('Club map & titles', <>{header}{titleMoment}</>,Flag)}
+          {bookFold(state.cleared >= FRONTIERS.length ? 'Post-Crown challenges' : 'Club goals & conversations',tasks,Target)}
+          {bookFold('Rivalries & scouting',<>{circle}{wall}</>,UsersRound)}
+        </div> : <>{goalFirst && header}{titleMoment}{journeyPanel}{tasks}{plans}{circle}{wall}</>}</div> }] : []),
+          { id: 'archive', label: t('Records', 'Архив'), icon: Archive, panel: <div className="cw-rows" data-testid="cw-career-archive">{notebook ? <div className="cn-folio cn-folio-archive">{recordFront}{replay}{story8}{records}{bookFold('Club journal & school',around,GraduationCap)}{bookFold('Arena, sponsors & study',deskTools,Award)}</div> : <>{records}{story8}{around}{desk}</>}</div> },
         ])}
       </> : <>{header}{records}{titleMoment}{tasks}{story8}{plans}{around}{circle}{desk}{wall}</>}
     </div>
