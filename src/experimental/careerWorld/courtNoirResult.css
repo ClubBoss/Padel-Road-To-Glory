@@ -7,6 +7,8 @@
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] {
   --cn-result-accent: var(--cn-teal);
+  position: relative;
+  isolation: isolate;
   width: min(100%, 460px);
   height: 100dvh;
   min-height: 0;
@@ -14,46 +16,93 @@
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  background:
-    radial-gradient(92% 52% at 50% 24%, rgba(54, 124, 110, 0.36) 0%, rgba(16, 28, 34, 0.86) 62%, var(--cn-ink) 100%),
-    linear-gradient(180deg, rgba(16, 28, 34, 0.56) 0%, rgba(16, 28, 34, 0.92) 56%, var(--cn-ink) 100%),
-    var(--cn-result-venue, none) center top / cover no-repeat,
-    var(--cn-ink);
+  background: var(--cn-ink);
   color: var(--cn-text);
   animation: none;
 }
+/* Dedicated full-bleed painted club/court backdrop: frames the real club
+   architecture, lamps, glass walls, and padel court behind the scoreboard
+   and rewards while keeping every headline and number razor-sharp. */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] > .cn-result-venue-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 44%;
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0.48;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-milestone > .cn-result-venue-art {
+  opacity: 0.56;
+  filter: saturate(1.08) brightness(1.02);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat > .cn-result-venue-art {
+  opacity: 0.34;
+  filter: saturate(0.45) brightness(0.76);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(66% 28% at 50% 21%, rgba(8, 17, 22, 0.54) 0%, rgba(8, 17, 22, 0.14) 68%, transparent 100%),
+    linear-gradient(180deg,
+      rgba(9, 19, 24, 0.58) 0%,
+      rgba(9, 19, 24, 0.3) 26%,
+      rgba(10, 20, 26, 0.44) 56%,
+      rgba(11, 22, 28, 0.72) 82%,
+      rgba(11, 22, 28, 0.94) 100%);
+}
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-milestone {
   --cn-result-accent: var(--cn-gold);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-milestone::before {
   background:
-    radial-gradient(88% 52% at 50% 22%, rgba(232, 184, 78, 0.34) 0%, rgba(34, 31, 22, 0.82) 58%, var(--cn-ink) 100%),
-    linear-gradient(180deg, rgba(18, 26, 30, 0.44) 0%, rgba(16, 28, 34, 0.9) 58%, var(--cn-ink) 100%),
-    var(--cn-result-venue, none) center top / cover no-repeat,
-    var(--cn-ink);
+    radial-gradient(82% 34% at 50% 10%, rgba(244, 204, 96, 0.34) 0%, rgba(244, 204, 96, 0.08) 54%, transparent 86%),
+    radial-gradient(68% 28% at 50% 25%, rgba(10, 18, 22, 0.48) 0%, rgba(10, 18, 22, 0.12) 68%, transparent 100%),
+    linear-gradient(180deg,
+      rgba(14, 20, 22, 0.44) 0%,
+      rgba(10, 20, 25, 0.22) 24%,
+      rgba(10, 20, 26, 0.48) 48%,
+      rgba(11, 22, 28, 0.78) 74%,
+      rgba(11, 22, 28, 0.95) 100%);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat {
   --cn-result-accent: var(--cn-loss);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat::before {
   background:
-    radial-gradient(85% 48% at 50% 24%, rgba(122, 74, 72, 0.24) 0%, rgba(18, 28, 34, 0.9) 60%, var(--cn-ink) 100%),
-    linear-gradient(180deg, rgba(16, 26, 32, 0.66) 0%, rgba(16, 28, 34, 0.95) 54%, var(--cn-ink) 100%),
-    var(--cn-result-venue, none) center top / cover no-repeat,
-    var(--cn-ink);
+    radial-gradient(70% 30% at 50% 21%, rgba(11, 19, 26, 0.56) 0%, rgba(11, 19, 26, 0.18) 68%, transparent 100%),
+    linear-gradient(180deg,
+      rgba(12, 20, 27, 0.58) 0%,
+      rgba(11, 20, 27, 0.36) 24%,
+      rgba(11, 21, 27, 0.68) 52%,
+      rgba(11, 22, 28, 0.88) 76%,
+      rgba(11, 22, 28, 0.96) 100%);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-main {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  padding: max(10px, env(safe-area-inset-top)) var(--cn-gutter) 4px;
+  padding: max(14px, env(safe-area-inset-top)) var(--cn-gutter) 6px;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-scorecard {
   display: grid;
   align-content: start;
-  flex: 0 0 auto;
-  margin-block: auto;
+  flex: 1 0 auto;
+  margin-block: 0;
   gap: clamp(12px, 2.2svh, 18px);
   min-width: 0;
-  padding: 8px 0;
+  padding: clamp(6px, 2svh, 18px) 0 6px;
   text-align: center;
 }
-.x2[data-court-noir] .living-result[data-court-noir-result] .ad-result-spotlight { opacity: .22; pointer-events: none; }
+.x2[data-court-noir] .living-result[data-court-noir-result] .ad-result-spotlight { opacity: .16; pointer-events: none; }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-top {
   display: flex;
   flex-direction: column;
@@ -65,39 +114,39 @@
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-heading h2 {
   font-family: var(--x2-display, system-ui), sans-serif;
-  font-size: clamp(27px, 8.7vw, 38px);
-  line-height: 1.04;
-  color: var(--cn-text);
-  text-shadow: 0 2px 12px rgba(7, 14, 18, 0.72);
+  font-size: clamp(30px, 9.4vw, 42px);
+  line-height: 1.02;
+  color: #f7faf9;
+  text-shadow: 0 3px 18px rgba(4, 10, 14, 0.92), 0 1px 2px rgba(4, 10, 14, 0.96);
   overflow-wrap: break-word;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-milestone .living-result-heading {
   position: relative;
   display: grid;
   justify-items: center;
-  gap: 4px;
+  gap: 5px;
   isolation: isolate;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-milestone .living-result-heading::before {
   content: '';
   position: absolute;
-  top: -14px;
+  top: -18px;
   left: 50%;
-  width: 148px;
-  height: 92px;
+  width: 196px;
+  height: 112px;
   transform: translateX(-50%);
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(241, 212, 119, 0.34), rgba(241, 212, 119, 0.08) 56%, transparent 86%);
+  background: radial-gradient(closest-side, rgba(244, 208, 108, 0.44), rgba(244, 208, 108, 0.1) 58%, transparent 88%);
   z-index: -1;
   pointer-events: none;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-milestone .vw-result-trophy {
-  width: 58px;
-  height: 58px;
-  border-radius: 16px;
-  border: 1px solid rgba(241, 212, 119, 0.54);
-  background: radial-gradient(circle at 50% 40%, rgba(241, 212, 119, 0.22), rgba(16, 28, 34, 0.92));
-  box-shadow: 0 6px 24px rgba(241, 212, 119, 0.24);
+  width: 68px;
+  height: 68px;
+  border-radius: 18px;
+  border: 1.5px solid rgba(244, 212, 120, 0.7);
+  background: radial-gradient(circle at 50% 38%, rgba(244, 208, 108, 0.3), rgba(13, 24, 30, 0.88));
+  box-shadow: 0 10px 30px rgba(241, 204, 98, 0.34), 0 4px 12px rgba(0, 0, 0, 0.55);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-milestone .club-result-earned-title {
   display: grid;
@@ -107,24 +156,27 @@
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-milestone .club-result-earned-title small {
   font-size: 12px;
-  font-weight: 700;
-  letter-spacing: .06em;
+  font-weight: 800;
+  letter-spacing: .09em;
   text-transform: uppercase;
-  color: rgba(247, 224, 152, 0.88);
+  color: #fce4a4;
+  text-shadow: 0 2px 10px rgba(4, 10, 14, 0.9);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-milestone .living-result-heading h2 {
-  color: #fae3a2;
-  text-shadow: 0 2px 16px rgba(232, 184, 78, 0.38), 0 2px 8px rgba(7, 14, 18, 0.8);
+  color: #fce6a6;
+  text-shadow: 0 3px 22px rgba(241, 196, 78, 0.45), 0 2px 10px rgba(4, 10, 14, 0.92);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-mode-venue {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   white-space: nowrap;
-  padding: 2px 8px;
+  padding: 3px 10px;
   border-radius: 999px;
-  background: rgba(12, 24, 30, 0.65);
-  border: 1px solid rgba(146, 223, 207, 0.2);
+  background: rgba(10, 20, 26, 0.74);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(154, 226, 212, 0.24);
+  color: #eaf5f3;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-top .living-result-mode {
   display: flex;
@@ -138,82 +190,102 @@
   color: var(--cn-result-accent);
   font-size: 12px;
   font-weight: 700;
+  text-shadow: 0 1px 8px rgba(4, 10, 14, 0.9);
 }
+/* Heroic broadcast faceoff: larger overlapping portraits framing a bold court score. */
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-board {
-  --cn-pair-bust: clamp(30px, 12vw, 53px);
+  --cn-pair-bust: clamp(50px, 17vw, 72px);
   --result-portrait: var(--cn-pair-bust);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 6px;
-  padding: 0;
+  gap: 4px;
+  padding: 6px 0 4px;
   border: 0;
   background: none;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-board:not(.living-result-paired-board) { display: flex; justify-content: space-between; }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-paired-board :is(.living-result-own-label, .living-result-rival) {
   grid-template-rows: auto auto;
+  justify-items: center;
   width: 100%;
   min-width: 0;
   align-content: center;
-  color: var(--cn-text);
+  color: #f4f8f7;
   font-size: 13px;
+  font-weight: 700;
   line-height: 1.2;
-  gap: 6px;
+  gap: 7px;
+  text-shadow: 0 2px 10px rgba(4, 10, 14, 0.96);
 }
-.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-rival strong { color: var(--cn-text); }
-.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .club-result-pair-art {
-  display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-rival strong { color: #f4f8f7; }
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .club-result-pair-art,
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .club-result-rival-art {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
   max-width: 100%;
-  width: calc(var(--cn-pair-bust) * 2 + 4px);
-  gap: 4px;
+  gap: 0;
   border: 0;
   background: none;
 }
-.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .club-result-rival-art { width: min(100%, calc(var(--cn-pair-bust) * 2 + 4px)); gap: 4px; }
-.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] :is(.club-result-pair-art > img,.club-result-rival-art .x3-bust-tile) {
-  width: 100%; height: auto; aspect-ratio: 1; max-height: var(--cn-pair-bust); min-width: 0;
-  border: 1px solid var(--cn-line); border-radius: 9px; box-shadow: none; background: var(--cn-surface);
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] :is(.club-result-pair-art > img, .club-result-rival-art .x3-bust-tile) {
+  width: var(--cn-pair-bust);
+  height: var(--cn-pair-bust);
+  max-height: var(--cn-pair-bust);
+  flex: 0 0 auto;
+  min-width: 0;
+  border: 1.5px solid rgba(188, 214, 218, 0.34);
+  border-radius: 14px;
+  box-shadow: 0 8px 22px rgba(4, 10, 14, 0.65);
+  background: #14262e;
 }
-.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .club-result-rival-art .x3-bust-tile { flex: 0 1 var(--cn-pair-bust); }
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] :is(.club-result-pair-art > img + img, .club-result-rival-art .x3-bust-tile + .x3-bust-tile) {
+  margin-inline-start: -13px;
+  box-shadow: -3px 0 0 #0c171e, 0 8px 22px rgba(4, 10, 14, 0.65);
+}
 /* Instant emotional winner/loser readability on the faceoff scoreboard. */
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-paired-board[data-side-win='near'] .club-result-pair-art > img {
-  border-color: color-mix(in srgb, var(--cn-result-accent) 68%, var(--cn-line));
-  box-shadow: 0 0 14px color-mix(in srgb, var(--cn-result-accent) 26%, transparent);
+  border-color: color-mix(in srgb, var(--cn-result-accent) 82%, #fff);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--cn-result-accent) 34%, transparent), 0 8px 22px rgba(4, 10, 14, 0.65);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-paired-board[data-side-win='near'] .club-result-pair-art > img + img {
+  box-shadow: -3px 0 0 #0c171e, 0 0 18px color-mix(in srgb, var(--cn-result-accent) 34%, transparent), 0 8px 22px rgba(4, 10, 14, 0.65);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-paired-board[data-side-win='near'] .living-result-rival {
-  opacity: .76;
+  opacity: .72;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-paired-board[data-side-win='far'] .living-result-own-label {
   opacity: .84;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-paired-board[data-side-win='far'] .club-result-rival-art .x3-bust-tile {
-  border-color: rgba(214, 152, 138, 0.45);
+  border-color: rgba(226, 156, 142, 0.56);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-score-pair {
   display: flex; align-items: center; justify-content: center;
-  font-size: clamp(48px,16vw,72px);
-  line-height: .95;
-  gap: 5px;
-  color: var(--cn-text);
+  font-size: clamp(54px, 17.5vw, 78px);
+  line-height: .9;
+  gap: 4px;
+  padding-inline: 2px;
+  color: #fff;
   font-variant-numeric: tabular-nums;
-  text-shadow: none;
+  text-shadow: 0 4px 22px rgba(4, 10, 14, 0.94), 0 2px 4px rgba(4, 10, 14, 0.95);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-score-pair > .cn-score-dash {
-  color: rgba(214, 228, 232, 0.45);
-  font-size: .72em;
+  color: rgba(224, 236, 238, 0.44);
+  font-size: .68em;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-score-pair > span:not([data-win]):not(.cn-score-dash) {
   color: rgba(218, 232, 235, 0.56);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-victory .living-result-score-pair > span[data-win] {
-  color: #f4fbf8;
-  text-shadow: 0 2px 18px rgba(141, 223, 206, 0.36);
+  color: #f6fffc;
+  text-shadow: 0 4px 24px rgba(132, 232, 208, 0.42), 0 2px 4px rgba(4, 10, 14, 0.95);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-milestone .living-result-score-pair > span[data-win] {
   color: #fce7a8;
-  text-shadow: 0 2px 20px rgba(241, 212, 119, 0.42);
+  text-shadow: 0 4px 26px rgba(244, 204, 98, 0.52), 0 2px 4px rgba(4, 10, 14, 0.95);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cn-result-reaction {
   margin: 0;
@@ -244,33 +316,81 @@
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.cw-case-hero) .living-result-actions > .x2-cta.is-block {
   border: 1px solid var(--cn-line); background: var(--cn-surface); color: var(--cn-text); box-shadow: none; min-height: var(--cn-hit);
 }
+/* De-boxed reward ribbon: bold floating numerals on the dark canvas, no table box. */
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .x2-gains {
   border: 0;
-  border-block: 1px solid rgba(154, 198, 202, 0.16);
-  padding: 8px 4px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.032);
+  border-top: 1px solid rgba(164, 212, 210, 0.13);
+  border-bottom: 1px solid rgba(164, 212, 210, 0.13);
+  padding: 8px 0;
+  border-radius: 0;
+  background: transparent;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .x2-gain > span {
-  font-size: 11.5px;
-  letter-spacing: .04em;
+  font-size: 11px;
+  letter-spacing: .06em;
   text-transform: uppercase;
-  color: var(--cn-muted);
+  color: rgba(196, 218, 220, 0.72);
 }
-.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .x2-gain > strong { color: var(--cn-gold); font-size: clamp(23px,7vw,28px); }
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .x2-gain > strong { color: var(--cn-gold); font-size: clamp(24px, 7.2vw, 30px); }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .x2-gain:nth-child(2) > strong { color: var(--cn-teal); }
+/* On defeat, keep rewards calm and compact (one inline strip, not an invoice block). */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat .x2-gains {
+  padding: 6px 0;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat .x2-gain {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 7px;
+  min-height: 0;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat .x2-gain > strong {
+  font-size: 19px;
+}
+/* De-boxed Road to Title strip: open horizontal progress line instead of another card slab. */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cr-road {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 4px 2px;
+  min-height: 46px;
+}
+/* When a victory unlocks the Title Set, give THAT milestone a soft golden spotlight (the one hero). */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-victory .cr-road[data-open] {
+  border-radius: 14px;
+  padding: 10px 12px;
+  background: linear-gradient(95deg, rgba(241, 212, 119, 0.14), rgba(241, 212, 119, 0.04) 70%, transparent);
+  border-inline-start: 3px solid var(--cn-gold);
+}
+/* Club Title New Club arrival: the one golden focal hero on S25 (soft ambient glow, lighter border). */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cr-next {
+  border: 1px solid rgba(241, 212, 119, 0.42);
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(241, 212, 119, 0.16), transparent 64%),
+    rgba(16, 30, 36, 0.78);
+  box-shadow: 0 12px 32px rgba(4, 10, 14, 0.45);
+}
+/* Banked case on routine win/title: clean floating loot strip, no heavy bordered box. */
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-case-saved {
   width: 100%;
   margin: 0;
-  padding: 7px 14px 7px 10px;
-  border: 1px solid rgba(241, 212, 119, 0.34);
-  border-radius: var(--cn-radius);
-  background: linear-gradient(95deg, rgba(241, 212, 119, 0.12), rgba(22, 42, 48, 0.78) 65%);
+  padding: 6px 10px 6px 6px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(241, 212, 119, 0.14), rgba(14, 26, 33, 0.54) 70%);
+  backdrop-filter: blur(6px);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-case-saved img {
+  filter: drop-shadow(0 4px 12px rgba(241, 204, 98, 0.28));
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-actions {
+  position: relative; z-index: 1;
   display: grid; grid-template-columns: minmax(0,1fr); flex-shrink: 0;
   gap: 6px; padding: 8px var(--cn-gutter) max(8px, env(safe-area-inset-bottom));
-  border-top: 1px solid var(--cn-line); background: var(--cn-ink);
+  border-top: 1px solid rgba(154, 198, 202, 0.16);
+  background: linear-gradient(180deg, rgba(11, 22, 28, 0.8), rgba(11, 22, 28, 0.96));
+  backdrop-filter: blur(8px);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-result-foot {
   display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 3px;
@@ -281,62 +401,91 @@
   border: 0; background: none; box-shadow: none; color: var(--cn-muted);
   font: 600 13px/1.2 var(--x2-body,system-ui,sans-serif);
 }
+/* Defeat coaching: ONE editorial coach takeaway, never a report sheet. */
 .x2[data-court-noir] .living-result[data-court-noir-result] .cw-loss { text-align: left; }
-/* A diagnosis is two text lines/paragraphs, not a three-cell icon row.
-   Keep the verified explanation readable before its Practice/drill action. */
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-loss > .cw-loss-diagnosis {
-  grid-template-columns: minmax(0,1fr); min-width: 0; min-height: 0; margin: 0; padding: 8px 12px; gap: 3px;
+  grid-template-columns: minmax(0,1fr); min-width: 0; min-height: 0; margin: 0; padding: 10px 14px 8px; gap: 3px;
+  border: 0;
   border-inline-start: 3px solid var(--cn-gold);
+  background: linear-gradient(95deg, rgba(241, 212, 119, 0.12), rgba(20, 35, 42, 0.72) 55%);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-loss > .cw-loss-diagnosis strong {
-  font-size: 14px;
-  color: #f6e7bd;
+  font-size: 15px;
+  color: #fae8be;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-loss > .cw-loss-diagnosis small {
-  font-size: 12.5px;
-  line-height: 1.32;
-  color: #cbdcdf;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #d2e2e4;
 }
-/* Compact inline skill-point banner on defeat so coaching + Rematch stay primary. */
+/* De-boxed inline skill-point link on defeat: zero competing box above Rematch. */
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat .living-result-earned-development {
-  padding: 6px 10px;
+  padding: 2px 2px;
   gap: 8px;
-  border-color: rgba(141, 223, 206, 0.24);
-  background: rgba(20, 36, 43, 0.72);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat .living-result-earned-development .living-result-point-emblem {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(141, 223, 206, 0.12);
+  color: var(--cn-teal);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat .living-result-earned-development strong {
   font-size: 13.5px;
+  font-weight: 650;
+  color: #d4e6e4;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat .living-result-earned-development > button {
   min-height: 44px;
-  padding: 6px 12px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(141, 223, 206, 0.38);
+  background: rgba(141, 223, 206, 0.1);
+  color: var(--cn-teal);
   font-size: 12.5px;
+  font-weight: 700;
 }
-.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] :is(.cw-loss > button, .living-result-item-spotlight,.wf-first-gear,.living-result-earned-development) {
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] :is(.living-result-item-spotlight,.wf-first-gear) {
   min-height: var(--cn-hit); border: 1px solid var(--cn-line); background: var(--cn-surface); border-radius: var(--cn-radius); box-shadow: none;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-loss > button {
+  min-height: var(--cn-hit); border: 0; border-inline-start: 3px solid var(--cn-teal);
+  background: rgba(20, 38, 45, 0.78); border-radius: 12px; box-shadow: none; padding-inline: 14px;
 }
 .x2[data-court-noir] .living-result[data-court-noir-result] :is(button,summary):focus:not(:focus-visible) { outline: none; }
 .x2[data-court-noir] .living-result[data-court-noir-result] :is(button,summary):focus-visible { outline: 2px solid var(--cn-teal); outline-offset: 2px; }
 /* One read: the verified observation and the action which exercises it. */
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-loss[data-recovery-action] { gap: 0; }
-.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-loss[data-recovery-action] > .cw-loss-diagnosis { border-radius: var(--cn-radius) var(--cn-radius) 0 0; border-bottom: 0; }
-.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-loss[data-recovery-action] > button { border-radius: 0 0 var(--cn-radius) var(--cn-radius); padding-block: 4px; color: var(--cn-teal); }
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-loss[data-recovery-action] > .cw-loss-diagnosis { border-radius: 12px 12px 0 0; }
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-loss[data-recovery-action] > button {
+  border-radius: 0 0 12px 12px;
+  border-top: 1px solid rgba(141, 223, 206, 0.16);
+  padding-block: 6px;
+  color: var(--cn-teal);
+}
 .x2[data-court-noir] .cw-loss[data-recovery-action="practice"] > button span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; }
 .x2[data-court-noir] .living-result[data-court-noir-result] .cw-loss > button > svg:last-child { margin-inline-start: auto; flex: none; }
-/* Existing earned receipt reveal: all pages still follow the actual receipt.
+/* Existing earned receipt reveal: atmospheric stadium spotlight over deep Court Noir ink.
    A closed chest is always neutral (never show its grade before revealing). */
 .x2.x2.x2.x2.x2.x2[data-court-noir] dialog.cw-case[data-court-noir-reveal][open] {
   color: var(--cn-text);
   justify-content: flex-start;
   gap: 12px;
   padding: max(var(--cn-gutter),env(safe-area-inset-top)) max(var(--cn-gutter),env(safe-area-inset-right)) max(var(--cn-gutter),env(safe-area-inset-bottom)) max(var(--cn-gutter),env(safe-area-inset-left));
-  background: radial-gradient(85% 50% at 50% 47%, var(--plate-glow,#29433e), transparent 82%),var(--cn-ink);
+  background:
+    radial-gradient(64% 34% at 50% 0%, color-mix(in srgb, var(--plate-glow, #f1d477) 26%, transparent), transparent 72%),
+    radial-gradient(88% 52% at 50% 46%, color-mix(in srgb, var(--plate-glow, #29433e) 62%, #13252c), transparent 82%),
+    var(--cn-ink);
 }
-.x2.x2.x2.x2.x2.x2[data-court-noir] dialog.cw-case[data-court-noir-reveal]:not([data-open]) { background: radial-gradient(85% 50% at 50% 47%,#28453b,transparent 82%),var(--cn-ink); }
+.x2.x2.x2.x2.x2.x2[data-court-noir] dialog.cw-case[data-court-noir-reveal]:not([data-open]) {
+  background:
+    radial-gradient(62% 30% at 50% 0%, rgba(241, 212, 119, 0.16), transparent 70%),
+    radial-gradient(86% 50% at 50% 48%, #28483e, transparent 80%),
+    var(--cn-ink);
+}
 .x2[data-court-noir] .cw-case[data-court-noir-reveal] .cw-reveal-heading {
   width: min(100%,400px); display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center;
   gap: 6px; justify-items: start; flex-shrink: 0;
@@ -400,8 +549,12 @@
 /* The user may skip the chest motion, reveal, or leave without fitting. On
    narrow/short phones keep those hit areas and compress only the artwork. */
 @media (max-width: 350px), (max-height: 650px) {
-  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-main { padding-inline: 12px; }
-  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-scorecard { gap: 7px; padding-block: 3px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-main { padding-inline: 12px; padding-top: max(6px, env(safe-area-inset-top)); }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-scorecard { gap: 5px; padding-block: 1px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-board { --cn-pair-bust: clamp(44px, 15.5vw, 56px); padding-block: 1px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-loss > .cw-loss-diagnosis { padding: 6px 10px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] :is(.club-result-pair-art > img + img, .club-result-rival-art .x3-bust-tile + .x3-bust-tile) { margin-inline-start: -10px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-score-pair { font-size: clamp(44px, 15vw, 58px); }
   .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-milestone .living-result-heading { display: flex; justify-content: center; align-items: center; gap: 10px; }
   .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-milestone .vw-result-trophy { width: 46px; height: 46px; border-radius: 12px; }
   .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-milestone .club-result-earned-title { justify-items: start; text-align: left; }
@@ -410,8 +563,8 @@
   .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-top .living-result-mode { gap: 3px; line-height: 1.2; }
   .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-scorecard .cw-case-hero > strong { min-height: 44px; }
   .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .x2-gains { padding-block: 5px; }
-  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .x2-gain > strong { font-size: 21px; }
-  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-case-saved { min-height: 48px; padding: 5px 10px 5px 8px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .x2-gain > strong { font-size: 20px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-case-saved { min-height: 44px; padding: 3px 6px 3px 2px; }
   .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-case-saved img { width: 38px; height: 38px; }
   .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-actions { padding-inline: 12px; }
   .x2.x2.x2.x2.x2.x2[data-court-noir] dialog.cw-case[data-court-noir-reveal][open] { gap: 5px; padding-top: max(8px,env(safe-area-inset-top)); padding-bottom: max(8px,env(safe-area-inset-bottom)); }

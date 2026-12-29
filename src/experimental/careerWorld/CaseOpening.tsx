@@ -92,7 +92,7 @@ export async function confirmCaseWear(id:ModelId,write:(id:ModelId)=>unknown,loc
 
 /** The opening is a tap-through of already-earned items. Skip always goes directly to the summary. */
 export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining = 0, disabled, firstJourney = false, rpg, courtNoir = false }: { receipt: ArchiveCase; firstJourney?: boolean; courtNoir?: boolean; rpg?: RpgState; state: DeltaState; onWear: (id: ModelId) => unknown; onClose: () => void; onNext?: () => void; remaining?: number; disabled?: boolean }) {
-  const box = useRef<HTMLDialogElement>(null), wearBtn = useRef<HTMLButtonElement>(null), nextCaseBtn = useRef<HTMLButtonElement>(null), done = useRef<HTMLButtonElement>(null), next = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDialogElement>(null), done = useRef<HTMLButtonElement>(null), next = useRef<HTMLButtonElement>(null);
   const [step, setStep] = useState(() => typeof window === 'undefined' || typeof window.matchMedia !== 'function' || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches ? STEPS.length : 0);
   const pages = caseRevealPages(receipt);
   const wearWrite = useRef(false), [wearing, setWearing] = useState(false), [wearFailed, setWearFailed] = useState(false);
@@ -111,11 +111,7 @@ export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining
   const skip = () => { setStep(STEPS.length); setPageIndex(pages.length - 1); };
   useEffect(() => { const node = box.current; if (node && !node.open) if (node.showModal) node.showModal(); else node.open = true; }, []);
   useEffect(() => { if (open) return; const timer = window.setTimeout(() => setStep(i => Math.min(i + 1, STEPS.length)), STEPS[step]); return () => window.clearTimeout(timer); }, [open, step]);
-  useEffect(() => {
-    if (!open) return;
-    const target = summary ? (wearBtn.current ?? nextCaseBtn.current ?? done.current) : next.current;
-    target?.focus({ preventScroll: true });
-  }, [open, summary]);
+  useEffect(() => { if (open) (summary ? done.current : next.current)?.focus({ preventScroll: true }); }, [open, summary]);
   // Only after the player starts opening: warm the actual receipt art while
   // the chest animates, without blocking the first tap or fetching other cases.
   useEffect(() => { box.current?.querySelectorAll<HTMLImageElement>('.cw-case-preload img').forEach(img => { void img.decode?.().catch(() => {}); }); }, []);
@@ -178,8 +174,8 @@ export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining
           {(receipt.ppHalf > 0 || receipt.cashCents > 0) && <p className="cw-case-extra" aria-label="Rewards from this case">{receipt.cashCents > 0 && <span data-loot="cash"><Coins aria-hidden="true" size={19} /><b>+{formatResultCash(receipt.cashCents, false)}</b><small>Cash</small></span>}{receipt.ppHalf > 0 && <span data-loot="pp"><PadelBallIcon size={19} /><b>+{receipt.ppHalf / 2} Padel Points</b></span>}</p>}</>}
       </div>
       {!summary ? <footer><button ref={next} type="button" className="cw-tap-cue" data-testid="cw-case-advance" onClick={event => { event.stopPropagation(); advance(); }}>{pageIndex + 1 === pages.length - 1 ? 'Tap for summary' : 'Tap anywhere'}</button></footer>
-        : <footer>{wearing && <small role="status">Saving your kit…</small>}{wearFailed && <small role="status">Could not wear it. Try again or continue without changing your kit.</small>}{wear && <button ref={wearBtn} type="button" className="x2-cta is-block" data-testid="cw-case-wear" disabled={disabled || wearing} onClick={() => wearOne(wear,firstJourney)}>{firstJourney ? 'Wear & continue' : 'Wear it'}</button>}
-          {onNext && remaining > 0 && <button ref={nextCaseBtn} type="button" className={courtNoir&&wear?'cw-case-next-secondary':'x2-cta is-block'} data-testid="cw-case-next" disabled={disabled || wearing} onClick={nextCase}>Next case · {remaining} left</button>}
+        : <footer>{wearing && <small role="status">Saving your kit…</small>}{wearFailed && <small role="status">Could not wear it. Try again or continue without changing your kit.</small>}{wear && <button type="button" className="x2-cta is-block" data-testid="cw-case-wear" disabled={disabled || wearing} onClick={() => wearOne(wear,firstJourney)}>{firstJourney ? 'Wear & continue' : 'Wear it'}</button>}
+          {onNext && remaining > 0 && <button type="button" className={courtNoir&&wear?'cw-case-next-secondary':'x2-cta is-block'} data-testid="cw-case-next" disabled={disabled || wearing} onClick={nextCase}>Next case · {remaining} left</button>}
           <button ref={done} type="button" className={wear || remaining > 0 ? 'cw-case-later' : 'x2-cta is-block'} data-testid="cw-case-done" disabled={wearing} onClick={close}>{wear && (courtNoir||!remaining) ? 'Keep current kit' : 'Done'}</button></footer>}
     </>}
   </dialog>;

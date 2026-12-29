@@ -75,8 +75,8 @@
 .x2.x2.x2 .cw-case-items[data-many] .alpha-item-frame { width: min(33vw, 16svh, 140px); height: min(33vw, 16svh, 140px); }
 .cw-case-items[data-many] .cw-reveal-item { min-height: min(37vw, 18svh, 150px); }
 .x2 .cw-case-items[data-many] > li > strong { font-size: 14px; }
-.cw-case-extra { display: flex; justify-content: center; gap: 8px; width: 100%; max-width: 360px; margin: 0; color: #ffe08a; }
-.cw-case-extra > span { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; flex: 1 1 0; min-height: 40px; padding: 7px 10px; background: #ffffff0c; border: 1px solid #ffffff1c; border-radius: 12px; font-size: 13.5px; white-space: nowrap; }
+.cw-case-extra { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; max-width: 360px; margin: 0; color: #ffe08a; }
+.cw-case-extra > span { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 6px; min-width: 0; flex: 1 1 132px; min-height: 40px; padding: 7px 10px; background: #ffffff0c; border: 1px solid #ffffff1c; border-radius: 12px; font-size: 13.5px; text-align: center; overflow-wrap: anywhere; }
 .cw-case-extra > span > svg { flex: none; }
 .cw-case-extra > span > b { font-variant-numeric: tabular-nums; line-height: 1.1; }
 .cw-case-extra > span > small { color: #c7d9de; font-size: 12px; line-height: 1.1; }

@@ -109,4 +109,45 @@ describe('Match -> Result -> Reward -> Next Match UX wave invariants', () => {
     expect(restoredHtml).toContain('data-page="summary"');
     expect(restoredHtml).toContain('data-loot="cash"');
   });
+
+  it('Court Noir Result uses a real painted matchday venue backdrop element and de-boxed hierarchy', () => {
+    const css = readFileSync(new URL('../careerWorld/courtNoirResult.css', import.meta.url), 'utf8');
+    expect(css).toContain('> .cn-result-venue-art');
+    expect(css).toContain('--cn-pair-bust: clamp(50px, 17vw, 72px)');
+    expect(css).toContain('.living-result[data-court-noir-result].is-defeat .living-result-earned-development');
+    const tsx = readFileSync(new URL('./LivingResult.tsx', import.meta.url), 'utf8');
+    expect(tsx).toContain('className="cn-result-venue-art"');
+    expect(tsx).toContain('/assets/career-art/matchday/');
+  });
+
+  it('keeps safe Keep/Done keyboard focus on earned summary and allows long currency values to wrap cleanly', () => {
+    const caseTsx = readFileSync(new URL('../careerWorld/CaseOpening.tsx', import.meta.url), 'utf8');
+    expect(caseTsx).toContain('(summary ? done.current : next.current)?.focus({ preventScroll: true })');
+    expect(caseTsx).not.toContain('wearBtn');
+
+    const caseCss = readFileSync(new URL('../careerWorld/caseOpening.css', import.meta.url), 'utf8');
+    expect(caseCss).toContain(':focus-visible');
+    expect(caseCss).toContain('.cw-case-extra { display: flex; flex-wrap: wrap;');
+    expect(caseCss).toContain('overflow-wrap: anywhere');
+
+    const id = '1:shorts:common' as const;
+    const longReceipt = {
+      kind: 'earned',
+      milestone: 'milestone:title:4',
+      seq: 42,
+      tier: 4,
+      draws: [{ id, duplicate: false }],
+      ppHalf: 250,
+      cashCents: 1_250_000,
+    } as unknown as ArchiveCase;
+    const state = {
+      archive: { cases: [longReceipt], owned: [id], equipped: {} },
+    } as unknown as DeltaState;
+    const html = renderToStaticMarkup(
+      <CaseOpening courtNoir receipt={longReceipt} state={state} onWear={() => {}} onClose={() => {}} />,
+    );
+    expect(html).toContain('+$12,500');
+    expect(html).toContain('+125 Padel Points');
+    expect(html).toContain('data-testid="cw-case-done"');
+  });
 });

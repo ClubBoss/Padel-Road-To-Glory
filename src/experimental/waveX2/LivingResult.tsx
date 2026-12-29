@@ -1359,13 +1359,14 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
   </>;
   const resultVenueSlugs = ['municipal-club', 'regional-clay-circuit', 'coastal-masters', 'champions-arena'] as const;
   const resultVenueIdx = playedVenue?.index ?? titleFrontier?.index ?? Math.min(3, Math.max(0, state.cleared));
-  const resultVenueStyle = noirScene
-    ? ({ '--cn-result-venue': `url("/assets/career-art/matchday/${resultVenueSlugs[resultVenueIdx] ?? 'champions-arena'}.webp")` } as React.CSSProperties)
+  const resultVenueSrc = noirScene
+    ? `/assets/career-art/matchday/${resultVenueSlugs[resultVenueIdx] ?? 'champions-arena'}.webp`
     : undefined;
   return (
     <div ref={dialog} onKeyDown={keyboardSafe ? keepFocus : undefined} className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
-      <section ref={adaptiveReceipt ? receiptSheet : undefined} style={resultVenueStyle} className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone} data-result-recognition={arenaRecognition?.kind ?? (firstCareerWin ? 'first-win' : titleArt ? 'club-title' : undefined)} data-club-result={clubhouse || undefined} data-alpha-art={typeof location !== 'undefined' &&
+      <section ref={adaptiveReceipt ? receiptSheet : undefined} className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone} data-result-recognition={arenaRecognition?.kind ?? (firstCareerWin ? 'first-win' : titleArt ? 'club-title' : undefined)} data-club-result={clubhouse || undefined} data-alpha-art={typeof location !== 'undefined' &&
         unifiedAlphaEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)) || undefined} data-payoff-first={showPayoffBeforeReview || undefined} data-receipt-adaptive={adaptiveReceipt || undefined} data-first-win-gear={prioritizeFirstWinGear || undefined} data-premium-result-pilot={premiumVisualResult || undefined} data-calm={calm || undefined} data-court-noir-result={noirScene || undefined} data-news={news}>
+        {resultVenueSrc && <img className="cn-result-venue-art" src={resultVenueSrc} alt="" aria-hidden="true" decoding="async" />}
         <div className="living-result-main" ref={adaptiveReceipt ? receiptBody : undefined} {...(adaptiveReceipt && !accessibleSummary ? { tabIndex: -1 } : undefined)} {...(accessibleSummary && {
           'data-testid': 'next-result-summary',
           tabIndex: 0,
