@@ -68,7 +68,7 @@ import { angleAccess } from '../../lib/legacies/progression';
 import { MatchdayTrainingCommitment } from './MatchdayTrainingCommitment';
 import { revealFocusedMatchdayControl } from './matchdayFocus';
 import { partnerPortrait } from './PlaytestKit';
-import { Award, BarChart3, ChevronDown, Crown, ChevronRight, Users, Dumbbell, FastForward, Play, RotateCcw, Shield, Sparkles, Swords, Target, Trophy, X } from 'lucide-react';
+import { Award, BarChart3, Check, ChevronDown, Crown, ChevronRight, Users, Dumbbell, FastForward, Play, RotateCcw, Shield, Shirt, Sparkles, Swords, Target, Trophy, X } from 'lucide-react';
 import { meeting, recordedSets } from '../livingWorld7/worldModel';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -815,9 +815,9 @@ export function WaveX2Matchday({
   const paceSetup = (paceScope && !alone && <div className="x2-pace-choice" role="group"
               aria-label={t('Set pace', 'Темп сета')}>
               <button type="button" className="x2-btn is-quiet" data-testid="wx-pace-1" aria-pressed={!quicker}
-                onClick={() => setPace({scope:paceScope,faster:false})}>{t('Standard · 1×', 'Обычный · 1×')}</button>
+                onClick={() => setPace({scope:paceScope,faster:false})}>{!quicker && <Check size={14} aria-hidden="true" />}{t('Standard · 1×', 'Обычный · 1×')}</button>
               <button type="button" className="x2-btn is-quiet" data-testid="wx-pace-3" aria-pressed={quicker}
-                onClick={() => setPace({scope:paceScope,faster:true})}>{t('Quicker Auto · 3×', 'Авто быстрее · 3×')}</button>
+                onClick={() => setPace({scope:paceScope,faster:true})}>{quicker && <Check size={14} aria-hidden="true" />}{t('Quicker Auto · 3×', 'Авто быстрее · 3×')}</button>
             </div>);
   const titlePick = (championReady && (
             <button
@@ -982,9 +982,24 @@ export function WaveX2Matchday({
     </button> : undefined;
   const scoutRead = careerWorldPage() && !ru && rivalName ? planMatchupRead(rivalName, displayPlan, rivalHistory?.(rivalName), (call ?? calledDraft)?.style) : undefined;
   const scoutNote = noirPlan ? scoutRead?.fitNote : scoutRead?.historyNote ?? scoutRead?.fitNote;
-  const scoutTechnical = noirPlan && scouting && scoutRead?.tendency ? <div className="cn-scout-technical">
-    <span className="road11-scout-type">{scoutRead.tendency.label}</span>{scoutNote && <strong className="road11-scout-fit">{scoutNote}</strong>}
-    {(scoutRead.tendency.stats || scoutRead.historyNote) && <small>{[scoutRead.tendency.stats,scoutRead.historyNote].filter(Boolean).join(' · ')}</small>}</div> : undefined;
+  const howToBeat = scoutRead?.tendency?.style === 'attacking'
+    ? 'Lob deep to push them off the net — Patient defense breaks their rush.'
+    : scoutRead?.tendency?.style === 'defensive'
+      ? 'Step up and hold the net — Net pressure cuts off their lobs early.'
+      : scoutRead?.tendency
+        ? 'Press the net on short returns — Standard keeps you balanced.'
+        : undefined;
+  const scoutTechnical = noirPlan && scouting && scoutRead?.tendency ? <div className="cn-scout-technical cn-scout-hero" data-testid="cn-scout-hero">
+    <div className="cn-scout-faces">
+      <X3PairArt name={rivalName} variant="faceoff" eager />
+      <div className="cn-scout-ident">
+        <span className="road11-scout-type">{scoutRead.tendency.label}</span>
+        {scoutRead.historyNote && <small className="cn-scout-h2h">{scoutRead.historyNote}</small>}
+      </div>
+    </div>
+    {howToBeat && <p className="cn-scout-beat" data-testid="cn-scout-beat">{howToBeat}</p>}
+    {scoutNote && <small className="road11-scout-fit">{scoutNote}{scoutRead.tendency.stats ? ` · ${scoutRead.tendency.stats}` : ''}</small>}
+  </div> : undefined;
   const scoutButton = calm && scouting && <button type="button" data-testid="cw-rival-open" aria-haspopup="dialog" onClick={() => openSheet(rivalSheet.current)}>
     <BarChart3 size={18} aria-hidden="true" />{noirPlan ? 'Scout rivals' : 'You and them'}</button>;
   const prepareButton = calm && prepared && <button type="button" data-testid="cw-prepare-open" aria-haspopup="dialog" onClick={() => openSheet(prepareSheet.current)}>
@@ -1413,19 +1428,46 @@ export function WaveX2Matchday({
         {calm && sideDoor?.other && sideRow}
         {!noirPlan && calm && (scouting || prepared) && <div className="cw-match-more">{scoutButton}{prepareButton}</div>}
         {calm && scouting && <Sheet ref={rivalSheet} id="cw-rival-sheet" title={rivalName}>{scoutTechnical}{groundVenue !== undefined && groundCard?.(rivalName, groundVenue)}{scouting}</Sheet>}
-        {calm && prepared ? <Sheet ref={prepareSheet} id={premiumOrdinary ? 'pv-match-prepare' : 'pv-title-prepare'} title="Match preparation" footer={preparePlay}>
+        {calm && prepared ? <Sheet ref={prepareSheet} id={premiumOrdinary ? 'pv-match-prepare' : 'pv-title-prepare'} title="Match preparation" footer={noirPlan && !ru ? undefined : preparePlay}>
           {!(noirPlan && !ru) && <>
             {noirPlan && scoutNote && tacticAction}
             {!premiumTitlePrep && <>{programStakes}{firstLiveGuide}{sessionNote}</>}
           </>}
           {opponentPreparation}
-          {gearDoor && !draft && !invalid && !disabled && !pending && <button type="button" className="x2-btn is-quiet"
-            data-testid="cw-match-gear-door" onClick={e => gearDoor(e.detail === 0)}>Review gear</button>}
-          {!premiumTitlePrep && <>{!(noirPlan && !ru) && longerPrepCues}{partnerReview}{paceSetup}</>}{!sideDoor?.other && sideRow}
-          {noirPlan && !ru ? <MatchDisclosure id="road8-prep-notes" title="Tactics &amp; match notes">
-            {notesOwnTactic && tacticAction}
-            {!premiumTitlePrep && <>{programStakes}{firstLiveGuide}{sessionNote}{longerPrepCues}</>}{preparationDetails}{liveBuild}
-          </MatchDisclosure> : <>{preparationDetails}{liveBuild}</>}
+          {noirPlan && !ru && preparePlay}
+          {noirPlan && !ru ? <>
+            {!premiumTitlePrep && paceSetup && <div className="cn-prep-pace-row" data-testid="cn-prep-pace">
+              <span className="cn-prep-label">Set speed</span>
+              {paceSetup}
+            </div>}
+            {!premiumTitlePrep && longerPrepCues}
+            {((gearDoor && !draft && !invalid && !disabled && !pending) || (!premiumTitlePrep && partnerReview) || (!sideDoor?.other && sideRow)) && (
+              <div className="cn-prep-quick-row" data-testid="cn-prep-quick-row">
+                {gearDoor && !draft && !invalid && !disabled && !pending && <button type="button" className="cn-prep-quick-tile"
+                  data-testid="cw-match-gear-door" onClick={e => gearDoor(e.detail === 0)}>
+                  <Shirt size={16} aria-hidden="true" /><strong>Gear</strong><small>Review kit</small>
+                </button>}
+                {!premiumTitlePrep && !selectedVeteran && clubhouse && matchProgram && state.cleared > 0 && (live || crownLiveChoice) && !draft && !isTitle && !arenaEvent &&
+                  !invalid && !disabled && !pending && !state.tour?.active && onReviewPartner && <button type="button" className="cn-prep-quick-tile"
+                  data-testid="wx-matchday-review-partner" onClick={event => onReviewPartner(event.detail === 0)}>
+                  <Users size={16} aria-hidden="true" /><strong>Partner</strong><small>{partner.name.split(' ')[0]}</small>
+                </button>}
+                {!sideDoor?.other && sideDoor && formation && (live || crownLiveChoice) && !draft && !invalid && <button type="button" className="cn-prep-quick-tile"
+                  data-testid="cw-side-door" disabled={disabled || pending} onClick={e => sideDoor.go(e.detail === 0)}>
+                  <Target size={16} aria-hidden="true" /><strong>Side</strong><small>{formation.side === 'left' ? 'Left' : formation.side === 'right' ? 'Right' : 'Default'}</small>
+                </button>}
+              </div>
+            )}
+            <MatchDisclosure id="road8-prep-notes" title="Tactics &amp; match notes">
+              {notesOwnTactic && tacticAction}
+              {!premiumTitlePrep && <>{programStakes}{firstLiveGuide}{sessionNote}{longerPrepCues}</>}{preparationDetails}{liveBuild}
+            </MatchDisclosure>
+          </> : <>
+            {gearDoor && !draft && !invalid && !disabled && !pending && <button type="button" className="x2-btn is-quiet"
+              data-testid="cw-match-gear-door" onClick={e => gearDoor(e.detail === 0)}>Review gear</button>}
+            {!premiumTitlePrep && <>{longerPrepCues}{partnerReview}{paceSetup}</>}{!sideDoor?.other && sideRow}
+            {preparationDetails}{liveBuild}
+          </>}
         </Sheet> : premiumOrdinary ? <details className="pv-panel pv-disclosure pv-match-prepare" data-testid="pv-match-prepare">
           <summary>{t('Preparation', 'Подготовка')}<span className="pv-prep-rivals">{t('Rivals, lineup & kit', 'Соперники, состав и комплект')}</span><ChevronDown size={16} aria-hidden="true" /></summary>
           <div className="pv-match-prepare-body">

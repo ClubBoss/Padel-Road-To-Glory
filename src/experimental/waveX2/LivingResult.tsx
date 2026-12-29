@@ -50,7 +50,7 @@ import { AthleteCadenceMeter } from './AthleteCadenceMeter';
 import { arenaCupWinGoal } from './livingCareerProgress';
 import { Fragment } from 'react';
 import { ListPlus, ArrowRight, Award, Check, ChevronDown, Coins, Dumbbell, Home, Map, RotateCcw, Shield, Sparkles, Trophy, Zap } from 'lucide-react';
-import { useCallback, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { partnerPortrait } from './PlaytestKit';
 import { formatResultCash } from './resultNumbers';
@@ -58,7 +58,7 @@ import { archiveModelName } from '../bplus/archiveLabels';
 import { archiveModel, archiveTier, type ArchiveCase } from '../bplus/archive';
 import { continuousCourtPresentationEnabled, wave1CourtReadabilityEnabled } from '../livePractice/courtFeel';
 import type { VerifiedLivePpBlock } from '../liveSettlement/candidateSave';
-import type { LiveMatchRecord } from '../liveSettlement/record';
+import { verifyLiveRecord, type LiveMatchRecord } from '../liveSettlement/record';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { isClubPair } from '../liveSettlement/threePairRoster';
 import { DELTA_ARENA_EVENTS, winPrize, type DeltaState } from '../w19/deltaEngine';
@@ -996,14 +996,44 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
       {!(worldResult && premiumVisualResult) && homeButton}
     </div>
   );
+  const isNoirResult = Boolean(courtNoir && worldResult && premiumVisualResult && !ru);
+  const sportFacts = useMemo(() => {
+    if (!isNoirResult || !setSummaryFacts || !liveRecord) return undefined;
+    const replay = verifyLiveRecord(liveRecord);
+    if (!replay.ok || !replay.points.length) return undefined;
+    let longestRally = 0;
+    let winners = 0;
+    let misses = 0;
+    for (const point of replay.points) {
+      let strokes = 0;
+      for (const ev of point.events) {
+        if (ev.kind === 'stroke') strokes += 1;
+        else if (ev.kind === 'point') {
+          if (ev.terminal?.kind === 'winner' && ev.terminal.team === 'near') winners += 1;
+          else if (ev.winner === 'far' && ev.terminal?.kind !== 'winner') misses += 1;
+        }
+      }
+      if (strokes > longestRally) longestRally = strokes;
+    }
+    return { points: liveRecord.outcome.scoredPoints, longestRally, winners, misses };
+  }, [isNoirResult, setSummaryFacts, liveRecord]);
   const setSummary = setSummaryFacts && (
-    <div className="living-result-set-summary" data-testid="result-set-summary">
-      <span>{setSummaryFacts.pointsLabel}</span>
-      <span aria-hidden="true">·</span>
-      <span>{setSummaryFacts.durationLabel}</span>
-      <span aria-hidden="true">·</span>
-      <span>{setSummaryFacts.controlLabel}</span>
-    </div>
+    isNoirResult && sportFacts ? (
+      <dl className="living-result-set-summary cn-set-sport-facts" data-testid="result-set-summary" aria-label="Set sport facts">
+        <div><dt>Longest rally</dt><dd className="x2-num">{sportFacts.longestRally} {sportFacts.longestRally === 1 ? 'shot' : 'shots'}</dd></div>
+        <div><dt>Winners</dt><dd className="x2-num">{sportFacts.winners}</dd></div>
+        <div><dt>Misses</dt><dd className="x2-num">{sportFacts.misses}</dd></div>
+        <div><dt>Points</dt><dd className="x2-num">{sportFacts.points}</dd></div>
+      </dl>
+    ) : (
+      <div className="living-result-set-summary" data-testid="result-set-summary">
+        <span>{setSummaryFacts.pointsLabel}</span>
+        <span aria-hidden="true">·</span>
+        <span>{setSummaryFacts.durationLabel}</span>
+        <span aria-hidden="true">·</span>
+        <span>{setSummaryFacts.controlLabel}</span>
+      </div>
+    )
   );
   // Put the single existing payout first in the visual pilot and in the verified
   // ordinary Unified flow. Keep the previous ordering for other receipts.

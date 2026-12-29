@@ -488,9 +488,6 @@
 
 /* S34/S35/S36 Kit & upgrades — clean segmented tabs, zero nested accordions */
 .cn-workshop-tabs {
-  position: sticky;
-  top: 0;
-  z-index: 4;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
@@ -596,4 +593,211 @@
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
+}
+
+/* =========================================================
+ * GROUP 4 — S17 Scout, S18 Match preparation, S25 Set details
+ * ========================================================= */
+
+/* S17 Scout: rival faces first + one plain line on how to beat them + folded m/s & cm */
+.x2[data-court-noir] .cn-scout-hero {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid rgba(164, 210, 216, 0.2);
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(28, 52, 60, 0.72), rgba(16, 29, 36, 0.92));
+}
+.x2[data-court-noir] .cn-scout-faces {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.x2[data-court-noir] .cn-scout-faces .x3-pair-art {
+  display: inline-flex;
+  gap: 4px;
+  flex: none;
+}
+.x2[data-court-noir] .cn-scout-faces .x3-bust-tile {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(230, 152, 134, 0.52);
+  background: #14262e;
+  overflow: hidden;
+}
+.x2[data-court-noir] .cn-scout-faces .x3-bust-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+.x2[data-court-noir] .cn-scout-ident {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.x2[data-court-noir] .cn-scout-ident .road11-scout-type {
+  font: 800 13px/1.2 var(--cn-body, system-ui, sans-serif);
+  color: #79e5c6;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.x2[data-court-noir] .cn-scout-h2h {
+  font-size: 12px;
+  color: #d6e4e6;
+}
+.x2[data-court-noir] .cn-scout-beat {
+  margin: 0;
+  font: 700 14.5px/1.3 var(--cn-body, system-ui, sans-serif);
+  color: #f6f8f5;
+}
+.x2[data-court-noir] .cn-scout-hero > .road11-scout-fit {
+  color: #9eb6be;
+  font-size: 12px;
+  line-height: 1.25;
+}
+.x2[data-court-noir] .cn-scout-numbers-fold {
+  border: 1px solid rgba(164, 210, 216, 0.16);
+  border-radius: 12px;
+  background: rgba(16, 30, 36, 0.65);
+  overflow: hidden;
+}
+.x2[data-court-noir] .cn-scout-numbers-fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 8px 12px;
+  font: 700 13px/1.2 var(--cn-body, system-ui, sans-serif);
+  color: #c2d6dc;
+  cursor: pointer;
+}
+.x2[data-court-noir] .cn-scout-numbers-fold > .cw-court-effect {
+  padding: 0 10px 10px;
+}
+
+/* S18 Match preparation: rivals & Play first, unmistakable chosen speed switch, compact quick tiles */
+.x2[data-court-noir] #pv-match-prepare .road11-prep-play,
+.x2[data-court-noir] #pv-title-prepare .road11-prep-play {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 12px;
+  border: 1px solid var(--cn-gold, #f1d477);
+  background: linear-gradient(110deg, #f6dfa0, #d8ab4e);
+  color: #18251d;
+  box-shadow: 0 2px 0 #a77d31;
+}
+.cn-prep-pace-row {
+  display: grid;
+  gap: 5px;
+}
+.cn-prep-label {
+  font: 700 11px/1.1 var(--cn-body, system-ui, sans-serif);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8eb2ba;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-prep-pace-row .x2-pace-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(9, 19, 24, 0.85);
+  border: 1px solid rgba(164, 210, 216, 0.18);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-prep-pace-row .x2-pace-choice > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  margin: 0;
+  padding: 6px 6px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #9cb4bc;
+  font: 600 12.5px/1.15 var(--cn-body, system-ui, sans-serif);
+  text-transform: none;
+  letter-spacing: 0;
+  box-shadow: none;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-prep-pace-row .x2-pace-choice > button[aria-pressed='true'] {
+  background: linear-gradient(180deg, #274a44, #1b3632);
+  border-color: #79e5c6;
+  color: #eefbf7;
+  font-weight: 700;
+  box-shadow: inset 0 1px 0 rgba(121, 229, 198, 0.3);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-prep-pace-row .x2-pace-choice > button[aria-pressed='true'] > svg {
+  color: #79e5c6;
+  flex: none;
+}
+.cn-prep-quick-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.cn-prep-quick-tile {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 60px;
+  padding: 8px 6px;
+  border: 1px solid rgba(164, 210, 216, 0.18);
+  border-radius: 12px;
+  background: rgba(20, 38, 45, 0.72);
+  color: #eef5f4;
+  font: inherit;
+  cursor: pointer;
+}
+.cn-prep-quick-tile > svg {
+  color: #79e5c6;
+}
+.cn-prep-quick-tile > strong {
+  font-size: 13px;
+  line-height: 1.15;
+}
+.cn-prep-quick-tile > small {
+  font-size: 11px;
+  color: #9cb6be;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* S25 Set details: crisp 4-tile sport facts strip */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .cw-sheet[data-testid='cw-result-details'] .cn-set-sport-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+}
+.cn-set-sport-facts > div {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(164, 210, 216, 0.16);
+  background: rgba(20, 38, 45, 0.72);
+}
+.cn-set-sport-facts dt {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #9ab3bb;
+}
+.cn-set-sport-facts dd {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #f3f7f6;
 }
