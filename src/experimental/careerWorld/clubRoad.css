@@ -93,11 +93,13 @@
   .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.cr-road, .cr-next) .x2-gain { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 0; padding-block: 3px; }
   .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.cr-road, .cr-next) .x2-gain > strong { font-size: 18px; margin: 0; }
 }
-@media (max-height: 600px) and (orientation: portrait) {
+@media (max-height: 700px) and (orientation: portrait) {
   .cr-next { gap: 3px; padding-block: 4px; }
   .cr-next > h3 { font-size: 16px; } .cr-next > h3 > small { display: none; }
   .cr-clubs > li, .cr-clubs > li > img { width: 28px; height: 28px; }
   .cr-clubs > li:not([data-state]) { width: 24px; height: 24px; }
   .cr-pairs > li { gap: 1px; padding-block: 3px; } .cr-pairs .cr-faces > img { width: 28px; height: 28px; }
   .cr-brought { gap: 0 10px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.cr-next) .x2-gain { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 0; padding-block: 3px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.cr-next) .x2-gain > strong { font-size: 18px; margin: 0; }
 }
