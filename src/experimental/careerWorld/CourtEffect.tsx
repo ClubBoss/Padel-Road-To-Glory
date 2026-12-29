@@ -158,6 +158,15 @@ export function ScoutDuelRows({you, rival, me, them}: {you:string; rival:string;
   </table>;
 }
 
+/** The visible comparison already carries the values and bars. Details explain
+ * their scale and retain the separate, authored opponent habits. */
+export function ScoutReferenceDetails({rival, call}: {rival:string; call?:CallPairV1}) {
+  return <div className="scout-reference-detail" data-testid="scout-reference-detail">
+    <RivalHabits rival={rival} call={call} ru={false}/>
+    <p className="x2-small">Longer bars mean stronger reference values. Smaller accuracy spread is better. These are not match odds.</p>
+  </div>;
+}
+
 /** Matchday: both sides on one scale and, where they lead, the one drill that answers it. */
 export function CourtDuel({ state, you = state.athlete.athleteName, rpg, rival, plan, title, club, cup, elite, call, onDrill, disabled, ru, t }: { /** The pair that came for the Crown. */ call?: CallPairV1; state: DeltaState; /** The player's own name. */ you?: string; rpg?: RpgState; rival: string; plan: MatchPlan; title: boolean; club?: number; cup?: DeltaArenaEvent; elite?: boolean;
   onDrill?: (axis: PrimaryAxisId, keyboard: boolean) => void; disabled?: boolean; ru: boolean; t: T }) {
@@ -175,7 +184,7 @@ export function CourtDuel({ state, you = state.athlete.athleteName, rpg, rival, 
   return <section className="cw-court-effect" data-testid="cw-court-duel">
     {brief && edge && <p className="duel-edge"><b>{edge}</b></p>}
     {brief && <ScoutDuelRows you={you} rival={rival} me={duel.me} them={duel.them}/>}
-    {brief ? <MatchDisclosure id="road8-scout-compare" title="Compare court numbers">{comparisons}</MatchDisclosure> : comparisons}
+    {brief ? <MatchDisclosure id="road8-scout-compare" title="Rival habits & court reference"><ScoutReferenceDetails rival={rival} call={call}/></MatchDisclosure> : comparisons}
     {duel.gap && onDrill && !busy && !gapCapped && <button type="button" className="x2-btn is-small is-quiet" data-testid="cw-duel-drill" data-axis={duel.gap} disabled={disabled} onClick={e => onDrill(duel.gap!, e.detail === 0)}>
       <Dumbbell size={16} aria-hidden="true" />{state.livingV1 && !ru ? `Train ${AXIS_NAME[duel.gap][0]}` : t(`Train ${AXIS_NAME[duel.gap][0]} · 1 min`, `Тренировать: ${AXIS_NAME[duel.gap][1]} · 1 мин`)}</button>}
     {duel.gap && gapCapped && !ru && <p className="x2-small cw-cap-note" data-testid="cw-duel-capped">{AXIS_NAME[duel.gap][0]} is at max rank (30) · adjust kit or game plan</p>}

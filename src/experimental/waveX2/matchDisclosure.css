@@ -114,3 +114,18 @@
 .x2[data-court-noir] .road11-scout-table td em { background:currentColor; display:block; border-radius:3px; }
 .x2[data-court-noir] .road11-scout-table [data-side="them"] i { justify-content:flex-end; }
 .x2[data-court-noir] .road11-scout-table [data-lead="close"] td { color:var(--cn-text); }
+
+
+/* Scout begins with tactical evidence and genuine head-to-head history. Keep
+   the three measured rows readable at 320 rather than repeating them later. */
+.x2[data-court-noir] [data-testid="cw-rival-sheet"]:has(.road11-scout-table) .cw-sheet-body { gap:8px; }
+.x2[data-court-noir] [data-testid="cw-rival-sheet"]:has(.road11-scout-table) .cn-scout-technical { gap:4px; padding:8px 10px; }
+.x2[data-court-noir] [data-testid="cw-rival-sheet"]:has(.road11-scout-table) .cw-match { margin:0; gap:5px; }
+.x2[data-court-noir] [data-testid="cw-rival-sheet"]:has(.road11-scout-table) .cw-rival { gap:8px; padding:8px 10px; }
+.x2[data-court-noir] [data-testid="cw-rival-sheet"]:has(.road11-scout-table) .cw-score { gap:6px; }
+.x2[data-court-noir] [data-testid="cw-rival-sheet"]:has(.road11-scout-table) .cw-near { gap:5px; flex-wrap:wrap; }
+.x2[data-court-noir] [data-testid="cw-rival-sheet"]:has(.road11-scout-table) .cw-near > span { margin-left:0; gap:3px; }
+.x2[data-court-noir] [data-testid="cw-rival-sheet"]:has(.road11-scout-table) .cw-near i { width:10px; height:10px; }
+.x2[data-court-noir] [data-testid="cw-rival-sheet"]:has(.road11-scout-table) .cw-court-effect[data-testid="cw-court-duel"] { margin:0; gap:5px; }
+.x2[data-court-noir] [data-testid="cw-rival-sheet"]:has(.road11-scout-table) .road11-scout-table :is(th,td) { padding-block:4px; }
+.x2[data-court-noir] [data-testid="cw-rival-sheet"]:has(.road11-scout-table) .scout-reference-detail { display:grid; gap:8px; }

@@ -960,7 +960,7 @@ export function WaveX2Matchday({
   const scoutNote = noirPlan ? scoutRead?.fitNote : scoutRead?.historyNote ?? scoutRead?.fitNote;
   const scoutTechnical = noirPlan && scouting && scoutRead?.tendency ? <div className="cn-scout-technical">
     <span className="road11-scout-type">{scoutRead.tendency.label}</span>{scoutNote && <strong className="road11-scout-fit">{scoutNote}</strong>}
-    {scoutRead.tendency.stats && <small>{scoutRead.tendency.stats}</small>}{scoutRead.historyNote && <small>{scoutRead.historyNote}</small>}</div> : undefined;
+    {(scoutRead.tendency.stats || scoutRead.historyNote) && <small>{[scoutRead.tendency.stats,scoutRead.historyNote].filter(Boolean).join(' · ')}</small>}</div> : undefined;
   const scoutButton = calm && scouting && <button type="button" data-testid="cw-rival-open" aria-haspopup="dialog" onClick={() => openSheet(rivalSheet.current)}>
     <BarChart3 size={18} aria-hidden="true" />{noirPlan ? 'Scout rivals' : 'You and them'}</button>;
   const prepareButton = calm && prepared && <button type="button" data-testid="cw-prepare-open" aria-haspopup="dialog" onClick={() => openSheet(prepareSheet.current)}>
