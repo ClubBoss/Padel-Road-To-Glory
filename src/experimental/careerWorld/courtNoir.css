@@ -250,3 +250,27 @@
   color: var(--cn-text, #f4f7f8);
   font-weight: 700;
 }
+
+/* Relief-style dock art keeps the existing four buttons and their labels. */
+.x2[data-court-noir] .cn-dock-art {
+  --dock-face: #9eb0ad;
+  --dock-volume: #657e7e;
+  --dock-glint: #d8e6d8;
+  --dock-edge: #13282e;
+  flex: 0 0 24px;
+  width: 26px;
+  height: 24px;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 0 #0a1419);
+}
+.x2[data-court-noir] .x2-dock button[aria-current='page'] .cn-dock-art {
+  --dock-face: #f2ce74;
+  --dock-volume: #b98339;
+  --dock-glint: #fff0b8;
+  --dock-edge: #392e1d;
+}
+.cn-dock-art .cn-dock-face {fill: var(--dock-face);stroke:var(--dock-edge);stroke-width:1.1;}
+.cn-dock-art .cn-dock-volume {fill:var(--dock-volume);stroke:var(--dock-edge);stroke-width:1.05;}
+.cn-dock-art .cn-dock-cut {fill:var(--dock-edge);stroke:none;}
+.cn-dock-art .cn-dock-glint {stroke:var(--dock-glint);stroke-width:.8;}
+.cn-dock-art .cn-dock-holes {stroke:var(--dock-edge);stroke-width:1.6;}

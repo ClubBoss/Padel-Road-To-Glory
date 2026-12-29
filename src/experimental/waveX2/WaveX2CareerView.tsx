@@ -146,6 +146,7 @@ import type { CareerFiles } from '../liveSettlement/careerFile';
 import { tideSoftAngleDecision } from './LegacyPier';
 import { LegacyAthlete } from './LegacyAthlete';
 import { LEGACIES_DB } from "./livingSession";
+import { DockArtwork } from './DockArtwork';
 import { Award, ChevronRight, Dumbbell, Home, Layers, Shirt, Star, Map as MapIcon, Play, RotateCcw, Settings, Shield, Swords, Trophy, User, Volume2, VolumeX } from 'lucide-react';
 import { careerWorldPage } from '../careerWorld/flag';
 import { lazy, Suspense, useCallback, useMemo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -4485,7 +4486,7 @@ export function WaveX2CareerView({
           ['career', Trophy, t('Career', 'Карьера')],
         ] as const).map(([id, Icon, label]) => (
           <RouteFeedbackButton fastNavigation={Boolean(visualPilot && (id!=='matchday'||!availableVeteranReview))} key={id} type="button" data-testid={`wx-tab-${id}`} aria-current={tab === id ? 'page' : undefined} onClick={event => id==='matchday' && availableVeteranReview ? returnVeteranPreparation(event.detail===0) : goFromControl(id, event.detail === 0)}>
-            <Icon size={20} aria-hidden="true" />
+            {courtNoir && !ru ? <DockArtwork kind={id} /> : <Icon size={20} aria-hidden="true" />}
             {label}
             {id === 'matchday' && state.draft && <span className="x2-dock-badge" aria-label={t('Match in progress', 'Матч в процессе')} />}
             {id === 'athlete' && dockPoints > 0 && <span className="x2-dock-count x2-num" data-testid="wx-dock-points" aria-label={`${dockPoints} skill points to use`}>+{dockPoints}</span>}
