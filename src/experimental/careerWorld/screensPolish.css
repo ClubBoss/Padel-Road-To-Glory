@@ -201,32 +201,36 @@
   opacity: 0.34;
 }
 
-/* Profile (S42) — big total + quiet Rank + stars */
-.x2[data-court-noir] .am9-spec-card[data-noir-spec] .am9-pillar-row {
+/* Profile (S42) — big total + quiet Rank + stars (beats courtNoirAthlete.css [data-profile-poster]) */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-spec-card[data-noir-spec] .am9-pillar-row {
   --ax-color: #ff8e6e;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 2px 6px;
 }
-.x2[data-court-noir] .am9-spec-card[data-noir-spec] .am9-pillar-row.is-agility { --ax-color: #79e5c6; }
-.x2[data-court-noir] .am9-spec-card[data-noir-spec] .am9-pillar-row.is-control { --ax-color: #79c4f5; }
-.x2[data-court-noir] .am9-spec-card[data-noir-spec] .am9-pillar-row.is-endurance { --ax-color: #e8c873; }
-.x2[data-court-noir] .am9-spec-card[data-noir-spec] .am9-pillar-row .am9-pillar-label > svg {
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-spec-card[data-noir-spec] .am9-pillar-row.is-agility { --ax-color: #79e5c6; }
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-spec-card[data-noir-spec] .am9-pillar-row.is-control { --ax-color: #79c4f5; }
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-spec-card[data-noir-spec] .am9-pillar-row.is-endurance { --ax-color: #e8c873; }
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-spec-card[data-noir-spec] .am9-pillar-row .am9-pillar-label {
+  min-width: 0;
+  gap: 5px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-spec-card[data-noir-spec] .am9-pillar-row .am9-pillar-label > svg {
   color: var(--ax-color);
   flex: none;
 }
-.x2[data-court-noir] .am9-spec-card[data-noir-spec] .am9-pillar-nums {
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-spec-card[data-noir-spec] .am9-pillar-nums {
   display: flex;
   align-items: baseline;
   justify-content: flex-end;
 }
-.x2[data-court-noir] .am9-spec-card[data-noir-spec] .am9-pillar-nums > strong {
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-spec-card[data-noir-spec] .am9-pillar-nums > strong {
   color: var(--ax-color);
-  font-size: 20px;
+  font-size: 18px;
   line-height: 1.05;
 }
-.x2[data-court-noir] .am9-spec-card[data-noir-spec] .am9-pillar-row > .cn-rank-sub {
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-spec-card[data-noir-spec] .am9-pillar-row > .cn-rank-sub {
   grid-column: 1 / -1;
   padding-inline-start: 18px;
 }
@@ -331,4 +335,265 @@
 .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .max-earth-training[data-noir-earth] .tc-exercise-art {
   width: 76px;
   height: 76px;
+}
+
+/* =========================================================
+ * GROUP 3 — S28 Compare, S34/S35/S36 Kit & upgrades, S30/S31 Collection
+ * ========================================================= */
+
+/* S28 Compare: both items, delta, and Equip on ONE screen at 320x568 */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .em2-compare {
+  scroll-margin-top: 8px;
+  gap: 7px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .em2-compare .equipped-compare-stage {
+  gap: 6px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .em2-compare .equipped-compare-plate {
+  padding: 6px 6px 7px;
+  gap: 3px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .em2-compare .equipped-kit-art {
+  width: 44px;
+  height: 44px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .em2-compare .equipped-compare-plate figcaption {
+  font-size: 12px;
+  line-height: 1.18;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  max-height: 2.4em;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .em2-compare .cn-compare-verdict {
+  padding: 5px 10px;
+  font-size: 12.5px;
+  min-height: 0;
+}
+
+/* Unified KitCourtReadout for S28 (compare) and S36 (versus) */
+.cn-court-readout {
+  display: grid;
+  gap: 7px;
+}
+.cn-cr-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cn-cr-head > strong {
+  font-size: 14px;
+  color: #f3f7f6;
+}
+.cn-cr-head > small {
+  font-size: 11.5px;
+  color: #9cb6be;
+}
+.cn-cr-rows {
+  display: grid;
+  gap: 6px;
+}
+.cn-court-readout.is-versus .cn-cr-rows {
+  gap: 10px;
+}
+.cn-cr-row {
+  --ax-color: #ff8e6e;
+  display: grid;
+  gap: 3px;
+}
+.cn-cr-row[data-axis='agility'] { --ax-color: #79e5c6; }
+.cn-cr-row[data-axis='control'] { --ax-color: #79c4f5; }
+.cn-cr-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.cn-cr-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 700 13px/1.15 var(--cn-body, system-ui, sans-serif);
+  color: #eef5f4;
+}
+.cn-cr-label > svg {
+  color: var(--ax-color);
+  flex: none;
+}
+.cn-cr-val {
+  font-size: 13px;
+  color: #dce9eb;
+}
+.cn-cr-val > small {
+  font-size: 11.5px;
+  color: #9ab2ba;
+}
+.cn-cr-row[data-dir='up'] .cn-cr-val > b { color: #f6d878; }
+.cn-cr-row[data-dir='down'] .cn-cr-val > b { color: #ff9a80; }
+.cn-cr-bar {
+  position: relative;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(154, 198, 206, 0.16);
+  overflow: visible;
+}
+.cn-cr-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: var(--ax-color);
+}
+.cn-cr-delta {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+}
+.cn-cr-delta.is-up { background: #f6d878; }
+.cn-cr-delta.is-down { background: #ff7c66; }
+.cn-cr-rival-mark {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 2.5px;
+  border-radius: 2px;
+  background: #fff5d6;
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.7);
+  transform: translateX(-50%);
+}
+.cn-cr-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.25;
+  color: #b4c7cd;
+}
+.cn-cr-row[data-vs='ahead'] .cn-cr-note > span { color: #8be6c8; }
+.cn-cr-row[data-vs='behind'] .cn-cr-note > span { color: #f4c694; }
+.cn-cr-gear-chip {
+  flex: none;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(241, 212, 119, 0.14);
+  color: #f4d882;
+}
+
+/* S34/S35/S36 Kit & upgrades — clean segmented tabs, zero nested accordions */
+.cn-workshop-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(11, 22, 28, 0.96);
+  border: 1px solid rgba(164, 210, 216, 0.16);
+}
+.cn-workshop-tabs > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #b3c6cc;
+  font: 700 12px/1.1 var(--cn-body, system-ui, sans-serif);
+  cursor: pointer;
+  white-space: nowrap;
+}
+@media (max-width: 350px) {
+  .cn-workshop-tabs > button > svg { display: none; }
+}
+.cn-workshop-tabs > button[aria-selected='true'] {
+  background: #1c353d;
+  color: #f5df9c;
+  box-shadow: inset 0 0 0 1px rgba(241, 212, 119, 0.45);
+}
+.cn-workshop-panel {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.cn-workshop-panel[hidden] {
+  display: none;
+}
+
+/* S35 Fit kit: all 6 slots cleanly in ONE row at 320px and 390px + always-visible Apply */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-slot-picker {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  overflow: visible;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-slot-picker > button {
+  min-width: 0;
+  padding: 5px 2px;
+  gap: 2px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-slot-picker > button > span:last-child {
+  font-size: 10px;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.cn-fit-empty-slot {
+  margin: 4px 0 0;
+  color: #9cb4bc;
+}
+.cn-fit-apply-bar {
+  display: grid;
+  gap: 4px;
+  margin-top: 4px;
+}
+.cn-fit-apply-bar > small {
+  text-align: center;
+  color: #9cb4bc;
+}
+
+/* S34 Item levels: clear next-level bonus pill */
+.cn-copy-feature-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+.cn-copy-next-gain {
+  font-size: 12px;
+  font-weight: 700;
+  color: #8be6c8;
+}
+
+/* S30/S31 Collection: non-jumping top tab bar + clear source footer */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-collection-flat .cn-col-tabs {
+  margin-bottom: 6px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-col-source-foot {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  line-height: 1.15;
+  color: #9fb7bf;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }

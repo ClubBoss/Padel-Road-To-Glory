@@ -28,11 +28,24 @@ export function MergeShelf({ archive, t, ru, courtNoir=false, selected, canFindC
   const meta=(id:ModelId)=>`${archiveRarityName(t,archiveModel(id).grade)} · Tier ${archiveModel(id).tier}`;
   const feature=items.find(item=>item.id===(chosen??selected))??items[0];
   if(courtNoir && feature){
-    const {id,level,next,worn}=feature;
+    const {id,copies,level,next,worn}=feature;
+    const curRate = masteryItemRate(archive, id, copies);
+    const nextRate = next !== undefined ? masteryItemRate(archive, id, next) : undefined;
+    const nextGainText = nextRate !== undefined && nextRate > curRate
+      ? curRate > 0
+        ? `+${displayMasteryRate(curRate, false)}% → +${displayMasteryRate(nextRate, false)}% item bonus`
+        : `+${displayMasteryRate(nextRate, false)}% item bonus`
+      : undefined;
     return <div className="cw-merge" data-testid="equipment-mastery">
       <div className="cn-gear-feature" data-testid="cn-merge-feature" data-model={id}>
         <CollectionItemArt id={id} compact/><div><strong>{compactName(id)}</strong><small>{meta(id)} · {worn?'Worn':'Owned spare'} · Level {level}</small></div></div>
-      {archive.manualMergeV1 ? <ManualMergeClaimPanel key={id} archive={archive} id={id} visibleCases={openedCases??archive.cases} claim={onClaimManualMerge} disabled={!onClaimManualMerge}/> : <><div className="cn-copy-feature"><strong>{next===undefined?'Maximum level':`Next: Level ${level+1}`}</strong>{copyMeter(feature,'cn-merge-copy-meter')}</div>
+      {archive.manualMergeV1 ? <ManualMergeClaimPanel key={id} archive={archive} id={id} visibleCases={openedCases??archive.cases} claim={onClaimManualMerge} disabled={!onClaimManualMerge}/> : <><div className="cn-copy-feature">
+        <div className="cn-copy-feature-head">
+          <strong>{next===undefined?'Maximum level':`Next: Level ${level+1}`}</strong>
+          {nextGainText && <span className="cn-copy-next-gain" data-testid="cn-merge-next-gain">{nextGainText}</span>}
+        </div>
+        {copyMeter(feature,'cn-merge-copy-meter')}
+      </div>
       <p className="x2-small">{next!==undefined?'Exact copies upgrade automatically.':'Extra copies no longer add power.'}</p></>}
       {next!==undefined&&canFindCopies?.(id)&&onFindCopies&&<button type="button" className="x2-btn is-small is-quiet cn-merge-find" data-testid="cn-merge-find-copies" data-model={id} onClick={()=>onFindCopies(id)}>Find copies</button>}
       {items.length>1 && <details className="cn-library-more"><summary>Other owned gear · {items.length-1}</summary><ul className="cn-merge-picker">{items.filter(it=>it.id!==id).map(it=>

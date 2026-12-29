@@ -42,6 +42,7 @@ import './courtNoirCollection.css';
 import { athleteTabFromKey } from './athleteTabNavigation';
 import { LegacyGearSummary } from '../../components/LegacyGearSummary';
 import '../careerWorld/screensPolish.css';
+import { KitCourtReadout } from './KitCourtReadout';
 import { BarChart3, Boxes, Check, ChevronDown, ClipboardList, Flame, Hourglass, IdCard, SlidersHorizontal, ChevronsUp, Dumbbell, Mountain, Zap, Footprints, Package, Pause, Play, Shirt, Sparkles, Target, Trophy, UserCheck, Users, X } from 'lucide-react';
 import { useId, useLayoutEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
@@ -339,6 +340,7 @@ export function WaveX2Athlete({
     }
   }
   const comparePanel = useRef<HTMLDivElement>(null);
+  const [workshopTab, setWorkshopTab] = useState<'target' | 'fit' | 'stats' | 'levels'>('fit');
   const [collectionReview, setCollectionReview] = useState<ModelId>();
   const [receiptTarget,setReceiptTarget]=useState<CollectionReceiptTarget>();
   const [seriesTarget,setSeriesTarget]=useState<ArchiveTier | {tier:ArchiveTier; grade:ReturnType<typeof archiveModel>['grade']; keyboard:boolean}>();
@@ -379,9 +381,10 @@ export function WaveX2Athlete({
     const directReview = collectionReview === compareId || (gearMatch?.focusComparison && gearMatch.model === compareId);
     const strip = comparePanel.current?.closest<HTMLElement>('.cw-gear'), card = comparePanel.current?.closest<HTMLElement>('.x2-card');
     if (strip && card) strip.scrollLeft += card.getBoundingClientRect().left - strip.getBoundingClientRect().left;
-    if (premiumAthlete || directReview) comparePanel.current?.scrollIntoView({block:courtNoir ? 'nearest' : 'center', behavior:'instant'});
-    if (courtNoir && typeof window !== 'undefined' && window.innerHeight <= 690) {
-      comparePanel.current?.querySelector<HTMLElement>('button[data-testid^="wx-equip-"]')?.scrollIntoView({block:'nearest',behavior:'instant'});
+    if (courtNoir && !ru) {
+      comparePanel.current?.scrollIntoView({block:'start', behavior:'instant'});
+    } else if (premiumAthlete || directReview) {
+      comparePanel.current?.scrollIntoView({block:courtNoir ? 'nearest' : 'center', behavior:'instant'});
     }
     if (directReview && comparePanel.current !== document.activeElement &&
       !comparePanel.current?.contains(document.activeElement)) comparePanel.current?.focus({ preventScroll: true });
@@ -497,6 +500,7 @@ export function WaveX2Athlete({
   function openUpgradeTarget(id:ModelId) {
     if(!canOpenTarget(id))return;
     setSelectedUpgradeTarget(id);
+    setWorkshopTab('target');
     bringTool(wardrobeTargetRef.current);
     openIfDetails(wardrobeTargetRef.current);
     requestAnimationFrame(()=>{
@@ -740,12 +744,6 @@ export function WaveX2Athlete({
     {playingRpg.techniqueProfileV1==='ordinary-techniques-v1' ? <AthleteSpecializationCard rpg={playingRpg} delta={state} ru={false} t={t} poster posterDetails={posterExtra}/> : <details className="r8-fold"><summary>Profile details</summary>{posterExtra}</details>}
   </div> : undefined;
   const profileTool = () => (athleteProfileCard || training) && <Tool id="cw-tool-profile" label="Profile" title="Athlete profile" icon={IdCard}><NoirDevelopment.Provider value={noirDevelop}>{posterProfile ?? <>{trainingIdentity}{athleteProfileCard}</>}</NoirDevelopment.Provider></Tool>;
-  // Exclusive details without relying on the newer native details[name] behavior (Chrome 107).
-  const chooseGearTask = (event: React.SyntheticEvent<HTMLDetailsElement>) => {
-    const fold=event.currentTarget;
-    if(event.target!==fold || !fold.open) return;
-    for(const other of fold.parentElement?.querySelectorAll<HTMLDetailsElement>(':scope > details') ?? []) if(other!==fold) other.open=false;
-  };
   const unfoldContext = (node: HTMLDetailsElement) => {
     if (!node.open) return;
     for (const fold of node.querySelectorAll<HTMLDetailsElement>(':scope > div > details')) fold.open = true;
@@ -1017,28 +1015,49 @@ export function WaveX2Athlete({
                 : <details className={`pv-wardrobe-disclosure${courtNoir?' cn-collection-shell':''}`} ref={wardrobeCollectionRef as React.RefObject<HTMLDetailsElement>}><summary>Collection</summary>{collectionPanel}</details>}
               <OutfitInsigniaShelf state={state} t={t} /></Tool>}
             {courtNoir ? <Tool id="cw-tool-upgrade" label={ru ? 'Workshop' : 'Upgrades'} title={ru ? 'Kit & upgrades' : 'Kit & upgrades'} icon={ChevronsUp}>
-              <div className="cn-athlete-workshop" data-testid="cn-gear-workshop" data-cn-library-workshop={!ru||undefined}>
-                {equippedId && (ru || !targetOpen) && <div className="cn-workshop-focus" data-testid="cn-workshop-focus">
+              <div className="cn-athlete-workshop" data-testid="cn-gear-workshop" data-cn-library-workshop={!ru||undefined} ref={!ru ? (wardrobeTargetRef as unknown as React.RefObject<HTMLDivElement>) : undefined}>
+                {equippedId && ru && <div className="cn-workshop-focus" data-testid="cn-workshop-focus">
                   <CollectionItemArt id={equippedId} compact/>
-                  <div><small>{ru?'Selected worn item':'Worn gear'}</small><strong>{archiveModelName(t,equippedId,true)}</strong>
+                  <div><small>Selected worn item</small><strong>{archiveModelName(t,equippedId,true)}</strong>
                     {copies&&<span>{'Level ' + masteryLevel(copies.get(equippedId)??0)}</span>}
                   </div></div>}
-                {!ru ? <>
-                  {targetOpen && <details open onToggle={chooseGearTask} className="cn-athlete-fold cn-workshop-inline" ref={wardrobeTargetRef as React.RefObject<HTMLDetailsElement>}>
-                    <summary><ChevronsUp size={19} aria-hidden="true" />Find copies</summary>{targetPanel}</details>}
-                  {clubhouse && convergence && onConfirmKitFitting && !gearReturn && <details onToggle={chooseGearTask} className="cn-athlete-fold"><summary data-testid="cw-tool-fit"><Shirt size={19} aria-hidden="true" />Fit whole kit</summary><div>{fittingPanel}</div></details>}
-                  <details onToggle={chooseGearTask} className="cn-athlete-fold"><summary data-testid="cw-tool-stats"><BarChart3 size={19} aria-hidden="true" />Court stats</summary><div>
-                    <KitEffect state={state} rpg={playingRpg} ru={ru} t={t} compactStats/>
-                    <details className="cn-library-more"><summary>Base attributes &amp; athlete profile</summary>
-                      {convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />}
-                      {athleteProfileCard}
-                    </details>
-                  </div></details>
-                  {(equipmentMasteryPanel || (!gearReturn && !gearMatch)) && <details onToggle={event=>{chooseGearTask(event);const fold=event.currentTarget;if(event.target===fold&&fold.open)requestAnimationFrame(()=>fold.querySelector('summary')?.scrollIntoView({block:'start',behavior:'instant'}));}} className="cn-athlete-fold"><summary data-testid="cw-tool-item-levels"><ChevronsUp size={19} aria-hidden="true" />Item levels &amp; copies</summary><div>
-                    {equipmentMasteryPanel && (archive?.equipmentMastery === 1 ? <MergeShelf courtNoir selected={equippedId} onClaimManualMerge={onClaimManualMerge} openedCases={seenCases} archive={archive.manualMergeV1?archive:seenCases && seenCases !== archive.cases ? {...archive,cases:seenCases} : archive} t={t} ru={ru} canFindCopies={canOpenTarget} onFindCopies={openUpgradeTarget} /> : equipmentMasteryPanel)}
-                    {!gearReturn && !gearMatch && duplicatePanel}
-                  </div></details>}
-                </> : <>
+                {!ru ? (() => {
+                  const canFit = Boolean(clubhouse && convergence && onConfirmKitFitting && !gearReturn);
+                  const canLevels = Boolean(equipmentMasteryPanel || (!gearReturn && !gearMatch));
+                  const activeTab = workshopTab === 'target' && !targetOpen
+                    ? (canFit ? 'fit' : 'stats')
+                    : workshopTab === 'fit' && !canFit
+                      ? 'stats'
+                      : workshopTab === 'levels' && !canLevels
+                        ? 'stats'
+                        : workshopTab;
+                  return <>
+                    <div className="cn-workshop-tabs" role="tablist" aria-label="Kit and upgrades sections">
+                      {canFit && <button type="button" role="tab" aria-selected={activeTab === 'fit'} data-testid="cw-tool-fit" onClick={() => setWorkshopTab('fit')}><Shirt size={14} aria-hidden="true" /><span>Fit kit</span></button>}
+                      <button type="button" role="tab" aria-selected={activeTab === 'stats'} data-testid="cw-tool-stats" onClick={() => setWorkshopTab('stats')}><BarChart3 size={14} aria-hidden="true" /><span>Stats</span></button>
+                      {canLevels && <button type="button" role="tab" aria-selected={activeTab === 'levels'} data-testid="cw-tool-item-levels" onClick={() => setWorkshopTab('levels')}><ChevronsUp size={14} aria-hidden="true" /><span>Levels</span></button>}
+                      {targetOpen && <button type="button" role="tab" aria-selected={activeTab === 'target'} data-testid="cw-tool-target" onClick={() => setWorkshopTab('target')}><Target size={14} aria-hidden="true" /><span>Copies</span></button>}
+                    </div>
+                    {targetOpen && <div className="cn-workshop-panel" role="tabpanel" hidden={activeTab !== 'target'}>{targetPanel}</div>}
+                    {canFit && <div className="cn-workshop-panel" role="tabpanel" hidden={activeTab !== 'fit'}>{fittingPanel}</div>}
+                    <div className="cn-workshop-panel" role="tabpanel" hidden={activeTab !== 'stats'}>
+                      <KitCourtReadout state={state} rpg={playingRpg} mode="versus" />
+                      <details className="cn-library-more"><summary>Base attributes &amp; athlete profile</summary>
+                        {convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />}
+                        {athleteProfileCard}
+                      </details>
+                    </div>
+                    {canLevels && <div className="cn-workshop-panel" role="tabpanel" hidden={activeTab !== 'levels'}>
+                      {equippedId && !targetOpen && <div className="cn-workshop-focus" data-testid="cn-workshop-focus">
+                        <CollectionItemArt id={equippedId} compact/>
+                        <div><small>Worn gear</small><strong>{archiveModelName(t,equippedId,true)}</strong>
+                          {copies&&<span>{'Level ' + masteryLevel(copies.get(equippedId)??0)}</span>}
+                        </div></div>}
+                      {equipmentMasteryPanel && (archive?.equipmentMastery === 1 ? <MergeShelf courtNoir selected={equippedId} onClaimManualMerge={onClaimManualMerge} openedCases={seenCases} archive={archive.manualMergeV1?archive:seenCases && seenCases !== archive.cases ? {...archive,cases:seenCases} : archive} t={t} ru={ru} canFindCopies={canOpenTarget} onFindCopies={openUpgradeTarget} /> : equipmentMasteryPanel)}
+                      {!gearReturn && !gearMatch && duplicatePanel}
+                    </div>}
+                  </>;
+                })() : <>
                 {targetOpen && <details className="cn-athlete-fold" ref={wardrobeTargetRef as React.RefObject<HTMLDetailsElement>}><summary><Target size={19} aria-hidden="true" />Upgrade target</summary><div>{targetPanel}</div></details>}
                 {(equipmentMasteryPanel || (!gearReturn && !gearMatch)) && <details className="cn-athlete-fold">
                   <summary><ChevronsUp size={19} aria-hidden="true" />Upgrade levels &amp; copies</summary><div>
@@ -1294,7 +1313,9 @@ export function WaveX2Athlete({
                               : `More ${gains.join(', ')} · Less ${losses.join(', ')}`;
                         return <div className={`cn-compare-verdict is-${shown.verdict}`} data-testid="cn-compare-verdict" data-verdict={shown.verdict}>{label}</div>;
                       })()}
-                      {gearTiles && <KitEffect state={state} rpg={playingRpg} kit={proposed} ru={ru} t={t} />}
+                      {gearTiles && (courtNoir && !ru
+                        ? <KitCourtReadout state={state} rpg={playingRpg} kit={proposed} mode="compare" />
+                        : <KitEffect state={state} rpg={playingRpg} kit={proposed} ru={ru} t={t} />)}
                       {!ru && gearTiles && state.livingV1 && archive && (() => {
                         const ctx = gearCompareContext(state, m.id, shown, livingGearReq);
                         const beforeStr = gearStrength(state);
@@ -1359,16 +1380,16 @@ export function WaveX2Athlete({
                         data-testid="cw-gear-keep" data-verdict={courtNoir ? shown.verdict : undefined} disabled={equipAttempt?.phase === 'saving'} onClick={() => setCompareId(undefined)}>
                         Keep worn
                       </button>}
-                      {courtNoir && !ru && canOpenTarget(m.id) && <button type="button" className="x2-btn is-small is-quiet cn-compare-upgrade" style={{minHeight:44}}
-                        data-testid="wx-gear-upgrade-target" data-model={m.id} onClick={()=>openUpgradeTarget(m.id)}>
-                        Find copies
-                      </button>}
                       {courtNoir && !ru && (() => {
                         const ctx = gearCompareContext(state, m.id, shown, livingGearReq);
                         const look = compareAppearanceNote(m.slot, equippedId, m.id, t);
                         return <details className="pv-wardrobe-disclosure cn-compare-details" data-testid="cn-compare-details">
                           <summary>Details &amp; Quick-set stats</summary>
                           <div className="cn-compare-details-body">
+                            {canOpenTarget(m.id) && <button type="button" className="x2-btn is-small is-quiet cn-compare-upgrade" style={{minHeight:44}}
+                              data-testid="wx-gear-upgrade-target" data-model={m.id} onClick={()=>openUpgradeTarget(m.id)}>
+                              Find copies
+                            </button>}
                             {look && <p className="x2-small cw-gear-context" data-testid="wx-compare-new-live-look">Court look: {look}</p>}
                             {ctx?.roleNote && <p className="x2-small cw-gear-context" data-testid="cw-gear-role-note">{ctx.roleNote}</p>}
                             {ctx?.mergeValueNote && <p className="x2-small cw-gear-context" data-testid="cw-gear-merge-note">{ctx.mergeValueNote}</p>}

@@ -308,9 +308,9 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
               <span className="cn-col-copy-row"><b>Lv {cellLevel}</b><span>{cellNext === undefined ? 'Max' : `${cellCopies}/${cellNext}`}</span></span>
               <progress value={cellNext === undefined ? 1 : Math.min(cellCopies ?? 0, cellNext)} max={cellNext ?? 1} />
             </span>
-          ) : st === 'locked' || st === 'past' ? (
+          ) : st === 'locked' || st === 'past' || st === 'missing' ? (
             <span className="cn-col-source-foot" aria-hidden="true">
-              {st === 'locked' ? `Unlocks at T${m.tier}` : `Tier ${m.tier} case`}
+              {st === 'locked' ? `Club ${m.tier} cases` : st === 'past' ? `Past T${m.tier} case` : `In T${m.tier} cases`}
             </span>
           ) : null}
         </> : living ? <>
@@ -362,7 +362,12 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
                 {role && <i className="cn-role-pill">{role === 'drive' ? 'Diamond · Power' : 'Round · Control'}</i>}
                 <i className={`cn-state-pill is-${st}`}>{statusBadge}</i>
               </div>
-              {origin && <span className="x2-small cn-inspect-origin" data-testid="wx-col-source">{origin}</span>}
+              {origin ? <span className="x2-small cn-inspect-origin" data-testid="wx-col-source">{origin}</span>
+                : !mine ? <span className="x2-small cn-inspect-origin" data-testid="wx-col-source">
+                  {st === 'missing' ? `From ${archiveSeriesName(t, m.tier)} cases (wins & Case shop)`
+                    : st === 'past' ? `From past ${archiveSeriesName(t, m.tier)} Sport case (PP)`
+                    : `Unlocks in ${archiveSeriesName(t, m.tier)} (Club ${m.tier} cases)`}
+                </span> : null}
             </div>
           </div>
           {bonuses.length > 0 && <><span className="x2-small cn-inspect-origin">Base item bonuses</span><div className="cn-inspect-stats" aria-label="Base item bonuses">
@@ -651,6 +656,27 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
               <button key={id} type="button" data-testid={`mm-ready-${id}`} aria-label={`Upgrade ${archiveModelName(t, id, true)}`} onClick={event => { const m = archiveModel(id), keyboard = event.detail === 0;
                 setView('slot'); setTier(m.tier); setPools(m.tier !== current); setSlot(m.slot); setPicked(id); requestAnimationFrame(() => focusCollectionInspection(inspection.current, backNav.current, keyboard)); }}><CollectionItemArt id={id} compact /></button>)}</div></section>;
           })()}
+          {gallery && <div className="x2-seg cn-col-tabs" role="tablist" aria-label={t('Collection view', 'Вид коллекции')}>
+            {(['slot', 'set'] as const).map(v => (
+              <button key={v} type="button" role="tab" id={`${viewId}-${v}`} aria-controls={`${viewId}-panel`}
+                aria-selected={view === v} tabIndex={view === v ? 0 : -1} data-testid={`wx-col-view-${v}`}
+                onKeyDown={event => {
+                  const { key } = event;
+                  const next = key === 'Home' ? 'slot' : key === 'End' ? 'set'
+                    : key === 'ArrowLeft' || key === 'ArrowRight' ? (v === 'slot' ? 'set' : 'slot') : undefined;
+                  if (!next) return;
+                  event.preventDefault();
+                  setView(next);
+                  if(next==='slot')setFilter('all');
+                  setPicked(undefined);
+                  setCaseHandoff(undefined);
+                  event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-testid="wx-col-view-${next}"]`)?.focus();
+                }}
+                onClick={() => { setView(v); if(v==='slot')setFilter('all'); setPicked(undefined); setCaseHandoff(undefined); }}>
+                {v==='slot'?'Catalogue':'My sets'}
+              </button>
+            ))}
+          </div>}
           {living && (!gallery || pools || view === 'set') && <div className="lc-col-head">
             <p className="x2-small lc-col-current" data-testid="wx-col-current-series">
               {!gallery && <>{t('Current cases', 'Текущие кейсы')} · </>}{(!gallery||view==='slot')&&<>{archiveSeriesName(t, current)}{gallery && view==='slot' && !pools ? ` · T${current}` : ''} <strong className="x2-num">{activeSeries.owned}/{activeSeries.available}</strong></>}
@@ -673,7 +699,7 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
                   'Прошлые и будущие серии для просмотра. В текущих кейсах только текущая серия.')}
             </p>}
           </div>}
-          <div className="x2-seg" role="tablist" aria-label={t('Collection view', 'Вид коллекции')}>
+          {!gallery && <div className="x2-seg" role="tablist" aria-label={t('Collection view', 'Вид коллекции')}>
             {(['slot', 'set'] as const).map(v => (
               <button key={v} type="button" role="tab" id={`${viewId}-${v}`} aria-controls={`${viewId}-panel`}
                 aria-selected={view === v} tabIndex={view === v ? 0 : -1} data-testid={`wx-col-view-${v}`}
@@ -684,16 +710,15 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
                   if (!next) return;
                   event.preventDefault();
                   setView(next);
-                  if(gallery && next==='slot')setFilter('all');
                   setPicked(undefined);
                   setCaseHandoff(undefined);
                   event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-testid="wx-col-view-${next}"]`)?.focus();
                 }}
-                onClick={() => { setView(v); if(gallery&&v==='slot')setFilter('all'); setPicked(undefined); setCaseHandoff(undefined); }}>
-                {gallery?(v==='slot'?'Catalogue':'My sets'):(v === 'slot' ? t('By slot', 'По слотам') : t('By set', 'По наборам'))}
+                onClick={() => { setView(v); setPicked(undefined); setCaseHandoff(undefined); }}>
+                {v === 'slot' ? t('By slot', 'По слотам') : t('By set', 'По наборам')}
               </button>
             ))}
-          </div>
+          </div>}
           <div className="x2-col-view-panel" role="tabpanel" id={`${viewId}-panel`} aria-labelledby={`${viewId}-${view}`}>
           {view === 'slot' ? (
             <>

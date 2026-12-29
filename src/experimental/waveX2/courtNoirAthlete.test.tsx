@@ -231,8 +231,8 @@ it('separates the three equipped court references from all item-level controls w
   const html=render('equipment');
   expect(html).toContain('data-testid="cw-tool-item-levels"');
   expect(html.indexOf('data-testid="cw-tool-stats"')).toBeLessThan(html.indexOf('data-testid="cn-kit-glance"'));
-  expect(html.indexOf('data-testid="cn-kit-glance"')).toBeLessThan(html.indexOf('data-testid="cw-tool-item-levels"'));
   expect(html.indexOf('data-testid="cw-tool-item-levels"')).toBeLessThan(html.indexOf('data-testid="equipment-mastery"'));
+  expect(html.indexOf('data-testid="cn-kit-glance"')).toBeLessThan(html.indexOf('data-testid="equipment-mastery"'));
 });
 
 it('shows six distinct worn or starter slot cards with actual per-model copies, level, and exact rarity kept separate',()=>{
