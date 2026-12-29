@@ -13,7 +13,7 @@ import { rivalKit } from '../livePractice/kitLaw';
 import { CONVERGENCE_SCALE, setupBuilds } from '../livePractice/sportingSetup';
 import { lockDeltaTactic, prepareDeltaMatch } from '../w19/deltaEngine';
 import { courtDuel, courtForm, formOf, ordinaryAthlete } from './courtNumbers';
-import { CourtBars, CourtDuel, courtValue, scoutFormRead, duelBarValues, scoutAxisLeads, DrillEffect, KitEffect, TechniqueCourt } from './CourtEffect';
+import { CourtBars, CourtDuel, courtValue, scoutFormRead, duelBarValues, scoutAxisLeads, DrillEffect, KitEffect, gearGives, TechniqueCourt } from './CourtEffect';
 
 const saves = new Map<number, IncSave>(), t = (en: string) => en;
 beforeAll(async () => {
@@ -68,6 +68,11 @@ describe('Court effect uses the match itself', () => {
 });
 
 describe('Court effect on screen', () => {
+  it('names what the kit alone gives, in the units of the row, and nothing when it gives nothing', () => {
+    const bare = courtForm(flat(20)), worn = courtForm(flat(40));
+    expect(gearGives('shot', bare, worn)).toMatch(/^\+\d/); expect(gearGives('spread', bare, worn)).toMatch(/^−\d/);
+    expect(gearGives('run', bare, bare)).toBeUndefined();
+  });
   it('never shows a change as two equal numbers', () => {
     expect(courtValue('run', 5.801, false, 5.803)).toBe('5.801'); expect(courtValue('run', 5.8, true, 6)).toBe('5,80'); expect(courtValue('saved', .19, false)).toBe('-19');
     const now = courtForm(flat(20)), html = renderToStaticMarkup(<CourtBars now={now} then={courtForm(flat(21))} ru={false} label="x" />);

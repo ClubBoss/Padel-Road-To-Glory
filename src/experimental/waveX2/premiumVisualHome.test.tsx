@@ -271,3 +271,19 @@ it('uses the actual room thumbnail and club identity for secondary More, without
  expect(html.match(/data-testid="pv-home-housing"/g)).toHaveLength(1);
  expect(html.match(/data-testid="wx-home-play"/g)).toHaveLength(1);
 });
+
+it('gives the living home the same calm layout: one row under Play, and only the number the title waits for', () => {
+  const html = renderToStaticMarkup(
+    <WaveX2Home state={{...state, cleared: 1, matchSeq: 4, wins: 3}} playtest living experience premium2 clubhouse courtNoir ru={false} t={en=>en}
+      disabled={false} busyPlay={false} onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop} onOpenTraining={noop}
+      onUpgradeHome={noop} onCollect={noop}
+      incremental={{tier:0,tiers:8,world:{titles:['club-0'],roomShop:noop,bankCents:0,hourCents:0,ready:<p data-testid="asks">asks</p>,story:<p data-testid="story">story</p>,
+        living:{pose:'idle',part:1,says:'Open training',hint:'Power 7/8',kit:null}},panel:null}} />);
+  expect(html).toMatch(/data-testid="cn-home-actions"[^>]*>[\s\S]*?<small>Power 7\/8<\/small>/);
+  const sheet = html.indexOf('cn-home-activities-sheet');
+  for (const id of ['asks', 'story', 'cw-room-train', 'cw-room-shop', 'cw-room-trophies']) {
+    expect(html.match(new RegExp(`data-testid="${id}"`, 'g')), id).toHaveLength(1);
+    expect(html.indexOf(`data-testid="${id}"`), id).toBeGreaterThan(sheet);
+  }
+  expect(html).toContain('data-testid="lh-hero"');
+});

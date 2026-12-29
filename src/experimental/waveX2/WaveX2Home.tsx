@@ -363,7 +363,7 @@ export function WaveX2Home({
   </>;
   const world = visualPilot && evolution ? incremental?.world : undefined;
   const noir = courtNoir && Boolean(world);
-  const roomFirst = noir && !world?.living;
+  const roomFirst = noir && !(ru && world?.living);
   // The two wins and the trophy stand beside the words while this set belongs to the road of the present club.
   const roadPips = noir && !ru && ticketLine && !draftOpen && !eventChoice && !next?.call && state.cleared < 4;
   const workSheet = useRef<HTMLDialogElement>(null);
@@ -404,7 +404,7 @@ export function WaveX2Home({
     style={evolution && !evolution.authored ? {filter:homePlateFinish(evolution.tier)} : undefined} draggable={false} decoding="async"
     {...(isX3 ? ({ fetchPriority: 'high' } as Record<string, string>) : {})} />;
   const plateDetails = evolution && <HomeEvolutionDetails tier={evolution.tier} authored={evolution.authored} legacyWings={peakDrillsAllowed(state.archive) ? incremental?.legacyWings : undefined}/>;
-  const stage = world ? <HomeRoom tier={evolution!.tier} plate={plateImage} details={plateDetails} kitColor={athleteKitColor} life={world} noir={noir} externalTrophies={roomFirst} ordinaryTraining={roomFirst} trainingBlocked={draftOpen} equipped={state.archive?.equipped} disabled={disabled || busyPlay} t={t}
+  const stage = world ? <HomeRoom tier={evolution!.tier} plate={plateImage} details={plateDetails} kitColor={athleteKitColor} life={world} noir={noir} externalTrophies={roomFirst} ordinaryTraining={roomFirst && !world.living} trainingBlocked={draftOpen} equipped={state.archive?.equipped} disabled={disabled || busyPlay} t={t}
     onGear={onOpenWardrobe} onTrain={onOpenTraining}
     hero={<WaveX3AthleteHero equipped={state.archive?.equipped} pose="home" asleep={world.living?.pose === 'rest'} className="" testId="wx-room-athlete" />} /> : (
     <div className="x2-room-plate-wrap">
@@ -795,10 +795,12 @@ export function WaveX2Home({
           <House size={19} aria-hidden="true"/><strong>Home activities</strong>
           {noirCollect && world ? <small>Work · {formatCashCents(world.bankCents)} ready</small>
             : firstDoors ? <small>{doorsLabel}</small>
-            : noirSpReady ? <small>Skill point ready</small> : null}
+            : noirSpReady ? <small>Skill point ready</small> : world?.living?.hint ? <small>{world.living.hint}</small> : null}
           <span aria-hidden="true">›</span>
         </button>
         <Sheet ref={householdSheet} id="cn-home-activities-sheet" title="Home activities">
+          {/* A step that leads elsewhere leaves this sheet too, so the room is there when the player comes back. */}
+          {world?.ready && <div onClick={e => { if ((e.target as Element).closest('.lh-goal,#lh-ready-sheet [data-testid^="lh-"]')) leaveHousehold(); }}>{world.ready}</div>}
           {householdRail}
           <details className="cn-home-recent"><summary><History size={17} aria-hidden="true"/>Recent activity</summary>{!returnEntry&&returnPanel}
             {/* The chapter sheet is mounted inside this sheet. Keep its parent open while the child is modal; closing the ancestor hides the chapter. */}
@@ -848,7 +850,7 @@ export function WaveX2Home({
         </div>
       </Sheet>}
       {((compactReturn && !noir) || (noir && !world)) && returnPanel}
-      {!roomFirst && world?.story}
+      {!roomFirst && <>{world?.ready}{world?.story}</>}
       {visualPilot && !world && <nav className="pv-home-rail" aria-label={t('Clubhouse shortcuts','Быстрый доступ')}>
         {roomActions}
         {gymAnchor}

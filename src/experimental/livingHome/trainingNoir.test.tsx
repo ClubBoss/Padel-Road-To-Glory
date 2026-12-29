@@ -26,6 +26,7 @@ describe('Court Noir Living training presentation', () => {
     expect(html).toContain('home 5');
     expect(html).toContain('home 7');
     expect(html).toContain('/assets/career-art/home/pushups.webp');
+    for (const art of ['pushups','footwork','wall','rope']) expect(html).toMatch(new RegExp(`cn-lh-choice-art"[^>]*><img src="/assets/career-art/home/${art}.webp`));
   });
   it('defaults to the running drill and still offers a lawful Stop at the attribute cap', () => {
     const active = startLiving(state,'wall',0)!;

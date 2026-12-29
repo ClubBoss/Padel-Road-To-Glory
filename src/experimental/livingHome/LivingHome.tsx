@@ -143,6 +143,9 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
   })() : undefined;
   const artId = paintedExercise(selected.id);
   const gear = (a: LivingAxis, key = a) => <img key={key} src={`/assets/career-art/gym/${a}-${equipmentStage(trackLevel(inc,a))}.webp`} alt="" width={104} height={104} loading="lazy" decoding="async" draggable={false}/>;
+  /** The same painted exercise as the large preview, its first frame; without a drawing, the equipment it uses. */
+  const choiceArt = (drill: HomeDrill) => { const id = paintedExercise(drill.id);
+    return <span className="cn-lh-choice-art" aria-hidden="true">{id && drill.id !== 'ladder' ? <img src={`/assets/career-art/home/${id}.webp`} alt="" width={1280} height={320} loading="lazy" decoding="async" draggable={false}/> : drill.axes.map(a => gear(a))}</span>; };
   const workout = <>
     <div className="cn-lh-selected" data-testid="cn-lh-selected" data-drill={selected.id}>
       <div className="cn-lh-art" data-art={artId ? 'exercise-preview' : 'trainer-equipment'}>
@@ -170,7 +173,7 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
     {state.draft && <small className="cn-lh-hint">Training waits during this match.</small>}
     <div className="cn-lh-choices" aria-label="Choose exercise" role="group">
       {available.map(drill=>{
-        const Icon=LIVING_ICON[drill.axes[0]!], current=now?.id===drill.id, neededHere=fits(drill,needed?.axis), suggestedHere=!needed&&fits(drill,suggested);
+        const current=now?.id===drill.id, neededHere=fits(drill,needed?.axis), suggestedHere=!needed&&fits(drill,suggested);
         return <button type="button" key={drill.id} className="cn-lh-choice" data-testid={`lh-drill-${drill.id}`} data-on={current||undefined} data-needed={neededHere||undefined} data-suggested={suggestedHere||undefined} aria-pressed={selected.id===drill.id} onClick={e=>{
           choose(drill.id);
           // A small sheet may have scrolled to the last drill. On touch, show
@@ -181,7 +184,7 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
             else if (body?.scrollTop) body.scrollTop=0;
           }
         }}>
-          <Icon size={18} aria-hidden="true"/><span><b>{drill.name}</b><small>{drill.axes.map(a=>AXIS_WORD[a]).join(' · ')}</small></span>{current ? <span className="cn-lh-running-dot" aria-label="Running"/> : neededHere || suggestedHere ? <span className="cn-lh-needed-dot" aria-label={neededHere?'Needed':'Suggested'}/> : null}
+          {choiceArt(drill)}<span><b>{drill.name}</b><small>{drill.axes.map(a=>AXIS_WORD[a]).join(' · ')}</small></span>{current ? <span className="cn-lh-running-dot" aria-label="Running"/> : neededHere || suggestedHere ? <span className="cn-lh-needed-dot" aria-label={neededHere?'Needed':'Suggested'}/> : null}
         </button>;
       })}
     </div>
