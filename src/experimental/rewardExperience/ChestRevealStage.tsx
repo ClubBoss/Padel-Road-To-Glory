@@ -11,8 +11,10 @@ import type { T } from '../waveX2/waveX2Model';
 import { unifiedAlphaVisualWorldEnabled, visualWorldChestArt } from '../visualWorld/visualWorldAssets';
 import { careerWorldPage } from '../careerWorld/flag';
 import { CollectionItemArt } from '../waveX2/CollectionItemIdentity';
+import { compareToEquipped, gearDeltaText } from '../waveX2/gearCompare';
 import { formatCashCents } from '../../core/economy/ledger';
 import { ChestRarityHalo } from '../road7Experience/ChestRarityHalo';
+import './courtNoirPaidReceipt.css';
 
 const GRADE_RANK = { common: 1, rare: 2, epic: 3, legendary: 4 } as const;
 
@@ -260,9 +262,24 @@ function PaidReceiptStage({ receipt, archive, title, fresh, t, children }: Stage
   const draw=page.kind==='item'?receipt.draws[page.index]:undefined, model=draw&&archiveModel(draw.id);
   const firstModel=receipt.draws[0]&&archiveModel(receipt.draws[0].id);
   const grade=model?.grade??firstModel?.grade??'common', outcome=draw?.duplicate?masteryDuplicateOutcome(archive,receipt,draw.id):undefined;
+  const itemCompare = draw && !draw.duplicate && archive
+    ? compareToEquipped(archive.equipped, draw.id, archive.equipmentMastery === 1 ? archive : undefined)
+    : undefined;
+  const itemDelta = itemCompare && itemCompare.verdict !== 'equipped' && itemCompare.verdict !== 'equal'
+    ? gearDeltaText(itemCompare, false).split(' · ').filter(v => !/^0\s/.test(v)).join(' · ')
+    : undefined;
+  const itemVerdict = itemCompare?.verdict === 'upgrade' || itemCompare?.verdict === 'starter'
+    ? { tone: 'gain', label: 'Upgrade' }
+    : itemCompare?.verdict === 'mixed'
+      ? { tone: 'mix', label: 'Trade-off' }
+      : itemCompare?.verdict === 'weaker'
+        ? { tone: 'loss', label: 'Weaker than worn' }
+        : itemCompare?.verdict === 'equipped'
+          ? { tone: 'gain', label: 'On you now' }
+          : undefined;
   const bonusPp=receipt.masteryChest?.bonusPpHalf??Math.max(0,receipt.ppHalf);
   const advance=()=>{if(opening)setOpening(false);else if(!summary)setIndex(i=>Math.min(i+1,pages.length-1));};
-  return <section ref={stage} className="cn-paid-receipt" data-testid="cn-paid-receipt" data-page={opening?'opening':page.kind} data-grade={grade} aria-label={title} onClick={!summary?advance:undefined}>
+  return <section ref={stage} className="cn-paid-receipt" data-testid="cn-paid-receipt" data-page={opening?'opening':page.kind} data-grade={opening?'common':grade} aria-label={title} onClick={!summary?advance:undefined}>
     <header><div><small className="cn-kicker">{summary?'Case rewards':opening?'Opening case':`Reward ${index+1} of ${pages.length-1}`}</small>
       <h3 ref={heading} tabIndex={-1}>{summary?'Case rewards':title}</h3></div>
       {!summary&&<button type="button" className="cn-secondary" data-testid="cn-paid-skip" onClick={e=>{e.stopPropagation();setOpening(false);setIndex(pages.length-1);}}>Skip</button>}</header>
@@ -270,14 +287,15 @@ function PaidReceiptStage({ receipt, archive, title, fresh, t, children }: Stage
     {opening?<div className="cn-paid-prize cn-paid-chest" aria-live="polite">
         <i className="cn-paid-rays" aria-hidden="true"/><i className="cn-paid-glow" aria-hidden="true"/>
         {PAID_SPARKS.map(i=><b key={i} className="cn-paid-spark" style={{'--i':i} as CSSProperties} aria-hidden="true"/>)}
-        <img src={`/assets/career-art/cases/${grade}-ajar.webp`} alt="" width={240} height={240} decoding="async"/>
+        <img src="/assets/career-art/cases/common-closed.webp" alt="" width={240} height={240} decoding="async"/>
       </div>
       :page.kind==='item'&&draw&&model?<div key={`item-${page.index}`} className="cn-paid-prize cn-paid-pop" aria-live="polite">
         <i className="cn-paid-rays" aria-hidden="true"/><i className="cn-paid-glow" aria-hidden="true"/>
         <small className="cn-paid-rarity">{archiveRarityName(t,model.grade)} · T{model.tier}</small>
         <CollectionItemArt id={draw.id}/>
         <strong>{archiveModelName(t,draw.id,true).split(' · ')[0]}</strong>
-        <small>{draw.duplicate?outcome?.kind==='promoted'? 'Level up!':outcome?.kind==='max'?'Max level':'Duplicate':'New item'}</small>
+        <small className="cn-paid-item-status">{draw.duplicate?outcome?.kind==='promoted'?`Level up · Level ${outcome.level}`:outcome?.kind==='max'?'Max level':outcome?`${outcome.copies}/${outcome.next} copies toward Level ${outcome.level+1}`:'Duplicate':'New item'}</small>
+        {itemVerdict && <span className={`cn-paid-item-delta is-${itemVerdict.tone}`} data-testid="cn-paid-item-verdict">{itemVerdict.label}{itemDelta ? ` · ${itemDelta}` : ''}</span>}
       </div>:page.kind==='cash'?<div key="cash" className="cn-paid-prize cn-paid-pop" data-loot="cash" aria-live="polite">
         <i className="cn-paid-rays" aria-hidden="true"/><i className="cn-paid-glow" aria-hidden="true"/>
         <Coins size={96} aria-hidden="true"/><strong>+{formatCashCents(page.amount)}</strong><small>Cash</small>
@@ -286,8 +304,8 @@ function PaidReceiptStage({ receipt, archive, title, fresh, t, children }: Stage
         <PadelBallIcon size={96}/><strong>+{page.amount/2} PP</strong><small>Padel Points</small>
       </div>:<div className="cn-paid-summary" data-details-open={showDetails||undefined}>
         {(receipt.cashCents>0||bonusPp>0)&&<div className="cn-paid-loot" aria-label="Case currency rewards">
-          {receipt.cashCents>0&&<span><Coins size={18} aria-hidden="true"/><b>+{formatCashCents(receipt.cashCents)}</b><small>Cash</small></span>}
-          {bonusPp>0&&<span><PadelBallIcon size={18}/><b>+{bonusPp/2} PP</b><small>Bonus</small></span>}
+          {receipt.cashCents>0&&<span data-loot="cash"><Coins size={18} aria-hidden="true"/><b>+{formatCashCents(receipt.cashCents)}</b><small>Cash</small></span>}
+          {bonusPp>0&&<span data-loot="pp"><PadelBallIcon size={18}/><b>+{bonusPp/2} PP</b><small>Bonus</small></span>}
         </div>}
         {children}
         <button type="button" className="cn-paid-details-toggle" data-testid="cn-paid-details-toggle" aria-expanded={showDetails} onClick={()=>setShowDetails(v=>!v)}>

@@ -1415,7 +1415,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
               setSkippedReward(true);
               heading?.focus();
             }}>{t('Skip effect', 'Пропустить эффект')}</button>}
-            {scorePair ? <div className={`living-result-board living-result-paired-board${clubhouse ? " club-result-faceoff" : ""}`}>
+            {scorePair ? <div className={`living-result-board living-result-paired-board${clubhouse ? " club-result-faceoff" : ""}`} data-side-win={reward.won ? 'near' : 'far'}>
               <div className="x2-small living-result-own-label">{athleteArt}<span>{pairLabel}</span></div>
               <div className="living-result-rival">
                 {clubhouse ? <div className="club-result-rival-art">
@@ -1425,7 +1425,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
               </div>
               <div className="x2-score living-result-score-pair" role="img" data-testid="wx-result-score"
                 aria-label={`${pairLabel} ${scorePair[1]}, ${reward.rival} ${scorePair[2]}`}>
-                <span>{scorePair[1]}</span><span aria-hidden="true">–</span><span>{scorePair[2]}</span>
+                <span data-win={reward.won || undefined}>{scorePair[1]}</span><span className="cn-score-dash" aria-hidden="true">–</span><span data-win={!reward.won || undefined}>{scorePair[2]}</span>
               </div>
             </div> : <div className="living-result-board">
               <div>

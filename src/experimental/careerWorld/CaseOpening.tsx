@@ -92,7 +92,7 @@ export async function confirmCaseWear(id:ModelId,write:(id:ModelId)=>unknown,loc
 
 /** The opening is a tap-through of already-earned items. Skip always goes directly to the summary. */
 export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining = 0, disabled, firstJourney = false, rpg, courtNoir = false }: { receipt: ArchiveCase; firstJourney?: boolean; courtNoir?: boolean; rpg?: RpgState; state: DeltaState; onWear: (id: ModelId) => unknown; onClose: () => void; onNext?: () => void; remaining?: number; disabled?: boolean }) {
-  const box = useRef<HTMLDialogElement>(null), done = useRef<HTMLButtonElement>(null), next = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDialogElement>(null), wearBtn = useRef<HTMLButtonElement>(null), nextCaseBtn = useRef<HTMLButtonElement>(null), done = useRef<HTMLButtonElement>(null), next = useRef<HTMLButtonElement>(null);
   const [step, setStep] = useState(() => typeof window === 'undefined' || typeof window.matchMedia !== 'function' || !window.matchMedia('(prefers-reduced-motion: no-preference)').matches ? STEPS.length : 0);
   const pages = caseRevealPages(receipt);
   const wearWrite = useRef(false), [wearing, setWearing] = useState(false), [wearFailed, setWearFailed] = useState(false);
@@ -111,7 +111,11 @@ export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining
   const skip = () => { setStep(STEPS.length); setPageIndex(pages.length - 1); };
   useEffect(() => { const node = box.current; if (node && !node.open) if (node.showModal) node.showModal(); else node.open = true; }, []);
   useEffect(() => { if (open) return; const timer = window.setTimeout(() => setStep(i => Math.min(i + 1, STEPS.length)), STEPS[step]); return () => window.clearTimeout(timer); }, [open, step]);
-  useEffect(() => { if (open) (summary ? done.current : next.current)?.focus({ preventScroll: true }); }, [open, summary]);
+  useEffect(() => {
+    if (!open) return;
+    const target = summary ? (wearBtn.current ?? nextCaseBtn.current ?? done.current) : next.current;
+    target?.focus({ preventScroll: true });
+  }, [open, summary]);
   // Only after the player starts opening: warm the actual receipt art while
   // the chest animates, without blocking the first tap or fetching other cases.
   useEffect(() => { box.current?.querySelectorAll<HTMLImageElement>('.cw-case-preload img').forEach(img => { void img.decode?.().catch(() => {}); }); }, []);
@@ -123,11 +127,11 @@ export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining
   const wear = rows.length === 1 && rows[0]!.fit === 'equip' ? rows[0]!.draw.id : undefined;
   const row = ({ draw, model, better, fit, copy }: typeof rows[number], index: number) => <li key={`${draw.id}:${index}`} className={`x2-r-${model.grade}`} data-testid="cw-case-item" data-model={draw.id}>
         <small className="cw-prize-rarity">{archiveRarityName(en, model.grade)} · Tier {model.tier}</small>
-        <div className="cw-reveal-item"><i aria-hidden="true" /><CollectionItemArt id={draw.id} /></div>
-        <small className="cw-reveal-status">{draw.duplicate ? 'Duplicate' : 'New item'}</small>
+        <div className="cw-reveal-item"><i className="cw-reveal-rays" aria-hidden="true" /><i aria-hidden="true" /><CollectionItemArt id={draw.id} /></div>
+        <small className="cw-reveal-status" data-duplicate={draw.duplicate || undefined}>{draw.duplicate ? 'Duplicate' : 'New item'}</small>
         <strong>{archiveSeriesName(en, model.tier)} {archiveIdentityName(en, model.grade)} {localize(en, slots[model.slot])}{racketRoleOf(draw.id) ? racketRoleName(en, racketRoleOf(draw.id)!) : ''}</strong>
-        {fit === 'worn' ? <span data-good><Check size={16} strokeWidth={3} aria-hidden="true" />On you now</span>
-          : better ? better.verdict !== 'equal' && <span data-good={fit === 'equip' || undefined}>{fit === 'equip' ? 'Upgrade · ' : better.verdict === 'mixed' ? 'Trade-off · ' : ''}{gearDeltaText(better, false).split(' · ').filter(v => !/^0\s/.test(v)).map(v => v.replace(/PWR|AGI|CTL/, k => FULL[k]!)).join(' · ')}</span>
+        {fit === 'worn' ? <span className="cw-reveal-delta" data-good><Check size={16} strokeWidth={3} aria-hidden="true" />On you now</span>
+          : better ? better.verdict !== 'equal' && <span className="cw-reveal-delta" data-good={fit === 'equip' || undefined} data-verdict={better.verdict}>{fit === 'equip' ? 'Upgrade · ' : better.verdict === 'mixed' ? 'Trade-off · ' : ''}{gearDeltaText(better, false).split(' · ').filter(v => !/^0\s/.test(v)).map(v => v.replace(/PWR|AGI|CTL/, k => FULL[k]!)).join(' · ')}</span>
           : copy ? (() => {
             const rate = archive ? Math.round(masteryItemRate(archive, draw.id, copy.copies) * 10) / 10 : 0;
             const bonus = rate > 0 ? ` · total +${rate}% item stats` : '';
@@ -168,14 +172,14 @@ export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining
     {open && <>
       <div className="cw-reveal-body" aria-live="polite" key={pageIndex}>
         {page.kind === 'item' && <ul className="cw-case-items">{row(rows[page.index]!, page.index)}</ul>}
-        {page.kind === 'cash' && <div className="cw-currency-prize" data-testid="cw-case-cash"><Coins size={104} aria-hidden="true" /><b>+{formatResultCash(receipt.cashCents, false)}</b><strong>Cash</strong></div>}
-        {page.kind === 'pp' && <div className="cw-currency-prize" data-testid="cw-case-pp"><PadelBallIcon size={104} /><b>+{receipt.ppHalf / 2}</b><strong>Padel Points</strong></div>}
+        {page.kind === 'cash' && <div className="cw-currency-prize" data-testid="cw-case-cash"><span className="cw-currency-medallion" aria-hidden="true"><i className="cw-case-rays" /><i className="cw-currency-glow" /><Coins size={92} aria-hidden="true" /></span><b>+{formatResultCash(receipt.cashCents, false)}</b><strong>Cash</strong></div>}
+        {page.kind === 'pp' && <div className="cw-currency-prize" data-testid="cw-case-pp"><span className="cw-currency-medallion" aria-hidden="true"><i className="cw-case-rays" /><i className="cw-currency-glow" /><PadelBallIcon size={92} /></span><b>+{receipt.ppHalf / 2}</b><strong>Padel Points</strong></div>}
         {summary && <><ul className="cw-case-items" data-many={rows.length > 1 || undefined}>{rows.map(row)}</ul>
-          {(receipt.ppHalf > 0 || receipt.cashCents > 0) && <p className="cw-case-extra" aria-label="Rewards from this case">{receipt.cashCents > 0 && <span><Coins aria-hidden="true" size={19} /><b>+{formatResultCash(receipt.cashCents, false)}</b><small>Cash</small></span>}{receipt.ppHalf > 0 && <span><PadelBallIcon size={19} /><b>+{receipt.ppHalf / 2} Padel Points</b></span>}</p>}</>}
+          {(receipt.ppHalf > 0 || receipt.cashCents > 0) && <p className="cw-case-extra" aria-label="Rewards from this case">{receipt.cashCents > 0 && <span data-loot="cash"><Coins aria-hidden="true" size={19} /><b>+{formatResultCash(receipt.cashCents, false)}</b><small>Cash</small></span>}{receipt.ppHalf > 0 && <span data-loot="pp"><PadelBallIcon size={19} /><b>+{receipt.ppHalf / 2} Padel Points</b></span>}</p>}</>}
       </div>
       {!summary ? <footer><button ref={next} type="button" className="cw-tap-cue" data-testid="cw-case-advance" onClick={event => { event.stopPropagation(); advance(); }}>{pageIndex + 1 === pages.length - 1 ? 'Tap for summary' : 'Tap anywhere'}</button></footer>
-        : <footer>{wearing && <small role="status">Saving your kit…</small>}{wearFailed && <small role="status">Could not wear it. Try again or continue without changing your kit.</small>}{wear && <button type="button" className="x2-cta is-block" data-testid="cw-case-wear" disabled={disabled || wearing} onClick={() => wearOne(wear,firstJourney)}>{firstJourney ? 'Wear & continue' : 'Wear it'}</button>}
-          {onNext && remaining > 0 && <button type="button" className={courtNoir&&wear?'cw-case-next-secondary':'x2-cta is-block'} data-testid="cw-case-next" disabled={disabled || wearing} onClick={nextCase}>Next case · {remaining} left</button>}
+        : <footer>{wearing && <small role="status">Saving your kit…</small>}{wearFailed && <small role="status">Could not wear it. Try again or continue without changing your kit.</small>}{wear && <button ref={wearBtn} type="button" className="x2-cta is-block" data-testid="cw-case-wear" disabled={disabled || wearing} onClick={() => wearOne(wear,firstJourney)}>{firstJourney ? 'Wear & continue' : 'Wear it'}</button>}
+          {onNext && remaining > 0 && <button ref={nextCaseBtn} type="button" className={courtNoir&&wear?'cw-case-next-secondary':'x2-cta is-block'} data-testid="cw-case-next" disabled={disabled || wearing} onClick={nextCase}>Next case · {remaining} left</button>}
           <button ref={done} type="button" className={wear || remaining > 0 ? 'cw-case-later' : 'x2-cta is-block'} data-testid="cw-case-done" disabled={wearing} onClick={close}>{wear && (courtNoir||!remaining) ? 'Keep current kit' : 'Done'}</button></footer>}
     </>}
   </dialog>;

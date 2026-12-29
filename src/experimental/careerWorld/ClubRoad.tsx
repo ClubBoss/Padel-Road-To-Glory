@@ -45,7 +45,7 @@ export function NextClubCard({ next, children }: { next: NextClub; children?: Re
     <h3><small>New club</small>{next.name}</h3>
     {(children || next.sponsor) && <div className="cr-brought">{next.sponsor && <span className="cr-sponsor" data-testid="cr-sponsor" role="img" aria-label={`Your sponsor pays more: $${next.sponsor[0] / 100} to $${next.sponsor[1] / 100} an hour`}><Coins size={16} aria-hidden="true" /><b>${next.sponsor[0] / 100}</b><ArrowRight size={12} aria-hidden="true" /><b>${next.sponsor[1] / 100}/h</b></span>}{children}</div>}
     <details className="cr-club-preview" data-testid="cr-club-preview">
-      <summary>Meet the new rivals <span aria-hidden="true">›</span></summary>
+      <summary>Meet the new rivals</summary>
       <ul className="cr-pairs">{next.pairs.map(pair=><li key={pair}><Faces pair={pair} /><strong>{pair}</strong><PairStyle pair={pair} /></li>)}</ul>
     </details>
   </section>;

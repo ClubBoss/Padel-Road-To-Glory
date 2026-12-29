@@ -71,9 +71,50 @@
   text-shadow: 0 2px 12px rgba(7, 14, 18, 0.72);
   overflow-wrap: break-word;
 }
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-milestone .living-result-heading {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  isolation: isolate;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-milestone .living-result-heading::before {
+  content: '';
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  width: 148px;
+  height: 92px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(241, 212, 119, 0.34), rgba(241, 212, 119, 0.08) 56%, transparent 86%);
+  z-index: -1;
+  pointer-events: none;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-milestone .vw-result-trophy {
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  border: 1px solid rgba(241, 212, 119, 0.54);
+  background: radial-gradient(circle at 50% 40%, rgba(241, 212, 119, 0.22), rgba(16, 28, 34, 0.92));
+  box-shadow: 0 6px 24px rgba(241, 212, 119, 0.24);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-milestone .club-result-earned-title {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-milestone .club-result-earned-title small {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: rgba(247, 224, 152, 0.88);
+}
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-milestone .living-result-heading h2 {
   color: #fae3a2;
-  text-shadow: 0 2px 16px rgba(232, 184, 78, 0.34), 0 2px 8px rgba(7, 14, 18, 0.8);
+  text-shadow: 0 2px 16px rgba(232, 184, 78, 0.38), 0 2px 8px rgba(7, 14, 18, 0.8);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-mode-venue {
   display: inline-flex;
@@ -136,6 +177,20 @@
   border: 1px solid var(--cn-line); border-radius: 9px; box-shadow: none; background: var(--cn-surface);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .club-result-rival-art .x3-bust-tile { flex: 0 1 var(--cn-pair-bust); }
+/* Instant emotional winner/loser readability on the faceoff scoreboard. */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-paired-board[data-side-win='near'] .club-result-pair-art > img {
+  border-color: color-mix(in srgb, var(--cn-result-accent) 68%, var(--cn-line));
+  box-shadow: 0 0 14px color-mix(in srgb, var(--cn-result-accent) 26%, transparent);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-paired-board[data-side-win='near'] .living-result-rival {
+  opacity: .76;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-paired-board[data-side-win='far'] .living-result-own-label {
+  opacity: .84;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-paired-board[data-side-win='far'] .club-result-rival-art .x3-bust-tile {
+  border-color: rgba(214, 152, 138, 0.45);
+}
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-score-pair {
   display: flex; align-items: center; justify-content: center;
   font-size: clamp(48px,16vw,72px);
@@ -144,6 +199,21 @@
   color: var(--cn-text);
   font-variant-numeric: tabular-nums;
   text-shadow: none;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-score-pair > .cn-score-dash {
+  color: rgba(214, 228, 232, 0.45);
+  font-size: .72em;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-score-pair > span:not([data-win]):not(.cn-score-dash) {
+  color: rgba(218, 232, 235, 0.56);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-victory .living-result-score-pair > span[data-win] {
+  color: #f4fbf8;
+  text-shadow: 0 2px 18px rgba(141, 223, 206, 0.36);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-milestone .living-result-score-pair > span[data-win] {
+  color: #fce7a8;
+  text-shadow: 0 2px 20px rgba(241, 212, 119, 0.42);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cn-result-reaction {
   margin: 0;
@@ -175,13 +245,31 @@
   border: 1px solid var(--cn-line); background: var(--cn-surface); color: var(--cn-text); box-shadow: none; min-height: var(--cn-hit);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .x2-gains {
-  border-block: 1px solid var(--cn-line); padding: 10px 0; border-radius: 0; background: none;
+  border: 0;
+  border-block: 1px solid rgba(154, 198, 202, 0.16);
+  padding: 8px 4px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.032);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .x2-gain > span {
+  font-size: 11.5px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--cn-muted);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .x2-gain > strong { color: var(--cn-gold); font-size: clamp(23px,7vw,28px); }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .x2-gain:nth-child(2) > strong { color: var(--cn-teal); }
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-case-saved {
+  width: 100%;
+  margin: 0;
+  padding: 7px 14px 7px 10px;
+  border: 1px solid rgba(241, 212, 119, 0.34);
+  border-radius: var(--cn-radius);
+  background: linear-gradient(95deg, rgba(241, 212, 119, 0.12), rgba(22, 42, 48, 0.78) 65%);
+}
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-actions {
   display: grid; grid-template-columns: minmax(0,1fr); flex-shrink: 0;
-  gap: 6px; padding: 6px var(--cn-gutter) max(8px, env(safe-area-inset-bottom));
+  gap: 6px; padding: 8px var(--cn-gutter) max(8px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--cn-line); background: var(--cn-ink);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-result-foot {
@@ -197,18 +285,48 @@
 /* A diagnosis is two text lines/paragraphs, not a three-cell icon row.
    Keep the verified explanation readable before its Practice/drill action. */
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-loss > .cw-loss-diagnosis {
-  grid-template-columns: minmax(0,1fr); min-width: 0; min-height: 0; margin: 0; padding: 6px 10px; gap: 2px;
+  grid-template-columns: minmax(0,1fr); min-width: 0; min-height: 0; margin: 0; padding: 8px 12px; gap: 3px;
+  border-inline-start: 3px solid var(--cn-gold);
 }
-
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-loss > .cw-loss-diagnosis strong {
+  font-size: 14px;
+  color: #f6e7bd;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-loss > .cw-loss-diagnosis small {
+  font-size: 12.5px;
+  line-height: 1.32;
+  color: #cbdcdf;
+}
+/* Compact inline skill-point banner on defeat so coaching + Rematch stay primary. */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat .living-result-earned-development {
+  padding: 6px 10px;
+  gap: 8px;
+  border-color: rgba(141, 223, 206, 0.24);
+  background: rgba(20, 36, 43, 0.72);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat .living-result-earned-development .living-result-point-emblem {
+  width: 32px;
+  height: 32px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat .living-result-earned-development strong {
+  font-size: 13.5px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat .living-result-earned-development > button {
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+}
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] :is(.cw-loss > button, .living-result-item-spotlight,.wf-first-gear,.living-result-earned-development) {
   min-height: var(--cn-hit); border: 1px solid var(--cn-line); background: var(--cn-surface); border-radius: var(--cn-radius); box-shadow: none;
 }
+.x2[data-court-noir] .living-result[data-court-noir-result] :is(button,summary):focus:not(:focus-visible) { outline: none; }
 .x2[data-court-noir] .living-result[data-court-noir-result] :is(button,summary):focus-visible { outline: 2px solid var(--cn-teal); outline-offset: 2px; }
 /* One read: the verified observation and the action which exercises it. */
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-loss[data-recovery-action] { gap: 0; }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-loss[data-recovery-action] > .cw-loss-diagnosis { border-radius: var(--cn-radius) var(--cn-radius) 0 0; border-bottom: 0; }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-loss[data-recovery-action] > button { border-radius: 0 0 var(--cn-radius) var(--cn-radius); padding-block: 4px; color: var(--cn-teal); }
 .x2[data-court-noir] .cw-loss[data-recovery-action="practice"] > button span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; }
+.x2[data-court-noir] .living-result[data-court-noir-result] .cw-loss > button > svg:last-child { margin-inline-start: auto; flex: none; }
 /* Existing earned receipt reveal: all pages still follow the actual receipt.
    A closed chest is always neutral (never show its grade before revealing). */
 .x2.x2.x2.x2.x2.x2[data-court-noir] dialog.cw-case[data-court-noir-reveal][open] {
@@ -232,7 +350,7 @@
 .x2[data-court-noir] .cw-case[data-court-noir-reveal]:not([data-open]) > .cw-case-scene { width: min(75vw,330px,45svh); height: min(75vw,330px,45svh); margin-block: auto; flex: 0 0 auto; }
 .x2[data-court-noir] .cw-case[data-court-noir-reveal] .cw-reveal-body {
   flex: 1 1 auto; min-height: 0; align-content: safe center; justify-items: center;
-  overflow: auto; overscroll-behavior: contain; padding-block: 2px; width: min(100%,400px);
+  overflow-x: clip; overflow-y: auto; overscroll-behavior: contain; padding-block: 2px; width: min(100%,400px);
 }
 .x2[data-court-noir] .cw-case[data-court-noir-reveal] .cw-case-items { gap: 8px; }
 .x2[data-court-noir] .cw-case[data-court-noir-reveal] .cw-case-items > li { gap: 5px; }
@@ -240,9 +358,9 @@
   font: 700 12px/1.2 var(--x2-body,system-ui,sans-serif); letter-spacing: .06em; padding: 4px 12px; color: var(--rarity-text); background: var(--cn-surface); border: 1px solid var(--cn-line);
 }
 .x2[data-court-noir] .cw-case[data-court-noir-reveal] .cw-reveal-item { min-height: min(76vw,38svh,310px); }
-.x2.x2.x2.x2[data-court-noir] .cw-case[data-court-noir-reveal] .cw-case-items .alpha-item-frame { width: min(73vw,35svh,290px); height: min(73vw,35svh,290px); border-radius: 14px; box-shadow: none; }
-.x2[data-court-noir] .cw-case[data-court-noir-reveal] .alpha-item-plate { opacity: .18; }
-.x2[data-court-noir] .cw-case[data-court-noir-reveal] .cw-reveal-item > i { opacity: .28; }
+.x2.x2.x2.x2[data-court-noir] .cw-case[data-court-noir-reveal] .cw-case-items .alpha-item-frame { width: min(73vw,35svh,290px); height: min(73vw,35svh,290px); border-radius: 18px; box-shadow: 0 12px 38px color-mix(in srgb, var(--reveal, #ffd15f) 34%, transparent), inset 0 0 0 1px rgba(255, 255, 255, 0.24); }
+.x2[data-court-noir] .cw-case[data-court-noir-reveal] .alpha-item-plate { opacity: .24; }
+.x2[data-court-noir] .cw-case[data-court-noir-reveal] .cw-reveal-item > i:not(.cw-reveal-rays) { opacity: .52; }
 .x2[data-court-noir] .cw-case[data-court-noir-reveal] .cw-case-items li > strong {
   color: var(--cn-text); font: 700 clamp(23px,6.6vw,31px)/1.07 var(--x2-display,system-ui,sans-serif); text-transform: none;
 }
@@ -250,18 +368,27 @@
 .x2[data-court-noir] .cw-case[data-court-noir-reveal] .cw-case-items li > span[data-good] { color: var(--cn-teal); }
 .x2[data-court-noir] .cw-case[data-court-noir-reveal] .cw-currency-prize { gap: 12px; color: var(--cn-gold); min-height: min(65svh,320px); }
 .x2[data-court-noir] .cw-case[data-court-noir-reveal] .cw-currency-prize[data-testid="cw-case-pp"] { color: var(--cn-teal); }
-.x2[data-court-noir] .cw-case[data-court-noir-reveal] .cw-currency-prize > svg {
-  box-sizing: content-box; width: min(107px,18svh); height: min(107px,18svh); padding: min(42px,6svh);
-  border-radius: 50%; color: inherit; border: 1px solid currentColor;
-  background: radial-gradient(closest-side,#ffffff18,transparent),var(--cn-surface); filter: none;
+.x2[data-court-noir] .cw-case[data-court-noir-reveal] .cw-currency-medallion {
+  width: min(196px, 34svh);
+  height: min(196px, 34svh);
 }
-.x2[data-court-noir] .cw-case[data-court-noir-reveal] .cw-currency-prize > b { font: 700 clamp(42px,14vw,68px)/1 var(--x2-display,system-ui,sans-serif); }
+.x2[data-court-noir] .cw-case[data-court-noir-reveal] .cw-currency-medallion::before {
+  content: '';
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+  background: radial-gradient(closest-side, color-mix(in srgb, currentColor 18%, var(--cn-surface)), rgba(13, 25, 31, 0.84) 76%);
+  z-index: 0;
+}
+.x2[data-court-noir] .cw-case[data-court-noir-reveal] .cw-currency-prize > b { font: 700 clamp(44px,14.5vw,68px)/1 var(--x2-display,system-ui,sans-serif); text-shadow: 0 4px 20px color-mix(in srgb, currentColor 28%, transparent); }
 .x2[data-court-noir] .cw-case[data-court-noir-reveal][data-page="summary"] .cw-reveal-item { min-height: min(56vw,25svh,210px); }
 .x2.x2.x2.x2[data-court-noir] .cw-case[data-court-noir-reveal][data-page="summary"] .alpha-item-frame { width: min(53vw,24svh,200px); height: min(53vw,24svh,200px); }
 .x2.x2.x2.x2[data-court-noir] .cw-case[data-court-noir-reveal] .cw-case-items[data-many] .alpha-item-frame { width: min(33vw,16svh,130px); height: min(33vw,16svh,130px); }
 .x2[data-court-noir] .cw-case[data-court-noir-reveal] .cw-case-items[data-many] .cw-reveal-item { min-height: min(34vw,17svh,140px); }
 .x2[data-court-noir] .cw-case[data-court-noir-reveal] .cw-case-items[data-many] > li > strong { font-size: 18px; }
-.x2[data-court-noir] .cw-case[data-court-noir-reveal] .cw-case-extra > span { background: var(--cn-surface); border-color: var(--cn-line); border-radius: var(--cn-radius); }
+.x2[data-court-noir] .cw-case[data-court-noir-reveal] .cw-case-extra > span { background: rgba(255, 255, 255, 0.045); border-color: rgba(241, 212, 119, 0.24); border-radius: var(--cn-radius); }
+.x2[data-court-noir] .cw-case[data-court-noir-reveal] .cw-case-extra > span[data-loot='pp'] { border-color: rgba(141, 223, 206, 0.26); color: var(--cn-teal); }
 .x2[data-court-noir] .cw-case[data-court-noir-reveal] .cn-case-numbers { font-size: 13px; color: var(--cn-muted); }
 .x2[data-court-noir] .cw-case[data-court-noir-reveal] .cn-case-numbers > summary { min-height: var(--cn-hit); min-width: 120px; display: list-item; padding: 12px 4px; cursor: pointer; }
 .x2[data-court-noir] .cw-case[data-court-noir-reveal] > footer { flex-shrink: 0; width: min(100%,400px); max-width: none; margin-top: auto; gap: 4px; }
@@ -274,13 +401,18 @@
    narrow/short phones keep those hit areas and compress only the artwork. */
 @media (max-width: 350px), (max-height: 650px) {
   .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-main { padding-inline: 12px; }
-  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-scorecard { gap: 8px; padding-block: 4px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-scorecard { gap: 7px; padding-block: 3px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-milestone .living-result-heading { display: flex; justify-content: center; align-items: center; gap: 10px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-milestone .vw-result-trophy { width: 46px; height: 46px; border-radius: 12px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-milestone .club-result-earned-title { justify-items: start; text-align: left; }
   .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-heading h2 { font-size: 26px; }
   .x2[data-court-noir] .living-result[data-court-noir-result] .cw-case-stage { width: min(49vw,21svh,160px); height: min(40vw,17svh,125px); }
   .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-top .living-result-mode { gap: 3px; line-height: 1.2; }
   .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-scorecard .cw-case-hero > strong { min-height: 44px; }
-  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .x2-gains { padding-block: 6px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .x2-gains { padding-block: 5px; }
   .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .x2-gain > strong { font-size: 21px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-case-saved { min-height: 48px; padding: 5px 10px 5px 8px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .cw-case-saved img { width: 38px; height: 38px; }
   .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-actions { padding-inline: 12px; }
   .x2.x2.x2.x2.x2.x2[data-court-noir] dialog.cw-case[data-court-noir-reveal][open] { gap: 5px; padding-top: max(8px,env(safe-area-inset-top)); padding-bottom: max(8px,env(safe-area-inset-bottom)); }
   .x2[data-court-noir] .cw-case[data-court-noir-reveal] .cw-reveal-item { min-height: min(61vw,30svh,205px); }
