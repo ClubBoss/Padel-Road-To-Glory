@@ -1,4 +1,4 @@
-import { BedDouble, Check, ChevronRight, Crosshair, Dumbbell, Footprints, HeartPulse, Lock, Shirt, Square, Swords, Trophy } from 'lucide-react';
+import { BedDouble, Check, ChevronRight, Footprints, HeartPulse, Lock, Mountain, Shirt, Square, Swords, Target, Trophy, Zap } from 'lucide-react';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { effortProgress } from '../v10c/development';
 import { configOf, incCurve, trackLevel, type IncOp, type IncState } from '../incrementalV02/state';
@@ -14,9 +14,9 @@ import { paintedExercise } from './ExerciseSprite';
 import './living.css';
 import './courtNoirLiving.css';
 
-const exerciseEffect: Readonly<Record<LivingAxis,string>> = {power:'Shot pace',agility:'Court coverage',control:'Shot placement',endurance:'Court stamina'};
+const exerciseEffect: Readonly<Record<LivingAxis,string>> = {power:'Drive',agility:'Movement',control:'Accuracy',endurance:'Stamina'};
 
-export const LIVING_ICON = { power: Dumbbell, agility: Footprints, control: Crosshair, endurance: HeartPulse } as const;
+export const LIVING_ICON = { power: Zap, agility: Footprints, control: Target, endurance: Mountain } as const;
 /** "1 h 40" or "12 min"; the last minute counts seconds. */
 export function spell(ms: number): string {
   if (ms < 60_000) return `${Math.max(0, Math.ceil(ms / 1000))} s`;

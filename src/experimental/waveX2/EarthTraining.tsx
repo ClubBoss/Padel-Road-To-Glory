@@ -25,8 +25,8 @@ export function EarthTraining({credit = EARTH_EFFORT, rpg, state, remaining, dis
   const otherActive = Boolean(state.development?.home || state.development?.coach || state.training);
   return <div className="x2-axis-card max-earth-training" data-testid="wx-earth-training" data-noir-earth={noir || undefined}>
     <div className="max-earth-stage">
-      {!noir && <Mountain size={36} aria-hidden="true"/>}
-      <div><span className="x2-eyebrow">{noir && <Mountain size={13} aria-hidden="true"/>}{t('Permanent · Earth','Постоянно · Земля')}</span>
+      {noir ? <span className="tc-exercise-art" data-axis="endurance" aria-hidden="true"><img src="/assets/career-art/home/rope.webp" alt="" width={320} height={320} decoding="async" draggable={false} /></span> : <Mountain size={36} aria-hidden="true"/>}
+      <div><span className="x2-eyebrow">{noir && <Mountain size={13} aria-hidden="true"/>}{noir ? 'Endurance · Stamina' : t('Permanent · Earth','Постоянно · Земля')}</span>
         <h3 tabIndex={-1} data-testid="earth-training-heading">{t('Endurance','Выносливость')} {rank}{goal !== undefined && !noir && <> → {rank + 1}</>}</h3>
         <span data-testid="earth-effort">{goal ? t('Effort','Усилия') + ' ' + effort + '/' + goal : t('Drill complete','Тренировка освоена')}</span>
         {goal && <progress aria-label={t('Endurance effort','Усилия на выносливость')} value={effort} max={goal}/>}

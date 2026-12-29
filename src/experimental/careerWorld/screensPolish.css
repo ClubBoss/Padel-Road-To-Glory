@@ -175,3 +175,160 @@
     padding: 6px 10px;
   }
 }
+
+/* =========================================================
+ * GROUP 2 — Unified athlete language, colours, rank pips,
+ * exercise art on S37/S08/S41, and clean hierarchy.
+ * Canonical colours: Power #ff8e6e · Agility #79e5c6 · Control #79c4f5 · Endurance #e8c873
+ * ========================================================= */
+.cn-rank-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 600 11px/1.1 var(--cn-body, system-ui, sans-serif);
+  color: #b7c9ce;
+  white-space: nowrap;
+}
+
+.cn-rank-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #f1d477;
+}
+
+.cn-rank-pips > svg:not([data-filled]) {
+  opacity: 0.34;
+}
+
+/* Profile (S42) — big total + quiet Rank + stars */
+.x2[data-court-noir] .am9-spec-card[data-noir-spec] .am9-pillar-row {
+  --ax-color: #ff8e6e;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 6px;
+}
+.x2[data-court-noir] .am9-spec-card[data-noir-spec] .am9-pillar-row.is-agility { --ax-color: #79e5c6; }
+.x2[data-court-noir] .am9-spec-card[data-noir-spec] .am9-pillar-row.is-control { --ax-color: #79c4f5; }
+.x2[data-court-noir] .am9-spec-card[data-noir-spec] .am9-pillar-row.is-endurance { --ax-color: #e8c873; }
+.x2[data-court-noir] .am9-spec-card[data-noir-spec] .am9-pillar-row .am9-pillar-label > svg {
+  color: var(--ax-color);
+  flex: none;
+}
+.x2[data-court-noir] .am9-spec-card[data-noir-spec] .am9-pillar-nums {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+}
+.x2[data-court-noir] .am9-spec-card[data-noir-spec] .am9-pillar-nums > strong {
+  color: var(--ax-color);
+  font-size: 20px;
+  line-height: 1.05;
+}
+.x2[data-court-noir] .am9-spec-card[data-noir-spec] .am9-pillar-row > .cn-rank-sub {
+  grid-column: 1 / -1;
+  padding-inline-start: 18px;
+}
+
+/* Talents (S43/S45) — unified attribute colours + big total + quiet Rank + stars */
+.x2[data-court-noir] .am9-tree-shell[data-noir-tree] .am9-root-node.is-power,
+.x2[data-court-noir] .am9-tree-shell[data-noir-tree] .cn-lib-pill.is-power { --ax-color: #ff8e6e; }
+.x2[data-court-noir] .am9-tree-shell[data-noir-tree] .am9-root-node.is-agility,
+.x2[data-court-noir] .am9-tree-shell[data-noir-tree] .cn-lib-pill.is-agility { --ax-color: #79e5c6; }
+.x2[data-court-noir] .am9-tree-shell[data-noir-tree] .am9-root-node.is-control,
+.x2[data-court-noir] .am9-tree-shell[data-noir-tree] .cn-lib-pill.is-control { --ax-color: #79c4f5; }
+.x2[data-court-noir] .am9-tree-shell[data-noir-tree] .am9-root-node.is-endurance,
+.x2[data-court-noir] .am9-tree-shell[data-noir-tree] .cn-lib-pill.is-endurance { --ax-color: #e8c873; }
+.x2[data-court-noir] .am9-tree-shell[data-noir-tree] .am9-root-node {
+  border-top: 2px solid var(--ax-color, #ff8e6e);
+  gap: 2px;
+  padding-block: 6px 5px;
+}
+.x2[data-court-noir] .am9-tree-shell[data-noir-tree] .am9-root-node .am9-root-icon,
+.x2[data-court-noir] .am9-tree-shell[data-noir-tree] .cn-lib-pill > svg {
+  color: var(--ax-color, currentColor);
+}
+.x2[data-court-noir] .am9-tree-shell[data-noir-tree] .am9-root-node .am9-root-rank {
+  font-size: 18px;
+  line-height: 1.05;
+}
+.x2[data-court-noir] .am9-tree-shell[data-noir-tree] .am9-root-perm {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font: 600 9.5px/1 var(--cn-body, system-ui, sans-serif);
+  color: #b7c9ce;
+  white-space: nowrap;
+}
+
+/* Attributes (S39) — canonical attribute icons & colours */
+.x2[data-court-noir] .legacy-athlete[data-r8-attributes] .legacy-axes > button[data-axis='power'] { --ax-color: #ff8e6e; }
+.x2[data-court-noir] .legacy-athlete[data-r8-attributes] .legacy-axes > button[data-axis='agility'] { --ax-color: #79e5c6; }
+.x2[data-court-noir] .legacy-athlete[data-r8-attributes] .legacy-axes > button[data-axis='control'] { --ax-color: #79c4f5; }
+.x2[data-court-noir] .legacy-athlete[data-r8-attributes] .legacy-axes > button[data-axis='endurance'] { --ax-color: #e8c873; }
+.x2[data-court-noir] .legacy-athlete[data-r8-attributes] .legacy-axes > button .cn-attr-axis-label > svg {
+  color: var(--ax-color);
+}
+
+/* Element / Mastery training (S41) — attribute colours, exercise art, Rank + stars */
+.x2[data-court-noir] [data-testid='wx-element-training'][data-noir-mastery] .am9-pv-element-picker > button[data-axis='power'] { --ax-color: #ff8e6e; }
+.x2[data-court-noir] [data-testid='wx-element-training'][data-noir-mastery] .am9-pv-element-picker > button[data-axis='agility'] { --ax-color: #79e5c6; }
+.x2[data-court-noir] [data-testid='wx-element-training'][data-noir-mastery] .am9-pv-element-picker > button[data-axis='control'] { --ax-color: #79c4f5; }
+.x2[data-court-noir] [data-testid='wx-element-training'][data-noir-mastery] .am9-pv-element-picker > button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  border-top: 2px solid color-mix(in srgb, var(--ax-color) 65%, transparent);
+}
+.x2[data-court-noir] [data-testid='wx-element-training'][data-noir-mastery] .am9-pv-element-picker > button[aria-pressed='true'] {
+  border-color: var(--ax-color);
+  background: color-mix(in srgb, var(--ax-color) 16%, #14252c);
+}
+.x2[data-court-noir] [data-testid='wx-element-training'][data-noir-mastery] .cn-mastery-pick-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.x2[data-court-noir] [data-testid='wx-element-training'][data-noir-mastery] .cn-mastery-pick-head > svg {
+  color: var(--ax-color);
+}
+.x2[data-court-noir] [data-testid='wx-element-training'][data-noir-mastery] .am9-pv-element-picker > button > strong {
+  font-size: 17px;
+  line-height: 1.05;
+  color: #f3f7f6;
+}
+.x2[data-court-noir] [data-testid='wx-element-training'][data-noir-mastery] .r8-element-hero {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.x2[data-court-noir] [data-testid='wx-element-training'][data-noir-mastery] .r8-element-hero .tc-exercise-art {
+  width: 68px;
+  height: 68px;
+}
+.x2[data-court-noir] [data-testid='wx-element-training'][data-noir-mastery] .cn-mastery-rank-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* EarthTraining (Endurance) — show exercise art instead of gym dumbbell bg */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .max-earth-training[data-noir-earth] .max-earth-stage {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 0;
+  background: linear-gradient(120deg, color-mix(in srgb, #e8c873 14%, #14252c), #101d23);
+  border: 1px solid rgba(190, 215, 220, 0.2);
+  border-top: 2px solid #e8c873;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .max-earth-training[data-noir-earth] .tc-exercise-art {
+  width: 76px;
+  height: 76px;
+}

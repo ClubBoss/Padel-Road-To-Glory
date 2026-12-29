@@ -1,4 +1,4 @@
-import { Check, Dumbbell, GraduationCap, Hourglass, Play, TrendingUp } from 'lucide-react';
+import { Check, ChevronDown, Footprints, GraduationCap, Hourglass, Play, Target, TrendingUp, Zap } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import type { PrimaryAxisId } from '../../core/types';
 import { permanentRank, type RpgState } from '../../lib/legacies/progression';
@@ -11,6 +11,8 @@ import { clubCoach, courtChange, trainingOptions, type DrillResult, type Trainin
 import './trainingChoice.css';
 
 const NAME = { power: 'Power', agility: 'Agility', control: 'Control', endurance: 'Endurance' } as const;
+const EXERCISE_ART = { power: 'pushups', agility: 'footwork', control: 'wall', endurance: 'rope' } as const;
+const AXIS_ICON = { power: Zap, agility: Footprints, control: Target } as const;
 const step = (from: number, to: number) => <>{from} <i aria-hidden="true">→</i><span className="tc-sr"> to </span> {to}</>;
 
 /** One attribute, the real result of each free session, and one button that starts the chosen one.
@@ -38,9 +40,13 @@ export function TrainingChoice({ axis, state, rpg, developed = rpg ? permanentRa
   const coach = clubCoach(state), visits = state.development?.appointments ?? 0;
   const focusMin = (state.world?.functional ? FOCUSED_HOME_MS : EXTENDED_HOME_MS) / 60000;
   const label = { coach: coach.name, home: 'Home drill', focus: 'Long drill' }, time = { coach: `${COACH_MS / 1000} s`, home: `${HOME_MS / 60000} min`, focus: `${focusMin} min` };
+  const AxisIcon = AXIS_ICON[axis];
+  const otherOptions = options.filter(o => o.kind !== chosen?.kind);
   return <section className="tc" data-axis={axis} data-testid="training-choice" aria-label={`${NAME[axis]} training`}>
     <div className="tc-hero">
-      <img data-testid="cn-drill-art" src={`/assets/career-art/gym/${axis}-0.webp`} alt="" width={72} height={72} decoding="async" draggable={false} />
+      <span className="tc-exercise-art" data-axis={axis} aria-hidden="true">
+        <img data-testid="cn-drill-art" src={`/assets/career-art/home/${EXERCISE_ART[axis]}.webp`} alt="" width={320} height={320} decoding="async" draggable={false} />
+      </span>
       <div>
         <h3><span>{NAME[axis]}</span> <b data-testid="training-rank">{step(rank, next)}</b></h3>
         <div className="tc-meter" role="progressbar" aria-label={`Effort toward ${NAME[axis]} ${rank + 1}`} aria-valuemin={0} aria-valuemax={goal || 1} aria-valuenow={Math.min(effort, goal)}>
@@ -49,22 +55,28 @@ export function TrainingChoice({ axis, state, rpg, developed = rpg ? permanentRa
         </div>
         <p className="tc-count"><span data-testid={ids.effort}>{effort}/{goal} effort</span>
           {gain ? <strong data-testid="training-after">{rises ? 'Rank up' : `+${gain}, then ${left!.goal - left!.effort} to go`}</strong> : null}</p>
-        {court && <p className="tc-court" data-testid="training-court"><TrendingUp size={14} aria-hidden="true" />{rises ? court : `At next rank: ${court}`}</p>}
+        {court && <p className="tc-court" data-testid="training-court"><TrendingUp size={14} aria-hidden="true" />{rises ? court : `Next: ${court}`}</p>}
       </div>
     </div>
     {open && <>
-      <div className="tc-options" role="group" aria-label="Choose a session" data-count={options.length}>{options.map(o =>
-        <button key={o.kind} type="button" data-kind={o.kind} data-testid={ids.pick[o.kind]} aria-pressed={chosen?.kind === o.kind} disabled={disabled || Boolean(o.off)} onClick={() => pick({ axis, kind: o.kind })}>
-          <span className="tc-face">{o.kind === 'coach' ? <img src={coach.src} alt="" width={40} height={40} decoding="async" /> : o.kind === 'home' ? <Dumbbell size={24} aria-hidden="true" /> : <Hourglass size={24} aria-hidden="true" />}</span>
-          <span className="tc-name">{label[o.kind]}<small>{o.kind === 'coach' ? `Coach · ${time.coach}` : time[o.kind]}</small></span>
-          {o.off ? <em>{o.off}</em> : <strong data-up={o.to > o.from || undefined} data-testid={`training-outcome-${o.kind}`}>{o.to > o.from ? step(o.from, o.to) : `${o.left}/${o.goal}`}</strong>}
-          {o.kind === 'coach' && !o.off ? <span className="tc-pips" role="img" aria-label={`${visits} of ${COACH_CAP} free visits`}>{Array.from({ length: COACH_CAP }, (_, i) => <i key={i} data-filled={i < visits || undefined} />)}</span>
-            : o.lesson ? <span className="tc-lesson"><GraduationCap size={12} aria-hidden="true" />Lesson</span> : null}
-        </button>)}</div>
       {chosen && <button type="button" className="tc-start" data-quiet={quiet || undefined} data-kind={chosen.kind} data-testid={ids.start[chosen.kind]} disabled={disabled} onClick={() => start(chosen.kind)}>
-        <Play size={18} aria-hidden="true" /><span>{chosen.kind === 'coach' ? `Train with ${coach.name}` : `Train ${time[chosen.kind]}`}
-          <small>{chosen.kind === 'coach' ? `Free · uses 1 of ${visits} ${visits === 1 ? 'visit' : 'visits'}${pausedCoach ? ' · home drill stays paused' : ''}` : chosen.lesson ? `Free · counts for ${chosen.lesson}’s lesson` : 'Free'}</small></span>
+        <Play size={18} aria-hidden="true" /><span>{chosen.kind === 'coach' ? `Train with ${coach.name} · ${time.coach}` : `${label[chosen.kind]} · ${time[chosen.kind]}`}
+          <small>{chosen.kind === 'coach' ? `Free · ${visits}/${COACH_CAP} visits${pausedCoach ? ' · home drill stays paused' : ''}` : chosen.lesson ? `Free · counts for ${chosen.lesson}’s lesson` : 'Free'}</small></span>
       </button>}
+      {options.length > 1 && <details className="tc-more-sessions" data-testid="tc-more-sessions">
+        <summary>
+          <span>Other sessions · {otherOptions.map(o => `${label[o.kind]} ${time[o.kind]}`).join(' · ')}</span>
+          <ChevronDown size={15} aria-hidden="true" />
+        </summary>
+        <div className="tc-options" role="group" aria-label="Choose a session" data-count={options.length}>{options.map(o =>
+          <button key={o.kind} type="button" data-kind={o.kind} data-testid={ids.pick[o.kind]} aria-pressed={chosen?.kind === o.kind} disabled={disabled || Boolean(o.off)} onClick={() => pick({ axis, kind: o.kind })}>
+            <span className="tc-face">{o.kind === 'coach' ? <img src={coach.src} alt="" width={40} height={40} decoding="async" /> : o.kind === 'home' ? <AxisIcon size={22} aria-hidden="true" /> : <Hourglass size={22} aria-hidden="true" />}</span>
+            <span className="tc-name">{label[o.kind]}<small>{o.kind === 'coach' ? `Coach · ${time.coach}` : time[o.kind]}</small></span>
+            {o.off ? <em>{o.off}</em> : <strong data-up={o.to > o.from || undefined} data-testid={`training-outcome-${o.kind}`}>{o.to > o.from ? step(o.from, o.to) : `${o.left}/${o.goal}`}</strong>}
+            {o.kind === 'coach' && !o.off ? <span className="tc-pips" role="img" aria-label={`${visits} of ${COACH_CAP} free visits`}>{Array.from({ length: COACH_CAP }, (_, i) => <i key={i} data-filled={i < visits || undefined} />)}</span>
+              : o.lesson ? <span className="tc-lesson"><GraduationCap size={12} aria-hidden="true" />Lesson</span> : null}
+          </button>)}</div>
+      </details>}
     </>}
     {status}
   </section>;

@@ -1,4 +1,4 @@
-import { Play } from 'lucide-react';
+import { Footprints, Play, Star, Target, Zap } from 'lucide-react';
 import { NoirDevelopment } from '../athleteMastery9/noirDevelopmentContext';
 import { useContext, useState } from 'react';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
@@ -51,10 +51,12 @@ function DevelopmentSummary({ rpg, crowned, t, compact = false }: { rpg: RpgStat
 }
 import type { T } from './waveX2Model';
 
+const EXERCISE_ART: Record<ElementTrainingAxis, string> = { power: 'pushups', agility: 'footwork', control: 'wall' };
+const AXIS_ICON = { power: Zap, agility: Footprints, control: Target } as const;
 const NAME: Record<ElementTrainingAxis, [string, string, string, string]> = {
-  power: ['Fire', 'Огонь', 'Power', 'Сила'],
-  agility: ['Air', 'Воздух', 'Agility', 'Ловкость'],
-  control: ['Water', 'Вода', 'Control', 'Контроль'],
+  power: ['Power', 'Огонь', 'Power', 'Сила'],
+  agility: ['Agility', 'Воздух', 'Agility', 'Ловкость'],
+  control: ['Control', 'Вода', 'Control', 'Контроль'],
 };
 const TECHNIQUE: Partial<Record<ElementTrainingAxis, [TechniqueId, string, string]>> = {
   control: ['angle', 'Soft Angle', '«Мягкий угол»'],
@@ -137,18 +139,24 @@ export function ElementTraining({ rpg, state, runningId, remaining, disabled, ac
     <strong>{noir ? 'Mastery training' : visualPilot ? t('Element training','Тренировка стихий') : development ? t('After level 8 · earned training deepens your build', 'После 8 уровня · заработанные тренировки углубляют сборку')
       : t('Element training · deepen a build without new points', 'Тренировка стихий · развитие сборки без новых очков')}</strong>
     {development && !noir && <DevelopmentSummary rpg={rpg} crowned={development.crowned} t={t} compact={visualPilot} />}
-    {visualPilot ? <div className="am9-pv-element-picker" role="group" aria-label={t('Choose an element to train','Выберите стихию для тренировки')}
+    {visualPilot ? <div className="am9-pv-element-picker" role="group" aria-label={t('Choose an attribute to train','Выберите стихию для тренировки')}
       data-testid="am9-pv-element-picker">
-      {ELEMENT_TRAINING_AXES.map(axis => <button key={axis} type="button" aria-pressed={shown === axis}
-        className="x2-btn is-small is-quiet" disabled={Boolean(running && running !== axis)}
-        onClick={() => setSelected(axis)}>{noir ? <><span>{NAME[axis][2]}</span><small>{NAME[axis][0]}</small></> : t(NAME[axis][0], NAME[axis][1])}</button>)}
+      {ELEMENT_TRAINING_AXES.map(axis => {
+        const Icon = AXIS_ICON[axis];
+        const total = state.athlete.axes[axis] + permanentRank(rpg, axis);
+        return <button key={axis} type="button" data-axis={axis} aria-pressed={shown === axis}
+          className="x2-btn is-small is-quiet" disabled={Boolean(running && running !== axis)}
+          onClick={() => setSelected(axis)}>{noir ? <><span className="cn-mastery-pick-head"><Icon size={14} aria-hidden="true" />{NAME[axis][2]}</span><strong className="x2-num">{total}</strong></> : t(NAME[axis][0], NAME[axis][1])}</button>;
+      })}
     </div> : explanation}
     {noir && (() => {
       const consequence = elementCourtConsequence(rpg,shown,integrated,body);
-      return <div className="r8-element-hero">
-        <img src={`/assets/career-art/gym/${shown}-0.webp`} alt="" width="56" height="56"/>
+      return <div className="r8-element-hero" data-axis={shown}>
+        <span className="tc-exercise-art" data-axis={shown} aria-hidden="true">
+          <img src={`/assets/career-art/home/${EXERCISE_ART[shown]}.webp`} alt="" width="320" height="320" />
+        </span>
         <div>
-          <small>{NAME[shown][0]} school · permanent training</small>
+          <small>Permanent mastery</small>
           <strong>{NAME[shown][2]} mastery</strong>
           <span className="cn-mastery-effect" data-testid="cn-mastery-consequence">{consequence}</span>
         </div>
@@ -168,7 +176,12 @@ export function ElementTraining({ rpg, state, runningId, remaining, disabled, ac
           `Следующий ранг (${n.effort}/${n.goal}, ${sessionsRu(n.sessions)}): ${nameRu} +1 в обычных Live-сетах.`);
       return <li key={axis} style={{ display: 'grid', gap: 6, justifyItems: 'start' }} data-testid={`wx-element-${axis}`} data-opens={n.opens ? 'technique' : n.tier ? 'mastery' : 'attribute'}>
         {visualPilot ? <div className="am9-pv-training-meter">
-          <strong>{noir && n.goal !== undefined ? `Permanent rank ${n.rank} → ${n.rankAfter}` : t(`${name} · Rank ${n.rank}`, `${nameRu} · Ранг ${n.rank}`)}</strong>
+          <div className="cn-mastery-rank-line">
+            <strong>{noir && n.goal !== undefined ? `Rank ${n.rank} → ${n.rankAfter}` : t(`${name} · Rank ${n.rank}`, `${nameRu} · Ранг ${n.rank}`)}</strong>
+            {noir && <span className="cn-rank-pips" aria-hidden="true">{Array.from({ length: Math.max(3, n.rankAfter ?? n.rank) }, (_, i) => (
+              <Star key={i} size={10} fill={i < n.rank ? 'currentColor' : 'none'} strokeWidth={2.2} data-filled={i < n.rank || undefined} />
+            ))}</span>}
+          </div>
           {n.goal !== undefined && <progress value={n.effort} max={n.goal}
             aria-label={t('Effort toward next rank','Усилия до следующего ранга')} />}
           <small>{noir && n.goal !== undefined ? `${n.effort}/${n.goal} effort · ${n.sessions} ${n.sessions===1?'session':'sessions'}` : next}</small>

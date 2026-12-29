@@ -68,7 +68,7 @@ export function caseCourtEffect(state: DeltaState, id: ModelId, rpg?: RpgState):
   const before = formOf(ordinaryAthlete(state, rpg)), after = formOf(ordinaryAthlete(state, rpg, { ...state.archive.equipped, [archiveModel(id).slot]: id }));
   const rows = [
     { row: 'shot', label: 'drive', unit: 'm/s', gain: (after.shot - before.shot) / before.shot },
-    { row: 'run', label: 'running', unit: 'm/s', gain: (after.run - before.run) / before.run },
+    { row: 'run', label: 'movement', unit: 'm/s', gain: (after.run - before.run) / before.run },
     { row: 'spread', label: 'placed-shot spread', unit: 'cm', gain: (before.spread - after.spread) / before.spread },
   ] as const;
   const best = [...rows].sort((a,b) => b.gain-a.gain)[0]!;

@@ -41,6 +41,7 @@ import './road13AthleteDevelopment.css';
 import './courtNoirCollection.css';
 import { athleteTabFromKey } from './athleteTabNavigation';
 import { LegacyGearSummary } from '../../components/LegacyGearSummary';
+import '../careerWorld/screensPolish.css';
 import { BarChart3, Boxes, Check, ChevronDown, ClipboardList, Flame, Hourglass, IdCard, SlidersHorizontal, ChevronsUp, Dumbbell, Mountain, Zap, Footprints, Package, Pause, Play, Shirt, Sparkles, Target, Trophy, UserCheck, Users, X } from 'lucide-react';
 import { useId, useLayoutEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
@@ -1767,7 +1768,7 @@ export function WaveX2Athlete({
                       pending={pending ?? undefined} disabled={disabled} quiet={Boolean(trainingMatch && drillReceipt?.gain)} start={kind => kind !== 'coach' ? onTrainAxis(a, kind === 'focus') : pausedCoach ? onCoachPausedHome?.(a) : onStartCoach(a)}
                       ids={{ pick: { coach: `wx-pick-coach-${a}`, home: `wx-pick-home-${a}`, focus: `wx-pick-focus-${a}` }, start: { coach: `wx-coach-${a}`, home: `wx-train-${a}`, focus: `wx-train-ext-${a}` }, effort: 'wx-drill-effort' }} />
                     : <div className={premiumAthlete ? "x6-stage em2-drill-stage" : "x6-stage"} data-axis={noirDevelop ? a : undefined} data-athlete-kit-color={athleteKitColor} data-club-stage={clubhouse && unifiedAlphaVisualWorldEnabled() ? Math.min(3, state.cleared) : undefined}>
-                      {courtNoir ? <img data-testid="cn-drill-art" className="cn-drill-art" src={`/assets/career-art/gym/${a}-0.webp`} alt="" width={128} height={128} decoding="async" draggable={false} /> : <WaveX3AthleteHero equipped={equipped} pose="showcase" className="" testId="wx-drill-athlete" />}
+                      {courtNoir ? <span className="tc-exercise-art" data-axis={a} aria-hidden="true"><img data-testid="cn-drill-art" className="cn-drill-art" src={`/assets/career-art/home/${{ power: 'pushups', agility: 'footwork', control: 'wall' }[a]}.webp`} alt="" width={320} height={320} decoding="async" draggable={false} /></span> : <WaveX3AthleteHero equipped={equipped} pose="showcase" className="" testId="wx-drill-athlete" />}
                       <div>
                         <span className="x2-eyebrow">{noirDevelop ? 'Next base rank' : earthTraining ? ({power:t('Shot pace','Скорость удара'),agility:t('Court coverage','Движение по корту'),control:t('Shot placement','Точность удара')}[a]) : t('Permanent', 'Навык')}</span>
                         <h3>{AXIS[lang][a]} <span className="club-drill-ranks">{noirDevelop ? <span data-testid="road13-drill-base-rank">Base {perm[a]}{capped ? ' · MAX' : ` → ${perm[a]+1}`}</span>
@@ -2241,7 +2242,7 @@ export function WaveX2Athlete({
           {training && !courtNoir && !elementFirst && elementTraining && <Tool id="cw-tool-elements" label="Elements" title="Element training" icon={Flame}>{elementTraining}</Tool>}
           {training && attributesTool}
           {training && noirDevelop && !elementFirst && elementTraining && playingRpg && canTrainElementAtCap(playingRpg) &&
-            <Tool id="cw-tool-elements" label="Mastery" title="Element training" icon={Flame}><NoirDevelopment.Provider value={true}>{elementTraining}</NoirDevelopment.Provider></Tool>}
+            <Tool id="cw-tool-elements" label="Mastery" title="Mastery training" icon={Sparkles}><NoirDevelopment.Provider value={true}>{elementTraining}</NoirDevelopment.Provider></Tool>}
           {training && <Tool id="cw-tool-goals" label="Goals" title="Training goals and plans" icon={ClipboardList}>{noirDevelop ? <div className="r8-goals-sheet">
             {state.development?.home && <p role="status" className="r8-kicker" data-testid="r8-active-drill">{state.development.home.axis} drill · {state.development.home.paused ? 'paused' : 'in progress'}</p>}
             {plan && <details className="r8-fold" open={careerPlanLabel ? true : undefined} onToggle={event=>{if(event.target===event.currentTarget)unfoldContext(event.currentTarget);}}>

@@ -22,9 +22,9 @@ export function TrainingMatchHandoff({ compact = false, receipt, target, continu
   const name = receipt.axis === 'endurance' ? t('Endurance', 'Выносливость') : AXIS[ru ? 'ru' : 'en'][receipt.axis];
   if (result && !ru) return <TrainingResult receipt={receipt} result={result} target={target} continuation={continuation} home={compact} />;
   const effect = {
-    power: t('Shot pace', 'Скорость удара'),
-    agility: t('Court coverage', 'Движение по корту'),
-    control: t('Shot placement', 'Точность удара'),
+    power: t('Drive', 'Скорость удара'),
+    agility: t('Movement', 'Движение по корту'),
+    control: t('Accuracy', 'Точность удара'),
     endurance: undefined,
   }[receipt.axis];
   if (compact && !ru) {

@@ -1,4 +1,4 @@
-import { Crosshair, Dumbbell, Footprints, Trophy, Users } from 'lucide-react';
+import { Footprints, Target, Trophy, Users, Zap } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import type { RpgState } from '../../lib/legacies/progression';
 import { createInitialAthleteState } from '../../core/engine';
@@ -46,7 +46,7 @@ export function CareerNumbers({ notebook=false,state, rpg, ru, t }: { notebook?:
       </section>
       <details className="cn-book-fold" data-testid="cn-stats-growth"><summary>Athlete growth</summary><section className="cn-growth-glance" data-testid="cn-stats-growth-glance">
         <header><strong>Athlete development</strong><small>Start vs. current kit</small></header>
-        <dl>{([{row:'shot',label:'Drive',unit:'m/s',Icon:Dumbbell},{row:'run',label:'Running',unit:'m/s',Icon:Footprints},{row:'spread',label:'Accuracy',unit:'cm',Icon:Crosshair}] as const).map(({row,label,unit,Icon})=><div key={row}><dt><Icon size={16} aria-hidden="true"/>{label}</dt><dd><small>{courtValue(row,start[row],false,now[row])}</small><span aria-hidden="true">→</span><b>{courtValue(row,now[row],false,start[row])}</b><small>{unit}</small></dd></div>)}</dl>
+        <dl>{([{row:'shot',label:'Drive',unit:'m/s',Icon:Zap},{row:'run',label:'Movement',unit:'m/s',Icon:Footprints},{row:'spread',label:'Accuracy',unit:'cm',Icon:Target}] as const).map(({row,label,unit,Icon})=><div key={row}><dt><Icon size={16} aria-hidden="true"/>{label}</dt><dd><small>{courtValue(row,start[row],false,now[row])}</small><span aria-hidden="true">→</span><b>{courtValue(row,now[row],false,start[row])}</b><small>{unit}</small></dd></div>)}</dl>
         <small>Reference, not match results</small>
       </section>{growth}</details>
     </div>;
