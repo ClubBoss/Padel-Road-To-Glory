@@ -108,13 +108,13 @@ export function KitComparisonStage({slot, worn, alternative, t, compact = false,
   return <section className="equipped-compare-stage" data-testid="wx-compare-kit-art"
     aria-label={t('Compare item appearances', 'Сравнение внешнего вида предметов')}>
     <figure className={`equipped-compare-plate is-worn${wornGrade ? ` x2-r-${wornGrade}` : ''}`}>
-      <span>{compact ? t('Worn', 'Надето') : t('Worn now', 'Сейчас надето')}{compact&&wornMerge&&<b className="cn-model-merge"> · Merge {wornMerge}</b>}</span>
+      <span>{compact ? t('Worn', 'Надето') : t('Worn now', 'Сейчас надето')}{compact&&wornMerge&&<b className="cn-model-merge"> · Level {wornMerge}</b>}</span>
       <div className="equipped-kit-art" aria-hidden="true">{premium && worn ? <CollectionItemArt id={worn} compact /> : <KitIcon slot={slot} id={worn}/>}</div>
       <figcaption>{worn ? modelName(worn) : t('Starter kit','Стартовый комплект')}</figcaption>
       {compact && wornModel && <span className="cn-plate-pills"><i className="cn-rarity-pill" data-grade={wornModel.grade}>{archiveRarityName(t, wornModel.grade)}</i><i className="cn-tier-pill">T{wornModel.tier}</i></span>}
     </figure>
     <figure className={`equipped-compare-plate is-owned x2-r-${altGrade}`}>
-      <span>{compact ? t('Switch to', 'Выбрано') : t('Owned alternative', 'В коллекции')}{compact&&alternativeMerge&&<b className="cn-model-merge"> · Merge {alternativeMerge}</b>}</span>
+      <span>{compact ? t('Switch to', 'Выбрано') : t('Owned alternative', 'В коллекции')}{compact&&alternativeMerge&&<b className="cn-model-merge"> · Level {alternativeMerge}</b>}</span>
       <div className="equipped-kit-art" aria-hidden="true">{premium ? <CollectionItemArt id={alternative} compact /> : <KitIcon slot={slot} id={alternative}/>}</div>
       <figcaption>{modelName(alternative)}</figcaption>
       {compact && <span className="cn-plate-pills"><i className="cn-rarity-pill" data-grade={altModel.grade}>{archiveRarityName(t, altModel.grade)}</i><i className="cn-tier-pill">T{altModel.tier}</i></span>}

@@ -3085,7 +3085,7 @@ export function WaveX2CareerView({
             displayName={athleteName.value} athleteKitColor={athleteKit.value}
             onEditPlayer={displayNameScope && incremental?.inc.world && !disabled && !pendingPlay && !onReopen && !problemText && !state.draft ? () => setHeroEdit(true) : undefined}
             activeCompetition={eventNow?<EventTicket event={eventNow} disabled={competitionDisabled} onGo={rankedOpen}/>:competitionActive?competitionCards():undefined}
-            returnPanel={homeLife && incremental && !state.draft && !tourShut ? <HomeReturnSummary rival={homeRival} cups={reputationCups} state={state} rpg={convergence?.rpg}
+            returnPanel={homeLife && incremental && !state.draft && !tourShut ? <HomeReturnSummary courtNoir={courtNoir} rival={homeRival} cups={reputationCups} state={state} rpg={convergence?.rpg}
               inc={incremental.inc} act={incremental.act} returning={returning} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} t={t} ru={ru}
               disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} /> : undefined}
             clubhouse={clubhouse}

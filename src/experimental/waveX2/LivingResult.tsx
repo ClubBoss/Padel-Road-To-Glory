@@ -1,6 +1,9 @@
 import { PadelBallIcon } from '../careerWorld/PadelBallIcon';
 import { contractChallenge } from './careerChallenge';
 import { firstChampionDoors } from './firstChampionDoors';
+import { NextClubCard, ResultRoad } from '../careerWorld/ClubRoad';
+import { clubRoad, nextClub } from '../careerWorld/roadToTitle';
+import { settledFact } from '../careerWorld/model';
 import { MatchDisclosure, revealMatchDetail } from './MatchDisclosure';
 import { outcomeWord } from '../careerWorld/scouting';
 import { matchFormat } from '../livePractice/courtLaw';
@@ -793,8 +796,8 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
     ? masteryDuplicateOutcome(state.archive,earned,spotlightDraw.id) : undefined;
   const spotlightFloor = spotlightMerge ? EQUIPMENT_MASTERY_THRESHOLDS[spotlightMerge.level-1]! : 0;
   const spotlightLabel = !spotlightDraw ? undefined : !spotlightDraw.duplicate ? t('Earned gear','Полученная вещь')
-    : spotlightMerge?.kind === 'promoted' ? t(`Merge · Level ${MASTERY_ROMAN[spotlightMerge.level-1]}`,`Улучшение · уровень ${MASTERY_ROMAN[spotlightMerge.level-1]}`)
-    : spotlightMerge?.kind === 'progress' ? t(`Merge · ${spotlightMerge.copies-spotlightFloor}/${spotlightMerge.next-spotlightFloor} copies`,`Улучшение · копии ${spotlightMerge.copies-spotlightFloor}/${spotlightMerge.next-spotlightFloor}`)
+    : spotlightMerge?.kind === 'promoted' ? t(`Upgrade · Level ${spotlightMerge.level}`,`Улучшение · уровень ${MASTERY_ROMAN[spotlightMerge.level-1]}`)
+    : spotlightMerge?.kind === 'progress' ? t(`Upgrade · ${spotlightMerge.copies-spotlightFloor}/${spotlightMerge.next-spotlightFloor} copies`,`Улучшение · копии ${spotlightMerge.copies-spotlightFloor}/${spotlightMerge.next-spotlightFloor}`)
     : spotlightMerge?.kind === 'max' ? t('Extra copy · maximum level','Лишняя копия · максимальный уровень')
     : t('Duplicate earned','Получен дубликат');
   const spotlightCompare = spotlightDraw && (!spotlightDraw.duplicate || spotlightMerge?.kind==='promoted') &&
@@ -1032,6 +1035,10 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
   const resultContract=noirScene && !problemText && !busy && !titleArt && reward.won && careerInc?.world?.seq===state.matchSeq ? contractChallenge(state,careerInc) : undefined;
   const readyContract=resultContract?.status==='ready' && onReviewContract ? resultContract : undefined;
   const visibleReaction = !readyContract && noirScene && reward.won && careerReaction?.kind !== 'rival' ? careerReaction : undefined;
+  // One look at the career after this set: the road to this club's title, or the club that a title has just opened.
+  const roadWorld = noirScene && !problemText && !importedLeg && !rankedEvent ? careerInc?.world : undefined;
+  const roadFact = roadWorld && settledFact({ delta: state, result: liveRecord ? { source: 'live', record: liveRecord } : null });
+  const clubWay = roadWorld && clubRoad(state, roadWorld, roadFact), opened = roadWorld && nextClub(state, roadFact);
   const pointWaits = (newPoint || waitingPoints > 0) && unifiedAlphaVisualWorldEnabled();
   const itemNews = Boolean(firstGearId) || Boolean(spotlightDraw && (!spotlightDraw.duplicate || spotlightMerge?.kind === 'promoted'));
   const news = !calm ? undefined : sealed ? 'case' : itemNews ? 'item' : pointWaits ? 'point' : undefined;
@@ -1110,7 +1117,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
                 {t('Your profile:', 'Ваш профиль:')} <strong data-testid="wx-result-athlete-name">{athleteDisplayName ?? state.athlete.athleteName}</strong>{' '}
                 <AthleteKitAccent color={athleteKitColor} t={t} />
               </p>}
-            {!visibleReaction && careerReaction && !(careerReaction.kind === 'rival' && careerInc?.world?.said?.[0] === state.matchSeq) && (
+            {(!visibleReaction || clubWay) && careerReaction && !(careerReaction.kind === 'rival' && careerInc?.world?.said?.[0] === state.matchSeq) && (
               <p
                 className="living-result-career-reaction"
                 data-testid="wx-result-career-reaction"
@@ -1431,7 +1438,9 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
               </div>
             </div>}
             {readyContract && <button type="button" className="cn-result-reaction cn-result-contract living-result-career-reaction" data-testid="wx-result-contract-ready" onClick={event=>onReviewContract?.(event.detail===0)}>Sponsor reward ready · {readyContract.badge.replace(/ ready$/,'')} <span aria-hidden="true">›</span></button>}
-            {visibleReaction && <p className="cn-result-reaction living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind={visibleReaction.kind} data-first-champion-doors={Boolean(titleDoorsCopy)||undefined}>{titleDoorsCopy??visibleReaction.text}</p>}
+            {clubWay && <ResultRoad road={clubWay} />}
+            {opened && <NextClubCard next={opened}>{titleDoorsCopy && <p className="cn-result-reaction living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind="title" data-first-champion-doors>{titleDoorsCopy}</p>}</NextClubCard>}
+            {!clubWay && !opened && visibleReaction && <p className="cn-result-reaction living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind={visibleReaction.kind} data-first-champion-doors={Boolean(titleDoorsCopy)||undefined}>{titleDoorsCopy??visibleReaction.text}</p>}
             {(!calm || news === 'item') && spotlight}
             {noirCasePayoff && earnedPayoff}
             {sealed && caseRow}

@@ -148,7 +148,7 @@ it('offers a direct existing Find copies action for the exact featured owned mod
 
 it('uses the same total copy progress on the Court Noir exact model page as the gear and copy shelves',()=>{
   const html=renderToStaticMarkup(<CollectionItemMastery archive={archive} id={jersey} copies={1} compact t={en=>en}/>);
-  expect(html).toContain('1/3 exact copies');expect(html).toContain('Merge II');
+  expect(html).toContain('1/3 exact copies');expect(html).toContain('Level 2');
   expect(html).toContain('data-testid="cn-model-mastery-details"');
   const legacy=renderToStaticMarkup(<CollectionItemMastery archive={archive} id={jersey} copies={1} t={en=>en}/>);
   expect(legacy).toContain('0/2 copies');expect(legacy).not.toContain('1/3 exact copies');

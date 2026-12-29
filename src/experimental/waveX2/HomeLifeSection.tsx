@@ -90,8 +90,8 @@ export function useReturnSummary(enabled: boolean, state: DeltaState, rpg: RpgSt
 
 
 /** The return summary for the top of Home. Collect is the existing incremental op; the other button only navigates. */
-export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, routes, t, ru, disabled, veteranProgress, rival }: {
-  /** Career World: the pair of the next set. */ rival?: string;
+export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, routes, t, ru, disabled, veteranProgress, rival, courtNoir = false }: {
+  /** Career World: the pair of the next set. */ rival?: string; /** Court Noir Home has its own Play and Collect, so the short card serves the whole road to the Crown. */ courtNoir?: boolean;
   state: DeltaState; rpg?: RpgState; inc?: IncState; act?: (op: IncOp) => unknown;
   veteranProgress?: ClubRevisitProgress;
   cups?: CupProgress; returning: ReturnType<typeof useReturnSummary>; routes: HorizonRoutes; t: T; ru: boolean; disabled: boolean;
@@ -100,7 +100,7 @@ export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, route
   const caseLed = Boolean(useLongTerm());
   const next: HorizonGoal | undefined = useMemo(() => careerGoals(state, rpg, inc, veteranProgress, caseLed, cups).goals[0], [state, rpg, inc, veteranProgress, caseLed, cups]);
   const bank = inc ? collectable(inc, state) : 0;
-  const compact = !ru && Boolean(inc?.world) && state.matchSeq > 0 && state.matchSeq <= 30;
+  const compact = !ru && Boolean(inc?.world) && state.matchSeq > 0 && (state.matchSeq <= 30 || courtNoir && state.cleared < 4);
   if (!summary || (!compact && !summary.lines.length && bank < 100)) return null;
   const last = state.livingV1 ? undefined : inc?.world?.lastDrill, d = state.development, trained = state.livingV1?.last, again = trained && !state.livingV1!.now && !state.livingV1!.tired ? drillOf(trained.drill) : undefined;
   const repeat = last && act && d && !d.home && !d.coach && !state.training && (state.athlete.axes[last[0]] < 30 || peakDrillsAllowed(state.archive))
@@ -117,7 +117,7 @@ export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, route
   return <ReturnSummaryCard compact={compact} word={word} awayMs={summary.awayMs} lines={compact ? [...summary.lines,progress] : summary.lines}
     collectable={bank} onCollect={act ? () => { void act({ op: 'collect' }); } : undefined}
     next={next} onNext={next ? keyboard => { returning.close(); followGoal(next, routes, keyboard); } : undefined}
-    {...(inc?.world && routes.match ? { onPlay: (keyboard: boolean) => { returning.close(); routes.match!(keyboard); } } : {})} {...(repeat ? { onRepeat: repeat } : {})}
+    {...(inc?.world && routes.match ? { onPlay: (keyboard: boolean) => { returning.close(); routes.match!(keyboard); } } : {})} {...(repeat && !(compact && state.matchSeq <= 30) ? { onRepeat: repeat } : {})}
     onClose={returning.close} t={t} ru={ru} disabled={disabled} />;
 }
 

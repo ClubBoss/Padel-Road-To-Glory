@@ -77,10 +77,10 @@ export function ReceiptDraws({ receipt, equipped, archive, ru, t, compact = fals
         const m = archiveModel(d.id);
         const event=masteryDuplicateOutcome(archive,receipt,d.id);
         const level=event?MASTERY_ROMAN[event.level-1]:undefined;
-        const masteryText=event?.kind==='max'?t('Already at maximum Level V. No extra power.', 'Уже максимальный уровень V. Усиления нет.')
-          : event?.kind==='promoted' ? t(`Upgraded to Level ${level}: +${displayMasteryRate(event.rate,ru)}% to this item’s bonuses in ordinary Live when worn.`,
+        const masteryText=event?.kind==='max'?t('Already at maximum Level 5. No extra power.', 'Уже максимальный уровень V. Усиления нет.')
+          : event?.kind==='promoted' ? t(`Upgraded to Level ${event.level}: +${displayMasteryRate(event.rate,ru)}% to this item’s bonuses in ordinary Live when worn.`,
             `Теперь уровень ${level}: +${displayMasteryRate(event.rate,ru)}% к бонусам надетого предмета в обычном Live.`)
-          : event ? t(`Merge progress ${event.copies}/${event.next} toward Level ${MASTERY_ROMAN.at(event.level)}; current bonus unchanged.`,
+          : event ? t(`${event.copies}/${event.next} copies toward Level ${event.level+1}; current bonus unchanged.`,
             `Прогресс улучшения ${event.copies}/${event.next} до уровня ${MASTERY_ROMAN.at(event.level)}; бонус пока не изменился.`) : undefined;
         // The visual pilot shows the same whole-kit sporting comparison as Gear.
         // The receipt callback still receives the base comparison used by its authority.
@@ -101,7 +101,7 @@ export function ReceiptDraws({ receipt, equipped, archive, ru, t, compact = fals
                 : <CollectionItemIdentity id={d.id} t={t} />}
               {!plain && !kitSource({ slot: m.slot, id: d.id }) && !(casualReceipt&&!ru&&careerWorldPage()&&gearArt(d.id)) && <span className="x2-small">{casualReceipt&&!ru?'Shared gear illustration':t('Slot icon', 'Значок слота')} </span>}
               {c && ordinary && <span className="x2-small" data-testid="pv-receipt-ordinary-scope">
-                {t('Ordinary Live · Merge & outfit', 'Обычный Live · улучшения и комплект')}
+                {t('Ordinary Live · upgrades & outfit', 'Обычный Live · улучшения и комплект')}
               </span>}
               {c ? (casualReceipt
                 ? <VisualStatChips c={c} ru={ru} signed={signed} />
@@ -109,7 +109,7 @@ export function ReceiptDraws({ receipt, equipped, archive, ru, t, compact = fals
                   ? <span role="status" data-testid="px-equipped"><GearDeltaLine plain={plain} c={c} ru={ru} t={t} signed={signed} /></span>
                   : <GearDeltaLine plain={plain} c={c} ru={ru} t={t} signed={signed} />) : (
                 <span className="x2-small" data-testid="wx-duplicate-note" data-merge={event?.kind}>
-                  {masteryText ?? (receipt.masteryChest ? t('Exact copy counted for Merge if below maximum', 'Точная копия учитывается для улучшения до максимума') : equipped[m.slot] === d.id ? t('Already owned · equipped', 'Уже есть · надето') : t('Already owned', 'Уже есть в коллекции'))}
+                  {masteryText ?? (receipt.masteryChest ? t('Exact copy counted toward the next level if below maximum', 'Точная копия учитывается для улучшения до максимума') : equipped[m.slot] === d.id ? t('Already owned · equipped', 'Уже есть · надето') : t('Already owned', 'Уже есть в коллекции'))}
                 </span>
               )}
             </div>

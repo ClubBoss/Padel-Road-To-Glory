@@ -29,28 +29,28 @@ export function MergeShelf({ archive, t, ru, courtNoir=false, selected, canFindC
     const {id,level,next,worn}=feature;
     return <div className="cw-merge" data-testid="equipment-mastery">
       <div className="cn-gear-feature" data-testid="cn-merge-feature" data-model={id}>
-        <CollectionItemArt id={id} compact/><div><strong>{compactName(id)}</strong><small>{meta(id)} · {worn?'Worn':'Owned spare'} · Merge {LEVEL[level-1]}</small></div></div>
-      <div className="cn-copy-feature"><strong>{next===undefined?'Maximum level':`Next: Merge ${LEVEL[level]}`}</strong>{copyMeter(feature,'cn-merge-copy-meter')}</div>
+        <CollectionItemArt id={id} compact/><div><strong>{compactName(id)}</strong><small>{meta(id)} · {worn?'Worn':'Owned spare'} · Level {level}</small></div></div>
+      <div className="cn-copy-feature"><strong>{next===undefined?'Maximum level':`Next: Level ${level+1}`}</strong>{copyMeter(feature,'cn-merge-copy-meter')}</div>
       <p className="x2-small">{next!==undefined?'Exact copies upgrade automatically.':'Extra copies no longer add power.'}</p>
       {next!==undefined&&canFindCopies?.(id)&&onFindCopies&&<button type="button" className="x2-btn is-small is-quiet cn-merge-find" data-testid="cn-merge-find-copies" data-model={id} onClick={()=>onFindCopies(id)}>Find copies</button>}
       {items.length>1 && <details className="cn-library-more"><summary>Other owned gear · {items.length-1}</summary><ul className="cn-merge-picker">{items.filter(it=>it.id!==id).map(it=>
         <li key={it.id}><button type="button" data-testid={`equipment-mastery-item-${it.id}`} onClick={e=>{
           const group=e.currentTarget.closest('details'); if(group) {group.open=false;group.querySelector('summary')?.focus({preventScroll:true});} setChosen(it.id);
-        }}><CollectionItemArt id={it.id} compact/><span>{compactName(it.id)}<small>{meta(it.id)} · {it.worn?'Worn':'Spare'} · Merge {LEVEL[it.level-1]}</small>{copyMeter(it,`cn-merge-copy-meter-${it.id}`)}</span></button></li>)}</ul></details>}
+        }}><CollectionItemArt id={it.id} compact/><span>{compactName(it.id)}<small>{meta(it.id)} · {it.worn?'Worn':'Spare'} · Level {it.level}</small>{copyMeter(it,`cn-merge-copy-meter-${it.id}`)}</span></button></li>)}</ul></details>}
       {sets.length>0&&<details className="cn-library-more"><summary>Collection sets · {sets.length} started</summary><ul>{sets.map(set=><li key={set.key}>{set.name} · {set.grade}: {set.count}/6</li>)}</ul></details>}
     </div>;
   }
   return <div className="cw-merge" data-testid="equipment-mastery">
-    <p>{t('An exact duplicate from a case levels up your item. The bonus works on court while you wear it.', 'Точный дубликат из кейса поднимает уровень вещи. Действует на надетые вещи в Live.')}</p>
+    <p>{t('Exact copies upgrade your item automatically when you have enough. The bonus works on court while you wear it.', 'Точный дубликат из кейса поднимает уровень вещи. Действует на надетые вещи в Live.')}</p>
     <ul className="cw-merge-items">{items.map(({ id, copies, level, next, worn }) => {
       const [series, kind] = archiveShortName(t, id), rate = level > 1 ? displayMasteryRate(masteryItemRate(archive, id, copies), ru) : undefined;
-      const state = next === undefined ? t('top level', 'предел') : t(`${copies} of ${next} copies to ${LEVEL[level]}`, `${copies} из ${next} копий до ${LEVEL[level]}`);
+      const state = next === undefined ? t('top level', 'предел') : t(`${copies} of ${next} copies to Level ${level+1}`, `${copies} из ${next} копий до ${LEVEL[level]}`);
       return <li key={id} data-testid={`equipment-mastery-item-${id}`} data-worn={worn || undefined}>
-        <span className="cw-sr">{archiveModelName(t, id, true)}, {t('level', 'уровень')} {LEVEL[level - 1]}{worn ? `, ${t('worn', 'надето')}` : ''}, {state}{rate ? `, +${rate}%` : ''}</span>
+        <span className="cw-sr">{archiveModelName(t, id, true)}, {t('level', 'уровень')} {t(String(level),LEVEL[level-1]!)}{worn ? `, ${t('worn', 'надето')}` : ''}, {state}{rate ? `, +${rate}%` : ''}</span>
         <span className="cw-merge-art" aria-hidden="true"><CollectionItemArt id={id} compact />{worn && <Check size={14} strokeWidth={3} />}</span>
         <span className="cw-merge-copy" aria-hidden="true"><strong>{series}</strong><small>{kind}</small>
           <span className="cw-bar"><i style={{ width: `${next ? Math.min(100, copies / next * 100) : 100}%` }} /></span></span>
-        <span className="cw-merge-level x2-num" aria-hidden="true"><b>{LEVEL[level - 1]}</b><small>{rate ? `+${rate}%` : next ? `${copies}/${next}` : ''}</small></span>
+        <span className="cw-merge-level x2-num" aria-hidden="true"><b>{t(String(level),LEVEL[level-1]!)}</b><small>{rate ? `+${rate}%` : next ? `${copies}/${next}` : ''}</small></span>
       </li>; })}</ul>
     <ul className="cw-merge-sets" aria-label={t('Collections', 'Коллекции')}>{sets.map(set => <li key={set.key} data-grade={set.grade} data-full={set.count === 6 || undefined}><span>{set.name}</span><b className="x2-num">{set.count}/6</b></li>)}</ul>
   </div>;

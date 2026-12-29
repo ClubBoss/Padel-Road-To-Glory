@@ -17,7 +17,7 @@ it('shows a permanent 4/4 Common insignia without implying an extra sporting bon
  expect(html).toContain('data-testid="alpha-rarity-badge-common"');
  expect(html).not.toContain('data-testid="alpha-rarity-badge-rare"');
  expect(html).not.toContain('data-testid="alpha-rarity-legendary"');
- expect(html).toContain('Merge level does not matter');
+ expect(html).toContain('Item level does not matter');
  expect(html).toContain('Collection recognition only');
  const badge=renderToStaticMarkup(<OutfitInsigniaShelf state={state} t={t}/>);
  expect(badge).toContain('alpha-earned-rarity-1:common');

@@ -563,7 +563,7 @@ export function WaveX2Athlete({
   const slotTile = (s: ArchiveSlot) => {
     const id = equipped[s];
     const grade = id ? archiveModel(id).grade : undefined;
-    const wornLevel = (alphaPresentation || premiumWardrobe) && kit && id && copies ? MASTERY_ROMAN[masteryLevel(copies.get(id) ?? 0) - 1] : undefined;
+    const wornLevel = (alphaPresentation || premiumWardrobe) && kit && id && copies ? (ru ? MASTERY_ROMAN[masteryLevel(copies.get(id) ?? 0) - 1] : String(masteryLevel(copies.get(id) ?? 0))) : undefined;
     const art = slotArt(s, id);
     // This cue promises an attainable upgrade, not just a higher catalogue
     // rarity. Compare the resolved ordinary Live kit in Mastery profiles;
@@ -601,7 +601,7 @@ export function WaveX2Athlete({
           });
         }}
       >
-        {wornLevel && wornLevel !== 'I' && <span className="rx-slot-lv-pill x2-num" aria-hidden="true">{wornLevel}</span>}
+        {wornLevel && wornLevel !== 'I' && wornLevel !== '1' && <span className="rx-slot-lv-pill x2-num" aria-hidden="true">{wornLevel}</span>}
         {kit && id && <span className="alpha-slot-tier" aria-hidden="true">{t('T', 'У')}{archiveModel(id).tier}</span>}
         {kit ? worldFirst && id ? <span className="wf-slot-art" data-testid={`wf-worn-art-${s}`}><CollectionItemArt id={id} compact /></span> : <KitIcon slot={s} id={id} /> : <img src={art.src} alt="" aria-hidden="true" />}
         {hasOwnedUpgrade && <span className="collection-owned-upgrade" aria-hidden="true">▲</span>}
@@ -743,18 +743,18 @@ export function WaveX2Athlete({
                 : undefined;
               const setTitle = `${archiveSeriesName(t, model.tier)} ${archiveRarityName(t, model.grade)} collection`;
               const mergeBlock = <MergeReadout className="pv-wardrobe-merge" data-testid="pv-wardrobe-merge">
-                <strong>{careerWorldPage() ? t('Merge', 'Слияние') : 'Merge'} {MASTERY_ROMAN[level-1]}{wornRate > 0 ? ` · +${displayMasteryRate(wornRate, false)}%` : ''}</strong>
+                <strong>{ru ? (careerWorldPage() ? 'Слияние ' : 'Merge ') + MASTERY_ROMAN[level-1] : 'Level ' + level}{wornRate > 0 ? ` · +${displayMasteryRate(wornRate, false)}%` : ''}</strong>
                 <span>{next === undefined ? t('Maximum level','Максимальный уровень') :
-                  t(`${count}/${next} copies to ${MASTERY_ROMAN[Math.min(level,4)]}`, `${count}/${next} копий до ${MASTERY_ROMAN[Math.min(level,4)]}`)}</span>
-                {courtNoir && next !== undefined && <progress className="cn-merge-progress" data-testid="cn-merge-progress" aria-label="Copies toward the next Merge level" value={Math.min(count,next)} max={next} />}
+                  t(`${count}/${next} copies to Level ${Math.min(level+1,5)}`, `${count}/${next} копий до ${MASTERY_ROMAN[Math.min(level,4)]}`)}</span>
+                {courtNoir && next !== undefined && <progress className="cn-merge-progress" data-testid="cn-merge-progress" aria-label="Copies toward the next item level" value={Math.min(count,next)} max={next} />}
               </MergeReadout>;
               if (courtNoir && !ru && setHave !== undefined) {
                 return <div className="cn-item-progress-grid">
                   {canOpenTarget(equippedId) ? <button type="button" className="cn-copies-action" data-testid="wx-gear-upgrade-target" data-model={equippedId}
                     aria-label={`Find copies of ${archiveModelName(t,equippedId,true)} · ${count}/${next}`} onClick={()=>openUpgradeTarget(equippedId)}>
-                    <span className="cn-copy-head"><strong>Merge {MASTERY_ROMAN[level-1]}</strong><span className="cn-progress-action-text">Find copies</span></span>
-                    <span>{next === undefined ? 'Maximum level' : `${count}/${next} copies to ${MASTERY_ROMAN[Math.min(level,4)]}`}</span>
-                    {next !== undefined && <progress className="cn-merge-progress" data-testid="cn-merge-progress" aria-label="Copies toward the next Merge level" value={Math.min(count,next)} max={next} />}
+                    <span className="cn-copy-head"><strong>Level {level}</strong><span className="cn-progress-action-text">Find copies</span></span>
+                    <span>{next === undefined ? 'Maximum level' : `${count}/${next} copies to Level ${Math.min(level+1,5)}`}</span>
+                    {next !== undefined && <progress className="cn-merge-progress" data-testid="cn-merge-progress" aria-label="Copies toward the next item level" value={Math.min(count,next)} max={next} />}
                   </button> : mergeBlock}
                   <button type="button" className="cn-set-progress" data-testid="cn-set-progress" aria-haspopup="dialog" aria-label={`View ${setTitle}, ${setHave} of 6 slots`} onClick={event=>{
                     setSeriesTarget({tier:model.tier,grade:model.grade,keyboard:event.detail===0});
@@ -825,7 +825,7 @@ export function WaveX2Athlete({
             <div className="x2-meter"><span style={{ width: `${Math.min(100, (pp / sportCost) * 100)}%`, background: 'var(--x2-r-rare)' }} /></div>
             </>}
             {gearTiles && archive && <CaseInside archive={archive} tier={tier} series={archiveSeriesName(t, tier)} courtNoir={courtNoir} casual={casualCase} contentsId={casualCase?'cn-case-contents-note':undefined}/>}
-            {curve && !casualCase && <p className="x2-small" id="inc2-case-note">{courtNoir && !ru && mastery ? '1 random item + Cash. Bonus PP possible.' : mastery?t('One random item, guaranteed Cash and a chance of bonus PP. Exact duplicates advance Merge below the cap.', 'Один случайный предмет, гарантированные деньги и шанс бонусных PP. Точные дубликаты развивают предмет до максимума.'):t(...choiceCopy.draw)}</p>}
+            {curve && !casualCase && <p className="x2-small" id="inc2-case-note">{courtNoir && !ru && mastery ? '1 random item + Cash. Bonus PP possible.' : mastery?t('One random item, guaranteed Cash and a chance of bonus PP. Exact copies upgrade items automatically.', 'Один случайный предмет, гарантированные деньги и шанс бонусных PP. Точные дубликаты развивают предмет до максимума.'):t(...choiceCopy.draw)}</p>}
             {caseReserve && <p className="x2-small" id="inc2-case-reserve">{t(
               `Buying leaves ${caseReserve.afterPP} PP. If you save, you already have the ${caseReserve.nextCost} PP needed once Tier ${caseReserve.nextTier} unlocks.`,
               `После покупки останется ${String(caseReserve.afterPP).replace('.', ',')} PP. Если сохранить PP, уже хватит ${caseReserve.nextCost} PP на кейс, когда откроется уровень ${caseReserve.nextTier}.`,
@@ -945,7 +945,7 @@ export function WaveX2Athlete({
                 {equippedId && (ru || !targetOpen) && <div className="cn-workshop-focus" data-testid="cn-workshop-focus">
                   <CollectionItemArt id={equippedId} compact/>
                   <div><small>{ru?'Selected worn item':'Worn gear'}</small><strong>{archiveModelName(t,equippedId,true)}</strong>
-                    {copies&&<span>{'Merge ' + MASTERY_ROMAN[masteryLevel(copies.get(equippedId)??0)-1]}</span>}
+                    {copies&&<span>{'Level ' + masteryLevel(copies.get(equippedId)??0)}</span>}
                   </div></div>}
                 {!ru ? <>
                   {targetOpen && <details open onToggle={chooseGearTask} className="cn-athlete-fold cn-workshop-inline" ref={wardrobeTargetRef as React.RefObject<HTMLDetailsElement>}>
@@ -963,7 +963,7 @@ export function WaveX2Athlete({
                 </> : <>
                 {targetOpen && <details className="cn-athlete-fold" ref={wardrobeTargetRef as React.RefObject<HTMLDetailsElement>}><summary><Target size={19} aria-hidden="true" />Upgrade target</summary><div>{targetPanel}</div></details>}
                 {(equipmentMasteryPanel || (!gearReturn && !gearMatch)) && <details className="cn-athlete-fold">
-                  <summary><ChevronsUp size={19} aria-hidden="true" />Merge &amp; copies</summary><div>
+                  <summary><ChevronsUp size={19} aria-hidden="true" />Upgrade levels &amp; copies</summary><div>
                     {!gearReturn && !gearMatch && duplicatePanel}
                     {equipmentMasteryPanel && (archive?.equipmentMastery === 1 ? <MergeShelf courtNoir={false} selected={equippedId} archive={archive} t={t} ru={ru} /> : equipmentMasteryPanel)}
                   </div>
@@ -1104,7 +1104,7 @@ export function WaveX2Athlete({
               <div className="x2-hero-col">{RIGHT.map(slotTile)}</div>
             </div>
             {wornBonus && <>
-              <p className="x2-small" data-testid={ordinaryWardrobe ? "pv-worn-ordinary-bonus" : undefined}>{gearTiles ? t('Kit bonuses', 'Бонусы комплекта') : ordinaryWardrobe ? t('Ordinary Live · kit bonuses (Merge & outfit)', 'Обычный Live · бонусы комплекта (Merge и стиль)')
+              <p className="x2-small" data-testid={ordinaryWardrobe ? "pv-worn-ordinary-bonus" : undefined}>{gearTiles ? t('Kit bonuses', 'Бонусы комплекта') : ordinaryWardrobe ? t('Ordinary Live · kit bonuses (upgrades & outfit)', 'Обычный Live · бонусы комплекта (Merge и стиль)')
                 : premiumWardrobe ? t('Base kit bonuses', 'Базовые бонусы') : t('Worn gear · base item bonuses', 'Надетое снаряжение · базовые бонусы вещей')}</p>
               <div className="mega-athlete-compact-stats" data-testid="mega-athlete-compact-stats" data-pv-ordinary-bonus={ordinaryWardrobe || undefined}>
                 {DELTA_AXES.map(key => <div className="mega-athlete-stat-pill" key={key} aria-label={AXIS[lang][key]}>
@@ -1165,23 +1165,23 @@ export function WaveX2Athlete({
                     const shown = ordinaryComparison ?? comparison, open = compareId === m.id;
                     const toggle = () => { clearCollectionReview(); setCompareId(open ? undefined : m.id); };
                     return <div key={m.id} className={`x2-card x2-r-${m.grade}${showWardrobeArt ? ' r7-owned-card' : ''}`} data-open={(gearTiles && open) || undefined}>
-                    {gearTiles ? <GearTile id={m.id} grade={m.grade} name={archiveModelName(t,m.id,true).split(' · ')[0]!} level={level ? MASTERY_ROMAN[level-1] : undefined} comparison={shown} open={open} minimalOpen={courtNoir && !ru} onToggle={toggle} t={t} ru={ru} /> : <>
+                    {gearTiles ? <GearTile id={m.id} grade={m.grade} name={archiveModelName(t,m.id,true).split(' · ')[0]!} level={level ? (ru ? MASTERY_ROMAN[level-1] : String(level)) : undefined} comparison={shown} open={open} minimalOpen={courtNoir && !ru} onToggle={toggle} t={t} ru={ru} /> : <>
                     {showWardrobeArt ? (
                       <div className="r7-owned-card-head" data-testid={`r7-owned-art-${m.id}`}>
                         <span className="r7-owned-card-art" aria-hidden="true"><CollectionItemArt id={m.id} compact /></span>
                         <div className="r7-owned-card-copy">
                           <strong>{archiveModelName(t,m.id,true)}</strong>
                           <CollectionItemIdentity id={m.id} t={t} />
-                          {level&&<p className="x2-small" data-testid="wx-merge-item-level">{t('Level','Уровень')} {MASTERY_ROMAN[level-1]}{rate>0?' · +'+displayMasteryRate(rate,ru)+'%':''}</p>}
+                          {level&&<p className="x2-small" data-testid="wx-merge-item-level">{t('Level','Уровень')} {t(String(level),MASTERY_ROMAN[level-1]!)}{rate>0?' · +'+displayMasteryRate(rate,ru)+'%':''}</p>}
                         </div>
                       </div>
                     ) : <>
                       <strong>{archiveModelName(t,m.id,true)}</strong>
-                      {level&&<p className="x2-small" data-testid="wx-merge-item-level">{t('Level','Уровень')} {MASTERY_ROMAN[level-1]}{rate>0?' · +'+displayMasteryRate(rate,ru)+'%':''}</p>}
+                      {level&&<p className="x2-small" data-testid="wx-merge-item-level">{t('Level','Уровень')} {t(String(level),MASTERY_ROMAN[level-1]!)}{rate>0?' · +'+displayMasteryRate(rate,ru)+'%':''}</p>}
                     </>}
                     {ordinaryComparison ? <p className="x2-small pv-owned-ordinary-delta" data-testid="pv-owned-ordinary-delta" data-verdict={ordinaryComparison.verdict}>
                       <strong>{gearVerdictShort(ordinaryComparison,t)}</strong> · {gearDeltaText(ordinaryComparison,ru)}
-                      <small>{t('Eligible ordinary Live · includes Merge and outfit','Допустимый обычный Live · с Merge и стилем')}</small>
+                      <small>{t('Eligible ordinary Live · includes upgrades and outfit','Допустимый обычный Live · с Merge и стилем')}</small>
                     </p> : <p className="x2-small">{mastery ? <>{t('Base comparison','Сравнение базовых бонусов')} · {gearDeltaText(comparison,ru)}</>
                       : premiumAthlete && compareId===m.id ? gearVerdictShort(comparison,t) : <>{gearVerdictShort(comparison,t)} · {gearDeltaText(comparison,ru)}</>}</p>}
                     <button type="button" className="x2-btn" style={{minHeight:44}} aria-expanded={compareId===m.id}
@@ -1198,7 +1198,7 @@ export function WaveX2Athlete({
                       {...((collectionReview === m.id || (gearMatch?.focusComparison && gearMatch.model === m.id)) ? {
                         tabIndex: -1, role: 'group', 'aria-label': archiveModelName(t, m.id, true),
                       } : {})}>
-                      {clubhouse && kit && <KitComparisonStage slot={m.slot} worn={equippedId} alternative={m.id} t={t} compact={courtNoir && !ru} wornMerge={wornLevel?MASTERY_ROMAN[wornLevel-1]:undefined} alternativeMerge={level?MASTERY_ROMAN[level-1]:undefined} />}
+                      {clubhouse && kit && <KitComparisonStage slot={m.slot} worn={equippedId} alternative={m.id} t={t} compact={courtNoir && !ru} wornMerge={wornLevel?String(wornLevel):undefined} alternativeMerge={level?String(level):undefined} />}
                       {courtNoir && !ru && (() => {
                         const gains = DELTA_AXES.filter(a => shown.deltas[a] > 0).map(a => `+${AXIS.en[a]}`);
                         const losses = DELTA_AXES.filter(a => shown.deltas[a] < 0).map(a => `−${AXIS.en[a]}`);
@@ -1238,7 +1238,7 @@ export function WaveX2Athlete({
                       {!(courtNoir && !ru) && ordinaryComparison ? <details className="pv-wardrobe-disclosure"><summary>{gearTiles ? t('Base bonuses · Quick sets','Базовые бонусы · быстрые сеты') : t('Base bonuses · Quick and protected sets','Базовые бонусы · быстрые и защищённые сеты')}</summary>
                       <p className="x2-small">{gearDeltaText(comparison,ru)}</p></details> : null}
                       {!ordinaryComparison && showWholeKit && <p className="x2-small" data-testid="wx-compare-kit-label">{state.archive?.equipmentMastery
-                        ? t('Base gear comparison before Merge. Worn Merge is counted in ordinary Live setup.', 'Сравнение базовой экипировки до улучшений. Бонус улучшений учтён в подготовке обычного Live.')
+                        ? t('Base gear comparison before upgrades. Item upgrades are counted in ordinary Live setup.', 'Сравнение базовой экипировки до улучшений. Бонус улучшений учтён в подготовке обычного Live.')
                         : t('Live inputs: worn → if equipped', 'Параметры для Live: надето → если надеть')}. {growthComparisonScope(t)}</p>}
                       {!ordinaryComparison && <dl data-testid="wx-compare-values" style={{ display:'grid', gridTemplateColumns:'repeat(3,minmax(0,1fr))', gap:4, marginBlock:8 }}>
                         {DELTA_AXES.map(a => {
@@ -1254,9 +1254,9 @@ export function WaveX2Athlete({
                         })}
                       </dl>}
                       {!ordinaryComparison && ordinaryTotals&&<div className="x2-small" data-testid="wx-merge-compare">
-                        <strong>{t('Eligible ordinary Live: total kit bonuses (Merge and outfit)','Допустимый обычный Live: бонусы комплекта (Merge и стиль)')}</strong>
-                        <p>{t('Worn','Надето')}{wornLevel?' · '+t('Level','Уровень')+' '+MASTERY_ROMAN[wornLevel-1]:''}
-                        {' → '}{t('If equipped','Если надеть')}{level?' · '+t('Level','Уровень')+' '+MASTERY_ROMAN[level-1]:''}</p>
+                        <strong>{t('Eligible ordinary Live: total kit bonuses (upgrades and outfit)','Допустимый обычный Live: бонусы комплекта (Merge и стиль)')}</strong>
+                        <p>{t('Worn','Надето')}{wornLevel?' · '+t('Level','Уровень')+' '+t(String(wornLevel),MASTERY_ROMAN[wornLevel-1]!):''}
+                        {' → '}{t('If equipped','Если надеть')}{level?' · '+t('Level','Уровень')+' '+t(String(level),MASTERY_ROMAN[level-1]!):''}</p>
                         <p>{DELTA_AXES.map(axis=>AXIS[lang][axis]+': '+(ordinaryTotals[0]![axis]).toLocaleString(lang)+' → '+(ordinaryTotals[1]![axis]).toLocaleString(lang)).join(' · ')}</p>
                         <p>{ordinaryTotals.every(x=>DELTA_AXES.every(axis=>x[axis]===ordinaryTotals[0]![axis]))
                           ? t('Same rounded totals. Keep your current kit if you prefer.','Одинаково после округления. Можно оставить текущий комплект.')

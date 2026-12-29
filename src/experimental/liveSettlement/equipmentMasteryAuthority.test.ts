@@ -65,7 +65,7 @@ it('verifies this isolated mode end to end: legit earned duplicate → automatic
     const html = renderToStaticMarkup(createElement(NextSetLedger,{ rows:preview, ru, t }));
     expect(html).toContain('next-set-mastery-items');
     expect(html).toContain(archiveModelName(t,id,true));
-    expect(html).toContain(ru ? 'Уровень II' : 'Level II');
+    expect(html).toContain(ru ? 'Уровень II' : 'Level 2');
   }
   expect(nextSetLedger(wearing.save.delta,wearing.save.rpg,'balanced').masteryItems).toBeUndefined();
   const afterCrown=wearing.save.delta.cleared===4;

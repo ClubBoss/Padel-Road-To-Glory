@@ -38,7 +38,7 @@ export function AlphaRarityOutfits({state,tier,t,ru,disabled,confirm}:{
   }
   return <section className="x2-list" data-testid="alpha-rarity-outfits" aria-label={t('Outfits by rarity','Комплекты по редкости')}>
     <strong>{t('Outfits by rarity','Комплекты по редкости')} · {archiveSeriesName(t,tier)}</strong>
-    <p className="x2-small">{t('Collect four clothes of one rarity. Merge level does not matter. Racket and grip are separate.',
+    <p className="x2-small">{t('Collect four clothes of one rarity. Item level does not matter. Racket and grip are separate.',
       'Соберите четыре вещи одной редкости. Уровень Merge не важен. Ракетка и обмотка отдельно.')}</p>
     {rows.map(row=>{
       const label=archiveIdentityName(t,row.rarity), offer=!disabled&&confirm&&rarityOutfitFitting(state,row.id);

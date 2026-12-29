@@ -186,8 +186,12 @@ it('keeps the early World return to one earned achievement and leaves Play to th
     collectable={1200} onCollect={noop} onPlay={noop} onClose={noop} t={t} ru={false}/>);
   expect(html).toContain('data-return-compact');
   expect(html).toContain('+1 club title');
-  expect(html).not.toContain('7 sets played, 0 won');
-  expect(html).not.toContain('new item in the collection');
+  const [firstGlance, disclosed] = html.split('<details class="cw-return-more" data-testid="return-summary-more">');
+  expect(disclosed).toBeDefined(); // Native details starts closed: the facts are preserved, but not first-glance clutter.
+  expect(firstGlance).not.toContain('7 sets played, 0 won');
+  expect(firstGlance).not.toContain('new item in the collection');
+  expect(disclosed).toContain('7 sets played, 0 won');
+  expect(disclosed).toContain('new item in the collection');
   expect(html).not.toContain('return-summary-play');
   expect(html).not.toContain('return-summary-collect');
   expect(html).toContain('data-testid="cw-return-away"');

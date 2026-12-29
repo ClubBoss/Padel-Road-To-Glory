@@ -66,7 +66,7 @@ describe('Court Noir athlete presentation',()=>{
   it('shows the exact same copy ledger as a selected-item progress meter and separates named set progress',()=>{
     const html=render('equipment');
     expect(html).toMatch(/data-testid="cn-merge-progress"[^>]+value="0"[^>]+max="1"|data-testid="cn-merge-progress"[^>]+max="1"[^>]+value="0"/);
-    expect(html).toContain('0/1 copies to II');
+    expect(html).toContain('0/1 copies to Level 2');
     expect(html).toContain('data-testid="cn-set-progress"');
     expect(html).toContain('1/6 slots');
     expect(html).not.toContain('data-testid="wx-collection-summary"');
@@ -76,7 +76,7 @@ describe('Court Noir athlete presentation',()=>{
     const drive: ModelId='1:racket:common:drive', precision: ModelId='1:racket:common:precision';
     const owned: ModelId[]=[drive,precision,'1:jersey:common','1:shorts:common','1:wristband:common','1:shoes:common','1:overgrip:rare','2:overgrip:common'];
     const receipt=(id:ModelId,seq:number):ArchiveCase=>({kind:'sport',seq,tier:1,draws:[{id,duplicate:true}],ppHalf:0,cashCents:25,masteryChest:{version:1,pricePpHalf:24,bonusPpHalf:0}});
-    for (const [copies,label] of [[0,'0/1 copies to II'],[1,'1/3 copies to III'],[3,'3/6 copies to IV'],[10,'Maximum level']] as const) {
+    for (const [copies,label] of [[0,'0/1 copies to Level 2'],[1,'1/3 copies to Level 3'],[3,'3/6 copies to Level 4'],[10,'Maximum level']] as const) {
       const fixture={...fresh,archive:{...fresh.archive!,equipmentMastery:1 as const,racketRolesV1:1 as const,owned,equipped:{racket:drive},cases:[receipt(precision,1),...Array.from({length:copies},(_,i)=>receipt(drive,2+i))]}};
       const html=render('equipment',true,fixture,'racket');
       expect(html).toContain('Common collection');
@@ -135,7 +135,7 @@ it('keeps a sealed earned duplicate out of the visible copy meter and collection
   const waited={...state,archive:{...state.archive,cases:[sealed]}};
   const view=renderToStaticMarkup(<CollectionMasteryProvider value={{variant:2,record:earnedRecord('fixture',undefined)}}><WaveX2Athlete state={waited} sealedCases={[sealed]} playtest gearTiles premiumAthlete clubhouse living convergence experience tab="equipment" focusSlot="jersey" disabled={false} ru={false} t={en=>en}
     onTab={noop} onEquip={noop} onBuyCase={noop} onTrainAxis={noop} onToggleHomeProgram={noop} onCancelHomeProgram={noop} onStartCoach={noop} onImproveAxis={noop} onSelectSide={noop} onInviteTrial={noop} onSwitchPartner={noop} onChoosePerk={noop}/></CollectionMasteryProvider>);
-  expect(view).toContain('0/1 copies to II');
+  expect(view).toContain('0/1 copies to Level 2');
   expect(view).not.toContain('Recorded at set #42');
   expect(waited.archive.cases[0]?.draws).toHaveLength(1);
 });
