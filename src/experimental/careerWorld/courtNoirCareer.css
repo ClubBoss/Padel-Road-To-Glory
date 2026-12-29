@@ -1868,3 +1868,20 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* Earned memory badges and career reference figures (English Court Noir only). */
+.cn-album-copy .cn-memory-type{color:#e8cb85;font-weight:700;font-size:11px;letter-spacing:.025em;text-transform:uppercase}
+.cn-album-list .cw-art .cw-award-art{object-fit:contain;width:100%;height:100%}
+.cn-growth-glance{display:grid;gap:8px;padding:11px 12px;border:1px solid #496361;border-radius:12px;background:linear-gradient(145deg,#243b3a,#15292d)}
+.cn-growth-glance header{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px}
+.cn-growth-glance header strong{font-size:15px;color:#f4e2b7}
+.cn-growth-glance small{font-size:11px;color:#b7c8c8}
+.cn-growth-glance dl{display:grid;gap:5px;margin:0}
+.cn-growth-glance dl>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid #314b4c}
+.cn-growth-glance dt,.cn-growth-glance dd{display:flex;align-items:center;gap:5px;font-size:13px;margin:0}
+.cn-growth-glance dt svg{color:#e0c47d;flex-shrink:0}
+.cn-growth-glance dd{font-variant-numeric:tabular-nums}
+.cn-growth-glance dd b{font-size:15px;color:#f2d477}
+.cn-circuit-progress>span.cn-circuit-caller{display:grid;grid-template-columns:58px minmax(0,1fr);gap:8px;align-items:center}
+.cn-circuit-next{color:#d8e5df;font-size:12px;line-height:1.35}
+.cn-circuit-next b{color:#f2d477}
