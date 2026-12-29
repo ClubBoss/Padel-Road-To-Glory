@@ -786,9 +786,11 @@ export function WaveX2Home({
       {noir && !compactCase && world?.reward}
       {roomFirst ? <div className="cn-home-secondary">
         {returnEntry&&returnPanel}
-        <button type="button" className="cn-home-actions" data-testid="cn-home-actions" aria-haspopup="dialog" onClick={() => openSheet(householdSheet.current)}>
-          <House size={20} aria-hidden="true"/><strong>Home activities</strong>
-          {noirCollect && world && <small>Work · {formatCashCents(world.bankCents)} ready</small>}
+        <button type="button" className="cn-home-actions" data-testid="cn-home-actions" data-attention={firstDoors || noirSpReady || undefined} aria-haspopup="dialog" onClick={() => openSheet(householdSheet.current)}>
+          <House size={19} aria-hidden="true"/><strong>Home activities</strong>
+          {noirCollect && world ? <small>Work · {formatCashCents(world.bankCents)} ready</small>
+            : firstDoors ? <small>{doorsLabel}</small>
+            : noirSpReady ? <small>Skill point ready</small> : null}
           <span aria-hidden="true">›</span>
         </button>
         <Sheet ref={householdSheet} id="cn-home-activities-sheet" title="Home activities">

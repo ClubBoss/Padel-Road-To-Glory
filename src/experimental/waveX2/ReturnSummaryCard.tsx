@@ -28,8 +28,8 @@ export function ReturnSummaryCard({ awayMs, lines, collectable, onCollect, next,
     const otherFacts=lines.filter(line=>line!==achievement&&line.id!=='progress');
     const finish=()=>{sheet.current?.close();onClose();};
     return <>
-      <button type="button" className="cn-return-entry" data-testid="cn-return-entry" aria-haspopup="dialog" onClick={()=>openSheet(sheet.current)}>
-        <History size={20} aria-hidden="true"/><span><strong>Welcome back</strong><small>{bankReady?`${formatCashCents(collectable)} ready`:'Your return'}</small></span><ChevronRight size={16} aria-hidden="true"/>
+      <button type="button" className="cn-return-entry" data-testid="cn-return-entry" data-bank-ready={bankReady || undefined} aria-haspopup="dialog" onClick={()=>openSheet(sheet.current)}>
+        {bankReady ? <Coins size={19} aria-hidden="true"/> : <History size={19} aria-hidden="true"/>}<span><strong>Welcome back</strong><small>{bankReady?`${formatCashCents(collectable)} ready`:'Your return'}</small></span><ChevronRight size={16} aria-hidden="true"/>
       </button>
       <Sheet id="cn-return-sheet" ref={sheet} title="Welcome back">
         <section className="cn-return-content" data-testid="return-summary" aria-label={`Welcome back · away ${en}`}>

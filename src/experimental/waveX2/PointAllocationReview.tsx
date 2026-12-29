@@ -132,7 +132,7 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTec
   const signedKit = kit > 0 ? '+'+kit : String(kit);
   if (compact) return <div className="legacy-point-review road13-point-review" data-testid="allocate-review">
     <div role="status" id={detailId} className="legacy-point-detail">
-      <strong>{name} · rank {choice.rankBefore} → {choice.rankAfter}</strong>
+      <strong>{name} {choice.current} → {choice.after}</strong>
       <span data-testid="road13-point-effect">{courtRole[choice.axis]}</span>
       {choice.lessons.length > 0 && <small data-testid="road13-point-unlocks">
         <b>{choice.lessons.map(id=>ordinaryTechniqueName(id,false)).join(' and ')} {choice.lessons.length===1?'lesson opens':'lessons open'}.</b>{' '}

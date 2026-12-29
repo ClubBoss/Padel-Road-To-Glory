@@ -134,7 +134,9 @@ it('Cluster A: converges HomeDrill, truthful XP milestones, Mastery and Profile 
   const attrNoir = attributes(longRpg, true);
   expect(attrNoir).toContain('Level 19 → 20 · 316/321 XP');
   expect(attrNoir).toContain('Next skill point: Level 25 (401 XP)');
-  expect(attrNoir).toContain('<strong>3</strong> <b>Power</b>');
+  // The card shows the athlete tile's number (base 4 + 3 points) and says how much came from points.
+  expect(attrNoir).toContain('<strong>7</strong> <b>Power</b>');
+  expect(attrNoir).toContain('+3 from points');
   const attrLegacy = attributes(longRpg, false);
   expect(attrLegacy).toContain('Next skill point at 401 XP');
   expect(attrLegacy).not.toContain('cn-next-point-milestone');
@@ -212,7 +214,7 @@ it('Wave B: converges Talents status bar/library/guide, Training goals CTA, and 
 it('distinguishes development ranks from base and gear, and reports the actual complete Endurance drill rank gain',()=>{
   const rpg={...ordinary,effort:{...ordinary.effort,endurance:0}};
   const html=attributes(rpg,true);
-  expect(html).toContain('Development ranks · not base or gear');
+  expect(html).toContain('Base + development · no gear');
   expect(html).toContain('Home drills raise base Power, Agility and Control.');
   const earth=renderToStaticMarkup(<NoirDevelopment.Provider value={true}><EarthTraining
     rpg={rpg} state={createArchiveCareer(1000,'sport-stable')} credit={156} disabled={false}

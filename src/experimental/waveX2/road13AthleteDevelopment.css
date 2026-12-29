@@ -11,3 +11,5 @@
 .x2[data-court-noir] .road13-point-review [data-testid='road13-point-unlocks'] > b { color:var(--cn-text,#f1ede2); }
 .x2[data-court-noir] .road13-drill-development { display:block; margin:3px 0; color:#d0e5df; font:650 11px/1.2 var(--cn-body,system-ui); }
 .x2[data-court-noir] [data-testid='road13-drill-base-rank'] { font-size:clamp(16px,4.5vw,21px); }
+.x2[data-court-noir] .road13-saved-point > .road13-back-to-match { justify-self:stretch; margin-top:2px; }
+.x2[data-court-noir] .legacy-axes > button > .road13-from-points { grid-column:1/-1; color:var(--cn-teal,#8fe0c8); font-size:11px; line-height:1.2; }
