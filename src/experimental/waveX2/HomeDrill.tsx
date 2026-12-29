@@ -1,4 +1,4 @@
-import { Dumbbell, Footprints, Pause, Play, Target, X, Zap } from 'lucide-react';
+import { Dumbbell, Footprints, Pause, Play, Sparkles, Target, X, Zap } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
 import type { PrimaryAxisId } from '../../core/types';
@@ -158,11 +158,11 @@ export function HomeDrill({noir = false, curve, rpg, earthSeconds, completeRpg, 
       </header>
       {!program && <div className="hd-axes" role="group" aria-label={noirUi ? 'Base attribute ranks' : t('Permanent attributes','Постоянные характеристики')}>{AXES.map(key => {
         const Icon = icon[key];
-        return <button type="button" key={key} aria-pressed={a===key} data-testid={`hd-axis-${key}`} onClick={() => setAxis(key)}>
+        return <button type="button" key={key} data-axis={noirUi ? key : undefined} aria-pressed={a===key} data-testid={`hd-axis-${key}`} onClick={() => setAxis(key)}>
           <Icon size={17} aria-hidden="true"/><span>{names[key]}</span><strong>{noirUi ? state.athlete.axes[key] : rank(key)}</strong>
         </button>;
       })}</div>}
-      <div className={noirUi ? 'hd-progress hd-noir-hero' : 'hd-progress'}>
+      <div className={noirUi ? 'hd-progress hd-noir-hero' : 'hd-progress'} data-axis={noirUi ? a : undefined}>
         <div className="hd-progress-copy">
           <div className="hd-line"><strong>{noirUi
             ? <>Base <span className="hd-rank-step">{capped || atPeak ? `${baseRank}` : `${baseRank} → ${baseRank + 1}`}</span></>
@@ -179,15 +179,21 @@ export function HomeDrill({noir = false, curve, rpg, earthSeconds, completeRpg, 
               : t(' · recognition only, no stat change', ' · только признание, без изменения характеристик')}</small>}
           {peakAxis ? <progress aria-label={t('Trainer effort toward the next Peak Mastery tier','Усилия до следующего уровня мастерства пика')} max={peakAxis.next ?? 1} value={peakAxis.next === null ? 1 : Math.min(peakAxis.effort, peakAxis.next)}/>
             : <progress aria-label={t('Earned effort toward the next attribute rank','Усилия до повышения характеристики')} max={comparePrograms && capped ? 1 : goal} value={capped ? (comparePrograms ? 1 : goal) : progress}/>}
-          <small>{effects[a]}{!noirUi && !capped && !atPeak && t(` · ${goal-progress} more to reach ${(comparePrograms ? baseRank : v)+1}`,` · ещё ${goal-progress} до ${(comparePrograms ? baseRank : v)+1}`)}
-            {comparePrograms && developed > 0 && <> · {t(`Development +${developed}${noirUi?' separate':''}`, `Развитие +${developed}`)}</>}</small>
+          {noirUi ? <div className="hd-noir-meta">
+            <small>{effects[a]}</small>
+            {comparePrograms && developed > 0 && <span className="hd-dev-pill">Development +{developed} · separate</span>}
+          </div> : <small>{effects[a]}{!capped && !atPeak && t(` · ${goal-progress} more to reach ${(comparePrograms ? baseRank : v)+1}`,` · ещё ${goal-progress} до ${(comparePrograms ? baseRank : v)+1}`)}
+            {comparePrograms && developed > 0 && <> · {t(`Development +${developed}`, `Развитие +${developed}`)}</>}</small>}
         </div>
-        {noirUi && <img className="hd-noir-art" src={`/assets/career-art/gym/${a}-0.webp`} alt="" width={60} height={60} decoding="async" draggable={false} />}
+        {noirUi && <div className="hd-noir-art-wrap"><img className="hd-noir-art" src={`/assets/career-art/gym/${a}-0.webp`} alt="" width={72} height={72} decoding="async" draggable={false} /></div>}
       </div>
       {program ? <>
         {nextTrainingUx && !earthRunning && <ParkedCoachReceipt state={state} receipt={receipt} t={t} ru={ru} />}
-        <div className="hd-timer" data-testid="hd-timer">
-          <strong>{stoppedClock ? trainingClock(state,program,t) + (nextTrainingUx ? ' · ' + clock : '') : clock}</strong>
+        <div className="hd-timer" data-testid="hd-timer" data-paused={stoppedClock || undefined}>
+          <div className="hd-timer-status">
+            {noirUi && <span className="hd-live-dot" aria-hidden="true" />}
+            <strong>{stoppedClock ? trainingClock(state,program,t) + (nextTrainingUx ? ' · ' + clock : '') : clock}</strong>
+          </div>
           <span>{capped ? t('Max','Макс') : atPeak ? t(`+${Math.max(0, completion - program.effort)} Peak Mastery on completion`, `+${Math.max(0, completion - program.effort)} к мастерству пика по завершении`)
             : t(`+${completion} effort on completion`,`+${completion} усилий по завершении`)}</span>
         </div>
@@ -222,9 +228,15 @@ export function HomeDrill({noir = false, curve, rpg, earthSeconds, completeRpg, 
           {atPeak ? <span data-testid="hd-peak-gain">+{peakGain(long)} {t('Peak','пик')}</span> : !capped && <span>+{gain} {t('effort','усилий')}</span>}
         </button>
         <button type="button" className="hd-coach" disabled={blocked || earthRunning || !coach} data-testid="hd-coach" onClick={() => requestStart(() => onCoach(a))}>
-          <span><strong>{t('Coach','Тренер')}</strong>{coach && <small>{COACH_MS/1000}{t('s',' с')} · {noirUi ? `+${coachEffort} effort` : compare ? t('Uses 1 free visit', '1 бесплатный визит') : t(`+${coach.effort} effort`, `+${coach.effort} усилий`)}</small>}
-            {compare && coach && !noirUi && <small data-testid="hd-coach-quote">{quote(coachEffort)}</small>}</span>
-          <span>{dev.appointments}/{COACH_CAP}</span>
+          <span className="hd-coach-lead">
+            {noirUi && <i className="hd-coach-ico" aria-hidden="true"><Sparkles size={15} /></i>}
+            <span><strong>{t('Coach','Тренер')}</strong>{coach && <small>{COACH_MS/1000}{t('s',' с')} · {noirUi ? `+${coachEffort} effort` : compare ? t('Uses 1 free visit', '1 бесплатный визит') : t(`+${coach.effort} effort`, `+${coach.effort} усилий`)}</small>}
+              {compare && coach && !noirUi && <small data-testid="hd-coach-quote">{quote(coachEffort)}</small>}</span>
+          </span>
+          <span className="hd-coach-visits">
+            {noirUi && <span className="hd-visit-pips" aria-hidden="true">{Array.from({ length: COACH_CAP }, (_, i) => <i key={i} data-filled={i < dev.appointments || undefined} />)}</span>}
+            <span>{dev.appointments}/{COACH_CAP}</span>
+          </span>
         </button>
         {startStatus && <p className="hd-hint" role={startStatus === 'saving' ? 'status' : 'alert'} data-testid="hd-start-status">
           {startStatus === 'saving'

@@ -4,6 +4,7 @@ import { createInitialLedger, creditCash } from '../../core/economy/ledger';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { startHomeProgram } from '../v10c/development';
 import { WaveX2Athlete } from '../waveX2/WaveX2Athlete';
+import { AthleteTrainerBudget } from './AthleteTrainerBudget';
 import { enableExpandedLedgerOnFreshDelta } from './ledgerMigration';
 import { act, configOf, freshInc, incCurve, INC_VERSION_V2, type IncState } from './state';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -67,5 +68,19 @@ describe('V2 Athlete trainer budget is adjacent to the unchanged optional free d
     const capped = { ...first, athlete: { ...first.athlete, axes:{ ...first.athlete.axes,power:30 } } };
     expect(render(capped)).not.toContain('data-testid="trainer-budget-power"');
     expect(render(first,block,false,true)).toMatch(/data-testid="trainer-buy-power-1" disabled/);
+  });
+  it('renders Court Noir visual Keep-vs-Buy comparison cards with exact decision copy and aria-describedby while keeping RU untouched', () => {
+    const noirHtml = renderToStaticMarkup(<AthleteTrainerBudget noir state={first} axis="power" controls={{ inc: block, buy: noop }}
+      disabled={false} ru={false} t={en => en} />);
+    expect(noirHtml).toContain('data-noir-trainer-budget="true"');
+    expect(noirHtml).toContain('data-testid="trainer-keep-cash"');
+    expect(noirHtml).toContain('$205');
+    expect(noirHtml).toContain('$185 left');
+    expect(noirHtml).toContain('aria-describedby="trainer-buy-power-description"');
+    expect(noirHtml).toContain('Buy trainer Lv 2 for $20');
+    const ruHtml = renderToStaticMarkup(<AthleteTrainerBudget noir state={first} axis="power" controls={{ inc: block, buy: noop }}
+      disabled={false} ru={true} t={(_en, local) => local} />);
+    expect(ruHtml).not.toContain('data-noir-trainer-budget');
+    expect(ruHtml).toContain('Сохранить $205');
   });
 });

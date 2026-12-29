@@ -193,3 +193,14 @@ it('hides catalogue navigation during active paid case reveal despite the career
   const css=readFileSync(new URL('./courtNoirCollection.css',import.meta.url),'utf8');
   expect(css).toMatch(/\.x2\.x2\.x2\.x2\.x2\.x2\.x2\.x2\[data-court-noir\] \[data-court-noir-athlete\] \[data-cn-collection\]:has\(\[data-cn-past-case\] \.cn-paid-receipt:not\(\[data-page='summary'\]\)\) \.x2-col-body > \.x2-seg\[role='tablist'\]\s*\{\s*display\s*:\s*none\s*!important;/);
 });
+
+it('orders Focus and Coach action cards ahead of the trainer budget inside the Court Noir training sheet without changing legacy or RU',()=>{
+  const html=render('training');
+  expect(html).toContain('data-testid="cn-drills-sheet"');
+  expect(html).toContain('data-axis="power"');
+  expect(html).toContain('data-axis="endurance"');
+  expect(html.indexOf('data-testid="wx-train-ext-power"')).toBeLessThan(html.indexOf('data-testid="wx-coach-power"'));
+  expect(html).toContain('Coach 2/2');
+  const legacy=render('training',false);
+  expect(legacy).not.toContain('data-testid="cn-drills-sheet"');
+});
