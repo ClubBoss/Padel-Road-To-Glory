@@ -212,3 +212,22 @@ it('keeps the daily Clubhouse shortcuts ahead of optional return details, retain
   expect(html.match(/data-testid="wx-home-play"/g)).toHaveLength(1);
   expect(html.match(/<button type="button">Collect \$33\.98<\/button>/g)).toHaveLength(1);
 });
+
+it('composes a separate room identity strip, compact earned case beside Play and one household drawer with the existing actions', () => {
+  const html = renderToStaticMarkup(
+    <WaveX2Home state={state} playtest living experience premium2 clubhouse courtNoir ru={false} t={en=>en}
+      disabled={false} busyPlay={false} onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop} onOpenTraining={noop}
+      onUpgradeHome={noop} onCollect={noop}
+      returnPanel={<section data-testid="existing-return">Welcome back</section>}
+      incremental={{tier:0,tiers:8,world:{titles:['club-0'],roomShop:noop,bankCents:1837,hourCents:100,onCollect:noop,
+       reward:<button className="cw-case-row" data-testid="cw-case-open" aria-label="Open a case. 3 are waiting">3 cases</button>},panel:null}} />);
+  expect(html).toContain('data-testid="cn-identity-strip"');
+  expect(html).toMatch(/class="cn-home-play-row"[^>]*>[\s\S]*?data-testid="wx-home-play"[\s\S]*?data-testid="cw-case-open"/);
+  expect(html).toContain('data-testid="cn-home-actions"');
+  expect(html.match(/data-testid="cw-room-shop"/g)).toHaveLength(1);
+  expect(html.match(/data-testid="cw-room-trophies"/g)).toHaveLength(1);
+  expect(html.match(/data-testid="cn-home-work"/g)).toHaveLength(1);
+  expect(html).toContain('data-testid="cn-home-work-ready">$18.37 ready');
+  expect(html.match(/data-testid="wx-home-play"/g)).toHaveLength(1);
+  expect(html.match(/data-testid="cw-case-open"/g)).toHaveLength(1);
+});

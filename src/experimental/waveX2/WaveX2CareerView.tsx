@@ -3174,7 +3174,8 @@ export function WaveX2CareerView({
             onCollect={() => void onDevelop(collectDelta)}
             incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers, signature: incremental.inc.career !== undefined, legacyWings:incremental.inc.legacyWings,
               ...(incremental.inc.world ? { world: { open: sectionOpen,
-                lived: <RoomThings tier={incremental.inc.tier} world={incremental.inc.world} disabled={disabled} onShop={thingsOpen(state) ? () => setHomeShop(true) : undefined} />,
+                lived: <RoomThings tier={incremental.inc.tier} world={incremental.inc.world} disabled={disabled} onShop={thingsOpen(state) && (!courtNoir || living2) ? () => setHomeShop(true) : undefined} />,
+                ...(courtNoir && !living2 && thingsOpen(state) ? { roomShop: () => setHomeShop(true) } : {}),
                 ...(living2 ? { living: { pose: state.livingV1!.tired ? 'rest' : livingNow?.id ?? 'idle', part: state.livingV1!.energyMs / ENERGY_MS, badge: <LivingBadge state={state} />, kit: <Equipment inc={living2} />,
                   says: state.livingV1!.tired ? 'Resting. Open training' : livingNow ? `${livingNow.name} goes on. Open training` : 'Open training', ...(sectionOpen('goals') && dealsOpen(state) ? { onDeals: () => { openDeck('cw-home-deck', 'deals'); } } : {}) },
                   ...(livingReady && !livingReady.ready && !livingBusy && livingWins?.have === 2 ? { objective: 'Get ready for the title set' } : {}) } : {}),

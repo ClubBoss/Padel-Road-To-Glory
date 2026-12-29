@@ -1,5 +1,5 @@
 import { Compass, Droplets, Flame, GitMerge, Mountain, Shield, Sparkles, Wind } from 'lucide-react';
-import { useContext, useState } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
 import { NoirDevelopment } from './noirDevelopmentContext';
 import {
   availableSp,
@@ -129,9 +129,13 @@ export function AthleteSpecializationCard({
   delta,
   ru,
   t,
+  poster = false,
+  posterDetails,
 }: {
   rpg: RpgState;
   delta: DeltaState;
+  poster?: boolean;
+  posterDetails?: ReactNode;
   ru: boolean;
   t: T;
 }) {
@@ -205,6 +209,7 @@ export function AthleteSpecializationCard({
       className={`am9-spec-card${visualPilot ? ' am9-pv-spec pv-panel' : ''}`}
       data-testid="am9-specialization-card"
       data-noir-spec={noir || undefined}
+      data-profile-poster={poster && noir || undefined}
       data-archetype={archetype.family}
       aria-label={t('Athlete specialization', 'Специализация спортсмена')}
     >
@@ -212,9 +217,9 @@ export function AthleteSpecializationCard({
         <div>
           <span className="am9-spec-kicker">
             <Compass size={12} aria-hidden="true" />
-            <span>{noir ? 'Playing style · permanent ranks' : t('Specialization by permanent ranks', 'Специализация по постоянным рангам')}</span>
+            <span>{poster && noir ? 'Permanent ranks' : noir ? 'Playing style · permanent ranks' : t('Specialization by permanent ranks', 'Специализация по постоянным рангам')}</span>
           </span>
-          <strong className="am9-spec-title" data-testid="am9-archetype-title">{archetype.title}</strong>
+          {!(poster && noir) && <strong className="am9-spec-title" data-testid="am9-archetype-title">{archetype.title}</strong>}
         </div>
         <span className={`am9-sp-chip${free > 0 ? ' is-ready' : ''}`} data-testid="am9-spec-sp">
           <Sparkles size={11} aria-hidden="true" />
@@ -250,9 +255,9 @@ export function AthleteSpecializationCard({
               </div>}
               <div className="am9-pillar-nums x2-num">
                 <strong title={t('Permanent rank (unlocks techniques)', 'Постоянный ранг (открывает приёмы)')}>
-                  {noir ? `Rank ${perm}` : `${t('R', 'Р')}${perm}`}
+                  {poster && noir ? perm : noir ? `Rank ${perm}` : `${t('R', 'Р')}${perm}`}
                 </strong>
-                {meta.axis !== 'endurance' && (
+                {meta.axis !== 'endurance' && !(poster && noir) && (
                   <span className="am9-pillar-eff">
                     {visualPilot ? gearBonus > 0.01 && <em title={t('Worn item bonus','Бонус экипировки')}>+{gearValue(gearBonus)} {t('gear','экип.')}</em> : <>
                       {gearValue(base + perm)}{gearBonus > 0.01 && <em>+{gearValue(gearBonus)}</em>}
@@ -289,9 +294,11 @@ export function AthleteSpecializationCard({
 
       {/* Interactive specialization comparator */}
       {visualPilot ? <details className="am9-pv-build-detail pv-disclosure">
-        <summary>{t('Compare builds & ranks','Сравнить сборки и ранги')}</summary>
+        <summary>{poster && noir ? 'Build & profile details' : t('Compare builds & ranks','Сравнить сборки и ранги')}</summary>
         {legend}
+        {poster && noir && AXES_META.some(meta=>meta.axis!=='endurance'&&gear[meta.axis]>0.01) && <p className="x2-small" data-testid="cn-profile-worn-ranks">Worn gear: {AXES_META.filter(meta=>meta.axis!=='endurance'&&gear[meta.axis]>0.01).map(meta=>{const axis=meta.axis as Exclude<Axis,'endurance'>;return `${meta.enName} +${gearValue(gear[axis])}`;}).join(' · ')}</p>}
         {comparison}
+        {poster && noir && posterDetails && <div className="cn-profile-extra-details">{posterDetails}</div>}
       </details> : comparison}
     </section>
   );
