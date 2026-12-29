@@ -1285,49 +1285,9 @@
   font: 600 10.5px/1.15 var(--cn-body, system-ui);
 }
 
-/* S30 My Sets · Tactile album slot tiles & gold-accent next-missing button */
-.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .cn-collection-album .cn-basic-slots {
-  gap: 7px;
-}
-.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .cn-collection-album .cn-basic-slot {
-  min-height: 92px;
-  padding: 6px 4px;
-  gap: 4px;
-  border-radius: 12px;
-  border: 1px solid rgba(116, 150, 142, .24);
-  background: linear-gradient(180deg, rgba(20, 36, 42, .82), rgba(14, 26, 32, .94));
-}
-.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .cn-collection-album .cn-basic-slot[data-collected='true'] {
-  border-color: rgba(143, 224, 200, .46);
-  background: radial-gradient(ellipse at 50% 34%, rgba(62, 114, 96, .52), rgba(17, 32, 37, .96) 76%);
-  box-shadow: inset 0 2px rgba(143, 224, 200, .55);
-}
-.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .cn-collection-album .cn-basic-slot[data-collected='false'] {
-  border-style: dashed;
-  border-color: rgba(116, 150, 142, .3);
-  background: rgba(14, 26, 32, .74);
-}
-.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .cn-next-missing {
-  min-height: 46px;
-  border-radius: 11px;
-  border: 1px solid rgba(241, 212, 119, .62);
-  background: linear-gradient(110deg, rgba(66, 58, 30, .86), rgba(34, 48, 44, .95));
-  color: #fae196;
-  font: 750 14px/1.15 var(--cn-body, system-ui);
-  box-shadow: 0 2px 0 rgba(152, 115, 55, .4);
-}
-
-
 @media (max-width: 350px) {
   .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .x2-col-cell.cn-col-card {
     min-height: 138px;
     padding: 6px;
-  }
-}
-@media (max-height: 620px) {
-  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .cn-collection-album .cn-basic-slot {
-    min-height: 82px;
-    padding: 4px 3px;
-    gap: 2px;
   }
 }
