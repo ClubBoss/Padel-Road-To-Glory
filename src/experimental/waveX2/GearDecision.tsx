@@ -40,14 +40,24 @@ function VisualStatChips({ c, ru, signed }: { c: GearComparison; ru: boolean; si
     const num = Number(Math.abs(n).toFixed(2));
     return `${n > 0 ? '+' : '−'}${num}`;
   };
-  return <span className="cn-stat-chips" data-testid="wx-gear-delta" data-verdict={c.verdict}>
-    {rows.map(({ key, val, Icon, label }) => (
-      <span key={key} className={`cn-stat-chip ${val > 0 ? 'is-gain' : 'is-loss'}`} aria-label={`${label} ${fmt(val)}`}>
-        <Icon size={13} aria-hidden="true" /><b>{fmt(val)}</b><i aria-hidden="true">{val > 0 ? '▲' : '▼'}</i>
-      </span>
-    ))}
-    {!rows.length && <span className="cn-stat-chip">= Same stats</span>}
-  </span>;
+  const verdictBadge = c.verdict === 'upgrade' || c.verdict === 'starter'
+    ? { tone: 'gain', label: 'Upgrade' }
+    : c.verdict === 'mixed'
+      ? { tone: 'mix', label: 'Trade-off' }
+      : c.verdict === 'weaker'
+        ? { tone: 'loss', label: 'Weaker than worn' }
+        : { tone: 'same', label: 'Same stats as worn' };
+  return <div className="cn-receipt-verdict-wrap" data-testid="wx-gear-delta" data-verdict={c.verdict}>
+    <span className={`cn-receipt-verdict is-${verdictBadge.tone}`}>{verdictBadge.label}</span>
+    <span className="cn-stat-chips">
+      {rows.map(({ key, val, Icon, label }) => (
+        <span key={key} className={`cn-stat-chip ${val > 0 ? 'is-gain' : 'is-loss'}`} aria-label={`${label} ${fmt(val)}`}>
+          <Icon size={13} aria-hidden="true" /><b>{fmt(val)}</b><i aria-hidden="true">{val > 0 ? '▲' : '▼'}</i>
+        </span>
+      ))}
+      {!rows.length && <span className="cn-stat-chip">= Same stats</span>}
+    </span>
+  </div>;
 }
 
 /**

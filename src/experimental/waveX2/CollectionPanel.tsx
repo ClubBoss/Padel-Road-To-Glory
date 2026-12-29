@@ -280,7 +280,7 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
     const copyLabel=cellLevel===undefined?'':`, Merge ${MASTERY_ROMAN[cellLevel-1]}, ${cellNext===undefined?'maximum level':`${cellCopies} of ${cellNext} exact copies`}`;
     if (role) label = label + ' · ' + (careerWorldPage() ? (role === 'drive' ? t('Power', 'Сила') : t('Control', 'Контроль')) : role === 'drive' ? 'Drive' : 'Precision');
     return (
-      <button key={m.id} type="button" className={`x2-col-cell x2-r-${m.grade} is-${st}`} data-testid={`wx-col-model-${m.id}`} data-state={st}
+      <button key={m.id} type="button" className={`x2-col-cell x2-r-${m.grade} is-${st}`} data-testid={`wx-col-model-${m.id}`} data-state={st} data-grade={m.grade}
         aria-pressed={picked === m.id} aria-label={`${archiveModelName(t, m.id, true)} · ${stateText(st, m)}${copyLabel}`} onClick={event => {
           const keyboard=event.detail===0;
           setPicked(picked === m.id ? undefined : m.id);
@@ -289,7 +289,7 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
         {living ? <>
           <span className="collection-shelf-art">{st === 'locked' ? <KitIcon slot={m.slot} id={m.id} /> : <CollectionItemArt id={m.id} compact />}</span>
           <strong>{label}</strong>
-          {gallery && <small className="cn-model-grade">{archiveRarityName(t,m.grade)}</small>}
+          {gallery && <small className="cn-model-grade" data-grade={m.grade}>{archiveRarityName(t,m.grade)}</small>}
           {cellLevel!==undefined&&<span className="cn-col-copy" data-testid={`cn-col-copy-${m.id}`} aria-hidden="true">
               <span>Merge {MASTERY_ROMAN[cellLevel-1]} · {cellNext===undefined?'Max':`${cellCopies}/${cellNext}`}</span>{cellNext!==undefined&&<progress value={Math.min(cellCopies??0,cellNext)} max={cellNext}/>}</span>}
           <span className="collection-shelf-status" aria-hidden="true">
@@ -322,6 +322,81 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
         `Basic set: first ${slotName} for this series · ${coveredSlots.length}/6 → ${coveredSlots.length + 1}/6`,
         `Базовый набор: первый предмет в слоте «${slotName}» · ${coveredSlots.length}/6 → ${coveredSlots.length + 1}/6`,
       ) : undefined;
+    if (gallery) {
+      const cleanName = archiveModelName(t, picked, true).replace(/ · (?:Common|Rare|Epic|Legendary) · Tier \d+$/, '');
+      const role = racketRoleOf(picked);
+      const axisName = { power: 'Power', agility: 'Agility', control: 'Control' } as const;
+      const bonuses = DELTA_AXES.filter(a => m.bonus[a] > 0);
+      const statusBadge = st === 'equipped' ? 'Equipped' : st === 'owned' ? 'Owned' : st === 'missing' ? 'In current cases' : st === 'past' ? 'Past series' : `Locked · Tier ${m.tier}`;
+      return (
+        <div className={`x2-col-inspect cn-inspect-card x2-r-${m.grade}`} ref={inspection} tabIndex={-1} data-testid="wx-col-inspect" data-model={picked} data-grade={m.grade} data-state={st} role="region" aria-label="Selected model">
+          <div className="cn-inspect-hero">
+            {road7Collection && st !== 'locked' ? <span className="wf-inspect-art" data-testid="wf-inspect-art"><CollectionItemArt id={picked} /></span>
+              : mine ? <CollectionItemArt id={picked} /> : <span className="x2-col-ghost" aria-hidden="true">{MARK[st]}</span>}
+            <div className="cn-inspect-title">
+              <strong className="x2-rarity">{cleanName}</strong>
+              <div className="cn-inspect-pills">
+                <i className="cn-rarity-pill" data-grade={m.grade}>{archiveRarityName(t, m.grade)}</i>
+                <i className="cn-tier-pill">Tier {m.tier}</i>
+                {role && <i className="cn-role-pill">{role === 'drive' ? 'Diamond · Power' : 'Round · Control'}</i>}
+                <i className={`cn-state-pill is-${st}`}>{statusBadge}</i>
+              </div>
+              {origin && <span className="x2-small cn-inspect-origin" data-testid="wx-col-source">{origin}</span>}
+            </div>
+          </div>
+          {bonuses.length > 0 && <><span className="x2-small cn-inspect-origin">Base item bonuses</span><div className="cn-inspect-stats" aria-label="Base item bonuses">
+            {bonuses.map(a => <span key={a} className="cn-inspect-stat"><span>{axisName[a]}</span><b className="x2-num">+{gearValue(m.bonus[a])}</b></span>)}
+          </div></>}
+          {st !== 'equipped' && (equipped[m.slot] || missingCurrent) && <GearDeltaLine c={compareToEquipped(equipped, picked, state.archive)} ru={ru} t={t} testId="wx-col-delta" compare plain />}
+          {!careerWorldPage() && state.archive?.equipmentMastery === 1 && st !== 'equipped' && (equipped[m.slot] || missingCurrent) && <span className="x2-small">Eligible ordinary Live · whole kit change (including Merge &amp; outfit)</span>}
+          {setFit && !careerWorldPage() && <span className="x2-small" data-testid="wx-col-set-fit">{setFit} · if earned</span>}
+          {mastery && <CollectionItemMastery archive={mastery} id={picked} copies={masteryCopies(history).get(picked) ?? 0} t={t} compact />}
+          <div className="cn-inspect-actions">
+            {st === 'owned' && (
+              <button type="button" className="x2-btn cn-primary" data-testid="wx-col-equip" disabled={disabled || Boolean(state.draft)} onClick={() => onEquip(picked)}>
+                Equip
+              </button>
+            )}
+            {st === 'owned' && onReviewOwned && !disabled && !state.draft && (!reviewSlot || m.slot === reviewSlot) && (
+              <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
+                data-testid="wx-col-review-owned" onClick={event => onReviewOwned(picked, event.currentTarget)}>
+                Compare with worn kit
+              </button>
+            )}
+            {mine && onUpgradeTarget && state.archive && !disabled && !state.draft && !state.tour?.active &&
+              upgradeTargetEligible(state.archive, picked, m.tier) && <button type="button" className="x2-btn is-small is-quiet"
+                style={{minHeight:44}} data-testid="wx-col-upgrade-target" data-model={picked} onClick={() => onUpgradeTarget(picked)}>
+                Find copies
+              </button>}
+            {pastQuote && <button type="button" className="x2-btn cn-primary" style={{minHeight:44}}
+              data-testid="wx-col-review-past-case" onClick={event => {
+                setPools(true);
+                setTier(m.tier);
+                setGrade(m.grade);
+                setRarityOpen(true);
+                setCaseHandoff({ quote: pastQuote, keyboard: event.detail === 0, target: picked });
+                setPicked(undefined);
+                setView('set');
+              }}>
+              Review Sport case · {pastQuote.cost} PP
+            </button>}
+            {st === 'missing' && onSeeCases && <button type="button" className="x2-btn cn-primary"
+              style={{minHeight:44}} data-testid="wx-col-see-cases" onClick={onSeeCases}>
+              See current cases
+            </button>}
+            {alternative && onReviewOwned && <button type="button" className="x2-btn is-small is-quiet"
+              style={{minHeight:44}} data-testid="wx-col-use-owned" data-model={alternative}
+              onClick={event => onReviewOwned(alternative, event.currentTarget)}>
+              Compare owned option · 0 PP · {archiveModelName(t, alternative)}
+            </button>}
+            {onCommission && (st === 'missing' || st === 'past') && state.archive && commissionOptions(state).includes(picked) && <CommissionButton id={picked}
+              state={state} disabled={disabled} onCommission={onCommission} t={t} />}
+          </div>
+          {st === 'owned' && state.draft && <span className="x2-small" style={{display:'block'}}>Finish or cancel this set before changing gear.</span>}
+          {(st === 'missing' || st === 'past') && <div className="cn-inspect-odds"><CollectionDesiredChance state={state} id={picked} t={t} ru={ru} /></div>}
+        </div>
+      );
+    }
     return (
       <div className={`x2-col-inspect x2-r-${m.grade}`} ref={inspection} tabIndex={-1} data-testid="wx-col-inspect" data-model={picked} role="region" aria-label={t('Selected model', 'Выбранная модель')}>
         {road7Collection && st !== 'locked' ? <span className="wf-inspect-art" data-testid="wf-inspect-art"><CollectionItemArt id={picked} /></span>

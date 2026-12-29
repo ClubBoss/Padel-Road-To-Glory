@@ -14,12 +14,12 @@ import { CollectionItemArt, CollectionItemIdentity } from './CollectionItemIdent
 // Only glance labels are rounded. The exact base value remains available on tap.
 export const compactGearBonus = (n:number) => n<0.1 && n>0 ? '+<0.1' : `${Math.abs(n-Math.round(n*10)/10)>1e-9?'≈':''}+${Math.round(n*10)/10}`;
 
-export function EquippedKitSpotlight({ slot, id, mode, ru, t, compact = false, compareCount=0, onCompare }: {
+export function EquippedKitSpotlight({ slot, id, mode, ru, t, compact = false, compareCount=0, onCompare, onOpenCases }: {
   slot: ArchiveSlot;
   id: ArchiveLoadout[ArchiveSlot];
   mode?: SlotRenderMode;
   compact?:boolean;
-  compareCount?:number; onCompare?:(keyboard:boolean)=>void;
+  compareCount?:number; onCompare?:(keyboard:boolean)=>void; onOpenCases?:()=>void;
   ru: boolean;
   t: T;
 }) {
@@ -41,7 +41,7 @@ export function EquippedKitSpotlight({ slot, id, mode, ru, t, compact = false, c
             : mode === 'unsupported'
               ? t('Stats only. The court keeps its base look.', 'Только характеристики. Вид на корте не меняется.')
               : t('No court preview for this slot.', 'Нет предпросмотра этого слота на корте.')}</p>;
-  return <div className="club-worn-item equipped-kit-spotlight" data-testid="equipped-kit-spotlight">
+  return <div className="club-worn-item equipped-kit-spotlight" data-testid="equipped-kit-spotlight" data-grade={item?.grade} data-empty={!item || undefined}>
     {compact&&compareCount>0&&onCompare ? <button type="button" className="cn-compare-owned-art" data-testid="cn-compare-owned" aria-label={`Compare ${compareCount} owned ${compareCount===1?'option':'options'} for ${SLOT.en[slot]}`} onClick={e=>onCompare(e.detail===0)}>
       <span className="equipped-kit-art" aria-hidden="true">{id ? <CollectionItemArt id={id} /> : <KitIcon slot={slot} />}</span><span>Compare{compareCount>1?` ${compareCount}`:''}</span>
     </button> : <div className="equipped-kit-art" aria-hidden="true">{id ? <CollectionItemArt id={id} /> : <KitIcon slot={slot} />}</div>}
@@ -51,9 +51,17 @@ export function EquippedKitSpotlight({ slot, id, mode, ru, t, compact = false, c
         ? `${archiveSeriesName(t,item.tier)} ${archiveIdentityName(t,item.grade)}${role ? racketRoleName(t, role) : ''}`
         : id ? archiveModelName(t, id, true) : t('Starter kit', 'Стартовый комплект')}</h3>
       {item && premium
-        ? <span className="pv-worn-tier">{t('Tier', careerWorldPage() ? 'Уровень' : 'Тир')} {item.tier} · <span className={`x2-r-${item.grade}`}>{archiveRarityName(t,item.grade)}</span></span>
+        ? <span className="pv-worn-tier">{compact ? <>
+            <i className="cn-rarity-pill" data-grade={item.grade}>{archiveRarityName(t,item.grade)}</i>
+            <i className="cn-tier-pill">Tier {item.tier}</i>
+            {role && <i className="cn-role-pill">{role==='drive'?'Diamond · Power':'Round · Control'}</i>}
+          </> : <>{t('Tier', careerWorldPage() ? 'Уровень' : 'Тир')} {item.tier} · <span className={`x2-r-${item.grade}`}>{archiveRarityName(t,item.grade)}</span></>}</span>
         : id && <CollectionItemIdentity id={id} t={t} />}
       {!compact && honesty}
+      {compact && !item && <div className="cn-starter-slot-cta" data-testid="cn-starter-slot-cta">
+        <span className="x2-small">Base starter {SLOT.en[slot].toLowerCase()} · no gear bonuses yet.</span>
+        {onOpenCases && <button type="button" className="x2-btn is-small cn-starter-cases-btn" data-testid="cn-starter-open-cases" onClick={onOpenCases}>Find gear in Cases</button>}
+      </div>}
       {compact && item && bonuses.length>0 && <details className="cn-worn-details" data-testid="cn-worn-details">
         <summary aria-label="Base item bonuses; open exact values"><span className="cn-bonus-glance">{bonuses.map(axis=><span key={axis}><small>{AXIS[lang][axis]}</small><b>{compactGearBonus(item.bonus[axis])}</b></span>)}</span><ChevronDown size={15} aria-hidden="true" /></summary>
         <div className="cn-exact-bonus"><small>Exact base bonuses</small>{exact}{honesty}</div>
@@ -93,19 +101,23 @@ export function KitComparisonStage({slot, worn, alternative, t, compact = false,
     return premium ? `${archiveSeriesName(t,item.tier)} ${archiveIdentityName(t,item.grade)}${role ? racketRoleName(t, role) : ''}` : archiveModelName(t,id);
   };
   const appearance = compact ? undefined : compareAppearanceNote(slot, worn, alternative, t);
-  const wornGrade = worn ? archiveModel(worn).grade : undefined;
-  const altGrade = archiveModel(alternative).grade;
+  const wornModel = worn ? archiveModel(worn) : undefined;
+  const altModel = archiveModel(alternative);
+  const wornGrade = wornModel?.grade;
+  const altGrade = altModel.grade;
   return <section className="equipped-compare-stage" data-testid="wx-compare-kit-art"
     aria-label={t('Compare item appearances', 'Сравнение внешнего вида предметов')}>
     <figure className={`equipped-compare-plate is-worn${wornGrade ? ` x2-r-${wornGrade}` : ''}`}>
       <span>{compact ? t('Worn', 'Надето') : t('Worn now', 'Сейчас надето')}{compact&&wornMerge&&<b className="cn-model-merge"> · Merge {wornMerge}</b>}</span>
       <div className="equipped-kit-art" aria-hidden="true">{premium && worn ? <CollectionItemArt id={worn} compact /> : <KitIcon slot={slot} id={worn}/>}</div>
       <figcaption>{worn ? modelName(worn) : t('Starter kit','Стартовый комплект')}</figcaption>
+      {compact && wornModel && <span className="cn-plate-pills"><i className="cn-rarity-pill" data-grade={wornModel.grade}>{archiveRarityName(t, wornModel.grade)}</i><i className="cn-tier-pill">T{wornModel.tier}</i></span>}
     </figure>
     <figure className={`equipped-compare-plate is-owned x2-r-${altGrade}`}>
       <span>{compact ? t('Switch to', 'Выбрано') : t('Owned alternative', 'В коллекции')}{compact&&alternativeMerge&&<b className="cn-model-merge"> · Merge {alternativeMerge}</b>}</span>
       <div className="equipped-kit-art" aria-hidden="true">{premium ? <CollectionItemArt id={alternative} compact /> : <KitIcon slot={slot} id={alternative}/>}</div>
       <figcaption>{modelName(alternative)}</figcaption>
+      {compact && <span className="cn-plate-pills"><i className="cn-rarity-pill" data-grade={altModel.grade}>{archiveRarityName(t, altModel.grade)}</i><i className="cn-tier-pill">T{altModel.tier}</i></span>}
     </figure>
     {appearance && <small data-testid="wx-compare-new-live-look">{t('New Live set:', 'Следующий Live-сет:')} {appearance}</small>}
   </section>;

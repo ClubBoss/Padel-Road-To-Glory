@@ -712,7 +712,8 @@ export function WaveX2Athlete({
   /** What is worn in the chosen slot. Career World shows the other choices first: the worn item is already on the figure above. */
   const wornItem = <>
             {experience && kit ? <EquippedKitSpotlight slot={slot} id={equippedId} ru={ru} t={t}
-              mode={coverage.find(report => report.channel === slot)?.renderMode} compact={courtNoir&&!ru} compareCount={alternatives} onCompare={compareOwnedFromCard} /> : <div className="club-worn-item">
+              mode={coverage.find(report => report.channel === slot)?.renderMode} compact={courtNoir&&!ru} compareCount={alternatives} onCompare={compareOwnedFromCard}
+              onOpenCases={courtNoir && !ru && !equippedId ? () => { bringTool(casesRef.current); casesRef.current?.focus({ preventScroll: true }); } : undefined} /> : <div className="club-worn-item">
               <span className="x2-eyebrow">{SLOT[lang][slot]} · {t('equipped', 'надето')}</span>
               <h3 className="x2-h3 x2-rarity" style={{ marginTop: 4 }}>
                 {equippedId ? archiveModelName(t, equippedId, true) : t('Starter kit', 'Стартовый комплект')}
@@ -839,11 +840,11 @@ export function WaveX2Athlete({
                 {unavailableFocusMode ? t('Focus case', 'Целевой кейс') : <>{kit && t('Focus · ', 'Фокус · ')}{SLOT[lang][slot]} · {focusCost} PP</>}
               </button>}
             </div>
-            {olderCase && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="wx-older-case" onClick={() => {
+            {olderCase && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="wx-older-case" data-affordable={courtNoir && !ru && olderCase.price <= pp ? 'true' : undefined} onClick={() => {
               if (courtNoir) bringTool(wardrobeCollectionRef.current);
               openIfDetails(wardrobeCollectionRef.current);
               setSeriesTarget(olderCase.tier);
-            }}>{courtNoir ? <><img src="/assets/career-art/cases/common-closed.webp" alt="" width={44} height={44}/><span><strong>{archiveSeriesName(t, olderCase.tier)} case</strong><small>Earlier series · {olderCase.price} PP{archive&&` · ${(([have,all])=>all-have)(seriesOwned(archive,olderCase.tier))} missing`}</small></span><span aria-hidden="true">›</span></> : <><Package size={15} aria-hidden="true" /> {archiveSeriesName(t, olderCase.tier)} case · {olderCase.price} PP</>}</button>}
+            }}>{courtNoir ? <><img src="/assets/career-art/cases/common-closed.webp" alt="" width={44} height={44}/><span><strong>{archiveSeriesName(t, olderCase.tier)} case{!ru && olderCase.price <= pp && <em className="cn-ready-pill">Ready</em>}</strong><small>Earlier series · {olderCase.price} PP{archive&&` · ${(([have,all])=>all-have)(seriesOwned(archive,olderCase.tier))} missing`}</small></span><span aria-hidden="true">›</span></> : <><Package size={15} aria-hidden="true" /> {archiveSeriesName(t, olderCase.tier)} case · {olderCase.price} PP</>}</button>}
             {olderCase && gearTiles && archive && !courtNoir && <p className="cw-older-case">An older series: cheaper, a little weaker, {(([have, all]) => all - have)(seriesOwned(archive, olderCase.tier))} things you do not have yet.</p>}
             {kit && lastBought && (
               <div className="x2-case-receipt" data-testid="wx-case-receipt" tabIndex={-1}>
@@ -951,8 +952,8 @@ export function WaveX2Athlete({
                     <summary><ChevronsUp size={19} aria-hidden="true" />Find copies</summary>{targetPanel}</details>}
                   {clubhouse && convergence && onConfirmKitFitting && !gearReturn && <details onToggle={chooseGearTask} className="cn-athlete-fold"><summary data-testid="cw-tool-fit"><Shirt size={19} aria-hidden="true" />Fit whole kit</summary><div>{fittingPanel}</div></details>}
                   <details onToggle={chooseGearTask} className="cn-athlete-fold"><summary data-testid="cw-tool-stats"><BarChart3 size={19} aria-hidden="true" />Kit stats &amp; all copies</summary><div>
-                    {equipmentMasteryPanel && (archive?.equipmentMastery === 1 ? <MergeShelf courtNoir selected={equippedId} archive={seenCases && seenCases !== archive.cases ? {...archive,cases:seenCases} : archive} t={t} ru={ru} canFindCopies={canOpenTarget} onFindCopies={openUpgradeTarget} /> : equipmentMasteryPanel)}
                     {wornBonus && DELTA_AXES.some(key => wornBonus[key]) && <KitEffect state={state} rpg={playingRpg} ru={ru} t={t} compactStats/>}
+                    {equipmentMasteryPanel && (archive?.equipmentMastery === 1 ? <MergeShelf courtNoir selected={equippedId} archive={seenCases && seenCases !== archive.cases ? {...archive,cases:seenCases} : archive} t={t} ru={ru} canFindCopies={canOpenTarget} onFindCopies={openUpgradeTarget} /> : equipmentMasteryPanel)}
                     {!gearReturn && !gearMatch && duplicatePanel}
                     <details className="cn-library-more"><summary>Base attributes &amp; athlete profile</summary>
                       {convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />}
@@ -1198,6 +1199,18 @@ export function WaveX2Athlete({
                         tabIndex: -1, role: 'group', 'aria-label': archiveModelName(t, m.id, true),
                       } : {})}>
                       {clubhouse && kit && <KitComparisonStage slot={m.slot} worn={equippedId} alternative={m.id} t={t} compact={courtNoir && !ru} wornMerge={wornLevel?MASTERY_ROMAN[wornLevel-1]:undefined} alternativeMerge={level?MASTERY_ROMAN[level-1]:undefined} />}
+                      {courtNoir && !ru && (() => {
+                        const gains = DELTA_AXES.filter(a => shown.deltas[a] > 0).map(a => `+${AXIS.en[a]}`);
+                        const losses = DELTA_AXES.filter(a => shown.deltas[a] < 0).map(a => `−${AXIS.en[a]}`);
+                        const label = shown.verdict === 'upgrade' || shown.verdict === 'starter'
+                          ? 'Upgrade · no stat loss'
+                          : shown.verdict === 'weaker'
+                            ? 'Weaker than worn'
+                            : shown.verdict === 'equal'
+                              ? 'Same court stats as worn'
+                              : `Playstyle trade-off · ${[...gains, ...losses].join(', ')}`;
+                        return <div className={`cn-compare-verdict is-${shown.verdict}`} data-testid="cn-compare-verdict" data-verdict={shown.verdict}>{label}</div>;
+                      })()}
                       {gearTiles && <KitEffect state={state} rpg={playingRpg} kit={proposed} ru={ru} t={t} />}
                       {!ru && gearTiles && state.livingV1 && archive && (() => {
                         const ctx = gearCompareContext(state, m.id, shown, livingGearReq);
@@ -1250,6 +1263,7 @@ export function WaveX2Athlete({
                           : t('Keep your current kit or equip this item. Quick and title sets use base gear.','Оставьте текущий комплект или наденьте этот предмет. В быстрых и титульных сетах действуют базовые бонусы.')}</p>
                       </div>}
                       <button type="button" className="x2-cta" style={{minHeight:44}} data-testid={`wx-equip-${m.id}`}
+                        data-verdict={courtNoir && !ru ? shown.verdict : undefined}
                         data-fitting-scope={reviewedFitting?.scope}
                         disabled={disabled || Boolean(state.draft) || equipAttempt?.phase === 'saving'} onClick={event => {
                           // Do not say Equip succeeded here; the visible kit still derives from committed state.
@@ -1259,7 +1273,7 @@ export function WaveX2Athlete({
                         {equipAttempt?.model === m.id && equipAttempt.phase === 'saving'
                           ? t('Saving…','Сохраняется…') : t('Equip','Надеть')}</button>
                       {!ru && gearTiles && <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
-                        data-testid="cw-gear-keep" disabled={equipAttempt?.phase === 'saving'} onClick={() => setCompareId(undefined)}>
+                        data-testid="cw-gear-keep" data-verdict={courtNoir ? shown.verdict : undefined} disabled={equipAttempt?.phase === 'saving'} onClick={() => setCompareId(undefined)}>
                         Keep worn
                       </button>}
                       {courtNoir && !ru && canOpenTarget(m.id) && <button type="button" className="x2-btn is-small is-quiet cn-compare-upgrade" style={{minHeight:44}}

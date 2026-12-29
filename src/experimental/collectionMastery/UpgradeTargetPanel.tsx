@@ -82,7 +82,7 @@ export function UpgradeTargetPanel({ state, openedCases, t, disabled, buy, picke
         <li>{t('The target stays locked until it gains a level; changing what you wear does not affect it.', 'Цель закреплена до следующего уровня; смена экипировки на неё не влияет.')}</li>
         <li>{courtNoir ? 'Merge V is the highest item level.' : t(`Item level V is the cap: +${displayMasteryRate(masteryItemRate(p,target,10))}% to the item’s own bonuses.`, `Уровень V — предел: +${displayMasteryRate(masteryItemRate(p,target,10),true)}% к бонусам вещи.`)}</li>
       </ul>{world && <><AdjacentRarityLine archive={p} id={target} copies={c} t={t} />{rule}</>}</details>;
-  const targetIdentity = courtNoir ? <div className="cn-gear-feature" data-testid="cn-target-identity" ref={targetIdentityRef} tabIndex={-1}><CollectionItemArt id={target} compact/><div><small>{worn.has(target)?'Worn':'Owned spare'} · Tier {model.tier} · {model.grade}</small><strong>{archiveModelName(t,target,true).replace(/ · [^·]+ · [^·]+$/, '')}</strong></div></div> : <>    <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+  const targetIdentity = courtNoir ? <div className="cn-gear-feature" data-testid="cn-target-identity" data-grade={model.grade} ref={targetIdentityRef} tabIndex={-1}><CollectionItemArt id={target} compact/><div><div className="cn-target-meta-pills"><i className="cn-rarity-pill" data-grade={model.grade}>{model.grade}</i><i className="cn-tier-pill">Tier {model.tier}</i><i className={`cn-state-pill ${worn.has(target)?'is-worn':'is-spare'}`}>{worn.has(target)?'Worn':'Owned spare'}</i></div><strong>{archiveModelName(t,target,true).replace(/ · [^·]+ · [^·]+$/, '')}</strong></div></div> : <>    <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
       <span style={{ width: 44, height: 44, display: 'grid', placeItems: 'center', flex: 'none' }} data-testid="upgrade-target-art"><KitIcon slot={model.slot} id={target} /></span>
       <p className="x2-eyebrow" style={{ margin: 0 }}>{t('Upgrade target', 'Цель улучшения')}</p>
     </div> </>;
@@ -110,7 +110,7 @@ export function UpgradeTargetPanel({ state, openedCases, t, disabled, buy, picke
         data-testid="upgrade-target-fit" disabled={disabled} onClick={openFit}>{t('Review fitting · 0 PP','Примерить · 0 PP')}</button>;
   const outlook = !worn.has(target) && <div className="x2-small" data-testid="upgrade-target-outlook" data-verdict={comparison.verdict}>
     {courtNoir&&!ru ? <>
-      <strong>{comparison.verdict==='starter'||comparison.verdict==='upgrade'?'Already owned · improve the kit for free':differentRole?'Power / Control trade-off':'Compare your worn kit'}</strong>
+      <strong className={`cn-outlook-verdict is-${comparison.verdict}`}>{comparison.verdict==='starter'||comparison.verdict==='upgrade'?'Better than worn · equip for free':differentRole?'Power / Control trade-off':comparison.verdict==='weaker'?'Weaker than worn · compare before fitting':'Compare your worn kit'}</strong>
       {fitButton}
       <details className="cn-library-more" data-testid="cn-target-fit-details"><summary>Exact kit comparison</summary>{fullFit}</details>
     </> : <>{fullFit}{fitButton}</>}
