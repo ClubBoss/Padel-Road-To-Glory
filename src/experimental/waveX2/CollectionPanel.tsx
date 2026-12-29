@@ -511,19 +511,20 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
       const models=catalogue.filter(m=>m.tier===shownTier&&m.slot===s&&owned.includes(m.id));
       const displayed=models.find(m=>m.id===equipped[s])??models[0];
       return {slot:s,models,displayed};
-    }).sort((a,b)=>Number(Boolean(b.displayed))-Number(Boolean(a.displayed)));
+    });
     const count=families.filter(f=>f.displayed).length,next=families.find(f=>!f.displayed);
     return <section className="cn-earned-set" data-testid="cn-earned-set" data-tier={shownTier}>
       <header><strong>{archiveSeriesName(t,shownTier)} collection</strong><b data-testid="wx-col-basic" data-count={count}>{count}/6 collected</b></header>
       <progress aria-label={`Collected ${count} of six equipment slots`} value={count} max={6}/>
       <p>{state.archive?.racketRolesV1===1?'Either racket shape · any rarity':'Each equipment slot counts once, any rarity.'}</p>
-      {next && shownTier<=current ? <button type="button" className="x2-btn is-block cn-next-missing" data-testid="cn-next-missing" data-slot={next.slot} onClick={e=>browseFamily(next.slot,false,shownTier,e.detail===0)}>Next missing · {SLOT.en[next.slot]}</button>
-        : !next ? <span className="cn-set-complete">All six slots collected ✓</span> : <small>Series unlocks at Tier {shownTier}</small>}
       <div className="cn-basic-slots">{families.map(({slot:s,models,displayed})=><button type="button" key={s} className="cn-basic-slot" data-testid={`cn-basic-slot-${s}`} data-collected={Boolean(displayed)}
         aria-label={`${SLOT.en[s]}, ${displayed?`${models.length} owned ${models.length===1?'model':'models'}`:'missing'}. View ${displayed?'owned':'missing'} models.`} onClick={e=>browseFamily(s,Boolean(displayed),shownTier,e.detail===0)}>
         <span className="cn-basic-art" aria-hidden="true">{displayed?<CollectionItemArt id={displayed.id} compact/>:<KitIcon slot={s}/>}</span>
         <strong>{SLOT.en[s]}</strong><small>{displayed?(models.length>1?`${models.length} models`:'Collected'):'Missing'}</small>
       </button>)}</div>
+      {next && shownTier<=current ? <button type="button" className="x2-btn is-block cn-next-missing" data-testid="cn-next-missing" data-slot={next.slot} onClick={e=>browseFamily(next.slot,false,shownTier,e.detail===0)}>Next missing · {SLOT.en[next.slot]}</button>
+        : !next ? <span className="cn-set-complete">All six slots collected ✓</span> : <small>Series unlocks at Tier {shownTier}</small>}
+
     </section>;
   };
   const setGrid = () => {
@@ -666,8 +667,14 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
             <>
               {gallery ? <div className="cn-catalog-controls cn-catalog-direct">
                 <GearSlotPicker slots={SLOT_ORDER} picked={slot} testId="cn-catalog-slot" itemPrefix="wx-col-slot" onPick={sl=>{setSlot(sl);setPicked(undefined);}}/>
-                <div className="cn-catalog-filters" data-testid="cn-catalog-filter" role="group" aria-label="Show">
-                  {(['all','owned','missing'] as const).map(f=><button key={f} type="button" aria-pressed={filter===f} data-testid={`wx-col-filter-${f}`} onClick={()=>{setFilter(f);setPicked(undefined);}}>{f==='all'?'All models':f==='owned'?'Owned':'Missing'}</button>)}
+                <div className="cn-catalog-context">
+                  <span className="cn-catalog-count" data-testid="wx-col-slot-coverage"><b>{slotOwned}/{slotModels.length}</b> {SLOT.en[slot]} owned</span>
+                  <details className="cn-catalog-filter-drawer" data-testid="cn-catalog-filter-drawer">
+                    <summary>{filter==='all'?'All models':filter==='owned'?'Owned only':'Missing only'}</summary>
+                    <div className="cn-catalog-filters" data-testid="cn-catalog-filter" role="group" aria-label="Show">
+                      {(['all','owned','missing'] as const).map(f=><button key={f} type="button" aria-pressed={filter===f} data-testid={`wx-col-filter-${f}`} onClick={e=>{setFilter(f);setPicked(undefined); const drawer=e.currentTarget.closest('details');if(drawer){drawer.open=false;drawer.querySelector('summary')?.focus({preventScroll:true});}}}>{f==='all'?'All models':f==='owned'?'Owned':'Missing'}</button>)}
+                    </div>
+                  </details>
                 </div>
                 </div> : <>
               <div className={`x2-col-chips${careerWorldPage() ? ' cw-col-slots' : ''}`} role="group" aria-label={t('Slot', 'Слот')}>
@@ -685,7 +692,7 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
                   </button>
                 ))}
               </div></>}
-              {living && <p className="x2-small" data-testid="wx-col-slot-coverage">{t(
+              {living && !gallery && <p className="x2-small" data-testid="wx-col-slot-coverage">{t(
                 `${slotOwned}/${slotModels.length} owned · ${SLOT[lang][slot]}`,
                 `${slotOwned}/${slotModels.length} в коллекции · ${SLOT[lang][slot]}`,
               )}</p>}

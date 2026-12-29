@@ -116,7 +116,7 @@ export function UpgradeTargetPanel({ state, openedCases, t, disabled, buy, picke
     </> : <>{fullFit}{fitButton}</>}
   </div>;
   const progress = <p className="x2-small" style={{ margin: 0 }} data-testid="upgrade-target-progress">
-      {courtNoir && !ru ? (next === undefined ? 'Maximum level' : `Level ${level} · ${c}/${next} exact copies to Level ${Math.min(level+1,5)}`) : t(`Item level ${level} · +${displayMasteryRate(masteryItemRate(p,target,c),ru)}% to its bonuses`, `Уровень ${MASTERY_ROMAN[level - 1]} · +${displayMasteryRate(masteryItemRate(p,target,c),ru)}% к бонусам`)}
+      {courtNoir && !ru ? (next === undefined ? 'Maximum level' : <span className="cn-copy-progress-line"><b>Level {level} → {Math.min(level+1,5)}</b><span><strong>{c}/{next} exact copies</strong></span></span>) : t(`Item level ${level} · +${displayMasteryRate(masteryItemRate(p,target,c),ru)}% to its bonuses`, `Уровень ${MASTERY_ROMAN[level - 1]} · +${displayMasteryRate(masteryItemRate(p,target,c),ru)}% к бонусам`)}
       {!courtNoir && next !== undefined && <> · {t(`level ${level+1} at ${next} ${next === 1 ? 'copy' : 'copies'} (${c}/${next})`, `уровень ${(MASTERY_ROMAN as readonly string[])[level]} — копий ${c} из ${next}`)}</>}
       {next !== undefined && <progress value={c} max={next} aria-label={t('Copies toward next level', 'Копии до следующего уровня')} style={{ display: 'block', width: '100%' }} />}
     </p>;

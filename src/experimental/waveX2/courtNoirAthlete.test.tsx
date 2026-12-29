@@ -204,3 +204,11 @@ it('orders Focus and Coach action cards ahead of the trainer budget inside the C
   const legacy=render('training',false);
   expect(legacy).not.toContain('data-testid="cn-drills-sheet"');
 });
+
+it('separates the three equipped court references from all item-level controls without removing either',()=>{
+  const html=render('equipment');
+  expect(html).toContain('data-testid="cw-tool-item-levels"');
+  expect(html.indexOf('data-testid="cw-tool-stats"')).toBeLessThan(html.indexOf('data-testid="cn-kit-glance"'));
+  expect(html.indexOf('data-testid="cn-kit-glance"')).toBeLessThan(html.indexOf('data-testid="cw-tool-item-levels"'));
+  expect(html.indexOf('data-testid="cw-tool-item-levels"')).toBeLessThan(html.indexOf('data-testid="equipment-mastery"'));
+});
