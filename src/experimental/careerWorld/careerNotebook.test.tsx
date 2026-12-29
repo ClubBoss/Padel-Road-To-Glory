@@ -53,6 +53,8 @@ describe('English career notebook',()=>{
   it('shows exact record totals before optional rival and athlete detail',()=>{
     const html=renderToStaticMarkup(<CareerNumbers notebook state={{...state,matchSeq:10,wins:5,cleared:1}} ru={false} t={x=>x}/>);
     expect(html).toContain('data-testid="cn-stats-summary"');
+    expect(html).toContain('data-testid="cn-career-trophy"');
+    expect(html).toContain('data-earned="true"');
     expect(html).toContain('5 of 10 sets won');
     expect(html).toContain('data-testid="cn-stats-set-split"');
     expect(html).toContain('5 losses');
@@ -198,6 +200,8 @@ describe('English career notebook',()=>{
     expect(html).toContain('World ranking');
     expect(html).toContain('data-testid="cn-world-rank-context"');
     expect(html).toContain('data-testid="cn-season-menu"');
+    expect(html).toContain('data-testid="cn-season-trophy"');
+    expect(html).toContain('Championship road');
     expect(html).toContain('Win 3 more sets for your Crown');
     expect(html).not.toContain('data-testid="cw-tour-go"');
     expect(html).toContain('data-testid="cn-standings"');

@@ -1944,3 +1944,52 @@
 .x2 .cn-season-menu button small{display:block;font-size:12px;color:#bfcecc;line-height:1.2}
 .x2 .cn-season-menu button>b{font-size:15px;color:#f0ce78;text-align:right}
 .x2 .cn-season-menu button>i{display:none}
+
+/* Illustrated championship road: approved trophy art is the navigation, not another dashboard. */
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world][data-alpha-art][data-premium-visual-pilot] [data-testid='wx-career-hub'] .cn-championship-road [data-testid='cw-event']{
+ padding:0 10px 10px;gap:8px;border:0;border-radius:13px;background:linear-gradient(180deg,#293a3b,#14262c);overflow:hidden;
+}
+.cn-championship-road .cn-season-hero{display:grid;grid-template-columns:101px minmax(0,1fr);gap:10px;align-items:center;min-height:126px;padding:10px 8px;margin:0 -10px;background-size:cover;background-position:center;box-shadow:inset 0 -1px #b79b5b}
+.cn-season-hero .cn-season-trophy{display:grid;place-items:center;width:101px;height:101px;filter:drop-shadow(0 5px 9px #000a)}
+.cn-season-trophy img,.cn-season-trophy svg{width:100%;height:100%;object-fit:contain}
+.cn-season-hero>div{display:grid;gap:5px;justify-items:start;min-width:0;text-shadow:0 2px 6px #000}
+.cn-season-hero>div>strong{color:#f8e4b3;font:700 clamp(21px,6vw,26px)/1.1 var(--cnc-display,inherit)}
+.cn-season-hero>div>small{color:#fbecd3;font-size:13px}
+.x2 .cn-championship-road .cn-world-rank{border:0;background:transparent;border-top:1px solid #53645e;border-radius:0;grid-template-columns:36px minmax(0,1fr) auto;padding:8px}
+.x2 .cn-championship-road .cn-world-rank .cw-person{width:35px;height:35px}
+.x2 .cn-championship-road .cn-world-rank strong{font-size:19px}
+.cn-road-selector{position:relative;display:grid;gap:6px;padding-top:4px}
+.cn-road-selector h3{margin:0 0 0 3px;font-size:16px;color:#f3dca8;font-family:var(--cnc-display,inherit)}
+.x2 .cn-season-menu.cn-trophy-road{display:flex;overflow-x:auto;scroll-snap-type:x proximity;gap:5px;padding:5px 3px 10px;min-width:0;max-width:100%;scrollbar-width:thin}
+.x2 .cn-trophy-road>li{flex:0 0 91px;min-width:91px;scroll-snap-align:start;position:relative}
+.x2 .cn-trophy-road>li:before{content:"";position:absolute;top:75px;left:-3px;width:calc(100% + 5px);height:2px;background:#8d7650;pointer-events:none}
+.x2 .cn-trophy-road li>button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:5px 2px;min-height:133px;text-align:center;border:0;border-radius:0;background:transparent}
+.x2 .cn-trophy-road li>button[aria-pressed=true]{border:0;background:radial-gradient(ellipse at 50% 40%,#74613c55,transparent 70%)}
+.x2 .cn-trophy-road li>button[aria-pressed=true] strong{color:#f9dc93}
+.cn-road-emblem{position:relative;display:grid;place-items:center;width:76px;height:76px;border-bottom:2px solid #657c73}
+.x2 .cn-trophy-road button .cn-road-emblem img{width:68px;height:68px;object-fit:contain;filter:drop-shadow(0 3px 4px #0009)}
+.x2 .cn-trophy-road li:not([data-current]) button[data-state=locked] .cn-road-emblem img{filter:saturate(.45) brightness(.72)}
+.cn-road-emblem>svg:last-child:not(:first-child){position:absolute;bottom:2px;right:5px;background:#192d31;border-radius:50%;color:#d2d3cb;padding:2px;width:20px;height:20px}
+.x2 .cn-trophy-road li[data-current] .cn-road-emblem{border-color:#f0ca70}
+.x2 .cn-trophy-road li[data-earned] .cn-road-emblem{border-color:#85d1b4}
+.x2 .cn-trophy-road li>button>strong{font-size:12px;line-height:1.2}
+.x2 .cn-trophy-road li>button>small{font-size:11px;line-height:1.2}
+.x2 .cn-trophy-road .cn-road-points{color:#d1bc88}
+.x2 .cn-career-hall{border:0;padding:0 10px 10px;gap:8px;overflow:hidden;border-radius:13px;background:linear-gradient(180deg,#293a3b,#15292f)}
+.cn-career-hall .cn-career-trophy{display:grid;grid-template-columns:109px minmax(0,1fr);gap:9px;align-items:center;min-height:128px;padding:8px;margin:0 -10px;background-size:cover;background-position:center;box-shadow:inset 0 -1px #b99d5d}
+.cn-career-trophy>img,.cn-career-trophy>svg{width:106px;height:106px;object-fit:contain;filter:drop-shadow(0 7px 8px #000b)}
+.cn-career-trophy:not([data-earned])>img{filter:saturate(.5) brightness(.8)}
+.cn-career-trophy>div{display:grid;gap:6px;text-shadow:0 2px 5px #000}
+.cn-career-trophy>div>small{color:#efd391;font-size:13px;font-weight:700}
+.cn-career-trophy>div>strong{color:#f9e8c2;font:700 clamp(21px,6vw,26px)/1.1 var(--cnc-display,inherit)}
+.cn-career-trophy>div>span{font-size:13px;color:#f8ebd5}
+.x2 .cn-career-title-path{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:0;margin:0;list-style:none;background:linear-gradient(transparent 60%,#665c46 60%,#665c46 63%,transparent 63%)}
+.cn-career-title-path>li{display:grid;justify-items:center;gap:1px;color:#b7c8c8;font-size:11px}
+.cn-career-title-path img{width:44px;height:44px;object-fit:contain;filter:brightness(.65) saturate(.4)}
+.cn-career-title-path li[data-earned] img{filter:drop-shadow(0 2px 5px #d8b67244)}
+.cn-career-title-path li[data-earned] span{color:#85d1b4;font-weight:700}
+.x2 .cn-career-hall header strong,.x2 .cn-career-hall header>b{font-size:24px}
+.cn-career-rivals-total{display:flex;gap:7px;align-items:center;font-size:13px;color:#b7c8c8}
+.cn-career-rivals-total svg{color:#d8bf7b}.cn-career-rivals-total b{margin-left:auto;color:#f5dc9b;font-size:16px}
+.x2 .cn-stats-page .cn-stats-rivals{border:0;padding:3px 0;background:transparent}
+.x2 .cn-stats-page .cn-stats-rivals h3{font-size:16px;margin:0 4px}
