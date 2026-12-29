@@ -271,32 +271,50 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
     locked: t(`Locked · opens at Tier ${m.tier}`, `Закрыто · откроется на уровне ${m.tier}`),
   })[st];
 
-  const cell = (m: ReturnType<typeof archiveModel>, label: string) => {
+  const cell = (m: ReturnType<typeof archiveModel>, label: string, hideGrade = false) => {
     const st = collectionState(state, m.id);
     const role = racketRoleOf(m.id);
     const cellCopies=visibleCopies&&(st==='owned'||st==='equipped')?visibleCopies.get(m.id)??0:undefined;
     const cellLevel=cellCopies===undefined?undefined:masteryLevel(cellCopies);
     const cellNext=cellLevel===undefined||cellLevel===5?undefined:EQUIPMENT_MASTERY_THRESHOLDS[cellLevel];
     const copyLabel=cellLevel===undefined?'':`, Level ${cellLevel}, ${cellNext===undefined?'maximum level':`${cellCopies} of ${cellNext} exact copies`}`;
-    if (role) label = label + ' · ' + (careerWorldPage() ? (role === 'drive' ? t('Power', 'Сила') : t('Control', 'Контроль')) : role === 'drive' ? 'Drive' : 'Precision');
+    const roleWord = role ? (careerWorldPage() ? (role === 'drive' ? t('Power', 'Сила') : t('Control', 'Контроль')) : role === 'drive' ? 'Drive' : 'Precision') : undefined;
+    const displayLabel = roleWord ? `${label} · ${roleWord}` : label;
+    const statusText = st === 'equipped' ? t('Equipped', 'Надето') : st === 'owned' ? t('Owned', 'Есть')
+      : st === 'past' ? t('Past', 'Прошлая') : st === 'locked' ? t('Locked', 'Закрыто') : t('In cases', 'В кейсах');
+    const pillText = gallery && st === 'missing' ? 'Missing' : statusText;
     return (
-      <button key={m.id} type="button" className={`x2-col-cell x2-r-${m.grade} is-${st}`} data-testid={`wx-col-model-${m.id}`} data-state={st} data-grade={m.grade}
+      <button key={m.id} type="button" className={`x2-col-cell x2-r-${m.grade} is-${st}${gallery ? ' cn-col-card' : ''}`} data-testid={`wx-col-model-${m.id}`} data-state={st} data-grade={m.grade}
         aria-pressed={picked === m.id} aria-label={`${archiveModelName(t, m.id, true)} · ${stateText(st, m)}${copyLabel}`} onClick={event => {
           const keyboard=event.detail===0;
           setPicked(picked === m.id ? undefined : m.id);
           if(gallery) requestAnimationFrame(()=>focusCollectionInspection(inspection.current,backNav.current,keyboard));
         }}>
-        {living ? <>
-          <span className="collection-shelf-art">{st === 'locked' ? <KitIcon slot={m.slot} id={m.id} /> : <CollectionItemArt id={m.id} compact />}</span>
-          <strong>{label}</strong>
-          {gallery && <small className="cn-model-grade" data-grade={m.grade}>{archiveRarityName(t,m.grade)}</small>}
-          {cellLevel!==undefined&&<span className="cn-col-copy" data-testid={`cn-col-copy-${m.id}`} aria-hidden="true">
-              <span>Level {cellLevel} · {cellNext===undefined?'Max':`${cellCopies}/${cellNext}`}</span>{cellNext!==undefined&&<progress value={Math.min(cellCopies??0,cellNext)} max={cellNext}/>}</span>}
-          <span className="collection-shelf-status" aria-hidden="true">
-            {st === 'equipped' ? t('Equipped', 'Надето') : st === 'owned' ? t('Owned', 'Есть')
-              : st === 'past' ? t('Past', 'Прошлая') : st === 'locked' ? t('Locked', 'Закрыто') : t('In cases', 'В кейсах')}
+        {gallery ? <>
+          <span className="cn-col-card-top" aria-hidden="true">
+            <span className={`cn-col-status-pill is-${st}`}>{pillText}</span>
+            {!hideGrade && <small className="cn-model-grade" data-grade={m.grade}>{archiveRarityName(t, m.grade)}</small>}
           </span>
-        </> : <><span aria-hidden="true">{MARK[st]}</span> {label}</>}
+          <span className="collection-shelf-art">{st === 'locked' ? <KitIcon slot={m.slot} id={m.id} /> : <CollectionItemArt id={m.id} compact />}</span>
+          <span className="cn-col-card-ident">
+            <strong>{label}</strong>
+            {roleWord && <em className="cn-col-role-tag">{roleWord}</em>}
+          </span>
+          {cellLevel !== undefined ? (
+            <span className="cn-col-copy" data-testid={`cn-col-copy-${m.id}`} data-max={cellNext === undefined || undefined} aria-hidden="true">
+              <span className="cn-col-copy-row"><b>Lv {cellLevel}</b><span>{cellNext === undefined ? 'Max' : `${cellCopies}/${cellNext}`}</span></span>
+              <progress value={cellNext === undefined ? 1 : Math.min(cellCopies ?? 0, cellNext)} max={cellNext ?? 1} />
+            </span>
+          ) : (st !== 'equipped' && st !== 'owned') ? (
+            <span className="cn-col-source-foot" aria-hidden="true">
+              {st === 'locked' ? `Unlocks at T${m.tier}` : st === 'past' ? `Tier ${m.tier} case` : 'In current cases'}
+            </span>
+          ) : null}
+        </> : living ? <>
+          <span className="collection-shelf-art">{st === 'locked' ? <KitIcon slot={m.slot} id={m.id} /> : <CollectionItemArt id={m.id} compact />}</span>
+          <strong>{displayLabel}</strong>
+          <span className="collection-shelf-status" aria-hidden="true">{statusText}</span>
+        </> : <><span aria-hidden="true">{MARK[st]}</span> {displayLabel}</>}
       </button>
     );
   };
@@ -469,12 +487,16 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
 
   const slotGrid = () => {
     const rows = tiers.map(tr => {
-      const models = gradesFor(tr).flatMap(g => slotModels.filter(m => m.tier === tr && m.grade === g)).filter(m =>
+      const allInTier = gradesFor(tr).flatMap(g => slotModels.filter(m => m.tier === tr && m.grade === g));
+      const models = allInTier.filter(m =>
         filter === 'all' || (filter === 'owned' ? owned.includes(m.id) : !owned.includes(m.id)));
       if (!models.length) return null;
+      const tierOwned = allInTier.filter(m => owned.includes(m.id)).length;
       return (
         <div key={tr} className="x2-col-row" data-testid={`wx-col-row-${tr}`}>
-          {(!gallery || pools) && <span className="x2-small">{archiveSeriesName(t, tr)} · {t('T', 'У')}{tr}</span>}
+          {(!gallery || pools) && (gallery
+            ? <div className="cn-col-series-bar"><strong>{archiveSeriesName(t, tr)}</strong><span>T{tr} · <b className="x2-num">{tierOwned}/{allInTier.length}</b></span></div>
+            : <span className="x2-small">{archiveSeriesName(t, tr)} · {t('T', 'У')}{tr}</span>)}
           <div className="x2-col-cells">{models.map(m => cell(m, archiveIdentityName(t, m.grade)))}</div>
         </div>
       );
@@ -561,7 +583,7 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
         {!gallery && coverage}
         {gallery && <header className="cn-rarity-album-title"><strong>{archiveSeriesName(t,shownTier)} · {archiveRarityName(t,g)}</strong><b>{gradeCounts(g)}/6 collected</b><progress aria-label="Exact rarity collection" value={gradeCounts(g)} max={6}/></header>}
         <div className="x2-col-set" data-testid="wx-col-set" data-tier={shownTier} data-grade={g}>
-          {SLOT_ORDER.flatMap(sl => catalogue.filter(m => m.tier === shownTier && m.grade === g && m.slot === sl).map(m => cell(m,SLOT[lang][sl])))}
+          {SLOT_ORDER.flatMap(sl => catalogue.filter(m => m.tier === shownTier && m.grade === g && m.slot === sl).map(m => cell(m, SLOT[lang][sl], gallery)))}
         </div>
         {!gallery && <p className="x2-small">{t(`Prestige set · exact rarity: ${archiveIdentityName(t, g)} ${ARCHIVE_MODELS.filter(m => m.tier === shownTier && m.grade === g && ownedFamilies.has(archiveFamilyId(m.id))).length}/6`,
           `Престижный набор · точная редкость: ${archiveIdentityName(t, g)} ${ARCHIVE_MODELS.filter(m => m.tier === shownTier && m.grade === g && ownedFamilies.has(archiveFamilyId(m.id))).length}/6`)}</p>}

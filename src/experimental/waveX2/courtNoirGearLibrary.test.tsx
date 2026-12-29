@@ -240,3 +240,27 @@ it('shows the six collection slots first in stable equipment order; the missing 
   expect(shoes).toBeLessThan(jersey);
   expect(jersey).toBeLessThan(next);
 });
+
+it('renders S30 collectible cards with real copy progress without changing prior compact fit',()=>{
+  vi.stubGlobal('window',{location:careerWorldUrl()});
+  const receipt:ArchiveCase={kind:'sport',seq:1,tier:1,draws:[{id:jersey,duplicate:true}],ppHalf:0,cashCents:25,masteryChest:{version:1,pricePpHalf:24,bonusPpHalf:0}};
+  const sh:ModelId='1:shorts:common', shSpare:ModelId='1:shorts:rare';
+  const fixture={...state,archive:{...archive,owned:[jersey,spare,sh,shSpare],equipped:{jersey,shorts:sh},cases:[receipt]}};
+  const catHtml=renderToStaticMarkup(<CollectionPanel courtNoir initialOpen living initialView="slot" state={fixture} ru={false} t={en=>en} disabled={false} onEquip={()=>{}}/>);
+  expect(catHtml).toContain('cn-col-card');
+  expect(catHtml).toContain('cn-col-status-pill is-equipped');
+  expect(catHtml).toContain('cn-col-status-pill is-owned');
+  expect(catHtml).toContain('cn-col-status-pill is-missing');
+  expect(catHtml).toMatch(/data-testid="cn-col-copy-1:jersey:common"[^>]*>[\s\S]*?Lv 2[\s\S]*?1\/3/);
+
+  const legacyHtml=renderToStaticMarkup(<CollectionPanel courtNoir initialOpen living initialView="slot" state={{...fixture, archive:{...fixture.archive,equipmentMastery:undefined}}} ru={false} t={en=>en} disabled={false} onEquip={()=>{}}/>);
+  // A worn legacy item with mastery disabled is still owned, not merely available in a case.
+  const legacyCard=legacyHtml.match(/data-testid="wx-col-model-1:jersey:common"[^>]*>[\s\S]*?<\/button>/)?.[0];
+  expect(legacyCard).toBeDefined();
+  expect(legacyCard).not.toContain('In current cases');
+  const confirm=vi.fn(async()=>true);
+  const initialFit=renderToStaticMarkup(<KitFittingPanel courtNoir embedded state={fixture} ru={false} t={en=>en} disabled={false} confirm={confirm}/>);
+  expect(initialFit).not.toContain('cn-grid-picks');
+  expect(initialFit).toContain('Preview only until you apply.');
+  expect(confirm).not.toHaveBeenCalled();
+});
