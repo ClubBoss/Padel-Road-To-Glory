@@ -18,10 +18,13 @@ export function chipsOf(text: string): readonly { icon: LucideIcon; value: strin
     return icon && value ? [{ icon, value, label }] : [];
   });
 }
-export function Chips({ text, ru, children }: { text?: Pair; ru: boolean; children?: ReactNode }) {
+export function Chips({ text, ru, children, named = false }: { text?: Pair; ru: boolean; children?: ReactNode; named?: boolean }) {
   const chips = text ? chipsOf(text[ru ? 1 : 0]) : [];
   if (!chips.length && !children) return null;
-  return <span className="cw-chips">{chips.map(c => <span key={c.label} role="img" aria-label={c.label} title={c.label}><c.icon size={15} aria-hidden="true" /><b className="x2-num">{c.value}</b></span>)}{children}</span>;
+  return <span className="cw-chips" data-named={named && !ru || undefined}>{chips.map(c => {
+    const label = named && !ru ? (/^sponsor/i.test(c.label) ? "Sponsor income" : /^fame/i.test(c.label) ? "Clip reach" : undefined) : undefined;
+    return <span key={c.label} role="img" aria-label={c.label} title={c.label}><c.icon size={15} aria-hidden="true" />{label && <small>{label}</small>}<b className="x2-num">{c.value}</b></span>;
+  })}{children}</span>;
 }
 /** Sets won and lost against one pair as a split bar. */
 export function Versus({ won, lost, label }: { won: number; lost: number; label: string }) {

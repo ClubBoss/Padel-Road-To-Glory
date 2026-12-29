@@ -129,9 +129,9 @@ export function InteractiveTalentTree({
     if (!focusRequest) return;
     const target = detailRefs.current[focusRequest.id];
     const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    target?.scrollIntoView?.({block:'nearest',behavior:focusRequest.keyboard || reduced ? 'auto' : 'smooth'});
+    target?.scrollIntoView?.({block:noirDeck?'start':'nearest',behavior:focusRequest.keyboard || reduced ? 'auto' : 'smooth'});
     if (focusRequest.keyboard) target?.focus({preventScroll:true});
-  }, [focusRequest]);
+  }, [focusRequest,noirDeck]);
 
   if (rpg.techniqueProfileV1 !== 'ordinary-techniques-v1') return null;
 
@@ -247,11 +247,11 @@ export function InteractiveTalentTree({
       const missing = info.requirements
         .filter(([axis, need]) => permanentRank(rpg, axis) < need)
         .map(([axis, need]) => `${STAT_NAMES[axis][0]} ${permanentRank(rpg, axis)}/${need}`);
-      return missing.length ? `${branch} · Needs ${missing.join(', ')}` : `${branch} · Finish 1 Live set`;
+      return missing.length ? `Needs ${missing.join(', ')}` : `${branch} · Finish 1 Live set`;
     }
-    if (info.equipped) return info.tier > 0 ? `${branch} · On court · Lv ${info.tier}/3` : `${branch} · On court`;
-    if (info.status === 'ready-to-learn') return info.tier > 0 ? `${branch} · Free to learn · Lv ${info.tier}/3` : `${branch} · Free to learn`;
-    if (info.status === 'ready-to-equip') return `${branch} · Learned · 1 SP to equip`;
+    if (info.equipped) return info.tier > 0 ? `${branch} · Lv ${info.tier}/3` : branch;
+    if (info.status === 'ready-to-learn') return info.tier > 0 ? `${branch} · Lv ${info.tier}/3` : branch;
+    if (info.status === 'ready-to-equip') return `${branch} · 1 refundable SP`;
     if (info.status === 'needs-point') return `${branch} · Learned · needs 1 SP`;
     if (info.status === 'needs-slot') return `${branch} · Learned · 3/3 slots full`;
     return `${branch} · ${info.badge}`;
@@ -464,6 +464,10 @@ export function InteractiveTalentTree({
   };
   const readyCount = allNodes.filter(n => n.status === 'ready-to-learn' || n.status === 'ready-to-equip').length;
   const knownCount = allNodes.filter(n => n.learned && !n.equipped).length;
+  // The library remains an inspection route, not a second Learn/Equip action.
+  // Sort only the visible choices by their existing authority status.
+  const libraryOrder = (info: ReturnType<typeof evaluateTechnique>) =>
+    info.status==='ready-to-equip'?0:info.status==='ready-to-learn'?1:info.equipped?2:info.known?3:info.admitted?4:5;
   const library = noirDeck && <div className="r8-library" ref={libraryRef} data-testid="ad-talent-all-list">
     <div className="cn-lib-summary" data-testid="cn-lib-summary">
       <span><b>{used}</b>/{TECHNIQUE_ACTIVE_CAP_V1} on court</span>
@@ -493,7 +497,7 @@ export function InteractiveTalentTree({
         </button>
       ))}
     </div>
-    <div className="r8-tech-list">{allNodes.filter(matchesFilter).map(info => {
+    <div className="r8-tech-list">{allNodes.filter(matchesFilter).sort((a,b)=>libraryOrder(a)-libraryOrder(b)).map(info => {
       const pill = info.equipped ? 'On court' : info.status === 'ready-to-learn' ? 'Learn free' : info.status === 'ready-to-equip' ? 'Equip' : info.known ? 'Learned' : info.admitted ? 'Locked' : 'Planned';
       return <button key={info.id} type="button"
         className="r8-tech-row" data-noir-technique={info.id} data-family={info.family} data-status={info.status} data-testid={'r8-technique-'+info.id}
@@ -519,19 +523,19 @@ export function InteractiveTalentTree({
     <ol>{Array.from({length:TECHNIQUE_ACTIVE_CAP_V1},(_,idx)=>{
       const target=byId.get(equippedIds[idx]!);
       return <li key={idx} data-slot-index={idx+1} data-filled={Boolean(target) || undefined}>{target ? <button type="button" className="r8-tech-row cn-kit-filled" data-family={target.family}
-        onClick={e=>selectTreeNode(target.id,e.detail===0)}><span className="cn-lib-court-frame"><TechniqueCourt id={target.id}/></span><span><strong>{target.copy.name}</strong><small>{target.tier > 0 ? `On court · Lv ${target.tier}/3 · tap to inspect or unequip` : 'On court · tap to inspect or unequip'}</small></span><span className="r8-tech-end" aria-hidden="true">›</span></button>
-        : <button type="button" className="r8-empty cn-kit-empty-btn" onClick={openCollection}><b>{String(idx+1).padStart(2,'0')}</b><span><strong>Open court slot</strong><small>{readyCount > 0 ? `${readyCount} ready in library · tap to browse` : '1 refundable SP when equipped'}</small></span><Plus size={16} className="r8-tech-end" aria-hidden="true" /></button>}</li>;
+        onClick={e=>selectTreeNode(target.id,e.detail===0)}><span className="cn-lib-court-frame"><TechniqueCourt id={target.id}/></span><span><strong>{target.copy.name}</strong><small>{target.tier > 0 ? `On court · Lv ${target.tier}/3` : 'On court'}</small></span><span className="r8-tech-end" aria-hidden="true">›</span></button>
+        : <button type="button" className="r8-empty cn-kit-empty-btn" aria-label={`Open court slot ${idx+1}: browse techniques`} onClick={openCollection}><b>{String(idx+1).padStart(2,'0')}</b><span><strong>Open court slot</strong></span><Plus size={16} className="r8-tech-end" aria-hidden="true" /></button>}</li>;
     })}</ol>
-    <p className="r8-foot">{used ? 'Tap an equipped technique to review its court move or return its 1 SP.' : 'Learn any unlocked technique for free, then equip up to 3 using 1 refundable SP each.'}</p>
+    <p className="r8-foot">{used ? 'Tap a worn technique to review or unequip for a full SP refund between sets.' : 'Learn free. Equip for 1 SP each; full refund between sets.'}</p>
     <button className={`x2-btn r8-open-library${used < TECHNIQUE_ACTIVE_CAP_V1 ? ' is-primary' : ''}`} type="button" data-testid="r8-browse-techniques" onClick={openCollection}>{readyCount > 0 ? `Browse techniques · ${readyCount} ready` : 'Browse techniques'}</button>
   </div>;
   const fieldGuide=noirDeck && <div className="r8-guide"><ol className="cn-guide-steps">
-    <li data-step="unlock"><span className="cn-guide-medallion"><Trophy size={16} aria-hidden="true"/></span><div><strong>01 · Unlock</strong><small>Finish 1 ordinary Live set and reach the permanent stat ranks. Gear bonuses do not qualify.</small></div></li>
-    <li data-step="learn"><span className="cn-guide-medallion is-teal"><BookOpenCheck size={16} aria-hidden="true"/></span><div><strong>02 · Learn for free</strong><small>Learning costs 0 SP and stays unlocked permanently on your athlete.</small></div></li>
-    <li data-step="equip"><span className="cn-guide-medallion is-gold"><Sparkles size={16} aria-hidden="true"/></span><div><strong>03 · Equip for court</strong><small>Carry up to {TECHNIQUE_ACTIVE_CAP_V1} active techniques (1 SP each). Unequip between sets for a full SP refund.</small></div></li>
+    <li data-step="unlock"><span className="cn-guide-medallion"><Trophy size={16} aria-hidden="true"/></span><div><strong>01 · Unlock</strong><small>Play 1 ordinary Live set. Meet permanent ranks; gear bonuses do not count.</small></div></li>
+    <li data-step="learn"><span className="cn-guide-medallion is-teal"><BookOpenCheck size={16} aria-hidden="true"/></span><div><strong>02 · Learn for free</strong><small>0 SP. Learned techniques stay unlocked permanently.</small></div></li>
+    <li data-step="equip"><span className="cn-guide-medallion is-gold"><Sparkles size={16} aria-hidden="true"/></span><div><strong>03 · Equip for court</strong><small>Up to {TECHNIQUE_ACTIVE_CAP_V1} active moves, 1 SP each. Unequip between sets for a full SP refund.</small></div></li>
   </ol><div className="cn-guide-modes" role="group" aria-label="Auto versus Manual behavior">
-    <div className="cn-guide-mode is-auto"><header><Zap size={14} aria-hidden="true"/><strong>Auto</strong></header><p>May trigger equipped techniques when the ball and court position fit.</p></div>
-    <div className="cn-guide-mode is-manual"><header><Crosshair size={14} aria-hidden="true"/><strong>Manual</strong></header><p>Every shot choice stays yours; techniques never override Manual input.</p></div>
+    <div className="cn-guide-mode is-auto"><header><Zap size={14} aria-hidden="true"/><strong>Auto</strong></header><p>May trigger equipped moves when the ball and court position fit.</p></div>
+    <div className="cn-guide-mode is-manual"><header><Crosshair size={14} aria-hidden="true"/><strong>Manual</strong></header><p>You choose every shot. Techniques never override your input.</p></div>
   </div></div>;
   const statusStrip = noirDeck && <div className="cn-talent-status-bar" data-testid="cn-talent-status-bar">
     <div className="cn-talent-status-head">
@@ -767,7 +771,7 @@ export function InteractiveTalentTree({
         <Tool id="cw-tool-loadout" label="Equipped" title="Equipped techniques" icon={BookOpenCheck} badge={`${used}/${TECHNIQUE_ACTIVE_CAP_V1}`} hint={`${used} of ${TECHNIQUE_ACTIVE_CAP_V1}`}>{noirDeck ? fieldKit : loadout}</Tool>
         <Tool id="cw-tool-all" label="All" title="All techniques" icon={LayoutGrid} badge={noirDeck && readyCount > 0 ? `+${readyCount}` : undefined}>{noirDeck ? library : <>{filterStrip}<div className="cw-technique-list" data-testid="ad-talent-all-list">{others.map(info => renderNodeCard(info, false))}</div></>}</Tool>
         {noirDeck && pointsEntry}
-        <Tool id="cw-tool-how" label="Guide" title="How techniques and points work" icon={CircleHelp}>{noirDeck ? fieldGuide : rules}{courtNoir && <div className="cn-athlete-workshop">{moreTools}</div>}</Tool>
+        <Tool id="cw-tool-how" label="Guide" title={noirDeck?"Technique guide":"How techniques and points work"} icon={CircleHelp}>{noirDeck ? fieldGuide : rules}{courtNoir && <div className="cn-athlete-workshop">{moreTools}</div>}</Tool>
         {!courtNoir && moreTools}
       </div> : <>
       {visualPilot ? <>

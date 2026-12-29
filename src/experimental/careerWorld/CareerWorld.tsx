@@ -194,7 +194,7 @@ const COUNT = / \((\d+\/\d+)\)$/;
 const countOf = (goal: HorizonGoal, ru: boolean) => goal.title[ru ? 1 : 0].match(COUNT)?.[1];
 const shortTitle = (goal: HorizonGoal, ru: boolean) => goal.title[ru ? 1 : 0].replace(COUNT, '');
 /** Home: the goal that matters now as one large button, the others as pictures one swipe away. */
-export function HomeGoals({ noir = false, career, state, inc, routes, disabled = false, t, ru }: { noir?: boolean; career: CareerGoals; state: DeltaState; inc: IncState; routes: HorizonRoutes; disabled?: boolean; t: T; ru: boolean }) {
+export function HomeGoals({ noir = false, career, state, inc, routes, disabled = false, canChoosePersonalGoal = false, t, ru }: { noir?: boolean; canChoosePersonalGoal?: boolean; career: CareerGoals; state: DeltaState; inc: IncState; routes: HorizonRoutes; disabled?: boolean; t: T; ru: boolean }) {
   const [next, ...rest] = career.goals, may = (g: HorizonGoal) => !disabled && Boolean(g.panel ? routes.panel : g.veteran ? routes.veteran : g.choice ? routes.choose : routes[g.route]);
   if (!next) return null;
   const tile = (g: HorizonGoal, big: boolean) => {
@@ -202,12 +202,14 @@ export function HomeGoals({ noir = false, career, state, inc, routes, disabled =
     const kind=g.mine&&career.mine?.id?career.mine.id:axis?`skill-${axis}`:g.route==='gear'?'collection':undefined;
     return <button type="button" className={big ? 'cw-goal-big' : 'cw-goal-tile'} data-testid={`career-horizon-go-${g.id}`} disabled={!may(g)} onClick={e => followGoal(g, routes, e.detail === 0)}>
       <span className="cw-goal-art" data-ambition-kind={noir&&(kind?.startsWith('skill-')||kind==='collection')?kind:undefined}><GoalArt goal={g} career={career} state={state} inc={inc} ru={ru} />{countOf(g, ru) && <em className="x2-num">{countOf(g, ru)}</em>}</span>
-      <span className="cw-goal-text">{big && (g.mine ? <small className="cw-mine"><Star size={13} fill="currentColor" aria-hidden="true" />{t('My goal', 'Моя цель')}</small> : noir && <small className="cn-home-goal-kicker">Next goal</small>)}<strong>{shortTitle(g, ru)}</strong>{big && <Chips text={g.brings} ru={ru} />}<span className="cw-bar" style={part(amount(g))} aria-hidden="true"><i /></span></span>
+      <span className="cw-goal-text">{big && (g.mine ? <small className="cw-mine"><Star size={13} fill="currentColor" aria-hidden="true" />{t('My goal', 'Моя цель')}</small> : noir && <small className="cn-home-goal-kicker">Next goal</small>)}<strong>{shortTitle(g, ru)}</strong>{big && <Chips text={g.brings} ru={ru} named={noir} />}<span className="cw-bar" style={part(amount(g))} aria-hidden="true"><i /></span></span>
+      {!big && noir && !ru && <small className="cn-home-other-route">{may(g)?goalActionLabel(g):"View only"}{may(g)&&<ArrowRight size={14} aria-hidden="true" />}</small>}
       {big && (noir ? <span className="cn-home-goal-route">{may(g)?goalActionLabel(g):'View only'}{may(g)&&<ArrowRight size={18} aria-hidden="true"/>}</span> : <Play size={20} fill="currentColor" aria-hidden="true" />)}</button>;
   };
   const shelf = <ul className="cw-goal-shelf" data-testid="career-horizon-more" aria-label={t('More goals', 'Другие цели')}>{rest.slice(0, 7).map(g => <li key={g.id}>{tile(g, false)}</li>)}</ul>;
   return <section className="x2-card cw-goals" data-noir={noir||undefined} data-testid="career-horizon" aria-label={t('Career goals', 'Цели карьеры')}>
     <div data-testid="career-horizon-next">{tile(next, true)}</div>
+    {noir && !ru && canChoosePersonalGoal && inc.world && state.matchSeq >= FIRST_SETS && !disabled && routes.career && <button type="button" className="x2-btn is-quiet cn-home-choose-goal" data-testid="cn-home-choose-goal" onClick={e=>routes.career?.(e.detail === 0)}>Choose my goal in Career <ArrowRight size={16} aria-hidden="true" /></button>}
     {rest.length > 0 && (noir ? <details className="cn-home-fold" data-testid="cn-home-other-goals"><summary>Other goals <span>{Math.min(7, rest.length)}</span></summary>{shelf}</details> : shelf)}
   </section>;
 }

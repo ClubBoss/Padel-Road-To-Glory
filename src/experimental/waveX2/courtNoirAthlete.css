@@ -2379,3 +2379,13 @@
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-testid='wx-career-build'][data-noir-build] .ad-build-body .cn-plan-primary {
   background:linear-gradient(110deg,#f6dfa0,var(--cn-gold-deep,#e8b84e));color:#172319;border-color:transparent;font-weight:800;
 }
+
+/* Make inspectable locked techniques as legible as the ready choices. */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-noir-tree] .am9-map-node{min-height:54px;padding:4px 3px;gap:2px}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-noir-tree] .am9-map-node.is-locked:not(.is-selected){opacity:.94}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-noir-tree] .am9-map-name{font-size:12px;line-height:1.12;hyphens:none}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-noir-tree] .am9-map-meta{font-size:11px;line-height:1.12}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .r8-field-kit .cn-kit-empty-btn{min-height:48px;padding:7px 11px}
+/* The shared Career World auto-hyphenation rule is intentionally not used in these full-width guide lines. */
+.x2.x2[data-court-noir][data-career-world] [data-court-noir-athlete] .r8-guide :is(p,small){hyphens:none;word-break:normal;overflow-wrap:normal}
+.x2[data-court-noir] [data-court-noir-athlete] [data-noir-tree] .am9-node-wrap.is-spotlight{scroll-margin-block-start:84px}

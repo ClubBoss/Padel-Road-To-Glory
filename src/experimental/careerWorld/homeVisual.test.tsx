@@ -8,6 +8,8 @@ import { ReputationCard } from '../careerReputation/ReputationCard';
 import { homeEvolution } from '../waveX2/HomeEvolution';
 import { HomeRoom, type HomeRoomLife } from './HomeRoom';
 import { MomentCard } from './HomeMoment';
+import { HomeGoals } from './CareerWorld';
+import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
 import { HomeShop, RoomThings, DealCard } from './OffCourt';
 import { signDeal } from './life';
 import { freshWorldBlock } from './model';
@@ -98,6 +100,9 @@ describe('second glance detail without losing exact Home actions',()=>{
     expect(offersHtml).toContain('data-noir=""');
     expect(offersHtml).toContain('Choose a sponsor');
     expect(offersHtml).toContain('cn-deal-offer-gift');
+    expect(offersHtml).toContain('>Accept<');
+    expect(offersHtml).toContain('Bond 0/5');
+    expect(offersHtml).toContain('0/3 kept');
     const signed = signDeal(unlocked, undefined, 5_000, 'rayo') ?? signDeal(unlocked, undefined, 5_000, 'globo')!;
     const activeHtml = renderToStaticMarkup(<DealCard noir state={unlocked} inc={{ ...inc, world: { ...world, deals: signed } }} act={() => true} />);
     expect(activeHtml).toContain('data-testid="cn-deal-gift"');
@@ -140,4 +145,18 @@ it('offers one named earned-trophy control separate from the painted ledge in Co
   expect(earned).toContain('data-title="club-0"');
   expect(markup([],true)).not.toContain('cw-room-trophies');
   expect(markup(['club-0'],false)).not.toContain('cn-room-trophy');
+});
+
+it('names exact Home goal benefits and only exposes the existing Career selector route when eligible',()=>{
+ const goal: HorizonGoal={id:'next-club', term:'career',route:'match',have:1,need:2,title:['Next title','Титул'],brings:['sponsor $24/h → $42/h · fame ×3 → ×4, wider clip reach','']};
+ const render=(seq:number,choose:boolean,disabled=false,noir=true)=>renderToStaticMarkup(<HomeGoals noir={noir} canChoosePersonalGoal={choose} career={{goals:[goal,{...goal,id:'other',route:'gear'}]}} state={{...state,matchSeq:seq}} inc={{...inc,world:freshWorldBlock()}} routes={{career:()=>{},match:()=>{}}} disabled={disabled} t={t} ru={false}/>);
+ const eligible=render(3,true);
+ expect(eligible).toContain('Sponsor income');
+ expect(eligible).toContain('Clip reach');
+ expect(eligible).toContain('cn-home-choose-goal');
+ expect(eligible).toContain('View only');
+ expect(render(2,true)).not.toContain('cn-home-choose-goal');
+ expect(render(3,false)).not.toContain('cn-home-choose-goal');
+ expect(render(3,true,true)).not.toContain('cn-home-choose-goal');
+ expect(render(3,true,false,false)).not.toContain('cn-home-choose-goal');
 });
