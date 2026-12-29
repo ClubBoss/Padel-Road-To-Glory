@@ -690,7 +690,7 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
               {gallery ? <div className="cn-catalog-controls cn-catalog-direct">
                 <GearSlotPicker slots={SLOT_ORDER} picked={slot} testId="cn-catalog-slot" itemPrefix="wx-col-slot" onPick={sl=>{setSlot(sl);setPicked(undefined);}}/>
                 <div className="cn-catalog-context">
-                  <span className="cn-catalog-count" data-testid="wx-col-slot-coverage">{living && !pools && <strong>{archiveSeriesName(t, current)}</strong>}<span><b>{slotOwned}/{slotModels.length}</b> {SLOT.en[slot]} owned</span></span>
+                  <span className="cn-catalog-count" data-testid="wx-col-slot-coverage">{living && !pools && <strong>{archiveSeriesName(t, current)}</strong>}<span><b>{slotOwned}/{slotModels.length}</b> owned</span></span>
                   <details className="cn-catalog-filter-drawer" data-testid="cn-catalog-filter-drawer">
                     <summary>{filter==='all'?'All models':filter==='owned'?'Owned only':'Missing only'}</summary>
                     <div className="cn-catalog-filters" data-testid="cn-catalog-filter" role="group" aria-label="Show">

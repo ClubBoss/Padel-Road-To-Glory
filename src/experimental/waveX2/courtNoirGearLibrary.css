@@ -1335,3 +1335,9 @@
   border-radius: 10px;
   font-size: 12.5px;
 }
+[data-cn-library] .x2-col-cells[data-page='pairs'] .cn-col-card-ident { flex-wrap: nowrap; gap: 4px; align-items: baseline; }
+[data-cn-library] .x2-col-cells[data-page='pairs'] .cn-col-card-ident > strong { font-size: 12.5px; }
+[data-cn-library] .x2-col-cells[data-page='pairs'] .cn-col-role-tag { padding: 0; border: 0; background: none; font-size: 10px; }
+@media (max-width: 350px) {
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .x2-col-cells[data-page] > .cn-col-card { min-height: 116px; padding: 6px 3px; }
+}
