@@ -387,22 +387,22 @@
  * gets the tighter rhythm;
  * any secondary action, draft or expanded route keeps its normal flow. */
 @media (min-height: 661px) and (max-height: 720px) and (orientation: portrait) {
-  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match][data-venue-program]:has(> .cn-leading-play):has(> .cn-match-tools):has(> [data-testid='wx-secondary-actions']:is(:empty,:has(> [data-testid='wx-title-live-note']:only-child))) {
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match][data-venue-program]:has(> .cn-leading-play):has(> .cn-match-tools):is(:has(> [data-testid='wx-secondary-actions']:empty),:has(> [data-testid='wx-secondary-actions'] > [data-testid='wx-title-live-note']:only-child)) {
     gap: 6px;
   }
-  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match][data-venue-program]:has(> .cn-leading-play):has(> .cn-match-tools):has(> [data-testid='wx-secondary-actions']:is(:empty,:has(> [data-testid='wx-title-live-note']:only-child))) > [data-testid='wx-secondary-actions']:empty {
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match][data-venue-program]:has(> .cn-leading-play):has(> .cn-match-tools):is(:has(> [data-testid='wx-secondary-actions']:empty),:has(> [data-testid='wx-secondary-actions'] > [data-testid='wx-title-live-note']:only-child)) > [data-testid='wx-secondary-actions']:empty {
     display: none;
   }
   .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match][data-venue-program]:has(> .cn-leading-play):has(> .cn-match-tools) > [data-testid='wx-secondary-actions']:has(> [data-testid='wx-title-live-note']:only-child) {
     display: contents;
   }
-  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match][data-venue-program]:has(> .cn-leading-play):has(> .cn-match-tools):has(> [data-testid='wx-secondary-actions']:is(:empty,:has(> [data-testid='wx-title-live-note']:only-child))) > .club-matchday-venue {
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match][data-venue-program]:has(> .cn-leading-play):has(> .cn-match-tools):is(:has(> [data-testid='wx-secondary-actions']:empty),:has(> [data-testid='wx-secondary-actions'] > [data-testid='wx-title-live-note']:only-child)) > .club-matchday-venue {
     padding-bottom: 4px;
   }
-  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match][data-venue-program]:has(> .cn-leading-play):has(> .cn-match-tools):has(> [data-testid='wx-secondary-actions']:is(:empty,:has(> [data-testid='wx-title-live-note']:only-child))) > .cn-leading-play {
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match][data-venue-program]:has(> .cn-leading-play):has(> .cn-match-tools):is(:has(> [data-testid='wx-secondary-actions']:empty),:has(> [data-testid='wx-secondary-actions'] > [data-testid='wx-title-live-note']:only-child)) > .cn-leading-play {
     margin-block: 0;
   }
-  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match][data-venue-program]:has(> .cn-leading-play):has(> .cn-match-tools):has(> [data-testid='wx-secondary-actions']:is(:empty,:has(> [data-testid='wx-title-live-note']:only-child))) > .matchday-game-plan {
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match][data-venue-program]:has(> .cn-leading-play):has(> .cn-match-tools):is(:has(> [data-testid='wx-secondary-actions']:empty),:has(> [data-testid='wx-secondary-actions'] > [data-testid='wx-title-live-note']:only-child)) > .matchday-game-plan {
     gap: 4px;
   }
 }
