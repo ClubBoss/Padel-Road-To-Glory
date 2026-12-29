@@ -1360,7 +1360,7 @@ it('uses the existing first-title reaction once to identify optional doors, neve
   const initial=createArchiveCareer(1000,'sport-stable');
   const state={...initial, matchSeq:3,cleared:1,titles:1,wins:3,localWins:0,archive:{...initial.archive!,cases:[{kind:'earned' as const,milestone:'milestone:title:1' as const,seq:3,tier:1 as const,ppHalf:0,cashCents:0,draws:[]}]}};
   const rival='Inez & Dani',base=playLiveSet(stageSetup('advanced').setup,PHYSICAL_POWER_V1_SCALE,'idle');
-  const record={...base,slot:`${state.athlete.createdAtMs}:delta:3`,setup:{...base.setup,seq:3,frontierIndex:0,rivalName:rival,champion:true},outcome:{...base.outcome,winner:'near' as const,finalScore:{...base.outcome.finalScore,gamesPlayer:4,gamesOpponent:2,setsWonPlayer:1,setsWonOpponent:0}}};
+  const record={...base,slot:`${state.athlete.createdAtMs}:delta:3`,setup:{...base.setup,seq:3,seed:`${state.athlete.createdAtMs}:delta:3`,frontierIndex:0,rivalName:rival,champion:true},outcome:{...base.outcome,winner:'near' as const,finalScore:{...base.outcome.finalScore,gamesPlayer:4,gamesOpponent:2,setsWonPlayer:1,setsWonOpponent:0}}};
   const reward={...loss,scoreLabel:'4–2',rival,champion:true,won:true};
   const careerInc={...freshInc(state),world:{...freshWorldBlock(state),titles:[['club-0',3,rival,4,2] as const]}};
   const search='?manualServiceCareer1=6&collectionMastery1=2&visualPilot1=1&unifiedPremiumTestV1=1&careerReputation1=1&authoredKitMotion1=1&racketRolesV1=1&rarityOverlapV1=1&regionalRotation1=1&worldDraw1=1&careerWorld1=1&unifiedCareerWorldV1=1&club4ChangeoverV1=1';
@@ -1372,6 +1372,13 @@ it('uses the existing first-title reaction once to identify optional doors, neve
     expect(html).toContain('Sofia trial and sponsor offers available');
     expect(html.match(/data-testid="wx-reward-next"/g)).toHaveLength(1);
     expect(html.match(/data-testid="wx-result-career-reaction"/g)).toHaveLength(1);
+    // The title opens the next club at a glance: its two pairs, how they play and what the sponsor pays now.
+    const club=html.slice(html.indexOf('data-testid="cr-next-club"'));
+    expect(html.match(/data-testid="cr-next-club"/g)).toHaveLength(1);
+    for(const word of ['Regional Clay Circuit','Rafa &amp; Bea','Lina &amp; Hugo'])expect(club).toContain(word);
+    expect(html.match(/data-testid="cr-pair-style"/g)).toHaveLength(2);
+    expect(html).toContain('data-testid="cr-sponsor"');
+    for(const change of [{ru:true},{problemText:'Retry'},{careerInc:undefined},{reward:{...reward,won:false},liveRecord:{...record,outcome:{...record.outcome,winner:'far' as const}}}])expect(render(change)).not.toContain('cr-next-club');
     for(const change of [{ru:true},{problemText:'Retry'},{state:{...state,cleared:2}},{reward:{...reward,won:false}},{careerInc:undefined}])expect(render(change)).not.toContain('data-first-champion-doors');
   }finally{vi.unstubAllGlobals();}
 });

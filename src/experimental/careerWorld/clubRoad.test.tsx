@@ -1,0 +1,62 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { expect, it } from 'vitest';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import { ReturnSummaryCard } from '../waveX2/ReturnSummaryCard';
+import { NextClubCard, PairStyle, ResultRoad, RoadPips } from './ClubRoad';
+import { freshWorldBlock, type RivalMemory, type SetFact } from './model';
+import { clubRoad, nextClub, triesOf } from './roadToTitle';
+
+const base = createArchiveCareer(1000, 'sport-stable');
+const at = (change: Partial<typeof base>, seq = 3) => { const state = { ...base, matchSeq: seq, wins: 2, ...change }; return { state, world: { ...freshWorldBlock(state), seq } }; };
+const set = (rival: string, won: boolean, change: Partial<SetFact> = {}): SetFact => ({ seq: 3, live: true, rival, won, gamesFor: won ? 3 : 1, gamesAgainst: won ? 1 : 3, champion: false, ranked: false, veteran: false, ...change });
+const road = (c: ReturnType<typeof at>, fact: SetFact | undefined) => { const r = clubRoad(c.state, c.world, fact); return r && renderToStaticMarkup(<ResultRoad road={r} />); };
+
+it('shows the earned win on the way to the title set, and the open set after the second one', () => {
+  const one = road(at({ localWins: 1 }), set('Mia & Leo', true))!, two = road(at({ localWins: 2 }), set('Nora & Sam', true))!;
+  expect(one).toContain('1 win to the title set'); expect(one.match(/data-fresh="true"/g)).toHaveLength(1);
+  expect(two).toContain('Title set is open'); expect(two).toContain('Inez &amp; Dani hold the title'); expect(two).toContain('2 of 2');
+  // Wins beyond the needed two fill nothing new.
+  expect(road(at({ localWins: 3 }), set('Mia & Leo', true))).not.toContain('data-fresh');
+});
+it('says after a defeat only what is true: the wins stay, and so does the title set', () => {
+  const before = road(at({ localWins: 0 }), set('Mia & Leo', false))!, one = road(at({ localWins: 1 }), set('Mia & Leo', false))!, title = road(at({ localWins: 2 }), set('Inez & Dani', false, { champion: true }))!;
+  expect(before).toContain('2 wins to the title set'); expect(before).not.toContain('takes nothing away');
+  expect(one).toContain('1 win to the title set'); expect(one).toContain('This loss takes nothing away'); expect(one).not.toContain('data-fresh');
+  expect(title).toContain('The title set stays open');
+});
+it('stays away from cups, tours, pairs of other clubs, a won title, another set and the time after the Crown', () => {
+  const c = at({ localWins: 1 }), win = set('Mia & Leo', true);
+  expect(road(c, undefined)).toBeUndefined();
+  expect(road(c, { ...win, seq: 2 })).toBeUndefined();
+  expect(road(c, { ...win, event: 'masters_open' as SetFact['event'] })).toBeUndefined();
+  expect(road(c, { ...win, rival: 'Rafa & Bea' })).toBeUndefined();
+  expect(road(c, set('Inez & Dani', true, { champion: true }))).toBeUndefined();
+  expect(road(at({ cleared: 4 }), win)).toBeUndefined();
+});
+it('calls a losing run closer only when the games say so', () => {
+  const memory = (first: RivalMemory['first'], last: RivalMemory['last'], change: Pick<RivalMemory, 'near' | 'best'> & { run?: number } = {}): RivalMemory => ({ first, last, run: -2, plans: {}, ...change });
+  expect(triesOf(memory([1, 0, 0, 2], [3, 0, 1, 2]))).toEqual({ n: 2, from: [0, 2], to: [1, 2], closer: true });
+  expect(triesOf(memory([1, 0, 0, 2], [3, 0, 0, 2]))).toBeUndefined();
+  expect(triesOf(memory([1, 0, 1, 2], [3, 0, 0, 2], { near: [1, 0, 1, 2] }))).toMatchObject({ to: [1, 2], closer: false });
+  expect(triesOf(memory([1, 0, 0, 2], [3, 0, 1, 2], { run: -1 }))).toBeUndefined();
+  // A pair already beaten once: the first set is not the start of this run.
+  expect(triesOf(memory([1, 1, 3, 1], [3, 0, 2, 3], { best: [1, 1, 3, 1] }))).toBeUndefined();
+});
+it('introduces the club a title has opened, and nothing after the last one', () => {
+  const won = (cleared: number, rival: string) => { const c = at({ cleared, localWins: 0 }); return nextClub(c.state, set(rival, true, { champion: true })); };
+  const next = won(1, 'Inez & Dani')!, html = renderToStaticMarkup(<NextClubCard next={next} />);
+  expect(next).toMatchObject({ club: 1, pairs: ['Lina & Hugo', 'Rafa & Bea'] }); expect(next.sponsor![1]).toBeGreaterThan(next.sponsor![0]);
+  expect(html.match(/data-state="won"/g)).toHaveLength(1); expect(html.match(/data-testid="cr-pair-style"/g)).toHaveLength(2);
+  expect(won(2, 'Inez & Dani')).toBeUndefined(); expect(won(4, 'Adriana & Teo')).toBeUndefined();
+  expect(nextClub(at({ cleared: 1 }).state, set('Rafa & Bea', true))).toBeUndefined();
+});
+it('names a style only for a pair the scouting knows, and counts no more wins than needed', () => {
+  expect(renderToStaticMarkup(<PairStyle pair="Mia & Leo" note="New pair" />)).toContain('New pair');
+  expect(renderToStaticMarkup(<PairStyle pair="Nobody & Noone" />)).toBe('');
+  expect(renderToStaticMarkup(<RoadPips club={0} wins={5} needed={2} />)).toContain('2 of 2');
+});
+it('keeps Repeat in the short return card without a second Play', () => {
+  const html = renderToStaticMarkup(<ReturnSummaryCard compact awayMs={20 * 3_600_000} lines={[{ id: 'income', en: 'Earned while away: $24', ru: '' }]} collectable={5_000} onCollect={() => {}} onPlay={() => {}}
+    onRepeat={{ label: 'Control · 1 min', run: () => {} }} onClose={() => {}} t={en => en} ru={false} />);
+  expect(html).toContain('cw-return-bank-action'); expect(html).toContain('return-summary-repeat'); expect(html).not.toContain('return-summary-play'); expect(html).not.toContain('data-bank-only');
+});
