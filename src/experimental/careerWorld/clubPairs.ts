@@ -7,7 +7,7 @@ import { recordedSets } from '../livingWorld7/worldModel';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaState } from '../w19/deltaEngine';
 import { selectable } from '../waveX2/careerLegacy';
-import { titleProgress, venueName, type MatchChoice } from '../waveX2/waveX2Model';
+import { titleProgress, venueName, type ClubRating, type MatchChoice } from '../waveX2/waveX2Model';
 import type { RivalMemory, WorldBlock } from './model';
 import { starsOf, type StarId } from './rivalStars';
 
@@ -23,7 +23,7 @@ export type DrawPair = Readonly<{
 }>;
 export type DrawClub = Readonly<{ club: number; name: string; state: 'won' | 'now' | 'ahead'; /** Games of the title set, when it was recorded. */ score?: readonly [number, number] }>;
 export type ClubDraw = Readonly<{
-  club: number; name: string; wins: number; needed: number; open: boolean; pairs: readonly DrawPair[]; clubs: readonly DrawClub[];
+  club: number; name: string; wins: number; needed: number; open: boolean; rating?: ClubRating; pairs: readonly DrawPair[]; clubs: readonly DrawClub[];
   /** What the title brings an hour from the sponsor. */ sponsor?: readonly [was: number, now: number]; /** Existing clip-reach multiplier (permille) before and after this unique title. */ fame?: readonly [was: number, now: number]; next?: string;
 }>;
 type Memory = Pick<WorldBlock, 'rivals'>;
@@ -41,11 +41,11 @@ export function clubDraw(state: DeltaState, world: WorldBlock, inc?: IncState): 
   const row = (name: string, choice: MatchChoice, holder = false): DrawPair => {
     return { name, holder, ...pairSoFar(state, world, name), stars: starsOf(own(world, name)), ...(selectable(state, choice) ? { choice } : {}) };
   };
-  const { wins, needed, ready } = titleProgress(state), was = sponsorCentsH(state), now = sponsorCentsH({ ...state, cleared: state.cleared + 1 });
+  const { wins, needed, ready, rating } = titleProgress(state), was = sponsorCentsH(state), now = sponsorCentsH({ ...state, cleared: state.cleared + 1 });
   const config = inc && configOf(inc), milestones = uniqueMilestones(state);
   const fame = config ? [famePermille(config, milestones), famePermille(config, milestones + 1)] as const : undefined;
   return {
-    club: state.cleared, name: venueName(here.name, false), wins, needed, open: ready,
+    club: state.cleared, name: venueName(here.name, false), wins, needed, open: ready, ...(rating ? { rating } : {}),
     pairs: [...here.ordinaryRivals.map(r => row(r.name, { kind: 'ordinary', name: r.name })), row(here.champion.name, { kind: 'title' }, true)],
     clubs: FRONTIERS.map((f, club) => {
       const title = world.titles.find(t => t[0] === `club-${club}`);

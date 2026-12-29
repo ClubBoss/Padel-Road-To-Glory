@@ -91,7 +91,7 @@ import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
 import { WinPrize } from '../careerWorld/WinPrize';
 import { openSheet, Sheet } from '../careerWorld/Sheet';
 import '../careerWorld/calm.css';
-import { winPrize } from '../w19/deltaEngine';
+import { CLUB_RATING, winPrize } from '../w19/deltaEngine';
 import { HeroFace } from '../heroLook/HeroFace';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { PairArt } from './PairArt';
@@ -485,7 +485,8 @@ export function WaveX2Matchday({
       compactClubStakes = firstCase
         ? t('First win: gear case', 'Первая победа: кейс')
         : !progress.ready
-          ? progress.wins + 1 === progress.needed
+          ? progress.rating ? `Club rating ${progress.rating.points}/${progress.rating.of} · Win +${CLUB_RATING.win} · Loss −${CLUB_RATING.loss}`
+          : progress.wins + 1 === progress.needed
             ? t('Win to unlock title set', 'Победа откроет титульный сет')
             : t(`Title qualifying wins: ${progress.wins}/${progress.needed}`, `Отбор к титулу: ${progress.wins}/${progress.needed}`)
           : t('Optional club set', 'Необязательный сет');

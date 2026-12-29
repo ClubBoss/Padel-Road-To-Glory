@@ -91,6 +91,7 @@ function collectionOrigin(state: DeltaState, id: ModelId, t: T, ru: boolean, ope
 function collectionReceiptLabel(receipt: ArchiveCase, state: DeltaState, t: T, ru: boolean): string {
   if (receipt.kind === 'sport') return t('From a Sport case', 'Из спортивного кейса');
   if (receipt.kind === 'focus') return t('From a Focus case', 'Из целевого кейса');
+  if (receipt.kind === 'daily') return t('From a daily case', 'From a daily case');
   if (receipt.kind === 'commission') return t('Commissioned with Cash', 'Заказано за деньги') + ' · ' + formatCashCents(receipt.paidCents);
   const source = receipt.milestone;
   if (source === 'milestone:first-win') return t('From your first-win case', 'Из кейса за первую победу');

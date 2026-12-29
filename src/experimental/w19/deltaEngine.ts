@@ -8,7 +8,7 @@ import { careerPartnerEligible, ELITE_CASE_CAP, recordCareerWorld, usesTitleSeri
 import { advanceDevelopment, HOME_EQUIPMENT_COST, type Development, type EffortCurve } from '../v10c/development';
 import { architectureBonus } from '../v10b/architectureResearch';
 import { attachEquipmentReward, equipmentEntitlement, frameProfile, type EquipmentProgress } from '../v10b/rewards';
-import { archiveBonus, archiveBaseBudget, projectArchiveBudget, settleArchiveMatch, type ArchiveLoadout, type ArchiveProgress } from '../bplus/archive';
+import { dailyWinsLeft, archiveBonus, archiveBaseBudget, projectArchiveBudget, settleArchiveMatch, type ArchiveLoadout, type ArchiveProgress } from '../bplus/archive';
 import type { FrameId } from '../v10b/catalog';
 import { CLUB_FRAMES, type ClubFrameId } from '../v9a/equipment';
 /**
@@ -307,6 +307,8 @@ export interface DeltaState {
   matchSeq: number;
   wins: number;
   localWins: number;
+  /** New careers only: a win moves toward the title match, a loss takes a little back, an open title match stays open. */
+  clubRatingV1?: { points: number; open: boolean };
   cleared: number;
   titles: number;
   arenaMedals?: DeltaArenaEvent[];
@@ -756,8 +758,23 @@ export function dismissDeltaChapter(s: DeltaState): DeltaState {
 export function enablePostTitleResearch(s: DeltaState): DeltaState {
   return !s.world?.functional || s.draft || s.sportResearch ? s : {...s,sportResearch:'durable-arena'};
 }
+/** Points that open the title match, and what one set moves. */
+export const CLUB_RATING = { open: 8, win: 6, loss: 2 } as const;
+/** Fresh careers only, together with the daily cases. */
+export function startClubSeason(s: DeltaState): DeltaState {
+  const p = s.archive;
+  return !p || p.incremental3V1 !== 1 || s.matchSeq || s.txSeq || s.draft || s.last || p.cases.length || p.owned.length || p.dailyWinsV1 || s.clubRatingV1 ? s
+    : { ...s, clubRatingV1: { points: 0, open: false }, archive: { ...p, dailyWinsV1: { day: 0, used: 0 } } };
+}
+function movedRating(s: DeltaState, e: Pick<DeltaEncounter, 'champion' | 'clubRevisitV1' | 'worldCourtV1'>, won: boolean, advanced: boolean) {
+  const r = s.clubRatingV1!;
+  if (advanced) return { points: 0, open: false };
+  if (s.cleared >= FRONTIERS.length || e.clubRevisitV1 || e.worldCourtV1 || (e.champion && won)) return r;
+  const points = Math.max(0, Math.min(CLUB_RATING.open, r.points + (won ? CLUB_RATING.win : -CLUB_RATING.loss)));
+  return { points, open: r.open || points === CLUB_RATING.open };
+}
 export function canPlayChampion(s: DeltaState): boolean {
-  return (s.localWins >= 2 && titleReady(s)) || (s.sportResearch === 'durable-arena' && s.cleared === FRONTIERS.length);
+  return (s.localWins >= 2 && (!s.clubRatingV1 || s.clubRatingV1.open || s.cleared >= FRONTIERS.length) && titleReady(s)) || (s.sportResearch === 'durable-arena' && s.cleared === FRONTIERS.length);
 }
 /** Build a frozen, disposable match projection. No XP or cash is granted here. */
 function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifierMode, opening: DeltaOpening, arenaEvent?: DeltaArenaEvent, elite = false, ordinaryName?: string, revisitClub?:number,primeQuickV1?:PrimaryAxes,worldCourtV1?:WorldCourtProfileV1,call?:CallPairV1) {
@@ -838,13 +855,14 @@ function bringsItem(s: DeltaState, set: Pick<DeltaEncounter, 'champion' | 'arena
 }
 /** What a win in this set would pay, by the same rule that settles it. `gear` says that it also brings an item.
  * A repeat against a beaten pair pays by how close the score was, so its sum is only `about`: it is counted for one game lost in three. */
-export function winPrize(s: DeltaState, set: Pick<DeltaEncounter, 'champion' | 'rivalName' | 'arenaEvent' | 'arenaElite' | 'clubRevisitV1' | 'callV1'>, plan: MatchPlan, length: MatchFormat): { cents: number; about: boolean; gear: boolean } | undefined {
+export function winPrize(s: DeltaState, set: Pick<DeltaEncounter, 'champion' | 'rivalName' | 'arenaEvent' | 'arenaElite' | 'clubRevisitV1' | 'callV1'>, plan: MatchPlan, length: MatchFormat, at = Date.now()): { cents: number; about: boolean; gear: boolean; /** Club rating of a win, while it still has to open the title set. */ rating?: number } | undefined {
   if (s.archive?.mode !== 'sport-stable' || (set.champion && !canPlayChampion(s))) return;
   const score = { winner: 'player_pair' as const, finalScore: { gamesPlayer: 3, gamesOpponent: 1 } } as SportingScore;
   const reward = archiveSportReward(s, { ...set, seq: s.matchSeq + 1, frontierIndex: deltaFrontier(s).index }, score, undefined,
     set.arenaEvent ? { tactic: plan, won: true, achieved: () => false } : undefined, length);
   return { cents: reward.purse, about: reward.kind !== 'career',
-    gear: bringsItem(s, set, plan) };
+    gear: bringsItem(s, set, plan) || (dailyWinsLeft(s, at) ?? 0) > 0,
+    ...(s.clubRatingV1 && !s.clubRatingV1.open && s.cleared < FRONTIERS.length && !set.champion && !set.clubRevisitV1 ? { rating: CLUB_RATING.win } : {}) };
 }
 function settleEncounter(s: DeltaState, e: DeltaEncounter, score: SportingScore, match?: PracticeMatch, captureTour = false, live?: ArenaSet): DeltaState {
   if (e.seq !== s.matchSeq + 1 || e.frontierIndex !== deltaFrontier(s).index ||
@@ -884,6 +902,7 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, score: SportingScore,
     ...(mastered ? { arenaMastered: true } : {}), ...(e.arenaElite ? { arenaElite: true } : {}) };
   const settled: DeltaState = { ...paid, matchSeq: e.seq, wins: s.wins + Number(won),
     localWins: titleWon ? 0 : s.localWins + Number(!e.champion && won && !e.clubRevisitV1&&!e.worldCourtV1),
+    ...(s.clubRatingV1 ? { clubRatingV1: movedRating(s, e, won, advanced) } : {}),
     cleared: s.cleared + Number(advanced), titles: s.titles + Number(titleWon),
     ...(e.arenaEvent && won ? { arenaMedals: [...new Set([...(s.arenaMedals ?? []), e.arenaEvent])] } : {}),
     ...(e.arenaEvent && mastered ? { arenaMastery: [...(s.arenaMastery ?? []), e.arenaEvent] } : {}),

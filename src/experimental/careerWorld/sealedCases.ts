@@ -21,7 +21,7 @@ export const openCase = (note: Note, place: number): Note => {
   return { ...note, opened };
 };
 export const sealedIn = (cases: readonly ArchiveCase[], note: Note): ArchiveCase[] =>
-  cases.filter((c, i) => c.kind === 'earned' && i >= note.from && !note.opened.includes(i));
+  cases.filter((c, i) => (c.kind === 'earned' || c.kind === 'daily') && i >= note.from && !note.opened.includes(i));
 
 /** The career as the player knows it: a new item inside a closed case is not in the wardrobe yet. Only for screens that show, never for one that saves. */
 export function veiled(state: DeltaState, sealed: readonly ArchiveCase[]): DeltaState {

@@ -34,7 +34,7 @@ import { bindsEconomyChallenger, bindsEconomyPilotMark, hasEconomyChallengerMark
 import { validWorldJournal, type WorldLedgerV1 } from '../longTerm/worldLedger';
 import { CURRENT_PINS } from '../incrementalV02/state';
 import { pilotRewardForSet } from '../economyPilot/rewards';
-import { archiveTier } from '../bplus/archive';
+import { archiveTier, grantDailyCase } from '../bplus/archive';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
 import { deserializeLiveCandidateDelta, deserializeDeltaWithExternalResult, serializeDelta } from '../w19/deltaStorage';
 import {hasLateLiveMark,settleDeltaMatch,postCrownOrdinaryLivePair,type DeltaState} from '../w19/deltaEngine';
@@ -269,7 +269,7 @@ function rememberLivePpBlock(result: SavedLiveResult, before: DeltaState, after:
   const newCases = settled.cases.slice(prior.cases.length);
   const earned = newCases[0];
   if (settled.cases.length < prior.cases.length || newCases.length > 1 ||
-      (earned && (earned.kind !== 'earned' || earned.seq !== after.matchSeq || earned.tier !== tier))) return;
+      (earned && ((earned.kind !== 'earned' && earned.kind !== 'daily') || earned.seq !== after.matchSeq || earned.tier !== tier))) return;
   const casePpHalf = earned?.ppHalf ?? 0;
   const pilot = hasEconomyPilotMark(settled) ? pilotRewardForSet(after,after.matchSeq) : undefined;
   const pilotHalf = pilot ? 2*(pilot.latePP+pilot.elitePP) : 0;
@@ -341,7 +341,12 @@ function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: s
   const beforeV2 = before.athlete.economy.ledgerVersion === 2;
   if (!deltaV2 && beforeV2) return false;
   const replay = replayHistory(result.record);
-  const next = replay.ok && settleWithLiveOutcome(before, result.record, replay.outcome, result.preparationRpg, replay.objectives);
+  const plain = replay.ok && settleWithLiveOutcome(before, result.record, replay.outcome, result.preparationRpg, replay.objectives);
+  // The day is the only thing a replay cannot know: the save says it, and either that day paid this win or nothing changed.
+  const daily = delta.archive?.dailyWinsV1, granted = plain && daily ? grantDailyCase(before, plain, daily.day) : plain;
+  const next = granted && digestOf(granted.archive?.dailyWinsV1 ?? null) === digestOf(daily ?? null) && granted.archive?.cases.some(c => c.kind === 'daily' && c.seq === granted.matchSeq) === delta.archive?.cases.some(c => c.kind === 'daily' && c.seq === granted.matchSeq) ? granted : plain;
+  if (plain && next && (digestOf(next.archive?.dailyWinsV1 ?? null) !== digestOf(daily ?? null) || digestOf(next.clubRatingV1 ?? null) !== digestOf(delta.clubRatingV1 ?? null) ||
+    next.archive?.cases.some(c => c.kind === 'daily' && c.seq === next.matchSeq) !== delta.archive?.cases.some(c => c.kind === 'daily' && c.seq === next.matchSeq))) return false;
   if (next && deltaV2 && !beforeV2) {
     const prov = delta.athlete.economy.legacyProvenance;
     if (!prov || next.matchSeq > prov.migratedAtMatchSeq) return false;
@@ -571,7 +576,7 @@ export async function decodeClockCandidate(raw:string,...profile:DecodeProfile):
   } catch { return null; }
 }
 function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>, replayHistory:typeof settledHistory, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career: boolean|2 = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5|6=false, allowRegionalRotation?:1, allowRacketRoles?:1, allowRarityOverlap?:1, allowWorldDraw?:1, allowUnifiedPremium?:1, allowClub4Changeover?:1, allowUnifiedWorld?:1): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5|6=false, allowRegionalRotation?:1, allowRacketRoles?:1, allowRarityOverlap?:1, allowWorldDraw?:1, allowUnifiedPremium?:1, allowClub4Changeover?:1, allowUnifiedWorld?:1, allowClubSeason?:1): CandidateSave | null {
   try {
     if (!parsed) return null;
     const unified=allowUnifiedPremium===1;
@@ -586,6 +591,11 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
     if([parsed,parsed.rpg,parsed.result,parsed.result?.record,parsed.interrupted,parsed.interrupted?.checkpoint,parsed.interrupted?.finished].some(v => hasCourtLawMark(v) || hasLateLiveMark(v)) ||
        [parsed.result?.record?.setup,parsed.interrupted?.finished?.setup].some(hasLateLiveMark) ||
        allowUnifiedWorld===undefined&&[markers.delta?.draft,markers.preparation?.draft,parsed.result?.record?.setup,parsed.interrupted?.finished?.setup].some(v => hasCourtLawMark(v) || hasLateLiveMark(v)))return null;
+    // Daily cases and the club rating: a career has both from its first day or neither, and a profile without them reads no such save.
+    const season=(d:unknown)=>{const s=d as {clubRatingV1?:unknown;archive?:{dailyWinsV1?:unknown}}|undefined;return s?[Object.hasOwn(s,'clubRatingV1'),Object.hasOwn(s.archive??{},'dailyWinsV1')]:undefined;};
+    const now=season(markers.delta),then=parsed.result?.source==='live'?season(markers.preparation):undefined;
+    if(now&&(now[0]!==now[1]||now[0]&&(allowClubSeason!==1||allowUnifiedWorld!==1))||then&&now&&(then[0]!==now[0]||then[1]!==now[1])||
+       [parsed,parsed.rpg,parsed.result,parsed.result?.record,parsed.result?.record?.setup,parsed.interrupted].some(v=>v&&(Object.hasOwn(v,'clubRatingV1')||Object.hasOwn(v,'dailyWinsV1'))))return null;
     if(allowClub4Changeover!==undefined ? !club4 || !unified || parsed.club4ChangeoverV1!==1 : Object.hasOwn(parsed,'club4ChangeoverV1'))return null;
     if(!club4&&[parsed.result?.record?.changeover,parsed.interrupted?.checkpoint?.changeover,parsed.interrupted?.finished?.changeover].some(v=>v?.version===2))return null;
     if(allowRegionalRotation!==undefined

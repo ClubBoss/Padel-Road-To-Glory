@@ -31,7 +31,7 @@ export function ClubDraw({ draw, up, since, onPick, onClub }: { draw: Draw; /** 
       <button type="button" disabled={c.state === 'ahead' || !onClub} aria-label={`${c.name}${c.state === 'won' ? `, title won${c.score ? ` ${c.score.join(':')}` : ''}` : c.state === 'ahead' ? ', ahead' : ''}`} onClick={e => onClub?.(c.club, e.detail === 0)}>
         <img src={DUET_CLUB_EMBLEMS[c.club]} alt="" width={34} height={34} decoding="async" />
         {c.state === 'won' ? <i><Check size={10} strokeWidth={4} aria-hidden="true" /></i> : c.state === 'ahead' ? <i><Lock size={10} strokeWidth={3} aria-hidden="true" /></i> : null}</button></li>)}</ol>
-    <header><h3>{draw.name}</h3><RoadPips club={draw.club} wins={draw.wins} needed={draw.needed} /></header>
+    <header><h3>{draw.name}</h3><RoadPips club={draw.club} wins={draw.wins} needed={draw.needed} rating={draw.rating} /></header>
     <ul className="cd-pairs">{draw.pairs.map(p => {
       const first = p.name === up && Boolean(p.choice && onPick);
       const face = <><span className="cr-faces" aria-hidden="true">{[false, true].map(b => { const src = pairFace(p.name, b); return src ? <img key={String(b)} src={src} alt="" width={36} height={36} decoding="async" /> : null; })}</span>

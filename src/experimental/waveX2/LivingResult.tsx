@@ -59,7 +59,8 @@ import { continuousCourtPresentationEnabled, wave1CourtReadabilityEnabled } from
 import type { VerifiedLivePpBlock } from '../liveSettlement/candidateSave';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
-import { DELTA_ARENA_EVENTS, type DeltaState } from '../w19/deltaEngine';
+import { DELTA_ARENA_EVENTS, winPrize, type DeltaState } from '../w19/deltaEngine';
+import { nextFormat } from '../careerWorld/scouting';
 import type { WaveXRewardInfo } from '../waveX/WaveXCareerView';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { DUET_CLUB_EMBLEMS, DUET_CUP_MEDALS } from '../duetVisualExcellence/careerArt';
@@ -416,7 +417,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
   }
   const source = reward.source === 'live' && !reward.quick ? t('On court', 'На корте') : t('Quick result', 'Быстрый результат');
   const earned = earnedCaseForLastSet(state);
-  const sourceLabel = earned?.kind === 'earned' ? earnedCaseLabel(earned.milestone, t) : undefined;
+  const sourceLabel = earned?.kind === 'daily' ? 'Win case' : earned?.kind === 'earned' ? earnedCaseLabel(earned.milestone, t) : undefined;
   // Live Cash already includes duplicates; canonical Cash is the purse only.
   const totalCash = reward.cashCents + (reward.source === 'canonical' ? earned?.cashCents ?? 0 : 0);
   const canonicalReceiptMatches = reward.source === 'canonical' && state.last?.cashCents === reward.cashCents &&
@@ -1039,6 +1040,8 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
   const roadWorld = noirScene && !problemText && !importedLeg && !rankedEvent ? careerInc?.world : undefined;
   const roadFact = roadWorld && settledFact({ delta: state, result: liveRecord ? { source: 'live', record: liveRecord } : null });
   const clubWay = roadWorld && clubRoad(state, roadWorld, roadFact), opened = roadWorld && nextClub(state, roadFact);
+  const rematchPrize = clubWay?.lost && !ru && onRematch && !rankedEvent && !arenaReview && !onReturnClubRevisit
+    ? winPrize(state, { champion: Boolean(clubWay.title), rivalName: reward.rival }, 'balanced', nextFormat(state.matchSeq + 1, state.cleared, Boolean(clubWay.title))) : undefined;
   const pointWaits = (newPoint || waitingPoints > 0) && unifiedAlphaVisualWorldEnabled();
   const itemNews = Boolean(firstGearId) || Boolean(spotlightDraw && (!spotlightDraw.duplicate || spotlightMerge?.kind === 'promoted'));
   const news = !calm ? undefined : sealed ? 'case' : itemNews ? 'item' : pointWaits ? 'point' : undefined;
@@ -1458,7 +1461,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
               </div>
             </div>}
             {readyContract && <button type="button" className="cn-result-reaction cn-result-contract living-result-career-reaction" data-testid="wx-result-contract-ready" onClick={event=>onReviewContract?.(event.detail===0)}>Sponsor reward ready · {readyContract.badge.replace(/ ready$/,'')} <span aria-hidden="true">›</span></button>}
-            {clubWay && <ResultRoad road={clubWay} />}
+            {clubWay && <ResultRoad road={clubWay} back={rematchPrize} />}
             {opened && <NextClubCard next={opened}>{titleDoorsCopy && <p className="cn-result-reaction living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind="title" data-first-champion-doors>{titleDoorsCopy}</p>}</NextClubCard>}
             {!clubWay && !opened && visibleReaction && <p className="cn-result-reaction living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind={visibleReaction.kind} data-first-champion-doors={Boolean(titleDoorsCopy)||undefined}>{titleDoorsCopy??visibleReaction.text}</p>}
             {(!calm || news === 'item') && spotlight}

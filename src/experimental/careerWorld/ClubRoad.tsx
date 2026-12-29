@@ -4,6 +4,9 @@ import { ArrowRight, Check, ChevronsUp, Coins, Equal, Lock, Shield, TrendingUp, 
 import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { winsToGo } from './arenaStep';
+import type { ClubRating } from '../waveX2/waveX2Model';
+import type { winPrize } from '../w19/deltaEngine';
+import { WinPrize } from './WinPrize';
 import type { ClubRoad, NextClub } from './roadToTitle';
 import { rivalTendency } from './matchupScout';
 import { pairFace } from './pairFace';
@@ -21,18 +24,22 @@ export function PairStyle({ pair, note }: { pair: string; note?: string }) {
   return <span className="cr-style" data-testid="cr-pair-style" data-style={read.style}>{note && <small>{note}</small>}<span><Icon size={14} strokeWidth={3} aria-hidden="true" />{read.label}</span></span>;
 }
 /** The two wins and the trophy behind them, small enough for one line of Home. */
-export function RoadPips({ club, wins, needed, fresh = false }: { club: number; wins: number; needed: number; fresh?: boolean }) {
+export function RoadPips({ club, wins, needed, fresh = false, rating }: { club: number; wins: number; needed: number; fresh?: boolean; rating?: ClubRating }) {
+  if (rating) return <span className="cr-pips cr-rating" data-testid="cr-rating" role="img" aria-label={rating.open ? 'Club rating: title set open' : `Club rating: ${rating.points} of ${rating.of}`}>
+    <span data-fresh={fresh || undefined}><i style={{ width: `${rating.open ? 100 : rating.points / rating.of * 100}%` }} /></span><b data-open={rating.open || undefined}><Cup club={club} /></b></span>;
   return <span className="cr-pips" data-testid="cr-pips" role="img" aria-label={`Wins to the title set: ${Math.min(wins, needed)} of ${needed}`}>
     {Array.from({ length: needed }, (_, i) => <i key={i} data-on={i < wins || undefined} data-fresh={fresh && i === wins - 1 || undefined}>{i < wins && <Check size={11} strokeWidth={4} aria-hidden="true" />}</i>)}
     <b data-open={wins >= needed || undefined}><Cup club={club} /></b></span>;
 }
 /** Result: where the career stands on the way to the club title after this set, won or lost. */
-export function ResultRoad({ road }: { road: ClubRoad }) {
-  const { tries } = road, say = road.open ? road.title ? 'The title set stays open' : 'Title set is open' : `${winsToGo(Math.max(1, road.needed - road.wins))} to the title set`;
+export function ResultRoad({ road, back }: { road: ClubRoad; /** What a win in the rematch pays: the reason to go again. */ back?: ReturnType<typeof winPrize> }) {
+  const { tries, rating } = road, say = rating && !road.open ? <>Club rating {rating.points}<small> / {rating.of}</small></> : road.open ? road.title ? 'The title set stays open' : 'Title set is open' : `${winsToGo(Math.max(1, road.needed - road.wins))} to the title set`;
   return <section className="cr-road" data-testid="cr-road" data-open={road.open || undefined} data-lost={road.lost || undefined}>
-    <RoadPips club={road.club} wins={road.wins} needed={road.needed} fresh={road.fresh} />
-    <span className="cr-say"><strong>{say}</strong>
+    <RoadPips club={road.club} wins={road.wins} needed={road.needed} fresh={road.fresh} rating={rating} />
+    <span className="cr-say"><strong>{say}{road.moved && <em data-down={road.lost || undefined}>{road.moved}</em>}</strong>
       {tries ? <small className="cr-tries" data-testid="cr-tries" data-closer={tries.closer || undefined}>{tries.closer ? <><TrendingUp size={14} aria-hidden="true" />Closer: <b>{tries.from.join(':')}</b><ArrowRight size={12} aria-label="then" /><b>{tries.to.join(':')}</b></> : <>Your closest: <b>{tries.to.join(':')}</b></>}</small>
+        : rating && !road.open && !(road.lost && back) ? <small>{road.needed - road.wins === 1 ? 'A win opens the title set' : `${winsToGo(road.needed - road.wins)} to the title set`}</small>
+        : road.lost && back ? <small className="cr-back" data-testid="cr-back"><span>A win pays</span><WinPrize prize={back} /></small>
         : road.lost ? <small>{road.wins ? 'Title progress kept' : 'Every win here counts'}</small> : <small>{road.champion} hold the title</small>}</span>
     {!road.lost && <Faces pair={road.champion} />}
   </section>;

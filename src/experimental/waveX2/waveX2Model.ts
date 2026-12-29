@@ -23,6 +23,7 @@ import {
   deltaTourUnlocked,
   type DeltaArenaEvent,
   type DeltaState,
+  CLUB_RATING,
 } from '../w19/deltaEngine';
 
 export type T = (en: string, ru: string) => string;
@@ -212,7 +213,11 @@ export function currentObjective(state: DeltaState, ru: boolean): string {
 export const livingArenaAvailable = (state: DeltaState) =>
   !state.draft && state.cleared >= FRONTIERS.length && canPlayChampion(state);
 
-export function titleProgress(state: DeltaState): { wins: number; needed: number; ready: boolean } {
+export type ClubRating = Readonly<{ points: number; open: boolean; of: number }>;
+export function titleProgress(state: DeltaState): { wins: number; needed: number; ready: boolean; rating?: ClubRating } {
+  const r = state.cleared < FRONTIERS.length ? state.clubRatingV1 : undefined;
+  // With a club rating `needed - wins` is still what every line says: how many more wins open the title set.
+  if (r) return { wins: r.open ? 2 : 2 - Math.max(1, Math.ceil((CLUB_RATING.open - r.points) / CLUB_RATING.win)), needed: 2, ready: canPlayChampion(state), rating: { points: r.points, open: r.open, of: CLUB_RATING.open } };
   return { wins: Math.min(2, state.localWins), needed: 2, ready: canPlayChampion(state) };
 }
 
@@ -225,7 +230,7 @@ export function earnedCaseForLastSet(state: DeltaState): ArchiveCase | undefined
   for (let i = cases.length - 1; i >= 0; i--) {
     const receipt = cases[i]!;
     if (receipt.seq !== state.matchSeq) break;
-    if (receipt.kind !== 'earned') continue;
+    if (receipt.kind !== 'earned' && receipt.kind !== 'daily') continue;
     if (earned) return undefined;
     earned = receipt;
   }

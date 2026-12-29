@@ -6,6 +6,8 @@
 .x2 .cw-case-row small, .cw-case-saved small { color: #d4dfdf; font-size: 12px; }
 .x2 .cw-case-saved { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; min-height: 54px; padding: 6px 12px 6px 8px; border-radius: 14px; background: #192f3bd9; text-align: left; }
 .cw-case-saved img { flex: none; width: 46px; height: 46px; object-fit: contain; }
+button.cw-case-saved { border: 0; color: inherit; font: inherit; cursor: pointer; }
+.cw-case-saved > b { padding: 6px 12px; border-radius: 9px; background: #f1d477; color: #14232a; font-size: 13.5px; }
 .cw-case-saved > svg { color: #79eac2; flex: none; }
 .x2 .cw-case-row > b { display: grid; place-items: center; min-width: 84px; min-height: 44px; border-radius: 12px; background: #ffd447; color: #14202c; font-size: 16px; }
 .x2 .cw-case-row:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }

@@ -59,8 +59,11 @@ describe('a won case stays closed until it is opened', () => {
     expect(caseRevealPages({ ...box, ppHalf: 0, cashCents: 0 })).toEqual([{ kind: 'item', index: 0 }, { kind: 'summary' }]);
   });
   it('banks routine earned cases without exposing the contents or asking the player to open', () => {
-    const html = renderToStaticMarkup(<CaseSaved count={3} />);
-    expect(html).toContain('3 waiting at Home'); expect(html).not.toContain('button');
+    const html = renderToStaticMarkup(<CaseSaved count={3} onOpen={() => {}} />);
+    expect(html).toContain('3 waiting at Home');
+    // One tap opens it on Result, and nothing asks for that tap (Elmar's yes to daily cases, 30 Dec).
+    expect(html.match(/<button/g)).toHaveLength(1); expect(html).toContain('data-testid="cw-case-saved"');
+    expect(renderToStaticMarkup(<CaseSaved count={3} today={{ used: 2, of: 5 }} onOpen={() => {}} />)).toContain('Win 2 of 5 today');
     expect(html).not.toContain('data-testid="cw-case-open"');
     const stock = renderToStaticMarkup(<CaseRow count={3} onOpen={() => {}} />);
     expect(stock).toContain('3 cases'); expect(stock).toContain('Earned');

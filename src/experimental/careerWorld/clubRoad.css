@@ -7,6 +7,15 @@
 .cr-pips > b { display: grid; place-items: center; width: 46px; height: 46px; opacity: .62; }
 .cr-pips > b > img { width: 100%; height: 100%; object-fit: contain; }
 .cr-pips > b[data-open] { opacity: 1; filter: drop-shadow(0 0 9px rgba(241, 212, 119, .65)); }
+/* New careers: points on the way to the title set, one bar that ends in the trophy. */
+.cr-rating > span { position: relative; width: 64px; height: 9px; overflow: hidden; border-radius: 5px; background: #21383b; box-shadow: inset 0 0 0 1px #58746a; }
+.cr-pips.cr-rating > span > i { display: block; position: static; width: 0; height: 100%; margin: 0; border: 0; border-radius: 5px; background: linear-gradient(90deg, #5fc79b, #a9f0cf); }
+.cr-pips.cr-rating > span > i::after { content: none; }
+.cr-rating > b { margin-left: -4px; }
+.cr-say em { margin-left: 7px; font-style: normal; font-size: 13px; color: #8fe0bd; }
+.cr-say em[data-down] { color: #f0b39a; }
+.cr-say > strong > small { font-size: 12.5px; font-weight: 650; color: #bed1cf; }
+#court-noir-home .pv-home-objective > .cr-rating > span { width: 40px; height: 7px; }
 .cr-faces { display: inline-flex; flex: none; }
 .cr-faces > img { width: 32px; height: 32px; border-radius: 9px; object-fit: cover; background: #20363c; }
 .cr-faces > img + img { margin-left: -6px; }
@@ -59,9 +68,12 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .cr-road .cr-pips > i[data-fresh] { animation: cr-fill .55s .45s cubic-bezier(.2, 1.6, .4, 1) backwards; }
+  .cr-road .cr-rating > span > i { animation: cr-grow .7s .35s cubic-bezier(.2, .9, .3, 1) backwards; }
   .cr-road[data-open]:not([data-lost]) .cr-pips > b { animation: cr-fill .6s .95s cubic-bezier(.2, 1.5, .4, 1) backwards; }
 }
 [data-motion='calm'] .cr-pips > * { animation: none !important; }
+[data-motion='calm'] .cr-rating > span > i { animation: none !important; }
+@keyframes cr-grow { from { width: 0; } }
 @keyframes cr-fill { from { scale: .3; opacity: 0; } }
 
 /* Home: the road stands under the faces of the next pair, in a place that was empty, so the ticket keeps its height. */
@@ -116,3 +128,5 @@
 .cr-club-preview > ul { margin-top:4px; }
 .cw-return-more { order:4; grid-column:1/-1; min-width:0; }
 .cw-return-more > ul { margin:0; padding:0 0 4px 18px; color:#cfe0dd; font-size:13px; }
+.x2 .cr-back { display:flex; align-items:center; gap:4px; white-space:nowrap; }
+.x2 .cr-back .cw-win-prize { padding:0; background:none; color:#ffe3a0; }
