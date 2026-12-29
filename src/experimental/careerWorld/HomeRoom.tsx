@@ -31,7 +31,7 @@ export type HomeRoomLife = Readonly<{
   /** Things the player bought for the home and the way to choose them. */ lived?: ReactNode;
   /** Existing Decor callback, surfaced outside the ordinary room artwork. */ roomShop?: () => void;
   /** The raffle racket of the story, or the ticket that stays when the racket is given away. Opens the chapter it belongs to. */ keepsake?: Readonly<{ peel: Peel; given: boolean; onOpen?: () => void }>;
-  /** Living Home TEST: what the athlete is doing, the equipment as its trainers' levels draw it, and the sponsors behind the income. */ living?: Readonly<{ pose: 'idle' | 'rest' | DrillId; part: number; badge?: ReactNode; says: string; kit: ReactNode; onDeals?: () => void }>;
+  /** Living Home TEST: what the athlete is doing, the equipment as its trainers' levels draw it, and the sponsors behind the income. */ living?: Readonly<{ pose: 'idle' | 'rest' | DrillId; part: number; badge?: ReactNode; says: string; kit: ReactNode; /** A box with new equipment, given the middle and the foot of the training corner. */ box?: (corner: readonly [x: number, foot: number]) => ReactNode; onDeals?: () => void }>;
   /** Living Home TEST: the line over Play while the title set waits for more than wins. */ objective?: string;
   /** What the career is saving for, under the name of the home. */ saving?: ReactNode;
   /** Court Noir: existing earned case access, placed directly under Play. */
@@ -186,6 +186,7 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, equipped,
         </button>
       : <span className="cw-room-drill" data-testid="lh-badge" aria-hidden="true"
           style={{ left: `${lying ? bedX : feet[0]}%`, top: `${lying ? bedY - 9 : exerciseTop - 2}%`, '--part': `${Math.round(living.part * 100)}%` } as CSSProperties}>{living.badge}</span>)}
+    {living?.box?.(MATS[plateTier]!)}
     {!noir && life.bankCents >= 100 && life.onCollect && <button type="button" className="cw-room-bank" data-testid="cw-room-bank" disabled={disabled} onClick={life.onCollect}
       aria-label={t(`Collect ${formatCashCents(life.bankCents)}`, `Забрать ${formatCashCents(life.bankCents)}`)}>
       <Coins size={18} aria-hidden="true" /><b className="x2-num">+{formatCashCents(Math.floor(life.bankCents / 100) * 100).replace(/\.00$/, '')}</b></button>}

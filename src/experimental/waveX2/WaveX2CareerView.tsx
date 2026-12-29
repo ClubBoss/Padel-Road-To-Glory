@@ -23,7 +23,9 @@ import { closeSheets, openSheet, Sheet } from '../careerWorld/Sheet';
 import { openDeck } from '../careerWorld/Deck';
 import { dealsOpen } from '../careerWorld/life';
 import { AXIS_WORD, BodyLevels, type Body } from '../livingHome/body';
-import { Equipment, GoalBar, LivingBadge, ReadyCard, TrainingSheet } from '../livingHome/LivingHome';
+import { GoalBar, LivingBadge, ReadyCard, TrainingSheet } from '../livingHome/LivingHome';
+import { useDelivery } from '../livingHome/delivery';
+import { DeliveryBox, Equipment } from '../livingHome/DeliveryBox';
 import { clubReadiness, nextStage, readiness, stageAsk, stageReady, STAGE_NAME, type Stage } from '../livingHome/demands';
 import { bodyOf, drillOf, ENDURANCE_RANKS, ENERGY_MS, type LivingAxis } from '../livingHome/rules';
 import { planMatchupRead, seasonEventReadiness } from '../careerWorld/matchupScout';
@@ -1805,6 +1807,8 @@ export function WaveX2CareerView({
   }
   // Career World: a won case stays closed until the player opens it, at the result, at home or in Gear.
   const { sealed, open: unseal } = useSealedCases(state, Boolean(incremental?.inc.world)), [unboxed, setUnboxed] = useState<ArchiveCase>();
+  // Living Home trial: new training equipment waits in a box at home until the player opens it.
+  const delivery = useDelivery(state, state.livingV1 && incremental?.inc);
   const known = useMemo(() => veiled(state, sealed), [state, sealed]);
   const lastCase = showReward ? earnedCaseForLastSet(state) : undefined, wonNow = lastCase && sealed.includes(lastCase) ? lastCase : undefined;
   const openOne = (one: ArchiveCase) => { unseal(one); setUnboxed(one); };
@@ -3189,7 +3193,7 @@ export function WaveX2CareerView({
               ...(incremental.inc.world ? { world: { open: sectionOpen,
                 lived: <RoomThings tier={incremental.inc.tier} world={incremental.inc.world} disabled={disabled} onShop={thingsOpen(state) && (!courtNoir || living2) ? () => setHomeShop(true) : undefined} />,
                 ...(courtNoir && !living2 && thingsOpen(state) ? { roomShop: () => setHomeShop(true) } : {}),
-                ...(living2 ? { living: { pose: state.livingV1!.tired ? 'rest' : livingNow?.id ?? 'idle', part: state.livingV1!.energyMs / ENERGY_MS, badge: <LivingBadge state={state} />, kit: <Equipment inc={living2} />,
+                ...(living2 ? { living: { pose: state.livingV1!.tired ? 'rest' : livingNow?.id ?? 'idle', part: state.livingV1!.energyMs / ENERGY_MS, badge: <LivingBadge state={state} />, kit: <Equipment inc={living2} delivery={delivery} />, ...(delivery ? { box: corner => <DeliveryBox inc={living2} delivery={delivery} corner={corner} disabled={disabled} /> } : {}),
                   says: state.livingV1!.tired ? 'Resting. Open training' : livingNow ? `${livingNow.name} goes on. Open training` : 'Open training', ...(sectionOpen('goals') && dealsOpen(state) ? { onDeals: () => { openDeck('cw-home-deck', 'deals'); } } : {}) },
                   ...(livingReady && !livingReady.ready && !livingBusy && livingWins?.have === 2 ? { objective: 'Get ready for the title set' } : {}) } : {}),
                 ...(courtNoir && caseRow ? { reward: caseRow } : {}),
