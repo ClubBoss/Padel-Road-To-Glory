@@ -27,19 +27,22 @@ export function ReturnSummaryCard({ awayMs, lines, collectable, onCollect, next,
     if (!achievement) return null;
     const bankReady = collectable >= 100 && Boolean(onCollect);
     const nextAction = next && onNext && next.route !== 'match' ? next : undefined;
-    return <section className="x2-card cw-return" data-return-compact="" data-bank-only={bankReady && !nextAction || undefined} data-testid="return-summary" aria-label={t(`Welcome back · away ${en}`, `С возвращением · вас не было ${rus}`)}>
+    return <section className="x2-card cw-return" data-return-compact="" data-bank-only={bankReady && !nextAction && !onRepeat || undefined} data-testid="return-summary" aria-label={t(`Welcome back · away ${en}`, `С возвращением · вас не было ${rus}`)}>
       <header>
         <p><History size={15} aria-hidden="true" /><span>Welcome back</span><small className="cw-return-away" data-testid="cw-return-away">· {en}</small></p>
         <button type="button" className="x2-btn is-small is-quiet" data-testid="return-summary-close" aria-label={t('Close summary', 'Закрыть сводку')} onClick={onClose}><X size={16} aria-hidden="true" /></button>
       </header>
       {word}
       <p className="cw-return-fact" data-testid={`return-line-${achievement.id}`}>{achievement.en}</p>
-      {(bankReady || nextAction) && <div className="cw-return-actions">
+      {(bankReady || nextAction || onRepeat) && <div className="cw-return-actions">
         {bankReady && onCollect && <button type="button" className="cw-return-bank" data-testid="cw-return-bank-action" disabled={disabled} onClick={onCollect}>
           <Coins size={15} aria-hidden="true" /><span>Collect {formatCashCents(collectable)}</span>
         </button>}
         {nextAction && onNext && <button type="button" className="cw-return-next" data-testid="return-summary-go" disabled={disabled} onClick={event => onNext(event.detail === 0)}>
           <span>{ru ? nextAction.title[1] : nextAction.title[0]}</span><ChevronRight size={15} aria-hidden="true" />
+        </button>}
+        {!nextAction && onRepeat && <button type="button" className="cw-return-next" data-testid="return-summary-repeat" disabled={disabled} onClick={onRepeat.run}>
+          <RotateCcw size={14} aria-hidden="true" /><span>{onRepeat.label}</span>
         </button>}
       </div>}
     </section>;

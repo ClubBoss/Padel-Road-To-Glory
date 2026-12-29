@@ -1,0 +1,103 @@
+/* The road to a club title: one strip on Result, one line on Home, one card when a new club opens. */
+.cr-pips { display: inline-flex; align-items: center; flex: none; }
+.cr-pips > i { display: grid; place-items: center; width: 20px; height: 20px; margin-right: 12px; position: relative; box-sizing: border-box; border: 2px solid #58746a; border-radius: 50%; background: #13252b; color: #10201d; }
+.cr-pips > i::after { content: ''; position: absolute; left: calc(100% + 2px); width: 12px; height: 2px; background: #58746a; }
+.cr-pips > i[data-on] { border-color: #8fe0bd; background: #8fe0bd; }
+.cr-pips > i[data-on]::after { background: #8fe0bd; }
+.cr-pips > b { display: grid; place-items: center; width: 46px; height: 46px; opacity: .62; }
+.cr-pips > b > img { width: 100%; height: 100%; object-fit: contain; }
+.cr-pips > b[data-open] { opacity: 1; filter: drop-shadow(0 0 9px rgba(241, 212, 119, .65)); }
+.cr-faces { display: inline-flex; flex: none; }
+.cr-faces > img { width: 32px; height: 32px; border-radius: 9px; object-fit: cover; background: #20363c; }
+.cr-faces > img + img { margin-left: -6px; }
+.cr-style { display: inline-grid; gap: 1px; justify-items: center; font-size: 12px; font-weight: 650; line-height: 1.15; color: #cfe0dd; }
+.cr-style > small { font-size: 9.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #9fb4b3; }
+.cr-style > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.cr-style svg { color: #f1d477; }
+.cr-style[data-style='defensive'] svg { color: #8fc9ee; }
+.cr-style[data-style='balanced'] svg { color: #a3dfb5; }
+
+.cr-road { display: flex; align-items: center; gap: 10px; min-height: 54px; box-sizing: border-box; padding: 3px 10px; border: 1px solid #35474b; border-radius: 13px; background: rgba(22, 40, 46, .82); text-align: left; color: #f4f7f8; }
+.cr-road[data-open] { border-color: #8d7a41; }
+.cr-say { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.cr-say > strong { font-size: 15px; line-height: 1.15; }
+.cr-say > small { font-size: 12.5px; line-height: 1.2; color: #bed1cf; }
+.cr-tries { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; font-variant-numeric: tabular-nums; }
+.cr-tries[data-closer], .cr-tries b { color: #a3dfb5; }
+
+.cr-next { display: grid; gap: 9px; padding: 10px 10px 11px; border: 1px solid #8d7a41; border-radius: 14px; background: rgba(22, 40, 46, .86); color: #f4f7f8; }
+.cr-clubs { display: flex; justify-content: center; align-items: center; margin: 0; padding: 0; list-style: none; }
+.cr-clubs > li { position: relative; display: grid; place-items: center; width: 38px; height: 38px; color: #7d9391; }
+.cr-clubs > li + li { margin-left: 22px; }
+.cr-clubs > li + li::before { content: ''; position: absolute; right: calc(100% + 1px); width: 20px; height: 2px; background: #42585c; }
+.cr-clubs > li[data-state] + li[data-state]::before { background: #f1d477; }
+.cr-clubs > li:not([data-state]) { box-sizing: border-box; width: 30px; height: 30px; border: 2px solid #42585c; border-radius: 50%; }
+.cr-clubs > li > img { width: 34px; height: 34px; object-fit: contain; }
+.cr-clubs > li > svg:last-child:not(:first-child) { position: absolute; right: -2px; bottom: 0; padding: 2px; border-radius: 50%; background: #8fe0bd; color: #10201d; }
+.cr-clubs > li[data-state='now'] > img { filter: drop-shadow(0 0 8px rgba(241, 212, 119, .7)); }
+.cr-next > h3 { display: grid; gap: 1px; margin: 0; font-size: 17px; line-height: 1.15; }
+.cr-next > h3 > small { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #f1d477; }
+.cr-pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.cr-pairs > li { display: grid; justify-items: center; gap: 3px; min-width: 0; padding: 8px 4px; border-radius: 11px; background: #1e3036; }
+.cr-pairs > li > strong { font-size: 13.5px; line-height: 1.15; }
+.cr-pairs .cr-faces > img { width: 40px; height: 40px; }
+.cr-brought { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }
+.cr-sponsor { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.cr-sponsor > svg:first-child { color: #f1d477; }
+.cr-sponsor > b:last-child { color: #f1d477; }
+@media (max-height: 600px) {
+  .cr-road { min-height: 46px; }
+  .cr-road .cr-pips > b { width: 38px; height: 38px; }
+  .cr-next { gap: 6px; padding-block: 7px; }
+  .cr-pairs > li { padding-block: 5px; }
+  .cr-pairs .cr-faces > img { width: 32px; height: 32px; }
+}
+@media (max-width: 340px) {
+  .cr-road { gap: 8px; padding-inline: 8px; }
+  .cr-road .cr-pips > i { margin-right: 8px; }
+  .cr-road .cr-pips > i::after { width: 8px; left: 100%; }
+  .cr-road .cr-faces > img { width: 28px; height: 28px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cr-road .cr-pips > i[data-fresh] { animation: cr-fill .55s .45s cubic-bezier(.2, 1.6, .4, 1) backwards; }
+  .cr-road[data-open]:not([data-lost]) .cr-pips > b { animation: cr-fill .6s .95s cubic-bezier(.2, 1.5, .4, 1) backwards; }
+}
+[data-motion='calm'] .cr-pips > * { animation: none !important; }
+@keyframes cr-fill { from { scale: .3; opacity: 0; } }
+
+/* Home: the road stands under the faces of the next pair, in a place that was empty, so the ticket keeps its height. */
+.x2.x2.x2.x2.x2.x2.x2[data-court-noir] #court-noir-home .pv-home-objective:has(> .cr-pips) { position: relative; }
+#court-noir-home .pv-home-objective > .cr-pips { position: absolute; left: 0; top: 50%; translate: 0 -50%; }
+#court-noir-home .pv-home-objective > .cr-pips > i { width: 13px; height: 13px; margin-right: 5px; border-width: 1.5px; }
+#court-noir-home .pv-home-objective > .cr-pips > i::after { left: 100%; width: 6px; height: 1.5px; }
+#court-noir-home .pv-home-objective > .cr-pips > i > svg { width: 8px; height: 8px; }
+#court-noir-home .pv-home-objective > .cr-pips > b { width: 25px; height: 25px; margin-block: -4px; }
+.x2.x2.x2.x2.x2.x2.x2[data-court-noir] #court-noir-home .cw-ticket-style { grid-area: 1 / 2 / 3; align-self: center; justify-self: end; padding-left: 6px; }
+@media (max-width: 340px) { #court-noir-home .cw-ticket-style .cr-style > span { font-size: 11px; gap: 2px; } }
+
+/* A return after hours away: on an ordinary phone the room gives way, so the partner's words and Collect stand on the first screen. */
+@media (min-height: 661px) and (orientation: portrait) {
+  .x2[data-court-noir] #court-noir-home:not(:has(> .cw-case-row)):has(> .cw-return[data-return-compact]) .premium-home-stage {
+    width: min(100%, 460px, max(200px, calc(100svh - 432px)));
+  }
+}
+
+/* Short phones: the road takes its place from the club sign, which its trophy repeats, and from the tall reward row. */
+@media (max-width: 340px) {
+  .cr-road:not([data-lost]) > .cr-faces { display: none; }
+  .cr-say > strong { font-size: 14px; } .cr-say > small { font-size: 12px; }
+}
+@media (max-height: 600px) and (orientation: portrait) {
+  .cr-road { min-height: 42px; padding-block: 1px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.cr-road, .cr-next) .living-result-mode { display: none; }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.cr-road, .cr-next) .x2-gain { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 0; padding-block: 3px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.cr-road, .cr-next) .x2-gain > strong { font-size: 18px; margin: 0; }
+}
+@media (max-height: 600px) and (orientation: portrait) {
+  .cr-next { gap: 3px; padding-block: 4px; }
+  .cr-next > h3 { font-size: 16px; } .cr-next > h3 > small { display: none; }
+  .cr-clubs > li, .cr-clubs > li > img { width: 28px; height: 28px; }
+  .cr-clubs > li:not([data-state]) { width: 24px; height: 24px; }
+  .cr-pairs > li { gap: 1px; padding-block: 3px; } .cr-pairs .cr-faces > img { width: 28px; height: 28px; }
+  .cr-brought { gap: 0 10px; }
+}

@@ -1,6 +1,7 @@
 import { arenaStep, winsToGo } from '../careerWorld/arenaStep';
 import { recordedSets } from '../livingWorld7/worldModel';
 import { Versus } from '../careerWorld/Visual';
+import { PairStyle, RoadPips } from '../careerWorld/ClubRoad';
 import { homeBenefitText } from '../careerReputation/model';
 import { useEffect, useRef, useState } from 'react';
 import { prewarmOrdinaryCourt } from '../liveSettlement/courtPrewarm';
@@ -355,6 +356,8 @@ export function WaveX2Home({
   </>;
   const world = visualPilot && evolution ? incremental?.world : undefined;
   const noir = courtNoir && Boolean(world);
+  // The two wins and the trophy stand beside the words while this set belongs to the road of the present club.
+  const roadPips = noir && !ru && ticketLine && !draftOpen && !eventChoice && !next?.call && state.cleared < 4;
   const workSheet = useRef<HTMLDialogElement>(null);
   const clubSheet = useRef<HTMLDialogElement>(null);
   const [clubPanels, setClubPanels] = useState<readonly string[]>([]);
@@ -687,8 +690,8 @@ export function WaveX2Home({
         {visualPilot ? <><p className="pv-home-objective">{next?.call && !draftOpen ? next.guest ? `${next.rivalName} have come to see you` : `${next.rivalName} ${next.crownTaken ? 'hold' : 'want'} your Crown` : arena && next && !quickOnly && (tourGoal || arenaWinGoal || next.arenaEvent) ? `${arena.tour ? `${arena.tour.name} · ` : ''}${arena.winsLeft ? arena.line : `${arena.cup} · ${next.call ? DELTA_ARENA_RIVALS[arena.event].name : next.rivalName}`}` : tourGoal ?? arenaWinGoal ??
           (firstWinGoal ? t('Win your first set', 'Выиграйте первый сет')
             : !draftOpen && !eventChoice ? next?.champion ? t('Win the club title','Выиграть титул клуба')
-              : world ? titleReturn && !ru ? 'Title set is open' : world.objective ?? `${winsToGo(Math.max(1, progress.needed - progress.wins))} to the title set` : t(`Title set · ${progress.wins}/${progress.needed}`, `Титульный сет · ${progress.wins}/${progress.needed}`) : goal)}</p>
-          {world && ticketLine && ticketSets ? <div className="cw-ticket-versus" data-testid="pv-home-record" data-tone={ticketLine.tone}><Versus won={ticketSets.won} lost={ticketSets.lost} label={ticketLine.text} /></div> : ticketLine && <p className="pv-home-record" data-testid="pv-home-record" data-tone={ticketLine.tone}>{ticketLine.text}</p>}</> : <div className="x2-ticket-head">
+              : world ? titleReturn && !ru ? 'Title set is open' : world.objective ?? `${winsToGo(Math.max(1, progress.needed - progress.wins))} to the title set` : t(`Title set · ${progress.wins}/${progress.needed}`, `Титульный сет · ${progress.wins}/${progress.needed}`) : goal)}{roadPips && <RoadPips club={state.cleared} wins={progress.wins} needed={progress.needed} />}</p>
+          {noir && !ru && rival && ticketLine?.tone === 'first' ? <div className="cw-ticket-style"><PairStyle pair={rival} note="New pair" /></div> : world && ticketLine && ticketSets ? <div className="cw-ticket-versus" data-testid="pv-home-record" data-tone={ticketLine.tone}><Versus won={ticketSets.won} lost={ticketSets.lost} label={ticketLine.text} /></div> : ticketLine && <p className="pv-home-record" data-testid="pv-home-record" data-tone={ticketLine.tone}>{ticketLine.text}</p>}</> : <div className="x2-ticket-head">
           {playtest ? (
             <div>
               <span className="x2-eyebrow club-venue-eyebrow">

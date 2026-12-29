@@ -667,3 +667,16 @@ A whole World League event and whole Open Cups (lost in the semi-final, won in t
 - In the home gym of a late career the level badges and "Peak Mastery" no longer run over the card.
 - No price, odds, reward or saved field changed. Other profiles keep their screens.
 - Not walked: Regional, National and World Cup (same screens), a real phone.
+
+## The first week, one road
+
+Two new careers were played on the release build (390x664 and 320x568), and saved ones of 3, 13 and 36 sets were opened after 20 hours away. Code: `careerWorld/roadToTitle.ts` (facts), `ClubRoad.tsx`, `clubRoad.css`. Everything is read from the saved career; it pays, unlocks and saves nothing.
+
+- **Result shows the road to the club title after every club set**, won or lost: the two wins, the trophy, and the word that is true now ("1 win to the title set", "Title set is open"). It replaces the grey sentence about the first win or the opened title set.
+- **A loss says what stays**: "This loss takes nothing away", "The title set stays open". In a losing run it shows games, "Closer: 0:2, then 1:2", only when the last set really was closer; otherwise the closest one, if there was one.
+- **A won club title introduces the next club** on the first screen: its place among the four, both pairs with faces and the way they play, what the sponsor pays now, the trial of Sofia and sponsor offers. The last title keeps the World entry.
+- **Home** has the same two wins and trophy under the faces of the next pair, and a pair never met before shows how it plays instead of an empty corner. No row was added.
+- **A return after hours away fits the first screen** on every portrait phone: the room gives way to the partner's words and Collect. The short card now serves the whole road to the Crown (before: the first 30 sets), so there is no second Play; Repeat training stays in it.
+- No sports law, price, currency, odds, reward or saved field changed. Off: cups, tours, returns to earlier clubs, the time after the Crown, Russian.
+- To go back: revert the commit of this section; careers need nothing.
+- Not known: whether people come back. That is for the closed test.
