@@ -176,7 +176,7 @@ describe('career phases and the long horizon (200–1000 sets)', () => {
     const goal=legacyRecords(candidate,undefined,undefined).find(record=>record.family==='collection')!;
     expect(goal.title[0]).toBe('Collection aim: Rare jersey, tier 1');
     expect(goal.brings?.[0]).toContain('no need to replace your current equipment');
-    expect(goal.brings?.[0]).toContain('Merge levels and outfit fit');
+    expect(goal.brings?.[0]).toContain('item upgrade levels and outfit fit');
     expect(goal.route).toBe('gear');
     expect(JSON.stringify(candidate)).toBe(before);
     const completed={...candidate,archive:{...candidate.archive,owned:[...candidate.archive.owned,rare]}};
