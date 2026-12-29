@@ -174,4 +174,6 @@ it('keeps the English training-focus surface flat and foregrounds an actual free
  expect(unchosen).toMatch(/^<section[^>]*data-testid="wx-career-build"/);
  expect(unchosen).toContain('Nothing already earned changes');
  expect(unchosen).toContain('data-testid="wx-career-build-control"');
+ expect(unchosen).toContain('Shot placement');
+ expect(unchosen).toMatch(/<details[^>]*data-testid="cn-plan-hybrids"[^>]*><summary>Combine two attributes<\/summary>/);
 });

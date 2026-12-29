@@ -112,3 +112,11 @@ it('shows ordinary Live Merge contribution and the complete eligible technique l
     expect(html).toContain(ru?'Быстрые и защищённые матчи':'Quick and protected matches');
   }
 });
+
+it('allows the profile owner to move the single earned XP cadence into its identity header without sacrificing exact Live inputs',()=>{
+ const state=createArchiveCareer(1000,'sport-stable'), rpg=freshRpg(), t=(en:string)=>en;
+ const html=renderToStaticMarkup(<AthletePlayingProfile state={state} ranks={{}} rpg={rpg} ru={false} t={t} hideCadence/>);
+ expect(html).not.toContain('saved-athlete-cadence');
+ expect(html).toContain('wx-playing-profile-power');
+ expect(html).toContain('Arena Quick uses the base column');
+});

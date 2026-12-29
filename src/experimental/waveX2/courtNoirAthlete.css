@@ -2389,3 +2389,13 @@
 /* The shared Career World auto-hyphenation rule is intentionally not used in these full-width guide lines. */
 .x2.x2[data-court-noir][data-career-world] [data-court-noir-athlete] .r8-guide :is(p,small){hyphens:none;word-break:normal;overflow-wrap:normal}
 .x2[data-court-noir] [data-court-noir-athlete] [data-noir-tree] .am9-node-wrap.is-spotlight{scroll-margin-block-start:84px}
+
+/* Development choices: the familiar four axes, with a clear sporting reason.
+ * Combined preferences remain available without crowding the common choice. */
+.x2[data-court-noir] [data-court-noir-athlete] .cn-plan-focus-card { display:grid; justify-items:center; gap:3px; padding:5px 0; }
+.x2[data-court-noir] [data-court-noir-athlete] .cn-plan-focus-card > svg { color:var(--cn-a-teal,#92dfcf); }
+.x2[data-court-noir] [data-court-noir-athlete] .cn-plan-focus-card > strong { font-size:14px; line-height:1.2; }
+.x2[data-court-noir] [data-court-noir-athlete] .cn-plan-focus-card > small { font:600 12px/1.15 var(--cn-body,system-ui); color:var(--cn-a-muted,#adbfba); text-transform:none; }
+.x2[data-court-noir] [data-court-noir-athlete] .cn-drill-rank-count { display:block; flex-basis:100%; color:var(--cn-a-muted,#d4dbd9); font:650 12px/1.2 var(--cn-body,system-ui); }
+.x2[data-court-noir] [data-court-noir-athlete] .road14-profile-identity > div { flex:1; min-width:0; }
+.x2[data-court-noir] [data-court-noir-athlete] .road14-profile-identity [data-testid='saved-athlete-cadence'] { margin-top:5px; font-size:12px; line-height:1.25; }

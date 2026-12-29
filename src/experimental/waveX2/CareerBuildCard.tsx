@@ -1,6 +1,6 @@
 import { useContext } from 'react';
 import { NoirDevelopment } from '../athleteMastery9/noirDevelopmentContext';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Zap, Footprints, Target, Mountain } from 'lucide-react';
 import type { PrimaryAxisId } from '../../core/types';
 import { staminaCareerBenefit } from './staminaCareerCopy';
 import { availableSp, type Axis, type RpgState } from '../../lib/legacies/progression';
@@ -53,18 +53,18 @@ export function CareerBuildCard({ state, rpg, build, onChoose, onTrain, onAlloca
   const free = rpg ? availableSp(rpg) : 0;
   const pure = (['power', 'agility', 'control', 'endurance'] as const);
   const hybrid = CAREER_BUILDS.filter(isHybridBuild);
-  const chip = (id: CareerBuild) => <button key={id} type="button" className={`x2-btn is-small ${build === id ? '' : 'is-quiet'}`}
-    style={{ minHeight: 44 }} aria-pressed={build === id} data-testid={`wx-career-build-${id}`} disabled={disabled}
-    onClick={() => onChoose(build === id ? undefined : id)}>{buildName(id, ru)}</button>;
   const compact = rpg?.athleteDevelopmentV1 === 3;
   const noir = useContext(NoirDevelopment) && !ru;
+  const flatNoir = compact && noir;
+  const focusRoles = {power:['Harder shots',Zap],agility:['Reach the ball',Footprints],control:['Shot placement',Target],endurance:['Last longer',Mountain]} as const;
+  const chip = (id: CareerBuild) => <button key={id} type="button" className={`x2-btn is-small ${build === id ? '' : 'is-quiet'}`}
+    style={{ minHeight: 44 }} aria-pressed={build === id} data-testid={`wx-career-build-${id}`} disabled={disabled}
+    onClick={() => onChoose(build === id ? undefined : id)}>{flatNoir && !isHybridBuild(id) ? (()=>{const [role,Icon]=focusRoles[id as keyof typeof focusRoles];return <span className="cn-plan-focus-card"><Icon size={19} aria-hidden="true"/><strong>{buildName(id,ru)}</strong><small>{role}</small></span>})():buildName(id, ru)}</button>;
+  const hybrids = <div role="group" aria-label={t('Two-axis build', 'Две оси')} style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 6, marginTop: 6 }}>{hybrid.map(chip)}</div>;
   const choices = <><div role="group" aria-label={t('Single focus', 'Одна ось')} style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 6 }}>
       {pure.map(chip)}
     </div>
-    <div role="group" aria-label={t('Two-axis build', 'Две оси')} style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 6, marginTop: 6 }}>
-      {hybrid.map(chip)}
-    </div></>;
-  const flatNoir = compact && noir;
+    {flatNoir ? <details className="r8-fold" data-testid="cn-plan-hybrids"><summary>Combine two attributes</summary>{hybrids}</details> : hybrids}</>;
   const Surface = compact && !flatNoir ? 'details' : 'section';
   const drillAction = steps?.drillAxis && onTrain && <button type="button" className={`x2-btn is-small${flatNoir?' cn-plan-primary':''}`} style={{ minHeight: 44 }} disabled={disabled}
     data-testid="wx-career-build-drill" onClick={() => onTrain(steps.drillAxis!)}>{t(`Free ${AXIS.en[steps.drillAxis]} drill`, `Бесплатная тренировка · ${AXIS.ru[steps.drillAxis]}`)}</button>;
@@ -83,7 +83,7 @@ export function CareerBuildCard({ state, rpg, build, onChoose, onTrain, onAlloca
       </span>
     </summary> : <p className="x2-eyebrow">{t('Your build', 'Ваш билд')}</p>)}
     <div className="ad-build-body">
-    {flatNoir ? !build && <><p className="x2-small cn-plan-note">Choose one or two attributes to guide your training. Nothing already earned changes.</p>{choices}</> :
+    {flatNoir ? !build && <><p className="x2-small cn-plan-note">Choose a training focus. Nothing already earned changes.</p>{choices}</> :
       noir && build ? <details className="r8-fold"><summary>Change focus</summary>{choices}</details> : choices}
     {!build && !flatNoir && <p className="x2-small">{t('Pick one axis to specialise, or two to combine. Drills, points, trainers and owned kit then follow the build you choose. You can change it any time; nothing already earned is lost.',
       'Выберите одну ось для специализации или две для сочетания. Тренировки, очки, тренажёры и комплект будут следовать билду. Билд можно сменить в любой момент, заработанное сохраняется.')}</p>}

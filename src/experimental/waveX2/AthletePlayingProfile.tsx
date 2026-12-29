@@ -40,10 +40,12 @@ export function SavedAthleteCadence({ rpg, t, state }: { rpg: RpgState; t: T; st
   </div>;
 }
 
-export function AthletePlayingProfile({state, ranks, rpg, ru, t, openTraining, openGear, openAttributes, openTalents, openPartner, compact = false}: {
+export function AthletePlayingProfile({state, ranks, rpg, ru, t, openTraining, openGear, openAttributes, openTalents, openPartner, compact = false, hideCadence = false}: {
   state: DeltaState; ranks: Ranks; ru: boolean; t: T;
   rpg?: RpgState;
   compact?: boolean;
+  /** Embedded profile identity can already display cadence once. */
+  hideCadence?: boolean;
   openTraining?: () => void; openGear?: () => void;
   openAttributes?: () => void; openTalents?: () => void; openPartner?: () => void;
 }) {
@@ -74,7 +76,7 @@ export function AthletePlayingProfile({state, ranks, rpg, ru, t, openTraining, o
     : !rpg.activeAngle && points === 0 ? t('Need one free point to equip.', 'Для оснащения нужно одно свободное очко.')
     : undefined;
   const content = <>
-    {rpg && <SavedAthleteCadence rpg={rpg} t={t} state={state} />}
+    {rpg && !hideCadence && <SavedAthleteCadence rpg={rpg} t={t} state={state} />}
     <details className="em2-progression" data-testid="wx-playing-profile">
       <summary>{t('How I play', 'Моя игра')}{catalogue ? (catalogue.length > 0 ? t(` · Live: ${catalogue.length} techniques`, ` · Live: ${catalogue.length} приём(а)`) : '') : rpg?.learnedAngle && rpg.activeAngle && angleAccess(rpg)
         ? t(' · Live: Soft Angle equipped', ' · Live: «Мягкий угол» оснащён') : ''}</summary>
