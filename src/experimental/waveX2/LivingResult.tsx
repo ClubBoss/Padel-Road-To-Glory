@@ -1063,13 +1063,32 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
       {(!premiumVisualResult || shownPp > 0) && <div className="x2-gain" data-zero={shownPp === 0 ? 'true' : undefined}><span><PadelBallIcon size={13} />PP</span><strong>+{shownPp}</strong></div>}
       {!calm && athleteCadence}
     </div>;
-  const pointCard = pointWaits && <section className="living-result-earned-development" data-testid="result-new-point">
+  // A repeated, settled current-club title loss can make existing earned
+  // development easier to notice. It is optional review, not a cause of loss,
+  // a prescription for a stat, or a condition for the next match.
+  const titleRivalMemory = roadWorld && Object.hasOwn(roadWorld.rivals, reward.rival)
+    ? roadWorld.rivals[reward.rival] : undefined;
+  const reviewTitleDevelopment = Boolean(noirScene && unifiedRewardSpotlight && pointWaits && news === 'point' &&
+    !busy && !problemText && !state.draft && !state.trialPartner && !trialDecision && !rankedEvent &&
+    !state.tour?.active && !onReturnClubRevisit && !arenaReview && !seriesFollowup && !reward.arenaEvent &&
+    reward.champion && !reward.won && playedSetup?.champion && !playedSetup.bo3Leg &&
+    playedSetup.frontierIndex === state.cleared && liveRecord?.slot === `${state.athlete.createdAtMs}:delta:${state.matchSeq}` &&
+    clubWay?.title && clubWay.club < 3 && clubWay.lost && clubWay.open && roadFact?.live && roadFact.rival === reward.rival &&
+    titleRivalMemory && titleRivalMemory.run <= -2 &&
+    titleRivalMemory.last[0] === state.matchSeq && titleRivalMemory.last[1] === 0 &&
+    titleRivalMemory.last[2] === roadFact.gamesFor && titleRivalMemory.last[3] === roadFact.gamesAgainst &&
+    waitingPoints >= 2 && canSpendDevelopmentPoint === true && onDevelopment && onRematch);
+  const pointCard = pointWaits && (reviewTitleDevelopment ? <section className="living-result-earned-development" data-testid="result-new-point" data-title-recovery="true">
+      <button type="button" autoFocus className="x2-btn" data-testid="result-development" onClick={onDevelopment}>
+        <Award size={20} aria-hidden="true" />Review {waitingPoints} skill points
+      </button>
+    </section> : <section className="living-result-earned-development" data-testid="result-new-point">
       <span className="living-result-point-emblem" aria-hidden="true"><Award size={26} /></span>
       <div><strong>{waitingPoints > 1 ? `${waitingPoints} skill points to use` : !newPoint ? '1 skill point to use' : t('New skill point earned', 'Заработано очко развития')}</strong>
         {(!premiumVisualResult || !canAllocate && !waitingPoints) && <small>{t('Keep growing your permanent athlete build.', 'Продолжайте развивать специализацию атлета.')}</small>}</div>
       {(canAllocate || waitingPoints > 0) && <button type="button" className="x2-btn" disabled={busy} onClick={onDevelopment}
         data-testid="result-development">{waitingPoints > 1 ? 'Use them now' : t('Use earned point', 'Вложить очко')}</button>}
-    </section>;
+    </section>);
   // Once the verified last set has a coaching cue, keep its action next to the
   // score. The earned point is still spendable here; it simply follows coaching.
   const recoveryBeforePoint = noirScene && !reward.won && news === 'point' && Boolean(diagnosisOf(liveRecord));
@@ -1517,8 +1536,9 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
               onGear={keyboard=>rankedEvent.followup?.prepare('equipment',keyboard)}
               onSection={(section,keyboard)=>rankedEvent.followup?.prepare(section,keyboard)}/>
           </section>}
-          {immediateAction && <button type="button" autoFocus={!adaptiveReceipt && !prioritizeFirstWinGear}
-            ref={!adaptiveReceipt && prioritizeFirstWinGear ? focusFirstWinAction : undefined} className="x2-cta is-block"
+          {immediateAction && <button type="button" autoFocus={!reviewTitleDevelopment && !adaptiveReceipt && !prioritizeFirstWinGear}
+            ref={!reviewTitleDevelopment && !adaptiveReceipt && prioritizeFirstWinGear ? focusFirstWinAction : undefined} className="x2-cta is-block"
+            data-title-recovery-secondary={reviewTitleDevelopment || undefined}
             data-testid={reward.won ? 'wx-reward-next' : 'wx-reward-rematch'} disabled={busy}
             aria-label={rankedEvent?primaryLabel:onReturnClubRevisit ? primaryLabel : arenaReview ? `${primaryLabel} · ${arenaReview.rival}` : reward.won ? qualification?.titleReady ? `${primaryLabel} · ${qualification.rival}` : primaryLabel : `${primaryLabel} · ${reward.rival}`}
             aria-describedby={titleObjective ? titleObjectiveId : firstWinRetry ? firstWinRetryId : recapNext && (arenaReview || reward.won && !qualification?.titleReady) ? recapDestinationId : undefined}
