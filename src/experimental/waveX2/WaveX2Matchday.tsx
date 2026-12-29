@@ -70,10 +70,13 @@ import { revealFocusedMatchdayControl } from './matchdayFocus';
 import { partnerPortrait } from './PlaytestKit';
 import { Award, BarChart3, ChevronDown, Crown, ChevronRight, Users, Dumbbell, FastForward, Play, RotateCcw, Shield, Sparkles, Swords, Target, Trophy, X } from 'lucide-react';
 import { meeting, recordedSets } from '../livingWorld7/worldModel';
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { RpgState } from '../../lib/legacies/progression';
 import type { LiveMatchRecord, RecorderCheckpoint } from '../liveSettlement/record';
+import { preparedLiveSetup } from '../liveSettlement/deltaAdapter';
+import { checkpointScale } from '../liveSettlement/finishCareer';
+import { restoreCheckpoint } from '../liveSettlement/isolation';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import {
   canPlayChampion,
@@ -108,6 +111,7 @@ import { livePairPlan } from './livePairPlan';
 import './livingMatchday.css';
 import './premiumPilotMatchday.css';
 import '../careerWorld/courtNoirMatch.css';
+import '../careerWorld/screensPolish.css';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { premiumSport4Enabled } from '../longTerm/flag';
 import { activePartner, cupNeedsCourt, ARENA_NAMES, firstWinCaseGoal, livingArenaAvailable, CALL_STYLE_NAME, pairStyle, titleProgress, styleTail, venueName, type MatchChoice, type MatchSelection, type NextMatch, type T } from './waveX2Model';
@@ -1284,12 +1288,39 @@ export function WaveX2Matchday({
         <Play size={18} aria-hidden="true" /> {pending ? t('Heading to court…', 'Выходим на корт…') : t('Play on court', 'Играть на корте')}
       </button>
     ) : null;
+  const savedScoreLabel = useMemo(() => {
+    if (!draft || !checkpoint?.attempts.length || finished || blockedSet) return undefined;
+    const tryRestore = (rpg: RpgState | undefined) => {
+      const setup = preparedLiveSetup(state, rpg);
+      if (!setup) return undefined;
+      const scale = checkpointScale(setup, checkpoint);
+      if (!scale) return undefined;
+      return restoreCheckpoint(checkpoint, setup, scale) ?? undefined;
+    };
+    let rec = tryRestore(livePairRpg);
+    if (!rec && livePairRpg && 'techniqueCatalogueV2' in livePairRpg) {
+      const { techniqueCatalogueV2: _omit, ...raw } = livePairRpg;
+      void _omit;
+      rec = tryRestore(raw);
+    }
+    if (!rec) return undefined;
+    const { set } = rec;
+    if (set.format === 'points3') return `${set.points.near}–${set.points.far}`;
+    const games = `${set.games.near}–${set.games.far}`;
+    if (set.tieBreak) return `${games} (${set.points.near}–${set.points.far})`;
+    const pts = ['0', '15', '30', '40'] as const;
+    const hasPoints = set.points.near > 0 || set.points.far > 0;
+    return hasPoints ? `${games} · ${pts[set.points.near] ?? set.points.near}–${pts[set.points.far] ?? set.points.far}` : games;
+  }, [draft, checkpoint, finished, blockedSet, state, livePairRpg]);
+  const resumeLabel = savedPhase === 'blocked' ? t('Try resuming live set', 'Попробовать продолжить сет')
+    : !ru && careerWorldPage() ? 'Resume set' : checkpoint?.attempts.length ? t('Resume live set', 'Продолжить сет') : careerWorldPage() ? t('Play set', 'Играть сет') : t('Play live set', 'Играть сет');
   const savedPrimary = canPlayLive && !finished && !blockedSet && (
       <button type="button" className="x2-cta is-block" data-testid="wx-play-live" ref={returnAction} disabled={disabled}
         onClick={event => { resumeFromKeyboard.current = event.detail === 0; onStartLive(); }}>
         <Play size={18} aria-hidden="true" />
-         {savedPhase === 'blocked' ? t('Try resuming live set', 'Попробовать продолжить сет')
-          : !ru && careerWorldPage() ? 'Resume set' : checkpoint?.attempts.length ? t('Resume live set', 'Продолжить сет') : careerWorldPage() ? t('Play set', 'Играть сет') : t('Play live set', 'Играть сет')}
+        {savedScoreLabel
+          ? <span className="cn-resume-label">{resumeLabel}<span className="cn-resume-score" data-testid="wx-saved-score">{savedScoreLabel}</span></span>
+          : resumeLabel}
       </button>
     );
   const recoveredPrimary = finished ? (

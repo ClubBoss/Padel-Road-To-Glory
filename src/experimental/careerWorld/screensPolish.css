@@ -1,0 +1,177 @@
+/* Screens-1 polish layer — sits after courtNoir*.css without editing court* files. */
+
+/* =========================================================
+ * GROUP 1 — S24 First win: Result, chest and Open case on first screen
+ * at both 320x568 and 390x664 with no "More below" strip.
+ * ========================================================= */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.cw-case-hero) .living-result-main {
+  padding-top: max(8px, env(safe-area-inset-top));
+  padding-bottom: 4px;
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.cw-case-hero) .living-result-scorecard {
+  gap: clamp(4px, 1.3svh, 9px);
+  padding: 2px 0;
+  align-content: safe center;
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.cw-case-hero) .living-result-top {
+  gap: 2px;
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.cw-case-hero) .living-result-top .living-result-mode {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  gap: 6px;
+  font-size: 11px;
+  line-height: 1.15;
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.cw-case-hero) .living-result-mode-venue {
+  padding: 2px 8px;
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.cw-case-hero) .living-result-heading h2 {
+  font-size: clamp(24px, 7.6vw, 31px);
+  line-height: 1.02;
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.cw-case-hero) .living-result-board {
+  --cn-pair-bust: clamp(42px, 13.5vw, 54px);
+  padding: 2px 0;
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.cw-case-hero) .living-result-paired-board :is(.living-result-own-label, .living-result-rival) {
+  gap: 4px;
+  font-size: 12px;
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.cw-case-hero) .living-result-score-pair {
+  font-size: clamp(42px, 13.5vw, 56px);
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.cw-case-hero) .cr-road {
+  min-height: 38px;
+  padding: 2px 2px;
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.cw-case-hero) .x2-gains {
+  padding: 5px 0;
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.cw-case-hero) .x2-gain {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  min-height: 0;
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.cw-case-hero) .x2-gain > strong {
+  font-size: clamp(19px, 5.8vw, 23px);
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.cw-case-hero) .cw-case-stage {
+  width: min(48vw, 24svh, 176px);
+  height: min(39vw, 19.5svh, 142px);
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.cw-case-hero) .cw-case-hero > strong {
+  min-height: 46px;
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.cw-case-hero) .cw-case-hero > small {
+  margin-top: 4px;
+}
+
+@media (max-height: 600px) {
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.cw-case-hero) .cw-case-stage {
+    width: min(42vw, 20svh, 134px);
+    height: min(34vw, 16svh, 108px);
+  }
+}
+
+/* =========================================================
+ * GROUP 1 — U11 Paused set: Saved score right by Resume set,
+ * and Discard set cleanly above the dock at 320x568 and 390x664.
+ * ========================================================= */
+.cn-resume-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cn-resume-score {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(16, 28, 34, 0.22);
+  border: 1px solid rgba(16, 28, 34, 0.28);
+  color: #101c22;
+  font: 800 13px/1.1 var(--cn-body, system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match]:has([data-testid='wx-draft-actions']) {
+  gap: 7px;
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match]:has([data-testid='wx-draft-actions']) .club-matchday-venue {
+  padding-bottom: 2px;
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match]:has([data-testid='wx-draft-actions']) [data-testid='wx-match-program'] {
+  padding-top: 8px;
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match]:has([data-testid='wx-draft-actions']) [data-testid='wx-vs-stage'] > .x2-side .x2-side-art {
+  height: clamp(66px, 21vw, 94px);
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match]:has([data-testid='wx-draft-actions']) .cn-leading-play {
+  margin-block: 0;
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match]:has([data-testid='wx-draft-actions']) .matchday-game-plan {
+  gap: 5px;
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match]:has([data-testid='wx-draft-actions']) .matchday-frozen-card {
+  padding: 8px 11px;
+  gap: 2px;
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match]:has([data-testid='wx-draft-actions']) .matchday-frozen-card p {
+  margin: 0;
+  line-height: 1.25;
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match]:has([data-testid='wx-draft-actions']) [data-testid='wx-tactic-hint'] {
+  margin: 0;
+  line-height: 1.25;
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match]:has([data-testid='wx-draft-actions']) [data-testid='wx-draft-secondary-actions'] {
+  gap: 5px;
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match]:has([data-testid='wx-draft-actions']) [data-testid='wx-cancel-prep'] {
+  min-height: 44px;
+}
+
+@media (max-height: 600px) {
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match]:has([data-testid='wx-draft-actions']) {
+    gap: 5px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match]:has([data-testid='wx-draft-actions']) [data-testid='wx-vs-stage'] > .x2-side .x2-side-art {
+    height: 60px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match]:has([data-testid='wx-draft-actions']) .matchday-frozen-card {
+    padding: 6px 10px;
+  }
+}

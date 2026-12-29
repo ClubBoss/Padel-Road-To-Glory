@@ -1,4 +1,5 @@
 import { PadelBallIcon } from '../careerWorld/PadelBallIcon';
+import '../careerWorld/screensPolish.css';
 import { contractChallenge } from './careerChallenge';
 import { firstChampionDoors } from './firstChampionDoors';
 import { NextClubCard, ResultRoad } from '../careerWorld/ClubRoad';
