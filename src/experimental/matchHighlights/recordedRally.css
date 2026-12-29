@@ -8,3 +8,32 @@
 dialog[data-testid="recorded-rally-dialog"]::backdrop { background: #071015f0; }
 dialog[data-testid="recorded-rally-dialog"] button[aria-pressed="true"]:disabled { border:1px solid #ffd447; color:#ffe6aa; background:#263b3b; opacity:1; outline:none; box-shadow:none; }
 dialog[data-testid="recorded-rally-dialog"] button:focus-visible { outline:2px solid #ffda79; outline-offset:2px; }
+
+
+/* Replay owns the viewport, not the surrounding result card. Keep one row of
+   moments and the playback actions reachable before secondary details. EN only. */
+dialog[data-match-moments][data-testid="recorded-rally-dialog"] {
+  width:min(calc(100vw - 12px),30rem)!important;
+  max-width:calc(100vw - 12px)!important;
+  max-height:96dvh!important;
+  padding:8px!important;
+}
+dialog[data-match-moments] > header { margin-bottom:4px!important; }
+dialog[data-match-moments] > header strong { font-size:14px; line-height:1.2; }
+dialog[data-match-moments] .recorded-rally-moments {
+  flex-wrap:nowrap!important; overflow-x:auto; overscroll-behavior-inline:contain;
+  padding:2px 1px 4px; scroll-padding-inline:4px;
+}
+dialog[data-match-moments] .recorded-rally-moments button {
+  flex:0 0 auto; white-space:nowrap; min-height:44px!important; padding-inline:9px;
+}
+dialog[data-match-moments] [data-testid="recorded-rally-court"] {
+  height:min(55dvh,29rem)!important; max-height:none!important; margin-top:2px!important;
+}
+dialog[data-match-moments] .recorded-rally-transport { gap:4px!important; flex-wrap:wrap!important; }
+dialog[data-match-moments] .recorded-rally-transport button { min-height:44px!important; padding-inline:7px; }
+dialog[data-match-moments] .recorded-rally-transport > span { flex-basis:100%; text-align:right; font-variant-numeric:tabular-nums; }
+@media (max-width:350px) {
+  dialog[data-match-moments] > header strong { max-width:125px; }
+  dialog[data-match-moments] .recorded-rally-transport button { font-size:12px; }
+}

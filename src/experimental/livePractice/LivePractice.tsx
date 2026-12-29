@@ -2383,7 +2383,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           {partnerRole === 'return' ? translated(`You receive. ${warmupPartnerName} covers.`, `Вы принимаете. ${warmupPartnerName} страхует.`)
             : translated(`${warmupPartnerName} receives. Move Alex to cover.`, `${warmupPartnerName} принимает. Двигайте Алекса для страховки.`)}
         </span>}
-        {freeRally && hud.practiceOver && !menuOpen && <PracticeEnd onAgain={() => controls.current?.practiceAgain()} onBack={() => controls.current?.back()} />}
+        {freeRally && hud.practiceOver && !menuOpen && <PracticeEnd ru={locale==='ru'} onAgain={() => controls.current?.practiceAgain()} onBack={() => controls.current?.back()} />}
         {!freeRally && !hud.changeover && !academy && hud.result && outcomeSurface === 'court' && <div className="live-practice-result" data-final={playtest ? hud.set?.winner : undefined}
           data-result-handoff={compactResultHandoff || undefined}
           data-set-outcome={renderedVenue && hud.set?.winner ? (hud.set.winner === 'near' ? 'win' : 'loss') : undefined}
