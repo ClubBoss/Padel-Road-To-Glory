@@ -669,25 +669,25 @@ export function WaveX2Home({
   </>;
   const compactCase = roomFirst && !activeCompetition && Boolean(world?.reward);
   const homeActions = compactCase ? <div className="cn-home-play-row">{actions}{world?.reward}</div> : actions;
-  const workAction = noir && world && noirWork ? <button type="button" data-testid="cn-home-work" aria-haspopup="dialog" disabled={disabled || busyPlay} onClick={() => { leaveHousehold(); openSheet(workSheet.current); }}>
+  const workAction = noir && world && noirWork ? <button type="button" data-testid="cn-home-work" data-home-action-zone="daily" aria-haspopup="dialog" disabled={disabled || busyPlay} onClick={() => { leaveHousehold(); openSheet(workSheet.current); }}>
           <img src={paintedArt("/assets/visual-world/home/camera.webp")} alt="" width={40} height={40} /><span>Work{noirCollect && <small className="cn-home-work-ready" data-testid="cn-home-work-ready">{formatCashCents(world.bankCents)} ready</small>}</span>
         </button> : null;
   const householdRail = noir && world ? <nav className="cn-home-rail" aria-label="Clubhouse shortcuts">
-        <button type="button" data-testid="cw-room-train" disabled={disabled || busyPlay} onClick={() => { leaveHousehold(); onOpenTraining(); }}>
+        <button type="button" data-testid="cw-room-train" data-home-action-zone="daily" disabled={disabled || busyPlay} onClick={() => { leaveHousehold(); onOpenTraining(); }}>
           <img src={paintedArt("/assets/visual-world/home/weights.webp")} alt="" width={40} height={40} /><span>{t('Training','Тренировка')}{world.living && <small className="cn-lh-rail-status" data-testid="cn-lh-home-status">{world.living.pose === 'rest' ? 'Resting' : world.living.pose === 'idle' ? 'Ready' : 'Active'}</small>}</span>
         </button>
         {workAction}
-        {worldCan('gear') && <button type="button" data-testid="cw-room-gear" disabled={disabled || busyPlay} onClick={e => { leaveHousehold(); onOpenWardrobe(e.detail === 0); }}>
+        {worldCan('gear') && <button type="button" data-testid="cw-room-gear" data-home-action-zone="growth" disabled={disabled || busyPlay} onClick={e => { leaveHousehold(); onOpenWardrobe(e.detail === 0); }}>
           <img src={paintedArt("/assets/visual-world/home/bag.webp")} alt="" width={40} height={40} /><span>Wardrobe</span>
         </button>}
-        {noirImprove && <button type="button" data-testid="cn-home-improve" disabled={disabled || busyPlay} onClick={e => { leaveHousehold(); showInvest(e); }}>
+        {noirImprove && <button type="button" data-testid="cn-home-improve" data-home-action-zone="growth" disabled={disabled || busyPlay} onClick={e => { leaveHousehold(); showInvest(e); }}>
           <img className="cn-home-improve-art" src={mobileRoomThumbnail(nextHome?.plate.src ?? plate.src)} alt="" width={40} height={40} decoding="async" /><span>Improve</span>
         </button>}
-        {noirClub && <button type="button" data-testid="cn-home-clubhouse" aria-haspopup="dialog" disabled={disabled || busyPlay} onClick={() => { leaveHousehold(); openClubhouse(); }}>
+        {noirClub && <button type="button" data-testid="cn-home-clubhouse" data-home-action-zone="growth" aria-haspopup="dialog" disabled={disabled || busyPlay} onClick={() => { leaveHousehold(); openClubhouse(); }}>
           <img src={paintedArt(DUET_CLUB_EMBLEMS[frontier.index] ?? DUET_CLUB_EMBLEMS[0]!)} alt="" width={40} height={40} decoding="async" /><span>Club{firstDoors && <small className="cn-home-first-note" data-testid="cn-home-new-doors">{doorsLabel}</small>}{noirSpReady && <i className="cn-action-dot is-gold" aria-label="Skill points ready" />}</span>
         </button>}
-        {roomFirst && world.roomShop && <button type="button" data-testid="cw-room-shop" disabled={disabled || busyPlay} onClick={() => { leaveHousehold(); world.roomShop?.(); }} aria-label="Things for your home"><House size={24} aria-hidden="true"/><span>Decor</span></button>}
-        {roomFirst && world.titles.length > 0 && <button type="button" data-testid="cw-room-trophies" aria-label={t(`Trophy cabinet: ${world.titles.length}`,`Витрина титулов: ${world.titles.length}`)} onClick={e=>{ leaveHousehold(); openCabinet(e.currentTarget,e.detail===0); }}><Trophy size={24} aria-hidden="true"/><span>Titles</span></button>}
+        {roomFirst && world.roomShop && <button type="button" data-testid="cw-room-shop" data-home-action-zone="keepsake" disabled={disabled || busyPlay} onClick={() => { leaveHousehold(); world.roomShop?.(); }} aria-label="Things for your home"><img src="/assets/career-art/things/cactus.webp" alt="" width={40} height={40} /><span>Decor</span></button>}
+        {roomFirst && world.titles.length > 0 && <button type="button" data-testid="cw-room-trophies" data-home-action-zone="keepsake" aria-label={t(`Trophy cabinet: ${world.titles.length}`,`Витрина титулов: ${world.titles.length}`)} onClick={e=>{ leaveHousehold(); openCabinet(e.currentTarget,e.detail===0); }}><img src="/assets/career-art/icons/trophy-club-0.webp" alt="" width={40} height={40} /><span>Titles</span></button>}
       </nav> : null;
   return (
     <div id={noir ? "court-noir-home" : undefined} data-world={world ? '' : undefined} data-first-champion={firstDoors||undefined} data-room-first={roomFirst||undefined} className={'x2-home x2-enter' + (playtest ? ' x7-home' : '') + (room ? ' lh-home' : '') + (experience ? ' freeze-home' : '') + (premiumHome ? ' premium-home-reflow' : '') + (complete ? ' completion-home' : '') + (clubhouse ? ' clubhouse-home' : '') + (visualPilot ? ' pv-home' : '')} data-testid="wx-home-screen">

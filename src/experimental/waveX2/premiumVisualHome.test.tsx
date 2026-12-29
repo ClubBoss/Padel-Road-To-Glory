@@ -239,3 +239,25 @@ it('composes a separate room identity strip, compact earned case beside Play and
   expect(withDoor).toMatch(/data-testid="cn-home-actions"[^>]*data-attention="true"/);
   expect(withDoor).toMatch(/data-testid="cn-home-actions"[^>]*>[\s\S]*?<small>Try Sofia<\/small>/);
 });
+
+it('uses a progressive illustrated household hub without hiding any earned direct action', () => {
+  const html = renderToStaticMarkup(
+    <WaveX2Home state={{...state, cleared: 1, matchSeq: 4, wins: 3}} playtest living experience premium2 clubhouse courtNoir ru={false} t={en=>en}
+      disabled={false} busyPlay={false} onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop} onOpenTraining={noop}
+      onUpgradeHome={noop} onCollect={noop}
+      incremental={{tier:0,tiers:8,world:{titles:['club-0'],roomShop:noop,bankCents:1837,hourCents:100,onCollect:noop,firstChampion:{sofia:noop}},panel:null}} />);
+  const nav = html.match(/<nav class="cn-home-rail"[\s\S]*?<\/nav>/)?.[0] ?? '';
+  for (const [id, zone] of [
+    ['cw-room-train','daily'], ['cn-home-work','daily'], ['cw-room-gear','growth'],
+    ['cn-home-improve','growth'], ['cn-home-clubhouse','growth'],
+    ['cw-room-shop','keepsake'], ['cw-room-trophies','keepsake'],
+  ]) {
+    expect(nav.match(new RegExp('data-testid="'+id+'"','g'))).toHaveLength(1);
+    expect(nav).toMatch(new RegExp('data-testid="'+id+'"[^>]*data-home-action-zone="'+zone+'"'));
+  }
+  expect(nav).toContain('/assets/career-art/things/cactus.webp');
+  expect(nav).toContain('/assets/career-art/icons/trophy-club-0.webp');
+  expect(nav).toContain('$18.37 ready');
+  expect(nav).toContain('Try Sofia');
+  expect(nav.match(/<button /g)).toHaveLength(7);
+});
