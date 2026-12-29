@@ -100,6 +100,9 @@ describe('second glance detail without losing exact Home actions',()=>{
     expect(offersHtml).toContain('data-noir=""');
     expect(offersHtml).toContain('Choose a sponsor');
     expect(offersHtml).toContain('cn-deal-offer-gift');
+    expect(offersHtml).toContain('data-thing="fridge"');
+    expect(offersHtml).toContain('data-thing="coffee"');
+    expect(offersHtml).toContain('data-thing="socks"');
     expect(offersHtml).toContain('>Accept<');
     expect(offersHtml).toContain('Bond 0/5');
     expect(offersHtml).toContain('0/3 kept');
@@ -151,7 +154,7 @@ it('names exact Home goal benefits and only exposes the existing Career selector
  const goal: HorizonGoal={id:'next-club', term:'career',route:'match',have:1,need:2,title:['Next title','Титул'],brings:['sponsor $24/h → $42/h · fame ×3 → ×4, wider clip reach','']};
  const render=(seq:number,choose:boolean,disabled=false,noir=true)=>renderToStaticMarkup(<HomeGoals noir={noir} canChoosePersonalGoal={choose} career={{goals:[goal,{...goal,id:'other',route:'gear'}]}} state={{...state,matchSeq:seq}} inc={{...inc,world:freshWorldBlock()}} routes={{career:()=>{},match:()=>{}}} disabled={disabled} t={t} ru={false}/>);
  const eligible=render(3,true);
- expect(eligible).toContain('Sponsor income');
+ expect(eligible).toContain('<small>Income</small>');
  expect(eligible).toContain('Clip reach');
  expect(eligible).toContain('cn-home-choose-goal');
  expect(eligible).toContain('View only');

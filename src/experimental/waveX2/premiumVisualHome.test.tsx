@@ -261,3 +261,13 @@ it('uses a progressive illustrated household hub without hiding any earned direc
   expect(nav).toContain('Try Sofia');
   expect(nav.match(/<button /g)).toHaveLength(7);
 });
+
+it('uses the actual room thumbnail and club identity for secondary More, without extra routes',()=>{
+ const html=renderToStaticMarkup(<WaveX2Home state={state} playtest living experience premium2 clubhouse courtNoir ru={false} t={en=>en}
+   disabled={false} busyPlay={false} onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop}
+   onOpenTraining={noop} onUpgradeHome={noop} onCollect={noop} incremental={{tier:2,tiers:8,world:{titles:[],bankCents:0},panel:(_athlete,more)=>more}} />);
+ expect(html).toContain('data-testid="cn-more-room-art"');
+ expect(html).toContain('data-testid="cn-more-club-art"');
+ expect(html.match(/data-testid="pv-home-housing"/g)).toHaveLength(1);
+ expect(html.match(/data-testid="wx-home-play"/g)).toHaveLength(1);
+});

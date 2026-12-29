@@ -15,7 +15,7 @@ it('Match-only scoped CSS does not make unrelated screen recipes stale',()=>{
 it('shared, unknown or removed runtime files force refresh of every mapped route',()=>{
  for(const c of [{status:'M',path:'src/experimental/waveX2/WaveX2CareerView.tsx'},{status:'M',path:'public/assets/court.png'},{status:'D',path:'src/experimental/careerWorld/courtNoirMatch.css'},{status:'A',path:'src/new.ts'}])assert.equal(changeImpact([c]).all,true);
  assert.equal(changeImpact([{status:'M',path:'docs/career-world-handoff.md'}]).all,false);
- assert.equal(Object.keys(recipes).length,65);
+ assert.equal(Object.keys(recipes).length,73);
  assert.equal(recipes['UX-S16'].variants.length,2);
  assert(recipes['UX-S16'].variants.every(v=>v.scope==='PARTIAL'));
 });
@@ -33,4 +33,10 @@ it('requires actual case flow and interrupted replay modes, never generic substi
  assert.equal(recipes['UX-U11'].variants[0].sample,'interrupted8');
  assert.equal(recipes['UX-S19'].variants[0].mode,'court-readback');
  assert.match(missingReason('UX-AG01'),/Crown/);
+});
+
+it('uses real isolated Living flow with selector/clock/stop/wake and actual Practice completion',()=>{
+ for(const id of ['UX-S06','UX-S07','UX-S38','UX-U05','UX-AG05','UX-S68'])assert(recipes[id].variants.every(v=>v.sample==='livingFresh'&&v.livingStage));
+ assert.match(missingReason('UX-AG06'),/Living Home 30-set/);
+ for(const id of ['UX-U15','UX-S69'])assert(recipes[id].variants.every(v=>v.mode==='practice-return'&&v.scope==='PARTIAL'));
 });

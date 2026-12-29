@@ -49,7 +49,7 @@ export function DealCard({ noir = false, state, inc, act, disabled = false }: { 
       <header className="cn-deal-head">
         <h2><Handshake size={19} aria-hidden="true" />{now ? activeBrand?.name ?? 'Active contract' : 'Choose a sponsor'}</h2>
         {now ? <span className="cn-deal-badge" data-state={now.end ?? 'open'}>{statusLabel}</span>
-          : <small className="cn-deal-sub">Pick one contract to earn cash &amp; home gifts</small>}
+          : <small className="cn-deal-sub">One at a time</small>}
       </header>
       {now ? <div className="cw-deal-now cn-deal-active">
         <div className="cn-deal-top">
@@ -84,12 +84,11 @@ export function DealCard({ noir = false, state, inc, act, disabled = false }: { 
         const k = kept(o.brand.id), g = thingById(o.brand.gift), earned = k >= GIFT_AFTER;
         return <li key={o.brand.id}><button type="button" data-testid={`cw-deal-${o.brand.id}`} aria-label={`Accept ${o.brand.name}: ${TASKS[o.task].say(o.need)} within ${sets(o.sets)} for ${dollars(o.cents)}`} disabled={busy} onClick={() => run({ op: 'world-deal', brand: o.brand.id })}>
           <BrandLogo id={o.brand.id} />
-          <span className="cw-deal-text">
-            <small>{o.brand.name}<Bond kept={k} labelled /></small>
-            <strong>{TASKS[o.task].say(o.need)}</strong>
-            {g && <em className="cn-deal-offer-gift"><Gift size={12} aria-hidden="true" />{earned ? `${g.name} unlocked` : `${g.name} · ${k}/${GIFT_AFTER} kept`}</em>}
-          </span>
-          <span className="cw-deal-terms"><b className="x2-num">{dollars(o.cents)}</b><span role="img" aria-label={`within ${sets(o.sets)}`}><CalendarDays size={13} aria-hidden="true" />{sets(o.sets)}</span><span className="cn-deal-accept">Accept</span></span>
+          <span className="cn-deal-offer-brand"><strong>{o.brand.name}</strong><Bond kept={k} labelled /></span>
+          <b className="x2-num cn-deal-offer-cash">{dollars(o.cents)}</b>
+          <strong className="cn-deal-offer-task">{TASKS[o.task].say(o.need)}</strong>
+          {g && <em className="cn-deal-offer-gift"><ThingArt id={g.id}/><span>{g.name}<small>{earned ? 'Unlocked' : `${k}/${GIFT_AFTER} kept`}</small></span></em>}
+          <span className="cw-deal-terms"><span role="img" aria-label={`within ${sets(o.sets)}`}><CalendarDays size={13} aria-hidden="true" />{sets(o.sets)}</span><span className="cn-deal-accept">Accept</span></span>
         </button></li>;
       })}</ul>}
       {now && !now.end && state.matchSeq > now.from && <div className="cw-sponsor-end">

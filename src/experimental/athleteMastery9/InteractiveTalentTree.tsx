@@ -1,7 +1,7 @@
 import { NoirPointEntry } from './noirDevelopmentContext';
 import { playerWords } from '../careerWorld/plainWords';
 import { sportingChoiceContactHint } from '../talentV03/ordinaryTechniqueCopy';
-import { BookOpenCheck, Check, ChevronDown, CircleHelp, Crosshair, Droplets, Flame, GitMerge, LayoutGrid, Lock, Mountain, Plus, Sparkles, Trophy, Wind, Zap } from 'lucide-react';
+import { BookOpenCheck, Check, ChevronDown, CircleHelp, Crosshair, Droplets, Flame, GitMerge, LayoutGrid, Lock, Mountain, Plus, Sparkles, Wind, Zap } from 'lucide-react';
 import { useContext, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   availableSp,
@@ -322,7 +322,7 @@ export function InteractiveTalentTree({
           <header>
             <strong><AxisIcon axis={info.family} size={16} />{info.copy.name}</strong>
             <small className={noirDeck ? 'cn-talent-status-pill' : undefined} data-tone={noirDeck ? info.tone : undefined} aria-live="polite">
-              {info.badge}{info.tier > 0 && (noirDeck ? ` · Lv ${info.tier}/3` : courtScenes ? ` · Level ${info.tier} of 3` : ` · ${t('Tier','Уровень')} ${info.tier}/3`)}
+              {noirDeck && info.status === 'ready-to-equip' ? 'Learned' : info.badge}{info.tier > 0 && (noirDeck ? ` · Lv ${info.tier}/3` : courtScenes ? ` · Level ${info.tier} of 3` : ` · ${t('Tier','Уровень')} ${info.tier}/3`)}
             </small>
           </header>
           {info.admitted ? <>
@@ -337,13 +337,17 @@ export function InteractiveTalentTree({
             </div>
             {noirDeck && info.status === 'locked' && (() => {
               const missingRanks = info.requirements.filter(([axis, rank]) => permanentRank(rpg, axis) < rank);
+              if (witness && missingRanks.length > 0 && free > 0 && pointsEntry && !locked) {
+                return <button type="button" className="t3-link-btn am9-node-action is-primary pv-primary"
+                  data-testid="cn-talent-spend-points" onClick={event => bringTool(event.currentTarget.closest('.am9-tree-shell')?.querySelector('[data-testid="cw-tool-attributes-sheet"]'))}>
+                  Spend points · {free} SP free
+                </button>;
+              }
               const tip = !witness && !missingRanks.length
                 ? 'Ranks met — finish 1 set on Matchday to unlock learning.'
                 : !witness
                   ? 'Play 1 Live set on Matchday and build permanent ranks to unlock.'
-                  : free > 0
-                    ? `You have ${free} SP free — tap Spend points below to invest permanent ranks.`
-                    : 'Build permanent ranks via Training or skill points (gear does not qualify).';
+                  : 'Build permanent ranks via Training or skill points (gear does not qualify).';
               return <p className="cn-talent-next-step" data-testid="cn-talent-next-step">
                 <Sparkles size={13} aria-hidden="true" /><span>{tip}</span>
               </p>;
@@ -512,6 +516,15 @@ export function InteractiveTalentTree({
       </button>;
     })}</div>
   </div>;
+  // An empty place shows a real technique that could stand there, nearest first, never three identical blanks.
+  const missingRanks = (info: ReturnType<typeof evaluateTechnique>) => info.requirements.reduce((sum,[axis,need]) => sum + Math.max(0, need - permanentRank(rpg, axis)), 0);
+  const nextForCourt = noirDeck ? allNodes.filter(n => n.admitted && !n.equipped).sort((a,b) => libraryOrder(a)-libraryOrder(b) || missingRanks(a)-missingRanks(b)) : [];
+  const renderNextSlot = (idx: number) => {
+    const next = nextForCourt[idx - used];
+    if (!next) return <button type="button" className="r8-empty cn-kit-empty-btn" aria-label={`Open court slot ${idx+1}: browse techniques`} onClick={openCollection}><Plus size={16} aria-hidden="true" /><span><strong>Open court slot</strong></span></button>;
+    return <button type="button" className="r8-tech-row cn-kit-filled cn-kit-empty-btn" data-family={next.family} data-status={next.status} aria-label={`Open court slot ${idx+1}: ${next.copy.name}, ${libraryMeta(next)}`}
+      onClick={e=>selectTreeNode(next.id,e.detail===0)}><span className="cn-lib-court-frame"><TechniqueCourt id={next.id}/></span><span><strong>{next.copy.name}</strong><small>{libraryMeta(next)}</small></span>{next.status==='locked' ? <Lock size={14} className="r8-tech-end" aria-hidden="true" /> : <Plus size={16} className="r8-tech-end" aria-hidden="true" />}</button>;
+  };
   const fieldKit = noirDeck && <div className="r8-field-kit" data-testid="am9-loadout-dock">
     <div className="r8-kit-head">
       <div className="cn-kit-title-group">
@@ -524,17 +537,19 @@ export function InteractiveTalentTree({
       const target=byId.get(equippedIds[idx]!);
       return <li key={idx} data-slot-index={idx+1} data-filled={Boolean(target) || undefined}>{target ? <button type="button" className="r8-tech-row cn-kit-filled" data-family={target.family}
         onClick={e=>selectTreeNode(target.id,e.detail===0)}><span className="cn-lib-court-frame"><TechniqueCourt id={target.id}/></span><span><strong>{target.copy.name}</strong><small>{target.tier > 0 ? `On court · Lv ${target.tier}/3` : 'On court'}</small></span><span className="r8-tech-end" aria-hidden="true">›</span></button>
-        : <button type="button" className="r8-empty cn-kit-empty-btn" aria-label={`Open court slot ${idx+1}: browse techniques`} onClick={openCollection}><b>{String(idx+1).padStart(2,'0')}</b><span><strong>Open court slot</strong></span><Plus size={16} className="r8-tech-end" aria-hidden="true" /></button>}</li>;
+        : renderNextSlot(idx)}</li>;
     })}</ol>
-    <p className="r8-foot">{used ? 'Tap a worn technique to review or unequip for a full SP refund between sets.' : 'Learn free. Equip for 1 SP each; full refund between sets.'}</p>
+    <p className="r8-foot">{used ? 'Tap to review. Full SP refund between sets.' : '1 SP each. Full refund between sets.'}</p>
     <button className={`x2-btn r8-open-library${used < TECHNIQUE_ACTIVE_CAP_V1 ? ' is-primary' : ''}`} type="button" data-testid="r8-browse-techniques" onClick={openCollection}>{readyCount > 0 ? `Browse techniques · ${readyCount} ready` : 'Browse techniques'}</button>
   </div>;
+  const guideArt = nextForCourt[0]?.id ?? equippedIds[0] ?? 'flat_drive';
   const fieldGuide=noirDeck && <div className="r8-guide"><ol className="cn-guide-steps">
-    <li data-step="unlock"><span className="cn-guide-medallion"><Trophy size={16} aria-hidden="true"/></span><div><strong>01 · Unlock</strong><small>Play 1 ordinary Live set. Meet permanent ranks; gear bonuses do not count.</small></div></li>
-    <li data-step="learn"><span className="cn-guide-medallion is-teal"><BookOpenCheck size={16} aria-hidden="true"/></span><div><strong>02 · Learn for free</strong><small>0 SP. Learned techniques stay unlocked permanently.</small></div></li>
-    <li data-step="equip"><span className="cn-guide-medallion is-gold"><Sparkles size={16} aria-hidden="true"/></span><div><strong>03 · Equip for court</strong><small>Up to {TECHNIQUE_ACTIVE_CAP_V1} active moves, 1 SP each. Unequip between sets for a full SP refund.</small></div></li>
-  </ol><div className="cn-guide-modes" role="group" aria-label="Auto versus Manual behavior">
-    <div className="cn-guide-mode is-auto"><header><Zap size={14} aria-hidden="true"/><strong>Auto</strong></header><p>May trigger equipped moves when the ball and court position fit.</p></div>
+    <li data-step="unlock"><span className="cn-guide-art"><TechniqueCourt id={guideArt}/><Lock size={18} aria-hidden="true"/></span><strong>Unlock</strong><small>Play 1 Live set and raise the ranks it asks for</small></li>
+    <li data-step="learn"><span className="cn-guide-art"><TechniqueCourt id={guideArt}/><BookOpenCheck size={18} aria-hidden="true"/></span><strong>Learn free</strong><small>It stays yours for good</small></li>
+    <li data-step="equip"><span className="cn-guide-art"><TechniqueCourt id={guideArt}/><Sparkles size={18} aria-hidden="true"/></span><strong>Equip</strong><small>1 SP each, up to {TECHNIQUE_ACTIVE_CAP_V1}. Full refund between sets</small></li>
+  </ol><p className="r8-foot">Only your own ranks count, not gear bonuses.</p>
+  <div className="cn-guide-modes" role="group" aria-label="Auto versus Manual behavior">
+    <div className="cn-guide-mode is-auto"><header><Zap size={14} aria-hidden="true"/><strong>Auto</strong></header><p>May play a technique when the ball fits.</p></div>
     <div className="cn-guide-mode is-manual"><header><Crosshair size={14} aria-hidden="true"/><strong>Manual</strong></header><p>You choose every shot. Techniques never override your input.</p></div>
   </div></div>;
   const statusStrip = noirDeck && <div className="cn-talent-status-bar" data-testid="cn-talent-status-bar">

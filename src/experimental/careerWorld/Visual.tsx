@@ -22,7 +22,7 @@ export function Chips({ text, ru, children, named = false }: { text?: Pair; ru: 
   const chips = text ? chipsOf(text[ru ? 1 : 0]) : [];
   if (!chips.length && !children) return null;
   return <span className="cw-chips" data-named={named && !ru || undefined}>{chips.map(c => {
-    const label = named && !ru ? (/^sponsor/i.test(c.label) ? "Sponsor income" : /^fame/i.test(c.label) ? "Clip reach" : undefined) : undefined;
+    const label = named && !ru ? (/^sponsor/i.test(c.label) ? "Income" : /^fame/i.test(c.label) ? "Clip reach" : undefined) : undefined;
     return <span key={c.label} role="img" aria-label={c.label} title={c.label}><c.icon size={15} aria-hidden="true" />{label && <small>{label}</small>}<b className="x2-num">{c.value}</b></span>;
   })}{children}</span>;
 }

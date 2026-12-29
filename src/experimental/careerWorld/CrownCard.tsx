@@ -5,6 +5,9 @@ import { CUP_GATE } from '../longTerm/rankedCup';
 import { crownCall, defended, type CrownCall } from './crown';
 import { CUP_TITLE } from './worldPlace';
 import { pairFace } from './pairFace';
+import { BounceMark, GROUND_PLAY } from './GroundStrip';
+import type { ReactNode } from 'react';
+import type { Ground } from '../livePractice/ground';
 import { GUESTS, worldPairs } from '../longTerm/callPair';
 import { guestWords } from './guests';
 import { EVENINGS } from './guestStories';
@@ -37,6 +40,13 @@ export function CrownBand({ call }: { call: CrownCall }) {
   return <section className="cw-crown" data-testid="cw-crown" data-taken={call.taken || undefined}>
     <img className="cw-crown-emblem" src={emblem} alt="" width={30} height={30} decoding="async" /><span className="cw-crown-text"><strong>{title}</strong><small>{note}</small></span>
     {run > 0 && <span className="cw-crown-run" role="img" aria-label={`Crown defended ${run} in a row`}><b className="x2-num">{run}</b><small>in a row</small></span>}</section>;
+}
+/** Match after the Crown: why the pair came and how this court plays, one quiet caption under the scene. */
+export function MatchStakes({ ground, call, children }: { ground: Ground; call?: CrownCall; children?: ReactNode }) {
+  const guest = call?.guest, [title, note] = !call ? [GROUND_PLAY[ground], undefined] : guest ? ['Old friends', guest.come] : crownWords(call), run = call && !guest ? call.crown.run : 0;
+  return <div className="cn-stakes" data-testid="cn-match-stakes" data-taken={call?.taken || undefined}>
+    {call ? <img src={`/assets/career-art/awards/${guest ? 'team' : call.taken ? 'defence' : 'arena'}.webp`} alt="" width={34} height={34} decoding="async" /> : <BounceMark ground={ground} />}
+    <span><strong>{title}</strong>{note && <small>{note}{run > 0 && ` · ${run} in a row`}</small>}{guest && <Evenings have={guest.evening - 1} />}{call && <small>{GROUND_PLAY[ground]}</small>}</span>{children}</div>;
 }
 /** What the wins for the Crown open: how many are left to the next cup, or that it has just opened. */
 function roadWords(world: WorldBlock, road: Pick<CupProgress, 'gate' | 'open'> | undefined): string | undefined {

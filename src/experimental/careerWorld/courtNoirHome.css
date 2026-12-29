@@ -1132,9 +1132,10 @@
 #court-noir-home .cn-invest li[data-best] .cn-invest-state{color:#e8d28b}
 
 #court-noir-home .cw-goals[data-noir] .cw-chips[data-named] { display:grid; justify-items:start; gap:4px; }
-#court-noir-home .cw-goals[data-noir] .cw-chips[data-named] > span { display:flex; flex-wrap:wrap; column-gap:4px; min-width:0; }
+#court-noir-home .cw-goals[data-noir] .cw-chips[data-named] > span { display:flex; align-items:center; column-gap:5px; min-width:0; padding:0; background:none; white-space:nowrap; }
 #court-noir-home .cw-goals[data-noir] .cw-chips[data-named] small { font:600 11px/1.15 var(--cn-body); color:var(--cn-muted); }
-#court-noir-home .cw-goals[data-noir] .cn-home-choose-goal { min-height:44px; width:100%; display:flex; align-items:center; justify-content:center; gap:6px; }
+/* One gold action per sheet: choosing another goal is a quiet link under it. */
+#court-noir-home#court-noir-home .cw-goals[data-noir] .cn-home-choose-goal { min-height:44px; width:100%; display:flex; align-items:center; justify-content:center; gap:6px; padding:0; border:0; background:none; box-shadow:none; color:var(--cn-gold); font:650 14px/1.2 var(--cn-body); letter-spacing:0; text-transform:none; }
 #court-noir-home .cw-goals[data-noir] .cn-home-other-route { grid-column:2; display:flex; align-items:center; gap:4px; color:var(--cn-muted); font:600 11px/1.2 var(--cn-body); margin-top:-8px; }
 
 /* Ordinary career: one uninterrupted room, separate identity, and two
@@ -1561,4 +1562,25 @@
     width: 56px;
     height: 52px;
   }
+}
+
+/* The secondary More shelf stays secondary: existing disclosures with real
+   room, club and sporting art, not another equal-grid Home dashboard. */
+#court-noir-home[data-room-first] [data-deck-panel=more] :is(.cn-archive-fold,.pv-home-disclosure) {
+ border:0;border-bottom:1px solid #3b5357;border-radius:0;background:none;overflow:visible;box-shadow:none
+}
+#court-noir-home[data-room-first] [data-deck-panel=more] :is(.cn-archive-fold,.pv-home-disclosure)[open] {
+ background:#1b2d34;border:1px solid #435a5b;border-radius:12px;overflow:hidden
+}
+#court-noir-home[data-room-first] [data-deck-panel=more] :is(.cn-archive-fold,.pv-home-disclosure) > summary {
+ min-height:58px;padding:6px 7px;gap:10px
+}
+#court-noir-home[data-room-first] [data-deck-panel=more] .cn-archive-art {
+ width:46px;height:46px;background:radial-gradient(ellipse at 50% 50%,#3d5554,#193039 75%);border:1px solid #52625d;border-radius:11px;box-shadow:0 2px 0 #0d1d23
+}
+#court-noir-home[data-room-first] [data-deck-panel=more] .cn-archive-art img {
+ width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 2px 1px #0c171b88)
+}
+#court-noir-home[data-room-first] [data-deck-panel=more] :is(.cn-archive-fold,.pv-home-disclosure) > summary:active .cn-archive-art {
+ transform:translateY(1px);box-shadow:inset 0 1px 2px #0b171d
 }

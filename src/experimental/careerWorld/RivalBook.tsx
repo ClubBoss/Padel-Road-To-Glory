@@ -51,11 +51,10 @@ function MatchNotebook({state,world,onGo,book}:BookProps & {book:readonly BookPa
         <span className="cn-h2h-bar" aria-hidden="true"><i style={{width:`${winShare}%`}}/></span>
       </div>}
       <span className="cn-matchup-last">{score(featured)}{featuredMemory?.run!==undefined&&featuredMemory.run<=-2? ` · ${-featuredMemory.run} losses in a row`:''}</span>
-      <div className="cn-rival-progress" data-testid="cn-rival-progress">
-        <RivalStars stars={featured.stars}/>
-        <b>{featured.stars.length}/{STARS.length} stars</b>
+      <div className="cn-rival-progress" data-testid="cn-rival-progress" role="group" aria-label={`Ways to beat them: ${featured.stars.length} of ${STARS.length} done`}>
+        <small>Beat them <b>{featured.stars.length}/{STARS.length} ways</b></small>
+        <ul>{STARS.map(s=>{const [Icon,name]=MARK[s],won=featured.stars.includes(s);return <li key={s} data-won={won||undefined} aria-label={`${name}: ${won?'done':'not yet'}`}><Icon size={17} strokeWidth={2.6} aria-hidden="true"/><span>{name}</span></li>;})}</ul>
       </div>
-      <small className="cn-star-micro-key" aria-hidden="true">Balanced · Net · Defence · 4:0</small>
       {lead&&onGo&&<button type="button" className="x2-cta is-block" data-name={lead.name} data-testid="cn-rival-prepare" onClick={e=>pick(lead,e.detail===0)}>Prepare set <ChevronRight size={16} aria-hidden="true"/></button>}</article>}
     {state.tour?.active?<p>New matches after the Arena tour</p>:state.draft?<p>Finish your current set first</p>:null}
     {rest.length>0&&<details className="cn-book-fold" open={!featured||undefined}><summary>{featured?'Other pairs':'Pairs'} · {rest.length}</summary><ul className="cn-contacts">{rest.map(p=>{
