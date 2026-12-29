@@ -807,7 +807,7 @@ export function WaveX2Matchday({
               onClick={() => choose({ kind: 'title' })}
             >
               {!premiumOrdinary && worldFirst ? <span className="wf-rival-art" aria-hidden="true"><X3PairArt name={frontier.champion.name} variant="chip" eager /></span> : <Trophy size={13} aria-hidden="true" />}
-              {allCleared ? t('Arena final', 'Финал арены') : t('Title set', 'Титул')}
+              {allCleared ? t('Arena final', 'Финал арены') : careerWorldPage() && !ru ? `Title · ${frontier.champion.name}` : t('Title set', 'Титул')}
             </button>
           ));
   const opponentPreparation = <>
@@ -893,7 +893,7 @@ export function WaveX2Matchday({
         {!premiumOrdinary && firstLiveGuide}
         {!premiumOrdinary && firstLiveGuide && programStakes}
         {premiumOrdinary && titlePick}
-        {matchProgram ? (draft ? <span className="match-program-label">{t('Lineup saved', 'Состав сохранён')}</span> : null) : <span className="x2-chip x2-num" aria-label={t('Career wins and losses', 'Победы и поражения в карьере')}>
+        {matchProgram ? (draft ? <span className="match-program-label">{careerWorldPage() && !ru && savedPhase === 'paused' ? 'Score saved' : t('Lineup saved', 'Состав сохранён')}</span> : null) : <span className="x2-chip x2-num" aria-label={t('Career wins and losses', 'Победы и поражения в карьере')}>
           <Trophy size={12} aria-hidden="true" />
           {state.wins}–{Math.max(0, state.matchSeq - state.wins)}
         </span>}
@@ -966,7 +966,7 @@ export function WaveX2Matchday({
   const prepareButton = calm && prepared && <button type="button" data-testid="cw-prepare-open" aria-haspopup="dialog" onClick={() => openSheet(prepareSheet.current)}>
     <Users size={18} aria-hidden="true" />Match preparation</button>;
   const practiceAction = careerWorldPage() && !quickRunning && !finished && livePairRpg && <button type="button" className="cw-practice-open" data-testid="cw-practice-open" ref={practiceButton} disabled={disabled || pending} onClick={openPractice}>
-    <Target size={18} aria-hidden="true" />Practice <small>30 s · no score</small></button>;
+    <Target size={18} aria-hidden="true" />{ru ? 'Practice' : 'General practice'} <small>30 s · no score</small></button>;
   const tacticAction = (premiumOrdinary || premiumTitlePrep && careerWorldPage()) && <p className="pv-tactic-action" aria-live="polite" data-testid="pv-tactic-action">
     {careerWorldPage() ? WORLD_PLAN_HINT[lang][displayPlan] : displayPlan === 'net_pressure' ? t('Look to move up and take the net.', 'Старайтесь занять позицию у сетки.')
       : displayPlan === 'patient_defense' ? t('Stay deeper and work the rally.', 'Оставайтесь глубже и держите мяч в игре.')
@@ -1322,7 +1322,7 @@ export function WaveX2Matchday({
           <strong>{PLAN_LABELS[lang][displayPlan]}</strong>
           <p className="x2-small" data-testid="wx-frozen-lineup">
             {t('Saved pair', 'Сохранённая пара')}: {state.athlete.athleteName} &amp; {partner.name}
-            {frozenKitCount > 0 && <> · {t(`${frozenKitCount} archive kit item${frozenKitCount === 1 ? '' : 's'} locked`, `Предметов из коллекции: ${frozenKitCount}`)}</>}
+            {frozenKitCount > 0 && <> · {t(`${frozenKitCount} gear item${frozenKitCount === 1 ? '' : 's'} locked`, `Предметов из коллекции: ${frozenKitCount}`)}</>}
           </p>
           {frozenReceiving ?? <p className="x2-small">{t('Default receiving formation', 'Обычная расстановка на приёме')}</p>}
         </div> : living ? <LivingPlans records={rivalName ? planRecords?.(rivalName) : undefined} plan={displayPlan} labels={PLAN_LABELS[lang]} onSelect={onSelectPlan} locked={Boolean(draft) || livePreparationBusy} t={t}/> :
