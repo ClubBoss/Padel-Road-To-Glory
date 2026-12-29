@@ -168,7 +168,7 @@ export function readLoss(d: DeltaState, world: WorldBlock, fact: SetFact, direct
   if (!d.development?.home && !d.training && !d.development?.coach) {
     const gap = rivalGap(d, fact.rival), own = AXES.find(a => direction.includes(a) && canTrain(a) && gap && gap.theirs - gap.yours <= 1);
     const axis = (weak?.axis && canTrain(weak.axis) ? weak.axis : undefined) ?? own ?? (gap?.axis && canTrain(gap.axis) ? gap.axis : undefined);
-    if (axis && canTrain(axis)) advice.push({ id: 'drill', axis, why: weak?.axis === axis ? ['This is what fell in the set', 'Именно это просело в сете'] : axis === own ? ['Your chosen direction', 'Ваше направление'] : ['Base attribute gap, not a match diagnosis', 'Они тренировали это больше'] });
+    if (axis && canTrain(axis)) advice.push({ id: 'drill', axis, why: weak?.axis === axis ? ['Training suggestion · This is what fell in the set', 'Именно это просело в сете'] : axis === own ? ['Training suggestion · Your chosen direction', 'Ваше направление'] : ['Optional training · Base stats, not why you lost', 'Они тренировали это больше'] });
   }
   const other = otherPair(d, world, fact.champion || fact.event ? undefined : fact.rival);
   if (other) advice.push(other);

@@ -664,7 +664,7 @@ function LossCoach({ read, part, onFix, busy, ru, living = false, diagnosis, obs
     {advice.map(a => { if (a.id === 'pair') return onFix ? <OtherPairRow key={a.id} pair={a} disabled={busy} onFix={onFix} /> : null;
       const Icon = a.id === 'plan' ? PLAN_ICON[a.plan] : AXIS_ICON[a.axis], fixes: readonly Fix[] | undefined = a.id === 'drill' ? [{ do: 'drill', axis: a.axis }] : a.choice ? [{ do: 'choose', choice: a.choice }, { do: 'plan', plan: a.plan }] : undefined;
       const what = a.id === 'plan' ? (ru ? `Реванш · ${l(PLAN_NAME[a.plan])}` : `Rematch · ${l(PLAN_NAME[a.plan])}`) : living && !ru ? `Train ${l(AXIS_NAME[a.axis])}` : `${l(AXIS_NAME[a.axis])} · ${ru ? '1 мин' : '1 min'}`;
-      const body = <><Icon size={22} aria-hidden="true" /><span><strong>{what}</strong><small>{a.id==='drill'&&!ru?'Training suggestion · ':''}{l(a.why)}</small></span></>;
+      const body = <><Icon size={22} aria-hidden="true" /><span><strong>{what}</strong><small>{l(a.why)}</small></span></>;
       return fixes && onFix ? <button key={a.id} type="button" data-testid={`cw-loss-${a.id}`} disabled={busy} onClick={e => onFix(fixes, e.detail === 0)}>{body}<Play size={16} aria-hidden="true" /></button> : <p key={a.id} data-testid={`cw-loss-${a.id}`}>{body}</p>; })}
     {primary?.kind === 'practice' && onFix && <button type="button" data-testid="cw-loss-practice" disabled={busy} onClick={e => onFix([{ do: 'practice' }], e.detail === 0)}>
       <Crosshair size={22} aria-hidden="true" /><span><strong>Try in Practice</strong><small>30s · no score</small></span><Play size={16} aria-hidden="true" />
