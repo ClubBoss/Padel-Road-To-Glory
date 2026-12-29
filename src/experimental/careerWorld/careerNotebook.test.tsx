@@ -47,6 +47,9 @@ describe('English career notebook',()=>{
     expect(html).toContain('Win a set with Defence.');
     expect(html).toContain('Take lesson');
     expect(html).toContain('1 of 6');
+    expect(html.match(/data-lesson-step=/g)).toHaveLength(6);
+    expect(html.match(/data-lesson-current="true"/g)).toHaveLength(1);
+    expect(html).not.toContain('data-lesson-earned="true"');
     expect(html).toMatch(/data-testid="cw-mentor-1"[^>]*disabled=""/);
     expect(render(state,inc,false)).not.toContain('cn-mentor-focus');
   });
@@ -124,10 +127,11 @@ describe('English career notebook',()=>{
     const i={...inc,world:{...inc.world!,seq:10,titles:[['club-0',8,'Inez & Dani',4,2] as const],moments:[['pair-5:partner_mateo',5] as const,['wins-3:Mia & Leo',4] as const]}};
     const markup=renderToStaticMarkup(<Chronicle notebook inc={i} t={x=>x} ru={false}/>);
     expect(markup).toContain('data-memory-type="Partnership"');
-    expect(markup).toContain('/assets/career-art/awards/team.webp');
+    expect(markup).toContain('cn-album-memories');
+    expect(markup).toContain('data-memory-portrait="true"');
     expect(markup).toContain('5 sets with Mateo');
     expect(markup).toContain('data-memory-type="Rival milestone"');
-    expect(markup).toContain('/assets/career-art/awards/rivals.webp');
+    expect(markup).toContain('data-memory-portrait="true"');
     expect(markup).toContain('3 wins over Mia &amp; Leo');
     expect(renderToStaticMarkup(<Chronicle inc={i} t={x=>x} ru={false}/>)).not.toContain('data-memory-type');
   });
@@ -226,6 +230,8 @@ describe('English career notebook',()=>{
     const peopleHtml=renderToStaticMarkup(<StoryBoard courtNoir state={progress} inc={inc} tab="people" seen={0} onTab={()=>{}} onScene={()=>{}} ru={false}/>);
     expect(peopleHtml).toContain('data-spotlight-scene="true"');
     expect(peopleHtml).toContain('New scene ready');
+    expect(peopleHtml.match(/data-primary-scene="true"/g)).toHaveLength(1);
+    expect(peopleHtml).toContain('cn-contacts-list');
     expect(peopleHtml).toContain('cn-person-pips');
     expect(peopleHtml).toContain('cn-person-meter');
     expect(peopleHtml).toContain('Town baker');

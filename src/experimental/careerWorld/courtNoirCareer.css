@@ -1994,3 +1994,66 @@
 .x2 .cn-stats-page .cn-stats-rivals h3{font-size:16px;margin:0 4px}
 
 @media(min-width:370px){.cn-road-emblem{width:57px;height:57px}.x2 .cn-trophy-road button .cn-road-emblem img{width:54px;height:54px}.x2 .cn-trophy-road>li:before{top:62px}.x2 .cn-trophy-road li>button>strong{font-size:13px}}
+
+/* Personal career, not an accounting ledger. These three existing English
+   notebook routes retain their direct buttons and authoritative milestones. */
+.cn-mentor-focus header {min-height:116px;gap:14px;padding:12px;background-position:center 42%}
+.cn-mentor-focus header img {width:96px;height:96px;box-shadow:0 3px 10px #0008;}
+.cn-mentor-focus header .cn-mentor-steps {display:flex;gap:4px;align-items:center;margin-top:3px;text-shadow:none}
+.cn-mentor-steps i {width:22px;height:22px;display:grid;place-items:center;border-radius:7px;background:#12252b;border:1px solid #486166;color:#a8bcbe;font:700 11px/1 var(--cn-body,inherit);font-style:normal}
+.cn-mentor-steps i[data-lesson-earned] {background:#35534c;border-color:#8dd2b8;color:#aee9d8}
+.cn-mentor-steps i[data-lesson-current] {background:#e6c471;border-color:#f8dfa3;color:#172923;box-shadow:0 2px 0 #9e7739}
+.cn-mentor-lesson {gap:7px}
+.cn-mentor-choices button:not(:disabled){background:linear-gradient(150deg,#263c42,#14282e);box-shadow:inset 0 1px 0 #d1e7da12,0 2px 0 #0e1e24}
+.cn-mentor-choices button[aria-pressed=true]{background:linear-gradient(150deg,#3a4942,#263b3c);border-color:#d6b86a}
+.cn-mentor-choices button:active:not(:disabled){transform:translateY(1px);box-shadow:inset 0 1px 2px #0b171e}
+@media(max-height:650px) and (orientation:portrait){
+ .cn-mentor-focus header{min-height:84px;padding:8px;gap:9px}
+ .cn-mentor-focus header img{width:68px;height:68px}
+ .cn-mentor-focus header .cn-mentor-steps{gap:3px;margin-top:0}
+ .cn-mentor-steps i{width:18px;height:18px;border-radius:5px}
+ .cn-mentor-lesson{gap:5px}
+}
+
+/* Earned memories become portrait-led album entries. All tiles still open
+   their actual existing memory directly, date and score stay on the card. */
+.cn-album-list .cn-album-memories{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.x2 .cn-album-list .cn-album-memories li .cw-moment-open{grid-template-columns:minmax(0,1fr);grid-template-rows:64px minmax(0,1fr);gap:7px;align-items:start;position:relative;min-height:136px;padding:8px;background:linear-gradient(155deg,#263c40,#15292e);box-shadow:inset 0 1px 0 #e3f5dc13,0 2px 0 #0d1c21}
+.cn-album-list .cn-album-memories li .cw-art {height:64px;width:100%;align-self:center;justify-self:stretch;border-radius:8px;background:radial-gradient(ellipse at 50% 45%,#42564b,#21373c 66%,#192c33);border:1px solid #52605b}
+.cn-album-list .cn-album-memories li[data-memory-portrait] .cw-art{background:radial-gradient(ellipse at 50% 45%,#405d60,#20363d 72%,#192c33)}
+.cn-album-list .cn-album-memories .cw-art .cw-face{width:58px;height:58px;object-fit:cover;border:1px solid #d0b778;border-radius:8px}
+.cn-album-list .cn-album-memories .cw-art .x2-pair{height:60px;width:104px;max-width:100%;display:grid;place-items:center}
+.cn-album-list .cn-album-memories .cw-art .cw-award-art{width:58px;height:58px}
+.cn-album-list .cn-album-memories .cn-album-copy{gap:2px}
+.cn-album-list .cn-album-memories .cn-album-copy strong{font-size:14px;line-height:1.18;overflow-wrap:break-word}
+.cn-album-list .cn-album-memories .cn-album-copy .cn-memory-type {font-size:11px;color:#e6c98d}
+.cn-album-list .cn-album-memories .cn-album-copy small:last-child{font-size:12px;padding-inline-end:12px}
+.cn-album-list .cn-album-memories .cn-album-open{position:absolute;right:7px;bottom:8px;color:#bdcbc8}
+.x2 .cn-album-list .cn-album-memories li .cw-moment-open:active{transform:translateY(1px);box-shadow:inset 0 1px 3px #07171d}
+.x2 .cn-album-list li[data-testid=cn-album-feature] .cw-moment-open{background:radial-gradient(ellipse at 12% 20%,#675c39,#2d403e 42%,#172a31 86%);box-shadow:inset 0 1px 0 #e9d48b33}
+.cn-album-list li[data-testid=cn-album-feature] .cn-album-open{width:100%;min-height:44px;box-shadow:0 3px 0 #94713b}
+.x2 .cn-album-list li[data-testid=cn-album-feature] .cw-moment-open:active .cn-album-open{transform:translateY(1px);box-shadow:0 1px 0 #94713b}
+@media(max-width:350px) {
+ .cn-album-list .cn-album-memories{gap:6px}
+ .x2 .cn-album-list .cn-album-memories li .cw-moment-open{padding:6px;gap:5px}
+}
+
+/* Contacts: a featured scene is a destination, while the known faces and
+   every previously unlocked scene remain directly tappable in the quieter ledger. */
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-contacts-list > li:not([data-spotlight-scene]) {
+  background:none;border:0;border-bottom:1px solid #31484c;border-radius:0;padding:7px 3px;gap:2px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-contacts-list > li:not([data-spotlight-scene]) .cn-person-role {
+  padding:0;background:none;border:0;border-radius:0;font-size:12px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-contacts-list > li:not([data-spotlight-scene]) .cn-folio-scenes {padding-inline-start:63px;gap:4px}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-contacts-list > li:not([data-spotlight-scene]) .cn-folio-scenes > button {
+  min-height:44px;padding:5px 7px;border-color:#3b5357;background:#1a2e33;color:#d1e1dd;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-contacts-list > li:not([data-spotlight-scene]) .cn-folio-scenes > button[data-unread]{color:#f3dba2;border-color:#7c6b45}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-contacts-list > li[data-spotlight-scene] .cn-person-head{grid-template-columns:70px minmax(0,1fr)}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-contacts-list > li[data-spotlight-scene] .cn-person-avatar{width:70px;height:70px;box-shadow:0 3px 10px #0006}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-contacts-list > li[data-spotlight-scene] .cn-folio-scenes > button[data-primary-scene] {
+  flex:1 0 100%;justify-content:center;min-height:46px;border:0;background:linear-gradient(110deg,#f6dfa0,var(--cnc-gold-deep,#e8b84e));color:#172319;font-weight:800;font-size:14px;box-shadow:0 3px 0 #987337
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-contacts-list > li .cn-folio-scenes > button:active{transform:translateY(1px);box-shadow:inset 0 1px 2px #0b171d}

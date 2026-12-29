@@ -134,8 +134,8 @@ export function MentorBoard({ notebook=false, first, state, inc, act, disabled, 
     return <section className="cn-mentor-panel" data-testid="cw-mentors">
       <div className="cn-mentor-focus" data-testid="cn-mentor-focus">
         <header style={{backgroundImage:`linear-gradient(90deg,rgba(10,24,30,.2),rgba(10,24,30,.9)), ${clubLayers(shown,funded)}`}}>
-          <img src={coach.face.src} alt="" width={86} height={86} decoding="async"/>
-          <span><small>{coach.school}</small><strong>{coach.face.name}</strong><small>{completed}/6 lessons complete</small></span>
+          <img src={coach.face.src} alt="" width={96} height={96} decoding="async"/>
+          <span><small>{coach.school}</small><strong>{coach.face.name}</strong><small>{completed}/6 lessons complete</small><span className="cn-mentor-steps" role="img" aria-label={`${completed} of 6 lessons completed`}>{LESSONS.filter(l=>l.mentor===shown).map(l=>{const earned=world.lessons.some(([id])=>id===l.id);return <i key={l.id} data-lesson-step={l.step} data-lesson-earned={earned||undefined} data-lesson-current={row?.lesson.id===l.id&&!row.lock||undefined}>{earned?<Check size={13} aria-hidden="true"/>:l.step}</i>;})}</span></span>
         </header>
         <div className="cn-mentor-lesson" data-testid="cw-lesson" data-active={mine||undefined}>
           <small>{mine?'Active lesson':row?`Lesson ${row.lesson.step} of 6`:'School completed'}</small>
@@ -143,7 +143,7 @@ export function MentorBoard({ notebook=false, first, state, inc, act, disabled, 
           {row&&<p>{row.lesson.task[0]}</p>}
           {row&&!row.lock&&<div className="cn-chapter-progress"><progress max={row.lesson.need} value={mine?world.active!.marks.length:0} aria-label="Lesson progress"/><span>{mine?world.active!.marks.length:0}/{row.lesson.need}</span></div>}
           {row?.lock&&<p className="cn-mentor-lock"><Lock size={16} aria-hidden="true"/>{LOCK[row.lock][0]}</p>}
-          {row&&!row.lock&&!mine&&<><button type="button" className="x2-cta is-block" data-testid={`cw-lesson-${row.lesson.id}`} disabled={busy} onClick={()=>run({op:'world-lesson',id:row.lesson.id})}>Take lesson</button><small>Complete it to unlock the next lesson.</small></>}
+          {row&&!row.lock&&!mine&&<><button type="button" className="x2-cta is-block" data-testid={`cw-lesson-${row.lesson.id}`} disabled={busy} onClick={()=>run({op:'world-lesson',id:row.lesson.id})}>Take lesson</button></>}
           {mine&&row&&!row.lock&&<><NeedList needs={needs} ru={false}/><button type="button" className="x2-cta is-block" data-testid="cw-lesson-go" disabled={busy||start.kind==='wait'||(start.kind==='match'&&!onPrepare)} onClick={e=>start.kind==='drill'?run({op:'world-drill',drill:[start.axis,0]}):onPrepare?.(needs,e.detail===0)}>{start.kind==='drill'?'Start drill · 1 min':start.kind==='wait'?'Drill running':'Prepare the set'}</button><button type="button" className="x2-btn is-quiet" data-testid={`cw-lesson-${row.lesson.id}`} disabled={busy} onClick={()=>run({op:'world-lesson',id:null})}>Leave lesson</button></>}
           {notice&&<blockquote className="cn-mentor-note" data-testid="cw-mentor-eye">{notice}</blockquote>}
           {note}
@@ -532,8 +532,7 @@ function EntryArt({ row, ru }: { row: Entry; ru: boolean }) {
   const lesson = row.kind === 'lesson' ? lessonById(row.id.slice(7)) : undefined, face = lesson && clubMentor(lesson.mentor, ru)?.face.src;
   return face ? <img className="cw-face" src={face} alt="" loading="lazy" decoding="async" /> : <Star strokeWidth={1.4} aria-hidden="true" />;
 }
-/** The album is an earned record, not a second list of portraits. Keep the
- * people and match detail on the opened page, and distinguish the memory here. */
+/** Type-specific artwork for memories which are not about a particular person. */
 const MOMENT_TYPE: Readonly<Record<Moment['kind'],string>> = {
   run:'Winning streak',lead:'Rival milestone',gap:'Comeback',peak:'Athlete growth',century:'Career milestone',wins:'Rival milestone',pair:'Partnership',skill:'Sporting feat'
 };
@@ -544,7 +543,12 @@ function memoryType(row:Entry):string {
   if(row.kind==='rival') return 'Rival breakthrough';
   return 'Achievement';
 }
+function memoryHasPortrait(row:Entry):boolean {
+  const deed=row.deed?deedById(row.deed):undefined;
+  return row.kind==='lesson'||row.kind==='rival'||Boolean(row.moment?.partner||row.moment?.rival||(deed?.who&&(deed.family==='partners'||deed.family==='rivals')));
+}
 function MemoryEmblem({row}:{row:Entry}) {
+  if(memoryHasPortrait(row))return <EntryArt row={row} ru={false}/>;
   if(row.kind==='title') return <EntryArt row={row} ru={false}/>;
   const m=row.moment, deed=row.deed?deedById(row.deed):undefined;
   const art=m?(m.axis? `/assets/career-art/gym/${m.axis}-1.webp`:MOMENT_ART[m.kind]??awardArt('tactics')):
@@ -589,10 +593,10 @@ export function Chronicle({ notebook=false, inc, album, t, ru }: { notebook?:boo
   if (!rows.length) return null; // An empty shelf says nothing on day one.
   if (notebook&&!ru) {
     const lead=rows.find(row=>row.kind==='title')??rows[0]!, other=rows.filter(row=>row!==lead);
-    const item=(row:Entry,feature=false)=><li key={row.id} data-kind={row.kind} data-memory-type={memoryType(row)} data-testid={feature?'cn-album-feature':undefined}><AlbumButton onOpen={open&&(opener=>open(row,opener))}>
+    const item=(row:Entry,feature=false)=><li key={row.id} data-kind={row.kind} data-memory-type={memoryType(row)} data-memory-portrait={memoryHasPortrait(row)||undefined} data-testid={feature?'cn-album-feature':undefined}><AlbumButton onOpen={open&&(opener=>open(row,opener))}>
       <span className="cw-art"><MemoryEmblem row={row}/></span><span className="cn-album-copy"><small className="cn-memory-type">{feature?(row.kind==='title'?'Latest title':'Latest moment · '+memoryType(row)):memoryType(row)}</small><strong>{l(row.title).split(': club title')[0]}</strong>{row.score&&<b>{row.score}</b>}<small>{setLabel(world,row.seq,false)}</small></span>{open&&<span className="cn-album-open">{feature?'Open memory':<ArrowRight size={16} aria-hidden="true"/>}</span>}
     </AlbumButton></li>;
-    return <section className="cn-album-list" data-testid="cw-chronicle"><ol aria-label="Featured earned memory">{item(lead,true)}</ol>{other.length>0&&<><h3>Career memories · {other.length}</h3><ol>{(all?other:other.slice(0,5)).map(row=>item(row))}</ol>{!all&&other.length>5&&<button type="button" className="x2-btn is-quiet" data-testid="cw-chronicle-all" onClick={()=>setAll(true)}>All {other.length} memories</button>}</>}{page}</section>;
+    return <section className="cn-album-list" data-testid="cw-chronicle"><ol aria-label="Featured earned memory">{item(lead,true)}</ol>{other.length>0&&<><h3>Career memories · {other.length}</h3><ol className="cn-album-memories" aria-label="Earned memories">{(all?other:other.slice(0,6)).map(row=>item(row))}</ol>{!all&&other.length>6&&<button type="button" className="x2-btn is-quiet" data-testid="cw-chronicle-all" onClick={()=>setAll(true)}>All {other.length} memories</button>}</>}{page}</section>;
   }
   return <Fold id="cw-chronicle" open icon={<BookOpen size={20} aria-hidden="true" />} title={t('Album', 'Летопись')} aside={rows.length || undefined}>
     <ol className="cw-shelf" tabIndex={0} aria-label={t('Career moments, newest first', 'Моменты карьеры, сначала новые')}>

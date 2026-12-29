@@ -101,6 +101,7 @@ function People({ state, inc, onScene, ru, notebook }: { notebook?: boolean; sta
     const featuredId = met.find(unseen)?.person.id;
     const personRow = ({ person, open, have, need, met: reached }: typeof rows[number]) => {
       const isSpotlight = person.id === featuredId;
+      const primary = isSpotlight ? [...scenes].reverse().find(n=>n<=open&&!seen.includes(sceneMark(person.id,n))) : undefined;
       const pct = Math.min(1, have / Math.max(1, need));
       const nextText = !reached
         ? 'Later club'
@@ -121,11 +122,11 @@ function People({ state, inc, onScene, ru, notebook }: { notebook?: boolean; sta
             {reached && open < 3 && <span className="cn-person-meter" style={part(pct)} aria-hidden="true"><i /></span>}
           </div>
         </div>
-        {open > 0 && <div className="cn-folio-scenes">{scenes.filter(n=>n<=open).map(n=>{const unread=!seen.includes(sceneMark(person.id,n)),label=PERSON_EVENT_LABELS[person.id][n-1]!;return <button key={n} type="button" data-testid={`cw-person-${person.id}-${n}`} aria-label={`${unread?'Read':'Replay'} ${NAMES[person.id][0]}: ${label}`} data-unread={unread||undefined} data-latest-scene={n===open||undefined}
+        {open > 0 && <div className="cn-folio-scenes">{scenes.filter(n=>n<=open).map(n=>{const unread=!seen.includes(sceneMark(person.id,n)),label=PERSON_EVENT_LABELS[person.id][n-1]!;return <button key={n} type="button" data-testid={`cw-person-${person.id}-${n}`} aria-label={`${unread?'Read':'Replay'} ${NAMES[person.id][0]}: ${label}`} data-unread={unread||undefined} data-latest-scene={n===open||undefined} data-primary-scene={n===primary||undefined}
           onClick={()=>onScene(`${person.id}-${n}`)}>{unread ? <Play size={13} fill="currentColor" aria-hidden="true" /> : <Check size={13} aria-hidden="true" />}<span>{label}</span>{unread&&n===open&&<i className="cn-scene-new" aria-hidden="true"/>}</button>})}</div>}
       </li>;
     };
-    return <div className="cn-folio"><ul className="cn-folio-people">{met.map(personRow)}</ul>{later.length > 0 && <details className="cn-folio-fold">
+    return <div className="cn-folio"><ul className="cn-folio-people cn-contacts-list">{met.map(personRow)}</ul>{later.length > 0 && <details className="cn-folio-fold">
       <summary>Later clubs · {later.length} {later.length === 1 ? 'contact' : 'contacts'}</summary><ul className="cn-folio-people is-later">{later.map(personRow)}</ul></details>}</div>;
   }
   return <ul className="cw-people">{peopleOf(state, inc.world!).map(({ person, open, have, need, met }) => { const [Icon, en, rus] = NEED[person.by], name = l(NAMES[person.id]); return <li key={person.id} data-testid={`cw-person-${person.id}`} data-met={met || undefined}>

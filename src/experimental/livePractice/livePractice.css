@@ -2208,3 +2208,60 @@
   font-size: 12px;
   line-height: 1.32;
 }
+
+/* Career court break: one warm action over the frozen court.
+   Keep the existing options and stat authority, without a stack of cards. */
+.live-practice[lang="en"][data-ux-direction="clubhouse"] .live-finish:has(.road10-pause-actions) .clubhouse-court-heading > strong {
+  font-size: clamp(1.3rem, 5.6vw, 1.55rem);
+}
+.live-practice[lang="en"][data-ux-direction="clubhouse"] .live-finish:has(.road10-pause-actions) .clubhouse-pause-matchup {
+  background: transparent;
+  border: 0;
+  padding: 4px 0;
+}
+.live-practice[lang="en"][data-ux-direction="clubhouse"] .live-finish:has(.road10-pause-actions) .unified-stamina.unified-stamina-career {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  padding: 3px 0 5px;
+}
+.live-practice[lang="en"][data-ux-direction="clubhouse"] .live-finish:has(.road10-pause-actions) .live-stamina-values {
+  font-size: 12px;
+  line-height: 1.2;
+}
+.live-practice[lang="en"][data-ux-direction="clubhouse"] .live-finish:has(.road10-pause-actions) button.live-finish-resume,
+.live-practice[lang="en"][data-ux-direction="clubhouse"] .live-practice-menu[data-match-controls] .live-practice-menu-foot > button:last-child:not(:disabled) {
+  min-height: 48px;
+  font-size: 16px;
+  justify-content: center;
+  background: linear-gradient(150deg, #ffebae, #edba51);
+  box-shadow: inset 0 1px #fff5d3, inset 0 -3px #ab7d35, 0 3px 9px #080f1466;
+}
+.live-practice[lang="en"][data-ux-direction="clubhouse"] .live-finish:has(.road10-pause-actions) button[data-testid="finish-auto"] {
+  background: #20363c;
+  border-color: #718f8966;
+}
+.live-practice[lang="en"][data-ux-direction="clubhouse"] .live-finish:has(.road10-pause-actions) p:not(.clubhouse-paused-point) {
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+.live-practice[lang="en"][data-ux-direction="clubhouse"] .live-practice-menu[data-match-controls] .cw-control {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  gap: 5px;
+}
+.live-practice[lang="en"][data-ux-direction="clubhouse"] .live-practice-menu[data-match-controls] .cw-control button {
+  background: #182d34;
+  border-color: #688d8659;
+  min-height: 44px;
+}
+.live-practice[lang="en"][data-ux-direction="clubhouse"] .live-practice-menu[data-match-controls] .cw-control button[aria-checked="true"] {
+  background: linear-gradient(180deg, #ffe5a0, #edba51);
+  color: #14202c;
+  border-color: #ffecba;
+  box-shadow: inset 0 -3px #ad813b, inset 0 1px #fff3cd;
+}
+.live-practice[lang="en"][data-ux-direction="clubhouse"] .live-practice-menu[data-match-controls] fieldset > legend {
+  font-size: 12px;
+}
