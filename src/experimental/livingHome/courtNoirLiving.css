@@ -60,7 +60,7 @@
  color:var(--cn-text); background:var(--cn-surface); border:1px solid var(--cn-line); border-radius:9px; cursor:pointer;
 }
 .x2[data-court-noir] [data-cn-living-training] .cn-lh-choice > svg { color:var(--cn-muted); flex-shrink:0; }
-.x2[data-court-noir] [data-cn-living-training] .cn-lh-choice > span:first-of-type { flex:1; display:grid; min-width:0; gap:2px; }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-choice > span:nth-of-type(2) { flex:1; display:grid; min-width:0; gap:2px; }
 .x2[data-court-noir] [data-cn-living-training] .cn-lh-choice b { font:650 12px/1.15 var(--cn-body); overflow-wrap:anywhere; }
 .x2[data-court-noir] [data-cn-living-training] .cn-lh-choice small { color:var(--cn-muted); font:550 10.5px/1.2 var(--cn-body); }
 .x2[data-court-noir] [data-cn-living-training] .cn-lh-choice[aria-pressed='true'] { border-color:var(--cn-gold); background:#24413c; color:var(--cn-gold); }
@@ -106,3 +106,9 @@
 .x2[data-court-noir] [data-cn-living-training] .cn-lh-rest-receipt strong { font:650 14px/1.3 var(--cn-body); color:var(--cn-text); }
 .x2[data-court-noir] [data-cn-living-training] .cn-lh-rest-workout { display:grid; gap:10px; padding-top:4px; }
 .x2[data-court-noir] [data-cn-living-training] .cn-lh-action.is-stop:not(:disabled) { background:var(--cn-surface); border:1px solid var(--cn-line); color:var(--cn-text); box-shadow:none; }
+/* Each choice shows its own exercise, cut from the same sheet as the large preview. */
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-choice > .cn-lh-choice-art { flex:none; display:flex; align-items:center; position:relative; width:52px; height:52px; overflow:hidden; }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-choice-art > img[width='1280'] { position:absolute; left:0; top:0; width:400%; max-width:none; height:100%; }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-choice-art > img[width='104'] { flex:1 1 0; min-width:0; height:auto; }
+.x2[data-court-noir] [data-cn-living-training] .cn-lh-choice { min-height:60px; padding:3px 7px 3px 4px; }
+@media(max-width:350px) { .x2[data-court-noir] [data-cn-living-training] .cn-lh-choice > .cn-lh-choice-art { width:42px; height:42px; } .x2[data-court-noir] [data-cn-living-training] .cn-lh-choice { min-height:52px; } }

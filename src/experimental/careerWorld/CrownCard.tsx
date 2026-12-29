@@ -1,6 +1,7 @@
 import './crown.css';
 import { Crown as CrownIcon } from 'lucide-react';
 import type { CupProgress } from '../careerReputation/model';
+import { duetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
 import { CUP_GATE } from '../longTerm/rankedCup';
 import { crownCall, defended, type CrownCall } from './crown';
 import { CUP_TITLE } from './worldPlace';
@@ -52,6 +53,22 @@ export function MatchStakes({ ground, call, children }: { ground: Ground; call?:
 function roadWords(world: WorldBlock, road: Pick<CupProgress, 'gate' | 'open'> | undefined): string | undefined {
   const won = defended(world), opened = road?.open.find(tier => CUP_GATE[tier] === won), left = road?.gate && road.gate.need - won;
   return opened ? `The ${CUP_TITLE[opened]} is open` : left && left > 0 ? `${left} more win${left === 1 ? '' : 's'} open${left === 1 ? 's' : ''} the ${CUP_TITLE[road!.gate!.tier]}` : undefined;
+}
+/** Pairs after the Crown: who stands on the other side of the net, on the court of that set, and how far the next cup is. */
+export function CrownLead({ call, world, ground, children }: { call: CrownCall; world: WorldBlock; ground: Ground | undefined; children?: ReactNode }) {
+  const here = call.wait === 0, won = defended(world), next = (['open', 'regional', 'national', 'world'] as const).find(tier => CUP_GATE[tier] > won);
+  const [title, note] = call.guest ? ['Old friends', call.guest.come] : crownWords(call), venue = ground === undefined ? undefined : duetMatchdayBackdrop(ground, true), faces = [pairFace(call.pair.name, false), pairFace(call.pair.name, true)];
+  return <header className="cn-crown-lead" data-testid="cn-career-circuit-line" data-taken={call.taken || undefined}>
+    <div className="cn-crown-scene" data-testid="cn-circuit-crown" style={venue ? { backgroundImage: `linear-gradient(0deg,#10201ff5 4%,#10201f99 42%,#10201f22 78%),url("${venue}")` } : undefined}>
+      <span className="cn-crown-over"><CrownIcon size={16} aria-hidden="true" />{here ? title : call.taken ? 'They hold your Crown' : 'The Crown is yours'}</span>
+      {here ? <><div className="cn-crown-pair" aria-hidden="true">{faces.map((f, i) => f && <img key={i} src={f} alt="" decoding="async" />)}</div>
+        <div className="cn-crown-name" data-testid="cn-circuit-caller"><strong>{call.pair.name}</strong><small>{note}</small></div></>
+        : <div className="cn-crown-name"><strong>{`Crown challenger arrives in ${call.wait} set${call.wait === 1 ? '' : 's'}`}</strong></div>}
+    </div>
+    {next && <div className="cn-crown-road" data-testid="cn-crown-road"><img src="/assets/career-art/awards/cups.webp" alt="" width={34} height={34} decoding="async" />
+      <span><small>{CUP_TITLE[next]} opens</small><b className="x2-num" aria-label={`${won} of ${CUP_GATE[next]} Crown wins`}>{won}/{CUP_GATE[next]}</b><i aria-hidden="true"><u style={{ width: `${won / CUP_GATE[next] * 100}%` }} /></i></span></div>}
+    {children}
+  </header>;
 }
 /** Result: the Crown was kept, lost or taken back, or the next pair has arrived. One line, on the first screen. */
 export function CrownResult({ state, world, fact, road }: { state: DeltaState; world: WorldBlock; fact: SetFact | undefined; road?: Pick<CupProgress, 'gate' | 'open'> }) {

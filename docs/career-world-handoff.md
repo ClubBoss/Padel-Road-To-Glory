@@ -711,3 +711,8 @@ A career that only plays (nothing spent, worn or trained) was simulated on court
 - **All homes as pictures.** The "2/8" beside the home's name opens eight large rooms, from the first to the last. It only shows; the button under it opens the existing page of the next home with its conditions.
 - **Try before buying.** Decor shows the player's own room with the looked-at thing already in its place. Looking buys and moves nothing. The purchase, prices and saved fields are unchanged.
 - From the review of a reference game; its timers, currency and mini-games were not taken. English Court Noir only. To go back: revert the commit of this section; careers need nothing.
+
+## Three quieter screens, 30 Dec
+Living Training shows each exercise as its own small drawing. Court stats (Kit & upgrades) is one bar per quality: teal is the athlete, gold is what the worn kit adds. Pairs after the Crown opens with the next pair on the court of that set (`CrownLead`) and the real count of Crown wins to the next cup; Crown Mastery shows both pairs before it starts. Presentation only.
+
+Home is calmer (Elmar, 30 Dec: "экраны превратились в бухгалтерию"): the Living Home trial now has the layout of an ordinary Home. Under Play stands one row, Home activities; training, decor, titles, the title's demands (`world.ready`) and the story are inside it. The row names only the one number a title waits for (`living.hint`). The strip above the room is the name, the "2/8" button and saving. Do not add rows outside the room.

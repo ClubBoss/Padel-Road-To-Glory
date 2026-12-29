@@ -51,8 +51,9 @@ import './clubhouseCareer.css';
 import { crownSeriesCareerObjective, type ObjectiveCandidate } from '../livingWorld7/nextObjective';
 import type { DeckCard } from '../careerWorld/Deck';
 import { titleArt } from '../careerWorld/titleStake';
-import { crownCall, defended } from '../careerWorld/crown';
-import { crownWords } from '../careerWorld/CrownCard';
+import { crownCall } from '../careerWorld/crown';
+import { groundOf } from '../careerWorld/grounds';
+import { CrownLead } from '../careerWorld/CrownCard';
 import { titleName, setLabel } from '../careerWorld/view';
 import { unfold } from '../careerWorld/HomeRoom';
 import { AfterCrown, TitleMomentCard, WorldBook, openClubRivals, type PostCrownRivalPreparation } from '../livingWorld7/LivingWorld';
@@ -603,16 +604,14 @@ export function WaveX2Career({
     </dl>
   </header>;
   const venueArt = notebook && current ? duetMatchdayBackdrop(current.index, true) : null, crown = !current&&world?crownCall(state,world):undefined;
-  const pairFront = <header className="cn-folio-lead" data-testid="cn-career-circuit-line" style={venueArt ? {
+  const circuitAction = goalFirst && current && progress.ready && !disabled && onPrepareWorldPair ? <button type="button" className="cn-circuit-primary" data-testid="cn-circuit-prepare-title" onClick={e => onPrepareWorldPair({kind:'title'}, e.detail === 0)}>Prepare title set</button>:!tour&&goalFirst&&!disabled&&onOpenMatchday?<button type="button" className="cn-circuit-primary" data-testid="cn-circuit-matchday" onClick={e=>onOpenMatchday(e.detail===0)}>Open Matchday</button>:null;
+  const pairFront = !tour && !current && crown && world ? <CrownLead call={crown} world={world} ground={crown.wait ? undefined : groundOf(state,{call:crown.pair.id})}>{circuitAction}</CrownLead> : <header className="cn-folio-lead" data-testid="cn-career-circuit-line" style={venueArt ? {
     backgroundImage: `linear-gradient(90deg,#11241ef2 0%,#11241ed6 54%,#11241e80),url("${venueArt}")`,
     backgroundPosition: 'center', backgroundSize: 'cover' } : undefined}>
     <small>{tour ? 'Tour in progress' : current ? 'Club circuit' : 'After the Crown'}</small>
     <strong>{tour ? `${tour.elite ? 'Elite ' : ''}${tour.format === 'mastery' ? 'Mastery' : 'Styles'} tour` : current ? venueName(current.name,false) : 'Four club titles earned'}</strong>
-    {tour?<div className="cn-tour-glance" data-testid="cn-tour-glance"><span>{tour.rounds.length}/{DELTA_ARENA_EVENTS.length} rounds won</span><progress max={DELTA_ARENA_EVENTS.length} value={Math.min(tour.rounds.length,DELTA_ARENA_EVENTS.length)} aria-label="Tour rounds won"/>{tourNext&&<span className="cn-circuit-caller" data-testid="cn-tour-next"><X3PairArt name={tourNext.rival}/><span><small>Eligible next round · {ARENA_NAMES.en[tourNext.event]}</small><strong>{tourNext.rival}</strong></span></span>}</div>:current?<div className="cn-circuit-progress" data-testid="cn-circuit-progress"><span className="cn-circuit-caller" data-testid="cn-circuit-title-pair"><X3PairArt name={current.champion.name}/><span><small>Club title opponent</small><strong>{current.champion.name}</strong></span></span><span>{progress.ready?'Title set open':`${progress.wins}/${progress.needed} qualifying wins`}</span><progress max={Math.max(1,progress.needed)} value={Math.min(progress.needed,progress.wins)} aria-label="Club title qualification"/>{!progress.ready&&intent&&!intent.champion&&!intent.arenaEvent&&!state.draft&&<span className="cn-circuit-next" data-testid="cn-circuit-next">Next scheduled pair · <b>{intent.rivalName}</b></span>}</div>:crown?<div className="cn-circuit-crown" data-testid="cn-circuit-crown">
-      <span><Trophy size={19} aria-hidden="true"/><strong>{crown.taken?'Win your Crown back':`${defended(world)} recorded Crown wins`}</strong></span>
-      {crown.wait>0?<small>Crown challenger arrives in {crown.wait} set{crown.wait===1?'':'s'}</small>:<div className="cn-circuit-caller" data-testid="cn-circuit-caller"><X3PairArt name={crown.pair.name}/><span><small>{crown.guest?'Old friends':crownWords(crown)[0]}</small><strong>{crown.pair.name}</strong></span></div>}
-    </div>:<span>Defend your Crown and earn Arena medals.</span>}
-    {goalFirst && current && progress.ready && !disabled && onPrepareWorldPair ? <button type="button" className="cn-circuit-primary" data-testid="cn-circuit-prepare-title" onClick={e => onPrepareWorldPair({kind:'title'}, e.detail === 0)}>Prepare title set</button>:!tour&&goalFirst&&!disabled&&onOpenMatchday?<button type="button" className="cn-circuit-primary" data-testid="cn-circuit-matchday" onClick={e=>onOpenMatchday(e.detail===0)}>Open Matchday</button>:null}
+    {tour?<div className="cn-tour-glance" data-testid="cn-tour-glance"><span>{tour.rounds.length}/{DELTA_ARENA_EVENTS.length} rounds won</span><progress max={DELTA_ARENA_EVENTS.length} value={Math.min(tour.rounds.length,DELTA_ARENA_EVENTS.length)} aria-label="Tour rounds won"/>{tourNext&&<span className="cn-circuit-caller" data-testid="cn-tour-next"><X3PairArt name={tourNext.rival}/><span><small>Eligible next round · {ARENA_NAMES.en[tourNext.event]}</small><strong>{tourNext.rival}</strong></span></span>}</div>:current?<div className="cn-circuit-progress" data-testid="cn-circuit-progress"><span className="cn-circuit-caller" data-testid="cn-circuit-title-pair"><X3PairArt name={current.champion.name}/><span><small>Club title opponent</small><strong>{current.champion.name}</strong></span></span><span>{progress.ready?'Title set open':`${progress.wins}/${progress.needed} qualifying wins`}</span><progress max={Math.max(1,progress.needed)} value={Math.min(progress.needed,progress.wins)} aria-label="Club title qualification"/>{!progress.ready&&intent&&!intent.champion&&!intent.arenaEvent&&!state.draft&&<span className="cn-circuit-next" data-testid="cn-circuit-next">Next scheduled pair · <b>{intent.rivalName}</b></span>}</div>:<span>Defend your Crown and earn Arena medals.</span>}
+    {circuitAction}
     {tour && !disabled && onOpenMatchday && <button type="button" className="cn-circuit-primary" data-testid="cn-circuit-tour" onClick={e => onOpenMatchday(e.detail === 0)}>Continue tour</button>}
   </header>;
   return (
@@ -628,7 +627,7 @@ export function WaveX2Career({
           {pairFront}
           {masteryFocus&&<section className="cn-mastery-focus" data-testid="cn-crown-mastery-focus">
             <small>Optional · Live challenge</small>
-            <div className="cn-mastery-glance"><span className="cn-mastery-art" aria-hidden="true">{masteryPair?<X3PairArt name={masteryPair}/>:<Trophy size={30}/>}</span><span><strong>{masteryFocus.title}</strong><small>{masteryFocus.detail}</small></span></div>
+            <div className="cn-mastery-glance" data-both={masteryStart||undefined}><span className="cn-mastery-art" aria-hidden="true">{masteryPair?<X3PairArt name={masteryPair}/>:CROWN_SERIES_RIVALS.map(name=><X3PairArt key={name} name={name}/>)}</span><span><strong>{masteryFocus.title}</strong><small>{masteryFocus.detail}</small></span></div>
             <button type="button" className="x2-btn" data-testid="cn-crown-mastery-action" onClick={e=>masteryFocus.act?.(e.detail===0)}>{masteryStart?'Start challenge':masteryFocus.label}</button>
           </section>}
           {progress.ready||!current?bookFold(current?'Other rivals':'Choose opponents',plans,Swords):plans}
