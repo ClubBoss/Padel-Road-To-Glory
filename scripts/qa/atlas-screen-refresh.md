@@ -1,0 +1,96 @@
+# Atlas screenshot refresh — deterministic native capture
+
+This is a local QA extension of the existing phone-careers/phone-audit and
+browser-helpers, not an Atlas mirror or another evaluation system. It opens
+the real release build in disposable Chrome contexts, visits approved read-only
+screen paths and emits a compact manifest + JPEG per verified viewport.
+No AI call or grading is needed per image. No new matches, purchases, training,
+equip, allocation, case claims, live player saves, Atlas/HQ edits or publishing.
+
+## Inputs
+
+Export the **current** Atlas screen register IDs/names into a local QA input
+manifest (without summary/journey rows). Do not treat this file as authoritative.
+Copy only previously generated/signed **disposable QA** carrier exports into the
+manifest directory and pin their SHA-256, producer SHA/tree, match sequence and
+claim count. Never point this utility at a human save, browser profile, or game
+storage directory. Signature validation happens in the actual app's load path;
+the tool compares protected source and restored ledgers and refuses evidence if
+they differ. The existing phone-careers.ts can produce legitimate engine-driven
+inputs; the old raw row alone may lack claims needed by current app authority.
+Use the existing signed QA runner output with matching claims. No fabricated
+state or manual save edits to make a route available.
+
+Example index (the register should contain all current Atlas screen IDs):
+
+    {"version":1,"sample":"detached-disposable-qa",
+     "register":[{"id":"UX-S03","name":"Home fresh — Play"}],
+     "samples":{"early3":{"sample":"detached-disposable-qa",
+       "path":"fixtures/early3.json","sha256":"<actual SHA256>",
+       "seq":3,"claims":3,"producer":{"commit":"<full SHA>","tree":"<full tree SHA>"}}}}
+
+The 12 initial recipe IDs are mapped in atlas-screen-recipes.mjs. All other
+registered screens are explicitly UNKNOWN, not fake screenshot substitutes.
+For fresh Home, normal UI creates a real new disposable browser career; no
+carrier file exists. For signed fixtures, the clock is pinned to the saved
+fixture time for deterministic ordinary snapshots. This does not demonstrate
+an actual absence/return duration, sleep, advanced award, or physical device.
+
+## Run
+
+Use a clean exact checkout separate from the utility's working tree and output
+directory (durable QA folder, never /tmp). The command rebuilds the release once
+from that clean source before capture and verifies full built file bytes are
+unchanged. Run serially per checkout; do not use a checkout actively edited or
+built by another process. One browser context per fixture/viewport, with many
+screen routes in that context. The route whitelist does not click gameplay,
+purchase, training, equip, point allocation, or settings toggles.
+
+    PADEL_BROWSER_ROOT=/path/with/playwright \
+    CHROME_EXECUTABLE="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+    node scripts/qa/atlas-screen-refresh.mjs \
+      --source /path/to/clean/candidate \
+      --index /path/to/durable/qa/index.json \
+      --out /path/to/durable/qa/refresh-NEW-SHA \
+      --sizes 320x568,390x664
+
+Add --ids UX-S03,UX-S16 to capture a bounded subset. Add
+--previous /path/to/older/manifest.json for incremental reuse.
+
+## Incremental and evidence
+
+The previous image bytes must verify its existing hash, the exact producer tree
+must exist in Git, and the fixture/viewport/recipe fingerprint must match. The
+only currently audited screen-local exclusion is Court Noir Matchday CSS. A
+change touching only that file requires Matchday captures, not Home/Athlete/
+Career/Settings. Runtime changes with unresolved dependency scope trigger
+refresh of all mapped routes; don't assume the absence of a direct import means
+source equivalence. Docs, QA and file-named tests do not affect the packaged
+runtime; runner fingerprint changes separately invalidate reuse. A reused
+image preserves its original capturedAtSource, and reuseEvidence lists the
+committed diff and scope. Missing/altered previous evidence is recaptured.
+
+Manifest row states:
+
+- FULL: all configured native viewport variants for that stated screen scope
+  reached and preserved protected ledger. This is NOT an independent UX score,
+  every possible variant, maturity level or physical/human proof.
+- PARTIAL: genuine capture exists for a declared subset of the Atlas screen
+  scope (e.g. ordinary/title Matchday, not Crown) or some configured views fail.
+- UNKNOWN: no verified current capture. Unmapped routes and physical-only states
+  remain UNKNOWN. An unreachable or controlled synthetic screen is never
+  claimed as authenticated. Failure reason is retained; no grade assigned.
+
+Each capture records candidate or original source SHA/tree, actual viewport,
+fixture hash/producer (none for fresh), recipe fingerprint, relative JPEG path
+and SHA-256, direct screen anchor geometry, capture/reuse classification and
+private local evidence. The manifest lists all register rows, build package hash,
+entry hash, elapsed build/capture/total time and coverage counts. Read the
+manifest from HQ/Atlas ingestion and copy only valid, exact-source/current-
+equivalent screenshot files. Preserve the previous independent scores,
+references and formal approval gates. This utility does not itself write HQ,
+Atlas, or publish anything.
+
+Add new route recipes only after a real reachable fixture/action path has been
+identified and verified. Never simulate an award, skip a locked route, or
+fabricate a screenshot to fill a missing register slot.
