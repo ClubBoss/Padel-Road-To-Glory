@@ -44,14 +44,14 @@ describe('training choice', () => {
     const html = view(fresh), coach = clubCoach(fresh).name;
     expect(html.match(/class="tc-start"/g)).toHaveLength(1);
     expect(html).toContain(`Train with ${coach}`);
-    expect(html).toContain('Free · uses 1 of 2 visits');
+    expect(html).toContain('Free · 2/2 visits');
     expect(view(fresh, { disabled: true }).match(/disabled=""/g)).toHaveLength(4);
   });
   it('shows only progress while a session runs', () => {
     const html = view(startHomeProgram(fresh, 'power'), { idle: false, pending: 19 });
     expect(html).not.toContain('tc-start');
     expect(html).toContain('+19, then 11 to go');
-    expect(html).toContain('At next rank:');
+    expect(html).toContain('Next: Drive');
   });
   it('puts the home drill first when a mentor lesson asks for it, because a coach session does not count there', () => {
     const world = lesson('kiln-3');
@@ -65,7 +65,8 @@ describe('training choice', () => {
     const parked = toggleHomeProgram(startHomeProgram({ ...fresh, world: { ...fresh.world, functional: true } } as unknown as DeltaState, 'control', true));
     const html = view(parked, { idle: false, pausedCoach: true });
     expect(html).toContain('home drill stays paused');
-    expect(html).toContain('data-count="1"');
+    expect(html.match(/class="tc-start"/g)).toHaveLength(1);
+    expect(html).not.toContain('tc-more-sessions');
     expect(parked.development!.home!.paused).toBe(true);
   });
   it('keeps the previous screen for a finished attribute', () => {

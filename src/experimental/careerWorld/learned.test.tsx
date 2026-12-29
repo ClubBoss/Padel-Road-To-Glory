@@ -19,7 +19,7 @@ it('says that a technique is learned even when no point is free to equip it', ()
 });
 it('says under a technique where it stands, not a code', () => {
   const html = renderToStaticMarkup(<OrdinaryTechniqueTree rpg={ready} ru={false} locked={false} act={() => {}} />);
-  expect(html).toContain('Learn free'); expect(html).toContain('Air 2'); expect(html).not.toMatch(/am9-map-meta x2-num">(T\d\/3|\d\/\d|2\+2)</);
+  expect(html).toContain('Learn free'); expect(html).toContain('Agility rank 2'); expect(html).not.toMatch(/am9-map-meta x2-num">(T\d\/3|\d\/\d|2\+2)</);
 });
 it('warns before the last point a technique could use', () => {
   const learned = learnTechniqueV1(ready, 'flat_drive'), last = { ...learned, xp: [...Array(400).keys()].find(xp => availableSp({ ...learned, xp }) === 1)! };
