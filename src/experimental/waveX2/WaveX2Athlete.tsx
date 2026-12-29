@@ -564,6 +564,11 @@ export function WaveX2Athlete({
     const id = equipped[s];
     const grade = id ? archiveModel(id).grade : undefined;
     const wornLevel = (alphaPresentation || premiumWardrobe) && kit && id && copies ? (ru ? MASTERY_ROMAN[masteryLevel(copies.get(id) ?? 0) - 1] : String(masteryLevel(copies.get(id) ?? 0))) : undefined;
+    const glanceCard = courtNoir && !ru && gearTiles && kit && Boolean(copies);
+    const copyCount = id && copies ? copies.get(id) ?? 0 : undefined;
+    const copyLevel = copyCount === undefined ? undefined : masteryLevel(copyCount);
+    const copyNext = copyLevel === undefined || copyLevel === 5 ? undefined : EQUIPMENT_MASTERY_THRESHOLDS[copyLevel];
+    const copyLabel = copyCount === undefined ? undefined : copyNext === undefined ? 'Maximum level' : `${copyCount}/${copyNext} exact copies`;
     const art = slotArt(s, id);
     // This cue promises an attainable upgrade, not just a higher catalogue
     // rarity. Compare the resolved ordinary Live kit in Mastery profiles;
@@ -586,10 +591,11 @@ export function WaveX2Athlete({
         ref={gearFocusRecovery && slot === s ? activeSlotButton : undefined}
         style={convergence ? {minHeight:44,minWidth:44} : undefined}
         data-equipped-model={id ?? 'starter'}
+        data-cn-slot-card={glanceCard || undefined}
         data-owned-upgrade={hasOwnedUpgrade || undefined}
         data-pilot-icon={art.pilotPixelArt ? 'yes' : undefined}
         aria-pressed={slot === s}
-        aria-label={`${SLOT[lang][s]}: ${id ? archiveModelName(t, id) : t('starter', 'стартовый')}${wornLevel ? ' · ' + t('Level', 'Уровень') + ' ' + wornLevel : ''}${hasOwnedUpgrade ? ' · ' + upgradeLabel : ''}`}
+        aria-label={`${SLOT[lang][s]}: ${id ? archiveModelName(t, id) : t('starter', 'стартовый')}${wornLevel ? ' · ' + t('Level', 'Уровень') + ' ' + wornLevel : ''}${glanceCard && copyLabel ? ' · ' + copyLabel : ''}${hasOwnedUpgrade ? ' · ' + upgradeLabel : ''}`}
         onClick={() => {
           setSlot(s);
           setCompareId(undefined);
@@ -601,12 +607,15 @@ export function WaveX2Athlete({
           });
         }}
       >
-        {wornLevel && wornLevel !== 'I' && wornLevel !== '1' && <span className="rx-slot-lv-pill x2-num" aria-hidden="true">{wornLevel}</span>}
+        {wornLevel && (glanceCard || wornLevel !== 'I' && wornLevel !== '1') && <span className="rx-slot-lv-pill x2-num" aria-hidden="true">{glanceCard ? `Lv${wornLevel}` : wornLevel}</span>}
         {kit && id && <span className="alpha-slot-tier" aria-hidden="true">{t('T', 'У')}{archiveModel(id).tier}</span>}
         {kit ? worldFirst && id ? <span className="wf-slot-art" data-testid={`wf-worn-art-${s}`}><CollectionItemArt id={id} compact /></span> : <KitIcon slot={s} id={id} /> : <img src={art.src} alt="" aria-hidden="true" />}
         {hasOwnedUpgrade && <span className="collection-owned-upgrade" aria-hidden="true">▲</span>}
         {kit && id && <Check className="x6-worn" size={13} aria-hidden="true" />}
-        <span className="x2-slot-name">{SLOT[lang][s]}</span>
+        {glanceCard ? <span className="cn-slot-caption">
+          <span className="x2-slot-name">{s==='wristband'?'Band':SLOT[lang][s]}</span>
+          {id && copyCount !== undefined ? <span className="cn-slot-copy" data-cn-copy-progress={copyNext === undefined ? 'max' : `${copyCount}/${copyNext}`} aria-hidden="true">{copyNext === undefined ? 'MAX' : `${copyCount}/${copyNext}`}</span> : <span className="cn-slot-starter" aria-hidden="true">Starter</span>}
+        </span> : <span className="x2-slot-name">{SLOT[lang][s]}</span>}
         {convergence && <span className="x2-small" data-testid={`wx-owned-${s}`}
           hidden={premiumAthlete && !owned.some(m => archiveModel(m).slot === s)}>{gearTiles ? `×${owned.filter(m => archiveModel(m).slot === s).length}` : <>{owned.filter(m => archiveModel(m).slot === s).length} {t('owned', 'есть')}</>}</span>}
         {!premiumWardrobe && <span className={`x2-slot-flag ${visible(s) ? 'is-visible' : ''}`}>{visible(s) ? t('COURT', 'КОРТ') : t('STATS', 'СТАТЫ')}</span>}

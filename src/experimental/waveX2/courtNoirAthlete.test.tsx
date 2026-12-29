@@ -221,3 +221,22 @@ it('separates the three equipped court references from all item-level controls w
   expect(html.indexOf('data-testid="cn-kit-glance"')).toBeLessThan(html.indexOf('data-testid="cw-tool-item-levels"'));
   expect(html.indexOf('data-testid="cw-tool-item-levels"')).toBeLessThan(html.indexOf('data-testid="equipment-mastery"'));
 });
+
+it('shows six distinct worn or starter slot cards with actual per-model copies, level, and exact rarity kept separate',()=>{
+ const id:ModelId='1:jersey:common';
+ const receipt=(seq:number):ArchiveCase=>({kind:'sport',seq,tier:1,draws:[{id,duplicate:true}],ppHalf:0,cashCents:25,masteryChest:{version:1,pricePpHalf:24,bonusPpHalf:0}});
+ const fixture={...state,archive:{...state.archive,cases:[receipt(1)]}};
+ const html=render('equipment',true,fixture);
+ const jersey=html.match(/<button[^>]*data-testid="wx-slot-jersey"[^>]*>[\s\S]*?<\/button>/)?.[0]??'';
+ const starter=html.match(/<button[^>]*data-testid="wx-slot-racket"[^>]*>[\s\S]*?<\/button>/)?.[0]??'';
+ expect(html.match(/data-cn-slot-card="true"/g)).toHaveLength(6);
+ expect(jersey).toContain('Level 2');
+ expect(jersey).toContain('1/3 exact copies');
+ expect(jersey).toContain('data-cn-copy-progress="1/3"');
+ expect(jersey).toContain('aria-pressed="true"');
+ expect(starter).toContain('Starter');
+ expect(starter).not.toContain('data-cn-copy-progress');
+ expect(starter).not.toContain('Level 1');
+ const noNoir=render('equipment',false,fixture);
+ expect(noNoir).not.toContain('data-cn-slot-card');
+});
