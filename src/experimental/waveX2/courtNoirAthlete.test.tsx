@@ -96,6 +96,8 @@ describe('Court Noir athlete presentation',()=>{
     expect(html).toContain('0/40 effort');
     expect(html).toContain('data-testid="cw-tool-drills"');
     expect(html).toContain('data-testid="wx-athlete-progression"');
+    expect(html).toContain('data-testid="cn-profile-poster"');
+    expect(html).toContain('data-testid="cn-profile-primary"');
   });
   it('presents an authored case shop with actual readable base odds, cost and existing disabled purchase',()=>{
     const html=render('equipment');
@@ -169,6 +171,8 @@ it('Wave B: renders truthful side default/pinned state and Court Noir later-part
   expect(sofiaCard.indexOf('wx-trial-partner_sofia')).toBeLessThan(sofiaCard.indexOf('<details'));
   expect(unset).toMatch(/<details[^>]*class="[^"]*r9-current-summary-card[^"]*"[^>]*data-testid="wx-partner-partner_mateo"/);
   expect(sofiaCard).toContain('Queue trial set');
+  expect(unset).toContain('data-testid="cn-duo-poster"');
+  expect(sofiaCard).toContain('r9-candidate-stage');
   expect(sofiaCard).toContain('Current → candidate');
   expect(sofiaCard).toContain('data-testid="pv-partner-tradeoff-control"');
   expect(unset).toMatch(/data-testid="wx-partner-role-partner_lucas"[^>]*>.*(?:Tactical playmaker|Complements your Agility)/);

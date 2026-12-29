@@ -90,3 +90,36 @@
 .r9-pair-compare .r9-delta-chip b {font-size:13px;white-space:nowrap;color:#ffb291;}
 .r9-pair-compare .r9-delta-chip[data-even] b {color:#e9eee7;}
 .r9-pair-compare .r9-delta-chip[data-up] b {color:#8fe0c8;}
+
+/* Current partnership: a club poster with two authored people, not badges in
+ * a contact list. The entire current hero remains the original disclosure. */
+.x2[data-court-noir] [data-court-noir-athlete] .r9-duo-poster {padding:0;background:transparent;border:1px solid #687c76;border-radius:13px;overflow:hidden;}
+.r9-duo-poster .r9-current-summary {padding:0;display:block;}
+.r9-duo-poster .r9-current-summary > svg {inset-block-start:7px;inset-inline-end:9px;z-index:3;color:#f5df99;}
+.r9-duo-scene {position:relative;display:grid;grid-template-columns:minmax(102px,43%) minmax(0,1fr);min-height:clamp(132px,35vw,170px);align-items:center;
+  background:linear-gradient(90deg,#12232812,#122328b0 55%,#101c22e8),var(--club-poster-bg) center / cover;
+}
+.r9-duo-players {height:100%;display:flex;align-items:end;isolation:isolate;overflow:hidden;}
+.r9-duo-players img {width:76%;height:100%;object-fit:contain;object-position:bottom;min-width:0;flex:none;filter:drop-shadow(1px 2px 4px #122831);}
+.r9-duo-players img + img {margin-inline-start:-50%;}
+.r9-duo-caption {position:relative;z-index:1;display:grid;min-width:0;gap:3px;padding:8px 9px 8px 0;text-shadow:0 1px 5px #101c22;}
+.r9-duo-caption > small {font-size:11px;font-weight:650;color:#f4d985;}
+.r9-duo-caption > strong {font:650 clamp(19px,5.8vw,25px)/1.1 var(--cn-display,system-ui);color:#f9f1df;overflow-wrap:anywhere;}
+.r9-duo-caption .r9-current-meta {gap:4px;}
+.r9-duo-caption .r9-current-meta > span {font-size:11.5px;padding:1px 6px;}
+.r9-duo-poster .r9-current-detail {padding:8px 10px;}
+/* Candidate: silhouette large enough to recognize, with the comparison next
+ * to the person. Raw current→candidate values stay visible. */
+.x2[data-court-noir] [data-court-noir-athlete] .r9-candidate-poster {padding:8px 9px;gap:6px;background:linear-gradient(112deg,#223b38,#14282d 52%,#132227);}
+.r9-candidate-stage {display:grid;grid-template-columns:clamp(76px,25vw,104px) minmax(0,1fr);grid-template-areas:"art name" "art compare";gap:3px 8px;align-items:center;}
+.r9-candidate-art {grid-area:art;align-self:stretch;display:grid;place-items:end center;border-radius:10px;background:radial-gradient(ellipse at 50% 66%,#627f6e70,transparent 70%);overflow:hidden;}
+.r9-candidate-art img {width:100%;height:100%;max-height:116px;object-fit:contain;object-position:bottom;filter:drop-shadow(1px 4px 6px #122328);}
+.r9-candidate-name {grid-area:name;display:grid;gap:2px;min-width:0;}
+.r9-candidate-name > small {font:650 12px/1.12 var(--cn-body,system-ui);color:#98e3ca;}
+.r9-candidate-name > strong {font:650 clamp(18px,5.4vw,23px)/1.08 var(--cn-display,system-ui);color:#f7f0df;overflow-wrap:anywhere;}
+.r9-candidate-compare {grid-area:compare;gap:2px;}
+.r9-candidate-compare > small {font-size:11.5px;color:#aec5bb;}
+.r9-candidate-compare .r9-delta-chip {border:0;padding:3px 1px;background:transparent;border-radius:0;border-bottom:1px solid #48665f68;}
+.r9-candidate-compare .r9-delta-chip small {font-size:11px;color:#d1e0d7;}
+.r9-candidate-compare .r9-delta-chip b {font-size:12.5px;}
+.r9-candidate-poster .r9-pair-actions button {min-height:44px;}

@@ -2399,3 +2399,43 @@
 .x2[data-court-noir] [data-court-noir-athlete] .cn-drill-rank-count { display:block; flex-basis:100%; color:var(--cn-a-muted,#d4dbd9); font:650 12px/1.2 var(--cn-body,system-ui); }
 .x2[data-court-noir] [data-court-noir-athlete] .road14-profile-identity > div { flex:1; min-width:0; }
 .x2[data-court-noir] [data-court-noir-athlete] .road14-profile-identity [data-testid='saved-athlete-cadence'] { margin-top:5px; font-size:12px; line-height:1.25; }
+
+/* Club portrait: the person is the subject, the stats support the story. */
+.x2[data-court-noir] [data-court-noir-athlete] .cn-club-profile {display:grid;gap:10px;min-width:0;}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-profile-poster {
+  position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(108px,41%) minmax(0,1fr);
+  min-height:clamp(152px,45vw,200px);align-items:stretch;overflow:hidden;border-radius:13px;
+  background:linear-gradient(90deg,rgba(16,28,34,.12),rgba(16,28,34,.83) 57%,#101c22ed),var(--club-poster-bg) center / cover;
+  border:1px solid #687c76;
+}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-profile-poster-face {
+  align-self:end;justify-self:center;width:100%;height:100%;max-height:190px;object-fit:contain;object-position:bottom;
+  filter:drop-shadow(0 4px 8px #0b1722b0);
+}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-profile-poster-info {
+  display:flex;flex-direction:column;justify-content:center;min-width:0;gap:5px;
+  padding:10px 9px 10px 3px;color:#f6f0de;text-shadow:0 2px 8px #08161b;
+}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-profile-poster-info > strong {font:750 clamp(24px,7vw,32px)/1.05 var(--cn-display,system-ui);overflow-wrap:anywhere;}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-profile-poster-info > span {font:700 14px/1.15 var(--cn-body,system-ui);color:#f1d477;}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-profile-poster-info [data-testid='saved-athlete-cadence'] {font-size:12px;line-height:1.2;color:#e5eee7;}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-profile-racket {display:flex;align-items:center;gap:5px;margin-top:4px;font-size:11.5px;line-height:1.15;color:#e1eee4;}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-profile-racket .alpha-item-frame {width:29px;height:29px;flex:0 0 29px;}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-profile-primary {min-height:44px; width:100%;font-size:15px;}
+/* Permanent ranks are a quiet unboxed scorecard, not four competing cards. */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-spec-card[data-profile-poster] {
+  padding:4px 0 0;gap:8px;background:transparent;border:0;box-shadow:none;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-spec-card[data-profile-poster] .am9-pv-rank-grid {
+  display:grid;grid-template-columns:1fr 1fr;gap:0 12px;border-top:1px solid #39534e;border-bottom:1px solid #39534e;padding:3px 0;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-spec-card[data-profile-poster] .am9-pillar-row {
+  display:flex;justify-content:space-between;align-items:center;min-width:0;border:0;border-radius:0;background:none;padding:6px 1px;gap:3px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-spec-card[data-profile-poster] .am9-pillar-label {flex-wrap:nowrap;gap:4px;}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-spec-card[data-profile-poster] .am9-pillar-label > small {display:none;}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-spec-card[data-profile-poster] .am9-pillar-nums {flex-wrap:wrap;justify-content:end;}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-spec-card[data-profile-poster] .am9-pillar-nums strong {font-size:13px;white-space:nowrap;}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-club-profile > .mega-playing-bar {background:none;border:0; padding:0;margin:0;}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-profile-extra-details {display:grid;gap:8px;min-width:0;padding-top:10px;border-top:1px solid #39534e;}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-profile-extra-details > button {min-height:44px;}

@@ -13,7 +13,7 @@ import { road7ExperienceEnabled } from '../road7Experience/road7Flag';
 import { CollectionItemArt, CollectionItemIdentity } from './CollectionItemIdentity';
 import { ChestRevealStage, isPaidChestRevealFresh, paidChestRevealRequest } from '../rewardExperience/ChestRevealStage';
 import { AthleteStageSpotlight } from '../artDirection/ClubhouseStageArt';
-import { AthleteSpecializationCard } from '../athleteMastery9/AthleteSpecializationCard';
+import { AthleteSpecializationCard, deriveAthleteArchetype } from '../athleteMastery9/AthleteSpecializationCard';
 import { careerLifeEnabled } from '../livingCareer8/lifeModel';
 import { activeAlphaOutfitStyle } from '../bplus/alphaOutfits';
 import { outfitStyleLiveBonus } from '../liveSettlement/deltaAdapter';
@@ -39,7 +39,7 @@ import './courtNoirCollection.css';
 import { athleteTabFromKey } from './athleteTabNavigation';
 import { LegacyGearSummary } from '../../components/LegacyGearSummary';
 import { BarChart3, Boxes, Check, ChevronDown, ClipboardList, Flame, Hourglass, IdCard, SlidersHorizontal, ChevronsUp, Dumbbell, Mountain, Zap, Footprints, Package, Pause, Play, Shirt, Sparkles, Target, Trophy, UserCheck, Users, X } from 'lucide-react';
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { formatCashCents } from '../../core/economy/ledger';
 import {premiumSport4Enabled} from '../longTerm/flag';
@@ -49,7 +49,7 @@ import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import type { CourtSide, PrimaryAxisId } from '../../core/types';
 import { UpgradeTargetPanel } from '../collectionMastery/UpgradeTargetPanel';
 import { DuplicateFocusPanel } from '../bplus/DuplicateFocusPanel';
-import { archiveModelName, displayMasteryRate, archiveRarityName, archiveSeriesName } from '../bplus/archiveLabels';
+import { archiveModelName, archiveShortName, displayMasteryRate, archiveRarityName, archiveSeriesName } from '../bplus/archiveLabels';
 import { ARCHIVE_SLOTS, archiveBonus, archiveFamilyId, archiveModel, archivePrice, archivePurchaseAllowed, archiveTier, upgradeTargetEligible, type ArchiveCase, type ArchiveSlot, type ArchiveRequest, type ArchiveTier } from '../bplus/archive';
 import { buildEquipmentCoverageReport, mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
 import { DEVELOPMENT_CAP, COACH_CAP, COACH_MS, HOME_MS, FOCUSED_HOME_MS, EXTENDED_HOME_MS, creditEffort, effortProgress, HOME_EQUIPMENT_COST, homeCredit, homeEffort, startCoach, type EffortCurve } from '../v10c/development';
@@ -666,8 +666,8 @@ export function WaveX2Athlete({
     </details> : contents;
 
 
-  const athleteProfileCard = clubhouse && convergence && detailedKitTotals && convergenceGearRanks && <AthletePlayingProfile
-        state={state} ranks={convergenceGearRanks} ru={ru} t={t} rpg={playingRpg} compact={alphaPresentation} hideCadence={courtNoir && !ru && training}
+  const playingProfile = (hideCadence = courtNoir && !ru && training) => clubhouse && convergence && detailedKitTotals && convergenceGearRanks && <AthletePlayingProfile
+        state={state} ranks={convergenceGearRanks} ru={ru} t={t} rpg={playingRpg} compact={alphaPresentation} hideCadence={hideCadence}
         openAttributes={!disabled && progressionPanel ? () => {
           if (tab === 'training') openAttributes();
           else {
@@ -679,6 +679,7 @@ export function WaveX2Athlete({
         openTraining={tab !== 'training' ? () => onTab('training') : undefined}
         openPartner={tab !== 'partner' ? () => onTab('partner') : undefined}
         openGear={tab !== 'equipment' ? () => onTab('equipment') : undefined} />;
+  const athleteProfileCard = playingProfile();
   const athleteMatchCard = developmentMatch && !disabled && !state.draft && !state.training && !state.development?.home &&
         !state.development?.coach && !earthActive && !pairing && !gearReturn && !(training && drillReceipt && (trainingMatch || creditedContinuation)) &&
         <div className="x2-row">
@@ -705,7 +706,27 @@ export function WaveX2Athlete({
     {specialization}{talentWorkbench && subTabs.includes('talents') && <button type="button" className="x2-btn cn-primary r9-profile-cta" data-testid="r9-profile-techniques" onClick={()=>{closeSheets();onTab('talents');}}>Manage techniques</button>}{displayNameEditor && <details className="r8-fold"><summary>Name &amp; appearance</summary>{displayNameEditor}</details>}</div>
     : <>{training && displayNameEditor}{specialization}</>;
   /** Career World keeps the page for the choice at hand: everything else is a round picture that opens a sheet. */
-  const profileTool = () => (athleteProfileCard || training) && <Tool id="cw-tool-profile" label="Profile" title="Athlete profile" icon={IdCard}><NoirDevelopment.Provider value={noirDevelop}>{trainingIdentity}{athleteProfileCard}</NoirDevelopment.Provider></Tool>;
+  const clubPosterStyle = { '--club-poster-bg': `url("/assets/career-art/stages/stage-club-${Math.min(3,state.cleared)}.webp")` } as CSSProperties;
+  const posterExtra = <>{talentWorkbench && subTabs.includes('talents') && tab!=='talents' && <button type="button" className="x2-btn is-quiet" data-testid="r9-profile-techniques" onClick={()=>{closeSheets();onTab('talents');}}>Manage techniques</button>}
+    {displayNameEditor && <details className="r8-fold"><summary>Name &amp; appearance</summary>{displayNameEditor}</details>}
+    {playingProfile(true)}</>;
+  const posterProfile = noirDevelop && playingRpg && (training || athleteProfileCard) ? <div className="cn-club-profile">
+    <section className="cn-profile-poster" data-testid="cn-profile-poster" style={clubPosterStyle}>
+      <HeroFace full alt="" className="cn-profile-poster-face" width={160} height={160}/>
+      <div className="cn-profile-poster-info"><strong>{displayName || state.athlete.athleteName}</strong>
+        <span data-testid="cn-profile-archetype">{deriveAthleteArchetype(playingRpg,false).title}</span>
+        <SavedAthleteCadence rpg={playingRpg} t={t} state={state}/>
+        {equipped.racket && <small className="cn-profile-racket" aria-label={archiveModelName(t,equipped.racket,true)}><CollectionItemArt id={equipped.racket} compact/> <span>{archiveShortName(t,equipped.racket).join(' ')}</span></small>}
+      </div>
+    </section>
+    <button type="button" className="x2-cta is-block cn-profile-primary" data-testid="cn-profile-primary" onClick={()=>{
+      closeSheets();
+      if(freeSp>0 && progressionPanel){if(tab==='training')openAttributes();else{attributesRequested.current=true;onTab('training');}}
+      else if(tab!=='training')onTab('training');
+    }}>{freeSp>0 && progressionPanel ? `Review ${freeSp} skill ${freeSp===1?'point':'points'}` : 'Back to training'}</button>
+    {playingRpg.techniqueProfileV1==='ordinary-techniques-v1' ? <AthleteSpecializationCard rpg={playingRpg} delta={state} ru={false} t={t} poster posterDetails={posterExtra}/> : <details className="r8-fold"><summary>Profile details</summary>{posterExtra}</details>}
+  </div> : undefined;
+  const profileTool = () => (athleteProfileCard || training) && <Tool id="cw-tool-profile" label="Profile" title="Athlete profile" icon={IdCard}><NoirDevelopment.Provider value={noirDevelop}>{posterProfile ?? <>{trainingIdentity}{athleteProfileCard}</>}</NoirDevelopment.Provider></Tool>;
   // Exclusive details without relying on the newer native details[name] behavior (Chrome 107).
   const chooseGearTask = (event: React.SyntheticEvent<HTMLDetailsElement>) => {
     const fold=event.currentTarget;
@@ -1846,23 +1867,28 @@ export function WaveX2Athlete({
                       {axisBreakdown}{matchupNote}{storyLink}
                       {!selected && fitNote && <p data-testid={`cw-partner-fit-${p.id}`}>{fitNote}</p>}
                     </div>;
-                    const person = <div className="r9-pair-person">
-                        <div className="r9-pair-portraits"><img src={partnerPortrait(p.id,playtest)} alt=""/>{selected && <HeroFace alt=""/>}</div>
-                        <div>{selected || trial ? <small className={selected?'r9-current-kicker':undefined}>{selected ? <>Current pair <span>· Details</span></> : 'Trial queued'}</small>
-                          : <small className="r9-pair-role" data-testid={`wx-partner-role-${p.id}`}>{fitRole ?? (played ? 'Ready to pair up' : 'Trial partner')}</small>}
-                          <strong>{selected ? `${displayName ?? state.athlete.athleteName} & ${name}` : name}</strong>
-                          {selected && <span className="r9-current-meta" data-testid="wx-current-partner-growth"><span>Chemistry <b>{chem}</b></span>{growth && <span>Duo <b>{growth.rank}/4</b></span>}</span>}
-                        </div>
-                      </div>;
-                    if(selected) return <details className="r9-pair-card r9-current r9-current-summary-card" key={p.id} data-testid={`wx-partner-${p.id}`}>
-                      <summary className="r9-current-summary" aria-label={`Current pair ${displayName ?? state.athlete.athleteName} & ${name}. Pair details and story`}>{person}<ChevronDown size={16} aria-hidden="true"/></summary>
+                    if(selected) return <details className="r9-pair-card r9-current r9-current-summary-card r9-duo-poster" key={p.id} data-testid={`wx-partner-${p.id}`}>
+                      <summary className="r9-current-summary" aria-label={`Current pair ${displayName ?? state.athlete.athleteName} & ${name}. Pair details and story`}>
+                        <div className="r9-duo-scene" data-testid="cn-duo-poster" style={clubPosterStyle}>
+                          <div className="r9-duo-players"><HeroFace full alt=""/><img src={partnerPortrait(p.id,playtest)} alt=""/></div>
+                          <div className="r9-duo-caption"><small>Current pair · Details</small><strong>{displayName ?? state.athlete.athleteName} &amp; {name}</strong>
+                            <span className="r9-current-meta" data-testid="wx-current-partner-growth"><span>Chemistry <b>{chem}</b></span>{growth && <span>Duo <b>{growth.rank}/4</b></span>}</span>
+                          </div>
+                        </div><ChevronDown size={16} aria-hidden="true"/>
+                      </summary>
                       <div className="r9-pair-more r9-current-detail">{detailBody}</div>
                     </details>;
-                    return <article className="r9-pair-card" key={p.id} data-testid={`wx-partner-${p.id}`} data-featured-trial={featuredTrial === p.id || undefined}>
-                      {person}
-                      <div className="r9-pair-delta r9-pair-compare" data-testid={`inc2-compare-${p.id}`}>
-                        <small>Current → candidate <span>· {currentPartner?.name}</span></small>
-                        {DELTA_AXES.map(axis=><span key={axis} className={`r9-delta-chip${axes[axis]===nowAxes[axis]?' is-even':''}`} data-up={axes[axis]>nowAxes[axis] || undefined} data-even={axes[axis]===nowAxes[axis] || undefined} data-testid={`pv-partner-tradeoff-${axis}`}><small>{AXIS.en[axis]}</small><b>{nowAxes[axis]} → {axes[axis]}</b></span>)}
+                    return <article className="r9-pair-card r9-candidate-poster" key={p.id} data-testid={`wx-partner-${p.id}`} data-featured-trial={featuredTrial === p.id || undefined}>
+                      <div className="r9-candidate-stage">
+                        <div className="r9-candidate-art"><img src={partnerPortrait(p.id,playtest)} alt=""/></div>
+                        <div className="r9-candidate-name">
+                          <small className="r9-pair-role" data-testid={trial?undefined:`wx-partner-role-${p.id}`}>{trial ? 'Trial queued' : fitRole ?? (played ? 'Ready to pair up' : 'Trial partner')}</small>
+                          <strong>{name}</strong>
+                        </div>
+                        <div className="r9-pair-compare r9-candidate-compare" data-testid={`inc2-compare-${p.id}`} aria-label={`Current → candidate: ${currentPartner?.name} to ${name}`}>
+                          <small>{currentPartner?.name.split(' ')[0]} → {name.split(' ')[0]}</small>
+                          {DELTA_AXES.map(axis=><span key={axis} className={`r9-delta-chip${axes[axis]===nowAxes[axis]?' is-even':''}`} data-up={axes[axis]>nowAxes[axis] || undefined} data-even={axes[axis]===nowAxes[axis] || undefined} data-testid={`pv-partner-tradeoff-${axis}`}><small>{AXIS.en[axis]}</small><b>{nowAxes[axis]} → {axes[axis]}</b></span>)}
+                        </div>
                       </div>
                       {!selected && <div className="r9-pair-actions">
                         {trial && onOpenTrial && !locked && <button type="button" className="x2-btn is-small is-gold r9-primary-action" data-testid="wx-open-trial-match" onClick={onOpenTrial}>{trialMatchMode === 'quick' ? 'Open Quick set' : 'Open regular set'}</button>}
