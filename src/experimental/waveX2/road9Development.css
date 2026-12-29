@@ -71,3 +71,22 @@
 .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .r9-pair-actions button:is(.r9-primary-action,.r9-pair-up):disabled {
   opacity:.5; box-shadow:none;
 }
+
+/* The current lineup is itself the detail disclosure. The pair stays full
+ * size, and its detail affordance no longer consumes an entire extra button. */
+.r9-current-summary-card > summary {list-style:none;display:grid;gap:5px;cursor:pointer;position:relative;min-height:66px; padding-block:3px 5px;}
+.r9-current-summary-card > summary::-webkit-details-marker {display:none;}
+.r9-current-summary-card > summary:focus-visible {outline:2px solid #f1d477;outline-offset:3px;border-radius:8px;}
+.r9-current-summary-card .r9-current-kicker {padding-inline-end:18px;line-height:1.2;}
+.r9-current-summary-card .r9-current-kicker > span {font-size:11px;font-weight:600;text-transform:none;letter-spacing:0;color:#bdd0c9;}
+.r9-current-summary-card > summary > svg {position:absolute;inset-inline-end:0;inset-block-start:3px;color:#bdd0c9;}
+.r9-current-summary-card[open] > summary > svg {transform:rotate(180deg);}
+.r9-current-summary-card .r9-current-detail {padding-top:5px;}
+.r9-pair-compare {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;}
+.r9-pair-compare > small {grid-column:1/-1;line-height:1.2;}
+.r9-pair-compare > small > span {font-size:11px;color:#acbdb8;}
+.r9-pair-compare .r9-delta-chip {display:grid;gap:2px;padding:4px 5px;justify-items:center;text-align:center;min-width:0;}
+.r9-pair-compare .r9-delta-chip small {font-size:11.5px;font-weight:600;}
+.r9-pair-compare .r9-delta-chip b {font-size:13px;white-space:nowrap;color:#ffb291;}
+.r9-pair-compare .r9-delta-chip[data-even] b {color:#e9eee7;}
+.r9-pair-compare .r9-delta-chip[data-up] b {color:#8fe0c8;}
