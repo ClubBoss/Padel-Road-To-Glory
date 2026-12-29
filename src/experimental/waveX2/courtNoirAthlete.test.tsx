@@ -167,6 +167,10 @@ it('Wave B: renders truthful side default/pinned state and Court Noir later-part
   expect(sofiaCard).toMatch(/data-testid="wx-partner-role-partner_sofia"[^>]*>.*(?:Defensive anchor|Complements your Power)/);
   expect(sofiaCard.indexOf('wx-partner-role-partner_sofia')).toBeLessThan(sofiaCard.indexOf('wx-trial-partner_sofia'));
   expect(sofiaCard.indexOf('wx-trial-partner_sofia')).toBeLessThan(sofiaCard.indexOf('<details'));
+  expect(unset).toMatch(/<details[^>]*class="[^"]*r9-current-summary-card[^"]*"[^>]*data-testid="wx-partner-partner_mateo"/);
+  expect(sofiaCard).toContain('Queue trial set');
+  expect(sofiaCard).toContain('Current → candidate');
+  expect(sofiaCard).toContain('data-testid="pv-partner-tradeoff-control"');
   expect(unset).toMatch(/data-testid="wx-partner-role-partner_lucas"[^>]*>.*(?:Tactical playmaker|Complements your Agility)/);
   const fromStart=renderPartner(undefined,false,{...stage1,cleared:0});
   const lucasCard=fromStart.split('data-testid="wx-partner-partner_lucas"')[1]?.split('</article>')[0];

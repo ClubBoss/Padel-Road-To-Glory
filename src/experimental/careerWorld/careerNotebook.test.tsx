@@ -54,6 +54,8 @@ describe('English career notebook',()=>{
     const html=renderToStaticMarkup(<CareerNumbers notebook state={{...state,matchSeq:10,wins:5,cleared:1}} ru={false} t={x=>x}/>);
     expect(html).toContain('data-testid="cn-stats-summary"');
     expect(html).toContain('5 of 10 sets won');
+    expect(html).toContain('data-testid="cn-stats-set-split"');
+    expect(html).toContain('5 losses');
     expect(html).toContain('Club titles');
     expect(html).toContain('data-testid="cn-stats-rivals"');
     expect(html).toContain('cn-stats-growth');
@@ -194,6 +196,8 @@ describe('English career notebook',()=>{
     const html=renderToStaticMarkup(<LongTermProvider value={{active:true,crowned:true,rating:70,weekSets:0,actualCompetitionWorld:true,startRank:rank}}><TourBoard courtNoir state={s} inc={inc} season={league} act={()=>true} t={x=>x} ru={false}/></LongTermProvider>);
     expect(html).toContain('data-testid="cn-world-rank"');
     expect(html).toContain('World ranking');
+    expect(html).toContain('data-testid="cn-world-rank-context"');
+    expect(html).toContain('data-testid="cn-season-menu"');
     expect(html).toContain('Win 3 more sets for your Crown');
     expect(html).not.toContain('data-testid="cw-tour-go"');
     expect(html).toContain('data-testid="cn-standings"');

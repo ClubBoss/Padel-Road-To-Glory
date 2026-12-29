@@ -754,13 +754,12 @@ export function WaveX2Home({
       {visualPilot && !world && (firstGear || (!activeTour && onOpenCases && collectionMastery && caseReadiness(state))) &&
         <div className="pv-home-reward-action" data-testid="pv-home-reward-action">{rewardActions}</div>}
       {noir && world?.reward}
-      {noir && world && returnPanel}
       {noir && world && <nav className="cn-home-rail" aria-label="Clubhouse shortcuts">
         <button type="button" data-testid="cw-room-train" disabled={disabled || busyPlay} onClick={onOpenTraining}>
           <img src={paintedArt("/assets/visual-world/home/weights.webp")} alt="" width={40} height={40} /><span>{t('Training','Тренировка')}{world.living && <small className="cn-lh-rail-status" data-testid="cn-lh-home-status">{world.living.pose === 'rest' ? 'Resting' : world.living.pose === 'idle' ? 'Ready' : 'Active'}</small>}</span>
         </button>
         {noirWork && <button type="button" data-testid="cn-home-work" aria-haspopup="dialog" disabled={disabled || busyPlay} onClick={() => openSheet(workSheet.current)}>
-          <img src={paintedArt("/assets/visual-world/home/camera.webp")} alt="" width={40} height={40} /><span>Work{noirCollect && !returnPanel ? <small className="cn-home-work-ready" data-testid="cn-home-work-ready">{formatCashCents(world.bankCents)} ready</small> : noirCollect && <i className="cn-action-dot" aria-label="Income ready" />}</span>
+          <img src={paintedArt("/assets/visual-world/home/camera.webp")} alt="" width={40} height={40} /><span>Work{noirCollect && <small className="cn-home-work-ready" data-testid="cn-home-work-ready">{formatCashCents(world.bankCents)} ready</small>}</span>
         </button>}
         {worldCan('gear') && <button type="button" data-testid="cw-room-gear" disabled={disabled || busyPlay} onClick={e => onOpenWardrobe(e.detail === 0)}>
           <img src={paintedArt("/assets/visual-world/home/bag.webp")} alt="" width={40} height={40} /><span>Wardrobe</span>
@@ -772,6 +771,7 @@ export function WaveX2Home({
           <img src={paintedArt(DUET_CLUB_EMBLEMS[frontier.index] ?? DUET_CLUB_EMBLEMS[0]!)} alt="" width={40} height={40} decoding="async" /><span>Club{firstDoors && <small className="cn-home-first-note" data-testid="cn-home-new-doors">{doorsLabel}</small>}{noirSpReady && <i className="cn-action-dot is-gold" aria-label="Skill points ready" />}</span>
         </button>}
       </nav>}
+      {noir && world && returnPanel}
       {noir && (buildUp || titleReturn) && <div className="cn-home-alternates">{alternateTicket}</div>}
       {noir && world && noirWork && <Sheet ref={workSheet} id="cn-home-work-sheet" title="Work">
         <div className="cn-work-body">

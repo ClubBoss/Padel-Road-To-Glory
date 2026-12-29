@@ -28,11 +28,20 @@
   align-items: start;
 }
 .x2[data-court-noir] #court-noir-home .cw-room-heading .x2-room-plaque {
-  background: linear-gradient(135deg, rgba(16, 28, 34, .88) 0%, rgba(16, 28, 34, .68) 72%, rgba(16, 28, 34, 0) 100%);
+  /* Names sit in the sky of the authored room, not on a full-width dark
+   * overlay that cuts across the roof and trophy artwork. */
+  justify-self: start;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  background: none;
   padding: 2px 12px 5px 6px;
   margin: -2px 0 0 -6px;
   border-radius: 12px;
-  text-shadow: 0 1px 4px rgba(7, 16, 21, .9);
+  text-shadow: 0 1px 3px #071015, 0 0 7px rgba(7, 16, 21, .9);
+}
+.x2[data-court-noir] #court-noir-home .cw-room-heading:has(> .cw-saving) .x2-room-plaque {
+  max-inline-size: calc(100% - 88px);
 }
 .x2[data-court-noir] #court-noir-home .cw-room-heading .hl-resident {
   font-size: 25px;

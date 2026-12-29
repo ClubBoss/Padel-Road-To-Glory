@@ -198,3 +198,17 @@ it('keeps the active or completed sponsor challenge in the existing Club route a
  expect(ready).toContain('Sponsor reward ready');
  expect(show(undefined)).not.toContain('Rayo 0/3');
 });
+
+it('keeps the daily Clubhouse shortcuts ahead of optional return details, retaining the real work-ready amount and one Play action', () => {
+  const html = renderToStaticMarkup(
+    <WaveX2Home state={state} playtest living experience premium2 clubhouse courtNoir ru={false} t={en=>en}
+      disabled={false} busyPlay={false} onPlay={noop} onOpenMatchday={noop} onOpenWardrobe={noop} onOpenTraining={noop}
+      onUpgradeHome={noop} onCollect={noop}
+      returnPanel={<section data-testid="existing-return"><button type="button">Collect $33.98</button><span>Welcome back</span></section>}
+      incremental={{tier:0,tiers:8,world:{titles:[],bankCents:3398,hourCents:100,onCollect:noop},panel:null}} />);
+  expect(html.indexOf('data-testid="wx-home-play"')).toBeLessThan(html.indexOf('class="cn-home-rail"'));
+  expect(html.indexOf('class="cn-home-rail"')).toBeLessThan(html.indexOf('data-testid="existing-return"'));
+  expect(html).toContain('data-testid="cn-home-work-ready">$33.98 ready');
+  expect(html.match(/data-testid="wx-home-play"/g)).toHaveLength(1);
+  expect(html.match(/<button type="button">Collect \$33\.98<\/button>/g)).toHaveLength(1);
+});

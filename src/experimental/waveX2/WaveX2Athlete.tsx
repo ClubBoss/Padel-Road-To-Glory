@@ -38,7 +38,7 @@ import './road13AthleteDevelopment.css';
 import './courtNoirCollection.css';
 import { athleteTabFromKey } from './athleteTabNavigation';
 import { LegacyGearSummary } from '../../components/LegacyGearSummary';
-import { BarChart3, Boxes, Check, ClipboardList, Flame, Hourglass, IdCard, SlidersHorizontal, ChevronsUp, Dumbbell, Mountain, Zap, Footprints, Package, Pause, Play, Shirt, Sparkles, Target, Trophy, UserCheck, Users, X } from 'lucide-react';
+import { BarChart3, Boxes, Check, ChevronDown, ClipboardList, Flame, Hourglass, IdCard, SlidersHorizontal, ChevronsUp, Dumbbell, Mountain, Zap, Footprints, Package, Pause, Play, Shirt, Sparkles, Target, Trophy, UserCheck, Users, X } from 'lucide-react';
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { formatCashCents } from '../../core/economy/ledger';
@@ -1837,7 +1837,7 @@ export function WaveX2Athlete({
                   if (noirDevelop && pairing && (selected || comparisonAvailable)) {
                     const name = p.name;
                     const rank = partnerRanks?.[p.id];
-                    const details = <details className="r9-pair-more"><summary>{selected ? 'Pair details & story' : 'Player details'}</summary><div>
+                    const detailBody = <div>
                       {rank && <PartnerRank rank={rank} t={t}/>}
                       {form && <PartnerLevel step={form.step} ru={false}/>}
                       {pairStory?.(p.id)}
@@ -1845,26 +1845,33 @@ export function WaveX2Athlete({
                       {growth?.nextMilestone && <p>Next duo rank: chemistry {Math.min(chem,growth.nextMilestone.chemistry)}/{growth.nextMilestone.chemistry}, sets {Math.min(growth.played,growth.nextMilestone.played)}/{growth.nextMilestone.played}{growth.nextMilestone.wins > 0 && <>, wins {Math.min(growth.wins,growth.nextMilestone.wins)}/{growth.nextMilestone.wins}</>}.</p>}
                       {axisBreakdown}{matchupNote}{storyLink}
                       {!selected && fitNote && <p data-testid={`cw-partner-fit-${p.id}`}>{fitNote}</p>}
-                    </div></details>;
-                    return <article className={`r9-pair-card${selected?' r9-current':''}`} key={p.id} data-testid={`wx-partner-${p.id}`} data-featured-trial={featuredTrial === p.id || undefined}>
-                      <div className="r9-pair-person">
+                    </div>;
+                    const person = <div className="r9-pair-person">
                         <div className="r9-pair-portraits"><img src={partnerPortrait(p.id,playtest)} alt=""/>{selected && <HeroFace alt=""/>}</div>
-                        <div>{selected || trial ? <small>{selected ? 'Current pair' : 'Trial queued'}</small>
+                        <div>{selected || trial ? <small className={selected?'r9-current-kicker':undefined}>{selected ? <>Current pair <span>· Details</span></> : 'Trial queued'}</small>
                           : <small className="r9-pair-role" data-testid={`wx-partner-role-${p.id}`}>{fitRole ?? (played ? 'Ready to pair up' : 'Trial partner')}</small>}
                           <strong>{selected ? `${displayName ?? state.athlete.athleteName} & ${name}` : name}</strong>
                           {selected && <span className="r9-current-meta" data-testid="wx-current-partner-growth"><span>Chemistry <b>{chem}</b></span>{growth && <span>Duo <b>{growth.rank}/4</b></span>}</span>}
                         </div>
+                      </div>;
+                    if(selected) return <details className="r9-pair-card r9-current r9-current-summary-card" key={p.id} data-testid={`wx-partner-${p.id}`}>
+                      <summary className="r9-current-summary" aria-label={`Current pair ${displayName ?? state.athlete.athleteName} & ${name}. Pair details and story`}>{person}<ChevronDown size={16} aria-hidden="true"/></summary>
+                      <div className="r9-pair-more r9-current-detail">{detailBody}</div>
+                    </details>;
+                    return <article className="r9-pair-card" key={p.id} data-testid={`wx-partner-${p.id}`} data-featured-trial={featuredTrial === p.id || undefined}>
+                      {person}
+                      <div className="r9-pair-delta r9-pair-compare" data-testid={`inc2-compare-${p.id}`}>
+                        <small>Current → candidate <span>· {currentPartner?.name}</span></small>
+                        {DELTA_AXES.map(axis=><span key={axis} className={`r9-delta-chip${axes[axis]===nowAxes[axis]?' is-even':''}`} data-up={axes[axis]>nowAxes[axis] || undefined} data-even={axes[axis]===nowAxes[axis] || undefined} data-testid={`pv-partner-tradeoff-${axis}`}><small>{AXIS.en[axis]}</small><b>{nowAxes[axis]} → {axes[axis]}</b></span>)}
                       </div>
-                      {!selected && <div className="r9-pair-delta" data-testid={`inc2-compare-${p.id}`}><small>vs {currentPartner?.name}</small>
-                        {DELTA_AXES.every(axis=>axes[axis]===nowAxes[axis]) ? <span className="r9-delta-chip is-even">Same court stats</span> : DELTA_AXES.filter(axis=>axes[axis]!==nowAxes[axis]).map(axis=><span key={axis} className="r9-delta-chip" data-up={axes[axis]>nowAxes[axis] || undefined} data-testid={`pv-partner-tradeoff-${axis}`}>{AXIS.en[axis]} <b>{signedGear(axes[axis]-nowAxes[axis])}</b></span>)}</div>}
                       {!selected && <div className="r9-pair-actions">
                         {trial && onOpenTrial && !locked && <button type="button" className="x2-btn is-small is-gold r9-primary-action" data-testid="wx-open-trial-match" onClick={onOpenTrial}>{trialMatchMode === 'quick' ? 'Open Quick set' : 'Open regular set'}</button>}
-                        <button type="button" className={`x2-btn is-small ${played ? 'r9-pair-up' : trial ? 'is-quiet' : 'r9-trial'}`} data-testid={`wx-${played?'switch':'trial'}-${p.id}`}
+                        <button type="button" className={`x2-btn is-small ${played ? 'r9-pair-up' : trial ? 'is-quiet' : 'r9-trial r9-primary-action'}`} data-testid={`wx-${played?'switch':'trial'}-${p.id}`}
                           disabled={locked} aria-pressed={played ? undefined : trial} onClick={()=>played?onSwitchPartner(p.id):onInviteTrial(p.id)}>
-                          {played ? 'Pair up' : trial ? 'Cancel trial' : 'Trial set'}</button>
+                          {played ? 'Pair up' : trial ? 'Cancel trial' : 'Queue trial set'}</button>
                       </div>}
                       {trial && <p className="r9-trial-note" data-testid="wx-queued-trial">Title sets keep your usual partner.</p>}
-                      {details}
+                      <details className="r9-pair-more"><summary>Player details</summary>{detailBody}</details>
                       {partnerComparison && !selected && played && !locked && <PartnerCourtComparison key={`${state.matchSeq}:${state.txSeq}:${state.athlete.selectedPartnerId}:${partnerComparison.target.rival}:${partnerComparison.side}:${partnerComparison.plan}:${JSON.stringify(partnerComparison.rpg)}`} context={partnerComparison} id={p.id} t={t}/>}
                     </article>;
                   }

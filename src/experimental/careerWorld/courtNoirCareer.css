@@ -1921,3 +1921,26 @@
  .x2 .cn-awards-next>div{grid-template-columns:54px minmax(0,1fr)}
  .x2 .cn-awards-next i{width:50px;height:50px}
 }
+
+/* One-glance actual set record and legible competition selection. */
+.x2 .cn-stats-summary{gap:9px}
+.cn-stats-set-split{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:#b7c8c8}
+.cn-stats-set-split strong{color:#85d1b4}
+.x2 .cn-stats-page .cn-stats-bar[data-played=true]{background:#6a4341}
+.cn-stats-rivals{display:grid;gap:6px;padding:10px;border:1px solid #496361;border-radius:12px;background:#172b31}
+.cn-stats-rivals h3{font-size:15px;color:#f4e2b7;margin:0}
+.x2 .cn-stats-rivals .cw-numbers-pair{grid-template-columns:56px minmax(0,1fr);gap:8px;border-top:1px solid #314b4c;padding:6px 0}
+.x2 .cn-stats-rivals .cw-art{width:56px;height:46px}
+.cn-season-rank{grid-column:1/-1;display:flex;gap:8px;align-items:center;border-top:1px solid #496361;padding-top:8px;font-size:12px;color:#bfcecc}
+.cn-season-rank b{font-size:17px;color:#f0ce78;margin-left:auto}
+.cn-standings-label{display:flex;justify-content:space-between;padding:6px 7px;font-size:12px;color:#bfcecc}
+.x2 .cn-season-menu{list-style:none;margin:0;padding:2px;display:grid;gap:5px}
+.x2 .cn-season-menu li{min-width:0}
+.x2 .cn-season-menu li>button{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:9px;width:100%;max-width:none;text-align:left;padding:9px;min-height:60px;border:1px solid #496361;border-radius:9px;background:#172b31;color:#e9e4d3}
+.x2 .cn-season-menu li>button[aria-pressed=true]{border-color:#e0be66;background:#263d3e}
+.x2 .cn-season-menu button img{width:44px;height:44px;object-fit:contain}
+.x2 .cn-season-menu button>span{display:grid;gap:3px;min-width:0}
+.x2 .cn-season-menu button>span strong{font-size:14px}
+.x2 .cn-season-menu button small{display:block;font-size:12px;color:#bfcecc;line-height:1.2}
+.x2 .cn-season-menu button>b{font-size:15px;color:#f0ce78;text-align:right}
+.x2 .cn-season-menu button>i{display:none}
