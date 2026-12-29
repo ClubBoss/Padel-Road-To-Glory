@@ -379,3 +379,30 @@
 @media (max-width: 359px) {
   .x2.x2.x2[data-court-noir] .cn-plan-heading:has(> .cn-plan-points) > .cn-kicker { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+
+/* Mid-height portrait: the visible full-size venue, plan art, and direct
+ * controls already fit if the unused secondary launch slot gives up its
+ * double gap. A title's existing visually clipped aria-description remains
+ * in the DOM and remains linked to Play. Only the normal single-Play layout
+ * gets the tighter rhythm;
+ * any secondary action, draft or expanded route keeps its normal flow. */
+@media (min-height: 661px) and (max-height: 720px) and (orientation: portrait) {
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match][data-venue-program]:has(> .cn-leading-play):has(> .cn-match-tools):is(:has(> [data-testid='wx-secondary-actions']:empty),:has(> [data-testid='wx-secondary-actions'] > [data-testid='wx-title-live-note']:only-child)) {
+    gap: 6px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match][data-venue-program]:has(> .cn-leading-play):has(> .cn-match-tools):is(:has(> [data-testid='wx-secondary-actions']:empty),:has(> [data-testid='wx-secondary-actions'] > [data-testid='wx-title-live-note']:only-child)) > [data-testid='wx-secondary-actions']:empty {
+    display: none;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match][data-venue-program]:has(> .cn-leading-play):has(> .cn-match-tools) > [data-testid='wx-secondary-actions']:has(> [data-testid='wx-title-live-note']:only-child) {
+    display: contents;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match][data-venue-program]:has(> .cn-leading-play):has(> .cn-match-tools):is(:has(> [data-testid='wx-secondary-actions']:empty),:has(> [data-testid='wx-secondary-actions'] > [data-testid='wx-title-live-note']:only-child)) > .club-matchday-venue {
+    padding-bottom: 4px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match][data-venue-program]:has(> .cn-leading-play):has(> .cn-match-tools):is(:has(> [data-testid='wx-secondary-actions']:empty),:has(> [data-testid='wx-secondary-actions'] > [data-testid='wx-title-live-note']:only-child)) > .cn-leading-play {
+    margin-block: 0;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match][data-venue-program]:has(> .cn-leading-play):has(> .cn-match-tools):is(:has(> [data-testid='wx-secondary-actions']:empty),:has(> [data-testid='wx-secondary-actions'] > [data-testid='wx-title-live-note']:only-child)) > .matchday-game-plan {
+    gap: 4px;
+  }
+}

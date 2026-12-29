@@ -1333,32 +1333,105 @@
 .x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-alternates {
   margin-top: 6px;
 }
+/* A domestic hub, not an inventory grid: daily activities take the stage,
+ * growth is a quiet illustrated shelf, and keepsakes form a compact exit row.
+ * A new career has fewer choices, so every available group fills the shelf. */
 .x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cn-home-activities-sheet"] .cn-home-rail {
   display: grid;
   margin: 0;
-  padding: 4px 0;
+  padding: 2px 0;
   gap: 8px;
-  grid-template-columns: repeat(3,minmax(0,1fr));
+  grid-template-columns: repeat(6,minmax(0,1fr));
   overflow: visible;
   border-bottom: 0;
 }
 .x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cn-home-activities-sheet"] .cn-home-rail > button {
-  min-height: 62px;
+  grid-column: span 6;
+  min-height: 44px;
   min-width: 44px;
   width: 100%;
-  padding: 6px 4px;
+  padding: 5px 3px;
+  gap: 3px;
+  font-size: 14px;
+  border: 0;
   border-radius: 12px;
-  border: 1px solid #405559;
-  background: var(--cn-action-secondary, linear-gradient(175deg, var(--cn-raised), var(--cn-surface)));
-  box-shadow: var(--cn-action-secondary-rim, inset 0 1px 0 #a6c5bf26, 0 2px 0 #0b171d);
-  overflow-wrap: anywhere;
+  background: transparent;
+  box-shadow: none;
   touch-action: manipulation;
 }
-.x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cn-home-activities-sheet"] .cn-home-rail > button:has(.cn-home-work-ready, .cn-home-first-note, .cn-action-dot) {
-  border-color: rgba(241, 212, 119, .48);
-  background: linear-gradient(175deg, #2a4142, #1a2d31);
+.x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cn-home-activities-sheet"] .cn-home-rail > button > img {
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 2px #07151bac);
+}
+.x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cn-home-activities-sheet"] .cn-home-rail > button > span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cn-home-activities-sheet"] .cn-home-rail:has([data-home-action-zone="daily"] ~ [data-home-action-zone="daily"]) > [data-home-action-zone="daily"],
+.x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cn-home-activities-sheet"] .cn-home-rail:has([data-home-action-zone="growth"] ~ [data-home-action-zone="growth"]) > [data-home-action-zone="growth"],
+.x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cn-home-activities-sheet"] .cn-home-rail:has([data-home-action-zone="keepsake"] ~ [data-home-action-zone="keepsake"]) > [data-home-action-zone="keepsake"] {
+  grid-column: span 3;
+}
+.x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cn-home-activities-sheet"] .cn-home-rail:has([data-home-action-zone="growth"] ~ [data-home-action-zone="growth"] ~ [data-home-action-zone="growth"]) > [data-home-action-zone="growth"] {
+  grid-column: span 2;
+}
+.x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cn-home-activities-sheet"] .cn-home-rail > [data-home-action-zone="daily"] {
+  min-height: 94px;
+  padding: 6px 5px 9px;
+  background: radial-gradient(ellipse at 50% 26%, #365449 0%, #243b3b 46%, #1a2d31 100%);
+  border: 1px solid #4a615b;
+  box-shadow: inset 0 1px 0 #c1d3b629, 0 2px 0 #0b171d;
+}
+.x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cn-home-activities-sheet"] .cn-home-rail > [data-home-action-zone="daily"] > img {
+  width: 62px;
+  height: 62px;
+}
+.x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cn-home-activities-sheet"] .cn-home-rail > [data-home-action-zone="daily"]:has(.cn-home-work-ready) {
+  border-color: #9e8750;
+  background: radial-gradient(ellipse at 50% 22%, #4b4b35 0%, #303d37 46%, #202e30 100%);
+}
+.x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cn-home-activities-sheet"] .cn-home-rail > [data-home-action-zone="growth"] {
+  min-height: 88px;
+  border-radius: 8px;
+  background: radial-gradient(ellipse 46px 35px at 50% 31px, #72998725, transparent 100%);
+  align-content: start;
+}
+.x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cn-home-activities-sheet"] .cn-home-rail > [data-home-action-zone="growth"]:has(.cn-home-first-note, .cn-action-dot) {
+  background: radial-gradient(ellipse 48px 36px at 50% 31px, #dab46c35, transparent 100%);
+}
+.x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cn-home-activities-sheet"] .cn-home-rail > [data-home-action-zone="keepsake"] {
+  min-height: 52px;
+  grid-template-columns: 40px minmax(0,1fr);
+  align-items: center;
+  align-content: center;
+  justify-items: start;
+  text-align: left;
+  gap: 9px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  border-top: 1px solid var(--cn-line);
+  background: linear-gradient(180deg,#263d3b60,transparent);
+}
+.x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cn-home-activities-sheet"] .cn-home-rail > [data-home-action-zone="keepsake"] > img {
+  width: 40px;
+  height: 40px;
+}
+.x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cn-home-activities-sheet"] .cn-home-rail > button .cn-home-work-ready,
+.x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cn-home-activities-sheet"] .cn-home-rail > button .cn-home-first-note {
+  font-size: 12px;
+  line-height: 1.2;
+}
+/* Opening careers have only two available destinations: place them alongside
+ * each other instead of reserving empty room for future unlocks. */
+.x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cn-home-activities-sheet"] .cn-home-rail:has(> button:nth-child(2):last-child) > button {
+  grid-column: span 3;
+  min-height: 94px;
+  align-content: center;
 }
 .x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cn-home-activities-sheet"] .cn-home-rail > button:active:not(:disabled) {
+  background-color: #314841;
   box-shadow: var(--cn-action-secondary-pressed, inset 0 1px 1px #07171d99);
 }
 .x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cn-home-activities-sheet"] .cn-home-recent:not(:has(.cw-return,.cw-story-row)) { display: none; }
