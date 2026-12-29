@@ -322,7 +322,7 @@ export function InteractiveTalentTree({
           <header>
             <strong><AxisIcon axis={info.family} size={16} />{info.copy.name}</strong>
             <small className={noirDeck ? 'cn-talent-status-pill' : undefined} data-tone={noirDeck ? info.tone : undefined} aria-live="polite">
-              {info.badge}{info.tier > 0 && (noirDeck ? ` · Lv ${info.tier}/3` : courtScenes ? ` · Level ${info.tier} of 3` : ` · ${t('Tier','Уровень')} ${info.tier}/3`)}
+              {noirDeck && info.status === 'ready-to-equip' ? 'Learned' : info.badge}{info.tier > 0 && (noirDeck ? ` · Lv ${info.tier}/3` : courtScenes ? ` · Level ${info.tier} of 3` : ` · ${t('Tier','Уровень')} ${info.tier}/3`)}
             </small>
           </header>
           {info.admitted ? <>
@@ -337,13 +337,17 @@ export function InteractiveTalentTree({
             </div>
             {noirDeck && info.status === 'locked' && (() => {
               const missingRanks = info.requirements.filter(([axis, rank]) => permanentRank(rpg, axis) < rank);
+              if (witness && missingRanks.length > 0 && free > 0 && pointsEntry && !locked) {
+                return <button type="button" className="t3-link-btn am9-node-action is-primary pv-primary"
+                  data-testid="cn-talent-spend-points" onClick={event => bringTool(event.currentTarget.closest('.am9-tree-shell')?.querySelector('[data-testid="cw-tool-attributes-sheet"]'))}>
+                  Spend points · {free} SP free
+                </button>;
+              }
               const tip = !witness && !missingRanks.length
                 ? 'Ranks met — finish 1 set on Matchday to unlock learning.'
                 : !witness
                   ? 'Play 1 Live set on Matchday and build permanent ranks to unlock.'
-                  : free > 0
-                    ? `You have ${free} SP free — tap Spend points below to invest permanent ranks.`
-                    : 'Build permanent ranks via Training or skill points (gear does not qualify).';
+                  : 'Build permanent ranks via Training or skill points (gear does not qualify).';
               return <p className="cn-talent-next-step" data-testid="cn-talent-next-step">
                 <Sparkles size={13} aria-hidden="true" /><span>{tip}</span>
               </p>;

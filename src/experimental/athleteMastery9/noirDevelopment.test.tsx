@@ -8,7 +8,7 @@ import { freshRpg, learnTechniqueV1, toggleTechniqueV1, type RpgState } from '..
 import { InteractiveTalentTree } from './InteractiveTalentTree';
 import { TECHNIQUE_IDS_V1, TECHNIQUE_PROFILE_V1 } from './techniqueRegistryV1';
 import { createArchiveCareer } from '../v10g/sportFirst';
-import { NoirDevelopment } from './noirDevelopmentContext';
+import { NoirDevelopment, NoirPointEntry } from './noirDevelopmentContext';
 import { LegacyAthlete } from '../waveX2/LegacyAthlete';
 import { HomeDrill } from '../waveX2/HomeDrill';
 import { ElementTraining } from '../waveX2/ElementTraining';
@@ -262,4 +262,20 @@ it('Techniques wave (S43-46): unifies status/SP header, adds icon branch filter 
   expect(ruHtml).not.toContain('data-noir-tree');
   expect(ruHtml).not.toContain('cn-lib-filter-all');
   expect(ruHtml).not.toContain('cn-guide-modes');
+});
+
+it('opens the existing Attributes path from a locked technique only when permanent ranks and points are actionable',()=>{
+  vi.stubGlobal('window',{location:careerWorldUrl()});
+  const needsRank={...ordinary,ranks:{power:0,agility:0,control:0,endurance:0}};
+  const render=(rpg:RpgState,locked=false,entry=true)=>renderToStaticMarkup(
+    <CollectionMasteryProvider value={{variant:2,record:earnedRecord('fixture',undefined)}}>
+      <NoirPointEntry.Provider value={entry?<span>Existing attributes tool</span>:undefined}><MoreTools.Provider value={<span>More</span>}>
+        <InteractiveTalentTree rpg={rpg} ru={false} locked={locked} act={()=>{}}/>
+      </MoreTools.Provider></NoirPointEntry.Provider>
+    </CollectionMasteryProvider>);
+  expect(render(needsRank)).toMatch(/data-testid="cn-talent-spend-points"[^>]*>Spend points · \d+ SP free/);
+  expect(render(needsRank,true)).not.toContain('cn-talent-spend-points');
+  expect(render(needsRank,false,false)).not.toContain('cn-talent-spend-points');
+  expect(render({...needsRank,techniqueOrdinaryMatch:undefined})).not.toContain('cn-talent-spend-points');
+  expect(render(learnTechniqueV1(ordinary,'net_rush'))).toContain('Learned · Lv 1/3');
 });
