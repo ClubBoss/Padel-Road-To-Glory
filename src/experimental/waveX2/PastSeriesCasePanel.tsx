@@ -86,14 +86,14 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
       {!casual&&<span className="x2-small">{archive.equipmentMastery?t('Balance after full price, before any PP bonus','Баланс после полной цены, до бонусных PP'):t('Balance', 'Баланс')}: {pp(review.balanceHalf)} → {pp(review.balanceHalf - 2 * review.cost)}</span>}
       {target && <span className="x2-small" data-testid="wx-past-series-target">{t('You were looking for:', 'Вы искали:')} <strong>{archiveModelName(t,target,true)}</strong></span>}
       {target&&<CollectionDesiredChance state={state} id={target} t={t} ru={ru}/>}
-      <span className="x2-small">{casual? 'Exact copies can level up gear. Specific item not guaranteed.' : archive.equipmentMastery
+      {!casual&&<span className="x2-small">{archive.equipmentMastery
         ? t(`One random item, guaranteed Cash and a chance of bonus PP. Exact copies upgrade items automatically. Unowned models remaining: ${pool.length}.`,
           `Один случайный предмет, гарантированные деньги и шанс бонусных PP. Точные дубликаты развивают предмет до максимума. Несобранных моделей: ${pool.length}.`)
         : pool.length
         ? t(`One random item. ${pool.length} unowned models remain in this series; no specific item is guaranteed. A duplicate pays Cash.`,
           `Один случайный предмет. В серии ещё не собрано: ${pool.length}; конкретный предмет не гарантирован. За дубликат начисляются деньги.`)
         : t('No new model remains in this series. This case can only return a duplicate.',
-          'В этой серии уже собраны все модели. В кейсе будет только дубликат.')}</span>
+          'В этой серии уже собраны все модели. В кейсе будет только дубликат.')}</span>}
       <button type="button" className={courtNoir?"x2-btn cn-primary":"x2-btn"} style={{minHeight:44}} data-testid="wx-past-series-buy"
         disabled={disabled} onClick={() => void confirm()}>{t('Buy and open', 'Купить и открыть')} · {price} PP</button>
       <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}

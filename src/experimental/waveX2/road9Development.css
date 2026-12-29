@@ -40,3 +40,34 @@
 .r9-trial-note {color:#8fe0c8;font-size:12.5px;}
 .r9-pair-numbers {display:flex;gap:6px 10px;flex-wrap:wrap;font-size:12.5px;color:#c3d3ce;}
 .r9-sp-breakdown > summary {cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:3px;}
+
+/* Keep the role and the next action visible without shrinking authored portraits. */
+.r9-pair-person small.r9-pair-role { font-size:12px; line-height:1.2; text-transform:none; letter-spacing:0; }
+.r9-pair-card.r9-current { gap:4px; padding-block:8px 4px; }
+.r9-current .r9-pair-more > summary { min-height:44px; }
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cw-own-side[data-noir-side] {
+  grid-template-columns:minmax(0,1fr) minmax(0,2.7fr);
+  align-items:center; gap:6px; padding:6px 8px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cw-own-side[data-noir-side] .cn-own-side-head {
+  display:grid; grid-template-columns:minmax(0,1fr); align-content:center; gap:3px; min-width:0;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cw-own-side[data-noir-side] > [role='radiogroup'] { gap:5px; }
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cw-own-side[data-noir-side] button {
+  min-height:52px; padding:3px 5px; gap:4px; font-size:14px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cw-own-side[data-noir-side] button .cw-court {
+  width:48px; height:40px; flex:none;
+}
+@media (max-width: 350px) {
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cw-own-side[data-noir-side] button .cw-court {
+    width:40px; height:34px;
+  }
+}
+
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .r9-pair-actions button:is(.r9-primary-action,.r9-pair-up) {
+  background:linear-gradient(110deg,#f6dfa0,#e8b84e); color:#172319; border:0; font-weight:800;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .r9-pair-actions button:is(.r9-primary-action,.r9-pair-up):disabled {
+  opacity:.5; box-shadow:none;
+}

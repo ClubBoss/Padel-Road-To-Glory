@@ -1822,6 +1822,8 @@ export function WaveX2Athlete({
                     {t('Chemistry', 'Сыгранность')} {chem} · {truthUi && t('Current: ', 'Сейчас: ')}{AXIS_SHORT[lang].power} {axes.power} · {AXIS_SHORT[lang].agility} {axes.agility} · {AXIS_SHORT[lang].control} {axes.control}
                   </p>;
                   const matchupNote = matchupFit && <p className="x2-small" data-testid={`wx-partner-matchup-fit-${p.id}`}>{matchupFit}</p>;
+                  const fitNote = noirDevelop && pairing ? partnerFitNote(p.id,state.athlete.axes) : undefined;
+                  const fitRole = fitNote?.split(' — ')[0];
                   if (noirDevelop && pairing && (selected || comparisonAvailable)) {
                     const name = p.name;
                     const rank = partnerRanks?.[p.id];
@@ -1832,12 +1834,13 @@ export function WaveX2Athlete({
                       <span className="r9-pair-numbers">{!selected && <b>Chemistry {chem}</b>}{DELTA_AXES.map(axis=><span key={axis}>{AXIS.en[axis]} <b data-testid={selected && truthUi ? `wx-partner-axis-${axis}` : undefined}>{axes[axis]}</b></span>)}</span>
                       {growth?.nextMilestone && <p>Next duo rank: chemistry {Math.min(chem,growth.nextMilestone.chemistry)}/{growth.nextMilestone.chemistry}, sets {Math.min(growth.played,growth.nextMilestone.played)}/{growth.nextMilestone.played}{growth.nextMilestone.wins > 0 && <>, wins {Math.min(growth.wins,growth.nextMilestone.wins)}/{growth.nextMilestone.wins}</>}.</p>}
                       {axisBreakdown}{matchupNote}{storyLink}
-                      {!selected && partnerFitNote(p.id,state.athlete.axes) && <p data-testid={`cw-partner-fit-${p.id}`}>{partnerFitNote(p.id,state.athlete.axes)}</p>}
+                      {!selected && fitNote && <p data-testid={`cw-partner-fit-${p.id}`}>{fitNote}</p>}
                     </div></details>;
                     return <article className={`r9-pair-card${selected?' r9-current':''}`} key={p.id} data-testid={`wx-partner-${p.id}`} data-featured-trial={featuredTrial === p.id || undefined}>
                       <div className="r9-pair-person">
                         <div className="r9-pair-portraits"><img src={partnerPortrait(p.id,playtest)} alt=""/>{selected && <HeroFace alt=""/>}</div>
-                        <div><small>{selected ? 'Current pair' : trial ? 'Queued for next regular set' : played ? 'Ready to pair up' : 'Trial partner'}</small>
+                        <div>{selected || trial ? <small>{selected ? 'Current pair' : 'Trial queued'}</small>
+                          : <small className="r9-pair-role" data-testid={`wx-partner-role-${p.id}`}>{fitRole ?? (played ? 'Ready to pair up' : 'Trial partner')}</small>}
                           <strong>{selected ? `${displayName ?? state.athlete.athleteName} & ${name}` : name}</strong>
                           {selected && <span className="r9-current-meta" data-testid="wx-current-partner-growth"><span>Chemistry <b>{chem}</b></span>{growth && <span>Duo <b>{growth.rank}/4</b></span>}</span>}
                         </div>
@@ -1850,7 +1853,7 @@ export function WaveX2Athlete({
                           disabled={locked} aria-pressed={played ? undefined : trial} onClick={()=>played?onSwitchPartner(p.id):onInviteTrial(p.id)}>
                           {played ? 'Pair up' : trial ? 'Cancel trial' : 'Trial set'}</button>
                       </div>}
-                      {trial && <p className="r9-trial-note" data-testid="wx-queued-trial">Queued for a regular set. Title sets keep your usual partner.</p>}
+                      {trial && <p className="r9-trial-note" data-testid="wx-queued-trial">Title sets keep your usual partner.</p>}
                       {details}
                       {partnerComparison && !selected && played && !locked && <PartnerCourtComparison key={`${state.matchSeq}:${state.txSeq}:${state.athlete.selectedPartnerId}:${partnerComparison.target.rival}:${partnerComparison.side}:${partnerComparison.plan}:${JSON.stringify(partnerComparison.rpg)}`} context={partnerComparison} id={p.id} t={t}/>}
                     </article>;
@@ -1866,6 +1869,7 @@ export function WaveX2Athlete({
                         <div>
                           <span className="r9-future-badge">{unlockLabel}</span>
                           <strong>{p.name}</strong>
+                          {fitRole && <small className="r9-pair-role" data-testid={`wx-partner-role-${p.id}`}>{fitRole}</small>}
                           {form && <span className="r9-future-role"><PartnerLevel step={form.step} ru={false}/></span>}
                         </div>
                       </div>
@@ -1877,6 +1881,7 @@ export function WaveX2Athlete({
                         <summary>Player details</summary>
                         <div>
                           {rank && <PartnerRank rank={rank} t={t}/>}
+                          {fitNote && <p data-testid={`cw-partner-fit-${p.id}`}>{fitNote}</p>}
                           {pairStory?.(p.id)}
                           {matchupNote}{storyLink}
                         </div>

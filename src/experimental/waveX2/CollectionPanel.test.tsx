@@ -374,6 +374,9 @@ it('keeps an English Court Noir earlier case quote short and truthful: same cost
   expect(html).toContain('Specific item not guaranteed');
   expect(html).toContain('Buy and open · 12 PP');
   expect(html).toContain('Keep 29 PP');
+  expect(html).toMatch(/<details[^>]*data-testid="cn-case-odds-drawer"[^>]*><summary[^>]*>[\s\S]*?Base rarity odds[\s\S]*?<\/summary>/);
+  expect(html).toMatch(/data-testid="wx-past-series-keep"[\s\S]*?Keep 29 PP/);
+
   expect(html).not.toContain('One random item, guaranteed Cash and a chance of bonus PP. Exact duplicates');
   expect(html).not.toContain('Balance after full price');
   expect(open).not.toHaveBeenCalled();
