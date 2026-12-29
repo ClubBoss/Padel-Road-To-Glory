@@ -113,3 +113,16 @@
 .r8-guide .cn-guide-mode{grid-template-columns:68px minmax(0,1fr);align-items:center;padding:9px 10px;gap:8px;border-top-width:1px;border-inline-start:3px solid #8fe0c8}
 .r8-guide .cn-guide-mode.is-manual{border-inline-start-color:#f1d477}
 .r8-guide .cn-guide-mode p,.r8-guide small{hyphens:none;overflow-wrap:normal;word-break:normal;line-height:1.35;font-size:12px}
+
+/* Guide: the same technique drawn three times, locked, learned and on court. */
+.x2.x2[data-court-noir] [data-court-noir-athlete] .r8-guide .cn-guide-steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.x2.x2[data-court-noir] [data-court-noir-athlete] .r8-guide .cn-guide-steps li{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:start;gap:4px;padding:10px 6px;text-align:center}
+.cn-guide-art{position:relative;display:grid;place-items:center;width:52px;height:80px;padding:3px;box-sizing:border-box;border-radius:9px;background:#0d1920;border:1px solid #2b4046}
+.cn-guide-art>svg:first-child{width:100%;height:100%}
+.cn-guide-art>.lucide{position:absolute;right:-9px;bottom:-7px;box-sizing:border-box;width:28px;height:28px;padding:5px;border-radius:50%;background:#1c3036;border:1px solid #3a5358;color:#acbdb8}
+.cn-guide-steps [data-step='unlock'] .cn-guide-art>svg:first-child{opacity:.4;filter:grayscale(1)}
+.cn-guide-steps [data-step='learn'] .cn-guide-art>.lucide{color:#8fe0c8;border-color:#8fe0c8}
+.cn-guide-steps [data-step='equip'] .cn-guide-art{border-color:#f1d477;box-shadow:0 0 14px rgba(241,212,119,.28)}
+.cn-guide-steps [data-step='equip'] .cn-guide-art>.lucide{color:#1a2226;background:#f1d477;border-color:#f1d477}
+.cn-guide-steps strong{margin-top:6px;font-size:13.5px}
+.r8-field-kit .cn-kit-filled.cn-kit-empty-btn .cn-lib-court-frame{opacity:.75}

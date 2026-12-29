@@ -5,7 +5,7 @@ import { careerWorldPage } from '../careerWorld/flag';
 import { groundOf } from '../careerWorld/grounds';
 import { GROUND_NAME } from '../careerWorld/GroundStrip';
 import type { Ground } from '../livePractice/ground';
-import { CrownBand } from '../careerWorld/CrownCard';
+import { CrownBand, MatchStakes } from '../careerWorld/CrownCard';
 import type { CrownCall } from '../careerWorld/crown';
 import { isGuestId } from '../longTerm/callPair';
 import { practiceRally } from '../careerWorld/practiceRally';
@@ -348,7 +348,6 @@ export function WaveX2Matchday({
   const [localMode, setMode] = useState<'ordinary' | 'champion' | DeltaArenaEvent>(championReady ? 'champion' : 'ordinary');
   const [localPicked, setPicked] = useState(defaultOrdinary);
   const [elite, setElite] = useState(false);
-  const matchBackdrop = useDuetMatchdayBackdrop(displayedVenue?.index ?? frontier.index, WAVE_X_BACKDROPS.matchday, clubhouse);
 
   const mode = intent === undefined ? localMode : intent === null ? undefined
     : intent.arenaEvent ?? (intent.champion ? 'champion' : 'ordinary');
@@ -717,8 +716,12 @@ export function WaveX2Matchday({
 
   // Venue art and the two actual pairs form one program on valid Clubhouse
   // club routes. Never use a club plate to depict Arena or an unknown save.
-  const venueProgram = Boolean(clubhouse && matchProgram && showMatch && (!allCleared || revisitDraft || selectedVeteran) && !arenaEvent && displayedVenue);
-  const unopenedRegional = venueProgram && displayedVenue?.index === 1 && state.cleared === 1 &&
+  const clubProgram = Boolean(clubhouse && matchProgram && showMatch && (!allCleared || revisitDraft || selectedVeteran) && !arenaEvent && displayedVenue);
+  /** After the Crown the set still has one real court. The scene is that court, not the last club of the road. */
+  const groundVenue = courtNoir && !ru && premiumScene && !clubProgram ? ground : undefined;
+  const venueProgram = clubProgram || groundVenue !== undefined;
+  const matchBackdrop = useDuetMatchdayBackdrop(groundVenue ?? displayedVenue?.index ?? frontier.index, WAVE_X_BACKDROPS.matchday, clubhouse);
+  const unopenedRegional = clubProgram && displayedVenue?.index === 1 && state.cleared === 1 &&
     !draft && !pending && !invalid && live && !isTitle && !tour && !state.trialPartner && !selection.elite &&
     FRONTIERS[1]?.ordinaryRivals.some(pair=>pair.name===rivalName);
   const arenaBrief = !selectedVeteran && !revisitDraft && clubhouse && matchProgram && !invalid && !disabled && !pending &&
@@ -810,7 +813,7 @@ export function WaveX2Matchday({
               onClick={() => choose({ kind: 'title' })}
             >
               {!premiumOrdinary && worldFirst ? <span className="wf-rival-art" aria-hidden="true"><X3PairArt name={frontier.champion.name} variant="chip" eager /></span> : <Trophy size={13} aria-hidden="true" />}
-              {allCleared ? t('Arena final', 'Финал арены') : careerWorldPage() && !ru ? `Title · ${frontier.champion.name}` : t('Title set', 'Титул')}
+              {groundVenue !== undefined ? 'Arena cup' : allCleared ? t('Arena final', 'Финал арены') : careerWorldPage() && !ru ? `Title · ${frontier.champion.name}` : t('Title set', 'Титул')}
             </button>
           ));
   const opponentPreparation = <>
@@ -881,10 +884,11 @@ export function WaveX2Matchday({
       <header className={`x2-split${matchProgram ? " match-program" : ""}${firstLiveGuide && !premiumOrdinary ? " has-first-live-help" : ""}`} data-testid={matchProgram ? "wx-match-program" : undefined}>
         <div>
           <span className="x2-eyebrow club-venue-eyebrow">
-            {clubhouse && displayedVenue && !(premiumScene && arenaEvent) && DUET_CLUB_EMBLEMS[displayedVenue.index] && (
+            {groundVenue !== undefined ? <CareerArtImg className="club-venue-crest-sm" src={DUET_CLUB_EMBLEMS[groundVenue]!} alt="" width={18} height={18} decoding="async" fallback={null} />
+            : clubhouse && displayedVenue && !(premiumScene && arenaEvent) && DUET_CLUB_EMBLEMS[displayedVenue.index] && (
               <CareerArtImg className="club-venue-crest-sm" src={DUET_CLUB_EMBLEMS[displayedVenue.index]!} alt="" width={18} height={18} decoding="async" fallback={null} />
             )}
-            <span>{premiumScene && arenaEvent ? t('Arena', 'Арена') : displayedVenue ? venueName(displayedVenue.name, ru) : t('Saved match', 'Сохранённый матч')}{!venueProgram && !premiumScene && ` · ${t('Matchday', 'Матч')}`}</span>
+            <span>{groundVenue !== undefined ? GROUND_NAME[groundVenue] : premiumScene && arenaEvent ? t('Arena', 'Арена') : displayedVenue ? venueName(displayedVenue.name, ru) : t('Saved match', 'Сохранённый матч')}{!venueProgram && !premiumScene && ` · ${t('Matchday', 'Матч')}`}</span>
           </span>
           <h2 className="x2-title" data-testid="wx-format-title">{formatTitle}</h2>
           {(worldFormat || prize || arenaTag) && <div className="cw-match-tags">{arenaTag && <p className="cw-format" data-testid="cw-arena-step">{arenaTag}</p>}{worldFormat && <p className="cw-format" data-testid="cw-match-format" data-format={worldFormat}>{FORMAT_NAME[worldFormat][ru ? 1 : 0]}</p>}<WinPrize prize={prize} /></div>}
@@ -895,7 +899,7 @@ export function WaveX2Matchday({
         </div>
         {!premiumOrdinary && firstLiveGuide}
         {!premiumOrdinary && firstLiveGuide && programStakes}
-        {premiumOrdinary && titlePick}
+        {premiumOrdinary && groundVenue === undefined && titlePick}
         {matchProgram ? (draft ? <span className="match-program-label">{careerWorldPage() && !ru && savedPhase === 'paused' ? 'Score saved' : t('Lineup saved', 'Состав сохранён')}</span> : null) : <span className="x2-chip x2-num" aria-label={t('Career wins and losses', 'Победы и поражения в карьере')}>
           <Trophy size={12} aria-hidden="true" />
           {state.wins}–{Math.max(0, state.matchSeq - state.wins)}
@@ -943,11 +947,12 @@ export function WaveX2Matchday({
         </div>
         {!premiumOrdinary && partnerReview}
       </section>}
-      {call && crownDue && <CrownBand call={crownDue} />}
-      {ground !== undefined && groundCard?.(rivalName, ground)}
+      {groundVenue !== undefined ? <MatchStakes ground={groundVenue} call={call ? crownDue : undefined}>{premiumOrdinary ? titlePick : crownDue && !call && !draft && !tour && <button type="button" className="x2-btn is-quiet pv-title-choice" data-testid="cn-stakes-crown" disabled={livePreparationBusy} onClick={() => choose({ kind: 'call' })}><Crown size={13} aria-hidden="true" />Crown set</button>}</MatchStakes> : <>
+        {call && crownDue && <CrownBand call={crownDue} />}
+        {ground !== undefined && groundCard?.(rivalName, ground)}</>}
   </>;
   // Career World: the one choice of this screen comes first, what is known about the rivals right under it.
-  const planFirst = careerWorldPage(), calm = planFirst && Boolean(rivalMemory), called = Boolean(call) && calm, prepared = premiumOrdinary || premiumTitlePrep || called, scouting = !invalid && !draft && rivalName && rivalMemory?.(rivalName);
+  const planFirst = careerWorldPage(), calm = planFirst && Boolean(rivalMemory), called = (Boolean(call) || groundVenue !== undefined) && calm, prepared = premiumOrdinary || premiumTitlePrep || called, scouting = !invalid && !draft && rivalName && rivalMemory?.(rivalName);
   const noirPlan = courtNoir && calm && showMatch;
   // This is the same already-legal Live action as the ordinary Matchday
   // footer. A native modal must close before invoking it; no extra prepare,
@@ -1362,7 +1367,7 @@ export function WaveX2Matchday({
         {planFirst && !calm && <>{!premiumOrdinary && receiveSetup}{scouting}</>}
         {calm && sideDoor?.other && sideRow}
         {!noirPlan && calm && (scouting || prepared) && <div className="cw-match-more">{scoutButton}{prepareButton}</div>}
-        {calm && scouting && <Sheet ref={rivalSheet} id="cw-rival-sheet" title={rivalName}>{scoutTechnical}{scouting}</Sheet>}
+        {calm && scouting && <Sheet ref={rivalSheet} id="cw-rival-sheet" title={rivalName}>{scoutTechnical}{groundVenue !== undefined && groundCard?.(rivalName, groundVenue)}{scouting}</Sheet>}
         {calm && prepared ? <Sheet ref={prepareSheet} id={premiumOrdinary ? 'pv-match-prepare' : 'pv-title-prepare'} title="Match preparation" footer={preparePlay}>
           {!(noirPlan && !ru) && <>
             {noirPlan && scoutNote && tacticAction}

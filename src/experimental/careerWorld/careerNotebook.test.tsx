@@ -99,7 +99,7 @@ describe('English career notebook',()=>{
   it('features actual earned rivalry progress and keeps scouting behind disclosure',()=>{
     const h=board('rivals');
     expect(h).toContain('data-testid="cn-rival-progress"');
-    expect(h).toContain('0/4 stars');
+    expect(h).toContain('0/4 ways');
     expect(h).toContain('data-testid="cn-rival-scouting"');
     expect(h).not.toContain('data-testid="cn-rival-record"');
   });
@@ -240,10 +240,10 @@ describe('English career notebook',()=>{
     expect(peopleRu).not.toContain('data-spotlight-scene');
     expect(peopleRu).not.toContain('Town baker');
     const rivalsHtml=board('rivals');
-    expect(rivalsHtml).toContain('cn-star-micro-key');
-    expect(rivalsHtml).toContain('Balanced · Net · Defence · 4:0');
+    // Each way to beat the pair is named under its own mark, with the words used on Matchday.
+    for (const way of ['Standard','Aggression','Defence','4:0']) expect(rivalsHtml).toContain(`<span>${way}</span>`);
     const rivalsLegacy=board('rivals',false);
-    expect(rivalsLegacy).not.toContain('cn-star-micro-key');
+    expect(rivalsLegacy).not.toContain('Beat them');
   });
 });
 

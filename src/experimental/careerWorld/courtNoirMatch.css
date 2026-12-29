@@ -406,3 +406,41 @@
     gap: 4px;
   }
 }
+
+/* After the Crown: the caption of the scene. It names the stake and the court
+ * once, inside the picture, so that Play and the plans keep their place. */
+.x2[data-court-noir] [data-court-noir-match] .cn-stakes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px var(--cn-gutter) 0;
+  padding: 6px 0 0;
+  border-top: 1px solid #d6b97066;
+}
+.x2[data-court-noir] .cn-stakes > img { flex: none; width: 34px; height: 34px; object-fit: contain; }
+.x2[data-court-noir] .cn-stakes > .cw-bounce { flex: none; width: 48px; height: 30px; }
+.x2[data-court-noir] .cn-stakes > span { display: grid; flex: 1; gap: 1px; min-width: 0; text-shadow: 0 1px 4px #101c22; }
+.x2[data-court-noir] .cn-stakes strong { font: 700 14px/1.2 var(--cn-body); color: var(--cn-text); }
+.x2[data-court-noir] .cn-stakes small { font: 500 12px/1.25 var(--cn-body); color: #d5e4ea; }
+.x2[data-court-noir] .cn-stakes[data-taken] { border-top-color: #ff8e78a8; }
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] .cn-stakes > .pv-title-choice {
+  flex: none;
+  width: auto;
+  min-height: 44px;
+  padding: 0 0 0 8px;
+  gap: 6px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--cn-gold);
+  font: 650 13px/1.2 var(--cn-body);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+@media (max-width: 350px) {
+  .x2[data-court-noir] .cn-stakes { gap: 8px; }
+  .x2[data-court-noir] .cn-stakes > img { width: 28px; height: 28px; }
+  .x2[data-court-noir] .cn-stakes strong { font-size: 13px; letter-spacing: -.01em; }
+}
+@media (max-width: 350px) { .x2[data-court-noir] .cn-stakes > .pv-title-choice > svg { display: none; } }
