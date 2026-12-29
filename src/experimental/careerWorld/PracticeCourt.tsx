@@ -19,10 +19,10 @@ export function PracticeHint({ made, control, aimOnLeft }: { made: PracticeStep 
     <strong>{step ? words(step, control, aimOnLeft) : 'Now play freely'}</strong>
   </div>;
 }
-export function PracticeEnd({ onAgain, onBack }: { onAgain: () => void; onBack: () => void }) {
+export function PracticeEnd({ onAgain, onBack, ru=false }: { onAgain: () => void; onBack: () => void; ru?:boolean }) {
   return <div className="live-practice-result cw-practice-end" data-testid="cw-practice-end" role="status">
-    <strong>Warmed up</strong><span>Nothing was counted.</span>
-    <button type="button" data-testid="cw-practice-back" onClick={onBack}><ArrowLeft size={18} aria-hidden="true" />Back to the match</button>
+    <strong>{ru?'Warmed up':'Practice complete'}</strong><span>{ru?'Nothing was counted.':'No score or rewards'}</span>
+    <button type="button" data-testid="cw-practice-back" onClick={onBack}><ArrowLeft size={18} aria-hidden="true" />{ru?'Back to the match':'Back to Matchday'}</button>
     <button type="button" className="is-quiet" data-testid="cw-practice-again" onClick={onAgain}><RotateCcw size={16} aria-hidden="true" />Practice again</button>
   </div>;
 }

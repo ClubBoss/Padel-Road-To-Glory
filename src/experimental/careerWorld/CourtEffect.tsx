@@ -139,6 +139,25 @@ export function scoutAxisLeads(a: CourtForm,b: CourtForm): readonly {label:strin
     {label:'Accuracy',lead:a.spread < b.spread * (1-.004) ? 'you' : b.spread < a.spread * (1-.004) ? 'them' : 'close'}];
 }
 
+/** The pre-match glance: two attributed reference values, not a win prediction.
+ * Exact relative bars and opponent habits remain available in the detail disclosure. */
+export function ScoutDuelRows({you, rival, me, them}: {you:string; rival:string; me:CourtForm; them:CourtForm}) {
+  const leads=scoutAxisLeads(me,them);
+  return <table className="road11-scout-table" data-testid="road11-scout-leads">
+    <caption>Reference strengths · not a win forecast</caption>
+    <thead><tr><th scope="col">{you}</th><th scope="col">On court</th><th scope="col">{rival}</th></tr></thead>
+    <tbody>{(['shot','run','spread'] as const).map((row,index)=>{
+      const {label,lead}=leads[index]!, [a,b]=duelBarValues(row,me,them);
+      const {icon:Icon}=ROWS[row];
+      return <tr key={row} data-row={row} data-lead={lead}>
+        <td data-side="you"><b>{lead==='you'&&<span aria-hidden="true">▴ </span>}{courtValue(row,me[row],false,them[row])}</b><i aria-hidden="true"><em style={{width:`${a*100}%`}}/></i></td>
+        <th scope="row"><Icon size={15} aria-hidden="true"/><span>{label}<small>{unit(row,false)}</small></span><span className="cw-sr">{lead==='you'?'Your edge':lead==='them'?'Rival edge':'Close'}</span></th>
+        <td data-side="them"><b>{courtValue(row,them[row],false,me[row])}{lead==='them'&&<span aria-hidden="true"> ▴</span>}</b><i aria-hidden="true"><em style={{width:`${b*100}%`}}/></i></td>
+      </tr>;
+    })}</tbody>
+  </table>;
+}
+
 /** Matchday: both sides on one scale and, where they lead, the one drill that answers it. */
 export function CourtDuel({ state, you = state.athlete.athleteName, rpg, rival, plan, title, club, cup, elite, call, onDrill, disabled, ru, t }: { /** The pair that came for the Crown. */ call?: CallPairV1; state: DeltaState; /** The player's own name. */ you?: string; rpg?: RpgState; rival: string; plan: MatchPlan; title: boolean; club?: number; cup?: DeltaArenaEvent; elite?: boolean;
   onDrill?: (axis: PrimaryAxisId, keyboard: boolean) => void; disabled?: boolean; ru: boolean; t: T }) {
@@ -153,14 +172,9 @@ export function CourtDuel({ state, you = state.athlete.athleteName, rpg, rival, 
     <RivalHabits rival={rival} call={call} ru={ru} />
     </>;
   const edge = duel.gap === 'power' ? 'They hit harder' : duel.gap === 'agility' ? 'They move faster' : duel.gap === 'control' ? 'They place shots more precisely' : undefined;
-  const metric = duel.gap && AXIS_ROW[duel.gap];
   return <section className="cw-court-effect" data-testid="cw-court-duel">
-    {brief && <p className="duel-edge"><b>{edge ?? scoutFormRead(duel.me, duel.them)}</b>
-      {metric && <small>{rival}: {courtValue(metric, duel.them[metric], false, duel.me[metric])} {unit(metric, false)} · {you}: {courtValue(metric, duel.me[metric], false, duel.them[metric])} {unit(metric, false)}</small>}</p>}
-    {brief && <dl className="road11-scout-leads" data-testid="road11-scout-leads" aria-label="Reference court strengths, not match odds">
-      {scoutAxisLeads(duel.me,duel.them).map(({label,lead}) => <div key={label} data-lead={lead}><dt>{label}</dt>
-        <dd>{lead === 'you' ? 'Your edge' : lead === 'them' ? 'Rival edge' : 'Close'}</dd></div>)}
-    </dl>}
+    {brief && edge && <p className="duel-edge"><b>{edge}</b></p>}
+    {brief && <ScoutDuelRows you={you} rival={rival} me={duel.me} them={duel.them}/>}
     {brief ? <MatchDisclosure id="road8-scout-compare" title="Compare court numbers">{comparisons}</MatchDisclosure> : comparisons}
     {duel.gap && onDrill && !busy && !gapCapped && <button type="button" className="x2-btn is-small is-quiet" data-testid="cw-duel-drill" data-axis={duel.gap} disabled={disabled} onClick={e => onDrill(duel.gap!, e.detail === 0)}>
       <Dumbbell size={16} aria-hidden="true" />{state.livingV1 && !ru ? `Train ${AXIS_NAME[duel.gap][0]}` : t(`Train ${AXIS_NAME[duel.gap][0]} · 1 min`, `Тренировать: ${AXIS_NAME[duel.gap][1]} · 1 мин`)}</button>}

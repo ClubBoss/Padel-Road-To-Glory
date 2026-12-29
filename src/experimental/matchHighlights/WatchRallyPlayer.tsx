@@ -121,7 +121,7 @@ export default function WatchRallyPlayer({record,locale}:{record:LiveMatchRecord
       {clip.end>MAX_CLIP_TICKS && (ru?' · Последние 12 с':' · Final 12s')}
       {done && (clip.winner==='near'?(ru?' · Очко вашей пары':' · Your pair won the point'):(ru?' · Очко соперников':' · Opponents won the point'))}</p>;
   return <div data-testid="recorded-rally-player">
-    <div style={{display:'flex',flexWrap:'wrap',gap:6}}>{clips.map((item,i)=>
+    <div className={!ru?'recorded-rally-moments':undefined} style={{display:'flex',flexWrap:'wrap',gap:6}} role="group" aria-label={ru?undefined:'Choose recorded moment'}>{clips.map((item,i)=>
       <button type="button" key={`${item.kind}-${item.index}`} aria-pressed={i===selected} disabled={i===selected} className="x2-btn is-quiet" style={{minHeight:44}}
         onClick={()=>select(i)}>{labelOf(item.kind)}</button>)}</div>
     <canvas ref={canvas} data-testid="recorded-rally-court"
