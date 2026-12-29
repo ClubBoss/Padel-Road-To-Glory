@@ -1,0 +1,42 @@
+import { Star, Timer } from 'lucide-react';
+import type { ReactNode, Ref } from 'react';
+import { SHOT_NAME, type ShotDrill } from '../livePractice/ShotDrillResult';
+import { pairFace } from './pairFace';
+import { Sheet } from './Sheet';
+import { SHOT_DRILLS } from './shotStars';
+import './practiceHub.css';
+
+/** The court from the side: glass on the left, the net in the middle, the way of the ball in gold and the hit as a dot. */
+const PATH: Readonly<Record<ShotDrill, readonly [way: string, x: number, y: number]>> = {
+  glass: ['M88 14 Q52 4 22 38 L6 26 Q10 24 17 30', 17, 30],
+  volley: ['M90 26 Q70 14 40 20 M40 20 L78 38', 40, 20],
+  lob: ['M20 32 Q50 -16 88 36', 20, 32],
+  smash: ['M84 20 Q56 -4 32 9 M32 9 L66 38', 32, 9],
+};
+export function ShotDrawing({ drill }: { drill: ShotDrill }) {
+  const [way, x, y] = PATH[drill];
+  return <svg viewBox="0 0 96 44" aria-hidden="true"><path className="ph-court" d="M4 6V39H92V6M48 39V25" /><path className="ph-ball" d={way} /><circle cx={x} cy={y} r="3.4" /></svg>;
+}
+export type FriendlyPair = Readonly<{ club: number; rival: string; style: string }>;
+/** Everything that is played for nothing but the game itself: one sheet, one tap to the court. */
+export function PracticeHub({ ref, general, stars, pairs, onShot, onPair }: {
+  ref?: Ref<HTMLDialogElement>; /** The free rally of half a minute. */ general?: () => void; stars: readonly ShotDrill[]; pairs: readonly FriendlyPair[];
+  onShot: (drill: ShotDrill) => void; onPair?: (pair: FriendlyPair, opener: HTMLButtonElement, keyboard: boolean) => void;
+}) {
+  const close = (act: () => void) => (e: { currentTarget: HTMLElement }) => { e.currentTarget.closest('dialog')?.close(); act(); };
+  let rows: ReactNode = null;
+  if (onPair && pairs.length) rows = <section aria-label="Friendly set"><h3>Friendly set<small>No rewards, nothing to lose</small></h3>
+    <div className="ph-pairs">{pairs.map(pair => <button type="button" key={`${pair.club}:${pair.rival}`} data-testid="ph-pair" aria-label={`Friendly set against ${pair.rival}, ${pair.style}`}
+      onClick={e => { const opener = e.currentTarget, keyboard = e.detail === 0; opener.closest('dialog')?.close(); onPair(pair, opener, keyboard); }}>
+      <span aria-hidden="true">{[false, true].map(b => { const src = pairFace(pair.rival, b); return src ? <img key={String(b)} src={src} alt="" width={40} height={40} decoding="async" /> : null; })}</span>
+      <strong>{pair.rival}</strong><small>{pair.style}</small></button>)}</div></section>;
+  return <Sheet id="cw-practice-hub" title="Practice" ref={ref}>
+    <div className="ph-body">
+      <section aria-label="Shots"><h3>Shots<small>{stars.length ? `${stars.length} of ${SHOT_DRILLS.length} learned` : 'Show it once for a star'}</small></h3>
+        <div className="ph-shots">{SHOT_DRILLS.map(drill => { const has = stars.includes(drill); return <button type="button" key={drill} data-testid={`ph-shot-${drill}`} data-star={has || undefined}
+          aria-label={`${SHOT_NAME[drill]}${has ? ', learned' : ''}`} onClick={close(() => onShot(drill))}><ShotDrawing drill={drill} /><strong>{SHOT_NAME[drill]}</strong><Star size={16} aria-hidden="true" /></button>; })}</div></section>
+      {general && <button type="button" className="ph-general" data-testid="ph-general" onClick={close(general)}><Timer size={18} aria-hidden="true" /><strong>Free rally</strong><small>30 s</small></button>}
+      {rows}
+    </div>
+  </Sheet>;
+}

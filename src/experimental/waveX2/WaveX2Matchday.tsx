@@ -9,6 +9,12 @@ import { CrownBand, MatchStakes } from '../careerWorld/CrownCard';
 import type { CrownCall } from '../careerWorld/crown';
 import { isGuestId } from '../longTerm/callPair';
 import { practiceRally } from '../careerWorld/practiceRally';
+import { PracticeHub, type FriendlyPair } from '../careerWorld/PracticeHub';
+import { addShotStar, readShotStars } from '../careerWorld/shotStars';
+import type { ShotDrill } from '../livePractice/ShotDrillResult';
+import { shotDrillSetup } from '../livePractice/shotDrillSetup';
+import { stageSetup, type LoadedSetup } from '../livePractice/careerSetup';
+import { physicalBuildsV1 } from '../livePractice/physicalV1';
 import { starsOf, STARS } from '../careerWorld/rivalStars';
 import { planMatchupRead, rivalTendency } from '../careerWorld/matchupScout';
 import type { RivalMemory } from '../careerWorld/model';
@@ -125,6 +131,7 @@ export { livingArenaAvailable } from './waveX2Model';
 
 export function WaveX2Matchday({
   courtNoir = false,
+  friendly,
   sponsorChallenge,
   clubRevisitPicker,
   rivalMemory, rivalStars, groundCard,
@@ -194,6 +201,7 @@ export function WaveX2Matchday({
   skillPoints,
 }: {
   courtNoir?: boolean;
+  /** Friendly sets without rewards or risk, in the Practice sheet. */ friendly?: Readonly<{ pairs: readonly FriendlyPair[]; start: (pair: FriendlyPair, opener: HTMLButtonElement, keyboard: boolean) => void }>;
   /** Earned skill points not spent yet, and the way to where they are spent. Optional: play never waits for it. */
   skillPoints?: Readonly<{ count: number; open: (keyboard: boolean) => void }>;
   sponsorChallenge?: ContractChallenge;
@@ -624,7 +632,10 @@ export function WaveX2Matchday({
   },[pairWarmupKey,pairWarmupSession]);
   /** Career World: half a minute on court without a score. Prepared only when asked for. */
   const [practice, setPractice] = useState<NonNullable<ReturnType<typeof practiceRally>>>();
-  const practiceButton = useRef<HTMLButtonElement>(null);
+  const practiceButton = useRef<HTMLButtonElement>(null), practiceHub = useRef<HTMLDialogElement>(null);
+  const [shotStars, setShotStars] = useState(() => readShotStars(state.athlete.createdAtMs));
+  const [shotDrill, setShotDrill] = useState<{ drill: ShotDrill; loaded: LoadedSetup }>();
+  const openShot = (drill: ShotDrill) => setShotDrill({ drill, loaded: shotDrillSetup() });
   const openPractice = () => setPractice(livePairRpg && practiceRally(state, livePairRpg, displayPlan, receivingSide, manualServiceCareerV1));
   const closePairWarmup = () => {
     setPairWarmupSession(undefined);
@@ -974,8 +985,10 @@ export function WaveX2Matchday({
     <BarChart3 size={18} aria-hidden="true" />{noirPlan ? 'Scout rivals' : 'You and them'}</button>;
   const prepareButton = calm && prepared && <button type="button" data-testid="cw-prepare-open" aria-haspopup="dialog" onClick={() => openSheet(prepareSheet.current)}>
     <Users size={18} aria-hidden="true" />Match preparation</button>;
-  const practiceAction = careerWorldPage() && !quickRunning && !finished && livePairRpg && <button type="button" className="cw-practice-open" data-testid="cw-practice-open" ref={practiceButton} disabled={disabled || pending} onClick={openPractice}>
-    <Target size={18} aria-hidden="true" />{ru ? 'Practice' : 'General practice'} <small>30 s · no score</small></button>;
+  const mayPractice = careerWorldPage() && !quickRunning && !finished && Boolean(livePairRpg), hub = Boolean(noirPlan && !ru && mayPractice);
+  const practiceAction = mayPractice && <button type="button" className="cw-practice-open" data-testid="cw-practice-open" ref={practiceButton} disabled={disabled || pending}
+    aria-haspopup={hub ? 'dialog' : undefined} onClick={hub ? () => openSheet(practiceHub.current) : openPractice}>
+    <Target size={18} aria-hidden="true" />{hub || ru ? 'Practice' : 'General practice'} <small>{hub ? friendly?.pairs.length ? 'Shots · friendly set' : 'Shots · free rally' : '30 s · no score'}</small></button>;
   const tacticAction = (premiumOrdinary || premiumTitlePrep && careerWorldPage()) && <p className="pv-tactic-action" aria-live="polite" data-testid="pv-tactic-action">
     {careerWorldPage() ? WORLD_PLAN_HINT[lang][displayPlan] : displayPlan === 'net_pressure' ? t('Look to move up and take the net.', 'Старайтесь занять позицию у сетки.')
       : displayPlan === 'patient_defense' ? t('Stay deeper and work the rally.', 'Оставайтесь глубже и держите мяч в игре.')
@@ -1573,6 +1586,9 @@ export function WaveX2Matchday({
       {noirPlan && (practiceAction || prepareButton) && <div className="cn-match-tools">{practiceAction}{prepareButton}</div>}
       {careerWorldPage() && !draft && clubRevisitPicker}
       {!noirPlan && practiceAction}
+      {hub && <PracticeHub ref={practiceHub} general={openPractice} stars={shotStars} onShot={openShot} pairs={friendly?.pairs ?? []} onPair={friendly?.start} />}
+      {shotDrill && <OwnWarmupDialog loaded={shotDrill.loaded} locale={lang} contactDrill={shotDrill.drill} notice="" shotStar={shotStars.includes(shotDrill.drill)}
+        onShotStar={() => setShotStars(stars => addShotStar(state.athlete.createdAtMs, stars, shotDrill.drill))} close={() => { setShotDrill(undefined); requestAnimationFrame(() => practiceButton.current?.focus({ preventScroll: true })); }} />}
       {practice && <OwnWarmupDialog loaded={practice} locale={lang} notice="" close={() => { setPractice(undefined); requestAnimationFrame(() => practiceButton.current?.focus({ preventScroll: true })); }} />}
       {draft && !finished && needsDiscardConfirmation && (
         <dialog ref={discardDialog} className="living-discard-set" data-testid="wx-discard-dialog"

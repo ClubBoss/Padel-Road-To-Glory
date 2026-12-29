@@ -1,3 +1,4 @@
+import { quickMatchPairs, quickMatchSetup } from './quickMatch';
 import { PadelBallIcon } from '../careerWorld/PadelBallIcon';
 import { contractChallenge, nextPartnerTrial } from './careerChallenge';
 import { gearGuidance } from '../livingHome/gearGuidance';
@@ -1519,7 +1520,9 @@ export function WaveX2CareerView({
   const exhibitionAvailable = clubhouse && playtest && living && integrity && livingV05 &&
     Boolean(convergence) && mayNavigateJournal && !state.draft && !state.tour?.active &&
     tab === 'career' && clubExhibitionEnabled(exhibitionQuery);
-  const exhibitionActive = exhibitionAvailable && clubExhibition?.career === state.athlete.createdAtMs &&
+  const friendlyPairs = !ru && manualServiceCareerV1 === 6 && clubhouse && playtest && living && integrity && convergence && mayNavigateJournal && !openArena && !competitionActive &&
+    tab === 'matchday' ? quickMatchPairs(state) : [];
+  const exhibitionActive = (clubExhibition?.loaded.quickMatchV1 === 1 ? friendlyPairs.length > 0 : exhibitionAvailable) && clubExhibition?.career === state.athlete.createdAtMs &&
     clubExhibition.seq === state.matchSeq ? clubExhibition : undefined;
   useLayoutEffect(() => {
     if (clubExhibition && !exhibitionActive) setClubExhibition(undefined);
@@ -2964,7 +2967,7 @@ export function WaveX2CareerView({
       kind: 'club-exhibition', loaded: exhibitionActive.loaded, rivalChoices: exhibitionActive.rivalChoices,
       physical: true, physicalScale: CONVERGENCE_SCALE, aimVersion: HELD_FAMILY_V2,
       experience, premium2, visualMode: 'premium-v1', unified: true, playtest: true,
-      notice: exhibitionActive.loaded.veteranClubExhibitionV1===1 ? t(`Veteran club exhibition vs ${exhibitionActive.loaded.setup.rivalName} · ${exhibitionPlanLabel} · your current kit and techniques · no rewards or career progress`,
+      notice: exhibitionActive.loaded.quickMatchV1 === 1 ? '' : exhibitionActive.loaded.veteranClubExhibitionV1===1 ? t(`Veteran club exhibition vs ${exhibitionActive.loaded.setup.rivalName} · ${exhibitionPlanLabel} · your current kit and techniques · no rewards or career progress`,
         `Ветеранский показательный сет: ${exhibitionActive.loaded.setup.rivalName} · ${exhibitionPlanLabel} · ваши текущие экипировка и приёмы · без наград и прогресса карьеры`) : t(`Club exhibition vs ${exhibitionActive.loaded.setup.rivalName} · ${exhibitionPlanLabel} · no rewards or career progress`,
         `Показательный сет: ${exhibitionActive.loaded.setup.rivalName} · ${exhibitionPlanLabel} · без наград и прогресса карьеры`),
       onBack: returnFromExhibition,
@@ -3558,7 +3561,11 @@ export function WaveX2CareerView({
         </>}
         {(tab === 'matchday' && !openArena || tab === 'career') && readyCard}
         {tab === 'matchday' && !competitionActive && (
-          <WaveX2Matchday skillPoints={matchSkillPoints} sponsorChallenge={sponsorChallenge} courtNoir={courtNoir} crownDue={calledIntent && crownDue} quickRunning={quickRunning} liveBuild={incremental?.inc.world ? liveBuild : undefined}
+          <WaveX2Matchday skillPoints={matchSkillPoints} friendly={friendlyPairs.length && convergence ? { pairs: friendlyPairs, start: (pair, opener, keyboard) => {
+              if (quickBusy.current || matchdayKitWrite.current || worldBlocked || clubExhibition) return;
+              const loaded = quickMatchSetup(state, convergence.rpg, pair, plan, courtSideEnabled ? courtSide : undefined, crypto.randomUUID());
+              if (loaded) setClubExhibition({ loaded, plan, rivalChoices: false, career: state.athlete.createdAtMs, seq: state.matchSeq, opener, keyboard });
+            } } : undefined} sponsorChallenge={sponsorChallenge} courtNoir={courtNoir} crownDue={calledIntent && crownDue} quickRunning={quickRunning} liveBuild={incremental?.inc.world ? liveBuild : undefined}
             planRecords={incremental?.inc.world ? rival => planRecord(incremental.inc.world!, rival) : undefined}
             rivalHistory={incremental?.inc.world ? rival => Object.hasOwn(incremental.inc.world!.rivals, rival) ? incremental.inc.world!.rivals[rival] : undefined : undefined}
             rivalStars={rivalStars}
