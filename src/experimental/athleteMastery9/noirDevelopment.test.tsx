@@ -206,3 +206,38 @@ it('distinguishes development ranks from base and gear, and reports the actual c
     act={()=>{}} t={en=>en} staminaCareer /></NoirDevelopment.Provider>);
   expect(short).toContain('15 more effort to rank 1 after this drill');
 });
+
+it('Techniques wave (S43-46): unifies status/SP header, adds icon branch filter pills, interactive empty slots & Auto/Manual guide without altering RU', () => {
+  vi.stubGlobal('window', { location: careerWorldUrl() });
+  const noop = () => {};
+  const lockedEarly: RpgState = { ...ordinary, techniqueOrdinaryMatch: undefined, xp: 44, sets: 4, ranks: { power: 0, agility: 1, control: 1, endurance: 0 } };
+  const html = tree(lockedEarly, true);
+  // S43 unified header + interactive empty slots + honest early next-step hint
+  expect(html).toContain('data-noir-tree="true"');
+  expect(html).toContain('44 XP');
+  expect(html).toContain('data-testid="cn-talent-next-step"');
+  expect(html).toContain('Ranks met — finish 1 set on Matchday to unlock learning.');
+  // S44 interactive empty slot buttons in Equipped sheet
+  const loadout = html.split('data-testid="am9-loadout-dock"')[1]?.split('</dialog>')[0] ?? '';
+  expect(loadout).toContain('cn-kit-empty-btn');
+  // S45 icon-coded branch filter pills + summary bar in Library
+  const lib = html.split('data-testid="ad-talent-all-list"')[1]?.split('</dialog>')[0] ?? '';
+  expect(lib).toContain('data-testid="cn-lib-summary"');
+  expect(lib).toContain('data-testid="cn-lib-filter-all"');
+  expect(lib).toContain('data-testid="cn-lib-filter-agility"');
+  expect(lib).toContain('data-testid="cn-lib-filter-hybrid"');
+  // S46 3-step guide + Auto vs Manual visual cards
+  expect(html).toContain('cn-guide-steps');
+  expect(html).toContain('cn-guide-modes');
+  // RU remains untouched
+  const ruHtml = renderToStaticMarkup(
+    <CollectionMasteryProvider value={{ variant: 2, record: earnedRecord('fixture', undefined) }}>
+      <MoreTools.Provider value={<span>Атрибуты</span>}>
+        <InteractiveTalentTree rpg={lockedEarly} ru={true} locked={false} act={noop} />
+      </MoreTools.Provider>
+    </CollectionMasteryProvider>,
+  );
+  expect(ruHtml).not.toContain('data-noir-tree');
+  expect(ruHtml).not.toContain('cn-lib-filter-all');
+  expect(ruHtml).not.toContain('cn-guide-modes');
+});

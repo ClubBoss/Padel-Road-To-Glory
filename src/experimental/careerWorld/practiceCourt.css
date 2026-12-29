@@ -8,3 +8,10 @@
 .cw-practice-hint i[data-done] { border-color: #2f9e6b; background: #2f9e6b; }
 .live-practice .cw-practice-end button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; }
 .live-practice .cw-practice-end button.is-quiet { border-color: transparent; background: none; }
+
+/* Free practice only: preserve the existing non-interactive right-hand
+   gesture cue, but keep it legible over bright and dark venues. */
+.live-practice[lang="en"] .live-practice-court:has(.cw-practice-hint) .live-practice-aim-hint {
+  color:#f5f9fb; font-weight:650; background:rgba(8,19,30,.84);
+  padding:3px 5px; border-radius:6px; line-height:1.2;
+}

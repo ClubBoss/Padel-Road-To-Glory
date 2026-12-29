@@ -3068,7 +3068,7 @@ export function WaveX2CareerView({
         if (name && name !== (athleteName.value ?? state.athlete.athleteName)) void athleteName.save(athleteName.value, name === state.athlete.athleteName ? '' : name);
         heroLook.choose(look); setHeroEdit(false);
       }} />}
-      {worldScene !== undefined && !modal && incremental?.inc.world && <StoryScene key={worldScene} inc={incremental.inc} scene={worldScene} ru={ru} onClose={() => closeScene(worldScene)} />}
+      {worldScene !== undefined && !modal && incremental?.inc.world && <StoryScene courtNoir={courtNoir} key={worldScene} inc={incremental.inc} scene={worldScene} ru={ru} onClose={() => closeScene(worldScene)} />}
       <main inert={modal || undefined} ref={routeContent}
         aria-label={keyboardRouteFocus || returnFromCup ? routeLabel[tab] : undefined}
         tabIndex={keyboardRouteFocus || returnFromCup ? -1 : undefined}
@@ -3540,9 +3540,9 @@ export function WaveX2CareerView({
             rivalHistory={incremental?.inc.world ? rival => Object.hasOwn(incremental.inc.world!.rivals, rival) ? incremental.inc.world!.rivals[rival] : undefined : undefined}
             rivalStars={rivalStars}
             groundCard={groundCard}
-            rivalMemory={incremental?.inc.world ? name => { const pick = currentVeteranPick(), title = !pick && Boolean(matchdayIntent?.champion); return <>{(pick || (matchdayIntent?.arenaEvent ? matchdayIntent.lateLive : !title || matchdayIntent?.live)) && <CourtDuel state={state} you={athleteName.value} rpg={convergence?.rpg} rival={name} plan={pick?.plan ?? plan} title={title} club={pick?.club} cup={pick ? undefined : matchdayIntent?.arenaEvent} elite={matchdayIntent?.elite} call={pick ? undefined : matchdayIntent?.call}
-              onDrill={(axis, keyboard) => applyWorldFix({ do: 'drill', axis }, keyboard)} disabled={worldBlocked || Boolean(state.draft)} ru={ru} t={t} />}<RivalMemoryCard state={state} inc={incremental.inc} rival={name} record={liveRecord} onFix={applyWorldFix} disabled={worldBlocked || Boolean(state.draft)} t={t} ru={ru}
-              setup={{ plan: pick?.plan ?? plan, side: courtSideEnabled ? pick?.side ?? courtSide : undefined, rival: name, partner: state.athlete.selectedPartnerId, veteran: Boolean(pick), live: Boolean(pick || matchdayIntent?.live), stage: !pick && Boolean(matchdayIntent?.champion || matchdayIntent?.arenaEvent) }} /></>; } : undefined}
+            rivalMemory={incremental?.inc.world ? name => { const pick = currentVeteranPick(), title = !pick && Boolean(matchdayIntent?.champion); const duel = (pick || (matchdayIntent?.arenaEvent ? matchdayIntent.lateLive : !title || matchdayIntent?.live)) && <CourtDuel state={state} you={athleteName.value} rpg={convergence?.rpg} rival={name} plan={pick?.plan ?? plan} title={title} club={pick?.club} cup={pick ? undefined : matchdayIntent?.arenaEvent} elite={matchdayIntent?.elite} call={pick ? undefined : matchdayIntent?.call}
+              onDrill={(axis, keyboard) => applyWorldFix({ do: 'drill', axis }, keyboard)} disabled={worldBlocked || Boolean(state.draft)} ru={ru} t={t} />; const memory = <RivalMemoryCard state={state} inc={incremental.inc} rival={name} record={liveRecord} onFix={applyWorldFix} disabled={worldBlocked || Boolean(state.draft)} t={t} ru={ru}
+              setup={{ plan: pick?.plan ?? plan, side: courtSideEnabled ? pick?.side ?? courtSide : undefined, rival: name, partner: state.athlete.selectedPartnerId, veteran: Boolean(pick), live: Boolean(pick || matchdayIntent?.live), stage: !pick && Boolean(matchdayIntent?.champion || matchdayIntent?.arenaEvent) }} />; return courtNoir && !ru ? <>{memory}{duel}</> : <>{duel}{memory}</>; } : undefined}
             combinedSportingWarmup={combinedSportingWarmup}
             manualServiceCareerV1={manualServiceCareerV1}
             mirroredServiceCareer={mirroredServiceCareer}

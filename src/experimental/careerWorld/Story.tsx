@@ -68,10 +68,11 @@ function PropArt({ prop, inc, chapter, ru }: { prop: Prop; inc: IncState | undef
 /** Where a person's scene stands: at home for old friends, in their own club for the others. */
 const PERSON_CLUB: Readonly<Partial<Record<Who, number>>> = { sofia: 1, lucas: 2, marco: 3 };
 /** One chapter, or one scene of a person, as a short scene: the place, the people and one line at a time. It can be left at any moment and seen again later. */
-export function StoryScene({ inc, scene, onClose, ru }: { inc: IncState | undefined; scene: SceneId; onClose: () => void; ru: boolean }) {
+export function StoryScene({ inc, scene, onClose, ru, courtNoir = false }: { courtNoir?: boolean; inc: IncState | undefined; scene: SceneId; onClose: () => void; ru: boolean }) {
   const box = useRef<HTMLDialogElement>(null), next = useRef<HTMLButtonElement>(null), [at, setAt] = useState(0);
   useLayoutEffect(() => { const node = box.current; if (node && !node.open) node.showModal?.(); return () => node?.close?.(); }, []);
   useEffect(() => { next.current?.focus({ preventScroll: true }); }, []);
+  const noirScene = courtNoir && !ru;
   const person = personScene(scene), chapter = typeof scene === 'number' ? scene : -1, l = (p: readonly [string, string]) => p[ru ? 1 : 0];
   const beats = person ? PEOPLE_BEATS[person[0]][person[1] - 1] : BEATS[chapter];
   if (!beats) return null;
@@ -80,7 +81,7 @@ export function StoryScene({ inc, scene, onClose, ru }: { inc: IncState | undefi
   // The clubs have portrait paintings of their courts; the hometown hall has its own stage picture.
   const club = person ? PERSON_CLUB[person[0]] ?? 0 : CHAPTER_CLUB[chapter] ?? 0, court = chapterPlace(chapter) ?? (club > 0 ? duetMatchdayBackdrop(club) : null);
   const place = beat.place === 'bakery' ? { '--stage': `url("${BAKERY}")` } as CSSProperties : court ? { '--stage': `url("${court}")` } as CSSProperties : stage(club, inc?.career?.projects ?? 0);
-  return <dialog ref={box} className="cw-scene" data-court={court || beat.place ? '' : undefined} data-testid="cw-scene" data-chapter={person ? undefined : chapter} data-scene={scene} aria-label={title} style={place} onCancel={e => { e.preventDefault(); onClose(); }}>
+  return <dialog ref={box} className="cw-scene" data-cn-story={noirScene || undefined} data-court={court || beat.place ? '' : undefined} data-testid="cw-scene" data-chapter={person ? undefined : chapter} data-scene={scene} aria-label={title} style={place} onCancel={e => { e.preventDefault(); onClose(); }}>
     <header><ol aria-hidden="true">{beats.map((b, i) => <li key={b.text[0]} data-on={i <= at || undefined} />)}</ol>
       <div><span><small>{person ? (ru ? `Сцена ${person[1]} из 3` : `Scene ${person[1]} of 3`) : ru ? `Глава ${chapter + 1}` : `Chapter ${chapter + 1}`}</small><strong>{title}</strong></span>
         <button type="button" className="cw-scene-x" data-testid="cw-scene-close" aria-label={ru ? 'Пропустить сцену' : 'Skip the scene'} onClick={onClose}>{chapter === 0 && !ru ? 'Skip' : <X size={22} aria-hidden="true" />}</button></div></header>
@@ -88,7 +89,11 @@ export function StoryScene({ inc, scene, onClose, ru }: { inc: IncState | undefi
       {beat.prop && <PropArt prop={beat.prop} inc={inc} chapter={chapter} ru={ru} />}
       {beat.who.length > 0 && <div className="cw-scene-cast" data-many={beat.who.length > 1 || undefined}>{beat.who.map(who => <figure key={who}><img src={FACE[who]()} alt="" decoding="async" /><figcaption>{l(NAMES[who])}</figcaption></figure>)}</div>}
     </div>
-    <footer><p aria-live="polite" data-testid="cw-scene-line">{l(beat.text)}</p>
+    <footer>
+      {noirScene ? <div className="cw-scene-dialogue">
+        <span className="cw-scene-counter x2-num" aria-hidden="true">{at + 1} / {beats.length}</span>
+        <p aria-live="polite" data-testid="cw-scene-line">{l(beat.text)}</p>
+      </div> : <p aria-live="polite" data-testid="cw-scene-line">{l(beat.text)}</p>}
       <button ref={next} type="button" className="x2-cta is-block" data-testid="cw-scene-next" onClick={forward}>{last ? <><Play size={18} aria-hidden="true" />{ru ? 'Играть дальше' : 'Play on'}</> : <>{ru ? 'Дальше' : 'Next'}<ChevronRight size={18} aria-hidden="true" /></>}</button></footer>
   </dialog>;
 }

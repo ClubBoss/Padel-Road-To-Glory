@@ -31,19 +31,36 @@ function MatchNotebook({state,world,onGo,book}:BookProps & {book:readonly BookPa
   const lead=[...available].sort((a,b)=>priority(a)-priority(b)||(get(b.name)?.last[0]??0)-(get(a.name)?.last[0]??0))[0];
   const featured=lead??[...book].filter(p=>get(p.name)).sort((a,b)=>get(b.name)!.last[0]-get(a.name)!.last[0])[0];
   const rest=book.filter(p=>p!==featured), featuredRecord=featured&&recordedSets(state,featured.name), featuredMemory=featured&&get(featured.name);
+  const featuredTendency = featured ? rivalTendency(featured.name) : undefined;
+  const winShare = featuredRecord && featuredRecord.played > 0 ? Math.round((featuredRecord.won / featuredRecord.played) * 100) : 50;
   const score=(p:BookPair)=>{const m=get(p.name), total=recordedSets(state,p.name);return m?`Last set · ${m.last[1]?'Won':'Lost'} ${m.last[2]}:${m.last[3]}`:total?`${total.won} won · ${total.lost} lost`:p.met?'Met before':'First meeting';};
   const pick=(p:BookPair,k:boolean)=>{const g=goalFor(p);if(g)onGo?.(g,k);};
   const detail=(p:BookPair)=>{const m=get(p.name),rec=rivalRecordSummary(m),all=recordedSets(state,p.name),streak=m&&m.run<=-2?`${-m.run} straight losses${m.near?.[2]!==undefined?` · closest ${m.near[2]}:${m.near[3]}`:''}`:undefined;
-    return <li key={p.name}><strong>{p.name}</strong><span>{[rivalTendency(p.name)?.label,all&&`${all.won}–${all.lost} head-to-head`,rec&&`${rec.won}–${rec.lost} fixed-plan sets`,streak].filter(Boolean).join(' · ') || 'No scouting record'}</span><RivalStars stars={p.stars}/></li>;};
+    return <li key={p.name}><div className="cn-scout-head"><Faces name={p.name}/><div><strong>{p.name}</strong><span>{[rivalTendency(p.name)?.label,all&&`${all.won}–${all.lost} head-to-head`,rec&&`${rec.won}–${rec.lost} fixed-plan sets`,streak].filter(Boolean).join(' · ') || 'No scouting record'}</span></div></div><RivalStars stars={p.stars}/></li>;};
   return <div className="cn-booklet" data-testid="cw-rival-book">
-    {featured&&<article className="cn-matchup" data-testid={`cw-book-${featured.name}`}><small>{!lead?'Latest in this book':lead.met?'Meet again':'New matchup'}</small><div><Faces name={featured.name}/><strong>{featured.name}</strong></div>{featuredRecord&&featuredRecord.played>0&&<div className="cn-rival-record" data-testid="cn-rival-record"><span><b>{featuredRecord.won}</b><small>Won</small></span><strong>Head-to-head</strong><span><b>{featuredRecord.lost}</b><small>Lost</small></span></div>}
-      <span>{score(featured)}{featuredMemory?.run!==undefined&&featuredMemory.run<=-2? ` · ${-featuredMemory.run} losses in a row`:''}</span>
-      <div className="cn-rival-progress" data-testid="cn-rival-progress"><RivalStars stars={featured.stars}/><b>{featured.stars.length}/{STARS.length} stars</b></div>
+    {featured&&<article className="cn-matchup" data-testid={`cw-book-${featured.name}`}>
+      <div className="cn-matchup-kicker">
+        <small>{!lead?'Latest in this book':lead.met?'Meet again':'New matchup'}</small>
+        {featuredTendency&&<span className="cn-rival-style-pill" data-testid="cn-rival-style">{featuredTendency.label}</span>}
+      </div>
+      <div className="cn-matchup-title"><Faces name={featured.name}/><strong>{featured.name}</strong></div>
+      {featuredRecord&&featuredRecord.played>0&&<div className="cn-rival-record" data-testid="cn-rival-record">
+        <span><b>{featuredRecord.won}</b><small>Won</small></span>
+        <strong>Head-to-head</strong>
+        <span><b>{featuredRecord.lost}</b><small>Lost</small></span>
+        <span className="cn-h2h-bar" aria-hidden="true"><i style={{width:`${winShare}%`}}/></span>
+      </div>}
+      <span className="cn-matchup-last">{score(featured)}{featuredMemory?.run!==undefined&&featuredMemory.run<=-2? ` · ${-featuredMemory.run} losses in a row`:''}</span>
+      <div className="cn-rival-progress" data-testid="cn-rival-progress">
+        <RivalStars stars={featured.stars}/>
+        <b>{featured.stars.length}/{STARS.length} stars</b>
+      </div>
+      <small className="cn-star-micro-key" aria-hidden="true">Balanced · Net · Defence · 4:0</small>
       {lead&&onGo&&<button type="button" className="x2-cta is-block" data-name={lead.name} data-testid="cn-rival-prepare" onClick={e=>pick(lead,e.detail===0)}>Prepare set <ChevronRight size={16} aria-hidden="true"/></button>}</article>}
     {state.tour?.active?<p>New matches after the Arena tour</p>:state.draft?<p>Finish your current set first</p>:null}
     {rest.length>0&&<details className="cn-book-fold" open={!featured||undefined}><summary>{featured?'Other pairs':'Pairs'} · {rest.length}</summary><ul className="cn-contacts">{rest.map(p=>{
-      const child=<><Faces name={p.name}/><span><strong>{p.name}</strong><small>{score(p)}</small></span></>;
-      return <li key={p.name} data-testid={`cw-book-${p.name}`}>{p.go&&onGo?<button type="button" aria-label={`Prepare against ${p.name}`} onClick={e=>pick(p,e.detail===0)}>{child}<ChevronRight size={16} aria-hidden="true"/></button>:<div>{child}</div>}</li>;
+      const child=<><Faces name={p.name}/><span><strong>{p.name}</strong><small>{score(p)}</small><RivalStars stars={p.stars}/></span></>;
+      return <li key={p.name} data-testid={`cw-book-${p.name}`} data-full={p.stars.length===STARS.length||undefined}>{p.go&&onGo?<button type="button" aria-label={`Prepare against ${p.name}`} onClick={e=>pick(p,e.detail===0)}>{child}<ChevronRight size={16} aria-hidden="true"/></button>:<div>{child}</div>}</li>;
     })}</ul></details>}
     {book.length>0&&<details className="cn-book-fold" data-testid="cn-rival-scouting"><summary>Scouting &amp; stars</summary><ul className="cw-book-key">{STARS.map(s=>{const [Icon,name]=MARK[s];return <li key={s}><Icon size={14} aria-hidden="true"/>{name}</li>;})}</ul><ul className="cn-scout-list">{book.map(detail)}</ul></details>}
     <CrownShelf state={state} world={world}/>

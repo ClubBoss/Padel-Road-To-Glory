@@ -140,3 +140,37 @@ dialog.cw-scene[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) a
 @media (prefers-reduced-motion: reduce) { .cw-scene-stage, .cw-story-head i { animation: none !important; } }
 /* While Training is the only page a new career has met, there is nothing to switch between. */
 .x2[data-career-world] .x2-seg[role='tablist']:has(> :only-child) { display: none !important; }
+
+/* EN Court Noir scene only. Keep the base legacy scene untouched. */
+dialog.cw-scene[data-cn-story] { position: fixed; inset: 0; width: min(100vw, 480px); max-width: none; height: 100dvh; max-height: none; margin: 0 auto; padding: 0; border: 0; color: #f0f0e6; background: linear-gradient(180deg, rgba(10, 20, 26, .78), rgba(10, 20, 26, .14) 26%, rgba(10, 20, 26, .34) 56%, rgba(10, 20, 26, .97) 84%), var(--stage) center / cover no-repeat #0b1620; image-rendering: pixelated; overflow: hidden; }
+dialog.cw-scene[data-cn-story][data-court] { background: linear-gradient(180deg, rgba(10, 20, 26, .58), rgba(10, 20, 26, .06) 24%, rgba(10, 20, 26, .26) 56%, rgba(10, 20, 26, .96) 84%), var(--stage) center top / cover no-repeat #0b1620; }
+dialog.cw-scene[data-cn-story][open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.cw-scene[data-cn-story]::backdrop { background: #071016; }
+.cw-scene[data-cn-story] header { display: grid; gap: 10px; padding: calc(12px + env(safe-area-inset-top)) 16px 0; }
+.cw-scene[data-cn-story] header ol { display: flex; gap: 5px; } .cw-scene[data-cn-story] header li { flex: 1; height: 4px; border-radius: 999px; background: rgba(240, 240, 230, .24); } .cw-scene[data-cn-story] header li[data-on] { background: #f1d477; box-shadow: 0 0 8px rgba(241, 212, 119, .35); }
+.cw-scene[data-cn-story] header > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; } .cw-scene[data-cn-story] header span { display: grid; gap: 1px; }
+.cw-scene[data-cn-story] header small { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #f1d477; text-shadow: 0 1px 4px rgba(0,0,0,.75); } .cw-scene[data-cn-story] header strong { font: 700 22px/1.15 var(--cn-display, var(--x2-display, system-ui)); color: #f5f2e8; text-shadow: 0 2px 8px rgba(0,0,0,.8); }
+.cw-scene[data-cn-story] .cw-scene-x { display: grid; place-items: center; flex: none; min-width: 46px; height: 46px; padding: 0 12px; border: 1px solid rgba(240, 240, 230, .24); border-radius: 999px; color: #f0f0e6; background: rgba(12, 22, 28, .76); backdrop-filter: blur(6px); font-weight: 700; font-size: 13px; cursor: pointer; }
+.cw-scene[data-cn-story] .cw-scene-stage { display: grid; align-content: end; justify-items: center; gap: 14px; min-height: 0; padding: 12px 16px 8px; overflow: hidden; animation: cw-line .35s ease-out; }
+.cw-scene[data-cn-story] .cw-scene-cast { display: flex; justify-content: center; gap: 14px; }
+.cw-scene[data-cn-story] .cw-scene-cast figure { margin: 0; display: grid; justify-items: center; }
+.cw-scene[data-cn-story] .cw-scene-cast img { width: clamp(124px, 27dvh, 212px); aspect-ratio: 1; border-radius: 20px; border: 2px solid rgba(241, 212, 119, .78); background: radial-gradient(circle at 50% 35%, #233c44, #101d24 85%); object-fit: cover; object-position: top; box-shadow: 0 14px 34px rgba(0, 0, 0, .62), 0 0 0 1px rgba(16, 28, 34, .8); }
+.cw-scene[data-cn-story] .cw-scene-cast[data-many] img, .cw-scene[data-cn-story] .cw-scene-stage[data-prop] .cw-scene-cast img { width: clamp(88px, 17dvh, 146px); }
+.cw-scene[data-cn-story] .cw-scene-cast figcaption { margin-top: -14px; padding: 4px 16px; border-radius: 999px; border: 1px solid rgba(16, 28, 34, .85); background: linear-gradient(110deg, #f6dfa0, #e5b74e); color: #16221b; font-weight: 800; font-size: 14px; letter-spacing: .02em; box-shadow: 0 4px 12px rgba(0, 0, 0, .45); }
+.cw-scene[data-cn-story] footer { display: grid; gap: 12px; padding: 6px 16px calc(16px + env(safe-area-inset-bottom)); }
+.cw-scene[data-cn-story] .cw-scene-dialogue { position: relative; display: grid; gap: 4px; padding: 14px 16px 13px; border-radius: 16px; border: 1px solid rgba(241, 212, 119, .32); border-top: 2px solid rgba(241, 212, 119, .62); background: linear-gradient(180deg, rgba(18, 32, 39, .92), rgba(12, 22, 28, .97)); backdrop-filter: blur(8px); box-shadow: 0 10px 26px rgba(0, 0, 0, .48); }
+.cw-scene[data-cn-story] .cw-scene-counter { justify-self: end; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: #acbdb8; }
+.cw-scene[data-cn-story] footer p { margin: 0; min-height: 3.6em; font-size: 17px; line-height: 1.4; color: #f3f2ea; text-align: center; display: grid; align-content: center; text-wrap: pretty; }
+.cw-scene[data-cn-story] footer .x2-cta { width: 100%; min-height: 48px; }
+@media (max-width: 350px), (max-height: 600px) {
+  .cw-scene[data-cn-story] .cw-scene-dialogue { padding: 10px 12px; border-radius: 14px; }
+  .cw-scene[data-cn-story] footer p { min-height: 2.8em; font-size: 15.5px; line-height: 1.35; }
+  .cw-scene[data-cn-story] .cw-scene-cast img { width: clamp(104px, 23dvh, 168px); }
+}
+/* Cohesive Court Noir early-path story/scene bridges (Result new scene & Story visit pills). */
+.x2[data-court-noir]:lang(en) .cw-new-page { border: 1.5px solid rgba(241, 212, 119, .72); background: linear-gradient(105deg, rgba(241, 212, 119, .2), rgba(25, 42, 48, .94) 68%); color: #f0f0e6; }
+.x2[data-court-noir]:lang(en) .cw-new-page img { border-color: #f1d477; background: #14242a; }
+.x2[data-court-noir]:lang(en) .cw-new-page small { color: #f1d477; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; font-size: 11px; }
+.x2[data-court-noir]:lang(en) .cw-new-page i { background: linear-gradient(110deg, #f6dfa0, #e5b74e); color: #16221b; }
+.x2[data-court-noir]:lang(en) .cw-visit { border-color: rgba(241, 212, 119, .55); background: linear-gradient(105deg, #273b38, #17282d); color: #f5e6b8; }
+.x2[data-court-noir]:lang(en) .cw-visit > svg { color: #f1d477; }

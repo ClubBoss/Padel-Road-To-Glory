@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
-import { ScoutDuelRows } from './CourtEffect';
+import { ScoutDuelRows, ScoutReferenceDetails } from './CourtEffect';
 import { PracticeEnd } from './PracticeCourt';
 
 it('puts the two genuine reference values against each named court quality without claiming an outcome', () => {
@@ -19,4 +19,12 @@ it('ends optional practice with explicit, non-starting return and no career rewa
   expect(html).toContain('No score or rewards');
   expect(html).toContain('Back to Matchday');
   expect(html).toContain('Practice again');
+});
+
+it('retains rival habits and the meaning of accuracy without duplicating the visible numeric comparison', () => {
+  const html=renderToStaticMarkup(<ScoutReferenceDetails rival="Mia & Leo"/>);
+  expect(html).toContain('cw-rival-habits');
+  expect(html).toContain('Longer bars mean stronger');
+  expect(html).toContain('Smaller accuracy spread');
+  expect(html).not.toContain('cw-court-bars');
 });
