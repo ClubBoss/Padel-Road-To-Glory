@@ -87,6 +87,13 @@ export function kitTradeoff(now:CourtForm, then:CourtForm) {
   const gains=rows.filter(row=>row.value>1e-9).map(row=>row.gain),losses=rows.filter(row=>row.value< -1e-9).map(row=>row.loss);
   return {gains,losses};
 }
+/** What the worn kit alone adds to one reference value, in the same units; for scatter fewer centimetres are better. */
+export function gearGives(row:'shot'|'run'|'spread', bare:CourtForm, worn:CourtForm): string|undefined {
+  const {digits,scale}=ROWS[row],raw=(worn[row]-bare[row])*scale;
+  if(Math.abs(raw)<1e-9)return undefined;
+  let d=digits; while(d<3&&!Number(Math.abs(raw).toFixed(d)))d++;
+  return `${raw>0?'+':'−'}${Math.abs(raw).toFixed(d)}`;
+}
 /** Gear: what the worn kit gives, or what changes if the reviewed item is put on. */
 export function KitEffect({ state, rpg, kit, ru, t, compactDecision=false, compactStats=false, decisionPart='all' }: {
   state: DeltaState; rpg?: RpgState; kit?: ArchiveLoadout; ru: boolean; t: T;
@@ -99,7 +106,7 @@ export function KitEffect({ state, rpg, kit, ru, t, compactDecision=false, compa
   if(read&&decisionPart==='details')return exact;
   const stats=compactStats&&!kit&&!ru;
   return <section className="cw-court-effect" data-testid={kit ? 'cw-kit-change' : 'cw-kit-effect'}>
-    <h3>{stats?'Equipped court stats':kit ? t('On court if you wear it', 'На корте, если надеть') : t('What the kit gives on court', 'Что комплект даёт на корте')}</h3>
+    <h3>{stats?'You on court':kit ? t('On court if you wear it', 'На корте, если надеть') : t('What the kit gives on court', 'Что комплект даёт на корте')}</h3>
     {read ? <>
       <div className="cn-fit-tradeoff" data-testid="cn-fit-tradeoff" aria-label="Court reference trade-off">
         {read.gains.length>0&&<p data-change="gain"><span>Gains</span><strong>{read.gains.join(' · ')}</strong></p>}
@@ -109,9 +116,13 @@ export function KitEffect({ state, rpg, kit, ru, t, compactDecision=false, compa
       {decisionPart!=='glance'&&exact}
     </> : stats ? <>
       <dl className="cn-kit-glance" data-testid="cn-kit-glance" aria-label="Equipped court reference values">
-        {(['shot','run','spread'] as const).map(row=>{const Icon=ROWS[row].icon;return <div key={row}><dt><Icon size={14} aria-hidden="true"/>{ROWS[row].en}</dt><dd><b>{courtValue(row,worn[row],false)}</b> <small>{unit(row,false)}</small></dd></div>;})}
+        {(['shot','run','spread'] as const).map(row=>{const Icon=ROWS[row].icon,a=part(row,before),b=part(row,after),given=gearGives(row,before,after);return <div key={row} data-row={row}>
+          <dt><Icon size={16} aria-hidden="true"/>{ROWS[row].en}</dt>
+          <dd><b>{courtValue(row,after[row],false)}</b> <small>{unit(row,false)}</small></dd>
+          <dd className="cn-kit-glance-bar" aria-hidden="true"><i style={{width:`${Math.max(2,Math.min(a,b)*100)}%`}}/><u data-dir={b<a?'down':undefined} style={{width:`${Math.abs(b-a)*100}%`}}/></dd>
+          <dd className="cn-kit-glance-gear">{given?<><b>{row==='spread'?`${given.slice(1)} cm ${given[0]==='−'?'tighter':'wider'}`:given}</b> from gear</>:'No gear bonus'}</dd>
+        </div>;})}
       </dl>
-      <details className="cn-library-more" data-testid="cn-kit-court-details"><summary>Without gear vs equipped</summary><CourtBars now={before} then={after} ru={false} label="Without gear and equipped"/></details>
     </> : <CourtBars now={before} then={after} ru={ru} label={t('Before and after', 'До и после')}/>}
   </section>;
 }

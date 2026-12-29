@@ -154,11 +154,12 @@ it('uses the same total copy progress on the Court Noir exact model page as the 
   expect(legacy).toContain('0/2 copies');expect(legacy).not.toContain('1/3 exact copies');
 });
 
-it('shows the real worn court reference glance and clearly names the optional naked-versus-kit comparison',()=>{
+it('shows the real worn court reference glance and shows at once what the kit alone adds',()=>{
   const html=renderToStaticMarkup(<KitEffect state={state} ru={false} t={en=>en} compactStats/>);
   expect(html).toContain('data-testid="cn-kit-glance"');
-  expect(html).toContain('data-testid="cn-kit-court-details"');
-  expect(html).toContain('Without gear vs equipped');
+  expect(html.match(/cn-kit-glance-bar/g)).toHaveLength(3);
+  expect(html).toContain('from gear');
+  expect(html).not.toContain('<details');
   expect(html).toContain('Drive');expect(html).toContain('Running');expect(html).toContain('Accuracy');
 });
 

@@ -1497,7 +1497,6 @@
  .cn-world-rank{grid-template-columns:48px minmax(0,1fr) auto}
  .cn-world-rank .cw-person{width:44px;height:44px}
 }
-.cn-circuit-crown{display:grid;gap:8px}.cn-circuit-crown>span{display:flex;align-items:center;gap:7px;color:#eacb7d;font-size:14px}
 .cn-circuit-caller{display:grid;grid-template-columns:58px minmax(0,1fr);align-items:center;gap:8px}.cn-circuit-caller>span:last-child{display:grid;gap:4px}
 .cn-circuit-caller>.x2-pair{width:58px;max-width:100%;min-height:0;height:48px}
 
@@ -2057,3 +2056,22 @@
   flex:1 0 100%;justify-content:center;min-height:46px;border:0;background:linear-gradient(110deg,#f6dfa0,var(--cnc-gold-deep,#e8b84e));color:#172319;font-weight:800;font-size:14px;box-shadow:0 3px 0 #987337
 }
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-contacts-list > li .cn-folio-scenes > button:active{transform:translateY(1px);box-shadow:inset 0 1px 2px #0b171d}
+
+/* Pairs after the Crown: the court of the next set with the pair on it, then the road to the next cup. */
+.x2 .cn-crown-lead{display:grid;overflow:hidden;gap:0;margin:0 0 10px;border:1px solid #8b754d;border-radius:14px;background:#172b30}
+.cn-crown-scene{position:relative;display:grid;align-content:end;min-height:190px;padding:12px;background:#1d3a3a center/cover}
+.cn-crown-over{position:absolute;inset:10px auto auto 12px;display:flex;align-items:center;gap:6px;padding:4px 9px;border-radius:99px;background:#10201fd9;color:#f0ce78;font-size:13px;font-weight:700}
+.cn-crown-pair{position:absolute;inset:34px 10px 0 auto;display:flex;align-items:flex-end}
+.cn-crown-pair>img{width:96px;height:96px;object-fit:cover;border:2px solid #f0ce78;border-radius:50%;margin-bottom:54px;background:#1a3030}
+.cn-crown-pair>img+img{margin-inline-start:-18px}
+.cn-crown-name{position:relative;display:grid;gap:3px}
+.cn-crown-name strong{font:700 27px/1.05 var(--cnc-display,Oswald,system-ui);color:#fff6e0;overflow-wrap:anywhere}
+.x2 .cn-folio .cn-crown-name small{font-size:13px;color:#d5e2df}
+.cn-crown-road{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:10px;padding:10px 12px}
+.cn-crown-road>span{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:baseline}
+.x2 .cn-folio .cn-crown-road small{font-size:13px;color:#e5ece8}.cn-crown-road b{color:#f0ce78;font-size:15px}
+.cn-crown-road i{grid-column:1/-1;height:7px;overflow:hidden;border-radius:4px;background:#41585a}.cn-crown-road u{display:block;height:100%;background:#efc552}
+.x2 .cn-crown-lead .cn-circuit-primary{display:block;width:calc(100% - 24px);min-height:48px;margin:0 12px 12px;border:1px solid #efc552;border-radius:10px;background:linear-gradient(115deg,#f6dfa0,#efc552);box-shadow:0 2px #99763c;color:#14242a;font:700 16px/1.2 system-ui}
+.cn-mastery-glance[data-both]{grid-template-columns:100px minmax(0,1fr)}
+.cn-mastery-glance[data-both] .cn-mastery-art{display:flex;width:100px;gap:8px;background:none}
+@media(max-height:600px) and (orientation:portrait){.cn-crown-scene{min-height:166px}.cn-crown-pair>img{width:76px;height:76px;margin-bottom:46px}}

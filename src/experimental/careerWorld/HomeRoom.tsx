@@ -31,12 +31,13 @@ export type HomeRoomLife = Readonly<{
   /** Things the player bought for the home and the way to choose them. */ lived?: ReactNode;
   /** Existing Decor callback, surfaced outside the ordinary room artwork. */ roomShop?: () => void;
   /** The raffle racket of the story, or the ticket that stays when the racket is given away. Opens the chapter it belongs to. */ keepsake?: Readonly<{ peel: Peel; given: boolean; onOpen?: () => void }>;
-  /** Living Home TEST: what the athlete is doing, the equipment as its trainers' levels draw it, and the sponsors behind the income. */ living?: Readonly<{ pose: 'idle' | 'rest' | DrillId; part: number; badge?: ReactNode; says: string; kit: ReactNode; onDeals?: () => void }>;
+  /** Living Home TEST: what the athlete is doing, the equipment as its trainers' levels draw it, and the sponsors behind the income. */ living?: Readonly<{ /** One short word beside Home activities. */ hint?: string; pose: 'idle' | 'rest' | DrillId; part: number; badge?: ReactNode; says: string; kit: ReactNode; onDeals?: () => void }>;
   /** Living Home TEST: the line over Play while the title set waits for more than wins. */ objective?: string;
   /** What the career is saving for, under the name of the home. */ saving?: ReactNode;
   /** Court Noir: existing earned case access, placed directly under Play. */
   reward?: ReactNode;
   /** The current chapter and its steps, right under the next match. */ story?: ReactNode;
+  /** Living Home: what the next title asks for, or the next goal. */ ready?: ReactNode;
   /** Which sections this career has met; an object of a closed one is only furniture. */ open?: (section: 'gear' | 'clips' | 'invest' | 'goals') => boolean;
 }>;
 
