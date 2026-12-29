@@ -81,21 +81,52 @@ function Chapters({ inc, count, chapter, seen, onScene, onGo, ru, notebook }: { 
     {left.length > 0 && <ul className="cw-left" data-testid="cw-left" aria-label={ru ? 'Осталось из прошлых глав' : 'Left from earlier chapters'}>{left.map(q => { const Icon = KIND[q.kind]; return <li key={q.id}><button type="button" data-testid={`cw-left-${q.id}`} disabled={!onGo} onClick={e => onGo?.(q.goal, e.detail === 0)}><Icon size={20} aria-hidden="true" /><strong>{l(q.name)}</strong><span className="x2-num">{q.have}/{q.need}</span><ChevronRight size={18} aria-hidden="true" /></button></li>; })}</ul>}</>;
 }
 
+const PERSON_ROLE: Readonly<Record<Person['id'], string>> = {
+  mateo: 'Partner',
+  nora: 'Club rival',
+  elena: 'Club coach',
+  sofia: 'Partner',
+  lucas: 'Partner',
+  marco: 'Masters coach',
+  rosa: 'Town baker',
+};
+
 function People({ state, inc, onScene, ru, notebook }: { notebook?: boolean; state: DeltaState; inc: IncState; onScene: (scene: SceneId) => void; ru: boolean }) {
   const seen = inc.world!.guide?.seen ?? [], l = (p: Pair) => p[ru ? 1 : 0];
   if (notebook && !ru) {
     const rows = peopleOf(state, inc.world!), scenes = [1, 2, 3] as const;
     const unseen = (r: typeof rows[number]) => scenes.some(n => n <= r.open && !seen.includes(sceneMark(r.person.id, n)));
-    const met = rows.filter(r => r.met).sort((a,b) => Number(unseen(b)) - Number(unseen(a)));
+    const met = rows.filter(r => r.met).sort((a,b) => Number(unseen(b)) - Number(unseen(a)) || b.open - a.open);
     const later = rows.filter(r => !r.met);
-    const personRow = ({ person, open, have, need, met: reached }: typeof rows[number]) => <li key={person.id} data-testid={`cw-person-${person.id}`} data-met={reached || undefined} data-scene-count={open}>
-      <img src={FACE[person.id]()} alt="" width={46} height={46} decoding="async" loading="lazy" />
-      <div className="cn-folio-person-copy"><strong>{NAMES[person.id][0]}</strong><small>{!reached ? 'Later club' : open === 3 ? 'All three stories earned' :
-        `${person.by === 'wins' ? 'Wins vs '+person.key : NEED[person.by][1]} · ${have}/${need}`}</small></div>
-      {open > 0 && <div className="cn-folio-scenes">{scenes.filter(n=>n<=open).map(n=>{const unread=!seen.includes(sceneMark(person.id,n)),label=PERSON_EVENT_LABELS[person.id][n-1]!;return <button key={n} type="button" data-testid={`cw-person-${person.id}-${n}`} aria-label={`${unread?'Read':'Replay'} ${NAMES[person.id][0]}: ${label}`} data-unread={unread||undefined} data-latest-scene={n===open||undefined}
-        onClick={()=>onScene(`${person.id}-${n}`)}><Play size={13} aria-hidden="true" /><span>{label}</span>{unread&&n===open&&<i className="cn-scene-new" aria-hidden="true"/>}</button>})}</div>}</li>;
+    const featuredId = met.find(unseen)?.person.id;
+    const personRow = ({ person, open, have, need, met: reached }: typeof rows[number]) => {
+      const isSpotlight = person.id === featuredId;
+      const pct = Math.min(1, have / Math.max(1, need));
+      const nextText = !reached
+        ? 'Later club'
+        : open === 3
+          ? 'All three stories earned'
+          : `${person.by === 'wins' ? 'Wins vs ' + person.key : NEED[person.by][1]} · ${have}/${need}`;
+      return <li key={person.id} data-testid={`cw-person-${person.id}`} data-met={reached || undefined} data-scene-count={open} data-spotlight-scene={isSpotlight || undefined}>
+        <div className="cn-person-head">
+          <span className="cn-person-avatar" data-earned={open > 0 || undefined}><img src={FACE[person.id]()} alt="" width={52} height={52} decoding="async" loading="lazy" /></span>
+          <div className="cn-folio-person-copy">
+            {isSpotlight && <span className="cn-person-new-kicker">New scene ready</span>}
+            <div className="cn-person-name-row">
+              <strong>{NAMES[person.id][0]}</strong>
+              <span className="cn-person-role">{PERSON_ROLE[person.id]}</span>
+              {reached && <span className="cn-person-pips" role="img" aria-label={`${open} of 3 stories unlocked`}>{scenes.map(n => <i key={n} data-on={n <= open || undefined} data-unread={n <= open && !seen.includes(sceneMark(person.id, n)) || undefined} />)}</span>}
+            </div>
+            <small>{nextText}</small>
+            {reached && open < 3 && <span className="cn-person-meter" style={part(pct)} aria-hidden="true"><i /></span>}
+          </div>
+        </div>
+        {open > 0 && <div className="cn-folio-scenes">{scenes.filter(n=>n<=open).map(n=>{const unread=!seen.includes(sceneMark(person.id,n)),label=PERSON_EVENT_LABELS[person.id][n-1]!;return <button key={n} type="button" data-testid={`cw-person-${person.id}-${n}`} aria-label={`${unread?'Read':'Replay'} ${NAMES[person.id][0]}: ${label}`} data-unread={unread||undefined} data-latest-scene={n===open||undefined}
+          onClick={()=>onScene(`${person.id}-${n}`)}>{unread ? <Play size={13} fill="currentColor" aria-hidden="true" /> : <Check size={13} aria-hidden="true" />}<span>{label}</span>{unread&&n===open&&<i className="cn-scene-new" aria-hidden="true"/>}</button>})}</div>}
+      </li>;
+    };
     return <div className="cn-folio"><ul className="cn-folio-people">{met.map(personRow)}</ul>{later.length > 0 && <details className="cn-folio-fold">
-      <summary>Later clubs · {later.length} contacts</summary><ul className="cn-folio-people">{later.map(personRow)}</ul></details>}</div>;
+      <summary>Later clubs · {later.length} {later.length === 1 ? 'contact' : 'contacts'}</summary><ul className="cn-folio-people is-later">{later.map(personRow)}</ul></details>}</div>;
   }
   return <ul className="cw-people">{peopleOf(state, inc.world!).map(({ person, open, have, need, met }) => { const [Icon, en, rus] = NEED[person.by], name = l(NAMES[person.id]); return <li key={person.id} data-testid={`cw-person-${person.id}`} data-met={met || undefined}>
     <img src={FACE[person.id]()} alt="" width={56} height={56} decoding="async" loading="lazy" />

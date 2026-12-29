@@ -170,4 +170,22 @@ describe('English career notebook',()=>{
     expect(html).toContain('4–2');
     expect(html).not.toContain('club-1');
   });
+  it('People & Rivals wave (S53-54): highlights unread relationship scene with bond pips and enriches Rivals with style pill, star micro-key & Other pairs stars without changing RU',()=>{
+    const progress={...state,matchSeq:6,cleared:2};
+    const peopleHtml=renderToStaticMarkup(<StoryBoard courtNoir state={progress} inc={inc} tab="people" seen={0} onTab={()=>{}} onScene={()=>{}} ru={false}/>);
+    expect(peopleHtml).toContain('data-spotlight-scene="true"');
+    expect(peopleHtml).toContain('New scene ready');
+    expect(peopleHtml).toContain('cn-person-pips');
+    expect(peopleHtml).toContain('cn-person-meter');
+    expect(peopleHtml).toContain('Town baker');
+    expect(peopleHtml).toContain('Later clubs · 1 contact');
+    const peopleRu=renderToStaticMarkup(<StoryBoard courtNoir state={progress} inc={inc} tab="people" seen={0} onTab={()=>{}} onScene={()=>{}} ru={true}/>);
+    expect(peopleRu).not.toContain('data-spotlight-scene');
+    expect(peopleRu).not.toContain('Town baker');
+    const rivalsHtml=board('rivals');
+    expect(rivalsHtml).toContain('cn-star-micro-key');
+    expect(rivalsHtml).toContain('Balanced · Net · Defence · 4:0');
+    const rivalsLegacy=board('rivals',false);
+    expect(rivalsLegacy).not.toContain('cn-star-micro-key');
+  });
 });

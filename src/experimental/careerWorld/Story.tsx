@@ -88,7 +88,11 @@ export function StoryScene({ inc, scene, onClose, ru }: { inc: IncState | undefi
       {beat.prop && <PropArt prop={beat.prop} inc={inc} chapter={chapter} ru={ru} />}
       {beat.who.length > 0 && <div className="cw-scene-cast" data-many={beat.who.length > 1 || undefined}>{beat.who.map(who => <figure key={who}><img src={FACE[who]()} alt="" decoding="async" /><figcaption>{l(NAMES[who])}</figcaption></figure>)}</div>}
     </div>
-    <footer><p aria-live="polite" data-testid="cw-scene-line">{l(beat.text)}</p>
+    <footer>
+      <div className="cw-scene-dialogue">
+        <span className="cw-scene-counter x2-num" aria-hidden="true">{at + 1} / {beats.length}</span>
+        <p aria-live="polite" data-testid="cw-scene-line">{l(beat.text)}</p>
+      </div>
       <button ref={next} type="button" className="x2-cta is-block" data-testid="cw-scene-next" onClick={forward}>{last ? <><Play size={18} aria-hidden="true" />{ru ? 'Играть дальше' : 'Play on'}</> : <>{ru ? 'Дальше' : 'Next'}<ChevronRight size={18} aria-hidden="true" /></>}</button></footer>
   </dialog>;
 }
