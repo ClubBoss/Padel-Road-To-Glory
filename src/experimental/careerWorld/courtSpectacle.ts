@@ -125,18 +125,19 @@ export class CourtSpectacle {
   private taps: Tap[] = [];
   /** The net where the ball ran into it, still swinging. */
   private netHit?: { x: number; age: number; power: number };
+  private signature?: 'smash' | 'bandeja' | 'lob' | 'glass';
   private rally = 0; private heavy: Weight = 'plain'; private kept = 1; private lobActive = false;
 
   /** A stroke of the finished point and the miss it would have been some sets ago. */
   private grown?: GrowthTrace & { age: number };
 
-  constructor(private readonly club: number, private readonly own?: CourtElement) {}
+  constructor(private readonly club: number, private readonly own?: CourtElement, private readonly enhanced = false) {}
 
   /** A new point: the camera returns, what is in the air finishes on its own. Before a point that decides, it leans in to the server. */
   begin(key = false): void {
     this.trophy = undefined; this.papers = false; this.aimed = undefined; this.grown = undefined;
     this.ended = undefined; this.tension = key ? 0 : undefined; this.stop = 0; this.flight = 0; this.charged = undefined;
-    this.rally = 0; this.heavy = 'plain'; this.netHit = undefined; this.taps = []; this.lobActive = false;
+    this.rally = 0; this.signature = undefined; this.heavy = 'plain'; this.netHit = undefined; this.taps = []; this.lobActive = false;
     this.from = this.camera; this.away = 0;
     this.speeds.clear(); this.gait.reset(); this.windup.reset(); this.steps.clear(); this.server = undefined;
   }
@@ -151,6 +152,8 @@ export class CourtSpectacle {
     if (e.kind === 'serve' && this.tension !== undefined) { this.tension = undefined; this.from = this.camera; this.away = 0; }
     if (e.kind === 'stroke') {
       this.flight = e.incoming > 0 ? e.speed : 0;
+      this.signature = e.incoming <= 0 ? undefined : e.offGlass ? 'glass'
+        : e.action === 'smash' || e.action === 'bandeja' || e.action === 'lob' ? e.action : undefined;
       this.rally++; this.kept = 1; this.heavy = e.incoming > 0 ? weightOf(e.speed, e.action) : 'plain';
       const tapKind = e.action === 'lob' ? 'lob' : e.action === 'volley_fh' || e.action === 'volley_bh' ? 'volley' : 'plain';
       this.lobActive = tapKind === 'lob';
@@ -253,13 +256,13 @@ export class CourtSpectacle {
   view(frame: Pick<MatchRenderFrame, 'actors' | 'readyServer'>, stage: StageRect, width: number, height: number, calm: boolean): Camera {
     if (calm) return this.camera = STILL;
     if (this.ended) {
-      const zoom = endZoom(this.ended), pair = frame.actors.filter(a => a.team === this.ended!.winner);
+      const zoom = this.enhanced ? Math.min(endZoom(this.ended), width <= 360 ? 1.05 : 1.12) : endZoom(this.ended), pair = frame.actors.filter(a => a.team === this.ended!.winner);
       let x = 0, y = 0;
       for (const a of pair) if (a.position.mode === 'world-3d') { const p = projectCourtToStage(a.position.x, .9, a.position.z, stage, FRAMING); x += p.x / pair.length; y += p.y / pair.length; }
       // Both winners stay in the picture: a pair that stands wide apart gets a wider view.
       const spread = Math.max(0, ...pair.map(a => a.position.mode === 'world-3d' ? Math.abs(projectCourtToStage(a.position.x, 0, a.position.z, stage, FRAMING).x - x) : 0));
       const fit = Math.max(1, Math.min(zoom, width / 2 / (spread + width * .13)));
-      const to = frameOn({ x, y }, fit, width, height, this.ended.set ? .3 : .5), t = ease(this.ended.age / EASE_IN_MS);
+      const to = frameOn({ x, y }, fit, width, height, this.enhanced ? .42 : this.ended.set ? .3 : .5), t = ease(this.ended.age / EASE_IN_MS);
       return this.camera = { zoom: this.from.zoom + (to.zoom - this.from.zoom) * t, x: this.from.x + (to.x - this.from.x) * t, y: this.from.y + (to.y - this.from.y) * t };
     }
     if (this.away < EASE_OUT_MS && this.from.zoom > 1) {
@@ -270,7 +273,7 @@ export class CourtSpectacle {
       const server = frame.actors.find(a => a.id === frame.readyServer?.server)?.position;
       if (server?.mode === 'world-3d') this.server = projectCourtToStage(server.x, .9, server.z, stage, FRAMING);
       if (!this.server) return this.camera = STILL;
-      return this.camera = frameOn(this.server, 1 + .09 * ease(this.tension / 1100), width, height);
+      return this.camera = frameOn(this.server, 1 + (this.enhanced ? .045 : .09) * ease(this.tension / 1100), width, height);
     }
     if (this.punch < PUNCH_MS) {
       const left = (1 - this.punch / PUNCH_MS) ** 2 * this.punchPower, zoom = 1 + .022 * left, slack = (zoom - 1) / 2;
@@ -290,10 +293,19 @@ export class CourtSpectacle {
     };
     let winner = 0;
     this.shed(frame, calm);
-    const actors = this.gait.dress(frame.actors, this.clock, id => this.windup.side(id), id => this.windup.coming(id), id => this.steps.get(id), id => this.windup.lift(id));
+    const gait = this.gait.dress(frame.actors, this.clock, id => this.windup.side(id), id => this.windup.coming(id), id => this.steps.get(id), id => this.windup.lift(id));
+    const actors = !this.enhanced || calm || frame.isHoldingPoint ? gait : gait.map(actor => {
+      const tick = actor.strike?.ticksToImpact;
+      if (actor.action !== 'smash' || !actor.strike?.madeContact || tick === undefined || tick >= -3 || tick <= -17 ||
+          actor.position.mode !== 'world-3d') return actor;
+      // Brief overhead extension after confirmed contact. The contact pose and ground shadow stay anchored.
+      const lift = .24 * Math.sin(Math.PI * (-tick - 3) / 14);
+      return { ...actor, position: { ...actor.position, jumpY: (actor.position.jumpY ?? 0) + lift } };
+    });
     const ball = this.charged ? { ...frame.ball, trailColor: ELEMENT_LOOK[this.charged.element].trail } : frame.ball;
     const arc = this.ended ? undefined : this.windup.arc();
-    return { ...frame, ballDepth: true, ...(arc ? { a633Reach: calm ? { ...arc, flash: 0 } : arc } : {}), ball, trailWeight: this.charged?.full ? 2.2 : trailWeight, actors: joy && !calm ? actors.map(a => a.team !== joy.winner || a.action !== 'celebrate' || a.position.mode !== 'world-3d' ? a
+    const signature = this.enhanced ? this.signature : undefined;
+    return { ...frame, ballDepth: true, ...(this.enhanced ? { enhancedCourtFeel: true, shotSignature: signature } as const : {}), ...(arc ? { a633Reach: calm ? { ...arc, flash: 0 } : arc } : {}), ball, trailWeight: this.charged?.full ? 2.2 : trailWeight, actors: joy && !calm ? actors.map(a => a.team !== joy.winner || a.action !== 'celebrate' || a.position.mode !== 'world-3d' ? a
       : { ...a, position: { ...a.position, jumpY: hop(winner++) } }) : actors };
   }
 
@@ -316,6 +328,9 @@ export class CourtSpectacle {
     const side = ball.mode === 'world-3d' && frame.ball.visible ? Math.max(-1, Math.min(1, ball.x / 2.5)) : 0;
     this.look += (side - this.look) * .12;
     const end = this.ended && !this.ended.fault ? this.ended : undefined, reaction = end && crowdReaction(end);
+    const attention = this.enhanced && !this.ended
+      ? this.rally >= EPIC_RALLY ? 3 : this.rally >= LONG_RALLY ? 2 : this.tension !== undefined || this.rally >= 6 ? 1 : 0
+      : 0;
     const until = reaction === 'roar' ? TITLE_MS : reaction === 'big' ? 2800 : reaction === 'warm' ? 1800 : reaction ? 1100 : 0;
     ctx.save();
     ctx.beginPath(); ctx.rect(X(GLASS.left), Y(GLASS.top), (GLASS.right - GLASS.left) * kx, (GLASS.floor - GLASS.top) * ky); ctx.clip();
@@ -328,8 +343,9 @@ export class CourtSpectacle {
         const busy = Boolean(end && end.age > 120 + (n * 53) % 260 && end.age < until + (n * 29) % 300);
         const beat = Math.floor((this.clock + n * 61) / 130) % 2;
         const cheers = busy && (reaction === 'big' || reaction === 'roar' || (reaction === 'warm' && n % 3 === 0));
-        const pose = cheers ? 2 : busy && (calm || beat) ? 1 : 0;
-        const bob = calm ? 0 : cheers ? beat * 5 : (Math.floor((this.clock + n * 400) / 900) % 2) * 1.2;
+        const leaning = attention > 0 && n % 4 < attention;
+        const pose = cheers ? 2 : (busy && (calm || beat) || leaning) ? 1 : 0;
+        const bob = calm ? 0 : cheers ? beat * 5 : leaning ? (1 + Math.sin(this.clock / 230 + n)) * attention : (Math.floor((this.clock + n * 400) / 900) % 2) * 1.2;
         const top = GLASS.floor - ROWS * CELL + 4 - lift - bob, look = n % LOOKS, w = COLS * CELL, turn = calm ? 0 : Math.round(this.look * 1.4) * 1.5;
         // Body, then the head turned by a cell towards the ball.
         const headCells = pose === 2 ? 0 : HEAD;
@@ -338,7 +354,7 @@ export class CourtSpectacle {
         if (ducks && n % 3 === 1) for (const [x, y, dw, dh, color] of DUCK_CELLS) { ctx.fillStyle = color; ctx.fillRect(X(at + turn * +(pose !== 2) + (x - 4) * CELL), Y(top + (y + HEADROOM - 5) * CELL), dw * CELL * kx + .3, dh * CELL * ky + .3); }
       }
     }
-    if (!calm && !end && this.rally >= LONG_RALLY) {
+    if (!this.enhanced && !calm && !end && this.rally >= LONG_RALLY) {
       // A long rally: somebody in the front row takes a picture now and then.
       const turn = Math.floor(this.clock / FLASH_MS), age = this.clock % FLASH_MS, i = (turn * 7 + 3) % front;
       if (age < 130) {
