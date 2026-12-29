@@ -37,6 +37,7 @@ import { mentorNotice } from './mentorEye';
 import { peopleOf } from './storyline';
 import { Bracket, Chips, chipsOf, PersonArt } from './Visual';
 import { AlbumPage } from './Album';
+import { awardArt } from './careerArt';
 import { CareerNumbers, NUMBERS_FROM } from './Numbers';
 import type { RpgState } from '../../lib/legacies/progression';
 import { ResultDeal, ResultVoice } from './OffCourt';
@@ -514,6 +515,25 @@ function EntryArt({ row, ru }: { row: Entry; ru: boolean }) {
   const lesson = row.kind === 'lesson' ? lessonById(row.id.slice(7)) : undefined, face = lesson && clubMentor(lesson.mentor, ru)?.face.src;
   return face ? <img className="cw-face" src={face} alt="" loading="lazy" decoding="async" /> : <Star strokeWidth={1.4} aria-hidden="true" />;
 }
+/** The album is an earned record, not a second list of portraits. Keep the
+ * people and match detail on the opened page, and distinguish the memory here. */
+const MOMENT_TYPE: Readonly<Record<Moment['kind'],string>> = {
+  run:'Winning streak',lead:'Rival milestone',gap:'Comeback',peak:'Athlete growth',century:'Career milestone',wins:'Rival milestone',pair:'Partnership',skill:'Sporting feat'
+};
+function memoryType(row:Entry):string {
+  if(row.moment) return MOMENT_TYPE[row.moment.kind];
+  if(row.kind==='title') return 'Title';
+  if(row.kind==='lesson') return 'Lesson completed';
+  if(row.kind==='rival') return 'Rival breakthrough';
+  return 'Achievement';
+}
+function MemoryEmblem({row}:{row:Entry}) {
+  if(row.kind==='title') return <EntryArt row={row} ru={false}/>;
+  const m=row.moment, deed=row.deed?deedById(row.deed):undefined;
+  const art=m?(m.axis? `/assets/career-art/gym/${m.axis}-1.webp`:MOMENT_ART[m.kind]??awardArt('tactics')):
+    row.kind==='lesson'?awardArt('lessons'):row.kind==='rival'?awardArt('rivals'):deed?awardArt(deed.family):awardArt('character');
+  return <img className="cw-award-art" src={art} alt="" loading="lazy" decoding="async"/>;
+}
 /** The career as a shelf of moments, newest first. The first place is kept for the next one. */
 export type AlbumProps = Readonly<{ state: DeltaState; season?: SeasonSources; record?: LiveMatchRecord; onNext?: (goal: HorizonGoal, keyboard: boolean) => void }>;
 /** One open page at a time, for the cabinet on Home and the story on Career. */
@@ -552,8 +572,8 @@ export function Chronicle({ notebook=false, inc, album, t, ru }: { notebook?:boo
   if (!rows.length) return null; // An empty shelf says nothing on day one.
   if (notebook&&!ru) {
     const lead=rows.find(row=>row.kind==='title')??rows[0]!, other=rows.filter(row=>row!==lead);
-    const item=(row:Entry,feature=false)=><li key={row.id} data-kind={row.kind} data-testid={feature?'cn-album-feature':undefined}><AlbumButton onOpen={open&&(opener=>open(row,opener))}>
-      <span className="cw-art"><EntryArt row={row} ru={false}/></span><span className="cn-album-copy"><small>{feature?(row.kind==='title'?'Latest title':'Latest moment'):setLabel(world,row.seq,false)}</small><strong>{l(row.title).split(': club title')[0]}</strong>{row.score&&<b>{row.score}</b>}{feature&&<small>{setLabel(world,row.seq,false)}</small>}</span>{open&&<span className="cn-album-open">{feature?'Open memory':<ArrowRight size={16} aria-hidden="true"/>}</span>}
+    const item=(row:Entry,feature=false)=><li key={row.id} data-kind={row.kind} data-memory-type={memoryType(row)} data-testid={feature?'cn-album-feature':undefined}><AlbumButton onOpen={open&&(opener=>open(row,opener))}>
+      <span className="cw-art"><MemoryEmblem row={row}/></span><span className="cn-album-copy"><small className="cn-memory-type">{feature?(row.kind==='title'?'Latest title':'Latest moment · '+memoryType(row)):memoryType(row)}</small><strong>{l(row.title).split(': club title')[0]}</strong>{row.score&&<b>{row.score}</b>}<small>{setLabel(world,row.seq,false)}</small></span>{open&&<span className="cn-album-open">{feature?'Open memory':<ArrowRight size={16} aria-hidden="true"/>}</span>}
     </AlbumButton></li>;
     return <section className="cn-album-list" data-testid="cw-chronicle"><ol aria-label="Featured earned memory">{item(lead,true)}</ol>{other.length>0&&<><h3>Career memories · {other.length}</h3><ol>{(all?other:other.slice(0,5)).map(row=>item(row))}</ol>{!all&&other.length>5&&<button type="button" className="x2-btn is-quiet" data-testid="cw-chronicle-all" onClick={()=>setAll(true)}>All {other.length} memories</button>}</>}{page}</section>;
   }

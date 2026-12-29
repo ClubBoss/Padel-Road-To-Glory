@@ -106,6 +106,24 @@ describe('English career notebook',()=>{
     expect(cabinet).toContain('Match not recorded');
     expect(cabinet).not.toContain('cup-world');
   });
+  it('shows memorable achievement art and type in the album, without losing the actual title or rival labels',()=>{
+    const i={...inc,world:{...inc.world!,seq:10,titles:[['club-0',8,'Inez & Dani',4,2] as const],moments:[['pair-5:partner_mateo',5] as const,['wins-3:Mia & Leo',4] as const]}};
+    const markup=renderToStaticMarkup(<Chronicle notebook inc={i} t={x=>x} ru={false}/>);
+    expect(markup).toContain('data-memory-type="Partnership"');
+    expect(markup).toContain('/assets/career-art/awards/team.webp');
+    expect(markup).toContain('5 sets with Mateo');
+    expect(markup).toContain('data-memory-type="Rival milestone"');
+    expect(markup).toContain('/assets/career-art/awards/rivals.webp');
+    expect(markup).toContain('3 wins over Mia &amp; Leo');
+    expect(renderToStaticMarkup(<Chronicle inc={i} t={x=>x} ru={false}/>)).not.toContain('data-memory-type');
+  });
+  it('surfaces exact current-kit court reference comparisons without a false win forecast',()=>{
+    const h=renderToStaticMarkup(<CareerNumbers notebook state={{...state,matchSeq:10,wins:5,cleared:1}} ru={false} t={x=>x}/>);
+    expect(h).toContain('data-testid="cn-stats-growth-glance"');
+    expect(h).toContain('Start vs. current kit');
+    expect(h).toContain('Reference, not match results');
+    expect(h).toContain('data-testid="cn-stats-growth"');
+  });
   it('never manufactures a dated award from an empty record',()=>{
     expect(board('feats')).not.toContain('cn-earned-highlight');
     expect(achievements(state,inc,undefined).every(s=>s.earned.length===s.done)).toBe(true);
@@ -137,7 +155,7 @@ describe('English career notebook',()=>{
   it('circuit shows actual club qualification and makes the one legal route prominent',()=>{
     const noop=()=>{};
     const html=renderToStaticMarkup(<WaveX2Career courtNoir playtest state={state} pilotInc={inc} ru={false} t={x=>x} worldPanel={extra=><>{extra.map(e=><div key={e.id}>{e.panel}</div>)}</>} disabled={false} muted={false} onToggleMute={noop} onCollectBank={noop} onStartStudy={noop} onPauseStudy={noop} onCancelStudy={noop} onDismissChapter={noop} onGoPlay={noop} onOpenMatchday={noop}/>);
-    expect(html).toContain('data-testid="cn-circuit-progress"');
+    expect(html).toContain('data-testid="cn-circuit-progress"');expect(html).toContain('data-testid="cn-circuit-title-pair"');
     expect(html).toContain('data-testid="cn-circuit-matchday"');
     expect(html).not.toContain('data-testid="cn-circuit-prepare-title"');
   });

@@ -1,4 +1,4 @@
-import { Trophy, Users } from 'lucide-react';
+import { Crosshair, Dumbbell, Footprints, Trophy, Users } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import type { RpgState } from '../../lib/legacies/progression';
 import { createInitialAthleteState } from '../../core/engine';
@@ -7,7 +7,7 @@ import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { T } from '../waveX2/waveX2Model';
 import { X3PairArt } from '../waveX3/X3PairArt';
-import { CourtBars } from './CourtEffect';
+import { CourtBars, courtValue } from './CourtEffect';
 import { courtForm, formOf, ordinaryAthlete } from './courtNumbers';
 import { Versus } from './Visual';
 
@@ -31,6 +31,11 @@ export function CareerNumbers({ notebook=false,state, rpg, ru, t }: { notebook?:
         <header><span><small>Your career</small><strong>{played} <small>sets played</small></strong><span>{won} of {played} sets won</span></span><b>{played?share+'%':'—'}<small>Win rate</small></b></header>
         <div className="cn-stats-bar"><span style={{width:`${share}%`}}/></div>
         <dl><div><Trophy size={24} aria-hidden="true"/><dt>Club titles</dt><dd>{Math.min(state.cleared,FRONTIERS.length)}/{FRONTIERS.length}</dd></div><div><Users size={24} aria-hidden="true"/><dt>Rival pairs beaten</dt><dd>{pairs.beaten}/{pairs.met}</dd></div></dl>
+      </section>
+      <section className="cn-growth-glance" data-testid="cn-stats-growth-glance">
+        <header><strong>Athlete development</strong><small>Start vs. current kit</small></header>
+        <dl>{([{row:'shot',label:'Drive',unit:'m/s',Icon:Dumbbell},{row:'run',label:'Running',unit:'m/s',Icon:Footprints},{row:'spread',label:'Accuracy',unit:'cm',Icon:Crosshair}] as const).map(({row,label,unit,Icon})=><div key={row}><dt><Icon size={16} aria-hidden="true"/>{label}</dt><dd><small>{courtValue(row,start[row],false,now[row])}</small><span aria-hidden="true">→</span><b>{courtValue(row,now[row],false,start[row])}</b><small>{unit}</small></dd></div>)}</dl>
+        <small>Reference, not match results</small>
       </section>
       <details className="cn-book-fold" data-testid="cn-stats-rivals"><summary>Head-to-head record</summary>
         {!pairs.best&&!pairs.hard?<p className="cn-stats-empty">No leading or trailing head-to-head record yet.</p>:null}
