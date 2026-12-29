@@ -609,3 +609,35 @@
 .x2[data-court-noir] .living-result[data-court-noir-result] .cw-loss-observation strong {
   font-size:14px; color:var(--cn-text,#f2f4f3); font-weight:650;
 }
+
+/* Optional review after repeated ordinary title losses. Rematch stays visible,
+   direct and equally reachable; the review opens existing development only. */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat .living-result-earned-development[data-title-recovery] {
+  display: block;
+  padding: 0;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat .living-result-earned-development[data-title-recovery] > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  min-height: 50px;
+  border-radius: var(--cn-radius);
+  border: 1px solid var(--cn-gold);
+  background: linear-gradient(0deg,var(--cn-gold-deep),var(--cn-gold));
+  color: var(--cn-ink);
+  box-shadow: 0 2px 0 #977131;
+  font-family: var(--x2-display, system-ui), sans-serif;
+  font-size: 17px;
+  letter-spacing: .02em;
+  text-shadow: none;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-actions > .x2-cta.is-block[data-title-recovery-secondary] {
+  background: var(--cn-surface);
+  color: var(--cn-text);
+  border-color: var(--cn-line);
+  box-shadow: none;
+}
