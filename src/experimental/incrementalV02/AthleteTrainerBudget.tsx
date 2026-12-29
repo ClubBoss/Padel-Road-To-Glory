@@ -18,7 +18,7 @@ export interface AthleteTrainerBudgetControls {
 /** Existing Home economics where the player chooses a drill. Projection never writes;
  * the only purchase action still goes through the native authority. */
 export function AthleteTrainerBudget({
-  state, axis, controls, ru, t, disabled, earthRpg,
+  state, axis, controls, ru, t, disabled, earthRpg, noir = false,
 }: {
   state: DeltaState;
   axis: TrainingAxis;
@@ -26,6 +26,7 @@ export function AthleteTrainerBudget({
   ru: boolean;
   t: T;
   disabled: boolean;
+  noir?: boolean;
 } & ({ axis: PrimaryAxisId; earthRpg?: never } | { axis: 'endurance'; earthRpg: RpgState })) {
   const { inc, buy } = controls;
   const goal = earthRpg ? earthTrainingGoal(earthRpg.effort.endurance) : undefined;
@@ -94,6 +95,65 @@ export function AthleteTrainerBudget({
   const missed = (a: PrimaryAxisId) => t(`${trainer(a)} is affordable now but not after this purchase.`,
     `Сейчас «${trainer(a)}» доступен, но после этой покупки на него не хватит.`);
   const description = `trainer-buy-${axis}-description`;
+  if (noir && !ru) {
+    const yieldDelta = bought ? bought.amount - kept.amount : 0;
+    const summaryPill = freeReachesFinal
+      ? 'Not needed'
+      : bought && buyOne
+        ? `Lv ${one.afterLevel} · ${money(one.cost)}`
+        : !nextPrice.count
+          ? 'Home max'
+          : nextPrice.cost > cash
+            ? `Short ${money(nextPrice.cost - cash)}`
+            : 'Unavailable';
+    return <details className="x2-axis-more cn-trainer-budget" data-noir-trainer-budget="true" data-axis={axis} data-testid={`trainer-budget-${axis}`}>
+      <summary style={{ minHeight: 44 }}>
+        <span className="cn-tb-summary-copy">
+          <strong>{term(axis)} trainer</strong>
+          <small>Spend or save · {bought && buyOne ? `+${kept.amount} → +${bought.amount} effort / ${seconds}s` : 'compare Cash'}</small>
+        </span>
+        <span className={`cn-tb-summary-pill${bought && buyOne && !freeReachesFinal ? ' is-ready' : ''}`}>{summaryPill}</span>
+      </summary>
+      <div className="cn-tb-body">
+        <div className="cn-tb-grid">
+          <div className="cn-tb-card is-keep" data-testid="trainer-keep-cash">
+            <span className="cn-tb-tag">Keep Cash</span>
+            <strong className="x2-num">{money(cash)}</strong>
+            <small>No purchase.</small>
+            <span className="cn-tb-rate x2-num">+{kept.amount} effort / {seconds}s</span>
+            <p className="cn-tb-outcome">{outcome(kept)}</p>
+          </div>
+          {freeReachesFinal ? <div className="cn-tb-card is-note" data-testid="trainer-earth-no-purchase">
+            <span className="cn-tb-tag">Final rank</span>
+            <p className="cn-tb-outcome">One free drill reaches the final training rank. No trainer purchase needed for that rank.</p>
+          </div> : bought && buyOne ? <div className="cn-tb-card is-buy" id={description}>
+            <span className="cn-tb-tag">Trainer Lv {one.afterLevel}</span>
+            <strong className="x2-num">{money(buyOne.delta.athlete.economy.cashCents)} left</strong>
+            <small>Cash only.</small>
+            <span className="cn-tb-rate x2-num">+{bought.amount} effort / {seconds}s{yieldDelta > 0 && <em>+{yieldDelta}</em>}</span>
+            <p className="cn-tb-outcome">{outcome(bought)}</p>
+            {kept.sessions !== undefined && bought.sessions !== undefined && <p className="cn-tb-verdict">{kept.sessions === bought.sessions
+              ? `Next rank: ${kept.sessions} completed drill${kept.sessions === 1 ? '' : 's'} either way at these rates.`
+              : `Next rank: ${kept.sessions} completed drills if you keep Cash, ${bought.sessions} if you buy.`}</p>}
+            {onePostponed && <p className="cn-tb-warn">{missed(onePostponed)}</p>}
+          </div> : <div className="cn-tb-card is-note" data-testid="trainer-purchase-unavailable">
+            <span className="cn-tb-tag">Trainer</span>
+            <p className="cn-tb-outcome">{!nextPrice.count ? 'Trainer is at this home’s limit.'
+              : nextPrice.cost > cash ? `Short by ${money(nextPrice.cost - cash)} Cash`
+              : 'Purchase is unavailable. Free drills are still available.'}</p>
+          </div>}
+        </div>
+        {!freeReachesFinal && bought && buyOne && <button type="button" className="x2-btn cn-tb-buy-btn" style={{ minHeight: 44 }}
+          data-testid={`trainer-buy-${axis}-1`} disabled={disabled} aria-describedby={description} onClick={() => buy(axis)}>
+          Buy trainer Lv {one.afterLevel} for {money(one.cost)}
+        </button>}
+        {!freeReachesFinal && large && bulk && maxPostponed && maxPostponed !== onePostponed && <p className="cn-tb-foot" data-testid="trainer-max-tradeoff">
+          At Home: {max.count} trainer levels for {money(max.cost)} · {money(large.delta.athlete.economy.cashCents)} left. Short drill: +{bulk.amount} effort in {seconds}s. {missed(maxPostponed)}
+        </p>}
+        {!freeReachesFinal && buyOne && <p className="cn-tb-foot">A purchase does not start a drill or raise your rank.</p>}
+      </div>
+    </details>;
+  }
   return <details className="x2-axis-more" data-testid={`trainer-budget-${axis}`}>
     <summary style={{ minHeight:44 }}>{summary}</summary>
     <div className="x2-list">
