@@ -82,11 +82,11 @@ export function rivalStrength(name: string, ru: boolean): string | undefined {
   return undefined;
 }
 
-/** Every pair of a reached club has a recorded set won against it. */
+/** Every pair of a reached club has a recorded set won against it. A third pair leaves with the title: unbeaten then, it cannot be met again and does not count. */
 export function cleanSweep(state: DeltaState, index: number): boolean {
   const club = FRONTIERS[index];
   if (!club || index > state.cleared) return false;
-  return [...pairsOf(state, index), club.champion].every(p => (recordedSets(state, p.name)?.won ?? 0) > 0);
+  return [...(index === state.cleared ? pairsOf(state, index) : club.ordinaryRivals), club.champion].every(p => (recordedSets(state, p.name)?.won ?? 0) > 0);
 }
 
 /** What a closed club remembers: the pairs you beat and any that stayed unbeaten. */

@@ -1,12 +1,16 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { CandidateCareer } from './candidateCareer';
 import { MemoryAuthority } from './authority';
 import { incExtension } from '../incrementalV02/extension';
 import { preparedLiveSetup } from './deltaAdapter';
 import { LiveMatchRecorder } from './record';
 import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
-import { canPlayChampion, CLUB_RATING, type DeltaState } from '../w19/deltaEngine';
+import { canPlayChampion, CLUB_RATING, inviteDeltaTrial, type DeltaState } from '../w19/deltaEngine';
 import { DAILY_WINS, dailyWinsLeft, dayOfClock, grantDailyCase, validArchive } from '../bplus/archive';
+import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
+import { playCareer } from '../../../scripts/economy-pilot/playable';
+import { BASE_SEED } from '../../../scripts/economy-pilot/trace';
+import { CANDIDATE_SLOT, encodeCandidate } from './candidateSave';
 import { titleProgress } from '../waveX2/waveX2Model';
 
 const NOW = Date.UTC(2026, 11, 30, 10), DAY = 86_400_000;
@@ -77,3 +81,28 @@ it('gives one common case a win, five a day, nothing for a loss or a clock moved
   expect(pp / 2000).toBeGreaterThan(.17); expect(pp / 2000).toBeLessThan(.23);
   expect(validArchive({ ...start, archive: { ...start.archive!, dailyWinsV1: { day: 5, used: 6 } } })).toBe(false);
 });
+
+it('pays the case of the day for a Quick win after the Crown, with a partner on trial', async () => {
+  const guest = (s: DeltaState) => Object.keys(PARTNERS_CATALOG).find(id => inviteDeltaTrial(s, id) !== s);
+  let crowned: string | undefined;
+  await playCareer(BASE_SEED, 'returning', 'rpg3', 260, 'mixed', save => {
+    if (!crowned && save.delta.cleared === 4 && !save.delta.draft && !save.delta.tour?.active && guest(save.delta)) crowned = encodeCandidate(save);
+  }, Array.from({ length: 260 }, (_, i) => i + 1), .9, 'collector', undefined, false, 2, true, false, { reputation: true, projects: true, clips: true, world: true, unified: true, life: true, season: 12 });
+  expect(crowned).toBeDefined();
+  const db = new MemoryAuthority(); await db.adopt(CANDIDATE_SLOT, crowned!);
+  const game = make(db, true), day = (await game.open(NOW)).save.delta.archive!.dailyWinsV1!.day + 1;
+  const at = day * DAY + 12 * 3600_000, clock = vi.spyOn(Date, 'now').mockReturnValue(at);
+  let paid = false;
+  for (let i = 0; i < 20 && !paid; i++) {
+    const before = (await game.open()).save.delta;
+    expect(await game.write(await game.open(), { type: 'develop', change: s => inviteDeltaTrial(s, guest(s)!) })).toBe('applied');
+    expect(await game.write(await game.open(), { type: 'prepare', args: [false, 'balanced'] })).toBe('applied');
+    expect(await game.write(await game.open(), { type: 'canonical' })).toBe('applied');
+    const after = (await make(db, true).open()).save.delta;
+    paid = after.wins > before.wins;
+    expect(after.archive!.dailyWinsV1).toEqual(paid ? { day: dayOfClock(at), used: 1 } : before.archive!.dailyWinsV1);
+    expect(after.archive!.cases.some(c => c.kind === 'daily' && c.seq === after.matchSeq)).toBe(paid);
+  }
+  clock.mockRestore();
+  expect(paid).toBe(true);
+}, 120_000);
