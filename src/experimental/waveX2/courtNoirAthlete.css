@@ -1018,6 +1018,33 @@
   .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-spec-card[data-noir-spec] .am9-pillar-row { padding: 7px 7px; }
   .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .am9-spec-card[data-noir-spec] .am9-pillar-nums { flex-wrap: wrap; }
 }
+/* Attributes (UX-S39): icon-led axis cards & cleaner visual hierarchy */
+.x2[data-court-noir] [data-court-noir-athlete] .cn-attr-axis-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.x2[data-court-noir] [data-court-noir-athlete] [data-axis='power'] .cn-attr-axis-label > svg { color: #ff8e6e; }
+.x2[data-court-noir] [data-court-noir-athlete] [data-axis='agility'] .cn-attr-axis-label > svg { color: #79e5c6; }
+.x2[data-court-noir] [data-court-noir-athlete] [data-axis='control'] .cn-attr-axis-label > svg { color: #79c4f5; }
+.x2[data-court-noir] [data-court-noir-athlete] [data-axis='endurance'] .cn-attr-axis-label > svg { color: #f2cf75; }
+.x2[data-court-noir] [data-court-noir-athlete] .cn-attr-footnote { display: none; }
+/* All techniques (UX-S45): sharper visual pills & cleaner card separation */
+.x2[data-court-noir] [data-court-noir-athlete] .r8-tech-row {
+  padding: 10px 11px;
+  border-radius: 12px;
+  background: var(--cn-a-raised, #1e3036);
+  border: 1px solid var(--cn-a-line, #35474b);
+}
+.x2[data-court-noir] [data-court-noir-athlete] .r8-tech-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
 @media (max-height: 620px) {
   .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .legacy-athlete[data-r8-attributes] { gap: 7px; }
   .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .legacy-athlete[data-r8-attributes] .legacy-cadence { padding: 7px 9px; gap: 4px; }

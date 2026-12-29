@@ -1,4 +1,5 @@
-import { Check, Coins, Sparkles } from 'lucide-react';
+import { Check, Coins } from 'lucide-react';
+import { PadelBallIcon } from './PadelBallIcon';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { archiveModel, racketRoleOf, type ArchiveCase, type ModelId } from '../bplus/archive';
 import { archiveIdentityName, archiveModelName, archiveRarityName, archiveSeriesName, localize, racketRoleName, slots } from '../bplus/archiveLabels';
@@ -168,9 +169,9 @@ export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining
       <div className="cw-reveal-body" aria-live="polite" key={pageIndex}>
         {page.kind === 'item' && <ul className="cw-case-items">{row(rows[page.index]!, page.index)}</ul>}
         {page.kind === 'cash' && <div className="cw-currency-prize" data-testid="cw-case-cash"><Coins size={104} aria-hidden="true" /><b>+{formatResultCash(receipt.cashCents, false)}</b><strong>Cash</strong></div>}
-        {page.kind === 'pp' && <div className="cw-currency-prize" data-testid="cw-case-pp"><Sparkles size={104} aria-hidden="true" /><b>+{receipt.ppHalf / 2}</b><strong>Padel Points</strong></div>}
+        {page.kind === 'pp' && <div className="cw-currency-prize" data-testid="cw-case-pp"><PadelBallIcon size={104} /><b>+{receipt.ppHalf / 2}</b><strong>Padel Points</strong></div>}
         {summary && <><ul className="cw-case-items" data-many={rows.length > 1 || undefined}>{rows.map(row)}</ul>
-          {(receipt.ppHalf > 0 || receipt.cashCents > 0) && <p className="cw-case-extra" aria-label="Rewards from this case">{receipt.cashCents > 0 && <span><Coins aria-hidden="true" size={19} /><b>+{formatResultCash(receipt.cashCents, false)}</b><small>Cash</small></span>}{receipt.ppHalf > 0 && <span><Sparkles size={19} aria-hidden="true" /><b>+{receipt.ppHalf / 2} Padel Points</b></span>}</p>}</>}
+          {(receipt.ppHalf > 0 || receipt.cashCents > 0) && <p className="cw-case-extra" aria-label="Rewards from this case">{receipt.cashCents > 0 && <span><Coins aria-hidden="true" size={19} /><b>+{formatResultCash(receipt.cashCents, false)}</b><small>Cash</small></span>}{receipt.ppHalf > 0 && <span><PadelBallIcon size={19} /><b>+{receipt.ppHalf / 2} Padel Points</b></span>}</p>}</>}
       </div>
       {!summary ? <footer><button ref={next} type="button" className="cw-tap-cue" data-testid="cw-case-advance" onClick={event => { event.stopPropagation(); advance(); }}>{pageIndex + 1 === pages.length - 1 ? 'Tap for summary' : 'Tap anywhere'}</button></footer>
         : <footer>{wearing && <small role="status">Saving your kit…</small>}{wearFailed && <small role="status">Could not wear it. Try again or continue without changing your kit.</small>}{wear && <button type="button" className="x2-cta is-block" data-testid="cw-case-wear" disabled={disabled || wearing} onClick={() => wearOne(wear,firstJourney)}>{firstJourney ? 'Wear & continue' : 'Wear it'}</button>}

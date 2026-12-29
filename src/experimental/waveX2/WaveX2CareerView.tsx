@@ -1,3 +1,4 @@
+import { PadelBallIcon } from '../careerWorld/PadelBallIcon';
 import { contractChallenge, nextPartnerTrial } from './careerChallenge';
 import { gearGuidance } from '../livingHome/gearGuidance';
 import { planRecord } from '../careerWorld/model';
@@ -2987,7 +2988,7 @@ export function WaveX2CareerView({
           >
             {formatCompactCashCents(state.athlete.economy.cashCents, ru ? 'ru' : 'en')}
           </span>
-          <span className="x2-coin x2-coin-pp" data-testid="wx-pp"><b>PP</b>{pp % 1 === 0 ? pp : pp.toFixed(1)}</span>
+          <span className="x2-coin x2-coin-pp" data-testid="wx-pp" aria-label={`Padel Points ${pp % 1 === 0 ? pp : pp.toFixed(1)}`}><PadelBallIcon size={15} /><b>{pp % 1 === 0 ? pp : pp.toFixed(1)}</b></span>
           {!incremental?.inc.world && <span className="x2-coin x2-coin-xp"><b>{convergence ? t('Career XP', 'XP карьеры') : 'XP'}</b>{state.xp}</span>}
         </div>
         {living2 && <span className="cw-trial-tag" data-testid="cw-trial-tag"><span className="sr-only">Living home </span>Trial</span>}

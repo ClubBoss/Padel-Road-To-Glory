@@ -1,5 +1,6 @@
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { Coins, FastForward, Sparkles } from 'lucide-react';
+import { PadelBallIcon } from '../careerWorld/PadelBallIcon';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { archiveIdentityName, archiveModelName, archiveRarityName, archiveSeriesName } from '../bplus/archiveLabels';
 import { archiveModel, type ArchiveCase, type ArchiveProgress, type ArchiveRequest, type ArchiveTier, archivePurchaseAllowed } from '../bplus/archive';
@@ -282,11 +283,11 @@ function PaidReceiptStage({ receipt, archive, title, fresh, t, children }: Stage
         <Coins size={96} aria-hidden="true"/><strong>+{formatCashCents(page.amount)}</strong><small>Cash</small>
       </div>:page.kind==='pp'?<div key="pp" className="cn-paid-prize cn-paid-pop" data-loot="pp" aria-live="polite">
         <i className="cn-paid-rays" aria-hidden="true"/><i className="cn-paid-glow" aria-hidden="true"/>
-        <Sparkles size={96} aria-hidden="true"/><strong>+{page.amount/2} PP</strong><small>Padel Points</small>
+        <PadelBallIcon size={96}/><strong>+{page.amount/2} PP</strong><small>Padel Points</small>
       </div>:<div className="cn-paid-summary" data-details-open={showDetails||undefined}>
         {(receipt.cashCents>0||bonusPp>0)&&<div className="cn-paid-loot" aria-label="Case currency rewards">
           {receipt.cashCents>0&&<span><Coins size={18} aria-hidden="true"/><b>+{formatCashCents(receipt.cashCents)}</b><small>Cash</small></span>}
-          {bonusPp>0&&<span><Sparkles size={18} aria-hidden="true"/><b>+{bonusPp/2} PP</b><small>Bonus</small></span>}
+          {bonusPp>0&&<span><PadelBallIcon size={18}/><b>+{bonusPp/2} PP</b><small>Bonus</small></span>}
         </div>}
         {children}
         <button type="button" className="cn-paid-details-toggle" data-testid="cn-paid-details-toggle" aria-expanded={showDetails} onClick={()=>setShowDetails(v=>!v)}>
