@@ -12,6 +12,6 @@ it('distinguishes separate four-piece outfit effects from worn Merge and keeps t
   expect(html(outfit)).not.toContain('No full-set bonus');
   expect(html(outfit,true)).toContain('Бонусы комплекта из четырёх вещей учитываются отдельно');
   const rpg3={...outfit,incremental3V1:1 as const,economyPilotV1:1 as const};
-  expect(html(rpg3)).toContain('Equipment Mastery · Merge');
+  expect(html(rpg3)).toContain('Equipment upgrades');
   expect(html(outfit)).toContain('Equipment Mastery (local test)');
 });

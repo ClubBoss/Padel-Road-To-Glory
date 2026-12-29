@@ -22,14 +22,14 @@ it('explains the actual dated duplicate, not the current final level: rank chang
   expect(masteryDuplicateOutcome(archive,chest(true),id)).toBeUndefined();
   const show=(i:number,ru=false)=>renderToStaticMarkup(<ReceiptDraws receipt={cases[i]!} archive={archive} equipped={{}}
     t={(a,b)=>ru?b:a} ru={ru} action={()=> <button>compare</button>} />);
-  expect(show(1)).toContain('Upgraded to Level II');
+  expect(show(1)).toContain('Upgraded to Level 2');
   expect(show(1)).toContain('Guaranteed chest Cash');
   expect(show(1)).toContain('Case price: 12 PP');
   expect(show(1)).toContain('No bonus PP');
   expect(show(1)).toContain('<button>compare</button>');
   expect(show(2,true)).toContain('Прогресс улучшения 2/3');
   expect(show(2,true)).not.toContain('<button>compare</button>');
-  expect(show(11)).toContain('Already at maximum Level V');
+  expect(show(11)).toContain('Already at maximum Level 5');
 });
 it('opens purchase comparison on actual latest promotion only, not ordinary duplicates or archival receipts',()=>{
   const fresh=createArchiveCareer(1796800400000,'sport-stable');
@@ -53,9 +53,9 @@ it.each([false, true])('both archive receipt surfaces keep independent Cash and 
     : <ArchiveReceipt receipt={receipt} state={state} t={t} />);
   const old = {...chest(true), masteryChest: undefined, ppHalf: 0};
   for (const rich of [false, true]) {
-    expect(html(cases[1]!, rich)).toContain(ru ? 'Улучшено до уровня II' : 'Upgraded to Level II');
+    expect(html(cases[1]!, rich)).toContain(ru ? 'Улучшено до уровня II' : 'Upgraded to Level 2');
     const max = html(cases[11]!, rich);
-    expect(max).toContain(ru ? 'максимальный уровень V' : 'maximum Level V');
+    expect(max).toContain(ru ? 'максимальный уровень V' : 'maximum Level 5');
     expect(max).toContain(ru ? 'Гарантированные деньги из кейса' : 'Guaranteed chest Cash');
     expect(max).toContain(ru ? 'Цена кейса 12 PP' : 'Case price 12 PP');
     expect(max).not.toMatch(/for duplicates|duplicate compensation|за дубликат/);

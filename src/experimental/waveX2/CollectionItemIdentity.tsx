@@ -48,9 +48,9 @@ export function AdjacentRarityLine({archive,id,copies,t}:{archive:ArchiveProgres
   if(!ref) return null;
   const grade=archiveRarityName(t,archiveModel(ref.neighbor).grade);
   return <small data-testid="rarity-overlap-reference" data-reference={ref.neighbor}>
-    {ref.remaining ? t(`At ${MASTERY_ROMAN[ref.level-1]}, matches ${grade} I · ${ref.remaining} more exact ${ref.remaining===1?'copy':'copies'}.`,
+    {ref.remaining ? t(`At Level ${ref.level}, matches ${grade} Level 1 · ${ref.remaining} more exact ${ref.remaining===1?'copy':'copies'}.`,
       `На ${MASTERY_ROMAN[ref.level-1]} сравняется с «${grade} I» · осталось копий этой модели: ${ref.remaining}.`)
-      : t(`This item already matches ${grade} I.`,`Эта вещь уже на уровне «${grade} I».`)}
+      : t(`This item already matches ${grade} Level 1.`,`Эта вещь уже на уровне «${grade} I».`)}
     {' '}{t('Item stats only, without set bonuses.','Только характеристики вещи, без бонуса комплекта.')}
   </small>;
 }
@@ -60,9 +60,9 @@ export function CollectionItemMastery({ archive, id, copies, t, compact=false }:
   const rate = masteryItemRate(archive,id,copies);
   if(compact) {
     const next=level===5?undefined:EQUIPMENT_MASTERY_THRESHOLDS[level];
-    const description=next===undefined?'Maximum level':`${copies}/${next} exact copies to Merge ${(MASTERY_ROMAN as readonly string[])[level]}`;
+    const description=next===undefined?'Maximum level':`${copies}/${next} exact copies to Level ${level+1}`;
     return <div className="alpha-item-mastery x2-small cn-model-mastery" data-testid="alpha-item-mastery" data-level={level}>
-      <strong>Merge {MASTERY_ROMAN[level-1]}</strong>
+      <strong>Level {level}</strong>
       <span data-testid="cn-model-copy-count">{description}</span>
       {next!==undefined&&<progress aria-label={description} value={copies} max={next}/>}
       <details className="cn-library-more" data-testid="cn-model-mastery-details"><summary>Exact upgrade benefits</summary>
@@ -73,7 +73,7 @@ export function CollectionItemMastery({ archive, id, copies, t, compact=false }:
     </div>;
   }
   return <div className="alpha-item-mastery x2-small" data-testid="alpha-item-mastery" data-level={level}>
-    <strong>{t(`Item level ${MASTERY_ROMAN[level - 1]}`, `Уровень предмета ${MASTERY_ROMAN[level - 1]}`)}</strong>
+    <strong>{t(`Item level ${level}`, `Уровень предмета ${MASTERY_ROMAN[level - 1]}`)}</strong>
     {rate > 0 && <span>{t(`+${displayMasteryRate(rate)}% to this item's base bonuses in ordinary Live`, `+${displayMasteryRate(rate,true)}% к базовым бонусам предмета в обычном Live`)}</span>}
     {level === 5 ? <span>{t('Maximum level · extra copies add no power', 'Максимальный уровень · лишние копии не усиливают предмет')}</span> : (() => {
       const start = EQUIPMENT_MASTERY_THRESHOLDS[level - 1]!;
@@ -81,7 +81,7 @@ export function CollectionItemMastery({ archive, id, copies, t, compact=false }:
       const towards = copies - start;
       const required = threshold - start;
       const nextRate = masteryItemRate(archive,id,threshold);
-      const label = t(`Level ${MASTERY_ROMAN[level]}: ${towards}/${required} copies · +${displayMasteryRate(nextRate)}% total`,
+      const label = t(`Level ${level+1}: ${towards}/${required} copies · +${displayMasteryRate(nextRate)}% total`,
         `Уровень ${MASTERY_ROMAN[level]}: копии ${towards}/${required} · всего +${displayMasteryRate(nextRate,true)}%`);
       return <><span>{label}</span><progress aria-label={label} value={towards} max={required} /></>;
     })()}

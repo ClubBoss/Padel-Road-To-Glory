@@ -1,6 +1,6 @@
 import { bestCollectionTier } from '../bplus/collectionPlan';
 import { CollectionDesiredChance, CollectionFacts } from '../bplus/CollectionFacts';
-import { masteryCopies, masteryLevel, EQUIPMENT_MASTERY_THRESHOLDS, MASTERY_ROMAN } from '../bplus/equipmentMastery';
+import { masteryCopies, masteryLevel, EQUIPMENT_MASTERY_THRESHOLDS } from '../bplus/equipmentMastery';
 import { useEffect, useId, useRef, useState } from 'react';
 import { archiveIdentityName, archiveModelName, archiveRarityName, archiveSeriesName, basicCollectionSlots } from '../bplus/archiveLabels';
 import {
@@ -277,7 +277,7 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
     const cellCopies=visibleCopies&&(st==='owned'||st==='equipped')?visibleCopies.get(m.id)??0:undefined;
     const cellLevel=cellCopies===undefined?undefined:masteryLevel(cellCopies);
     const cellNext=cellLevel===undefined||cellLevel===5?undefined:EQUIPMENT_MASTERY_THRESHOLDS[cellLevel];
-    const copyLabel=cellLevel===undefined?'':`, Merge ${MASTERY_ROMAN[cellLevel-1]}, ${cellNext===undefined?'maximum level':`${cellCopies} of ${cellNext} exact copies`}`;
+    const copyLabel=cellLevel===undefined?'':`, Level ${cellLevel}, ${cellNext===undefined?'maximum level':`${cellCopies} of ${cellNext} exact copies`}`;
     if (role) label = label + ' · ' + (careerWorldPage() ? (role === 'drive' ? t('Power', 'Сила') : t('Control', 'Контроль')) : role === 'drive' ? 'Drive' : 'Precision');
     return (
       <button key={m.id} type="button" className={`x2-col-cell x2-r-${m.grade} is-${st}`} data-testid={`wx-col-model-${m.id}`} data-state={st} data-grade={m.grade}
@@ -291,7 +291,7 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
           <strong>{label}</strong>
           {gallery && <small className="cn-model-grade" data-grade={m.grade}>{archiveRarityName(t,m.grade)}</small>}
           {cellLevel!==undefined&&<span className="cn-col-copy" data-testid={`cn-col-copy-${m.id}`} aria-hidden="true">
-              <span>Merge {MASTERY_ROMAN[cellLevel-1]} · {cellNext===undefined?'Max':`${cellCopies}/${cellNext}`}</span>{cellNext!==undefined&&<progress value={Math.min(cellCopies??0,cellNext)} max={cellNext}/>}</span>}
+              <span>Level {cellLevel} · {cellNext===undefined?'Max':`${cellCopies}/${cellNext}`}</span>{cellNext!==undefined&&<progress value={Math.min(cellCopies??0,cellNext)} max={cellNext}/>}</span>}
           <span className="collection-shelf-status" aria-hidden="true">
             {st === 'equipped' ? t('Equipped', 'Надето') : st === 'owned' ? t('Owned', 'Есть')
               : st === 'past' ? t('Past', 'Прошлая') : st === 'locked' ? t('Locked', 'Закрыто') : t('In cases', 'В кейсах')}
@@ -348,7 +348,7 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
             {bonuses.map(a => <span key={a} className="cn-inspect-stat"><span>{axisName[a]}</span><b className="x2-num">+{gearValue(m.bonus[a])}</b></span>)}
           </div></>}
           {st !== 'equipped' && (equipped[m.slot] || missingCurrent) && <GearDeltaLine c={compareToEquipped(equipped, picked, state.archive)} ru={ru} t={t} testId="wx-col-delta" compare plain />}
-          {!careerWorldPage() && state.archive?.equipmentMastery === 1 && st !== 'equipped' && (equipped[m.slot] || missingCurrent) && <span className="x2-small">Eligible ordinary Live · whole kit change (including Merge &amp; outfit)</span>}
+          {!careerWorldPage() && state.archive?.equipmentMastery === 1 && st !== 'equipped' && (equipped[m.slot] || missingCurrent) && <span className="x2-small">Eligible ordinary Live · whole kit change (including upgrades &amp; outfit)</span>}
           {setFit && !careerWorldPage() && <span className="x2-small" data-testid="wx-col-set-fit">{setFit} · if earned</span>}
           {mastery && <CollectionItemMastery archive={mastery} id={picked} copies={masteryCopies(history).get(picked) ?? 0} t={t} compact />}
           <div className="cn-inspect-actions">
@@ -414,10 +414,10 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
           {setFit && !careerWorldPage() && <span className="x2-small" style={{ display:'block' }} data-testid="wx-col-set-fit">
             {setFit} · {t('if earned', 'если выпадет')}
           </span>}
-          {!careerWorldPage() && state.archive?.equipmentMastery === 1 && st !== 'equipped' && (equipped[m.slot] || missingCurrent) && <span className="x2-small">{t('Eligible ordinary Live · whole kit change (including Merge & outfit)','Допустимый обычный Live · изменение комплекта (Merge и стиль)')}</span>}
+          {!careerWorldPage() && state.archive?.equipmentMastery === 1 && st !== 'equipped' && (equipped[m.slot] || missingCurrent) && <span className="x2-small">{t('Eligible ordinary Live · whole kit change (including upgrades & outfit)','Допустимый обычный Live · изменение комплекта (Merge и стиль)')}</span>}
           {st !== 'equipped' && (equipped[m.slot] || missingCurrent) && <GearDeltaLine c={compareToEquipped(equipped, picked,state.archive)} ru={ru} t={t} testId="wx-col-delta" compare />}
           {!careerWorldPage() && <span className="x2-small" style={{ display: 'block' }} data-testid="wx-col-art">
-            {racketRoleOf(picked) ? t('Only copies of this exact model advance its Merge.', 'Только копии этой модели идут в её улучшение.')
+            {racketRoleOf(picked) ? t('Only copies of this exact model upgrade this item automatically.', 'Только копии этой модели идут в её улучшение.')
               : art ? t('Art: shared court look for this line, not unique to this model.', 'Картинка: общий вид на корте для линейки, не уникальна для модели.')
               : catalogArt ? t('Collection art · stats only on court.', 'Рисунок в коллекции · на корте меняются только характеристики.')
               : t('Slot icon · stats only, not drawn on court yet.', 'Значок слота · только характеристики, на корте пока не рисуется.')}

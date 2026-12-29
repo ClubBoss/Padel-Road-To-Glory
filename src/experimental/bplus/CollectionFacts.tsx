@@ -16,9 +16,9 @@ export function CollectionFacts({ state, tier, t }: { state: DeltaState; tier: A
       ? t("under 1% chance of a model you don't own", 'шанс новой модели меньше 1%')
       : plan.owned < plan.total
       ? t(`at least ${plan.newChance}% chance of a model you don't own`, `шанс новой модели не меньше ${plan.newChance}%`)
-      : t('complete: duplicates advance Merge', 'собрана: дубликаты идут в слияние')}
+      : t('complete: copies upgrade items', 'собрана: дубликаты идут в слияние')}
     {plan.basicMissing.length > 0 && ' · ' + t(`Basic ${6 - plan.basicMissing.length}/6`, `базовая ${6 - plan.basicMissing.length}/6`)}
-    {tier < archiveTier(state.cleared) && ' · ' + t('duplicates here advance lower-tier Merge only', 'дубликаты здесь усиливают слияние только этого уровня')}
+    {tier < archiveTier(state.cleared) && ' · ' + t('copies upgrade this earlier series only', 'дубликаты здесь усиливают слияние только этого уровня')}
   </p>;
 }
 

@@ -66,7 +66,7 @@ export function MergeOutcomeVisual({
       <div className="rx-merge-strip is-max" data-testid="rx-merge-outcome" data-outcome="max">
         <span className="rx-merge-badge is-max">
           <Crown size={12} aria-hidden="true" />
-          <span>{t('Max Level V', 'Макс. уровень V')}</span>
+          <span>{t('Max Level 5', 'Макс. уровень V')}</span>
         </span>
         <span className="rx-merge-rate x2-num">{t('No additional sporting power', 'Без дополнительного усиления')}</span>
       </div>
@@ -82,13 +82,13 @@ export function MergeOutcomeVisual({
             <span>{t('Auto Upgrade', 'Автоулучшение')}</span>
           </span>
           <span className="rx-merge-level-jump x2-num" data-testid="rx-merge-level-jump">
-            {t('Lv', 'Ур.')} {prevRoman} <ArrowUpRight size={12} aria-hidden="true" /> <strong>{currentRoman}</strong>
+            {t('Lv', 'Ур.')} {t(String(event.level-1),prevRoman)} <ArrowUpRight size={12} aria-hidden="true" /> <strong>{t(String(event.level),currentRoman)}</strong>
           </span>
           <span className="rx-merge-rate is-promoted x2-num">{formatRate(masteryItemRate(archive,id,EQUIPMENT_MASTERY_THRESHOLDS[event.level-2]!))}% → +{formatRate(event.rate)}%</span>
         </div>
-        <div className="rx-merge-level-track" aria-label={t(`Level ${currentRoman} of V`, `Уровень ${currentRoman} из V`)}>
+        <div className="rx-merge-level-track" aria-label={t(`Level ${event.level} of 5`, `Уровень ${currentRoman} из V`)}>
           {MASTERY_ROMAN.map((level,index)=><span key={level} data-achieved={index<event.level}
-            data-current={index===event.level-1}>{level}</span>)}
+            data-current={index===event.level-1}>{t(String(index+1),level)}</span>)}
         </div>
       </div>
     );
@@ -106,17 +106,17 @@ export function MergeOutcomeVisual({
       <div className="rx-merge-progress-head">
         <span className="rx-merge-badge is-progress">
           <Layers size={12} aria-hidden="true" />
-          <span>{t('Merge +1', 'Копия +1')}</span>
+          <span>{t('Copy +1', 'Копия +1')}</span>
         </span>
         <span className="rx-merge-copies x2-num">
-          {filledSlots}/{totalSlots} → {t('Lv', 'Ур.')} {nextRoman} (+{nextRate}%)
+          {filledSlots}/{totalSlots} → {t('Lv', 'Ур.')} {t(String(Math.min(event.level+1,5)),nextRoman)} (+{nextRate}%)
         </span>
       </div>
       <div
         className="rx-merge-segments"
         role="progressbar"
         aria-label={t(
-          `Merge progress ${filledSlots} of ${totalSlots} toward Level ${nextRoman}`,
+          `Upgrade progress ${filledSlots} of ${totalSlots} toward Level ${Math.min(event.level+1,5)}`,
           `Прогресс улучшения ${filledSlots} из ${totalSlots} до уровня ${nextRoman}`,
         )}
         aria-valuemin={0}

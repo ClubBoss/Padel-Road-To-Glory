@@ -242,7 +242,7 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
             </dl>
             <p className="x2-small">{sportingCompare.worn.setup.kitLawV1
               ? t('Starting court scale (max 20), after kit, opponent kit, talent lean and the current plan. Fresh conditions, not a win prediction.', 'Фактические стартовые характеристики матча с усилением вещей и бонусом комплекта.')
-              : t('Actual starting match attributes, including Merge and outfit effects.', 'Фактические стартовые характеристики матча с усилением вещей и бонусом комплекта.')}</p>
+              : t('Actual starting match attributes, including item upgrades and outfit effects.', 'Фактические стартовые характеристики матча с усилением вещей и бонусом комплекта.')}</p>
             <dl data-testid="wx-kit-match-effective" className="x2-small" style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:4}}>
               {DELTA_AXES.map(axis=><div key={axis}><dt>{AXIS[lang][axis]}</dt><dd>
                 {startingAxis(sportingCompare.worn.setup, axis)} → {startingAxis(sportingCompare.proposed.setup, axis)}

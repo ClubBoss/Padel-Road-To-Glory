@@ -53,8 +53,8 @@ describe('contextual gear comparison & truthful court-law kit scale', () => {
     const cmp = compareToEquipped(state.archive!.equipped, cand, state.archive);
     const ctx = gearCompareContext(state, cand, cmp);
     expect(cmp.verdict).toBe('equal');
-    expect(ctx?.mergeValueNote).toContain('Merge V');
-    expect(ctx?.mergeValueNote).toContain('Epic I');
+    expect(ctx?.mergeValueNote).toContain('Level 5');
+    expect(ctx?.mergeValueNote).toContain('Epic Level 1');
   });
 
   it('shows exact Living Home gear requirement impact (meets, narrows, or drops below gate)', () => {

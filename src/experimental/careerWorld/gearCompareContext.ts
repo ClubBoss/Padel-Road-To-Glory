@@ -1,6 +1,6 @@
 import { ARCHIVE_GRADES, archiveModel, racketRoleOf, type ModelId } from '../bplus/archive';
 import { archiveRarityName } from '../bplus/archiveLabels';
-import { MASTERY_ROMAN, masteryCopies, masteryLevel } from '../bplus/equipmentMastery';
+import { masteryCopies, masteryLevel } from '../bplus/equipmentMastery';
 import type { DeltaState } from '../w19/deltaEngine';
 import { gearStrength } from '../livingHome/demands';
 import type { GearComparison } from '../waveX2/gearCompare';
@@ -46,7 +46,7 @@ export function gearCompareContext(
       ? 'Drive role · racket bonus leans toward Power'
       : 'Precision role · racket bonus leans toward Control';
     const sameBudget = Boolean(worn && wornRole && worn.tier === candidate.tier && worn.grade === candidate.grade);
-    roleNote = sameBudget ? `${trait} (same tier and rarity budget before Merge)` : trait;
+    roleNote = sameBudget ? `${trait} (same tier and rarity budget before upgrades)` : trait;
   }
 
   let mergeValueNote: string | undefined;
@@ -59,7 +59,7 @@ export function gearCompareContext(
     const nominallyLower = candidate.tier < worn.tier || (candidate.tier === worn.tier && candRank < wornRank);
     if (nominallyLower && candLevel > wornLevel) {
       const verb = comparison.verdict === 'upgrade' ? 'beats' : 'matches';
-      mergeValueNote = `Merge ${MASTERY_ROMAN[candLevel - 1]} ${verb} worn ${archiveRarityName(en, worn.grade)} ${MASTERY_ROMAN[wornLevel - 1]}`;
+      mergeValueNote = `Level ${candLevel} ${verb} worn ${archiveRarityName(en, worn.grade)} Level ${wornLevel}`;
     }
   }
 

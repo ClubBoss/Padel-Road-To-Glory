@@ -98,7 +98,7 @@ export function AthletePlayingProfile({state, ranks, rpg, ru, t, openTraining, o
           <td>+{gearValue(worn[axis])}</td>
         </tr>)}</tbody>
       </table>
-      {mastery&&<p className="x2-small">{t('Live kit includes Merge and matching outfit effects. Quick and protected matches retain their own rules.',
+      {mastery&&<p className="x2-small">{t('Live kit includes item upgrades and matching outfit effects. Quick and protected matches retain their own rules.',
         'В Live учтены Merge и бонус комплекта. Быстрые и защищённые матчи сохраняют свои правила.')}</p>}
       <p className="x2-small">{t(
         'Training can raise base ranks. The Developed column includes point investment and earned ranks. Worn kit is a separate Live input. Endurance trains separately; this comparison shows no Endurance modifier.',

@@ -3,7 +3,7 @@ import { PadelBallIcon } from './PadelBallIcon';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { archiveModel, racketRoleOf, type ArchiveCase, type ModelId } from '../bplus/archive';
 import { archiveIdentityName, archiveModelName, archiveRarityName, archiveSeriesName, localize, racketRoleName, slots } from '../bplus/archiveLabels';
-import { EQUIPMENT_MASTERY_THRESHOLDS, MASTERY_ROMAN, masteryDuplicateOutcome, masteryItemRate } from '../bplus/equipmentMastery';
+import { EQUIPMENT_MASTERY_THRESHOLDS, masteryDuplicateOutcome, masteryItemRate } from '../bplus/equipmentMastery';
 import { visualWorldChestArt } from '../visualWorld/visualWorldAssets';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { RpgState } from '../../lib/legacies/progression';
@@ -132,12 +132,12 @@ export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining
             const rate = archive ? Math.round(masteryItemRate(archive, draw.id, copy.copies) * 10) / 10 : 0;
             const bonus = rate > 0 ? ` · total +${rate}% item stats` : '';
             return <div className="cw-merge-prize" data-testid="cw-case-merge" data-level={copy.level} data-kind={copy.kind}>
-              <b>{copy.kind === 'promoted' ? `Upgraded to level ${MASTERY_ROMAN[copy.level - 1]}${bonus}` : `Level ${MASTERY_ROMAN[copy.level - 1]}${bonus}`}</b>
-              {copy.level < 5 ? courtNoir ? <><progress aria-label={`${copy.copies} of ${copy.next} exact copies toward Merge ${MASTERY_ROMAN[Math.min(copy.level,4)]} after this case`}
-                value={copy.copies} max={copy.next}/><small>{copy.copies}/{copy.next} exact copies toward Merge {MASTERY_ROMAN[Math.min(copy.level,4)]}</small></>
-                : <><progress aria-label={`Level ${MASTERY_ROMAN[Math.min(copy.level, 4)]} progress after this case`}
+              <b>{copy.kind === 'promoted' ? `Upgraded to Level ${copy.level}${bonus}` : `Level ${copy.level}${bonus}`}</b>
+              {copy.level < 5 ? courtNoir ? <><progress aria-label={`${copy.copies} of ${copy.next} exact copies toward Level ${Math.min(copy.level+1,5)} after this case`}
+                value={copy.copies} max={copy.next}/><small>{copy.copies}/{copy.next} exact copies toward Level {Math.min(copy.level+1,5)}</small></>
+                : <><progress aria-label={`Level ${Math.min(copy.level+1,5)} progress after this case`}
                 value={copy.copies - EQUIPMENT_MASTERY_THRESHOLDS[copy.level - 1]!} max={copy.next - EQUIPMENT_MASTERY_THRESHOLDS[copy.level - 1]!} />
-                <small>{copy.copies - EQUIPMENT_MASTERY_THRESHOLDS[copy.level - 1]!}/{copy.next - EQUIPMENT_MASTERY_THRESHOLDS[copy.level - 1]!} copies toward {MASTERY_ROMAN[Math.min(copy.level, 4)]}</small></>
+                <small>{copy.copies - EQUIPMENT_MASTERY_THRESHOLDS[copy.level - 1]!}/{copy.next - EQUIPMENT_MASTERY_THRESHOLDS[copy.level - 1]!} copies toward Level {Math.min(copy.level+1,5)}</small></>
                 : <small>{copy.kind === 'max' ? 'Maximum level · no extra power' : 'Maximum level reached'}</small>}
             </div>;
           })() : <span>You already have it</span>}

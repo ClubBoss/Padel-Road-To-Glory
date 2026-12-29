@@ -320,7 +320,7 @@ it.each([false, true])('shows progress for earned exact copies only on isolated 
   };
   const progress = view(true, owned);
   expect(progress).toContain('data-testid="alpha-item-mastery" data-level="2"');
-  expect(progress).toContain(ru ? 'Уровень III: копии 1/2 · всего +7%' : 'Level III: 1/2 copies · +7% total');
+  expect(progress).toContain(ru ? 'Уровень III: копии 1/2 · всего +7%' : 'Level 3: 1/2 copies · +7% total');
   expect(progress).toContain(ru ? '+4% к базовым бонусам предмета в обычном Live' : "+4% to this item&#x27;s base bonuses in ordinary Live");
   expect(view(true, owned, true)).toContain(ru ? 'Максимальный уровень' : 'Maximum level');
   expect(view(true, owned, true)).not.toContain('<progress');

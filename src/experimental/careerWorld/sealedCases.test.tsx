@@ -72,8 +72,8 @@ describe('a won case stays closed until it is opened', () => {
     const state = career(boxes, ['1:racket:epic:drive', '1:racket:epic:precision']);
     state.archive!.equipmentMastery = 1;
     const render = (receipt: ArchiveCase) => renderToStaticMarkup(<CaseOpening receipt={receipt} state={state} onWear={() => {}} onClose={() => {}} remaining={2} onNext={() => {}} />);
-    expect(render(promoted)).toMatch(/Epic · Tier 1.*Duplicate.*Racket Drive.*Upgraded to level II · total \+\d+(\.\d+)?% item stats.*value="0" max="2".*0\/2 copies toward III/s);
-    expect(render(second)).toMatch(/data-kind="progress".*Level II · total \+\d+(\.\d+)?% item stats.*value="1" max="2".*1\/2 copies toward III/s);
+    expect(render(promoted)).toMatch(/Epic · Tier 1.*Duplicate.*Racket Drive.*Upgraded to Level 2 · total \+\d+(\.\d+)?% item stats.*value="0" max="2".*0\/2 copies toward Level 3/s);
+    expect(render(second)).toMatch(/data-kind="progress".*Level 2 · total \+\d+(\.\d+)?% item stats.*value="1" max="2".*1\/2 copies toward Level 3/s);
     expect(render(second)).toContain('Next case · 2 left');
     expect(render(second)).not.toContain('data-testid="cw-case-wear"');
   });
@@ -149,8 +149,8 @@ describe('an earned case choice waits for the actual wear write', () => {
     const mastery=(duplicate:boolean)=>({...won(shirt,duplicate),masteryChest:{version:1 as const,bonusPpHalf:0,pricePpHalf:0}});
     const boxes=[mastery(false),mastery(true),mastery(true),mastery(true)],state=career(boxes,[shirt]);state.archive!.equipmentMastery=1;
     const render=(receipt:ArchiveCase)=>renderToStaticMarkup(<CaseOpening courtNoir receipt={receipt} state={state} onWear={()=>{}} onClose={()=>{}}/>);
-    expect(render(boxes[1]!)).toMatch(/data-level="2" data-kind="promoted".*value="1" max="3".*1\/3 exact copies toward Merge III/s);
-    expect(render(boxes[2]!)).toMatch(/data-level="2" data-kind="progress".*value="2" max="3".*2\/3 exact copies toward Merge III/s);
-    expect(render(boxes[3]!)).toMatch(/data-level="3" data-kind="promoted".*value="3" max="6".*3\/6 exact copies toward Merge IV/s);
+    expect(render(boxes[1]!)).toMatch(/data-level="2" data-kind="promoted".*value="1" max="3".*1\/3 exact copies toward Level 3/s);
+    expect(render(boxes[2]!)).toMatch(/data-level="2" data-kind="progress".*value="2" max="3".*2\/3 exact copies toward Level 3/s);
+    expect(render(boxes[3]!)).toMatch(/data-level="3" data-kind="promoted".*value="3" max="6".*3\/6 exact copies toward Level 4/s);
   });
 });

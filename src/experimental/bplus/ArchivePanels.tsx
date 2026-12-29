@@ -50,10 +50,10 @@ function datedDuplicateLine(state: DeltaState | undefined, receipt: ArchiveCase,
   const merge = masteryDuplicateOutcome(state?.archive, receipt, id);
   if (!merge) return undefined;
   const level = MASTERY_ROMAN[merge.level - 1];
-  return merge.kind === 'max' ? t(`Already at maximum Level ${level}. Extra copy adds no power.`,
+  return merge.kind === 'max' ? t(`Already at maximum Level ${merge.level}. Extra copy adds no power.`,
     `Достигнут максимальный уровень ${level}. Лишняя копия не усиливает предмет.`)
-    : merge.kind === 'promoted' ? t(`Upgraded to Level ${level}`, `Улучшено до уровня ${level}`)
-      : t(`Merge progress ${merge.copies}/${merge.next} exact copies`, `Прогресс улучшения ${merge.copies}/${merge.next} точных копий`);
+    : merge.kind === 'promoted' ? t(`Upgraded to Level ${merge.level}`, `Улучшено до уровня ${level}`)
+      : t(`Upgrade progress ${merge.copies}/${merge.next} exact copies`, `Прогресс улучшения ${merge.copies}/${merge.next} точных копий`);
 }
 
 function pilotCaseRewards(receipt: ArchiveCase, t: Translate) {

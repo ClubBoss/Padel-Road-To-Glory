@@ -15,7 +15,7 @@ export function OrdinaryKitComparison({preview,ru,t}: {
     <dl style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:4}}>
       {DELTA_AXES.map(axis=><div key={axis}><dt>{AXIS[ru?'ru':'en'][axis]}</dt><dd>{totals.before[axis]} → {totals.projected[axis]} · {signedGear(gearValue(totals.projected[axis]-totals.before[axis]))}</dd></div>)}
     </dl>
-    <p>{t('Includes Merge and equipped outfit effects. Quick and title sets keep base gear bonuses.',
+    <p>{t('Includes item upgrades and equipped outfit effects. Quick and title sets keep base gear bonuses.',
       'Учтены Merge и бонус надетого стиля. В быстрых и титульных сетах действуют базовые бонусы.')}</p>
   </div>;
 }

@@ -182,7 +182,7 @@ function ReceiptStage({ receipt, archive, title, fresh, t, compact, externalSkip
               {archiveSeriesName(t, receipt.tier)} · {archiveIdentityName(t, grade)}
             </span>
             {hasPromotion ? (
-              <span className="rx-outcome-tag is-promoted">{t('Merge Level Up!', 'Уровень повышен!')}</span>
+              <span className="rx-outcome-tag is-promoted">{t('Item upgraded!', 'Уровень повышен!')}</span>
             ) : hasNewItem ? (
               <span className="rx-outcome-tag is-new">{t('New Gear', 'Новое')}</span>
             ) : (

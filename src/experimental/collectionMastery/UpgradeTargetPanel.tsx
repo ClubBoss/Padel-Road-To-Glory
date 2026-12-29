@@ -64,7 +64,7 @@ export function UpgradeTargetPanel({ state, openedCases, t, disabled, buy, picke
   const request = { kind: 'sport' as const, upgradeTarget: target };
   const price = archivePrice(model.tier, request), can = archivePurchaseAllowed(state, model.tier, request, p.revision);
   const pity = p.upgradeTargetV1 === 2 ? UPGRADE_PITY[model.grade] : undefined, since = active?.target === target ? active.sinceCopy : 0;
-  const world = careerWorldPage(), roman = (id: ModelId) => MASTERY_ROMAN[masteryLevel(visibleCopies.get(id) ?? 0) - 1];
+  const world = careerWorldPage(), roman = (id: ModelId) => t(`Level ${masteryLevel(visibleCopies.get(id) ?? 0)}`, MASTERY_ROMAN[masteryLevel(visibleCopies.get(id) ?? 0) - 1]!);
   const rule = <p className="x2-small" style={{ margin: 0 }}>
       {t(`In a targeted Sport case, an unprotected non-Legendary duplicate of the same rarity (${model.grade}) becomes a copy of this item. New items and Legendary draws stay as they are.`,
         `В целевом спорт-кейсе незащищённый нелегендарный дубликат той же редкости становится копией этой вещи. Новые вещи и легендарные выпадения не меняются.`)}
@@ -80,14 +80,14 @@ export function UpgradeTargetPanel({ state, openedCases, t, disabled, buy, picke
         <li>{t('A new item always stays new: discovery and the Legendary guarantee come first.', 'Новая вещь всегда остаётся новой: открытия и гарантия легендарки важнее.')}</li>
         <li>{t('Only a duplicate can turn into a copy of the target; copies you already have are never used up.', 'Копией цели может стать только дубликат; уже полученные копии не тратятся.')}</li>
         <li>{t('The target stays locked until it gains a level; changing what you wear does not affect it.', 'Цель закреплена до следующего уровня; смена экипировки на неё не влияет.')}</li>
-        <li>{courtNoir ? 'Merge V is the highest item level.' : t(`Item level V is the cap: +${displayMasteryRate(masteryItemRate(p,target,10))}% to the item’s own bonuses.`, `Уровень V — предел: +${displayMasteryRate(masteryItemRate(p,target,10),true)}% к бонусам вещи.`)}</li>
+        <li>{courtNoir ? 'Level 5 is the maximum item level.' : t(`Item level 5 is the cap: +${displayMasteryRate(masteryItemRate(p,target,10))}% to the item’s own bonuses.`, `Уровень V — предел: +${displayMasteryRate(masteryItemRate(p,target,10),true)}% к бонусам вещи.`)}</li>
       </ul>{world && <><AdjacentRarityLine archive={p} id={target} copies={c} t={t} />{rule}</>}</details>;
   const targetIdentity = courtNoir ? <div className="cn-gear-feature" data-testid="cn-target-identity" data-grade={model.grade} ref={targetIdentityRef} tabIndex={-1}><CollectionItemArt id={target} compact/><div><div className="cn-target-meta-pills"><i className="cn-rarity-pill" data-grade={model.grade}>{model.grade}</i><i className="cn-tier-pill">Tier {model.tier}</i><i className={`cn-state-pill ${worn.has(target)?'is-worn':'is-spare'}`}>{worn.has(target)?'Worn':'Owned spare'}</i></div><strong>{archiveModelName(t,target,true).replace(/ · [^·]+ · [^·]+$/, '')}</strong></div></div> : <>    <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
       <span style={{ width: 44, height: 44, display: 'grid', placeItems: 'center', flex: 'none' }} data-testid="upgrade-target-art"><KitIcon slot={model.slot} id={target} /></span>
       <p className="x2-eyebrow" style={{ margin: 0 }}>{t('Upgrade target', 'Цель улучшения')}</p>
     </div> </>;
   const picker = active ? <p style={{ margin: 0 }} data-testid="upgrade-target-locked" className={courtNoir ? 'cn-target-lock-pill' : undefined}>
-      {!courtNoir && <><strong>{archiveModelName(t, target, true)}</strong>{worn.has(target) ? t(' · worn', ' · надета') : t(' · in the collection', ' · в коллекции')}<br /></>}<small className="x2-small">{courtNoir ? `Locked until Merge ${MASTERY_ROMAN[Math.min(level, 4)]}` : t('Locked until it reaches the next item level.', 'Закреплена, пока не получит следующий уровень.')}</small></p>
+      {!courtNoir && <><strong>{archiveModelName(t, target, true)}</strong>{worn.has(target) ? t(' · worn', ' · надета') : t(' · in the collection', ' · в коллекции')}<br /></>}<small className="x2-small">{courtNoir ? `Locked until Level ${Math.min(level+1,5)}` : t('Locked until it reaches the next item level.', 'Закреплена, пока не получит следующий уровень.')}</small></p>
       : courtNoir ? <div className="cn-target-picks" data-testid="cn-owned-targets">
         {eligibleSlots.length>1&&<><small>Choose an owned slot</small><GearSlotPicker slots={eligibleSlots} picked={model.slot} testId="cn-upgrade-slots" itemPrefix="cn-upgrade-slot" onPick={chooseSlot} disabled={disabled}/></>}
         {slotChoices.length>1&&<><small>{SLOT.en[model.slot]} · {slotChoices.length} eligible models</small><ItemPick label={`Owned ${SLOT.en[model.slot]} upgrade choices`} testId="cn-change-target" picked={target} disabled={disabled} onPick={id=>selectUpgradeTargetModel(id,onPick??setPicked,()=>targetIdentityRef.current)} t={t} compact showStatus
@@ -97,14 +97,14 @@ export function UpgradeTargetPanel({ state, openedCases, t, disabled, buy, picke
           items={eligible.map(id => ({ id, note: `${worn.has(id) ? 'Worn' : 'Spare'} · ${roman(id)}` }))} />
       : <label className="x2-small collection-upgrade-target-picker">{t('Choose an owned item, worn or not', 'Выберите свою вещь, надетую или нет')}
         <select value={target} disabled={disabled} onChange={e => (onPick??setPicked)(e.target.value as ModelId)} data-testid="upgrade-target-select">
-          {eligible.map(id => <option key={id} value={id}>{id === suggested ? '★ ' : ''}{archiveModelName(t, id, true)} · {MASTERY_ROMAN[masteryLevel(visibleCopies.get(id) ?? 0) - 1]}{worn.has(id) ? t(' · worn', ' · надета') : ''}</option>)}
+          {eligible.map(id => <option key={id} value={id}>{id === suggested ? '★ ' : ''}{archiveModelName(t, id, true)} · {roman(id)}{worn.has(id) ? t(' · worn', ' · надета') : ''}</option>)}
         </select></label>;
   const fullFit = <>
       <strong>{comparison.current ? t('Your current kit → if fitted','Надето → после примерки') : t('Starter kit → if fitted','Стартовый комплект → после примерки')}</strong>
       <p style={{margin:'4px 0'}}>{gearDeltaText(comparison,ru)}</p>
       <span>{t('Ordinary Live · total gear bonuses','Обычный Live · суммарные бонусы экипировки')}: {(['power','agility','control'] as const).map(axis=>`${gearValue(before[axis])} → ${gearValue(after[axis])}`).join(' / ')}</span>
-      {(comparison.verdict==='starter'||comparison.verdict==='upgrade') && <p style={{margin:'4px 0'}}>{t('Already owned. Get this sporting benefit by fitting it for free, before spending PP on Merge.','Предмет уже ваш. Получите этот спортивный бонус бесплатно при примерке, прежде чем тратить PP на Merge.')}</p>}
-      {differentRole && <p style={{margin:'4px 0'}}>{t('Different racket shape. Choose the Power / Control trade-off you prefer. Only exact model copies advance its Merge.','Другая форма ракетки. Выберите подходящее соотношение силы и контроля. Только точные копии идут в её Merge.')}</p>}
+      {(comparison.verdict==='starter'||comparison.verdict==='upgrade') && <p style={{margin:'4px 0'}}>{t('Already owned. Get this sporting benefit by fitting it for free, before spending PP on copies.','Предмет уже ваш. Получите этот спортивный бонус бесплатно при примерке, прежде чем тратить PP на Merge.')}</p>}
+      {differentRole && <p style={{margin:'4px 0'}}>{t('Different racket shape. Choose the Power / Control trade-off you prefer. Only exact copies upgrade this item.','Другая форма ракетки. Выберите подходящее соотношение силы и контроля. Только точные копии идут в её Merge.')}</p>}
     </>;
   const fitButton = reviewFit && !state.draft && !state.tour?.active && <button className="x2-btn" type="button" style={{minHeight:44,width:'100%'}}
         data-testid="upgrade-target-fit" disabled={disabled} onClick={openFit}>{t('Review fitting · 0 PP','Примерить · 0 PP')}</button>;
@@ -116,8 +116,8 @@ export function UpgradeTargetPanel({ state, openedCases, t, disabled, buy, picke
     </> : <>{fullFit}{fitButton}</>}
   </div>;
   const progress = <p className="x2-small" style={{ margin: 0 }} data-testid="upgrade-target-progress">
-      {courtNoir && !ru ? (next === undefined ? 'Maximum level' : `Merge ${MASTERY_ROMAN[level - 1]} · ${c}/${next} exact copies to ${MASTERY_ROMAN[Math.min(level,4)]}`) : t(`Item level ${MASTERY_ROMAN[level - 1]} · +${displayMasteryRate(masteryItemRate(p,target,c),ru)}% to its bonuses`, `Уровень ${MASTERY_ROMAN[level - 1]} · +${displayMasteryRate(masteryItemRate(p,target,c),ru)}% к бонусам`)}
-      {!courtNoir && next !== undefined && <> · {t(`level ${(MASTERY_ROMAN as readonly string[])[level]} at ${next} ${next === 1 ? 'copy' : 'copies'} (${c}/${next})`, `уровень ${(MASTERY_ROMAN as readonly string[])[level]} — копий ${c} из ${next}`)}</>}
+      {courtNoir && !ru ? (next === undefined ? 'Maximum level' : `Level ${level} · ${c}/${next} exact copies to Level ${Math.min(level+1,5)}`) : t(`Item level ${level} · +${displayMasteryRate(masteryItemRate(p,target,c),ru)}% to its bonuses`, `Уровень ${MASTERY_ROMAN[level - 1]} · +${displayMasteryRate(masteryItemRate(p,target,c),ru)}% к бонусам`)}
+      {!courtNoir && next !== undefined && <> · {t(`level ${level+1} at ${next} ${next === 1 ? 'copy' : 'copies'} (${c}/${next})`, `уровень ${(MASTERY_ROMAN as readonly string[])[level]} — копий ${c} из ${next}`)}</>}
       {next !== undefined && <progress value={c} max={next} aria-label={t('Copies toward next level', 'Копии до следующего уровня')} style={{ display: 'block', width: '100%' }} />}
     </p>;
   const caseHint = world ? <p className="x2-small" style={{ margin: 0 }}>{courtNoir?'Copies level up automatically. Targeted case · copy not guaranteed.':'A case opened for this item turns duplicates of the same rarity into its copies.'}</p> : rule;

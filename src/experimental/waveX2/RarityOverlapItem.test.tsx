@@ -55,9 +55,9 @@ describe('Rarity Overlap · collection choice',()=>{
     const state={...save.delta,archive:p};
     const reveal=renderToStaticMarkup(<MergeOutcomeVisual archive={p} receipt={cases[0]!} id={id} duplicate t={en}/>);
     const target=renderToStaticMarkup(<UpgradeTargetPanel state={state} t={en} disabled={false} buy={()=>{throw Error('unexpected spend')}}/>);
-    expect(reveal).toContain('12%'); expect(target).toContain('Item level II · +12%');
-    expect(target).toContain('level III at 3 copies (1/3)'); expect(target).toContain('+0.09 AGI');
-    expect(target).toContain('Item level V is the cap: +30%'); expect(target).not.toContain('cap: +10%');
+    expect(reveal).toContain('12%'); expect(target).toContain('Item level 2 · +12%');
+    expect(target).toContain('level 3 at 3 copies (1/3)'); expect(target).toContain('+0.09 AGI');
+    expect(target).toContain('Item level 5 is the cap: +30%'); expect(target).not.toContain('cap: +10%');
     const rpg={...freshRpg(),athleteDevelopmentV1:3 as const};
     const selection=matchIntent(state,{kind:'ordinary',name:'Mia & Leo'})!;
     const worn=livePairPlan(state,rpg,selection,selection.rivalName)?.build?.worn;
@@ -71,7 +71,7 @@ describe('Rarity Overlap · collection choice',()=>{
     const id:ModelId='1:racket:common:precision', p={...pilot,owned:[id]};
     const render=(archive:ArchiveProgress, copies:number,ru=false)=>renderToStaticMarkup(<CollectionItemMastery archive={archive} id={id} copies={copies} t={ru?(_e,r)=>r:en}/>);
     const before=JSON.stringify(p);
-    expect(render(p,6)).toMatch(/Rare I/); expect(render(p,6,true)).toContain('Редкая I');
+    expect(render(p,6)).toMatch(/Rare Level 1/); expect(render(p,6,true)).toContain('Редкая I');
     expect(render(p,6)).toContain('4 more exact copies'); expect(render(p,10)).toContain('already matches');
     expect(render(p,10)).not.toContain('<button');
     expect(render({...p,rarityOverlapV1:undefined},6)).not.toContain('data-testid="rarity-overlap-reference"');

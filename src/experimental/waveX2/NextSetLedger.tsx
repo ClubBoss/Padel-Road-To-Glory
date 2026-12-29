@@ -107,11 +107,11 @@ export function NextSetLedger({ rows, ru, t, prepare, compact = false }: { rows:
       <li data-testid="next-set-one">{t('Only this set: ', 'Только этот сет: ')}{PLAN_LABELS[ru ? 'ru' : 'en'][rows.oneSet.plan]} · {side}</li>
       <li data-testid="next-set-kit">{careerWorldPage() ? t('Worn gear: ', 'Надетая экипировка: ') : t('Base bonuses from worn gear: ', 'Базовые бонусы надетой экипировки: ')}
         {kit || t('no bonuses', 'без бонусов')}. {t('Active racket tuning is shown separately.', 'Действующая настройка ракетки показана отдельно.')}</li>
-      {rows.mastery&&<li data-testid="next-set-mastery">{t('Worn Merge improvements for this ordinary Live set: ', 'Улучшения надетых предметов для этого обычного Live: ')}
+      {rows.mastery&&<li data-testid="next-set-mastery">{t('Worn item upgrades for this ordinary Live set: ', 'Улучшения надетых предметов для этого обычного Live: ')}
         {Object.entries(rows.mastery).filter(([,n])=>n>0).map(([axis,n])=>l(AXIS[axis as PrimaryAxisId])+' +'+(n/100).toLocaleString(ru?'ru-RU':'en-US')).join(' · ')}
         {!!rows.masteryItems?.length && <small data-testid="next-set-mastery-items" style={{display:'block'}}>
           {t('Upgraded items worn: ', 'Надетые улучшенные предметы: ')}
-          {rows.masteryItems.map(({ id, level }) => `${archiveModelName(t,id,true)} · ${t('Level', 'Уровень')} ${MASTERY_ROMAN[level - 1]}`).join('; ')}
+          {rows.masteryItems.map(({ id, level }) => `${archiveModelName(t,id,true)} · ${t('Level', 'Уровень')} ${t(String(level), MASTERY_ROMAN[level - 1]!)}`).join('; ')}
         </small>}
       </li>}
       {rows.outfitStyle&&<li data-testid="next-set-outfit-style">

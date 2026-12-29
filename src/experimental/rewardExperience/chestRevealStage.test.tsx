@@ -88,7 +88,7 @@ it('promotes the actual single receipt to a visual prize, not a copied payout or
   expect(promoted.match(/data-model="1:shoes:common"/g)).toHaveLength(1);
   expect(promoted.match(/Guaranteed chest Cash/g)).toHaveLength(1);
   expect(promoted).toContain('4% → +7%');
-  expect(promoted).toContain('data-current="true">III');
+  expect(promoted).toContain('data-current="true">3');
   expect(promoted).toContain('<button>Next</button>');
   expect(promoted).not.toContain('rx-chest-skip');
   expect(stage(cases[2]!,archive,false)).not.toContain('rx-merge-level-track');

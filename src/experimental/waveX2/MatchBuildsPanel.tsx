@@ -176,7 +176,7 @@ export function MatchBuildsPanel({ state, namespace, plan, side, sideAvailable, 
           {recipeRpg && recipe && <small>{details(recipe)}</small>}
           {cue && <small data-testid={`wx-match-build-opening-${slot}`}>{cue}</small>}
           {trade && <small data-testid={`wx-match-build-kit-tradeoff-${slot}`}>
-            {mastery ? t(`Ordinary Live kit: ${trade} (Merge and outfit included).`,
+            {mastery ? t(`Ordinary Live kit: ${trade} (upgrades and outfit included).`,
               `Комплект для обычного Live: ${trade} (с Merge и бонусом формы).`) :
               t(`Worn kit difference: ${trade}. Existing tuning follows its own model.`,
               `Разница с надетым комплектом: ${trade}. Настройка относится к своей модели ракетки.`)}
