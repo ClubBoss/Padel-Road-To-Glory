@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LivePoint } from '../livePractice/liveObjectives';
 import type { LiveMatchRecord } from '../liveSettlement/record';
-import { diagnoseLiveSet, diagnosisOf, rememberDiagnosis, diagnosisAction } from './matchDiagnosis';
+import { diagnoseLiveSet, diagnosisOf, rememberDiagnosis, diagnosisAction, verifiedLossFactsOf } from './matchDiagnosis';
 
 const pt = (events: unknown[], net?: { ours: [number, number]; theirs: [number, number] }) =>
   ({ events, result: { winner: 'far', reason: 'net' }, ...(net ? { net } : {}) }) as unknown as LivePoint;
@@ -126,4 +126,14 @@ it('never recommends an unrelated drill below a recorded diagnosis', () => {
   expect(diagnosisAction(diagnosis,true,true)).toEqual({kind:'drill',axis:'agility'});
   expect(diagnosisAction(diagnosis,false,true)).toEqual({kind:'practice'});
   expect(diagnosisAction(diagnosis,false,false)).toBeUndefined();
+});
+
+it('keeps one verified loss observation tied to the exact result, even without a diagnosis', () => {
+  const record = { matchId:'loss-observed', setupDigest:'setup', outcomeDigest:'outcome', slot:'slot', kernelVersion:'kernel' } as LiveMatchRecord;
+  const partnerOut = pt([{kind:'point',winner:'far',reason:'out',terminal:{actor:'mateo',team:'near',kind:'unforced_error',action:'smash'}}]);
+  rememberDiagnosis(record,[partnerOut]);
+  expect(diagnosisOf(record)).toBeUndefined();
+  expect(verifiedLossFactsOf(structuredClone(record))?.last).toEqual(partnerOut);
+  expect(verifiedLossFactsOf(record)?.readout).toMatchObject({total:1,otherOwn:1});
+  expect(verifiedLossFactsOf({...record,outcomeDigest:'different'})).toBeUndefined();
 });
