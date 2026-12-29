@@ -69,6 +69,7 @@ export const recipes = {
   'UX-S19': {family:'match',coverage:'Real resumed two-point interrupted title court (Assisted Auto); exact applied claims/score preserved, no full new set',variants:[{...v('actual-court','interrupted8',[],'live-practice-court','PARTIAL','match-speed'),mode:'court-readback',order:1,courtStage:'live'}]},
   'UX-S21': {family:'match',coverage:'Actual resumed title court paused at same score; no settlement or control change',variants:[{...v('pause','interrupted8',[],'pause-matchup-cast','PARTIAL'),mode:'court-readback',order:2,courtStage:'pause'}]},
   'UX-AG03': {family:'match',coverage:'Genuine in-court settings of same paused title set; opens menu, no toggle',variants:[{...v('court-settings','interrupted8',[],'cw-control-assisted','FULL'),mode:'court-readback',order:3,courtStage:'menu'}]},
+  'UX-S51': {family:'home',coverage:'Actual Home activities → Recent activity → reached chapter card, no scene action',variants:[v('home-chapter','early13',[H,'cn-home-actions',{selector:'.cn-home-recent>summary'},'cw-story-row'],'cw-quests','FULL','cw-story-open')]},
   'UX-S63': {family:'settings',coverage:'Settings first view; no settings changed',variants:[v('settings','early3',['cw-settings-open'],'cw-comfort')]},
 };
 

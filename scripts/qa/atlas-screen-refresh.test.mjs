@@ -15,14 +15,14 @@ it('Match-only scoped CSS does not make unrelated screen recipes stale',()=>{
 it('shared, unknown or removed runtime files force refresh of every mapped route',()=>{
  for(const c of [{status:'M',path:'src/experimental/waveX2/WaveX2CareerView.tsx'},{status:'M',path:'public/assets/court.png'},{status:'D',path:'src/experimental/careerWorld/courtNoirMatch.css'},{status:'A',path:'src/new.ts'}])assert.equal(changeImpact([c]).all,true);
  assert.equal(changeImpact([{status:'M',path:'docs/career-world-handoff.md'}]).all,false);
- assert.equal(Object.keys(recipes).length,64);
+ assert.equal(Object.keys(recipes).length,65);
  assert.equal(recipes['UX-S16'].variants.length,2);
  assert(recipes['UX-S16'].variants.every(v=>v.scope==='PARTIAL'));
 });
 
 it('protects missing physical and transactional scope; receipt views stay partial and separate',()=>{
  assert.match(missingReason('UX-U09'),/physical iPhone/);
- assert.match(missingReason('UX-S51'),/did not become visible/);
+ assert.equal(recipes['UX-S51'].variants[0].anchor,'cw-quests');
  for(const id of ['UX-S23','UX-S25'])assert(recipes[id].variants.every(v=>v.mode==='receipt-readback'&&v.scope==='PARTIAL'));
  assert.equal(recipes['UX-AG02'].variants[0].sample,'fresh');
 });
