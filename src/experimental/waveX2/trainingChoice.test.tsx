@@ -51,6 +51,7 @@ describe('training choice', () => {
     const html = view(startHomeProgram(fresh, 'power'), { idle: false, pending: 19 });
     expect(html).not.toContain('tc-start');
     expect(html).toContain('+19, then 11 to go');
+    expect(html).toContain('At next rank:');
   });
   it('puts the home drill first when a mentor lesson asks for it, because a coach session does not count there', () => {
     const world = lesson('kiln-3');
@@ -99,7 +100,10 @@ describe('training result', () => {
     expect(rankReceipt.gain).toBe(1);
     expect(result.court).toMatch(/^Drive [\d.]+ → [\d.]+ m\/s$/);
     const html = renderToStaticMarkup(<TrainingResult home receipt={rankReceipt} result={result} target={target} continuation={continuation} />);
-    expect(html).toMatch(/<button[^>]*data-testid="training-match-setup" data-main="true"/);
+    expect(html).toMatch(/<button[^>]*data-testid="training-match-setup"/);
+    expect(html).not.toContain('data-main="true"');
+    const standalone = renderToStaticMarkup(<TrainingResult receipt={rankReceipt} result={result} target={target} continuation={continuation} />);
+    expect(standalone).toMatch(/<button[^>]*data-testid="training-match-setup" data-main="true"/);
     expect(html.match(/<button/g)).toHaveLength(1);
   });
 });

@@ -64,3 +64,13 @@
   :is(#tc,.tc) .tc-start{min-height:52px;padding:6px 10px}
 }
 @media(prefers-reduced-motion:reduce){:is(#tc,.tc-result).tc-result.tc-result[data-up]{animation:none}:is(#tc,.tc,.tc-result) .tc-meter>span{transition:none}}
+
+/* Short Home already has a gold Play action and a room; the receipt stays a
+   compact secondary route. Keep exact earned progress as numbers here and
+   the full meter in both training screens rather than pushing Activities
+   under the fixed dock or shrinking the authored room again. */
+@media(max-height:700px) and (orientation:portrait){
+  :is(#tc,.tc-result).tc-result.tc-result.cn-drill-return{margin-block:0;padding-block:0;gap:8px;min-height:46px}
+  :is(#tc,.tc-result).tc-result.tc-result.cn-drill-return .tc-meter{display:none}
+  :is(#tc,.tc-result).tc-result.tc-result.cn-drill-return button{min-height:44px}
+}

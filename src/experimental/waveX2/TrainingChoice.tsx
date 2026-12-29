@@ -49,7 +49,7 @@ export function TrainingChoice({ axis, state, rpg, developed = rpg ? permanentRa
         </div>
         <p className="tc-count"><span data-testid={ids.effort}>{effort}/{goal} effort</span>
           {gain ? <strong data-testid="training-after">{rises ? 'Rank up' : `+${gain}, then ${left!.goal - left!.effort} to go`}</strong> : null}</p>
-        {court && <p className="tc-court" data-testid="training-court"><TrendingUp size={14} aria-hidden="true" />{court}</p>}
+        {court && <p className="tc-court" data-testid="training-court"><TrendingUp size={14} aria-hidden="true" />{rises ? court : `At next rank: ${court}`}</p>}
       </div>
     </div>
     {open && <>
@@ -81,6 +81,6 @@ export function TrainingResult({ receipt, result, target, continuation, home = f
       <small>{result.court ?? (goal > 0 ? `${effort}/${goal} · ${goal - effort} to ${name} ${rank + 1}` : `${name} ${rank}`)}</small>
     </div>
     {finish ? <button type="button" data-testid="training-review-axis" onClick={e => finish.open(e.detail === 0)}>{up ? 'Train more' : 'Finish rank'}</button>
-      : target && <button type="button" data-testid="training-match-setup" data-main={up || undefined} aria-label={`Match setup: ${target.rival}`} onClick={e => target.open(e.detail === 0)}>{target.mode === 'quick' ? 'Quick set' : 'Match setup'}{!home && <small>{target.rival}</small>}</button>}
+      : target && <button type="button" data-testid="training-match-setup" data-main={up && !home || undefined} aria-label={`Match setup: ${target.rival}`} onClick={e => target.open(e.detail === 0)}>{target.mode === 'quick' ? 'Quick set' : 'Match setup'}{!home && <small>{target.rival}</small>}</button>}
   </section>;
 }
