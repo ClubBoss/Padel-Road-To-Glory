@@ -13,6 +13,9 @@ import { completedDrill, completedEarthDrill, completedParkedCoach, parkedCoachR
 import { HeroFace } from '../heroLook/HeroFace';
 import { permanentRank, type RpgState } from '../../lib/legacies/progression';
 import { PEAK_HOME_TIERS, PEAK_ROMAN, type PeakMastery } from '../peakMastery/peakMastery';
+import type { WorldBlock } from '../careerWorld/model';
+import { TrainingChoice, TrainingResult } from './TrainingChoice';
+import { clubCoach, drillResult, trainingAxis } from './trainingChoiceModel';
 import './homeDrill.css';
 
 export function useDrillReceipt(state: DeltaState, enabled: boolean, curve?: EffortCurve, earth?: EarthDrillState) {
@@ -49,8 +52,9 @@ export function confirmedHomeDrillStart(before: DeltaState, after: DeltaState | 
 }
 
 const icon = {power: Zap, agility: Footprints, control: Target};
-export function HomeDrill({noir = false, curve, rpg, earthSeconds, completeRpg, nextTrainingUx = false, state, ru, t, open, disabled, receipt, onClose, onTrain, onCoach, onToggle, onStop, onGear, onOptions, onReviewPrimary, practiceReturn, comparePrograms = false, peak}: {
+export function HomeDrill({noir = false, world, curve, rpg, earthSeconds, completeRpg, nextTrainingUx = false, state, ru, t, open, disabled, receipt, onClose, onTrain, onCoach, onToggle, onStop, onGear, onOptions, onReviewPrimary, practiceReturn, comparePrograms = false, peak}: {
   noir?: boolean;
+  /** Career World block, read only for the mentor lesson that asks for a drill. */ world?: WorldBlock;
   /** V0.2: the authoritative effort curve and trainer bonus, so previews match what is credited. */ curve?: EffortCurve;
   rpg?: RpgState; earthSeconds?: number; completeRpg?: boolean; nextTrainingUx?: boolean; state: DeltaState; ru: boolean; t: T; open: boolean; disabled: boolean; receipt?: DrillReceipt;
   onClose: () => void; onTrain: (a: PrimaryAxisId, long: boolean) => void | Promise<boolean>; onCoach: (a: PrimaryAxisId) => void | Promise<boolean>;
@@ -64,7 +68,7 @@ export function HomeDrill({noir = false, curve, rpg, earthSeconds, completeRpg, 
   const ref = useRef<HTMLDialogElement>(null);
   const trainableMask = AXES.reduce((mask, key, index) => state.athlete.axes[key] < 30 || peak ? mask | (1 << index) : mask, 0);
   const firstTrainable = AXES.find((_, index) => (trainableMask & (1 << index)) !== 0);
-  const [axis,setAxis] = useState<PrimaryAxisId>(() => nextTrainingUx ? firstTrainable ?? 'power' : 'power');
+  const [axis,setAxis] = useState<PrimaryAxisId>(() => nextTrainingUx ? (noir && !ru ? trainingAxis(state, curve, world) : undefined) ?? firstTrainable ?? 'power' : 'power');
   const [long,setLong] = useState(false);
   const issuing = useRef(false);
   const [startStatus, setStartStatus] = useState<'saving' | 'retry'>();
@@ -143,32 +147,31 @@ export function HomeDrill({noir = false, curve, rpg, earthSeconds, completeRpg, 
         `${label} · Базовый ранг ${after.athlete.axes[a]}`);
   };
 
-  // Show the actual result of each duration, not only its gross effort.
-  // This uses the same pure credit function as the existing full preview.
-  const noirOutcome = (effort:number) => {
-    const after=creditEffort(state,a,effort,curve), rankAfter=after.athlete.axes[a], next=effortProgress(after,a,curve);
-    return rankAfter!==baseRank ? `After: base rank ${rankAfter}${next.goal===0?' (MAX)':''}` : `After: ${next.effort}/${next.goal} effort`;
-  };
-  const noirUi = noir && !ru;
+  const noirUi = noir && !ru, choice = noirUi && Boolean(curve) && !capped && !atPeak;
+  const result = noirUi && receipt && !program ? drillResult(state, rpg, curve, receipt) : undefined;
 
   return <dialog ref={ref} className="hd-sheet" data-court-noir-drill={noirUi || undefined} aria-labelledby="hd-title" data-testid="hd-sheet"
     onCancel={e => {e.preventDefault(); onClose();}} onClick={e => {if (e.target === e.currentTarget) onClose();}}>
     <section className="hd-body">
       <header className="hd-head">
-        <HeroFace width={noirUi ? 38 : 42} height={noirUi ? 38 : 42} alt="" aria-hidden="true"/>
+        {noirUi && dev.coach ? <img src={clubCoach(state).src} width={38} height={38} alt=""/> : <HeroFace width={noirUi ? 38 : 42} height={noirUi ? 38 : 42} alt="" aria-hidden="true"/>}
         <div>
           <div className="hd-kicker"><Dumbbell size={13} aria-hidden="true"/>{noirUi ? 'Free home drills' : t('HOME BASE','ДОМ')}</div>
-          <h2 id="hd-title">{program ? dev.coach ? t('Coach session','Занятие с тренером') : t('Training session','Тренировка') : t('Train at home','Тренировка дома')}</h2>
+          <h2 id="hd-title">{program ? dev.coach ? noirUi ? `Session with ${clubCoach(state).name}` : t('Coach session','Занятие с тренером') : t('Training session','Тренировка') : t('Train at home','Тренировка дома')}</h2>
         </div>
         <button autoFocus type="button" className="hd-close" onClick={onClose} aria-label={t('Close training','Закрыть тренировки')}><X size={19}/></button>
       </header>
-      {!program && <div className="hd-axes" role="group" aria-label={noirUi ? 'Base attribute ranks' : t('Permanent attributes','Постоянные характеристики')}>{AXES.map(key => {
+      {!program && <div className="hd-axes" role="group" aria-label={noirUi ? 'Attribute to train' : t('Permanent attributes','Постоянные характеристики')}>{AXES.map(key => {
         const Icon = icon[key];
         return <button type="button" key={key} data-axis={noirUi ? key : undefined} aria-pressed={a===key} data-testid={`hd-axis-${key}`} onClick={() => setAxis(key)}>
-          <Icon size={17} aria-hidden="true"/><span>{names[key]}</span><strong>{noirUi ? state.athlete.axes[key] : rank(key)}</strong>
+          <Icon size={17} aria-hidden="true"/><span>{names[key]}</span><strong>{rank(key)}</strong>
         </button>;
       })}</div>}
-      <div className={noirUi ? 'hd-progress hd-noir-hero' : 'hd-progress'} data-axis={noirUi ? a : undefined}>
+      {result && receipt && <TrainingResult receipt={receipt} result={result} target={practiceReturn} />}
+      {choice ? <TrainingChoice axis={a} state={state} rpg={rpg} curve={curve} world={world} idle={!program && !earthRunning && !state.draft && !state.training}
+        pending={program ? completion : undefined} disabled={blocked} quiet={Boolean(result && receipt?.gain && practiceReturn)} start={kind => requestStart(() => kind === 'coach' ? onCoach(a) : onTrain(a, kind === 'focus'))}
+        ids={{ pick: { coach: 'hd-coach', home: 'hd-short', focus: 'hd-long' }, start: { coach: 'hd-start', home: 'hd-start', focus: 'hd-start' }, effort: 'hd-effort' }} />
+      : <div className={noirUi ? 'hd-progress hd-noir-hero' : 'hd-progress'} data-axis={noirUi ? a : undefined}>
         <div className="hd-progress-copy">
           <div className="hd-line"><strong>{noirUi
             ? <>Base <span className="hd-rank-step">{capped || atPeak ? `${baseRank}` : `${baseRank} → ${baseRank + 1}`}</span></>
@@ -192,7 +195,7 @@ export function HomeDrill({noir = false, curve, rpg, earthSeconds, completeRpg, 
             {comparePrograms && developed > 0 && <> · {t(`Development +${developed}`, `Развитие +${developed}`)}</>}</small>}
         </div>
         {noirUi && <div className="hd-noir-art-wrap"><img className="hd-noir-art" src={`/assets/career-art/gym/${a}-0.webp`} alt="" width={72} height={72} decoding="async" draggable={false} /></div>}
-      </div>
+      </div>}
       {program ? <>
         {nextTrainingUx && !earthRunning && <ParkedCoachReceipt state={state} receipt={receipt} t={t} ru={ru} />}
         <div className="hd-timer" data-testid="hd-timer" data-paused={stoppedClock || undefined}>
@@ -217,16 +220,16 @@ export function HomeDrill({noir = false, curve, rpg, earthSeconds, completeRpg, 
             : t('This session can finish while you’re away. Matches pause training.', 'Занятие может завершиться без вас. Матчи ставят тренировку на паузу.')
           : t('Training pauses in a match.','Таймер ставится на паузу на время матча.')}{!dev.coach && <> {nextTrainingUx ? t('An unfinished drill gives no effort.','Незаконченное занятие не даст усилий.') : t('Stopping keeps earned effort.', 'При остановке накопленные усилия сохраняются.')}</>}</p>
       </> : <>
-        {receipt && <p className="hd-receipt" role="status">{t('Done','Готово')} · {receipt.gain
+        {receipt && !result && <p className="hd-receipt" role="status">{t('Done','Готово')} · {receipt.gain
           ? `${names[receipt.axis]} +${receipt.gain}`
           : t(`+${receipt.effort} effort · ${names[receipt.axis]}`,`+${receipt.effort} усилий · ${names[receipt.axis]}`)}</p>}
         {state.draft && <p className="hd-hint">{t('Finish this match to train.', 'Завершите матч для тренировки.')}</p>}
-        <div className={compare ? 'hd-two hd-time-quotes' : 'hd-two'} role="group" aria-label={t('Duration','Длительность')}>
+        {!choice && <><div className={compare ? 'hd-two hd-time-quotes' : 'hd-two'} role="group" aria-label={t('Duration','Длительность')}>
           <button type="button" data-testid="hd-short" aria-pressed={!long} onClick={() => setLong(false)}>{HOME_MS/60000} {t('min','мин')}
-            {compare && <small data-testid="hd-short-quote">{noirUi && !atPeak && !capped ? noirOutcome(homeCredit(state, a, false, curve)) : quote(homeCredit(state, a, false, curve))}</small>}</button>
+            {compare && <small data-testid="hd-short-quote">{quote(homeCredit(state, a, false, curve))}</small>}</button>
           <button type="button" data-testid="hd-long" aria-pressed={long} onClick={() => setLong(true)}>
             {(state.world?.functional ? FOCUSED_HOME_MS : EXTENDED_HOME_MS)/60000} {t('min','мин')}
-            {compare && <small data-testid="hd-focus-quote">{noirUi && !atPeak && !capped ? noirOutcome(homeCredit(state, a, true, curve)) : quote(homeCredit(state, a, true, curve))}</small>}
+            {compare && <small data-testid="hd-focus-quote">{quote(homeCredit(state, a, true, curve))}</small>}
           </button>
         </div>
         <button className="hd-main" type="button" disabled={blocked || earthRunning} onClick={() => requestStart(() => onTrain(a,long))} data-testid="hd-start">
@@ -243,7 +246,7 @@ export function HomeDrill({noir = false, curve, rpg, earthSeconds, completeRpg, 
             {noirUi && <span className="hd-visit-pips" aria-hidden="true">{Array.from({ length: COACH_CAP }, (_, i) => <i key={i} data-filled={i < dev.appointments || undefined} />)}</span>}
             <span>{dev.appointments}/{COACH_CAP}</span>
           </span>
-        </button>
+        </button></>}
         {startStatus && <p className="hd-hint" role={startStatus === 'saving' ? 'status' : 'alert'} data-testid="hd-start-status">
           {startStatus === 'saving'
             ? t('Waiting for the session to save.', 'Ожидаем сохранения занятия.')
@@ -264,7 +267,7 @@ export function HomeDrill({noir = false, curve, rpg, earthSeconds, completeRpg, 
                 {t('Started sessions can finish while you’re away. No sets start by themselves.', 'Начатые занятия могут завершиться без вас. Сеты сами не начинаются.')}
               </p>}
             </>}
-        {practiceReturn?.mode === 'live' && !disabled && !state.draft && !state.training && !earthRunning && startStatus !== 'saving' &&
+        {practiceReturn?.mode === 'live' && !result && !disabled && !state.draft && !state.training && !earthRunning && startStatus !== 'saving' &&
           <button type="button" className="hd-skip" data-testid="hd-decline-practice"
             aria-label={t(`Skip drill · ${practiceReturn.rival} match setup`, `Пропустить тренировку · подготовка к матчу с ${practiceReturn.rival}`)}
             onClick={event => {

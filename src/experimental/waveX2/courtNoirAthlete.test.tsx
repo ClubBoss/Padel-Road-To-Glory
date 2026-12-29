@@ -92,9 +92,10 @@ describe('Court Noir athlete presentation',()=>{
     for(const axis of ['power','agility','control','endurance'])expect(html).toContain(`data-testid="wx-axis-${axis}"`);
     expect(html).toContain('data-testid="cn-drill-art"');
     expect(html).toContain('/assets/career-art/gym/power-0.webp');
-    expect(html).toContain('data-testid="wx-train-power"');
-    expect(html).toMatch(/road13-drill-base-rank[^>]*>Base 4 → 5/);
-    expect(html).toMatch(/road13-drill-permanent[^>]*>Development \+2/);
+    for(const kind of ['coach','home','focus'])expect(html).toContain(`data-testid="wx-pick-${kind}-power"`);
+    expect(html.match(/class="tc-start"/g)).toHaveLength(1);
+    // The same total as the attribute tile above: base 4 plus development 2.
+    expect(html).toMatch(/data-testid="training-rank">6 .*?> 7</);
     expect(html).toContain('0/40 effort');
     expect(html).toContain('data-testid="cw-tool-drills"');
     expect(html).toContain('data-testid="wx-athlete-progression"');
@@ -213,13 +214,15 @@ it('hides catalogue navigation during active paid case reveal despite the career
   expect(css).toMatch(/\.x2\.x2\.x2\.x2\.x2\.x2\.x2\.x2\[data-court-noir\] \[data-court-noir-athlete\] \[data-cn-collection\]:has\(\[data-cn-past-case\] \.cn-paid-receipt:not\(\[data-page='summary'\]\)\) \.x2-col-body > \.x2-seg\[role='tablist'\]\s*\{\s*display\s*:\s*none\s*!important;/);
 });
 
-it('orders Focus and Coach action cards ahead of the trainer budget inside the Court Noir training sheet without changing legacy or RU',()=>{
+it('shows Coach, Home and Long drill before the trainer sheet, once each, without changing legacy or RU',()=>{
   const html=render('training');
   expect(html).toContain('data-testid="cn-drills-sheet"');
   expect(html).toContain('data-axis="power"');
   expect(html).toContain('data-axis="endurance"');
-  expect(html.indexOf('data-testid="wx-train-ext-power"')).toBeLessThan(html.indexOf('data-testid="wx-coach-power"'));
-  expect(html).toContain('Coach 2/2');
+  const order=['wx-pick-coach-power','wx-pick-home-power','wx-pick-focus-power','cn-drills-sheet'].map(id=>html.indexOf(`data-testid="${id}"`));
+  expect(order).toEqual([...order].sort((a,b)=>a-b));
+  expect(html).toContain('2 of 2 free visits');
+  expect(html).not.toContain('cn-drill-choice-card');
   const legacy=render('training',false);
   expect(legacy).not.toContain('data-testid="cn-drills-sheet"');
 });

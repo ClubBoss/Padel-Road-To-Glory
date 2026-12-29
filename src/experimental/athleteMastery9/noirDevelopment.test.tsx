@@ -117,9 +117,11 @@ it('Cluster A: converges HomeDrill, truthful XP milestones, Mastery and Profile 
   expect(drillNoir).toContain('data-court-noir-drill="true"');
   expect(drillNoir).toContain('/assets/career-art/gym/power-0.webp');
   expect(drillNoir).toContain('data-testid="hd-start"');
-  expect(drillNoir).toMatch(/data-testid="hd-short-quote"[^>]*>After: \d+\/30 effort/);
-  expect(drillNoir).toMatch(/data-testid="hd-focus-quote"[^>]*>After: base rank \d+/);
+  expect(drillNoir).toMatch(/data-testid="training-outcome-home"[^>]*>12\/30</);
+  expect(drillNoir).toMatch(/data-testid="training-outcome-coach"[^>]*>24\/30</);
+  expect(drillNoir).toMatch(/data-up="true" data-testid="training-outcome-focus"/);
   expect(drillNoir).toContain('data-testid="hd-coach"');
+  expect(drillNoir).toContain('data-testid="hd-long"');
   expect(drillNoir).toContain('data-testid="hd-away-start"');
   expect(drillNoir).toContain('data-testid="hd-review-primary"');
   expect(drillNoir).toContain('data-testid="hd-options"');

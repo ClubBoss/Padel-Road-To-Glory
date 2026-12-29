@@ -40,6 +40,7 @@ import { pageToTell, peopleOf, personScene, sceneMark, unwatched, type SceneId }
 import { fetchPieces, piece } from './piece';
 import { verifiedSetExperience } from '../clubhouseTalk/setExperience';
 import { CourtDuel, RivalHabits } from '../careerWorld/CourtEffect';
+import { drillResult } from './trainingChoiceModel';
 import { keepCareer } from '../careerWorld/phoneCourt';
 import { TitleArt, CareerWorldPanel, OtherPairRow, personalOf, MoreFold, PairStory, RivalMemoryCard } from '../careerWorld/CareerWorld';
 import { careerGoals, chosen } from '../careerWorld/ambition';
@@ -3020,7 +3021,7 @@ export function WaveX2CareerView({
         </div>
       </header>
 
-      {contextualDrill && <HomeDrill noir={courtNoir && !ru} peak={peakMastery(state, incremental?.inc)} comparePrograms={clubhouseV2} curve={incremental?.curve} nextTrainingUx={nextTrainingUx} completeRpg={completeRpg} rpg={convergence?.rpg} earthSeconds={earthRemaining === undefined ? undefined : Math.ceil(earthRemaining / 1000)}
+      {contextualDrill && <HomeDrill noir={courtNoir && !ru} world={incremental?.inc.world} peak={peakMastery(state, incremental?.inc)} comparePrograms={clubhouseV2} curve={incremental?.curve} nextTrainingUx={nextTrainingUx} completeRpg={completeRpg} rpg={convergence?.rpg} earthSeconds={earthRemaining === undefined ? undefined : Math.ceil(earthRemaining / 1000)}
         state={state} ru={ru} t={t} open={drillOpen && !onReopen && tab === 'home' && !modal}
         disabled={disabled || Boolean(activeElement)} receipt={receipt} practiceReturn={declinePractice ?? (drillOpen && chosenDrillSelection.current &&
           developmentMatch?.mode === 'live' && developmentMatch.rival === chosenDrillSelection.current.rival
@@ -3181,6 +3182,7 @@ export function WaveX2CareerView({
             drillReceipt={contextualDrill ? receipt : undefined}
             trainingMatch={trainingMatch}
             drillContinuation={drillContinuation}
+            drillResult={courtNoir && !ru && contextualDrill && receipt ? drillResult(state, convergence?.rpg, incremental?.curve, receipt) : undefined}
             onUpgradeHome={() => void onDevelop(improveDeltaHome)}
             onCollect={() => void onDevelop(collectDelta)}
             incremental={incremental ? { tier: incremental.inc.tier, tiers: configOf(incremental.inc).maxTiers, signature: incremental.inc.career !== undefined, legacyWings:incremental.inc.legacyWings,
