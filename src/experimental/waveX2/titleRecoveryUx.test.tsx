@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { localCareerUrl } from '../../../scripts/local-career-profile.mjs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
@@ -43,6 +44,10 @@ describe('settled title loss recovery choice',()=>{
       expect(html).toContain('The title set stays open');
       expect(html).toContain('+$6.72');
     } finally {vi.unstubAllGlobals();}
+  });
+  it('allows the review button full width despite the ordinary calm row width cap',()=>{
+    const css=readFileSync(new URL('../careerWorld/courtNoirResult.css',import.meta.url),'utf8');
+    expect(css).toMatch(/\.living-result-earned-development\[data-title-recovery\] > button \{[^}]*width: 100%;[^}]*max-width: none;/);
   });
   it('does not promote recovery for a first title loss, insufficient points, unbound or restricted routes',()=>{
     vi.stubGlobal('window',{location:{pathname:'/playtest',hostname:'localhost',search},matchMedia:()=>({matches:false})});
