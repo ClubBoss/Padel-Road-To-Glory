@@ -1,3 +1,4 @@
+import { thirdPairCast } from '../liveSettlement/threePairRoster';
 import { ControlChoice } from '../careerWorld/ControlChoice';
 import { firstServer, matchFormat, type MatchFormat } from './courtLaw';
 import { outcomeWord } from '../careerWorld/scouting';
@@ -762,7 +763,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         mateo:partnerWarmupName(loadedSetup.setup.partnerId,locale==='ru')}} : {}),
     };
     const [mia, leo] = loadedSetup.setup.rivalName.split(' & ');
-    return { equipment: loadedSetup.equipment,...(rankedCourt?.generated&&loadedSetup.setup.worldCourtV1?{generatedCast:{style:loadedSetup.setup.worldCourtV1.style}}:{}), names: {
+    return { equipment: loadedSetup.equipment,...(rankedCourt?.generated&&loadedSetup.setup.worldCourtV1?{generatedCast:{style:loadedSetup.setup.worldCourtV1.style}}:thirdPairCast(loadedSetup.setup)), names: {
       alex: athleteIdentity?.name ?? loadedSetup.setup.athletes[0].name, mateo: loadedSetup.setup.athletes[1].name,
       mia: mia ?? loadedSetup.setup.rivalName, leo: leo ?? loadedSetup.setup.rivalName,
     } };

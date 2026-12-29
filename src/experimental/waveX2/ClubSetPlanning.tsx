@@ -1,3 +1,4 @@
+import { pairsOf } from '../liveSettlement/threePairRoster';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { recordedSets } from '../livingWorld7/worldModel';
@@ -12,7 +13,7 @@ export function clubSetChoices(state: DeltaState, postCrownLive = false) {
   if (!club || state.draft || state.tour?.active ||
       (titleReady && ((arenaQualifier && !postCrownLive) || state.archive?.mode !== 'sport-stable' ||
         !Number.isSafeInteger(state.localWins) || !Number.isSafeInteger(state.matchSeq) || !Number.isSafeInteger(state.wins)))) return [];
-  return club.ordinaryRivals.filter(pair => {
+  return (arenaQualifier ? club.ordinaryRivals : pairsOf(state, state.cleared)).filter(pair => {
     const intent = matchIntent(state, {kind:'ordinary', name:pair.name}, postCrownLive);
     if (!intent || intent.live !== !arenaQualifier || intent.champion || intent.arenaEvent ||
         intent.rivalName !== pair.name || intent.ordinaryName !== pair.name) return false;

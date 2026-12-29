@@ -20,9 +20,9 @@ describe('one formula for every player', () => {
     expect(WEIGHT.power + WEIGHT.agility + WEIGHT.control).toBeCloseTo(1, 9);
   });
   it('rates every named pair, and the clubs rise', () => {
-    const r = Object.keys(LEAGUE).map(name => leaguePair(name)!.rating), club = [0, 1, 2, 3].map(i => r.slice(i * 3, i * 3 + 3));
-    expect(r).toHaveLength(15);
-    for (const c of club) expect(c[2]).toBeGreaterThan(Math.min(c[0]!, c[1]!));
+    const r = Object.keys(LEAGUE).map(name => leaguePair(name)!.rating), club = [0, 1, 2, 3].map(i => r.slice(i * 4, i * 4 + 4));
+    expect(r).toHaveLength(19);
+    for (const c of club) expect(c[3]).toBeGreaterThan(Math.max(c[0]!, c[1]!, c[2]!));
     for (let i = 1; i < 4; i++) expect(Math.min(...club[i]!)).toBeGreaterThan(Math.min(...club[i - 1]!));
   });
   it('gives a perk only under the mark', () => {

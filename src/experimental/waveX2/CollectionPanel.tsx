@@ -1,3 +1,5 @@
+import { claimedMasteryCopies, manualMergeProgress } from '../bplus/manualMerge';
+import { ManualMergeClaimPanel,ManualMergeMeter,type ClaimManualMerge } from './ManualMergePresentation';
 import { bestCollectionTier } from '../bplus/collectionPlan';
 import { CollectionDesiredChance, CollectionFacts } from '../bplus/CollectionFacts';
 import { masteryCopies, masteryLevel, EQUIPMENT_MASTERY_THRESHOLDS } from '../bplus/equipmentMastery';
@@ -156,7 +158,7 @@ export function revealGearCollection(surface: HTMLElement | null, keyboard: bool
   if (keyboard) summary.focus({preventScroll:true});
 }
 
-export function CollectionPanel({ openedCases, reveal = false, living = false, courtNoir = false, state, ru, t, disabled, onEquip, onSeeCases, onReviewOwned, onUpgradeTarget, openPastSeriesCase, onCommission, onFitCollection, reviewSlot, initialOpen = false, initialView, initialPicked, recordedHistory = false, receiptTarget, onReceiptTargetApplied, seriesTarget, onSeriesTargetApplied }: {
+export function CollectionPanel({ openedCases, reveal = false, living = false, courtNoir = false, state, ru, t, disabled, onEquip, onSeeCases, onReviewOwned, onUpgradeTarget, openPastSeriesCase, onCommission, onFitCollection, reviewSlot, initialOpen = false, initialView, initialPicked, recordedHistory = false, receiptTarget, onReceiptTargetApplied, seriesTarget, onSeriesTargetApplied, onClaimManualMerge }: {
   reveal?: boolean; living?: boolean; courtNoir?: boolean; state: DeltaState; ru: boolean; t: T; disabled: boolean; onEquip: (id: ModelId) => void; onSeeCases?: () => void;
   openPastSeriesCase?: OpenPastSeriesCase;
   /** RPG & Incremental 3.0 TEST: buy a chosen missing model for Cash after the Crown. */
@@ -169,7 +171,7 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
   /** Explicit test/model routes can select a view; Court Noir starts with the collected set. */
   initialOpen?: boolean; initialView?: 'slot' | 'set'; initialPicked?: ModelId; recordedHistory?: boolean; receiptTarget?: CollectionReceiptTarget; onReceiptTargetApplied?: ()=>void;
   /** Career World: open the shelf on this series' set, where its Sport case is reviewed. */
-  seriesTarget?: ArchiveTier | {tier:ArchiveTier; grade:Grade; keyboard:boolean}; onSeriesTargetApplied?: ()=>void;
+  seriesTarget?: ArchiveTier | {tier:ArchiveTier; grade:Grade; keyboard:boolean}; onSeriesTargetApplied?: ()=>void; onClaimManualMerge?:ClaimManualMerge;
 }) {
   const lang = ru ? 'ru' : 'en';
   const [open, setOpen] = useState(initialOpen);
@@ -254,7 +256,7 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
 
   const catalogue = archiveModelsFor(state.archive);
   const ownedFamilies = new Set(owned.map(archiveFamilyId));
-  const visibleCopies = gallery && state.archive?.equipmentMastery===1 ? masteryCopies(history) : undefined;
+  const visibleCopies = gallery && state.archive?.equipmentMastery===1 ? (state.archive.manualMergeV1?claimedMasteryCopies(state.archive):masteryCopies(history)) : undefined;
   const slotModels = catalogue.filter(m => m.slot === slot && tiers.includes(m.tier));
   const slotOwned = slotModels.filter(m => owned.includes(m.id)).length;
 
@@ -278,7 +280,8 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
     const cellCopies=visibleCopies&&(st==='owned'||st==='equipped')?visibleCopies.get(m.id)??0:undefined;
     const cellLevel=cellCopies===undefined?undefined:masteryLevel(cellCopies);
     const cellNext=cellLevel===undefined||cellLevel===5?undefined:EQUIPMENT_MASTERY_THRESHOLDS[cellLevel];
-    const copyLabel=cellLevel===undefined?'':`, Level ${cellLevel}, ${cellNext===undefined?'maximum level':`${cellCopies} of ${cellNext} exact copies`}`;
+    const manualProgress=state.archive?.manualMergeV1&&cellLevel!==undefined?manualMergeProgress(state.archive,m.id,history):undefined;
+    const copyLabel=manualProgress?`, Level ${manualProgress.level}, ${manualProgress.level===5?'maximum level':`${manualProgress.copies} of ${manualProgress.next} unclaimed exact copies`}`:cellLevel===undefined?'':`, Level ${cellLevel}, ${cellNext===undefined?'maximum level':`${cellCopies} of ${cellNext} exact copies`}`;
     const roleWord = role ? (careerWorldPage() ? (role === 'drive' ? t('Power', 'Сила') : t('Control', 'Контроль')) : role === 'drive' ? 'Drive' : 'Precision') : undefined;
     const displayLabel = roleWord ? `${label} · ${roleWord}` : label;
     const statusText = st === 'equipped' ? t('Equipped', 'Надето') : st === 'owned' ? t('Owned', 'Есть')
@@ -300,7 +303,7 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
             <strong>{label}</strong>
             {roleWord && <em className="cn-col-role-tag">{roleWord}</em>}
           </span>
-          {cellLevel !== undefined ? (
+          {manualProgress && state.archive ? <ManualMergeMeter archive={state.archive} id={m.id} visibleCases={history}/> : cellLevel !== undefined ? (
             <span className="cn-col-copy" data-testid={`cn-col-copy-${m.id}`} data-max={cellNext === undefined || undefined} aria-hidden="true">
               <span className="cn-col-copy-row"><b>Lv {cellLevel}</b><span>{cellNext === undefined ? 'Max' : `${cellCopies}/${cellNext}`}</span></span>
               <progress value={cellNext === undefined ? 1 : Math.min(cellCopies ?? 0, cellNext)} max={cellNext ?? 1} />
@@ -368,7 +371,7 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
           {st !== 'equipped' && (equipped[m.slot] || missingCurrent) && <GearDeltaLine c={compareToEquipped(equipped, picked, state.archive)} ru={ru} t={t} testId="wx-col-delta" compare plain />}
           {!careerWorldPage() && state.archive?.equipmentMastery === 1 && st !== 'equipped' && (equipped[m.slot] || missingCurrent) && <span className="x2-small">Eligible ordinary Live · whole kit change (including upgrades &amp; outfit)</span>}
           {setFit && !careerWorldPage() && <span className="x2-small" data-testid="wx-col-set-fit">{setFit} · if earned</span>}
-          {mastery && <CollectionItemMastery archive={mastery} id={picked} copies={masteryCopies(history).get(picked) ?? 0} t={t} compact />}
+          {mastery && (mastery.manualMergeV1?<ManualMergeClaimPanel key={picked} archive={mastery} id={picked} visibleCases={history} claim={onClaimManualMerge} disabled={disabled||Boolean(state.draft)||Boolean(state.tour?.active)}/>:<CollectionItemMastery archive={mastery} id={picked} copies={masteryCopies(history).get(picked) ?? 0} t={t} compact />)}
           <div className="cn-inspect-actions">
             {st === 'owned' && (
               <button type="button" className="x2-btn cn-primary" data-testid="wx-col-equip" disabled={disabled || Boolean(state.draft)} onClick={() => onEquip(picked)}>
@@ -422,7 +425,7 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
         <div>
           <strong className="x2-rarity">{archiveModelName(t, picked, true)}</strong>
           {living && <CollectionItemIdentity id={picked} t={t} />}
-          {mastery && <CollectionItemMastery archive={mastery} id={picked} copies={masteryCopies(history).get(picked) ?? 0} t={t} compact={gallery} />}
+          {mastery && (mastery.manualMergeV1?<ManualMergeClaimPanel key={picked} archive={mastery} id={picked} visibleCases={history} claim={onClaimManualMerge} disabled={disabled||Boolean(state.draft)||Boolean(state.tour?.active)}/>:<CollectionItemMastery archive={mastery} id={picked} copies={masteryCopies(history).get(picked) ?? 0} t={t} compact={gallery} />)}
           <span className="x2-small" style={{ display: 'block' }}>{stateText(st, m)}</span>
           {living&&(st==='missing'||st==='past')&&<CollectionDesiredChance state={state} id={picked} t={t} ru={ru}/>}
           {origin && <span className="x2-small" style={{ display: 'block' }} data-testid="wx-col-source">{origin}</span>}
@@ -642,6 +645,12 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
             <button type="button" className="cn-back-models" ref={backNav} data-testid="cn-back-models" onClick={e=>backToModels(e.detail===0)}>‹ Back to {view==='slot' ? SLOT[lang][slot] : 'set'}</button>
             {inspect}
           </> : <>
+          {gallery && state.archive?.manualMergeV1 && (() => {
+            const ready = owned.filter(id => manualMergeProgress(state.archive!, id, history).ready);
+            return ready.length > 0 && <section className="mm-ready" data-testid="mm-ready-list" aria-label="Items ready to upgrade"><strong>Ready to upgrade</strong><div>{ready.map(id =>
+              <button key={id} type="button" data-testid={`mm-ready-${id}`} aria-label={`Upgrade ${archiveModelName(t, id, true)}`} onClick={event => { const m = archiveModel(id), keyboard = event.detail === 0;
+                setView('slot'); setTier(m.tier); setPools(m.tier !== current); setSlot(m.slot); setPicked(id); requestAnimationFrame(() => focusCollectionInspection(inspection.current, backNav.current, keyboard)); }}><CollectionItemArt id={id} compact /></button>)}</div></section>;
+          })()}
           {living && (!gallery || pools || view === 'set') && <div className="lc-col-head">
             <p className="x2-small lc-col-current" data-testid="wx-col-current-series">
               {!gallery && <>{t('Current cases', 'Текущие кейсы')} · </>}{(!gallery||view==='slot')&&<>{archiveSeriesName(t, current)}{gallery && view==='slot' && !pools ? ` · T${current}` : ''} <strong className="x2-num">{activeSeries.owned}/{activeSeries.available}</strong></>}

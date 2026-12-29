@@ -1,3 +1,4 @@
+import { pairsOf } from '../liveSettlement/threePairRoster';
 import { careerWorldPage } from '../careerWorld/flag';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
@@ -104,7 +105,7 @@ export interface FeaturedRival { name: string; angle: RivalAngle; record?: SetRe
 export function featuredRival(state: DeltaState): FeaturedRival | undefined {
   if (!valid(state) || state.draft || state.tour?.active) return undefined;
   const club = FRONTIERS[Math.min(state.cleared, FRONTIERS.length - 1)]!;
-  const rows = club.ordinaryRivals.flatMap(p => {
+  const rows = (state.cleared < FRONTIERS.length ? pairsOf(state, state.cleared) : club.ordinaryRivals).flatMap(p => {
     const pick = openPick(state, p.name);
     return pick ? [{ name: p.name, record: recordedSets(state, p.name), pick }] : [];
   });
@@ -246,7 +247,7 @@ export function careerRecords(state: DeltaState): CareerRecords | undefined {
   if (!valid(state)) return undefined;
   const reached = FRONTIERS.slice(0, Math.min(FRONTIERS.length, state.cleared + 1));
   let beaten = 0; let met = 0; let total = 0; let longest: CareerRecords['longest'];
-  for (const club of reached) for (const p of [...club.ordinaryRivals, club.champion]) {
+  for (const club of reached) for (const p of [...pairsOf(state, club.index), club.champion]) {
     total += 1;
     const r = recordedSets(state, p.name);
     if (!r) continue;

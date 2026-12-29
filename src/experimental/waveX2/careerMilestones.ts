@@ -1,3 +1,4 @@
+import { pairsOf } from '../liveSettlement/threePairRoster';
 import { PEAK_IDENTITY, PEAK_ROMAN, peakMastery } from '../peakMastery/peakMastery';
 import { AXIS } from './waveX2Model';
 import { ARCHIVE_GRADES, ARCHIVE_MODELS, ARCHIVE_TIERS, archiveFamilyId, archiveModel } from '../bplus/archive';
@@ -51,9 +52,9 @@ export function careerMilestones(state: DeltaState, rpg: RpgState | undefined, i
   // rivalry ledger cannot say whether the win came before or after losses;
   // CareerStory shows current standings, and the existing latest receipt
   // tells a real breakthrough only when its chronology is supported.
-  FRONTIERS.forEach((frontier,i) => {
+  FRONTIERS.forEach((_,i) => {
     if (i > state.cleared) return;
-    for (const pair of frontier.ordinaryRivals) {
+    for (const pair of pairsOf(state, i)) {
       const r=recordedSets(state,pair.name);
       if (!r?.won) continue;
       list.push({id:`rival-win-${pair.name}`,title:[`First recorded win over ${pair.name}`,`Первая учтённая победа над ${pair.name}`],

@@ -10,7 +10,8 @@ import { bodyOf, bodyTier } from '../livingHome/rules';
 import { techniqueAxes, TECHNIQUE_PROFILE_V1, TECHNIQUE_PROFILE_V2, TECHNIQUE_IDS_V1, techniqueTierV1, type TechniqueLoadoutV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { ARCHIVE_SLOTS, archiveModel, type ArchiveLoadout, type ArchiveProgress } from '../bplus/archive';
 import { alphaOutfitBonus } from '../bplus/alphaOutfits';
-import { masteryCopies, masteryLevel, masteryLoadoutBonus } from '../bplus/equipmentMastery';
+import { claimedMasteryCopies } from '../bplus/manualMerge';
+import { masteryLevel, masteryLoadoutBonus } from '../bplus/equipmentMastery';
 import { d23RivalPolicyForOrdinaryLive } from '../livePractice/d23RivalAdapter';
 import { BASE_RACKET_V1, isLiveRacketVariantV1, isRacketModelV2, racketVariantDelta, readRacketChoiceV1 } from '../bplus/racketChoiceV1';
 import { applyRpg, flatDriveAccess, masteryTier, permanentRank, techniqueAccessV1, techniqueEquippedV1, techniqueLearnedV1, type RpgState } from '../../lib/legacies/progression';
@@ -24,7 +25,7 @@ import type { LiveObjectiveCounts } from '../livePractice/liveObjectives';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { rewardInput, setupDigestOf, type LiveMatchRecord, type LiveOutcome } from './record';
 
-type RacketMatch = Pick<DeltaMatchDraft,'archiveLoadout'|'champion'|'frontierIndex'|'heroMasteryV1'|'opponentPolicyV1'|'partnerId'|'rivalName'>;
+type RacketMatch = Pick<DeltaMatchDraft,'archiveLoadout'|'champion'|'frontierIndex'|'heroMasteryV1'|'opponentPolicyV1'|'partnerId'|'rivalName'|'thirdPairV1'>;
 
 /** The same read-only selection rule is used for frozen sporting input and Matchday display. */
 function selectedLiveRacket(s: DeltaState, rpg: RpgState | undefined, match: RacketMatch) {
@@ -37,7 +38,7 @@ function selectedLiveRacket(s: DeltaState, rpg: RpgState | undefined, match: Rac
       rpg.earnedSets[choice!.seq-1] !== choice!.matchId || match.archiveLoadout?.racket !== BASE_RACKET_V1 || match.champion ||
       s.trialPartner || match.partnerId !== s.athlete.selectedPartnerId ||
       (!integrated && (hasHeroMasteryMark(match) || hasOpponentPolicyMark(match))) ||
-      !isNamedOrdinaryPair(match.frontierIndex,match.rivalName)) return;
+      !isNamedOrdinaryPair(match.frontierIndex,match.rivalName,match.thirdPairV1)) return;
   return model;
 }
 
@@ -106,7 +107,7 @@ function basePreparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|null
     });
     const techniqueLoadoutV1:TechniqueLoadoutV1={profile:rpg.techniqueCatalogueV2===1?TECHNIQUE_PROFILE_V2:TECHNIQUE_PROFILE_V1,active};
     const unified = rpg.athleteDevelopmentV1===3;
-    const copies = unified ? masteryCopies(s.archive.cases) : undefined;
+    const copies = unified ? claimedMasteryCopies(s.archive) : undefined;
     const kit = copies && ARCHIVE_SLOTS.flatMap(slot => {
       const id=draft.archiveLoadout?.[slot];
       return id ? [{id,level:masteryLevel(copies.get(id)??0)}] : [];

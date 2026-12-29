@@ -1,6 +1,7 @@
+import { claimedMasteryCopies } from '../bplus/manualMerge';
 import { ARCHIVE_GRADES, archiveModel, racketRoleOf, type ModelId } from '../bplus/archive';
 import { archiveRarityName } from '../bplus/archiveLabels';
-import { masteryCopies, masteryLevel } from '../bplus/equipmentMastery';
+import { masteryLevel } from '../bplus/equipmentMastery';
 import type { DeltaState } from '../w19/deltaEngine';
 import { gearStrength } from '../livingHome/demands';
 import type { GearComparison } from '../waveX2/gearCompare';
@@ -51,7 +52,7 @@ export function gearCompareContext(
 
   let mergeValueNote: string | undefined;
   if (worn && (comparison.verdict === 'upgrade' || comparison.verdict === 'equal')) {
-    const copies = masteryCopies(archive.cases);
+    const copies = claimedMasteryCopies(archive);
     const candLevel = masteryLevel(copies.get(candidateId) ?? 0);
     const wornLevel = masteryLevel(copies.get(wornId!) ?? 0);
     const candRank = ARCHIVE_GRADES.indexOf(candidate.grade);

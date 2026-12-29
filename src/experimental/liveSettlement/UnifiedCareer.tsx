@@ -1,3 +1,4 @@
+import { isClubPair } from './threePairRoster';
 import { playerWords } from '../careerWorld/plainWords';
 import { CAREER_REPUTATION_DB_SUFFIX, careerReputationFlag, unifiedPremiumSignature } from '../careerReputation/flag';
 import { cupTitles } from '../careerReputation/model';
@@ -50,7 +51,7 @@ import { isExperienceQuickWins, isPremiumExperience, isMaximumCompletion, isGran
 import { cupPresentationCarry, cupReturnToCareer } from '../convergenceCup/presentationCarry';
 import { withPinnedRelease } from '../offlineRoute';
 import { cupEntryBlock } from '../convergenceCup/legaciesCup';
-import { CandidateCareer, deviceFull, canStartRankedWorld, cupRoad, leagueOpen, canCancelRankedWorld, canStartRankedCup, canCancelRankedCup, type CandidateAction, type CandidateSnapshot } from './candidateCareer';
+import { CandidateCareer, canClaimManualMerge, deviceFull, canStartRankedWorld, cupRoad, leagueOpen, canCancelRankedWorld, canStartRankedCup, canCancelRankedCup, type CandidateAction, type CandidateSnapshot } from './candidateCareer';
 import { settledLiveChangeover, settledLiveCup, verifiedFirstGlassLesson, verifiedLivePpBlock, verifiedRearGlassSetback } from './candidateSave';
 import { preparedLiveSetup } from './deltaAdapter';
 import { samePreparedCourt } from './currentCourt';
@@ -753,7 +754,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
           fresh:!expected.save.interrupted && !current.save.interrupted,
           ordinary:!setup.champion && !setup.bo3Leg && !current.save.delta.draft?.arenaEvent &&
             !current.save.delta.tour?.active && setup.frontierIndex < FRONTIERS.length - 1 &&
-            Boolean(FRONTIERS[setup.frontierIndex]?.ordinaryRivals.some(pair=>pair.name === setup.rivalName)) });
+            isClubPair(setup.frontierIndex, setup.rivalName) });
         mountCourt(current, presentation, true, pace === 3 ? 3 : undefined);
       } catch (error) {
         if (!request.signal.aborted && courtRequest.current === request) {
@@ -969,6 +970,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
           setReward(false);
         }}
         onDevelop={fn => change({ type: 'develop', change: fn })}
+        onManualMerge={canClaimManualMerge(save) ? (id, level, revision) => change({ type: 'manual-merge-upgrade', id, level, revision }) : undefined}
         courtSideEnabled={talent3 && inc2V2}
         postCrownLive={integratedRpgV1 && !save.crownSeries?.active}
         clubRevisitEnabled={clubRevisit}

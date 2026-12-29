@@ -1,3 +1,5 @@
+import { claimedMasteryCopies } from '../bplus/manualMerge';
+import { ManualMergeMeter } from '../waveX2/ManualMergePresentation';
 import { useRef, useState } from 'react';
 import './upgradeTarget.css';
 import { racketRoleOf, ARCHIVE_SLOTS, archiveModel, archivePrice, archivePurchaseAllowed, archiveTier, upgradeTargetEligible, upgradeTargetState, UPGRADE_PITY, type ArchiveCase, type ModelId } from '../bplus/archive';
@@ -37,7 +39,7 @@ export function UpgradeTargetPanel({ state, openedCases, t, disabled, buy, picke
   const picked = onPick ? selected : localPicked;
   const p = state.archive;
   if (!p?.upgradeTargetV1) return null;
-  const open = archiveTier(state.cleared), copies = masteryCopies(p.cases), active = upgradeTargetState(p);
+  const open = archiveTier(state.cleared), copies = claimedMasteryCopies(p), active = upgradeTargetState(p);
   const worn = new Set(Object.values(p.equipped));
   const eligible = p.owned.filter(id => archiveModel(id).tier <= open && upgradeTargetEligible(p, id, archiveModel(id).tier))
     .sort((a, b) => Number(worn.has(b)) - Number(worn.has(a)) || GRADE_ORDER[archiveModel(a).grade] - GRADE_ORDER[archiveModel(b).grade] || archiveModel(b).tier - archiveModel(a).tier);
@@ -46,7 +48,7 @@ export function UpgradeTargetPanel({ state, openedCases, t, disabled, buy, picke
   const suggested = eligible.map(id=>({id,gain:gainOf(id)})).sort((a,b)=>b.gain-a.gain)[0]?.id;
   const target = active?.target ?? (picked && eligible.includes(picked) ? picked : suggested);
   if (!target) return null;
-  const visibleCopies = openedCases && openedCases !== p.cases ? masteryCopies(openedCases) : copies;
+  const visibleCopies = p.manualMergeV1 ? copies : openedCases && openedCases !== p.cases ? masteryCopies(openedCases) : copies;
   const model = archiveModel(target), c = visibleCopies.get(target) ?? 0, level = masteryLevel(c);
   const eligibleSlots=ARCHIVE_SLOTS.filter(slot=>eligible.some(id=>archiveModel(id).slot===slot));
   const slotChoices=eligible.filter(id=>archiveModel(id).slot===model.slot);
@@ -79,7 +81,7 @@ export function UpgradeTargetPanel({ state, openedCases, t, disabled, buy, picke
         <li>{t(`Natural Tier ${model.tier} roll: ${drawOdds(model.tier)}.`, `Базовый бросок тира ${model.tier}: ${drawOdds(model.tier, true)}.`)}</li>
         <li>{t('A new item always stays new: discovery and the Legendary guarantee come first.', 'Новая вещь всегда остаётся новой: открытия и гарантия легендарки важнее.')}</li>
         <li>{t('Only a duplicate can turn into a copy of the target; copies you already have are never used up.', 'Копией цели может стать только дубликат; уже полученные копии не тратятся.')}</li>
-        <li>{t('The target stays locked until it gains a level; changing what you wear does not affect it.', 'Цель закреплена до следующего уровня; смена экипировки на неё не влияет.')}</li>
+        <li>{p.manualMergeV1?'Target lock ends when enough copies arrive; claiming does not affect protection.':t('The target stays locked until it gains a level; changing what you wear does not affect it.', 'Цель закреплена до следующего уровня; смена экипировки на неё не влияет.')}</li>
         <li>{courtNoir ? 'Level 5 is the maximum item level.' : t(`Item level 5 is the cap: +${displayMasteryRate(masteryItemRate(p,target,10))}% to the item’s own bonuses.`, `Уровень V — предел: +${displayMasteryRate(masteryItemRate(p,target,10),true)}% к бонусам вещи.`)}</li>
       </ul>{world && <><AdjacentRarityLine archive={p} id={target} copies={c} t={t} />{rule}</>}</details>;
   const targetIdentity = courtNoir ? <div className="cn-gear-feature" data-testid="cn-target-identity" data-grade={model.grade} ref={targetIdentityRef} tabIndex={-1}><CollectionItemArt id={target} compact/><div><div className="cn-target-meta-pills"><i className="cn-rarity-pill" data-grade={model.grade}>{model.grade}</i><i className="cn-tier-pill">Tier {model.tier}</i><i className={`cn-state-pill ${worn.has(target)?'is-worn':'is-spare'}`}>{worn.has(target)?'Worn':'Owned spare'}</i></div><strong>{archiveModelName(t,target,true).replace(/ · [^·]+ · [^·]+$/, '')}</strong></div></div> : <>    <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
@@ -87,7 +89,7 @@ export function UpgradeTargetPanel({ state, openedCases, t, disabled, buy, picke
       <p className="x2-eyebrow" style={{ margin: 0 }}>{t('Upgrade target', 'Цель улучшения')}</p>
     </div> </>;
   const picker = active ? <p style={{ margin: 0 }} data-testid="upgrade-target-locked" className={courtNoir ? 'cn-target-lock-pill' : undefined}>
-      {!courtNoir && <><strong>{archiveModelName(t, target, true)}</strong>{worn.has(target) ? t(' · worn', ' · надета') : t(' · in the collection', ' · в коллекции')}<br /></>}<small className="x2-small">{courtNoir ? `Locked until Level ${Math.min(level+1,5)}` : t('Locked until it reaches the next item level.', 'Закреплена, пока не получит следующий уровень.')}</small></p>
+      {!courtNoir && <><strong>{archiveModelName(t, target, true)}</strong>{worn.has(target) ? t(' · worn', ' · надета') : t(' · in the collection', ' · в коллекции')}<br /></>}<small className="x2-small">{courtNoir ? (p.manualMergeV1?'Locked until enough copies arrive':`Locked until Level ${Math.min(level+1,5)}`) : t('Locked until it reaches the next item level.', 'Закреплена, пока не получит следующий уровень.')}</small></p>
       : courtNoir ? <div className="cn-target-picks" data-testid="cn-owned-targets">
         {eligibleSlots.length>1&&<><small>Choose an owned slot</small><GearSlotPicker slots={eligibleSlots} picked={model.slot} testId="cn-upgrade-slots" itemPrefix="cn-upgrade-slot" onPick={chooseSlot} disabled={disabled}/></>}
         {slotChoices.length>1&&<><small>{SLOT.en[model.slot]} · {slotChoices.length} eligible models</small><ItemPick label={`Owned ${SLOT.en[model.slot]} upgrade choices`} testId="cn-change-target" picked={target} disabled={disabled} onPick={id=>selectUpgradeTargetModel(id,onPick??setPicked,()=>targetIdentityRef.current)} t={t} compact showStatus
@@ -115,12 +117,12 @@ export function UpgradeTargetPanel({ state, openedCases, t, disabled, buy, picke
       <details className="cn-library-more" data-testid="cn-target-fit-details"><summary>Exact kit comparison</summary>{fullFit}</details>
     </> : <>{fullFit}{fitButton}</>}
   </div>;
-  const progress = <p className="x2-small" style={{ margin: 0 }} data-testid="upgrade-target-progress">
+  const progress = p.manualMergeV1 ? <><ManualMergeMeter archive={p} id={target} visibleCases={openedCases??p.cases}/><small>Claim upgrades in Collection when ready.</small></> : <p className="x2-small" style={{ margin: 0 }} data-testid="upgrade-target-progress">
       {courtNoir && !ru ? (next === undefined ? 'Maximum level' : <span className="cn-copy-progress-line"><b>Level {level} → {Math.min(level+1,5)}</b><span><strong>{c}/{next} exact copies</strong></span></span>) : t(`Item level ${level} · +${displayMasteryRate(masteryItemRate(p,target,c),ru)}% to its bonuses`, `Уровень ${MASTERY_ROMAN[level - 1]} · +${displayMasteryRate(masteryItemRate(p,target,c),ru)}% к бонусам`)}
       {!courtNoir && next !== undefined && <> · {t(`level ${level+1} at ${next} ${next === 1 ? 'copy' : 'copies'} (${c}/${next})`, `уровень ${(MASTERY_ROMAN as readonly string[])[level]} — копий ${c} из ${next}`)}</>}
       {next !== undefined && <progress value={c} max={next} aria-label={t('Copies toward next level', 'Копии до следующего уровня')} style={{ display: 'block', width: '100%' }} />}
     </p>;
-  const caseHint = world ? <p className="x2-small" style={{ margin: 0 }}>{courtNoir?'Copies level up automatically. Targeted case · copy not guaranteed.':'A case opened for this item turns duplicates of the same rarity into its copies.'}</p> : rule;
+  const caseHint = world ? <p className="x2-small" style={{ margin: 0 }}>{courtNoir?(p.manualMergeV1?'Exact copies are saved. Targeted case · copy not guaranteed.':'Copies level up automatically. Targeted case · copy not guaranteed.'):'A case opened for this item turns duplicates of the same rarity into its copies.'}</p> : rule;
   const purchase = <button type="button" className="x2-btn" data-testid="upgrade-target-buy" disabled={disabled || !can} onClick={() => buy(target)}>
       {courtNoir && p.ppHalf < price*2 ? `Need ${price-p.ppHalf/2} PP · ${p.ppHalf/2}/${price}` : p.ppHalf < price * 2 ? t(`Save PP · ${p.ppHalf / 2}/${price}`, `Накопите PP · ${p.ppHalf / 2}/${price}`) : t(`Open targeted Sport case · ${price} PP`, `Открыть целевой спорт-кейс · ${price} PP`)}
     </button>;

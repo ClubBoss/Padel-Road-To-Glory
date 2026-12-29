@@ -1,3 +1,4 @@
+import { isClubPair } from '../liveSettlement/threePairRoster';
 import { UnfinishedFinalVenueArt } from '../megaWave2/ClosedAlphaWorld';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { BookOpen, ChevronRight } from 'lucide-react';
@@ -6,7 +7,6 @@ import { canPlayChampion, deltaTourUnlocked, type DeltaState } from '../w19/delt
 import { resolvePartnerPortrait } from '../waveX/waveXAssets';
 import { livingDestination } from '../waveX2/livingCareerProgress';
 import { livingArenaAvailable, sportingGoal } from '../waveX2/waveX2Model';
-import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { isStoryResult, livingStory, type LivingStoryResult } from './storyModel';
 import { JournalClubAlbum } from './JournalClubAlbum';
 import { JournalFinalSlip } from './JournalFinalSlip';
@@ -123,7 +123,7 @@ export function LivingStoryJournal({ state, ru, seen = 0, onSeen, expanded, onTo
   // Only Career supplies the current named ordinary route. The opener is
   // skippable and may lead to existing Matchday, not to a guessed/locked set.
   const hasOpeningSetup = restoredCanon && state.cleared === 0 &&
-    FRONTIERS[0]?.ordinaryRivals.some(pair => pair.name === currentOrdinaryRival);
+    isClubPair(0, currentOrdinaryRival);
   const canOpenMatchday = (entry.id > 0 || hasOpeningSetup) && entry.id === latest.id &&
     !state.draft && !state.tour?.active && !arenaNext && onOpenNext;
   const crownRival = canOpenMatchday && restoredCanon && (entry.id === 5 || entry.id === 6) ? postCrownOrdinaryRival : undefined;

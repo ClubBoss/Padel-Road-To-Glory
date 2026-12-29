@@ -243,7 +243,7 @@ export function applyCandidateLive(save: CandidateSave, record: LiveMatchRecord,
   const offerPermitted = racketChoice && save.rpg && save.delta.athlete.economy.ledgerVersion === 2 &&
     draft && !draft.champion && !draft.arenaEvent && !save.delta.tour?.active && !save.delta.trialPartner &&
     !save.crownSeries?.active && draft.partnerId === save.delta.athlete.selectedPartnerId &&
-    isNamedOrdinaryPair(save.delta.cleared,draft.rivalName) &&
+    isNamedOrdinaryPair(save.delta.cleared,draft.rivalName,draft.thirdPairV1) &&
     (isIntegratedRpgMark(draft.heroMasteryV1) || (!hasHeroMasteryMark(draft) && !hasOpponentPolicyMark(draft)));
   const archive = offerPermitted && save.delta.archive && next.archive
     ? awardRacketChoiceV1(save.delta.archive,next.archive,next.matchSeq,record.matchId,record.setup.heroMasteryV1 === INTEGRATED_RPG_V5 ? 2 : 1) : next.archive;
@@ -375,7 +375,7 @@ function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: s
     }));
     if (replay.ok && before.matchSeq===0 && before.cleared===0 && delta.cleared===0 &&
         setup.seq===1 && setup.frontierIndex===0 && !before.trialPartner && !setup.champion && !setup.bo3Leg &&
-        isNamedOrdinaryPair(setup.frontierIndex,setup.rivalName) && replay.athleteGlass) {
+        isNamedOrdinaryPair(setup.frontierIndex,setup.rivalName,setup.thirdPairV1) && replay.athleteGlass) {
       verifiedFirstGlassLessons.set(result,Object.freeze({matchId,rival:setup.rivalName,career:before.athlete.createdAtMs}));
     }
     if (replay.ok && replay.outcome.winner === 'far' && !setup.champion && !setup.bo3Leg &&
@@ -596,6 +596,12 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
     const now=season(markers.delta),then=parsed.result?.source==='live'?season(markers.preparation):undefined;
     if(now&&(now[0]!==now[1]||now[0]&&(allowClubSeason!==1||allowUnifiedWorld!==1))||then&&now&&(then[0]!==now[0]||then[1]!==now[1])||
        [parsed,parsed.rpg,parsed.result,parsed.result?.record,parsed.result?.record?.setup,parsed.interrupted].some(v=>v&&(Object.hasOwn(v,'clubRatingV1')||Object.hasOwn(v,'dailyWinsV1'))))return null;
+    // Three pairs and the manual upgrade belong to the same new careers, and only they carry such a set or such a claim.
+    const three=markers.delta?.clubRatingV1?.pairs===3,manual=(d:typeof markers.delta)=>Object.hasOwn(d?.archive??{},'manualMergeV1');
+    if(now&&(manual(markers.delta)!==three||three&&!now[0])||then&&((markers.preparation?.clubRatingV1?.pairs===3)!==three||manual(markers.preparation)!==three)||
+       !three&&[markers.delta?.draft,markers.preparation?.draft,parsed.result?.record?.setup,parsed.interrupted?.finished?.setup].some(v=>v&&Object.hasOwn(v,'thirdPairV1'))||
+       [parsed,parsed.rpg,parsed.result,parsed.result?.record,parsed.result?.record?.setup,parsed.result?.preparationRpg,parsed.interrupted,parsed.interrupted?.checkpoint,parsed.interrupted?.finished,parsed.interrupted?.finished?.setup,
+        markers.delta,markers.delta?.draft,markers.preparation,markers.preparation?.draft].some(v=>v&&Object.hasOwn(v,'manualMergeV1')))return null;
     if(allowClub4Changeover!==undefined ? !club4 || !unified || parsed.club4ChangeoverV1!==1 : Object.hasOwn(parsed,'club4ChangeoverV1'))return null;
     if(!club4&&[parsed.result?.record?.changeover,parsed.interrupted?.checkpoint?.changeover,parsed.interrupted?.finished?.changeover].some(v=>v?.version===2))return null;
     if(allowRegionalRotation!==undefined

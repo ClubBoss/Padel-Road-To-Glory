@@ -1,3 +1,6 @@
+import { manualMergeProgress } from '../bplus/manualMerge';
+import type { ClaimManualMerge } from './ManualMergePresentation';
+import { pairsOf, threePairCard } from '../liveSettlement/threePairRoster';
 import { quickMatchPairs, quickMatchSetup } from './quickMatch';
 import { PadelBallIcon } from '../careerWorld/PadelBallIcon';
 import { contractChallenge, nextPartnerTrial } from './careerChallenge';
@@ -382,6 +385,7 @@ export function WaveX2CareerView({
   onReopen,
   onDismissReward,
   onDevelop,
+  onManualMerge,
   applyMatchRecipe,
   equipmentMasteryPanel,
   startPreparedEarth,
@@ -472,6 +476,8 @@ export function WaveX2CareerView({
   onReopen?: () => void | Promise<void>;
   onDismissReward: (committedPreparation?: DeltaState) => void;
   onDevelop: (fn: (s: DeltaState) => DeltaState) => Promise<DeltaState | undefined>;
+  /** Careers that upgrade items by hand; absent while a set or a cup is open. */
+  onManualMerge?: (id: ModelId, level: number, revision: number) => Promise<DeltaState | undefined>;
   applyMatchRecipe?: (recipe: MatchRecipe, rival: string) => Promise<boolean>;
   startPreparedEarth?: () => Promise<string | undefined>;
   rankedCompetition?: {
@@ -682,7 +688,7 @@ export function WaveX2CareerView({
   const staminaMatchday = staminaCareer && matchdayIntent?.live && !matchdayIntent.champion &&
     !matchdayIntent.arenaEvent && !matchdayIntent.elite && !state.tour?.active && !state.trialPartner &&
     !crownSeries?.book?.active && state.athlete.economy.ledgerVersion === 2 && Boolean(d23RivalProfilePair(matchdayIntent.rivalName)) &&
-    (isNamedOrdinaryPair(state.cleared, matchdayIntent.rivalName) ||
+    (isNamedOrdinaryPair(state.cleared, matchdayIntent.rivalName, threePairCard(state.cleared, matchdayIntent.rivalName) ? 1 : undefined) ||
       (postCrownLive && Boolean(postCrownOrdinaryLivePair(state, matchdayIntent.rivalName))));
   useEffect(() => {
     if (preparationNamespace && preparation && !preparedChoice &&
@@ -1542,7 +1548,7 @@ export function WaveX2CareerView({
   const journalMatchday = matchdayIntent === undefined ? next : matchdayIntent;
   const journalOrdinaryRival = journalMatchday?.live && !journalMatchday.champion && !journalMatchday.arenaEvent &&
     journalMatchday.ordinaryName === journalMatchday.rivalName &&
-    FRONTIERS[state.cleared]?.ordinaryRivals.some(pair => pair.name === journalMatchday.rivalName)
+    pairsOf(state, state.cleared).some(pair => pair.name === journalMatchday.rivalName)
     ? journalMatchday.rivalName : undefined;
   const journalCrownRival = careerEvolution && integratedRpg && postCrownLive
     ? postCrownJournalRival(state, journalMatchday) : undefined;
@@ -1820,6 +1826,13 @@ export function WaveX2CareerView({
   const unboxedReceipt = unboxed?.kind === 'daily' ? state.archive?.cases.find(c => c.kind === 'daily' && c.seq === unboxed.seq) : unboxed?.kind === 'earned'
     ? state.archive?.cases.find(c => c.kind === 'earned' && c.seq === unboxed.seq && c.milestone === unboxed.milestone)
     : undefined;
+  /** One level of one item, only from copies the player has already seen, and only for the save the button was drawn from. */
+  const upgradeItem: ClaimManualMerge | undefined = state.archive?.manualMergeV1 && onManualMerge && !disabled && !worldBlocked && !state.draft ? async (id, revision, level) => {
+    const p = state.archive!, now = manualMergeProgress(p, id, p.cases.filter(c => !sealed.includes(c)));
+    if (p.revision !== revision || !now.ready || now.level !== level) return false;
+    const after = (await onManualMerge(id, level, revision))?.archive;
+    return Boolean(after && manualMergeProgress(after, id).level === level + 1);
+  } : undefined;
   const caseRow = !showReward && sealed.length > 0 && !state.draft ? <CaseRow count={sealed.length} disabled={worldBlocked} onOpen={() => openOne(sealed[0]!)} /> : undefined;
   const worldCareer = incremental?.inc.world ? careerGoals(state, convergence?.rpg, incremental.inc, homeVeteranProgress, Boolean(rankedWorldContext), reputationCups, false,!ru&&worldSeason?{season:worldSeason,plan,waitingCases:sealed.length,allowVeteran:Boolean(homeVeteranProgress)}:undefined) : undefined;
   const worldNext = worldCareer?.goals[0];
@@ -3080,7 +3093,7 @@ export function WaveX2CareerView({
       {comfort && !modal && <ComfortSheet muted={muted} files={careerFiles} trial={trial} onSound={toggleMute} onClose={() => setComfort(false)}
         {...(living2 ? { onMore: () => { setComfort(false); go('home'); window.setTimeout(() => openDeck('cw-home-deck', 'more'), 80); } } : {})}
         language={<a href={languageHref} lang={ru ? 'en' : 'ru'} data-testid="cw-comfort-language" onClick={changeLanguage}>{ru ? 'English' : 'Русский (unfinished)'}</a>} />}
-      {unboxedReceipt && <CaseOpening courtNoir={courtNoir} key={unboxedReceipt.seq} receipt={unboxedReceipt} state={state} disabled={worldBlocked} onClose={() => setUnboxed(current => current?.seq === unboxedReceipt.seq ? undefined : current)}
+      {unboxedReceipt && <CaseOpening {...(state.archive?.manualMergeV1 ? { revealed: state.archive.cases.filter(c => !sealed.includes(c)), onUpgrade: upgradeItem } : {})} courtNoir={courtNoir} key={unboxedReceipt.seq} receipt={unboxedReceipt} state={state} disabled={worldBlocked} onClose={() => setUnboxed(current => current?.seq === unboxedReceipt.seq ? undefined : current)}
         firstJourney={state.matchSeq <= 12 && unboxedReceipt.kind === 'earned' && unboxedReceipt.milestone === 'milestone:first-win'} rpg={convergence?.rpg}
         remaining={!showReward ? sealed.length : 0} onNext={!showReward && sealed.length > 0 ? () => openOne(sealed[0]!) : undefined}
         onWear={async id => (await onDevelop(s => s.archive ? equipArchiveModel(s, id, s.archive.revision) : s))?.archive?.equipped[archiveModel(id).slot] === id} />}
@@ -3260,7 +3273,7 @@ export function WaveX2CareerView({
               } : undefined}
             choose={model=>chooseRacket?.(model)}/>}
         {tab === 'athlete' && (
-          <WaveX2Athlete sealedCases={sealed}
+          <WaveX2Athlete sealedCases={sealed} onClaimManualMerge={upgradeItem}
             livingTraining={livingSheet || undefined}
             livingGearReq={livingGearReq}
             gearTiles={Boolean(incremental?.inc.world)} {...(incremental?.inc.world ? { sectionOpen, gearEarnedCaseRow: athleteTab === 'equipment' ? caseRow : undefined, openingStrip: <>{(!freshSection || ['gear', 'talents', 'partner'].includes(freshSection)) && worldStrip}</>, pairStory: (id: string) => <PairStory id={id} inc={incremental!.inc} state={state} ru={t('en','ru') === 'ru'} /> } : {})} partnerRanks={personalRank&&Object.fromEntries(personalRank.people.filter(p=>p.partner).map(p=>[p.partner!,p]))}
@@ -3950,7 +3963,7 @@ export function WaveX2CareerView({
                   available={Boolean(crownMastery.available && postCrownLive && !disabled && !pendingPlay && !modal && preparationNamespace)}
                   start={crownMastery.start} prepare={prepareCrownMasteryRival}
                   rivalPolicy={rivalName => d23RivalPolicyForOrdinaryLive(
-                    {frontierIndex:deltaFrontier(state).index,rivalName,champion:false},
+                    {frontierIndex:deltaFrontier(state).index,rivalName,champion:false,...(threePairCard(state.cleared,rivalName)?{thirdPairV1:1 as const}:{})},
                     Boolean(developmentPreparationEnabled && postCrownLive && !state.draft && postCrownOrdinaryLivePair(state,rivalName)),
                   )}
                   training={{axis: round=>reviewWinningTraining(round)?.axis,open:openWinningTraining}}

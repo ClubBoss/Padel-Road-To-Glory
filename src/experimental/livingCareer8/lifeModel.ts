@@ -1,3 +1,4 @@
+import { pairsOf } from '../liveSettlement/threePairRoster';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { recordedSets, type SetRecord } from '../livingWorld7/worldModel';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
@@ -113,7 +114,7 @@ export interface RivalSignature { name: string; record: SetRecord }
 export function rivalSignatures(state: DeltaState): { best?: RivalSignature; toughest?: RivalSignature } {
   const rows: RivalSignature[] = [];
   for (const club of FRONTIERS.slice(0, Math.min(FRONTIERS.length, state.cleared + 1))) {
-    for (const p of [...club.ordinaryRivals, club.champion]) {
+    for (const p of [...pairsOf(state, club.index), club.champion]) {
       const record = recordedSets(state, p.name);
       if (record) rows.push({ name: p.name, record });
     }

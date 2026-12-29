@@ -1,5 +1,6 @@
+import { claimedMasteryCopies } from '../bplus/manualMerge';
 import { ARCHIVE_SLOTS, type ArchiveProgress, type ArchiveSlot, type ModelId } from '../bplus/archive';
-import { EQUIPMENT_MASTERY_THRESHOLDS, masteryCopies, masteryLevel } from '../bplus/equipmentMastery';
+import { EQUIPMENT_MASTERY_THRESHOLDS, masteryLevel } from '../bplus/equipmentMastery';
 
 /**
  * Road to 8.0 RPG TEST: late chests mostly bring duplicates, and duplicates raise the item level of a model
@@ -10,7 +11,7 @@ export type KitItem = Readonly<{ slot: ArchiveSlot; id: ModelId; level: number; 
 export type KitView = Readonly<{ items: readonly KitItem[]; next?: KitItem; maxed: number; bench: readonly Readonly<{ id: ModelId; level: number }>[] }>;
 export function kitView(p: ArchiveProgress | undefined): KitView | undefined {
   if (!p || p.equipmentMastery !== 1) return;
-  const copies = masteryCopies(p.cases);
+  const copies = claimedMasteryCopies(p);
   const items = ARCHIVE_SLOTS.flatMap(slot => {
     const id = p.equipped[slot];
     if (id === undefined) return [];

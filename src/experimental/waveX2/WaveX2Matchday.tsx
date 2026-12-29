@@ -1,3 +1,4 @@
+import { pairsOf, threePairCard } from '../liveSettlement/threePairRoster';
 import { contractMatchHint, type ContractChallenge } from './careerChallenge';
 import { MatchDisclosure } from './MatchDisclosure';
 import { ordinaryKitBonus } from './gearCompare';
@@ -13,8 +14,7 @@ import { PracticeHub, type FriendlyPair } from '../careerWorld/PracticeHub';
 import { addShotStar, readShotStars } from '../careerWorld/shotStars';
 import type { ShotDrill } from '../livePractice/ShotDrillResult';
 import { shotDrillSetup } from '../livePractice/shotDrillSetup';
-import { stageSetup, type LoadedSetup } from '../livePractice/careerSetup';
-import { physicalBuildsV1 } from '../livePractice/physicalV1';
+import type { LoadedSetup } from '../livePractice/careerSetup';
 import { starsOf, STARS } from '../careerWorld/rivalStars';
 import { planMatchupRead, rivalTendency } from '../careerWorld/matchupScout';
 import type { RivalMemory } from '../careerWorld/model';
@@ -431,7 +431,7 @@ export function WaveX2Matchday({
   const showSessionNote = canPauseAndLeave && clubhouse && matchProgram && liveOnly && live &&
     !draft && !invalid && !disabled && !pending && !isTitle && !arenaEvent && !intent?.elite && !tour &&
     state.archive?.mode === 'sport-stable' && Boolean(state.development && intent?.live &&
-      intent.ordinaryName === rivalName && FRONTIERS[state.cleared]?.ordinaryRivals.some(r => r.name === rivalName));
+      intent.ordinaryName === rivalName && pairsOf(state, state.cleared).some(r => r.name === rivalName));
   const firstLiveHelp = Boolean(clubhouse && matchProgram && state.matchSeq === 0 && state.cleared === 0 &&
     intent?.live && !draft && !invalid && !disabled && !pending && !isTitle && !arenaEvent &&
     !tour && !intent.elite && intent.ordinaryName === rivalName && ordinary.some(pair => pair.name === rivalName));
@@ -521,7 +521,7 @@ export function WaveX2Matchday({
           'Сыграть можно, но победа с этим планом не засчитается в Тур стилей.')
     : undefined;
   const rivalPolicy = integratedSporting && (pairPlan || crownLiveChoice) && !draft && !isTitle && !arenaEvent && !tour && !selection.elite
-    ? d23RivalPolicyForOrdinaryLive({frontierIndex:frontier.index, rivalName, champion:false}, true) : undefined;
+    ? d23RivalPolicyForOrdinaryLive({frontierIndex:frontier.index, rivalName, champion:false,...(threePairCard(frontier.index,rivalName)?{thirdPairV1:1 as const}:{})}, true) : undefined;
   const rivalProfileBrief = rivalPolicy ? d23RivalProfileBrief(rivalName, t) : undefined;
   const baseOtherPlan = pairPlan ? (pairPlan.rivalStyle === 'defensive'
     ? t(`${rivalName} tend to set up deeper.`, `${rivalName} чаще располагаются в глубине.`)
@@ -564,7 +564,7 @@ export function WaveX2Matchday({
   const premiumSportingProjection = Boolean(premiumVisual && releaseQuery && premiumSport4Enabled(releaseQuery) && combinedSportingWarmup === 3);
   const showShotRehearsal = Boolean(!releaseQuery?.has('offline') && !releaseQuery?.has('localoffline') && freshMatchup && matchProgram && !invalid && !disabled && !pending &&
     !allCleared && !isTitle && !arenaEvent && !tour && !state.training && !earthRemainingMs && !selection.elite && intent?.live &&
-    intent.ordinaryName === rivalName && FRONTIERS[state.cleared]?.ordinaryRivals.some(rival => rival.name === rivalName));
+    intent.ordinaryName === rivalName && pairsOf(state, state.cleared).some(rival => rival.name === rivalName));
   // Keep the initial Home bundle and historical profiles lazy. Only warm the
   // ordinary court when the unified player's actual Matchday is eligible.
   const warmCourt = Boolean(releaseQuery && !releaseQuery.has('proof') &&

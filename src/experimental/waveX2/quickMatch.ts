@@ -1,3 +1,4 @@
+import { pairsOf } from '../liveSettlement/threePairRoster';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { CourtSide } from '../../core/types';
 import type { RpgState } from '../../lib/legacies/progression';
@@ -11,7 +12,7 @@ import { FRONTIERS } from '../w181/idleBattlerEngine';
  * it has no recorder, so nothing can be won or lost, and the career is only read. */
 export function quickMatchPairs(state: DeltaState): FriendlyPair[] {
   if (state.draft || state.tour?.active || state.trialPartner || state.sportResearch || !state.development) return [];
-  return FRONTIERS.slice(0, state.cleared + 1).flatMap((f, club) => f.ordinaryRivals.map(r => ({ club, rival: r.name, style: r.style }))).reverse();
+  return FRONTIERS.slice(0, state.cleared + 1).flatMap((_, club) => pairsOf(state, club).map(r => ({ club, rival: r.name, style: r.style }))).reverse();
 }
 export function quickMatchSetup(state: DeltaState, rpg: RpgState, pair: Pick<FriendlyPair, 'club' | 'rival'>, plan: MatchPlan, side: CourtSide | undefined, session: string): LoadedSetup | undefined {
   if (!/^[A-Za-z0-9-]+$/.test(session) || !DELTA_PLANS.includes(plan) || !quickMatchPairs(state).some(p => p.club === pair.club && p.rival === pair.rival)) return;

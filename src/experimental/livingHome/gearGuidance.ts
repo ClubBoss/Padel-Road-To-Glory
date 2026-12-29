@@ -1,5 +1,6 @@
+import { claimedMasteryCopies } from '../bplus/manualMerge';
 import { archiveModel,archivePrice,archiveTier,racketRoleOf,type ArchiveSlot,type ArchiveTier,type ModelId } from '../bplus/archive';
-import { masteryCopies } from '../bplus/equipmentMastery';
+import { } from '../bplus/equipmentMastery';
 import { kitItems,kitPoints } from '../bplus/kitPoints';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
@@ -33,7 +34,7 @@ export function earnedGearRoute(d:DeltaState,plan:MatchPlan):RewardRoute|undefin
 export function gearGuidance(d:DeltaState,needed:number,plan:MatchPlan,waitingCases=0):GearGuidance|undefined{
   const archive=d.archive;
   if(!d.livingV1||!archive||d.draft||d.tour?.active)return;
-  const copies=masteryCopies(archive.cases),worn=kitItems(archive,archive.equipped,copies),before=total(worn);
+  const copies=claimedMasteryCopies(archive),worn=kitItems(archive,archive.equipped,copies),before=total(worn);
   if(Math.floor(before)>=needed)return;
   // Reveal earned prizes before comparing or shopping. The unopened receipt may
   // have a new item or a Merge step whose discovery the player has banked.

@@ -87,7 +87,7 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
       {target && <span className="x2-small" data-testid="wx-past-series-target">{t('You were looking for:', 'Вы искали:')} <strong>{archiveModelName(t,target,true)}</strong></span>}
       {target&&<CollectionDesiredChance state={state} id={target} t={t} ru={ru}/>}
       {!casual&&<span className="x2-small">{archive.equipmentMastery
-        ? t(`One random item, guaranteed Cash and a chance of bonus PP. Exact copies upgrade items automatically. Unowned models remaining: ${pool.length}.`,
+        ? t(`One random item, guaranteed Cash and a chance of bonus PP. Exact copies ${archive.manualMergeV1?'are saved for upgrades.':'upgrade items automatically.'} Unowned models remaining: ${pool.length}.`,
           `Один случайный предмет, гарантированные деньги и шанс бонусных PP. Точные дубликаты развивают предмет до максимума. Несобранных моделей: ${pool.length}.`)
         : pool.length
         ? t(`One random item. ${pool.length} unowned models remain in this series; no specific item is guaranteed. A duplicate pays Cash.`,

@@ -1,3 +1,4 @@
+import { claimedMasteryCopies } from './manualMerge';
 import type { PrimaryAxes } from '../../core/types';
 import {ARCHIVE_SLOTS,archiveBaseBudget,archiveFamilyId,archiveScale,nextMasteryRarity,projectArchiveBudget,racketRoleOf} from './archive';
 import type { ArchiveCase, ArchiveLoadout, ArchiveProgress, ArchiveTier, ModelId } from './archive';
@@ -54,7 +55,7 @@ export function masteryLoadoutBonus(p:ArchiveProgress, kit:ArchiveLoadout | unde
   projectBudget:(value:ReturnType<typeof archiveBaseBudget>)=>PrimaryAxes=zeroBaseProjection):PrimaryAxes {
   const sum={power:0,agility:0,control:0};
   if(p.equipmentMastery!==1)return sum;
-  const copies=projectedCopies??masteryCopies(p.cases);
+  const copies=projectedCopies??claimedMasteryCopies(p);
   // Rebuild the lower-grade part of the frozen kit at its effective scale, then subtract
   // its ORIGINAL rounded base. Independent per-item rounding would break V vs next I.
   if(p.rarityOverlapV1===1 && Object.values(kit??{}).some(id=>(copies.get(id)??0)>0&&nextMasteryRarity(id))){
@@ -103,7 +104,7 @@ export function masteryLoadoutBonus(p:ArchiveProgress, kit:ArchiveLoadout | unde
 
 /** Exact observed chest boundary; later duplicates must not change historical presentation. */
 export function masteryDuplicateOutcome(p:ArchiveProgress|undefined, receipt:ArchiveCase, id:ModelId) {
-  if(p?.equipmentMastery!==1 || !receipt.masteryChest || !receipt.draws.some(draw=>draw.duplicate&&draw.id===id))return;
+  if(p?.equipmentMastery!==1 || p.manualMergeV1 || !receipt.masteryChest || !receipt.draws.some(draw=>draw.duplicate&&draw.id===id))return;
   const index=p.cases.indexOf(receipt);
   if(index<0)return;
   const before=masteryCopies(p.cases.slice(0,index)).get(id)??0;

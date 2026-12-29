@@ -1,3 +1,6 @@
+import { claimedMasteryCopies,manualMergeProgress,visibleManualMergeCount } from '../bplus/manualMerge';
+import { ManualMergeClaimPanel,type ClaimManualMerge } from './ManualMergePresentation';
+import './manualMergePresentation.css';
 import { CaseInside, CaseShopHero, seriesOwned } from '../careerWorld/CaseInside';
 import { careerWorldPage } from '../careerWorld/flag';
 import { unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
@@ -183,7 +186,7 @@ export function WaveX2Athlete({
   onBuildChoice,
   careerBuildCard, careerPlanLabel,
   preferKitAxis,
-  onBuyCase,
+  onBuyCase, onClaimManualMerge,
   onOpenPastSeriesCase,
   onCommission,
   onTrainAxis,
@@ -233,7 +236,7 @@ export function WaveX2Athlete({
   onConfirmKitFitting?: (fitting: KitFitting) => Promise<boolean>;
   onOpenPastSeriesCase?: OpenPastSeriesCase;
   onCommission?: (id: ModelId, revision:number) => Promise<boolean> | void;
-  onBuyCase: (request: ArchiveRequest, revision?:number) => Promise<boolean> | void;
+  onBuyCase: (request: ArchiveRequest, revision?:number) => Promise<boolean> | void; onClaimManualMerge?:ClaimManualMerge;
   /** Slot to open first, e.g. the slot of an item just equipped from a reward. */
   focusSlot?: ArchiveSlot;
   gearMatch?: RewardGearMatch;
@@ -524,7 +527,8 @@ export function WaveX2Athlete({
   const collectionMastery = useCollectionMastery();
   // The drawer can browse only opened receipts. Never pass this display ledger to buy/equip.
   const seenCases = archive && sealedCases?.length ? archive.cases.filter(c => !sealedCases.includes(c)) : archive?.cases;
-  const copies = mastery ? masteryCopies(seenCases ?? mastery.cases) : undefined;
+  const copies = mastery ? (mastery.manualMergeV1?claimedMasteryCopies(mastery):masteryCopies(seenCases ?? mastery.cases)) : undefined;
+  const readyUpgrades=visibleManualMergeCount(archive,seenCases);
   const styleArchive = alphaPresentation && mastery?.outfitStyles === 1 ? mastery : undefined;
   const wornStyle = styleArchive ? activeAlphaOutfitStyle(styleArchive) : undefined;
   const styleBonus = wornStyle ? outfitStyleLiveBonus(styleArchive) : undefined;
@@ -579,9 +583,10 @@ export function WaveX2Athlete({
     const grade = id ? archiveModel(id).grade : undefined;
     const wornLevel = (alphaPresentation || premiumWardrobe) && kit && id && copies ? (ru ? MASTERY_ROMAN[masteryLevel(copies.get(id) ?? 0) - 1] : String(masteryLevel(copies.get(id) ?? 0))) : undefined;
     const glanceCard = courtNoir && !ru && gearTiles && kit && Boolean(copies);
-    const copyCount = id && copies ? copies.get(id) ?? 0 : undefined;
-    const copyLevel = copyCount === undefined ? undefined : masteryLevel(copyCount);
-    const copyNext = copyLevel === undefined || copyLevel === 5 ? undefined : EQUIPMENT_MASTERY_THRESHOLDS[copyLevel];
+    const manualCopy=id&&mastery?.manualMergeV1?manualMergeProgress(mastery,id,seenCases??mastery.cases):undefined;
+    const copyCount = manualCopy?manualCopy.copies:id && copies ? copies.get(id) ?? 0 : undefined;
+    const copyLevel = manualCopy?.level??(copyCount === undefined ? undefined : masteryLevel(copyCount));
+    const copyNext = manualCopy?(manualCopy.level===5?undefined:manualCopy.next):copyLevel === undefined || copyLevel === 5 ? undefined : EQUIPMENT_MASTERY_THRESHOLDS[copyLevel];
     const copyLabel = copyCount === undefined ? undefined : copyNext === undefined ? 'Maximum level' : `${copyCount}/${copyNext} exact copies`;
     const art = slotArt(s, id);
     const hasOwnedUpgrade = Boolean(clubhouse && kit && !disabled && !state.draft && !state.tour?.active && ownedUpgradeForSlot(s));
@@ -599,6 +604,7 @@ export function WaveX2Athlete({
         data-equipped-model={id ?? 'starter'}
         data-cn-slot-card={glanceCard || undefined}
         data-owned-upgrade={hasOwnedUpgrade || undefined}
+        data-mm-ready={manualCopy?.ready || undefined}
         data-pilot-icon={art.pilotPixelArt ? 'yes' : undefined}
         aria-pressed={slot === s}
         aria-label={`${SLOT[lang][s]}: ${id ? archiveModelName(t, id) : t('starter', 'стартовый')}${wornLevel ? ' · ' + t('Level', 'Уровень') + ' ' + wornLevel : ''}${glanceCard && copyLabel ? ' · ' + copyLabel : ''}${hasOwnedUpgrade ? ' · ' + upgradeLabel : ''}`}
@@ -751,17 +757,19 @@ export function WaveX2Athlete({
     const count=equippedId&&copies?copies.get(equippedId)??0:undefined;
     const level=count===undefined?undefined:masteryLevel(count);
     const next=level===undefined||level===5?undefined:EQUIPMENT_MASTERY_THRESHOLDS[level];
+    const manualQuote=equippedId&&mastery?.manualMergeV1?manualMergeProgress(mastery,equippedId,seenCases??mastery.cases):undefined;
     const copiesAction=Boolean(equippedId&&canOpenTarget(equippedId));
     const setHave=model&&archive?ARCHIVE_SLOTS.filter(s=>archive.owned.some(id=>archiveFamilyId(id)===`${model.tier}:${s}:${model.grade}`)).length:undefined;
     return <section className="cn-locker-selection" data-testid="cn-locker-selection">
       <div className="cn-locker-item-name"><strong>{equippedId?archiveShortName(t,equippedId).join(' '):`Starter ${SLOT.en[slot]}`}</strong>
         <span>{model?`${SLOT.en[slot]} · T${model.tier} · ${archiveRarityName(t,model.grade)}`:'No item bonus yet'}</span></div>
-      {level!==undefined&&<div className="cn-locker-copy" data-testid="pv-wardrobe-merge">
+      {manualQuote&&mastery&&equippedId&&<ManualMergeClaimPanel compact key={equippedId} archive={mastery} id={equippedId} visibleCases={seenCases??mastery.cases} claim={onClaimManualMerge} disabled={disabled||Boolean(state.draft)||Boolean(state.tour?.active)}/>}
+      {!manualQuote&&level!==undefined&&<div className="cn-locker-copy" data-testid="pv-wardrobe-merge">
         <strong>Level {level}</strong><span>{next===undefined?'Maximum level':`${count}/${next} copies to Level ${level+1}`}</span>
         {next!==undefined&&<progress className="cn-merge-progress" data-testid="cn-merge-progress" aria-label="Copies toward the next item level" value={Math.min(count??0,next)} max={next}/>}
       </div>}
       <div className="cn-locker-actions">
-        {alternatives>0 ? <button type="button" className="x2-cta is-block" data-testid="cn-compare-owned" aria-label={`Compare ${alternatives} owned ${alternatives===1?'option':'options'} for ${SLOT.en[slot]}`} onClick={e=>compareOwnedFromCard(e.detail===0)}>Compare {alternatives} owned</button>
+        {manualQuote?.ready ? null : alternatives>0 ? <button type="button" className="x2-cta is-block" data-testid="cn-compare-owned" aria-label={`Compare ${alternatives} owned ${alternatives===1?'option':'options'} for ${SLOT.en[slot]}`} onClick={e=>compareOwnedFromCard(e.detail===0)}>Compare {alternatives} owned</button>
           : equippedId&&copiesAction?<button type="button" className="x2-cta is-block" data-testid="wx-gear-upgrade-target" data-model={equippedId} onClick={()=>openUpgradeTarget(equippedId)}>Find copies</button>
           : !model?<button type="button" className="x2-cta is-block" data-testid="cn-starter-open-cases" onClick={()=>{bringTool(casesRef.current);casesRef.current?.focus({preventScroll:true});}}>Find gear</button>
           : <span className="cn-locker-status">{level===5?'Maximum level':'Equipped'}</span>}
@@ -799,7 +807,8 @@ export function WaveX2Athlete({
               </p>
             </div>}
 
-            {premiumWardrobe && kit && equippedId && copies && (() => {
+            {!locker&&premiumWardrobe&&kit&&equippedId&&mastery?.manualMergeV1&&<ManualMergeClaimPanel key={equippedId} archive={mastery} id={equippedId} visibleCases={seenCases??mastery.cases} claim={onClaimManualMerge} disabled={disabled||Boolean(state.draft)||Boolean(state.tour?.active)}/>}
+            {premiumWardrobe && kit && equippedId && copies && !mastery?.manualMergeV1 && (() => {
               const count=copies.get(equippedId)??0, level=masteryLevel(count), next=level === 5 ? undefined : EQUIPMENT_MASTERY_THRESHOLDS[level];
               const wornRate = !ru && !courtNoir && level > 1 && mastery ? masteryItemRate(mastery, equippedId, count) : 0;
               const MergeReadout = courtNoir ? 'div' : 'p';
@@ -847,7 +856,7 @@ export function WaveX2Athlete({
   const targetPanel = <UpgradeTargetPanel openedCases={seenCases} courtNoir={courtNoir && !ru} state={state} t={t} ru={ru} disabled={disabled||equipAttempt?.phase==='saving'} picked={selectedUpgradeTarget}
             onPick={setSelectedUpgradeTarget} reviewFit={clubhouse&&convergence&&onConfirmKitFitting?reviewOwnedItem:undefined}
             buy={id=>void buyCase({kind:'sport',upgradeTarget:id})}/>;
-  const collectionPanel = <CollectionPanel openedCases={seenCases} living reveal courtNoir={courtNoir} initialOpen={courtNoir} receiptTarget={receiptTarget} onReceiptTargetApplied={()=>setReceiptTarget(undefined)} seriesTarget={seriesTarget} onSeriesTargetApplied={()=>setSeriesTarget(undefined)} recordedHistory={clubhouse} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
+  const collectionPanel = <CollectionPanel onClaimManualMerge={onClaimManualMerge} openedCases={seenCases} living reveal courtNoir={courtNoir} initialOpen={courtNoir} receiptTarget={receiptTarget} onReceiptTargetApplied={()=>setReceiptTarget(undefined)} seriesTarget={seriesTarget} onSeriesTargetApplied={()=>setSeriesTarget(undefined)} recordedHistory={clubhouse} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
             openPastSeriesCase={!gearReturn && clubhouse && convergence ? onOpenPastSeriesCase : undefined}
             onCommission={!gearReturn && clubhouse && convergence ? onCommission : undefined}
             onFitCollection={!gearReturn && !gearMatch && clubhouse && convergence && !equipInFlight.current &&
@@ -891,7 +900,7 @@ export function WaveX2Athlete({
             <div className="x2-meter"><span style={{ width: `${Math.min(100, (pp / sportCost) * 100)}%`, background: 'var(--x2-r-rare)' }} /></div>
             </>}
             {gearTiles && archive && <CaseInside archive={archive} tier={tier} series={archiveSeriesName(t, tier)} courtNoir={courtNoir} casual={casualCase} contentsId={casualCase?'cn-case-contents-note':undefined}/>}
-            {curve && !casualCase && <p className="x2-small" id="inc2-case-note">{courtNoir && !ru && mastery ? '1 random item + Cash. Bonus PP possible.' : mastery?t('One random item, guaranteed Cash and a chance of bonus PP. Exact copies upgrade items automatically.', 'Один случайный предмет, гарантированные деньги и шанс бонусных PP. Точные дубликаты развивают предмет до максимума.'):t(...choiceCopy.draw)}</p>}
+            {curve && !casualCase && <p className="x2-small" id="inc2-case-note">{courtNoir && !ru && mastery ? '1 random item + Cash. Bonus PP possible.' : mastery?.manualMergeV1?'One random item + Cash. Exact copies saved. Bonus PP possible.':mastery?t('One random item, guaranteed Cash and a chance of bonus PP. Exact copies upgrade items automatically.', 'Один случайный предмет, гарантированные деньги и шанс бонусных PP. Точные дубликаты развивают предмет до максимума.'):t(...choiceCopy.draw)}</p>}
             {caseReserve && <p className="x2-small" id="inc2-case-reserve">{t(
               `Buying leaves ${caseReserve.afterPP} PP. If you save, you already have the ${caseReserve.nextCost} PP needed once Tier ${caseReserve.nextTier} unlocks.`,
               `После покупки останется ${String(caseReserve.afterPP).replace('.', ',')} PP. Если сохранить PP, уже хватит ${caseReserve.nextCost} PP на кейс, когда откроется уровень ${caseReserve.nextTier}.`,
@@ -1025,7 +1034,7 @@ export function WaveX2Athlete({
                     </details>
                   </div></details>
                   {(equipmentMasteryPanel || (!gearReturn && !gearMatch)) && <details onToggle={event=>{chooseGearTask(event);const fold=event.currentTarget;if(event.target===fold&&fold.open)requestAnimationFrame(()=>fold.querySelector('summary')?.scrollIntoView({block:'start',behavior:'instant'}));}} className="cn-athlete-fold"><summary data-testid="cw-tool-item-levels"><ChevronsUp size={19} aria-hidden="true" />Item levels &amp; copies</summary><div>
-                    {equipmentMasteryPanel && (archive?.equipmentMastery === 1 ? <MergeShelf courtNoir selected={equippedId} archive={seenCases && seenCases !== archive.cases ? {...archive,cases:seenCases} : archive} t={t} ru={ru} canFindCopies={canOpenTarget} onFindCopies={openUpgradeTarget} /> : equipmentMasteryPanel)}
+                    {equipmentMasteryPanel && (archive?.equipmentMastery === 1 ? <MergeShelf courtNoir selected={equippedId} onClaimManualMerge={onClaimManualMerge} openedCases={seenCases} archive={archive.manualMergeV1?archive:seenCases && seenCases !== archive.cases ? {...archive,cases:seenCases} : archive} t={t} ru={ru} canFindCopies={canOpenTarget} onFindCopies={openUpgradeTarget} /> : equipmentMasteryPanel)}
                     {!gearReturn && !gearMatch && duplicatePanel}
                   </div></details>}
                 </> : <>
@@ -1161,7 +1170,7 @@ export function WaveX2Athlete({
           {!premiumWardrobe && experience && !premiumAthlete && <div className="freeze-gear-head"><strong>{t('Match kit','Комплект на матч')}</strong><small>{t('Choose a slot to compare','Выберите слот для сравнения')}</small></div>}
           <section className={`x2-hero ${experience ? 'freeze-hero' : ''} ${isX3 ? 'is-x3-stage' : ''}`} data-testid="wx-paperdoll" data-cn-locker={locker||undefined} data-club-stage={clubhouse && unifiedAlphaVisualWorldEnabled() ? Math.min(3, state.cleared) : undefined}>
             <div className="x2-hero-court" aria-hidden="true" />
-            {courtNoir && (locker ? <div className="cn-wardrobe-ident"><div><span>{t('Match kit','Комплект на матч')}</span><strong>{displayName || state.athlete.athleteName}</strong></div>{gearEarnedCaseRow&&<div className="cn-locker-earned">{gearEarnedCaseRow}</div>}</div> : <div className="cn-wardrobe-ident"><span>{t('Match kit','Комплект на матч')}</span><strong>{displayName || state.athlete.athleteName}</strong></div>)}
+            {courtNoir && (locker ? <div className="cn-wardrobe-ident"><div>{readyUpgrades>0?<button type="button" className="mm-ready-open" data-testid="mm-ready-open" onClick={()=>bringTool(wardrobeCollectionRef.current)}><ChevronsUp size={15} strokeWidth={3} aria-hidden="true"/>{readyUpgrades} upgrade{readyUpgrades===1?'':'s'}</button>:<span>{t('Match kit','Комплект на матч')}</span>}<strong>{displayName || state.athlete.athleteName}</strong></div>{gearEarnedCaseRow&&<div className="cn-locker-earned">{gearEarnedCaseRow}</div>}</div> : <div className="cn-wardrobe-ident"><span>{t('Match kit','Комплект на матч')}</span><strong>{displayName || state.athlete.athleteName}</strong></div>)}
             {clubhouse && !premiumWardrobe && <AthleteShowcasePlate state={state} displayName={displayName} kitColor={athleteKitColor} rpg={playingRpg} ru={ru} t={t} />}
             <div className="x2-hero-grid">
               <div className="x2-hero-col">{LEFT.map(slotTile)}</div>

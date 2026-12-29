@@ -24,7 +24,8 @@ import { CONVERGENCE_SCALE } from '../../src/experimental/livePractice/sportingS
 import { CANDIDATE_SLOT,encodeCandidate } from '../../src/experimental/liveSettlement/candidateSave';
 import { creditSet, athleteLevel, earnedSp, allocate, availableSp } from '../../src/lib/legacies/progression';
 import { grantDailyCase,archiveModel,archiveTier,archivePurchaseAllowed,buyArchiveCase,equipArchiveModel,validArchive,duplicateFocusEligible,upgradeTargetEligible,upgradeTargetState,commissionArchiveModel,commissionOptions,commissionPrice,type ModelId } from '../../src/experimental/bplus/archive';
-import { masteryCopies,masteryLevel } from '../../src/experimental/bplus/equipmentMastery';
+import { masteryLevel } from '../../src/experimental/bplus/equipmentMastery';
+import { claimedMasteryCopies,claimManualMerge,manualMergeProgress } from '../../src/experimental/bplus/manualMerge';
 import { describeAlphaRarityOutfits } from '../../src/experimental/bplus/alphaOutfits';
 import { canPlayChampion,improveDeltaAxis,lockDeltaTactic,prepareDeltaMatch,settleDeltaMatch,deltaTourUnlocked,deltaEliteUnlocked,startDeltaTour,cancelDeltaTour,deltaTourAllowedPlans,DELTA_ARENA_EVENTS,type DeltaArenaEvent } from '../../src/experimental/w19/deltaEngine';
 import { drillOf,HOME_DRILLS,LIVING_AXES,livingLevel,type LivingAxis } from '../../src/experimental/livingHome/rules';
@@ -75,7 +76,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
   /** Quick as Career World plays it: the prepared court set by Auto, settled and paid by the Live path. */ court?:boolean;/** Plays a call for the Crown as soon as the pair is here; needs `court`. */ crown?:boolean;
   /** Walks the road after the Crown as fast as it opens: medals, ranked cups and the World League, without tours; needs `court` and `crown`. */ road?:boolean;/** With `road`: plays Arena tours while no event of the road is open, as a person does. */ tours?:boolean;/** With `road`: a pair that has come is played before the next event is entered, as the button on Home has it. */ callsFirst?:boolean;
   /** Living Home TEST; needs `unified`. A person trains the weakest attribute, wears the strongest kit and buys cases unless told not to. */ living?:Readonly<{train?:false;gear?:false}>;
-  /** A new career with daily cases and the club rating; the number is how many sets are played in a day. */ season?:number;
+  /** A new career with daily cases and the club rating; the number is how many sets are played in a day. */ season?:number;/** Leaves every upgrade by hand untaken. */ hoard?:boolean;
   /** A saved career to go on from instead of a new one. */ start?:string}={}){
  let preferred:ModelId|undefined;
  const reputation=Boolean(life.reputation),world=Boolean(life.world),unified=Boolean(life.unified),living=life.living,ext=unified?incExtension('phase2-200',2,pilot,true,true,true,Boolean(living)):incExtension('phase2-200',2,pilot,reputation,world);
@@ -220,6 +221,8 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    const value=(id:Parameters<typeof archiveModel>[0])=>Object.values(archiveModel(id).bonus).reduce((a,b)=>a+b,0);
    if(!inside&&living?.gear!==false)for(const id of d.archive!.owned){const worn=d.archive!.equipped[archiveModel(id).slot];if((!preferred||archiveModel(id).slot!==archiveModel(preferred).slot)&&(!worn||value(id)>value(worn)))d=equipArchiveModel(d,id,d.archive!.revision);}
    if(!inside&&preferred)d=equipArchiveModel(d,preferred,d.archive!.revision);
+   // A career that upgrades by hand: the player takes every level that is ready.
+   if(!inside&&!d.draft&&d.archive!.manualMergeV1&&!life.hoard)for(const id of d.archive!.owned)for(let p=manualMergeProgress(d.archive!,id);p.ready;p=manualMergeProgress(d.archive!,id)){const next=claimManualMerge(d,id,p.level,d.archive!.revision);if(next===d)break;d=next;}
    save=ext.reconcile({...save,delta:d,rpg,...(life.court?{}:{result:{source:'canonical' as const}})}) as IncSave;
    assert.equal(save.rpg!.sets,n);
    assert(earnedSp(rpg)<=11,'no new SP');
@@ -239,7 +242,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
        cash:d.athlete.economy.cashCents,home:save.inc!.tier+1,trainerLevels:Object.fromEntries(TRACKS.map(k=>[k,trackLevel(save.inc!,k)])),spentCents:save.inc!.spentCents,axes:d.athlete.axes,
        drills,bonusEffort:{...save.inc!.bonusEffort},bonusEffortTotal:total(save.inc!.bonusEffort),passiveCollected,maxBank,sponsor:sponsorCentsH(d),bonusSponsor:pilot?pilotSponsorBonusCentsH(d):0,audience:audienceCentsH(save.inc!),
        level:athleteLevel(rpg),points:earnedSp(rpg),eligibleRpgXp,eligibleSets:d.archive!.eligibleSets,pp:d.archive!.ppHalf/2,late,elitePP:elite,
-       owned:d.archive!.owned.length,paidCases:d.archive!.cases.filter(c=>c.kind==='sport').length,mergeIIPlus:[...masteryCopies(d.archive!.cases).values()].filter(x=>masteryLevel(x)>1).length,
+       owned:d.archive!.owned.length,paidCases:d.archive!.cases.filter(c=>c.kind==='sport').length,mergeIIPlus:[...claimedMasteryCopies(d.archive!).values()].filter(x=>masteryLevel(x)>1).length,
        outfits:describeAlphaRarityOutfits(d.archive).filter(o=>o.collected).length,peak:peakMastery(d,save.inc)?.axes.map(x=>x.tier)??null,wings:save.inc!.legacyWings??0,things:save.inc!.world?.things?.own.length??0,deals:save.inc!.world?.deals?.round??0,dealsKept:Object.values(save.inc!.world?.deals?.kept??{}).reduce((a,b)=>a+(b??0),0),dealCents,earnedCents:d.athlete.economy.lifetimeEarnedCents,legendaries:d.archive!.owned.filter(id=>archiveModel(id).grade==='legendary').length,reload:true});
      if(callback)await callback(save,n,authority);
    }else if(callback&&pilot){

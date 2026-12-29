@@ -1,6 +1,7 @@
+import { claimedMasteryCopies } from '../bplus/manualMerge';
 import { ordinaryKitBonus } from '../waveX2/gearCompare';
 import { archiveModel, type ArchiveProgress, type ModelId } from '../bplus/archive';
-import { masteryCopies, masteryLevel, masteryItemRate, EQUIPMENT_MASTERY_THRESHOLDS } from '../bplus/equipmentMastery';
+import { masteryLevel, masteryItemRate, EQUIPMENT_MASTERY_THRESHOLDS } from '../bplus/equipmentMastery';
 
 /**
  * Collection Mastery TEST: what an owned item could become through its own item levels, against the item worn in
@@ -13,7 +14,7 @@ const strength = (p: ArchiveProgress, id: ModelId, copies: number) => {
 };
 export type Outlook = Readonly<{ id: ModelId; worn: boolean; level: number; beatsWornAt?: number; maxShare: number }>;
 export function upgradeOutlook(p: ArchiveProgress, id: ModelId): Outlook {
-  const copies = masteryCopies(p.cases), mine = copies.get(id) ?? 0, slot = archiveModel(id).slot, worn = p.equipped[slot];
+  const copies = claimedMasteryCopies(p), mine = copies.get(id) ?? 0, slot = archiveModel(id).slot, worn = p.equipped[slot];
   const level = masteryLevel(mine);
   if (!worn || worn === id) return { id, worn: worn === id, level, maxShare: 1 };
   if(p.rarityOverlapV1===1){

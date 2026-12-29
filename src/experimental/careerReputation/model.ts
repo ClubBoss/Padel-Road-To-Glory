@@ -1,6 +1,7 @@
+import { claimedMasteryCopies } from '../bplus/manualMerge';
 import type { DeltaArenaEvent, DeltaState } from '../w19/deltaEngine';
 import { ARCHIVE_MODELS, archiveFamilyId, archiveTier, type ArchiveFamilyId, type ModelId } from '../bplus/archive';
-import { masteryCopies, masteryLevel } from '../bplus/equipmentMastery';
+import { masteryLevel } from '../bplus/equipmentMastery';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { RankedCupTier, RankedCupV1 } from '../longTerm/rankedCup';
@@ -111,7 +112,7 @@ const toursDone = (d: DeltaState) => { const t = d.tour; return t ? t.completed.
 /** Current progress of every deed counter, from persisted records only. All of them only ever grow. */
 export function progress(d: DeltaState, inc: CareerHost, cups: CupTitles = {}) {
   const owned = d.archive?.owned ?? [];
-  const merged = d.archive ? [...masteryCopies(d.archive.cases).values()].filter(n => masteryLevel(n) >= 5).length : 0;
+  const merged = d.archive ? [...claimedMasteryCopies(d.archive).values()].filter(n => masteryLevel(n) >= 5).length : 0;
   const series = seriesDone(owned), tours = toursDone(d);
   return (deed: Deed): number => {
     switch (deed.family) {

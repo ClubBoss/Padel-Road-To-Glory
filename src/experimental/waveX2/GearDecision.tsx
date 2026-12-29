@@ -77,7 +77,7 @@ export function ReceiptDraws({ receipt, equipped, archive, ru, t, compact = fals
         const m = archiveModel(d.id);
         const event=masteryDuplicateOutcome(archive,receipt,d.id);
         const level=event?MASTERY_ROMAN[event.level-1]:undefined;
-        const masteryText=event?.kind==='max'?t('Already at maximum Level 5. No extra power.', 'Уже максимальный уровень V. Усиления нет.')
+        const masteryText=archive?.manualMergeV1&&d.duplicate?'Exact copy saved. Claim upgrades in Collection.':event?.kind==='max'?t('Already at maximum Level 5. No extra power.', 'Уже максимальный уровень V. Усиления нет.')
           : event?.kind==='promoted' ? t(`Upgraded to Level ${event.level}: +${displayMasteryRate(event.rate,ru)}% to this item’s bonuses in ordinary Live when worn.`,
             `Теперь уровень ${level}: +${displayMasteryRate(event.rate,ru)}% к бонусам надетого предмета в обычном Live.`)
           : event ? t(`${event.copies}/${event.next} copies toward Level ${event.level+1}; current bonus unchanged.`,

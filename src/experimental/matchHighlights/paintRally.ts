@@ -1,3 +1,4 @@
+import { thirdPairCast } from '../liveSettlement/threePairRoster';
 import { archiveModel, type ArchiveLoadout } from '../bplus/archive';
 import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
 import type { MatchRenderFrame } from '../integratedMatch/PadelMatchRenderer';
@@ -22,7 +23,7 @@ export function paintRally(record:LiveMatchRecord, clip:RallyClip, pack:PadelSpr
   const tracker=new LocomotionTracker(true,true,true),setup=record.setup;
   const [mia,leo]=setup.rivalName.split(' & ');
   const exhibition={equipment:recordedKit(record),names:{alex:setup.athletes[0].name,mateo:setup.athletes[1].name,
-    mia:mia??setup.rivalName,leo:leo??setup.rivalName},...(setup.worldCourtV1?{generatedCast:{style:setup.worldCourtV1.style}}:{})};
+    mia:mia??setup.rivalName,leo:leo??setup.rivalName},...(setup.worldCourtV1?{generatedCast:{style:setup.worldCourtV1.style}}:thirdPairCast(setup))};
   const point=observeRecordedRally(record.kernelVersion,clip.input,p=>{
     if(p.tick<start-30) return;
     tracker.recordBall(p,11);

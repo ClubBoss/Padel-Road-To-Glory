@@ -1,3 +1,4 @@
+import { ordinaryRoster } from '../liveSettlement/threePairRoster';
 import { HOME_DRILLS } from '../livingHome/rules';
 import { trainerPreview } from '../livingHome/trainerPreview';
 import { WORLD_PLAN } from './planNames';
@@ -165,7 +166,7 @@ export function spendPlan(state: DeltaState, inc: IncState, direction: readonly 
 
 /** Attributes the next pair is ahead in, the widest gap first. Undefined when the pair is not a club pair. */
 export function rivalGap(state: DeltaState, rival: string | undefined): { axis: PrimaryAxisId; theirs: number; yours: number } | undefined {
-  const pair = FRONTIERS.flatMap(f => [...f.ordinaryRivals, f.champion]).find(r => r.name === rival);
+  const pair = FRONTIERS.flatMap(f => [...ordinaryRoster(f.index, true), f.champion]).find(r => r.name === rival);
   return pair && AXES.map(axis => ({ axis, theirs: pair.axes[axis], yours: state.athlete.axes[axis] })).filter(g => g.theirs > g.yours).sort((a, b) => b.theirs - b.yours - a.theirs + a.yours)[0];
 }
 const FACT: Readonly<Record<PrimaryAxisId, (n: number) => Pair>> = {

@@ -1,17 +1,19 @@
+import { claimedMasteryCopies } from '../bplus/manualMerge';
+import { ManualMergeClaimPanel, ManualMergeMeter, type ClaimManualMerge } from '../waveX2/ManualMergePresentation';
 import { useState } from 'react';
 import { Check } from 'lucide-react';
-import { ARCHIVE_GRADES, ARCHIVE_SLOTS, ARCHIVE_TIERS, archiveFamilyId, archiveModel, type ArchiveProgress, type ModelId } from '../bplus/archive';
+import { ARCHIVE_GRADES, ARCHIVE_SLOTS, ARCHIVE_TIERS, archiveFamilyId, archiveModel, type ArchiveProgress, type ArchiveCase, type ModelId } from '../bplus/archive';
 import { archiveModelName, archiveSeriesName, archiveShortName, archiveRarityName, displayMasteryRate } from '../bplus/archiveLabels';
-import { EQUIPMENT_MASTERY_THRESHOLDS, masteryCopies, masteryItemRate, masteryLevel } from '../bplus/equipmentMastery';
+import { EQUIPMENT_MASTERY_THRESHOLDS, masteryItemRate, masteryLevel } from '../bplus/equipmentMastery';
 import { CollectionItemArt } from '../waveX2/CollectionItemIdentity';
 import type { T } from '../waveX2/waveX2Model';
 
 const LEVEL: readonly string[] = ['I', 'II', 'III', 'IV', 'V'];
 
 /** Every owned item as a picture with its level and the copies still missing. Same facts and law as EquipmentMasteryPanel. */
-export function MergeShelf({ archive, t, ru, courtNoir=false, selected, canFindCopies, onFindCopies }: { archive: ArchiveProgress; t: T; ru: boolean; courtNoir?:boolean; selected?:ModelId; canFindCopies?:(id:ModelId)=>boolean; onFindCopies?:(id:ModelId)=>void }) {
+export function MergeShelf({ archive, t, ru, courtNoir=false, selected, canFindCopies, onFindCopies, openedCases, onClaimManualMerge }: { archive: ArchiveProgress; t: T; ru: boolean; courtNoir?:boolean; selected?:ModelId; canFindCopies?:(id:ModelId)=>boolean; onFindCopies?:(id:ModelId)=>void; openedCases?:readonly ArchiveCase[]; onClaimManualMerge?:ClaimManualMerge }) {
   const [chosen,setChosen]=useState<ModelId>();
-  const progress = masteryCopies(archive.cases);
+  const progress = claimedMasteryCopies(archive);
   const items = archive.owned.map(id => {
     const copies = progress.get(id) ?? 0, level = masteryLevel(copies);
     return { id, copies, level, next: level === 5 ? undefined : EQUIPMENT_MASTERY_THRESHOLDS[level], worn: archive.equipped[archiveModel(id).slot] === id };
@@ -30,13 +32,13 @@ export function MergeShelf({ archive, t, ru, courtNoir=false, selected, canFindC
     return <div className="cw-merge" data-testid="equipment-mastery">
       <div className="cn-gear-feature" data-testid="cn-merge-feature" data-model={id}>
         <CollectionItemArt id={id} compact/><div><strong>{compactName(id)}</strong><small>{meta(id)} · {worn?'Worn':'Owned spare'} · Level {level}</small></div></div>
-      <div className="cn-copy-feature"><strong>{next===undefined?'Maximum level':`Next: Level ${level+1}`}</strong>{copyMeter(feature,'cn-merge-copy-meter')}</div>
-      <p className="x2-small">{next!==undefined?'Exact copies upgrade automatically.':'Extra copies no longer add power.'}</p>
+      {archive.manualMergeV1 ? <ManualMergeClaimPanel key={id} archive={archive} id={id} visibleCases={openedCases??archive.cases} claim={onClaimManualMerge} disabled={!onClaimManualMerge}/> : <><div className="cn-copy-feature"><strong>{next===undefined?'Maximum level':`Next: Level ${level+1}`}</strong>{copyMeter(feature,'cn-merge-copy-meter')}</div>
+      <p className="x2-small">{next!==undefined?'Exact copies upgrade automatically.':'Extra copies no longer add power.'}</p></>}
       {next!==undefined&&canFindCopies?.(id)&&onFindCopies&&<button type="button" className="x2-btn is-small is-quiet cn-merge-find" data-testid="cn-merge-find-copies" data-model={id} onClick={()=>onFindCopies(id)}>Find copies</button>}
       {items.length>1 && <details className="cn-library-more"><summary>Other owned gear · {items.length-1}</summary><ul className="cn-merge-picker">{items.filter(it=>it.id!==id).map(it=>
         <li key={it.id}><button type="button" data-testid={`equipment-mastery-item-${it.id}`} onClick={e=>{
           const group=e.currentTarget.closest('details'); if(group) {group.open=false;group.querySelector('summary')?.focus({preventScroll:true});} setChosen(it.id);
-        }}><CollectionItemArt id={it.id} compact/><span>{compactName(it.id)}<small>{meta(it.id)} · {it.worn?'Worn':'Spare'} · Level {it.level}</small>{copyMeter(it,`cn-merge-copy-meter-${it.id}`)}</span></button></li>)}</ul></details>}
+        }}><CollectionItemArt id={it.id} compact/><span>{compactName(it.id)}<small>{meta(it.id)} · {it.worn?'Worn':'Spare'} · Level {it.level}</small>{archive.manualMergeV1?<ManualMergeMeter archive={archive} id={it.id} visibleCases={openedCases??archive.cases}/>:copyMeter(it,`cn-merge-copy-meter-${it.id}`)}</span></button></li>)}</ul></details>}
       {sets.length>0&&<details className="cn-library-more"><summary>Collection sets · {sets.length} started</summary><ul>{sets.map(set=><li key={set.key}>{set.name} · {set.grade}: {set.count}/6</li>)}</ul></details>}
     </div>;
   }

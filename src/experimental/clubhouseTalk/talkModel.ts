@@ -1,3 +1,4 @@
+import { ordinaryRoster } from '../liveSettlement/threePairRoster';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -71,7 +72,7 @@ const STYLE_PHRASE: Record<string, readonly [string, string]> = {
 
 interface Pair { name: string; style: string; club: number; champion: boolean }
 const PAIRS: readonly Pair[] = FRONTIERS.flatMap((club, index) => [
-  ...club.ordinaryRivals.map(pair => ({ name: pair.name, style: pair.style, club: index, champion: false })),
+  ...ordinaryRoster(index, true).map(pair => ({ name: pair.name, style: pair.style, club: index, champion: false })),
   { name: club.champion.name, style: club.champion.style, club: index, champion: true },
 ]);
 const pairOf = (name: string) => PAIRS.find(pair => pair.name === name);

@@ -18,9 +18,9 @@ const make = (db: MemoryAuthority, season: boolean) => new CandidateCareer(db, t
 
 it('plays a new career from the first set to the club title: rating, cases of the day, reload, one payment', async () => {
   const db = new MemoryAuthority(), game = make(db, true), fresh = await game.open(NOW);
-  expect(fresh.save.delta.clubRatingV1).toEqual({ points: 0, open: false });
+  expect(fresh.save.delta.clubRatingV1).toEqual({ points: 0, open: false, pairs: 3 });
   expect(fresh.save.delta.archive?.dailyWinsV1).toEqual({ day: 0, used: 0 });
-  expect(await game.write(fresh, { type: 'develop', change: (s: DeltaState) => ({ ...s, clubRatingV1: { points: 8, open: true } }) })).toBe('rejected');
+  expect(await game.write(fresh, { type: 'develop', change: (s: DeltaState) => ({ ...s, clubRatingV1: { points: 8, open: true, pairs: 3 } }) })).toBe('rejected');
   expect(await game.write(fresh, { type: 'develop', change: (s: DeltaState) => ({ ...s, archive: { ...s.archive!, dailyWinsV1: { day: 9, used: 1 } } }) })).toBe('rejected');
   let points = 0, open = false, wins = 0, titled = false;
   for (let i = 0; i < 40 && !titled; i++) {
@@ -39,9 +39,9 @@ it('plays a new career from the first set to the club title: rating, cases of th
     expect(after.archive!.cases.some(c => c.seq === i + 1)).toBe(won);
     expect(await game.settle(record, prep.save.reservation!, at + DAY)).toMatchObject({ status: 'duplicate' });
     expect((await make(db, true).open()).save.delta).toEqual(after);
-    if (champion && won) { expect(after.clubRatingV1).toEqual({ points: 0, open: false }); expect(after.cleared).toBe(1); titled = true; continue; }
+    if (champion && won) { expect(after.clubRatingV1).toEqual({ points: 0, open: false, pairs: 3 }); expect(after.cleared).toBe(1); titled = true; continue; }
     points = Math.max(0, Math.min(CLUB_RATING.open, points + (won ? CLUB_RATING.win : -CLUB_RATING.loss))); open ||= points === CLUB_RATING.open;
-    expect(after.clubRatingV1).toEqual({ points, open });
+    expect(after.clubRatingV1).toEqual({ points, open, pairs: 3 });
   }
   expect(titled).toBe(true);
 }, 120_000);

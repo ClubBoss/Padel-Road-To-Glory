@@ -1,3 +1,4 @@
+import { pairsOf } from '../liveSettlement/threePairRoster';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaState } from '../w19/deltaEngine';
 import { styleTail, venueName } from './waveX2Model';
@@ -7,7 +8,7 @@ export function earlierRivalries(state: DeltaState, ru: boolean, currentRival?: 
   const record = state.world?.rivals;
   if (!record) return [];
   return FRONTIERS.slice(0, state.cleared).reverse().flatMap(club => {
-    const tracked = [...club.ordinaryRivals, club.champion].flatMap(pair => {
+    const tracked = [...pairsOf(state, club.index), club.champion].flatMap(pair => {
       const row = Object.hasOwn(record, pair.name) ? record[pair.name] : undefined;
       if (pair.name === currentRival || !row || !Number.isSafeInteger(row.played) || !Number.isSafeInteger(row.won) ||
           row.played < 1 || row.won < 0 || row.won > row.played) return [];
