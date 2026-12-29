@@ -27,6 +27,7 @@ export function ReturnSummaryCard({ awayMs, lines, collectable, onCollect, next,
     if (!achievement) return null;
     const bankReady = collectable >= 100 && Boolean(onCollect);
     const nextAction = next && onNext && next.route !== 'match' ? next : undefined;
+    const otherFacts = lines.filter(line => line !== achievement && line.id !== 'progress');
     return <section className="x2-card cw-return" data-return-compact="" data-bank-only={bankReady && !nextAction && !onRepeat || undefined} data-testid="return-summary" aria-label={t(`Welcome back · away ${en}`, `С возвращением · вас не было ${rus}`)}>
       <header>
         <p><History size={15} aria-hidden="true" /><span>Welcome back</span><small className="cw-return-away" data-testid="cw-return-away">· {en}</small></p>
@@ -45,6 +46,10 @@ export function ReturnSummaryCard({ awayMs, lines, collectable, onCollect, next,
           <RotateCcw size={14} aria-hidden="true" /><span>{onRepeat.label}</span>
         </button>}
       </div>}
+      {otherFacts.length > 0 && <details className="cw-return-more" data-testid="return-summary-more">
+        <summary>{t('More while away','Ещё за время отсутствия')} <span aria-hidden="true">›</span></summary>
+        <ul>{otherFacts.map(line=><li key={line.id} data-testid={`return-line-${line.id}`}>{line.en}</li>)}</ul>
+      </details>}
     </section>;
   }
   const tiles = onPlay ? lines.filter(line => line.value && TILE[line.id]) : [], rest = lines.filter(line => !tiles.includes(line));

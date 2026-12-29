@@ -33,7 +33,7 @@ export function ResultRoad({ road }: { road: ClubRoad }) {
     <RoadPips club={road.club} wins={road.wins} needed={road.needed} fresh={road.fresh} />
     <span className="cr-say"><strong>{say}</strong>
       {tries ? <small className="cr-tries" data-testid="cr-tries" data-closer={tries.closer || undefined}>{tries.closer ? <><TrendingUp size={14} aria-hidden="true" />Closer: <b>{tries.from.join(':')}</b><ArrowRight size={12} aria-label="then" /><b>{tries.to.join(':')}</b></> : <>Your closest: <b>{tries.to.join(':')}</b></>}</small>
-        : road.lost ? <small>{road.wins ? 'This loss takes nothing away' : 'Every win here counts'}</small> : <small>{road.champion} hold the title</small>}</span>
+        : road.lost ? <small>{road.wins ? 'Title progress kept' : 'Every win here counts'}</small> : <small>{road.champion} hold the title</small>}</span>
     {!road.lost && <Faces pair={road.champion} />}
   </section>;
 }
@@ -43,7 +43,10 @@ export function NextClubCard({ next, children }: { next: NextClub; children?: Re
     <ol className="cr-clubs" aria-label={`Club titles: ${next.club} of ${FRONTIERS.length}`}>{FRONTIERS.map((f, i) => <li key={f.id} data-state={i < next.club ? 'won' : i === next.club ? 'now' : undefined}>
       {i > next.club ? <Lock size={15} aria-hidden="true" /> : <img src={DUET_CLUB_EMBLEMS[i]} alt="" width={34} height={34} decoding="async" />}{i < next.club && <Check size={11} strokeWidth={4} aria-hidden="true" />}</li>)}</ol>
     <h3><small>New club</small>{next.name}</h3>
-    <ul className="cr-pairs">{next.pairs.map(pair => <li key={pair}><Faces pair={pair} /><strong>{pair}</strong><PairStyle pair={pair} /></li>)}</ul>
     {(children || next.sponsor) && <div className="cr-brought">{next.sponsor && <span className="cr-sponsor" data-testid="cr-sponsor" role="img" aria-label={`Your sponsor pays more: $${next.sponsor[0] / 100} to $${next.sponsor[1] / 100} an hour`}><Coins size={16} aria-hidden="true" /><b>${next.sponsor[0] / 100}</b><ArrowRight size={12} aria-hidden="true" /><b>${next.sponsor[1] / 100}/h</b></span>}{children}</div>}
+    <details className="cr-club-preview" data-testid="cr-club-preview">
+      <summary>Meet the new rivals <span aria-hidden="true">›</span></summary>
+      <ul className="cr-pairs">{next.pairs.map(pair=><li key={pair}><Faces pair={pair} /><strong>{pair}</strong><PairStyle pair={pair} /></li>)}</ul>
+    </details>
   </section>;
 }

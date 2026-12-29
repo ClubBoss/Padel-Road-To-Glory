@@ -796,8 +796,8 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
     ? masteryDuplicateOutcome(state.archive,earned,spotlightDraw.id) : undefined;
   const spotlightFloor = spotlightMerge ? EQUIPMENT_MASTERY_THRESHOLDS[spotlightMerge.level-1]! : 0;
   const spotlightLabel = !spotlightDraw ? undefined : !spotlightDraw.duplicate ? t('Earned gear','Полученная вещь')
-    : spotlightMerge?.kind === 'promoted' ? t(`Merge · Level ${MASTERY_ROMAN[spotlightMerge.level-1]}`,`Улучшение · уровень ${MASTERY_ROMAN[spotlightMerge.level-1]}`)
-    : spotlightMerge?.kind === 'progress' ? t(`Merge · ${spotlightMerge.copies-spotlightFloor}/${spotlightMerge.next-spotlightFloor} copies`,`Улучшение · копии ${spotlightMerge.copies-spotlightFloor}/${spotlightMerge.next-spotlightFloor}`)
+    : spotlightMerge?.kind === 'promoted' ? t(`Upgrade · Level ${MASTERY_ROMAN[spotlightMerge.level-1]}`,`Улучшение · уровень ${MASTERY_ROMAN[spotlightMerge.level-1]}`)
+    : spotlightMerge?.kind === 'progress' ? t(`Upgrade · ${spotlightMerge.copies-spotlightFloor}/${spotlightMerge.next-spotlightFloor} copies`,`Улучшение · копии ${spotlightMerge.copies-spotlightFloor}/${spotlightMerge.next-spotlightFloor}`)
     : spotlightMerge?.kind === 'max' ? t('Extra copy · maximum level','Лишняя копия · максимальный уровень')
     : t('Duplicate earned','Получен дубликат');
   const spotlightCompare = spotlightDraw && (!spotlightDraw.duplicate || spotlightMerge?.kind==='promoted') &&
@@ -1117,7 +1117,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
                 {t('Your profile:', 'Ваш профиль:')} <strong data-testid="wx-result-athlete-name">{athleteDisplayName ?? state.athlete.athleteName}</strong>{' '}
                 <AthleteKitAccent color={athleteKitColor} t={t} />
               </p>}
-            {!visibleReaction && careerReaction && !(careerReaction.kind === 'rival' && careerInc?.world?.said?.[0] === state.matchSeq) && (
+            {(!visibleReaction || clubWay) && careerReaction && !(careerReaction.kind === 'rival' && careerInc?.world?.said?.[0] === state.matchSeq) && (
               <p
                 className="living-result-career-reaction"
                 data-testid="wx-result-career-reaction"

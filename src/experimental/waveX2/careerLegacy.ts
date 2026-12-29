@@ -140,7 +140,7 @@ export function legacyRecords(state: DeltaState, rpg: RpgState | undefined, _inc
   const aim = gearAspiration(state);
   if (aim) list.push({ id: `gear-${aim.id}`, family: 'collection', have: 0, need: 1, route: 'gear',
     title: [`Collection aim: ${GRADE_NAME[aim.grade][0]} ${SLOT_NAME[aim.slot][0]}, tier ${aim.tier}`, `Цель коллекции: ${SLOT_NAME[aim.slot][1]} (${GRADE_NAME[aim.grade][1]}), уровень ${aim.tier}`],
-    brings: ['Collect the item; no need to replace your current equipment. Compare Merge levels and outfit fit before equipping.',
+    brings: ['Collect the item; no need to replace your current equipment. Compare item upgrade levels and outfit fit before equipping.',
       'Пополните коллекцию, не меняя текущую экипировку. Перед заменой сравните уровни слияния и комплект.'] });
   // Partner development: the next growth rank, with the exact Live bonus it adds (the same getPartnerGrowth the
   // Live setup reads). Once the current partnership is complete, the next partner already played with.

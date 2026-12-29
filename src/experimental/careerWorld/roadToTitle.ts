@@ -27,7 +27,7 @@ export function triesOf(memory: RivalMemory | undefined): Tries | undefined {
 
 /** The road after an ordinary or a title set of the present club. Nothing for tours, cups, returns to earlier clubs and after the Crown. */
 export function clubRoad(state: DeltaState, world: WorldBlock, fact: SetFact | undefined): ClubRoad | undefined {
-  if (!fact || fact.seq !== state.matchSeq || world.seq !== state.matchSeq || fact.event || fact.call || state.tour?.active || state.cleared >= FRONTIERS.length) return undefined;
+  if (!fact || fact.seq !== state.matchSeq || world.seq !== state.matchSeq || fact.event || fact.call || fact.ranked || fact.veteran || state.tour?.active || state.cleared >= FRONTIERS.length) return undefined;
   const here = FRONTIERS[state.cleared]!, regular = here.ordinaryRivals.some(r => r.name === fact.rival), title = fact.champion && fact.rival === here.champion.name;
   if (title ? fact.won : !regular || fact.champion) return undefined;
   const { wins, needed, ready } = titleProgress(state), tries = fact.won ? undefined : triesOf(Object.hasOwn(world.rivals, fact.rival) ? world.rivals[fact.rival] : undefined);
@@ -38,7 +38,7 @@ export function clubRoad(state: DeltaState, world: WorldBlock, fact: SetFact | u
 export type NextClub = Readonly<{ club: number; name: string; pairs: readonly string[]; champion: string; sponsor?: readonly [was: number, now: number] }>;
 export function nextClub(state: DeltaState, fact: SetFact | undefined): NextClub | undefined {
   const at = state.cleared, club = FRONTIERS[at], won = FRONTIERS[at - 1];
-  if (!club || !won || !fact?.won || !fact.champion || fact.event || fact.seq !== state.matchSeq || fact.rival !== won.champion.name) return undefined;
+  if (!club || !won || !fact?.won || !fact.champion || fact.event || fact.call || fact.ranked || fact.veteran || state.tour?.active || fact.seq !== state.matchSeq || fact.rival !== won.champion.name) return undefined;
   const was = sponsorCentsH({ ...state, cleared: at - 1 }), now = sponsorCentsH(state);
   return { club: at, name: venueName(club.name, false), pairs: club.ordinaryRivals.map(r => r.name), champion: club.champion.name, ...(now > was ? { sponsor: [was, now] as const } : {}) };
 }

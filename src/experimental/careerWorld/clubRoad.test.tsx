@@ -20,8 +20,8 @@ it('shows the earned win on the way to the title set, and the open set after the
 });
 it('says after a defeat only what is true: the wins stay, and so does the title set', () => {
   const before = road(at({ localWins: 0 }), set('Mia & Leo', false))!, one = road(at({ localWins: 1 }), set('Mia & Leo', false))!, title = road(at({ localWins: 2 }), set('Inez & Dani', false, { champion: true }))!;
-  expect(before).toContain('2 wins to the title set'); expect(before).not.toContain('takes nothing away');
-  expect(one).toContain('1 win to the title set'); expect(one).toContain('This loss takes nothing away'); expect(one).not.toContain('data-fresh');
+  expect(before).toContain('2 wins to the title set'); expect(before).not.toContain('Title progress kept');
+  expect(one).toContain('1 win to the title set'); expect(one).toContain('Title progress kept'); expect(one).not.toContain('data-fresh');
   expect(title).toContain('The title set stays open');
 });
 it('stays away from cups, tours, pairs of other clubs, a won title, another set and the time after the Crown', () => {
@@ -30,6 +30,8 @@ it('stays away from cups, tours, pairs of other clubs, a won title, another set 
   expect(road(c, { ...win, seq: 2 })).toBeUndefined();
   expect(road(c, { ...win, event: 'masters_open' as SetFact['event'] })).toBeUndefined();
   expect(road(c, { ...win, rival: 'Rafa & Bea' })).toBeUndefined();
+  expect(road(c, { ...win, ranked: true })).toBeUndefined();
+  expect(road(c, { ...win, veteran: true })).toBeUndefined();
   expect(road(c, set('Inez & Dani', true, { champion: true }))).toBeUndefined();
   expect(road(at({ cleared: 4 }), win)).toBeUndefined();
 });
@@ -49,6 +51,9 @@ it('introduces the club a title has opened, and nothing after the last one', () 
   expect(html.match(/data-state="won"/g)).toHaveLength(1); expect(html.match(/data-testid="cr-pair-style"/g)).toHaveLength(2);
   expect(won(2, 'Inez & Dani')).toBeUndefined(); expect(won(4, 'Adriana & Teo')).toBeUndefined();
   expect(nextClub(at({ cleared: 1 }).state, set('Rafa & Bea', true))).toBeUndefined();
+  expect(nextClub(at({ cleared: 1 }).state, set('Inez & Dani', true, { champion:true, ranked:true }))).toBeUndefined();
+  expect(nextClub(at({ cleared: 1 }).state, set('Inez & Dani', true, { champion:true, veteran:true }))).toBeUndefined();
+  expect(html).toContain('Meet the new rivals');
 });
 it('names a style only for a pair the scouting knows, and counts no more wins than needed', () => {
   expect(renderToStaticMarkup(<PairStyle pair="Mia & Leo" note="New pair" />)).toContain('New pair');
@@ -56,7 +61,7 @@ it('names a style only for a pair the scouting knows, and counts no more wins th
   expect(renderToStaticMarkup(<RoadPips club={0} wins={5} needed={2} />)).toContain('2 of 2');
 });
 it('keeps Repeat in the short return card without a second Play', () => {
-  const html = renderToStaticMarkup(<ReturnSummaryCard compact awayMs={20 * 3_600_000} lines={[{ id: 'income', en: 'Earned while away: $24', ru: '' }]} collectable={5_000} onCollect={() => {}} onPlay={() => {}}
+  const html = renderToStaticMarkup(<ReturnSummaryCard compact awayMs={20 * 3_600_000} lines={[{ id: 'income', en: 'Earned while away: $24', ru: '' },{id:'fans', en:'144 new fans', ru:''}]} collectable={5_000} onCollect={() => {}} onPlay={() => {}}
     onRepeat={{ label: 'Control · 1 min', run: () => {} }} onClose={() => {}} t={en => en} ru={false} />);
-  expect(html).toContain('cw-return-bank-action'); expect(html).toContain('return-summary-repeat'); expect(html).not.toContain('return-summary-play'); expect(html).not.toContain('data-bank-only');
+  expect(html).toContain('144 new fans'); expect(html).toContain('return-summary-more'); expect(html).toContain('cw-return-bank-action'); expect(html).toContain('return-summary-repeat'); expect(html).not.toContain('return-summary-play'); expect(html).not.toContain('data-bank-only');
 });
