@@ -4,7 +4,7 @@ This is a local QA extension of the existing phone-careers/phone-audit and
 browser-helpers, not an Atlas mirror or another evaluation system. It opens
 the real release build in disposable Chrome contexts, visits approved read-only
 screen paths and emits a compact manifest + JPEG per verified viewport.
-No AI call or grading is needed per image. No new matches, purchases, training,
+No AI call or grading is needed per image. Historical result readback is supported only for a signed receipt whose match ID and outcome digest exactly match an already-applied claim; a fresh disposable session sets the app's existing pending-receipt view marker, and protects the entire original ledger. No match is simulated or settled. Such screenshots are PARTIAL, not proof of an actual new result transition. No new matches, purchases, training,
 equip, allocation, case claims, live player saves, Atlas/HQ edits or publishing.
 
 ## Inputs
@@ -29,7 +29,7 @@ Example index (the register should contain all current Atlas screen IDs):
        "path":"fixtures/early3.json","sha256":"<actual SHA256>",
        "seq":3,"claims":3,"producer":{"commit":"<full SHA>","tree":"<full tree SHA>"}}}}
 
-The 12 initial recipe IDs are mapped in atlas-screen-recipes.mjs. All other
+The mapped recipe IDs are mapped in atlas-screen-recipes.mjs. All other
 registered screens are explicitly UNKNOWN, not fake screenshot substitutes.
 For fresh Home, normal UI creates a real new disposable browser career; no
 carrier file exists. For signed fixtures, the clock is pinned to the saved
@@ -42,7 +42,7 @@ Use a clean exact checkout separate from the utility's working tree and output
 directory (durable QA folder, never /tmp). The command rebuilds the release once
 from that clean source before capture and verifies full built file bytes are
 unchanged. Run serially per checkout; do not use a checkout actively edited or
-built by another process. One browser context per fixture/viewport, with many
+built by another process. One browser context per fixture/viewport/readback mode, with many
 screen routes in that context. The route whitelist does not click gameplay,
 purchase, training, equip, point allocation, or settings toggles.
 
@@ -79,11 +79,11 @@ Manifest row states:
   scope (e.g. ordinary/title Matchday, not Crown) or some configured views fail.
 - UNKNOWN: no verified current capture. Unmapped routes and physical-only states
   remain UNKNOWN. An unreachable or controlled synthetic screen is never
-  claimed as authenticated. Failure reason is retained; no grade assigned.
+  claimed as authenticated. Failure reason and specific missing genuine route/carrier are retained; no grade assigned. Failed mapped captures exit nonzero, while unmapped UNKNOWN rows do not cause a false build failure.
 
 Each capture records candidate or original source SHA/tree, actual viewport,
 fixture hash/producer (none for fresh), recipe fingerprint, relative JPEG path
-and SHA-256, direct screen anchor geometry, capture/reuse classification and
+and SHA-256, direct screen anchor geometry, optional explicitly mapped primary target geometry, visible clip/hit/44px measurements (not aesthetic ratings), and a bounded rendered-screen text sample; capture/reuse classification and
 private local evidence. The manifest lists all register rows, build package hash,
 entry hash, elapsed build/capture/total time and coverage counts. Read the
 manifest from HQ/Atlas ingestion and copy only valid, exact-source/current-

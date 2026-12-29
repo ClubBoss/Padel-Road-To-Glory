@@ -6,7 +6,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-import {recipes,changeImpact,reuseEligible} from './atlas-screen-recipes.mjs';
+import {recipes,changeImpact,reuseEligible,missingReason} from './atlas-screen-recipes.mjs';
 import {parseGitChanges} from './affected-checks.mjs';
 const sha=x=>createHash('sha256').update(x).digest('hex'), hashFile=p=>sha(fs.readFileSync(p));
 const read=p=>JSON.parse(fs.readFileSync(p,'utf8'));
@@ -28,7 +28,7 @@ const sortedClaims=c=>[...c].sort((a,b)=>String(a.slot).localeCompare(String(b.s
 function protect(raw) {
  const h=unwrap(raw.career[0].payload),d=unwrap(h.delta);
  return {seq:d.matchSeq,identity:d.athlete.createdAtMs,wins:d.wins,cleared:d.cleared,titles:d.titles,
-  claims:sortedClaims(raw.claims),rpg:h.rpg,archive:d.archive,axes:d.athlete.axes,economy:d.athlete.economy,
+  claims:sortedClaims(raw.claims),bank:d.bankCents,xp:d.xp,housing:d.housing,gear:d.equipment,kit:d.athleteKit,learned:d.learned,equipped:d.equipped,inc:h.inc,world:d.world,athlete:d.athlete,rpg:h.rpg,archive:d.archive,axes:d.athlete.axes,economy:d.athlete.economy,
   result:h.result,draft:d.draft,tour:d.tour,rating:d.ratingTestV1,training:d.training,development:d.development};
 }
 function inputs(indexFile) {
@@ -65,7 +65,7 @@ async function snapshot(page) {
   return new Promise((ok,no)=>{const q=indexedDB.open(name);q.onsuccess=()=>{const db=q.result,t=db.transaction(['career','claims']),a=t.objectStore('career').getAll(),c=t.objectStore('claims').getAll();t.oncomplete=()=>{db.close();ok({career:a.result,claims:c.result});};t.onerror=()=>no(t.error);};q.onerror=()=>no(q.error);});
  });
 }
-async function init(page,url,sample) {
+async function init(page,url,sample,mode) {
  if(sample.kind==='signed-qa-carrier')await page.clock.setFixedTime(sample.clock);
  await page.goto(url+'/?lang=en');
  await page.locator('[data-testid=hero-intro-go],[data-testid=wx-tab-home]').first().waitFor();
@@ -77,7 +77,12 @@ async function init(page,url,sample) {
    localStorage.clear();sessionStorage.clear();
    for(const [k,v] of value.local??[])localStorage.setItem(k,v);
   },sample.value);
-  await page.reload();await sel(page,'wx-tab-home').waitFor();await dismiss(page);
+  if(mode==='receipt-readback'){
+   const h=unwrap(sample.value.career[0].payload),r=h.result?.receipt;
+   assert(r&&r.seq===sample.seq&&r.identity===h.identity&&sample.value.claims.some(c=>c.state==='applied'&&c.matchId===r.matchId&&c.outcomeDigest===r.outcomeDigest),'Receipt must have exact matching applied claim');
+   await page.evaluate(async ({id,r,matchId})=>{const db=(await indexedDB.databases()).find(x=>x.name?.includes('ledger'))?.name;sessionStorage.setItem(db+':pending-receipt',JSON.stringify([id,r,matchId]));},{id:h.identity,r:r.reservation,matchId:r.matchId});
+   await page.reload();await sel(page,'unified-result').waitFor();
+  }else{await page.reload();await sel(page,'wx-tab-home').waitFor();await dismiss(page);}
  }
  // Wait for real signed row decode/presentation, then verify exactly what the real app loaded.
  await page.waitForTimeout(200);
@@ -88,7 +93,7 @@ async function init(page,url,sample) {
 }
 async function closeSheets(page) {
  for(let i=0;i<4;i++){
-  const d=page.locator('dialog[open]').last();
+  const d=page.locator('dialog[open]:visible,[role=dialog][aria-modal=true]:visible').last();
   if(!await d.isVisible().catch(()=>false))break;
   const button=d.locator('.cw-sheet-close,[aria-label="Close"],.cw-shop-close').first();
   if(await button.isVisible().catch(()=>false))await button.tap();
@@ -96,10 +101,10 @@ async function closeSheets(page) {
   await page.waitForTimeout(100);
  }
  // A lingering modal must not produce a false anchor from the underlying view.
- assert(await page.locator('dialog[open]:visible').count()===0,'Previous modal could not close');
+ assert(await page.locator('dialog[open]:visible,[role=dialog][aria-modal=true]:visible').count()===0,'Previous modal could not close');
 }
 async function routeCapture(page,variant) {
- await closeSheets(page);
+ if(variant.mode!=='receipt-readback')await closeSheets(page);
  for(const id of variant.steps){
   const button=sel(page,id);await button.waitFor();
   if((await button.getAttribute('aria-selected'))!=='true'&&(await button.getAttribute('aria-current'))!=='page'){
@@ -108,9 +113,12 @@ async function routeCapture(page,variant) {
  }
  const anchor=sel(page,variant.anchor);await anchor.waitFor();
  await page.evaluate(()=>{const d=document.querySelector('dialog[open] .cw-sheet-body');if(d)d.scrollTop=0;const x=document.querySelector('.x2-main');if(x)x.scrollTop=0;document.scrollingElement.scrollTop=0;});
- await page.evaluate(async()=>{await document.fonts.ready;const images=[...document.images].filter(e=>e.getBoundingClientRect().top<innerHeight&&e.getBoundingClientRect().bottom>0);await Promise.all(images.map(e=>e.complete?Promise.resolve():e.decode().catch(()=>{})));});
- return anchor.evaluate(e=>{const r=e.getBoundingClientRect(),d=document.querySelector('.x2-dock')?.getBoundingClientRect(),m=document.querySelector('dialog[open]');return {top:r.top,bottom:r.bottom,width:r.width,height:r.height,dockTop:d?.top??innerHeight,visibleInViewport:r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth,
-  dialog:m?.dataset.testid??null,anchorInActiveDialog:!m||m.contains(e),overflow:document.documentElement.scrollWidth>innerWidth};});
+ if(variant.scroll)await anchor.evaluate(e=>e.scrollIntoView({block:'start',behavior:'instant'}));
+ await page.evaluate(async()=>{const bounded=p=>Promise.race([p,new Promise(resolve=>setTimeout(resolve,1200))]);await bounded(document.fonts.ready);const images=[...document.images].filter(e=>e.getBoundingClientRect().top<innerHeight&&e.getBoundingClientRect().bottom>0);await bounded(Promise.all(images.map(e=>e.complete?Promise.resolve():e.decode().catch(()=>{}))));});
+ return anchor.evaluate((e,primary)=>{const r=e.getBoundingClientRect(),d=document.querySelector('.x2-dock')?.getBoundingClientRect(),m=document.querySelector('dialog[open]')??document.querySelector('[role=dialog][aria-modal=true]');const ui=m??document.querySelector('main')??document.body;const t=primary?[...ui.querySelectorAll('[data-testid]')].find(x=>x.dataset.testid===primary&&x.getClientRects().length):null;
+ const measure=t=>{if(!t)return null;const b=t.getBoundingClientRect(),top=Math.max(0,b.top),bottom=Math.min(innerHeight,m?innerHeight:d?.top??innerHeight,b.bottom),left=Math.max(0,b.left),right=Math.min(innerWidth,b.right);const visibleWidth=Math.max(0,right-left),visibleHeight=Math.max(0,bottom-top);const hit=visibleWidth>0&&visibleHeight>0&&t.contains(document.elementFromPoint((left+right)/2,(top+bottom)/2));return {testId:primary,label:t.innerText.trim().slice(0,200),width:b.width,height:b.height,visibleWidth,visibleHeight,clipped:visibleHeight+0.5<b.height||visibleWidth+0.5<b.width,hit,disabled:Boolean(t.disabled),touch44:b.width>=44&&b.height>=44};};
+ return {primary:measure(t),renderedScreenTextSample:ui.innerText.trim().replace(/\s+/g,' ').slice(0,240),top:r.top,bottom:r.bottom,width:r.width,height:r.height,dockTop:d?.top??innerHeight,visibleInViewport:r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth,
+  dialog:m?.dataset.testid??null,anchorInActiveDialog:!m||m.contains(e),overflow:document.documentElement.scrollWidth>innerWidth};},variant.primary);
 }
 const write=(p,x)=>fs.writeFileSync(p,JSON.stringify(x,null,2)+'\n');
 async function run(args) {
@@ -119,6 +127,7 @@ async function run(args) {
  assert(flags.source&&flags.index&&flags.out,'source/index/out required');
  const root=path.resolve(flags.source), indexFile=path.resolve(flags.index), out=path.resolve(flags.out);
  clean(root);const candidate=treeOf(root), start=performance.now(),input=inputs(indexFile);
+ for(const sample of Object.values(input.samples))if(sample.producer)assert(git(root,'rev-parse',sample.producer.commit+'^{tree}').trim()===sample.producer.tree,'Pinned carrier producer tree is absent or mismatched');
  assert(!out.startsWith(root+path.sep),'Output must be outside the served source checkout');
  assert(!fs.existsSync(out),'Output directory must be new; do not overwrite evidence');
  const sizes=(flags.sizes??'320x568,390x664').split(',');assert(sizes.every(s=>/^\d{3,4}x\d{3,4}$/.test(s)),'Invalid viewport');
@@ -136,11 +145,11 @@ async function run(args) {
  const todo=[];const output=path.join(out,'manifest.json');const save=()=>write(output,manifest);
  for(const row of input.register){
   const recipe=recipes[row.id],r={id:row.id,name:row.name,family:recipe?.family??null,coverage:recipe?.coverage??null,status:'UNKNOWN',captures:[],reason:null};manifest.rows.push(r);
-  if(!recipe){r.reason='no deterministic route mapped; do not infer real evidence';continue;}
+  if(!recipe){r.reason=missingReason(row.id);continue;}
   if(!requested.has(row.id)){r.reason='not requested; no current evidence claimed';continue;}
   for(const variant of recipe.variants)for(const viewport of sizes){
    const sample=input.samples[variant.sample],recipeSha=sha(stable({runnerSha,row:row.id,variant})),imagePath=row.id+'--'+variant.id+'--'+viewport+'.jpg';
-   const c={route:variant.id,viewport,fixtureKey:variant.sample,fixtureKind:sample?.kind??null,fixtureSha:sample?.sha??null,recipeSha,scope:variant.scope,authenticated:false,action:'capture',image:null,error:null};r.captures.push(c);
+   const c={route:variant.id,viewport,fixtureKey:variant.sample,fixtureKind:sample?.kind??null,captureMode:variant.mode??'ordinary',fixtureSha:sample?.sha??null,recipeSha,scope:variant.scope,authenticated:false,action:'capture',image:null,error:null};r.captures.push(c);
    if(!sample){c.error='pinned fixture unavailable';continue;}
    const prior=previous?.rows.find(x=>x.id===row.id)?.captures.find(x=>x.route===variant.id&&x.viewport===viewport);
    if(prior&&reuseEligible({prior,route:variant.id,viewport,fixtureSha:sample.sha,recipeSha,impact,family:recipe.family})){
@@ -160,7 +169,7 @@ async function run(args) {
   clean(root);assert(stable(treeOf(root))===stable(candidate),'Source moved during build');
   const dist=path.join(root,'dist-release');manifest.packageHash=packageHash(dist);manifest.entryHash=hashFile(path.join(dist,'index.html'));manifest.timing.buildMs=Math.round(performance.now()-buildStart);
   const {chromium,serve}=await import('./browser-helpers.mjs');const {server,url}=await serve(dist);const browser=await chromium.launch({headless:true,...(process.env.CHROME_EXECUTABLE?{executablePath:process.env.CHROME_EXECUTABLE}:{})});
-  const groups=new Map();for(const t of todo){const key=t.sample.key+'|'+t.viewport;groups.set(key,[...(groups.get(key)??[]),t]);}
+  const groups=new Map();for(const t of todo){const key=t.sample.key+'|'+t.viewport+'|'+(t.variant.mode??'ordinary');groups.set(key,[...(groups.get(key)??[]),t]);}
   const captureStart=performance.now();
   try{
    for(const items of groups.values()){
@@ -168,7 +177,7 @@ async function run(args) {
     const ctx=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:1,locale:'en-US',reducedMotion:'reduce'}),page=await ctx.newPage();page.setDefaultTimeout(5000);
     const errors=[];page.on('pageerror',e=>errors.push(String(e)));
     try{
-     const before=await init(page,url,sample);
+     const before=await init(page,url,sample,items[0].variant.mode);
      for(const {c,variant,imagePath} of items){
       const at=performance.now();
       try{
@@ -176,7 +185,7 @@ async function run(args) {
        assert(!errors.length,'Browser error since starting batch');
        assert(stable(protect(await snapshot(page)))===stable(before),'Protected career/claims changed during navigation');
        await page.screenshot({path:path.join(out,imagePath),type:'jpeg',quality:88,animations:'disabled'});
-       Object.assign(c,{authenticated:true,capturedAtSource:candidate,capturedPackageHash:manifest.packageHash,capturedEntryHash:manifest.entryHash,provenance:sample.producer??null,image:{path:imagePath,sha256:hashFile(path.join(out,imagePath))},observed,elapsedMs:Math.round(performance.now()-at)});
+       Object.assign(c,{authenticated:true,capturedAtSource:candidate,capturedPackageHash:manifest.packageHash,capturedEntryHash:manifest.entryHash,provenance:sample.producer??null,image:{path:imagePath,sha256:hashFile(path.join(out,imagePath))},observed:{...observed,scrollToAnchor:Boolean(variant.scroll)},elapsedMs:Math.round(performance.now()-at)});
       }catch(e){c.error=String(e.message).slice(0,300);}
       save();
      }
