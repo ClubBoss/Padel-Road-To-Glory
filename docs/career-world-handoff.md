@@ -716,3 +716,8 @@ A career that only plays (nothing spent, worn or trained) was simulated on court
 Living Training shows each exercise as its own small drawing. Court stats (Kit & upgrades) is one bar per quality: teal is the athlete, gold is what the worn kit adds. Pairs after the Crown opens with the next pair on the court of that set (`CrownLead`) and the real count of Crown wins to the next cup; Crown Mastery shows both pairs before it starts. Presentation only.
 
 Home is calmer (Elmar, 30 Dec: "экраны превратились в бухгалтерию"): the Living Home trial now has the layout of an ordinary Home. Under Play stands one row, Home activities; training, decor, titles, the title's demands (`world.ready`) and the story are inside it. The row names only the one number a title waits for (`living.hint`). The strip above the room is the name, the "2/8" button and saving. Do not add rows outside the room.
+
+### Collection page and the line over the court, 30 Dec
+- **S30 Catalogue** is one album page: rarity runs across, racket shapes run down, a missing piece is a quiet drawing without "Missing" and "In current cases" (the button name still says both). Series, count, filter and All series share one row. A series with four rarities keeps two columns.
+- **S19 Court, English career:** between points only "Alex serves" stands over the court; the venue or title is named before the first point, the control mode returns with the rally. Ranked labels, set point, cup set and the touch hint are unchanged. No match rule, input, price or odds change.
+- `tsconfig.tsbuildinfo` is a build cache and is no longer tracked.
