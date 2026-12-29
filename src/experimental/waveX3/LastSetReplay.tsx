@@ -110,8 +110,8 @@ export function recordedScores(live?: LiveMatchRecord, canonical?: PracticeMatch
   return recordedPointFrames(live, canonical, en=>en, false).map(frame=>frame.score);
 }
 
-export function LastSetReplay({ live, canonical, t, pointReview = false }: {
-  live?: LiveMatchRecord; canonical?: PracticeMatch; t: T; pointReview?: boolean;
+export function LastSetReplay({ live, canonical, t, pointReview = false, openedByPlayer }: {
+  live?: LiveMatchRecord; canonical?: PracticeMatch; t: T; pointReview?: boolean; openedByPlayer?: boolean;
 }) {
   const [frames, setFrames] = useState<ReplayFrame[]>();
   const [index, setIndex] = useState(0);
@@ -127,6 +127,16 @@ export function LastSetReplay({ live, canonical, t, pointReview = false }: {
     const timer = window.setTimeout(() => setIndex(i => i + 1), 650);
     return () => window.clearTimeout(timer);
   }, [playing, done, index]);
+
+  // Opening the archive's explicit replay door is itself a replay request.
+  // Keep other callers unchanged and stop the timer when the player closes it.
+  useEffect(() => {
+    if (openedByPlayer === false) { setPlaying(false); return; }
+    if (openedByPlayer !== true || frames) return;
+    const next = recordedPointFrames(live, canonical, t, pointReview);
+    setFrames(next); setIndex(0);
+    setPlaying(!review && next.length > 0 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }, [openedByPlayer, frames, live, canonical, t, pointReview, review]);
 
   function seek(value: number) {
     setPlaying(false);

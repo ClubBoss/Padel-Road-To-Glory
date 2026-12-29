@@ -1,6 +1,7 @@
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import './premiumVisualCareer.css';
 import './careerNotebook.css';
+import './careerRecords.css';
 import { duetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
 import type { SchoolDrillBridge } from '../livingWorld7/SchoolDrillAction';
 import {sponsorCentsH,passiveCapacity,collectable,audienceCentsH,type IncState} from '../incrementalV02/state';
@@ -17,7 +18,7 @@ import { angleAccess, type RpgState } from '../../lib/legacies/progression';
 import { arenaEpilogueChapter } from '../livingCareerV05/livingV05';
 import { LegacyPier, type TideActions } from "./LegacyPier";
 import type { EffortCurve } from "../v10c/development";
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useCollectionMastery } from '../collectionMastery/context';
 import { CareerDisclosure } from '../collectionMastery/CareerDrawer';
 import { HonorShelf, StoryLink } from '../livingCareerV05/LivingCareerExtras';
@@ -40,7 +41,7 @@ import {
   type DeltaState,
 } from '../w19/deltaEngine';
 import type { LiveMatchRecord } from '../liveSettlement/record';
-import { LastSetReplay } from '../waveX3/LastSetReplay';
+import { LastSetReplay, canReviewOrdinaryLivePoint } from '../waveX3/LastSetReplay';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { RivalryWall } from '../collectionMastery/CareerCompass';
 import { PairArt } from './PairArt';
@@ -363,13 +364,21 @@ export function WaveX2Career({
   </>;
   const recorded = state.last?.match;
   const lastLive = liveRecord?.setup.seq === state.matchSeq ? liveRecord : undefined;
-  const opponent = lastLive?.setup.rivalName ?? recorded?.opponentName;
-  const score = lastLive?.outcome.finalScore ?? recorded?.finalScore;
-  const replayContent = <LastSetReplay key={`${state.matchSeq}:${liveRecord?.matchId ?? 'canonical'}:${reviewCurrentLive}:${lang}`}
-    pointReview={reviewCurrentLive} live={liveRecord} canonical={recorded} t={t} />;
-  const replay = playtest && !state.draft && (liveRecord || state.last) && (notebook
-    ? <details className="x2-details cn-record-replay" data-testid="cm-career-disclosure-last-set">
-      <summary>{opponent&&score?<><span className="cn-record-opponent"><X3PairArt name={opponent} /></span><span className="cn-record-score"><small>{score.gamesPlayer>score.gamesOpponent?'Won':score.gamesPlayer<score.gamesOpponent?'Lost':'Last recorded set'} · Set {state.matchSeq}</small><strong>{opponent} <b>{score.gamesPlayer}–{score.gamesOpponent}</b></strong><small><Play size={12} aria-hidden="true"/> Watch replay</small></span></>:<span>Last set · replay</span>}<ChevronDown size={16} aria-hidden="true"/></summary>
+  // Never label an older replay with the newer canonical set's opponent or score.
+  // If this is the only available record, retain access under its real sequence.
+  const replayRecord = notebook ? lastLive ?? (!recorded ? liveRecord : undefined) : liveRecord;
+  const replaySeq = notebook ? replayRecord?.setup.seq ?? state.matchSeq : state.matchSeq;
+  const opponent = replayRecord?.setup.rivalName ?? recorded?.opponentName;
+  const score = replayRecord?.outcome.finalScore ?? recorded?.finalScore;
+  const replayKey = `${replaySeq}:${replayRecord?.matchId ?? 'canonical'}:${reviewCurrentLive}:${lang}`;
+  const [archiveReplayOpen,setArchiveReplayOpen] = useState<string>();
+  const replayContent = <LastSetReplay key={replayKey}
+    pointReview={reviewCurrentLive} live={replayRecord} canonical={recorded} t={t}
+    openedByPlayer={notebook ? archiveReplayOpen === replayKey : undefined} />;
+  const replay = playtest && !state.draft && (notebook ? replayRecord || recorded : liveRecord || state.last) && (notebook
+    ? <details key={replayKey} className="x2-details cn-record-replay" data-testid="cm-career-disclosure-last-set"
+      onToggle={event=>setArchiveReplayOpen(event.currentTarget.open ? replayKey : undefined)}>
+      <summary>{opponent&&score?<><span className="cn-record-opponent"><X3PairArt name={opponent} /></span><span className="cn-record-score"><small>{score.gamesPlayer>score.gamesOpponent?'Won':score.gamesPlayer<score.gamesOpponent?'Lost':'Last recorded set'} · Set {replaySeq}</small><strong>{opponent} <b>{score.gamesPlayer}–{score.gamesOpponent}</b></strong><small><Play size={12} aria-hidden="true"/> {canReviewOrdinaryLivePoint(replayRecord,Boolean(reviewCurrentLive))?'Review points':'Replay score'}</small></span></>:<span>Last recorded set</span>}<ChevronDown size={16} aria-hidden="true"/></summary>
       <div className="x2-details-body">{replayContent}</div>
     </details>
     : <CareerDisclosure enabled={compactCareer} id="last-set" label={t('Last set · replay','Последний сет · повтор')}>{replayContent}</CareerDisclosure>);
@@ -585,9 +594,13 @@ export function WaveX2Career({
   const recordFront = <header className="cn-record-lead" data-testid="cn-career-record-line">
     {titleId?<div className="cn-record-title" data-testid="cn-record-title">
       <i>{trophy?<img src={trophy} alt="" width={72} height={72} decoding="async" loading="lazy"/>:<Trophy size={52} aria-hidden="true"/>}</i>
-      <div><small>{latest?'Latest recorded title':'Club title earned'}</small><strong>{titleName(titleId)[0].replace(': club title','')}</strong>{latest&&world&&<><span>{latest[2]} <b>{latest[3]}–{latest[4]}</b></span><small>{setLabel(world, latest[1],false)}</small></>}</div>
-    </div>:state.matchSeq===0?<strong>First set ahead</strong>:null}
-    <span className="cn-record-totals">{state.matchSeq} {state.matchSeq === 1 ? 'set' : 'sets'} · {state.wins} won · {Math.max(0,state.matchSeq-state.wins)} lost · {state.cleared}/{FRONTIERS.length} club titles</span>
+      <div><small>{latest?(titleId.startsWith('club-')?'Latest recorded title':'Latest earned milestone'):'Club title earned'}</small><strong>{titleName(titleId)[0].replace(': club title','')}</strong>{latest&&world&&<><span>{latest[2]} <b>{latest[3]}–{latest[4]}</b></span><small>{setLabel(world, latest[1],false)}</small></>}</div>
+    </div>:<strong>{state.matchSeq===0?'First set ahead':'Your match record'}</strong>}
+    <dl className="cn-record-summary" data-testid="cn-record-summary">
+      <div><dt>Sets played</dt><dd>{state.matchSeq}</dd></div>
+      <div><dt>Won–lost</dt><dd>{state.wins}–{Math.max(0,state.matchSeq-state.wins)}</dd></div>
+      <div><dt>Club titles</dt><dd>{state.cleared}/{FRONTIERS.length}</dd></div>
+    </dl>
   </header>;
   const venueArt = notebook && current ? duetMatchdayBackdrop(current.index, true) : null, crown = !current&&world?crownCall(state,world):undefined;
   const pairFront = <header className="cn-folio-lead" data-testid="cn-career-circuit-line" style={venueArt ? {
