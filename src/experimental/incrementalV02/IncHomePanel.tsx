@@ -728,7 +728,7 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
                   {!computerBudgetId && <small id={finalHomeCapId}>{capped ? finalHomeCapId
                     ? t('Buying cannot improve this capped attribute or unlock another home.',
                       'Покупка не повысит характеристику и не откроет новый дом.')
-                    : t(...choiceCopy.capped) : !ru && state.livingV1 && k!=='computer' ? trainerPreview(k,y,nextY) : <>{benefit} <span className="x2-num">+{perSession(y)}</span>{nextY !== null && <> → <span className={'x2-num' + (isMilestone(c, nextLvl) ? ' inc2-ms' : '')}>+{perSession(nextY)}</span></>}</>}</small>}
+                    : t(...choiceCopy.capped) : !ru && state.livingV1 && k!=='computer' ? trainerPreview(k,y,nextY) : <>{benefit} <span className="x2-num">+{perSession(y)}</span>{nextY !== null && (compactGym && !ru && k !== 'computer' && perSession(nextY) === perSession(y) ? <span className="inc2-step-hint"> · unchanged next level</span> : <> → <span className={'x2-num' + (isMilestone(c, nextLvl) ? ' inc2-ms' : '')}>+{perSession(nextY)}</span></>)}</>}</small>}
                   {computerBudgetId && <small id={computerBudgetId} data-testid={computerBudgetId}>
                     {!compareComputer && t(`At ${inc.fans} fans: keep +${perSession(y)} per clip`, `При ${inc.fans} фанатах: без покупки +${perSession(y)} за ролик`)}
                     {computerChoices.map((choice, index) => <span key={choice.name}>{(!compareComputer || index > 0) && <br />}{choice.name} +{choice.fans} · {t(

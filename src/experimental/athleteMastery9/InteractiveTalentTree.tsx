@@ -451,7 +451,7 @@ export function InteractiveTalentTree({
     <div className="r8-tech-list">{allNodes.filter(matchesFilter).map(info => {
       const pill = info.equipped ? 'On court' : info.status === 'ready-to-learn' || info.status === 'ready-to-equip' ? 'Ready' : info.known ? 'Learned' : info.admitted ? 'Locked' : 'Planned';
       return <button key={info.id} type="button"
-        className="r8-tech-row" data-noir-technique={info.id} data-status={info.status} data-testid={'r8-technique-'+info.id}
+        className="r8-tech-row" data-noir-technique={info.id} data-family={info.family} data-status={info.status} data-testid={'r8-technique-'+info.id}
         onClick={event => selectTreeNode(info.id,event.detail===0)}>
         <TechniqueCourt id={info.id}/>
         <span><strong>{info.copy.name}</strong><small>{libraryMeta(info)}</small></span>
