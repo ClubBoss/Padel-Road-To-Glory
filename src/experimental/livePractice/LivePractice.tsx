@@ -79,7 +79,7 @@ import { softAngleA1Mode } from './softAngleA1';
 import { buildRehearsalSetup, canOfferPracticeRehearsal, firstPairReply, pairRehearsalHref, pairRehearsalSetup, practiceBuildChoice, practicePairPlan, PRACTICE_BUDGET, PRACTICE_FEEDS, practiceRehearsal, practiceRehearsalHref, rehearsalContact, type ShotRehearsal, type RehearsalContact } from './practiceRehearsal';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, FastForward, Move, Pause, Play, RotateCcw, Settings, Volume2, VolumeX, X } from 'lucide-react';
-import { PadelMatchRenderer } from '../integratedMatch/PadelMatchRenderer';
+import { PadelMatchRenderer, visibleNameplateStage } from '../integratedMatch/PadelMatchRenderer';
 import { venueCourtLabel, venueIsIndoor } from '../integratedMatch/venueAtmosphere';
 import type { StageRect } from '../integratedMatch/courtProjection';
 import { computeCourtStageRect } from '../integratedMatch/courtProjection';
@@ -1838,7 +1838,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         ...(presentationCourt ? { ordinaryContactReadability: true } : {}),
       }, pack, width, height, stage, {
         ...(spectacle ? { spectacle: spectacle.layers(dressed, calm(), !reading.range) } : {}),
-        ...(hall ? { paintedHall: true, hallArt } : {}), locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP, ballNameplateGap, ballNameplateCutout: ballOnsetContrast, highContrastCourt: highContrastRef.current,
+        ...(hall ? { paintedHall: true, hallArt } : {}), ...(phoneCourt ? {nameplateStage: visibleNameplateStage(stage,width,height,camera)} : {}), locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP, ballNameplateGap, ballNameplateCutout: ballOnsetContrast, highContrastCourt: highContrastRef.current,
       });
       if (audit && auditTick !== point.tick) {
         const trace = (p: PracticePoint) => JSON.stringify({ ...p.replayData(), result: p.result, athletes: p.athletes, ball: p.ball });

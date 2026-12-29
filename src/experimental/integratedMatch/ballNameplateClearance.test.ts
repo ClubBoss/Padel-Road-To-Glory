@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { computeCourtStageRect, projectCourtToStage } from './courtProjection';
-import { ballClearNameplateY as resolve, PadelMatchRenderer, type MatchRenderFrame } from './PadelMatchRenderer';
+import { ballClearNameplateY as resolve, visibleNameplateStage, PadelMatchRenderer, type MatchRenderFrame } from './PadelMatchRenderer';
 import { DEFAULT_RIVAL_EQUIPMENT } from './contract';
 import { ballNameplateGapEnabled, courtFirstStage } from '../livePractice/LivePractice';
 
@@ -8,6 +8,18 @@ type Plate = { left: number; right: number; top: number; bottom: number };
 const stage = { x: -13.755, y: 155.6357301608682, width: 420.51, height: 540.7285396782636 };
 const current = projectCourtToStage(3.7029, 0.0521, -5.7457, stage, 'Cplus');
 const farLeo: Plate = { left: 293, right: 320, top: 377, bottom: 391 };
+
+it('keeps nameplate bounds in the visible camera crop without changing the court stage', () => {
+  for (const width of [320, 390]) {
+    const original = {x:-14,y:40,width:width+28,height:700};
+    const camera = {zoom:1.35,x:-width*.175,y:-85};
+    const before = {...original};
+    const visible = visibleNameplateStage(original,width,844,camera);
+    expect(visible.x*camera.zoom+camera.x).toBeCloseTo(0);
+    expect((visible.x+visible.width)*camera.zoom+camera.x).toBeCloseTo(width);
+    expect(original).toEqual(before);
+  }
+});
 
 it('can expose the current bounce where the far nameplate overlaps it in the frozen frame-32 geometry', () => {
   // Approximate measured raster rectangle, real ball-state inputs, not a replay or pixel assertion.
@@ -63,7 +75,7 @@ it('draws the same name and ball position, then restores the label once the ball
     }],
     ball: { position: { mode: 'world-3d', x: 3.7029, y: 0.0521, z: -5.7457 }, visible: true, trail: [], trailColor: '#fff', squash: 0 },
   };
-  const render = (f: MatchRenderFrame, enabled: boolean, elapsedSec: number, reducedMotion = true, useCutout = false, view = { width: 393, height: 852, stage }) => {
+  const render = (f: MatchRenderFrame, enabled: boolean, elapsedSec: number, reducedMotion = true, useCutout = false, view = { width: 393, height: 852, stage }, nameplateStage?: typeof stage) => {
     const text: Array<{ label: string; x: number; y: number }> = [];
     const highlighted: string[] = [];
     const translations: number[][] = [];
@@ -95,7 +107,7 @@ it('draws the same name and ball position, then restores the label once the ball
       },
     }) as unknown as CanvasRenderingContext2D;
     renderer.render(ctx, f, null, view.width, view.height, view.stage, {
-      reducedMotion, showContactOverlay: false, elapsedSec, ballNameplateGap: enabled, ballNameplateCutout: useCutout,
+      reducedMotion, showContactOverlay: false, elapsedSec, ballNameplateGap: enabled, ballNameplateCutout: useCutout, nameplateStage,
     });
     return { text, translations, clips, ellipses, painted, fills, highlighted };
   };
@@ -218,6 +230,24 @@ it('draws the same name and ball position, then restores the label once the ball
   }
   const bounce = { ...contact, observedCourtMark: { kind: 'bounce' as const, x: 3.70, y: 0, z: -5.75, age: 1 } };
   expect(render(bounce, true, 2.9).painted).toEqual(render(bounce, false, 2.91).painted);
+
+  // A held terminal frame may zoom/pan to the winning pair, putting a
+  // losing player's projected tag outside the canvas although their foot is
+  // still on court. Same actor/ball/frame, only display bounds differ.
+  for (const width of [320,390]) {
+    const height=844, stage=courtFirstStage(width,height,computeCourtStageRect(width,height,'Cplus'));
+    const camera={zoom:1.42,x:-width*.12,y:-40};
+    const terminal={...frame,isHoldingPoint:true,actors:[{...frame.actors[0]!,id:'mateo',displayName:'Mateo Vega',team:'near' as const,
+      position:{mode:'world-3d' as const,x:4.8,z:7,jumpY:0}}]};
+    const view={width,height,stage};
+    const prior=render(terminal,false,4,true,false,view);
+    const fixed=render(terminal,false,4,true,false,view,visibleNameplateStage(stage,width,height,camera));
+    const screen=(x:number)=>x*camera.zoom+camera.x;
+    expect(screen(prior.text[0]!.x)+8*camera.zoom).toBeGreaterThan(width);
+    expect(screen(fixed.text[0]!.x)+8*camera.zoom).toBeLessThan(width);
+    expect(fixed.text[0]!.label).toBe('Mateo Vega');
+    expect(fixed.translations).toEqual(prior.translations);
+  }
 
   // Exact retained native RU320 T02-2, tick 420. Command-level only; mock font
   // metrics do not assert pixel readability or reconstruct a match.

@@ -32,6 +32,8 @@ describe('the first touches', () => {
     expect([side('run', false), side('aim', false), side('run', true), side('aim', true)]).toEqual(['left', 'right', 'right', 'left']);
     expect(renderToStaticMarkup(<FirstTouch aimOnLeft={false} />)).toBe('');
     expect(renderToStaticMarkup(<FirstTouch show="aim" aimOnLeft={false} />)).toContain('Toward a corner');
+    expect(renderToStaticMarkup(<FirstTouch done="aim" aimOnLeft={false} />)).toContain('Aim input received');
+    expect(renderToStaticMarkup(<FirstTouch done="run" aimOnLeft={false} />)).toContain('Move input received');
   });
 });
 

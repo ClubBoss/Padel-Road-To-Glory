@@ -30,7 +30,14 @@
 @media (orientation: landscape) and (max-height: 500px) { .live-practice[data-career-world] .live-practice-tools button.cw-key-points.cw-key-points.cw-key-points { top: 8px; right: calc(100% + 8px); } }
 
 /* The aim dial shows where a hold works: the four diagonals. It turns gold while the thumb points to a corner. */
-.live-practice[data-career-world] .live-practice-stick.live-practice-aim { width: 96px; height: 96px; }
+.live-practice[data-career-world] .live-practice-stick.live-practice-aim { width: 72px; height: 72px; }
+/* The floating dial is an indicator, not a hit target. Preserve the same full
+   touch zones and direction marker; let the athlete and ball remain visible. */
+.live-practice[data-career-world][data-ux-direction='clubhouse'][data-ordinary-court-fx] .live-practice-aim,
+.live-practice[data-career-world][data-ux-direction='clubhouse'][data-ordinary-court-fx] .live-practice-aim[data-aim-dir],
+.live-practice[data-career-world][data-ux-direction='clubhouse'][data-ordinary-court-fx] .live-practice-aim[data-aim-corner][data-aim-dir] {
+  background: rgba(18, 32, 39, .08); box-shadow: 0 0 0 2px rgba(255, 212, 71, .13);
+}
 .live-practice[data-career-world] .live-practice-aim::before { content: ''; position: absolute; inset: 0; border-radius: 50%;
   background: conic-gradient(from 25deg, #ffd447 0 40deg, transparent 0 90deg, #ffd447 0 130deg, transparent 0 180deg, #ffd447 0 220deg, transparent 0 270deg, #ffd447 0 310deg, transparent 0);
   -webkit-mask: radial-gradient(circle, transparent 62%, #000 63%); mask: radial-gradient(circle, transparent 62%, #000 63%); opacity: .68; }

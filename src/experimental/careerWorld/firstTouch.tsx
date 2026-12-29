@@ -57,6 +57,6 @@ export function FirstTouch({ show, done, aimOnLeft, alone = false }: { show?: To
   const [title, words] = WORDS[touch], note = alone && touch === 'run' ? 'Let go: your player stands' : words, left = (touch === 'aim') === aimOnLeft;
   return <div className="cw-touch" data-testid="cw-first-touch" data-touch={touch} data-done={done ? '' : undefined} data-side={left ? 'left' : 'right'} role="status">
     <span className="cw-touch-pad" aria-hidden="true">{done ? <Check size={40} strokeWidth={3} /> : <Pointer size={40} strokeWidth={2.25} />}</span>
-    <strong>{done ? 'That’s it!' : title}</strong>{!done && <small>{note}</small>}
+    <strong>{done ? done === 'aim' ? 'Aim input received' : 'Move input received' : title}</strong>{!done && <small>{note}</small>}
   </div>;
 }
