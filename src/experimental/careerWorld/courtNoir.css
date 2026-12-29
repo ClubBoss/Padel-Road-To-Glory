@@ -274,3 +274,94 @@
 .cn-dock-art .cn-dock-cut {fill:var(--dock-edge);stroke:none;}
 .cn-dock-art .cn-dock-glint {stroke:var(--dock-glint);stroke-width:.8;}
 .cn-dock-art .cn-dock-holes {stroke:var(--dock-edge);stroke-width:1.6;}
+
+/* Day-one tactile action grammar. Only confirmed action surfaces are painted:
+   no generic button reset, navigation geometry, reward, room or drill changes. */
+.x2[data-court-noir] {
+  --cn-action-primary: linear-gradient(175deg,#f6dfa0,var(--cn-gold-deep));
+  --cn-action-secondary: linear-gradient(175deg,var(--cn-raised),var(--cn-surface));
+  --cn-action-primary-rim: inset 0 1px 0 #fff5ccba, 0 2px 0 #a77d31;
+  --cn-action-secondary-rim: inset 0 1px 0 #a6c5bf26, 0 2px 0 #0b171d;
+  --cn-action-primary-pressed: inset 0 1px 1px #8e641b66;
+  --cn-action-secondary-pressed: inset 0 1px 1px #07171d99;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] :is(
+  [data-court-noir-match] .x2-dock-action > button.x2-cta.is-block,
+  [data-court-noir-athlete] .cn-locker-actions > button.x2-cta,
+  [data-court-noir-athlete] button.cn-profile-primary,
+  [data-court-noir-athlete] .r9-pair-actions > button:is(.r9-primary-action,.r9-pair-up),
+  [data-court-noir-athlete] button[data-testid='upgrade-target-buy']
+):not(:disabled):not([aria-disabled='true']) {
+  background:var(--cn-action-primary);
+  color:#18251d;
+  box-shadow:var(--cn-action-primary-rim);
+  text-shadow:none;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] :is(
+  [data-court-noir-match] .cn-match-tools > button,
+  .x2-top-actions > button.x2-icon-btn,
+  [data-court-noir-athlete] .cn-locker-actions > button.cn-locker-set
+):not(:disabled):not([aria-disabled='true']) {
+  background:var(--cn-action-secondary);
+  box-shadow:var(--cn-action-secondary-rim);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-locker-earned .cw-case-row:not(:disabled):not([aria-disabled='true']) > b {
+  background:var(--cn-action-secondary);
+  box-shadow:var(--cn-action-secondary-rim);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] :is(
+  [data-court-noir-match] .x2-dock-action > button.x2-cta.is-block,
+  [data-court-noir-athlete] .cn-locker-actions > button.x2-cta,
+  [data-court-noir-athlete] button.cn-profile-primary,
+  [data-court-noir-athlete] .r9-pair-actions > button:is(.r9-primary-action,.r9-pair-up),
+  [data-court-noir-athlete] button[data-testid='upgrade-target-buy']
+):active:not(:disabled):not([aria-disabled='true']) {
+  box-shadow:var(--cn-action-primary-pressed);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] :is(
+  [data-court-noir-match] .cn-match-tools > button,
+  .x2-top-actions > button.x2-icon-btn,
+  [data-court-noir-athlete] .cn-locker-actions > button.cn-locker-set
+):active:not(:disabled):not([aria-disabled='true']),
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-locker-earned .cw-case-row:active:not(:disabled):not([aria-disabled='true']) > b {
+  box-shadow:var(--cn-action-secondary-pressed);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] :is(
+  [data-court-noir-athlete] .cn-gear-quick-tools > button,
+  [data-court-noir-athlete] .r9-pair-actions > button.is-quiet
+):active:not(:disabled):not([aria-disabled='true']) {
+  background:var(--cn-raised);
+  box-shadow:none;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] :is(
+  [data-court-noir-match] .x2-dock-action > button.x2-cta.is-block,
+  [data-court-noir-match] .cn-match-tools > button,
+  [data-court-noir-athlete] .cn-locker-actions > button,
+  [data-court-noir-athlete] .r9-pair-actions > button,
+  [data-court-noir-athlete] button[data-testid='upgrade-target-buy']
+):is(:disabled,[aria-disabled='true']) {
+  background:var(--cn-surface);
+  color:var(--cn-muted);
+  box-shadow:none;
+  text-shadow:none;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] :is(
+    [data-court-noir-match] .x2-dock-action > button.x2-cta.is-block,
+    [data-court-noir-match] .cn-match-tools > button,
+    [data-court-noir-athlete] .cn-locker-actions > button,
+    [data-court-noir-athlete] button.cn-profile-primary,
+    [data-court-noir-athlete] .r9-pair-actions > button:is(.r9-primary-action,.r9-pair-up),
+    [data-court-noir-athlete] button[data-testid='upgrade-target-buy']
+  ):active:not(:disabled):not([aria-disabled='true']) {transform:translateY(1px);}
+}
+@media (prefers-reduced-motion:reduce) {
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] :is(
+    [data-court-noir-match] .x2-dock-action > button.x2-cta.is-block,
+    [data-court-noir-match] .cn-match-tools > button,
+    [data-court-noir-athlete] .cn-locker-actions > button,
+    [data-court-noir-athlete] button.cn-profile-primary,
+    [data-court-noir-athlete] .r9-pair-actions > button:is(.r9-primary-action,.r9-pair-up),
+    [data-court-noir-athlete] button[data-testid='upgrade-target-buy']
+  ):active:not(:disabled):not([aria-disabled='true']) {transform:none;transition:none;}
+}
