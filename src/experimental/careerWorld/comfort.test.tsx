@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { calmQuery, canGrow, readComfort, viewportFor, writeComfort } from './comfort';
+import { calmQuery, canGrow, comfortTextMode, readComfort, viewportFor, writeComfort } from './comfort';
 import { ComfortSheet } from './ComfortSheet';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -14,11 +14,12 @@ test('the first visit has ordinary text, full motion and a felt contact; a damag
   expect(readComfort(kept(saved))).toEqual({ big: true, calm: true, buzz: false });
   expect(() => writeComfort(plain, { setItem: () => { throw new Error('full'); } })).not.toThrow();
 });
-test('bigger text is the 320 px layout across a wider phone, and pinch zoom stays free', () => {
+test('bigger text preserves the minimum layout on small phones, uses the existing wide-phone mode and keeps pinch zoom', () => {
   expect(viewportFor(true)).toContain('width=320');
   expect(viewportFor(false)).toContain('width=device-width');
   for (const big of [true, false]) expect(viewportFor(big)).toContain('maximum-scale=5');
-  expect([canGrow(320, true), canGrow(375, true), canGrow(430, true), canGrow(1080, true), canGrow(400, false)]).toEqual([false, true, true, false, false]);
+  expect([canGrow(320, true), canGrow(375, true), canGrow(430, true), canGrow(1080, true), canGrow(400, false)]).toEqual([true, true, true, false, false]);
+  expect([320, 343, 344, 390, 600].map(n => comfortTextMode(n, true))).toEqual(['text','text','viewport','viewport','none']);
 });
 test('calm motion answers like a phone that asks for reduced motion', () => {
   expect(calmQuery('(prefers-reduced-motion: reduce)')).toBe('(min-width: 0px)');
