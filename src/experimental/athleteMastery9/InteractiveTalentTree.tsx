@@ -528,7 +528,7 @@ export function InteractiveTalentTree({
   const fieldGuide=noirDeck && <div className="r8-guide"><ol className="cn-guide-steps">
     <li data-step="unlock"><span className="cn-guide-medallion"><Trophy size={16} aria-hidden="true"/></span><div><strong>01 · Unlock</strong><small>Finish 1 ordinary Live set and reach the permanent stat ranks. Gear bonuses do not qualify.</small></div></li>
     <li data-step="learn"><span className="cn-guide-medallion is-teal"><BookOpenCheck size={16} aria-hidden="true"/></span><div><strong>02 · Learn for free</strong><small>Learning costs 0 SP and stays unlocked permanently on your athlete.</small></div></li>
-    <li data-step="equip"><span className="cn-guide-medallion is-gold"><Sparkles size={16} aria-hidden="true"/></span><div><strong>03 · Equip for court</strong><small>Carry up to {TECHNIQUE_ACTIVE_CAP_V1} active techniques (1 SP each). Unequip any time for a full SP refund.</small></div></li>
+    <li data-step="equip"><span className="cn-guide-medallion is-gold"><Sparkles size={16} aria-hidden="true"/></span><div><strong>03 · Equip for court</strong><small>Carry up to {TECHNIQUE_ACTIVE_CAP_V1} active techniques (1 SP each). Unequip between sets for a full SP refund.</small></div></li>
   </ol><div className="cn-guide-modes" role="group" aria-label="Auto versus Manual behavior">
     <div className="cn-guide-mode is-auto"><header><Zap size={14} aria-hidden="true"/><strong>Auto</strong></header><p>May trigger equipped techniques when the ball and court position fit.</p></div>
     <div className="cn-guide-mode is-manual"><header><Crosshair size={14} aria-hidden="true"/><strong>Manual</strong></header><p>Every shot choice stays yours; techniques never override Manual input.</p></div>

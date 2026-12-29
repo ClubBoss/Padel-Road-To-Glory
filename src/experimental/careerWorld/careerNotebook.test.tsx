@@ -6,6 +6,7 @@ import { createDelta } from '../w19/deltaEngine';
 import { freshCareerBlock } from '../careerReputation/model';
 import { freshInc } from '../incrementalV02/state';
 import { freshWorldBlock } from './model';
+import { StoryScene } from './Story';
 import { StoryBoard, chapterRailOffset } from './StoryBoard';
 import { CareerNumbers } from './Numbers';
 import { achievements } from './achievements';
@@ -188,4 +189,17 @@ describe('English career notebook',()=>{
     const rivalsLegacy=board('rivals',false);
     expect(rivalsLegacy).not.toContain('cn-star-micro-key');
   });
+});
+
+it('scopes the new story dialog to English Court Noir, retaining one line and Next/Skip elsewhere',()=> {
+  const render = (courtNoir:boolean,ru:boolean) => renderToStaticMarkup(<StoryScene courtNoir={courtNoir} ru={ru} inc={inc} scene={0} onClose={()=>{}}/>);
+  for (const html of [render(false,false),render(true,true)]) {
+    expect(html).not.toContain('data-cn-story');
+    expect(html).not.toContain('cw-scene-dialogue');
+    expect(html).toContain('cw-scene-line');
+    expect(html).toContain('cw-scene-next');
+    expect(html).toContain('cw-scene-close');
+  }
+  expect(render(true,false)).toContain('data-cn-story="true"');
+  expect(render(true,false)).toContain('cw-scene-dialogue');
 });

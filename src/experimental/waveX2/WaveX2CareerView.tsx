@@ -3068,7 +3068,7 @@ export function WaveX2CareerView({
         if (name && name !== (athleteName.value ?? state.athlete.athleteName)) void athleteName.save(athleteName.value, name === state.athlete.athleteName ? '' : name);
         heroLook.choose(look); setHeroEdit(false);
       }} />}
-      {worldScene !== undefined && !modal && incremental?.inc.world && <StoryScene key={worldScene} inc={incremental.inc} scene={worldScene} ru={ru} onClose={() => closeScene(worldScene)} />}
+      {worldScene !== undefined && !modal && incremental?.inc.world && <StoryScene courtNoir={courtNoir} key={worldScene} inc={incremental.inc} scene={worldScene} ru={ru} onClose={() => closeScene(worldScene)} />}
       <main inert={modal || undefined} ref={routeContent}
         aria-label={keyboardRouteFocus || returnFromCup ? routeLabel[tab] : undefined}
         tabIndex={keyboardRouteFocus || returnFromCup ? -1 : undefined}
