@@ -28,8 +28,9 @@ export function CareerNumbers({ notebook=false,state, rpg, ru, t }: { notebook?:
   if (notebook && !ru) {
     return <div className="cw-numbers cn-stats-page">
       <section className="cn-stats-summary" data-testid="cn-stats-summary">
-        <header><span><small>Your career</small><strong>{played} <small>sets played</small></strong><span>{won} of {played} sets won</span></span><b>{played?share+'%':'—'}<small>Win rate</small></b></header>
-        <div className="cn-stats-bar"><span style={{width:`${share}%`}}/></div>
+        <header><span><small>Your career</small><strong>{played} <small>sets played</small></strong></span><b>{played?share+'%':'—'}<small>Win rate</small></b></header>
+        <div className="cn-stats-bar" data-played={played>0||undefined} role="img" aria-label={`${won} of ${played} sets won`}><span style={{width:`${share}%`}}/></div>
+        <div className="cn-stats-set-split" data-testid="cn-stats-set-split"><strong>{won} wins</strong><span>{played-won} losses</span></div>
         <dl><div><Trophy size={24} aria-hidden="true"/><dt>Club titles</dt><dd>{Math.min(state.cleared,FRONTIERS.length)}/{FRONTIERS.length}</dd></div><div><Users size={24} aria-hidden="true"/><dt>Rival pairs beaten</dt><dd>{pairs.beaten}/{pairs.met}</dd></div></dl>
       </section>
       <section className="cn-growth-glance" data-testid="cn-stats-growth-glance">
@@ -37,10 +38,10 @@ export function CareerNumbers({ notebook=false,state, rpg, ru, t }: { notebook?:
         <dl>{([{row:'shot',label:'Drive',unit:'m/s',Icon:Dumbbell},{row:'run',label:'Running',unit:'m/s',Icon:Footprints},{row:'spread',label:'Accuracy',unit:'cm',Icon:Crosshair}] as const).map(({row,label,unit,Icon})=><div key={row}><dt><Icon size={16} aria-hidden="true"/>{label}</dt><dd><small>{courtValue(row,start[row],false,now[row])}</small><span aria-hidden="true">→</span><b>{courtValue(row,now[row],false,start[row])}</b><small>{unit}</small></dd></div>)}</dl>
         <small>Reference, not match results</small>
       </section>
-      <details className="cn-book-fold" data-testid="cn-stats-rivals"><summary>Head-to-head record</summary>
+      <section className="cn-stats-rivals" data-testid="cn-stats-rivals"><h3>Head-to-head record</h3>
         {!pairs.best&&!pairs.hard?<p className="cn-stats-empty">No leading or trailing head-to-head record yet.</p>:null}
         {[['best',pairs.best,'Best head-to-head'],['hard',pairs.hard,'Toughest rival']].map(row=>{const [id,r,label]=row as [string,typeof pairs.best,string];return r&&<div key={id} className="cw-numbers-pair" data-testid={`cw-numbers-${id}`}><span className="cw-art"><X3PairArt name={r.name}/></span><div><small>{label}</small><strong>{r.name}</strong><Versus won={r.won} lost={r.lost} label={`${r.won} won, ${r.lost} lost`}/></div></div>;})}
-      </details>
+      </section>
       <details className="cn-book-fold" data-testid="cn-stats-growth"><summary>Athlete growth</summary>{growth}</details>
     </div>;
   }
