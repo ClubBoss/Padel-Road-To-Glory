@@ -15,10 +15,12 @@ describe('local doubles role readout',()=>{
     for(let seed=16;seed<28 && roles.size<2;seed++) {
       const p = make(seed);
       expect(p.nearPairChaser()).toBeUndefined();
+      expect(p.waitingForOwnGlassReturn()).toBe(false);
       while(!p.result && p.tick<1800) {
         p.step(null);
         const before=JSON.stringify(p.replayData());
         const chaser=p.nearPairChaser();
+        expect(p.waitingForOwnGlassReturn()).toBe(false); // no held human aim
         if(chaser) {
           roles.add(chaser);
           expect(p.ball.hitter).toBe('far');

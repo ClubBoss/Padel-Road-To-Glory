@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { freshRpg,learnAngle } from '../../lib/legacies/progression';
+import { NoirDevelopment } from '../athleteMastery9/noirDevelopmentContext';
 import { TECHNIQUE_PROFILE_V1 } from '../athleteMastery9/techniqueRegistryV1';
 import { buildSteps } from './careerBuild';
 import { createArchiveCareer } from '../v10g/sportFirst';
@@ -157,4 +158,20 @@ it('never advertises free Soft Angle learning from Quick-only career experience'
  const full={...signed,xp:160,learnedAngle:true,activeNetRush:true as const,learnedNetRush:true as const,
    activeTechniqueIdsV1:['flat_drive','glass_counter'] as const};
  expect(buildSteps(state,full,'control').angleReview).toBe('needs-slot');
+});
+
+it('keeps the English training-focus surface flat and foregrounds an actual free drill before future mastery and focus changes',()=>{
+ const player={...rpg,xp:50,athleteDevelopmentV1:3 as const,learnedAngle:true,ranks:{...rpg.ranks,control:1}};
+ const html=renderToStaticMarkup(<NoirDevelopment.Provider value={true}><CareerBuildCard state={state} rpg={player} build="control"
+   onChoose={()=>{}} onAllocate={()=>{}} onTrain={()=>{}} onReviewAngle={()=>{}} onFitKit={()=>{}} disabled={false} ru={false} t={t}/></NoirDevelopment.Provider>);
+ expect(html).toMatch(/^<section[^>]*data-testid="wx-career-build"/);
+ expect(html).not.toContain('Your build');
+ expect(html.indexOf('data-testid="wx-career-build-drill"')).toBeLessThan(html.indexOf('data-testid="wx-career-build-point"'));
+ expect(html).toMatch(/<details[^>]*><summary>Future mastery<\/summary>[\s\S]*?court option is not released yet/);
+ expect(html.indexOf('data-testid="wx-career-build-drill"')).toBeLessThan(html.indexOf('Change focus'));
+ expect(html).toContain('Review Soft Angle for Live');
+ const unchosen=renderToStaticMarkup(<NoirDevelopment.Provider value={true}><CareerBuildCard state={state} rpg={player} onChoose={()=>{}} disabled={false} ru={false} t={t}/></NoirDevelopment.Provider>);
+ expect(unchosen).toMatch(/^<section[^>]*data-testid="wx-career-build"/);
+ expect(unchosen).toContain('Nothing already earned changes');
+ expect(unchosen).toContain('data-testid="wx-career-build-control"');
 });
