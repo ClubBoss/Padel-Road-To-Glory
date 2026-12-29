@@ -113,6 +113,7 @@ describe('Match -> Result -> Reward -> Next Match UX wave invariants', () => {
   it('Court Noir Result uses a real painted matchday venue backdrop element and de-boxed hierarchy', () => {
     const css = readFileSync(new URL('../careerWorld/courtNoirResult.css', import.meta.url), 'utf8');
     expect(css).toContain('> .cn-result-venue-art');
+    expect(css).toMatch(/\.living-result\[data-court-noir-result\] \.living-result-main\s*\{[^}]*background:\s*transparent/);
     expect(css).toContain('--cn-pair-bust: clamp(50px, 17vw, 72px)');
     expect(css).toContain('.living-result[data-court-noir-result].is-defeat .living-result-earned-development');
     const tsx = readFileSync(new URL('./LivingResult.tsx', import.meta.url), 'utf8');

@@ -88,6 +88,8 @@
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-main {
   position: relative;
   z-index: 1;
+  /* Venue art and its existing readability gradient sit below this content. */
+  background: transparent;
   display: flex;
   flex-direction: column;
   padding: max(14px, env(safe-area-inset-top)) var(--cn-gutter) 6px;
