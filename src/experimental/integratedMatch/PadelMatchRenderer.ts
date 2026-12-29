@@ -60,6 +60,16 @@ type Plate = { left: number; right: number; top: number; bottom: number };
 type BallDisk = { x: number; y: number; radius: number };
 type BallOutline = { x: number; y: number; rx: number; ry: number };
 
+/** Visible portion of the already transformed stage. Only labels use these
+ * bounds; actor feet, court, ball and camera keep their original projection. */
+export function visibleNameplateStage(stage: StageRect, width: number, height: number, camera: { zoom: number; x: number; y: number }): StageRect {
+  const x = Math.max(stage.x, -camera.x / camera.zoom), y = Math.max(stage.y, -camera.y / camera.zoom);
+  const right = Math.min(stage.x + stage.width, (width - camera.x) / camera.zoom);
+  const bottom = Math.min(stage.y + stage.height, (height - camera.y) / camera.zoom);
+  return right > x && bottom > y ? { x, y, width: right - x, height: bottom - y } : stage;
+}
+
+
 function ballIntersectsNameplate(plate: Plate, ball: BallDisk, pointerHeight: number, dy = 0, margin = 0): boolean {
   const x = Math.max(plate.left - 0.8, Math.min(plate.right + 0.8, ball.x));
   const y = Math.max(plate.top + dy - pointerHeight - 0.8, Math.min(plate.bottom + dy + 0.8, ball.y));
@@ -165,6 +175,7 @@ export interface RendererOptions {
   readonly locale?: 'en' | 'ru';
   readonly ballNameplateGap?: boolean;
   readonly ballNameplateCutout?: boolean;
+  readonly nameplateStage?: StageRect;
   /** Presentation-only accessibility: bolder ball rim, clearer shadow ring, and shape-coded team markers. */
   readonly highContrastCourt?: boolean;
   /** Court Hall TEST: the painted club hall stays visible in every venue and continues to both screen edges. */
@@ -547,7 +558,7 @@ export class PadelMatchRenderer {
       const foot = drawn?.foot ?? this.projectActorFoot(actor, stage, framing);
       const regionalId = regionalPlateClear && actor.team === 'far' && !actor.generatedCast ? resolveRegionalIdentity(actor.displayName) : undefined;
       const flightCutout = (ordinaryPlateClear || (regionalId && pack?.regional?.[regionalId])) ? ballOutline : undefined;
-      this.renderTurfNameplate(ctx, actor, foot, stage, options.locale ?? 'en', frame.visualMode === 'premium-v1', plates, clearBallPlate, Boolean(options.ballNameplateCutout), ballOutline,
+      this.renderTurfNameplate(ctx, actor, foot, options.nameplateStage ?? stage, options.locale ?? 'en', frame.visualMode === 'premium-v1', plates, clearBallPlate, Boolean(options.ballNameplateCutout), ballOutline,
         frame.lastHitterId === actor.id, Boolean(frame.ordinaryCourtFx && frame.readyServer?.server === actor.id), Boolean(frame.ordinaryCourtFx), flightCutout,
         actor.isHero && !frame.isHoldingPoint && !actor.kinematics?.legs ? frame.a633Reach : undefined, Boolean(options.highContrastCourt),
         frame.nearPairChaser && actor.team === 'near' && !frame.isHoldingPoint ? actor.id === frame.nearPairChaser ? 'chase' : 'cover' : undefined,
