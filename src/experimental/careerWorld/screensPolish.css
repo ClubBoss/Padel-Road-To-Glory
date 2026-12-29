@@ -657,13 +657,13 @@
   font-size: 12px;
   line-height: 1.25;
 }
-.x2[data-court-noir] .cn-scout-numbers-fold {
-  border: 1px solid rgba(164, 210, 216, 0.16);
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .cw-sheet .cw-sheet-body > details.cn-scout-numbers-fold {
+  border: 1px solid rgba(164, 210, 216, 0.2);
   border-radius: 12px;
-  background: rgba(16, 30, 36, 0.65);
+  background: rgba(16, 30, 36, 0.72);
   overflow: hidden;
 }
-.x2[data-court-noir] .cn-scout-numbers-fold > summary {
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .cw-sheet .cw-sheet-body > details.cn-scout-numbers-fold > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -672,8 +672,21 @@
   font: 700 13px/1.2 var(--cn-body, system-ui, sans-serif);
   color: #c2d6dc;
   cursor: pointer;
+  list-style: none;
 }
-.x2[data-court-noir] .cn-scout-numbers-fold > .cw-court-effect {
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .cw-sheet .cw-sheet-body > details.cn-scout-numbers-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .cw-sheet .cw-sheet-body > details.cn-scout-numbers-fold > summary::after {
+  content: '▾';
+  font-size: 14px;
+  color: #9ab3bb;
+  transition: transform 0.15s;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .cw-sheet .cw-sheet-body > details.cn-scout-numbers-fold[open] > summary::after {
+  transform: rotate(180deg);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .cw-sheet .cw-sheet-body > details.cn-scout-numbers-fold > .cw-court-effect {
   padding: 0 10px 10px;
 }
 
@@ -800,4 +813,329 @@
   font-size: 16px;
   font-weight: 800;
   color: #f3f7f6;
+}
+
+/* =========================================================
+ * GROUP 5 — Rare screens, real defects only:
+ * S32 Older series, S11 Home shop, S07 Saved effort at 320,
+ * S52/S55/S58/S59 no cut card text, S10 Home funding.
+ * ========================================================= */
+
+/* S32 Older series: price in hero + BOTH Buy & Keep buttons in view at 320x568 */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-cn-past-case] [data-testid='wx-past-series-quote'] {
+  gap: 6px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-cn-past-case] .cn-shop-hero {
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 8px;
+  padding: 7px 10px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-cn-past-case] .cn-shop-hero > div {
+  gap: 1px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-cn-past-case] .cn-shop-hero h3 {
+  font-size: clamp(20px, 6.2vw, 24px);
+  line-height: 1.05;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-cn-past-case] .cn-case-odds {
+  gap: 5px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-cn-past-case] .cn-case-yields {
+  gap: 5px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-cn-past-case] .cn-case-yields > span {
+  padding: 5px 4px;
+  gap: 3px;
+  font-size: 10.5px;
+  line-height: 1.15;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-cn-past-case] .cn-case-yields > span > svg {
+  width: 16px;
+  height: 16px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-cn-past-case] .cn-case-condition {
+  font-size: 11px;
+  line-height: 1.2;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-cn-past-case] .cn-case-odds-drawer > summary {
+  min-height: 40px;
+  padding: 6px 10px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-cn-past-case] [data-testid='wx-past-series-quote'] > .x2-small,
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-cn-past-case] [data-testid='wx-past-series-quote'] p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.25;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-cn-past-case] [data-testid='wx-past-series-buy'],
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-cn-past-case] [data-testid='wx-past-series-keep'] {
+  min-height: 44px;
+  margin: 0;
+}
+
+/* S11 Home shop: prices never run outside their cards at 320 or 390 */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cw-shop[data-noir] ul {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cw-shop[data-noir] li > button {
+  min-width: 0;
+  min-height: 58px;
+  padding: 5px 4px;
+  overflow: hidden;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cw-shop[data-noir] li > button > svg {
+  width: 34px;
+  height: 34px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cw-shop[data-noir] li small {
+  font-size: 11.5px;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+@media (max-height: 600px) {
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cw-shop[data-noir] .cn-try {
+    height: 106px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cw-shop[data-noir] li > button {
+    min-height: 50px;
+    padding: 4px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cw-shop[data-noir] li > button > svg {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+/* S07 Living training: saved effort banner clearly visible right below primary button at 320 */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-living-training] .cn-lh-saved-banner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: rgba(121, 229, 198, 0.12);
+  border: 1px solid rgba(121, 229, 198, 0.3);
+  color: #c5f4e4;
+  font: 600 12px/1.25 var(--cn-body, system-ui, sans-serif);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-living-training] .cn-lh-saved-banner > svg {
+  color: #79e5c6;
+  flex: none;
+}
+
+/* S10 Home funding: full-bleed room picture (no dark side bars) + one plain-words progress bar */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cw-next-home[data-noir] figure {
+  background: #142228;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cw-next-home[data-noir] figure img {
+  width: 100%;
+  height: clamp(160px, 30svh, 224px);
+  object-fit: cover;
+  object-position: center 48%;
+  transform: scale(1.14);
+  filter: none;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cw-next-home[data-noir] .cw-next-milestone > b {
+  color: #f1d477;
+  font-size: 14px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cw-next-home[data-noir] .cw-next-progress-detail > span {
+  color: #f1d477;
+  font-weight: 600;
+}
+
+/* S52 Chapters: no text cut at bottom on 320x568 or 390x664 */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-chapter-page {
+  gap: 6px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-chapter-hero {
+  gap: 6px;
+  padding: 9px 12px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-chapter-portrait {
+  width: 62px;
+  height: 62px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-chapter-hero > strong {
+  font-size: 20px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-chapter-step {
+  padding: 8px 11px;
+  gap: 5px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-chapter-locked {
+  padding: 5px 10px;
+  min-height: 38px;
+}
+@media (max-height: 600px) {
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-chapter-page {
+    gap: 8px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-chapter-hero {
+    grid-template-columns: 54px minmax(0, 1fr);
+    gap: 6px 10px;
+    padding: 8px 10px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-chapter-portrait {
+    width: 54px;
+    height: 54px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-chapter-hero > strong {
+    font-size: 18px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-chapter-hero > button {
+    min-height: 44px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-chapter-step {
+    padding: 8px 10px;
+    gap: 5px;
+  }
+}
+
+/* S55 Awards: category ring row fits cleanly without half-cut icons at 320x568 */
+.cn-awards-board {
+  display: grid;
+  gap: 10px;
+}
+@media (max-height: 600px) {
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-testid='wx-career-hub'] [data-testid='cw-story-shelf'] .cn-awards-board {
+    gap: 6px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-testid='wx-career-hub'] [data-testid='cw-story-shelf'] .cn-awards-board .cn-awards-total {
+    padding: 5px 9px;
+    gap: 3px 7px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-testid='wx-career-hub'] [data-testid='cw-story-shelf'] .cn-awards-board .cn-awards-total strong {
+    font-size: 16px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-testid='wx-career-hub'] [data-testid='cw-story-shelf'] .cn-awards-board .cn-awards-next {
+    padding: 6px 9px;
+    gap: 5px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-testid='wx-career-hub'] [data-testid='cw-story-shelf'] .cn-awards-board .cn-awards-next > div {
+    grid-template-columns: 38px minmax(0, 1fr);
+    gap: 8px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-testid='wx-career-hub'] [data-testid='cw-story-shelf'] .cn-awards-board .cn-awards-next i {
+    width: 36px;
+    height: 36px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-testid='wx-career-hub'] [data-testid='cw-story-shelf'] .cn-awards-board .cn-awards-next button.x2-cta {
+    min-height: 44px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-testid='wx-career-hub'] [data-testid='cw-story-shelf'] .cn-awards-board .cn-award-lead {
+    grid-template-columns: 40px minmax(0, 1fr) 16px;
+    min-height: 52px;
+    padding: 5px 8px;
+    gap: 8px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-testid='wx-career-hub'] [data-testid='cw-story-shelf'] .cn-awards-board .cn-award-lead i {
+    width: 38px;
+    height: 38px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-testid='wx-career-hub'] [data-testid='cw-story-shelf'] .cn-awards-board .cw-medals {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-testid='wx-career-hub'] [data-testid='cw-story-shelf'] .cn-awards-board .cw-medals li > button {
+    min-height: 86px;
+    padding: 6px 4px;
+    gap: 2px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-testid='wx-career-hub'] [data-testid='cw-story-shelf'] .cn-awards-board .cw-medals i {
+    width: 44px;
+    height: 44px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-testid='wx-career-hub'] [data-testid='cw-story-shelf'] .cn-awards-board .cw-medals img {
+    width: 30px;
+    height: 30px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-testid='wx-career-hub'] [data-testid='cw-story-shelf'] .cn-awards-board .cw-medals strong {
+    font-size: 12px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-testid='wx-career-hub'] [data-testid='cw-story-shelf'] .cn-awards-board .cw-medals span {
+    font-size: 11px;
+  }
+}
+
+/* S58 Stats / Numbers: head-to-head card(s) end cleanly without cutting through text */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-stats-page {
+  gap: 8px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-stats-page .cn-career-hall {
+  padding: 0 10px 8px;
+  gap: 6px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-stats-page .cn-career-trophy {
+  grid-template-columns: 88px minmax(0, 1fr);
+  min-height: 96px;
+  padding: 6px 8px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-stats-page .cn-career-trophy > img {
+  width: 82px;
+  height: 82px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-stats-page .cn-career-title-path img {
+  width: 36px;
+  height: 36px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-stats-page .cn-career-hall header strong,
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-stats-page .cn-career-hall header > b {
+  font-size: 21px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-stats-page .cn-stats-rivals {
+  gap: 6px;
+}
+@media (max-height: 600px) {
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-stats-page {
+    gap: 11px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-stats-page .cn-career-hall {
+    padding: 0 10px 10px;
+    gap: 8px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-stats-page .cn-career-trophy {
+    grid-template-columns: 84px minmax(0, 1fr);
+    min-height: 98px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-stats-page .cn-career-trophy > img {
+    width: 80px;
+    height: 80px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-stats-page .cn-career-title-path img {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+/* S59 Pairs: all 4 menu rows fit cleanly above the bottom edge at 320x568 */
+@media (max-height: 600px) {
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='cw-career-pairs'] .cn-folio-circuit {
+    gap: 5px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='cw-career-pairs'] .cn-folio-lead {
+    padding: 7px 11px 8px;
+    gap: 4px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='cw-career-pairs'] .cn-folio-lead > strong {
+    font-size: 18px;
+    line-height: 1.08;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='cw-career-pairs'] .cn-circuit-progress {
+    gap: 3px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='cw-career-pairs'] .cn-circuit-caller > .x2-pair {
+    height: 36px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='cw-career-pairs'] .cn-folio-lead .cn-circuit-primary {
+    min-height: 44px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='cw-career-pairs'] .cn-book-fold > summary {
+    min-height: 44px;
+    padding: 4px 10px;
+    font-size: 13px;
+    line-height: 1.15;
+  }
 }

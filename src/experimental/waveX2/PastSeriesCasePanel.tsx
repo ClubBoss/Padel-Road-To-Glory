@@ -82,7 +82,7 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
       {t('You need ', 'Не хватает: ')}{pp(2 * price - archive.ppHalf)}
     </p>}
     {review && !submitted && current && <div className="x2-list" data-testid="wx-past-series-quote" tabIndex={courtNoir?-1:undefined}>
-      {courtNoir?<><CaseShopHero tier={tier} series={selected} pp={archive.ppHalf/2} price={price} casual={casual}/><CaseInside archive={archive} tier={tier} series={selected} courtNoir casual={casual}/></>:<strong>{selected} · {t('Tier', 'Уровень')} {tier} · {price} PP</strong>}
+      {courtNoir?<><CaseShopHero tier={tier} series={selected} pp={archive.ppHalf/2} price={price} casual={casual} showPrice/><CaseInside archive={archive} tier={tier} series={selected} courtNoir casual={casual}/></>:<strong>{selected} · {t('Tier', 'Уровень')} {tier} · {price} PP</strong>}
       {!casual&&<span className="x2-small">{archive.equipmentMastery?t('Balance after full price, before any PP bonus','Баланс после полной цены, до бонусных PP'):t('Balance', 'Баланс')}: {pp(review.balanceHalf)} → {pp(review.balanceHalf - 2 * review.cost)}</span>}
       {target && <span className="x2-small" data-testid="wx-past-series-target">{t('You were looking for:', 'Вы искали:')} <strong>{archiveModelName(t,target,true)}</strong></span>}
       {target&&<CollectionDesiredChance state={state} id={target} t={t} ru={ru}/>}

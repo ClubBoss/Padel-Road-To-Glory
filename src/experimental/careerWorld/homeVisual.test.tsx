@@ -82,7 +82,7 @@ describe('second glance detail without losing exact Home actions',()=>{
     const spend=spendPlan(state,i).find(x=>x.id==='home')!;
     const html=renderToStaticMarkup(<NextHome noir state={state} inc={i} spend={spend} act={()=>true} onBack={()=>{}}/>);
     expect(html).toContain('All 5 stations to Lv');
-    expect(html).toContain(`1/${total} local levels`);
+    expect(html).toContain(`1 of ${total}`);
     expect(html).toContain('Move cost');
     expect(html).toContain('After this');
     expect(html).toContain('Gym breakdown');

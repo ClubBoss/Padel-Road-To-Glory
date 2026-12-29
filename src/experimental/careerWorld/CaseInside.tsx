@@ -38,13 +38,15 @@ export function CaseInside({ archive, tier, series, courtNoir = false, casual=fa
 }
 
 /** Actual series and balance; post-price balance excludes any random bonus. */
-export function CaseShopHero({ tier, series, pp, price, casual=false }: {tier: ArchiveTier; series: string; pp: number; price: number; casual?:boolean}) {
+export function CaseShopHero({ tier, series, pp, price, casual=false, showPrice=false }: {tier: ArchiveTier; series: string; pp: number; price: number; casual?:boolean; showPrice?:boolean}) {
   return <div className="cn-shop-hero" data-compact-case={casual||undefined} data-testid="cn-shop-hero">
     <img src="/assets/career-art/cases/common-closed.webp" alt="" width={128} height={128} decoding="async" draggable={false}/>
     <div><small className="cn-kicker">Sport case · Tier {tier}</small><h3>{series}</h3>
-      <span className="cn-shop-balance"><PadelBallIcon size={17} /><b>{casual&&pp<price?`${pp}/${price}`:pp} PP</b></span>
-      {(!casual||pp<price)&&<progress value={Math.min(pp,price)} max={price} aria-label="Points available toward this case"/>}
-      {pp < price ? <small>{price-pp} more PP needed</small> : casual&&<small data-testid="cn-case-after-price">{pp-price} PP left before bonus</small>}
+      <span className="cn-shop-balance"><PadelBallIcon size={17} /><b>{showPrice ? price : casual&&pp<price?`${pp}/${price}`:pp} PP</b></span>
+      {(!casual||pp<price)&&!showPrice&&<progress value={Math.min(pp,price)} max={price} aria-label="Points available toward this case"/>}
+      {showPrice
+        ? <small data-testid="cn-case-after-price">{pp < price ? `Have ${pp} PP · ${price - pp} more needed` : `Have ${pp} PP · ${pp - price} PP left`}</small>
+        : pp < price ? <small>{price-pp} more PP needed</small> : casual&&<small data-testid="cn-case-after-price">{pp-price} PP left before bonus</small>}
     </div>
   </div>;
 }

@@ -170,6 +170,7 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
       onClick={e=>void run(stopping ? {op:'home-stop'} : {op:'home-train', drill:selected.id}, e.currentTarget.closest<HTMLDialogElement>('dialog[data-testid="living-training"]'), e.detail===0)}>
       {stopping ? <Square size={15} fill="currentColor" aria-hidden="true" /> : life.tired ? <BedDouble size={18} aria-hidden="true" /> : <ChevronRight size={19} aria-hidden="true"/>}{label}{allowed && !stopping && <small> · Free</small>}
     </button>
+    {!life.tired && life.last && <p className="lh-last cn-lh-saved-banner" data-testid="lh-last"><Check size={16} aria-hidden="true"/>{trainingLine(life.last)}</p>}
     {state.draft && <small className="cn-lh-hint">Training waits during this match.</small>}
     <div className="cn-lh-choices" aria-label="Choose exercise" role="group">
       {available.map(drill=>{
@@ -191,7 +192,6 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
     {locked.length>0 && <details className="cn-lh-more" data-testid="cn-lh-locked"><summary><Lock size={16} aria-hidden="true"/>Later exercises · {locked.length}<ChevronRight size={16} aria-hidden="true"/></summary>
       <ul>{locked.map(drill=><li key={drill.id} data-testid={`lh-drill-${drill.id}`}><span><b>{drill.name}</b><small>{drill.axes.map(a=>AXIS_WORD[a]).join(' · ')}</small></span><span>Opens in home {drill.home+1}</span></li>)}</ul>
     </details>}
-    {!life.tired && life.last && <p className="lh-last" data-testid="lh-last"><Check size={16} aria-hidden="true"/>{trainingLine(life.last)}</p>}
     <details className="cn-lh-more cn-lh-training-detail" data-testid="cn-lh-details">
       <summary>Training details<ChevronRight size={16} aria-hidden="true"/></summary>
       {axes.map(a=><p key={a.axis}>{AXIS_WORD[a.axis]}: {Number(a.rate.toFixed(3))} Effort/min{a.level<LIVING_CAP && <> · Lv {a.level+1} in ~{spell(a.left/a.rate*60_000)} of training</>}</p>)}
