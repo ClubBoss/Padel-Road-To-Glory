@@ -35,9 +35,12 @@
 .cd-record > small { font-size: 11.5px; color: #bed1cf; white-space: nowrap; }
 .cd-end { display: grid; place-items: center; color: #9fb4b3; }
 .cd-pairs > li[data-up] :is(.cd-end, .cr-style, .cr-style svg, .cd-who > small, .cd-since b, .cd-record > b, .cd-record > small) { color: #1b1c12; }
-.cd-next { display: flex; align-items: center; gap: 5px; margin: 0; font-size: 12.5px; line-height: 1.2; color: #bed1cf; }
-.cd-next > strong { color: #f4f7f8; }
-.cd-next > em { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; font-style: normal; font-weight: 700; color: #f1d477; white-space: nowrap; }
+.cd-next { display: grid; gap: 4px; min-width: 0; font-size: 12.5px; line-height: 1.2; color: #bed1cf; }
+.cd-next > p { display: flex; align-items: center; gap: 5px; margin: 0; }
+.cd-next > p > strong { color: #f4f7f8; }
+.cd-next em { display: inline-flex; align-items: center; gap: 3px; font-style: normal; font-weight: 700; color: #f1d477; white-space: nowrap; }
+.cd-next .cd-benefits { flex-wrap: wrap; column-gap: 14px; }
+
 @media (max-height: 620px) {
   .cd-draw { gap: 4px; }
   .cd-pairs { gap: 4px; }
@@ -55,3 +58,13 @@
 }
 .cd-pairs > li[data-up] .cw-stars > i { color: rgba(27, 28, 18, .55); box-shadow: inset 0 0 0 1.5px rgba(27, 28, 18, .4); }
 .cd-pairs > li[data-up] .cw-stars > i[data-won] { background: #1b1c12; box-shadow: none; color: #f4dc8b; }
+
+/* Short phone browsers: give the complete tournament and goal tool room,
+   while keeping the existing chapter art and all story controls. */
+@media (min-height: 621px) and (max-height: 700px) {
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world][data-alpha-art] [data-testid='wx-career-hub'] [data-testid='cw-career-road'][data-drawn] { height: 158px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cw-map[data-drawn] + .cn-career-map-caption { display: none; }
+}
+@media (max-height: 620px) {
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world][data-alpha-art] [data-testid='wx-career-hub']:has([data-testid='cw-career-deck'] .cw-launch-row > button:nth-child(5)) [data-testid='cw-career-road'][data-drawn] { height: 142px; }
+}

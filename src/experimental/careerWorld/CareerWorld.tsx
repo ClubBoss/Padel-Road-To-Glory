@@ -871,7 +871,7 @@ export function CareerWorldPanel({ up, courtNoir = false, extra = [], onResume, 
 }) {
   const long = useLongTerm();
   if (!inc?.world || !careerView(state, inc)) return null;
-  const club = courtNoir && !ru && !disabled ? clubDraw(state, inc.world) : undefined;
+  const club = courtNoir && !ru && !disabled ? clubDraw(state, inc.world, inc) : undefined;
   const draw = club && <ClubDraw draw={club} up={next && clubStep(next) ? up : undefined} since={sinceLastTry(state, inc.world, rpg)} onClub={openClubRivals}
     onPick={onAlbum && ((choice, keyboard) => onAlbum({ id: 'club-draw', term: 'season', route: 'match', choice, have: club.wins, need: club.needed, title: [club.name, club.name] }, keyboard))} />;
   return <>{life && <CareerRoad {...life} state={state} inc={inc} ru={ru} courtNoir={courtNoir} drawn={Boolean(draw)} />}<div className={life && 'cw-road-goal'}><CareerGoal draw={draw} courtNoir={courtNoir} onResume={onResume} state={state} inc={inc} act={act} career={career} disabled={disabled} next={next} onNext={disabled ? undefined : onNext} t={t} ru={ru} /></div>

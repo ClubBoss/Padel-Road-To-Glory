@@ -1,3 +1,7 @@
+import { freshInc, configOf, uniqueMilestones } from '../incrementalV02/state';
+import { famePermille } from '../incrementalV02/economy';
+import { mult } from '../incrementalV02/IncHomePanel';
+
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
@@ -51,4 +55,15 @@ it('compares the player with the one of the last lost title set, and stays silen
 it('changes nothing it reads', () => {
   const c = at({ localWins: 2 }, { rivals: { 'Inez & Dani': lost() } }), was = JSON.stringify(c);
   show(c); sinceLastTry(c.state, c.world, undefined); expect(JSON.stringify(c)).toBe(was);
+});
+
+it('preserves the actual sponsor and clip-reach consequences of the unique title', () => {
+ const c = at({ localWins: 2 }), inc = freshInc(c.state);
+ const draw = clubDraw(c.state, c.world, inc)!;
+ const expected = [famePermille(configOf(inc), uniqueMilestones(c.state)), famePermille(configOf(inc), uniqueMilestones(c.state) + 1)];
+ expect(draw.fame).toEqual(expected);
+ const html = renderToStaticMarkup(<ClubDraw draw={draw} up="Inez & Dani" onPick={()=>{}}/>);
+ expect(html).toContain(`Clip reach: ${mult(expected[0]!)} to ${mult(expected[1]!)}`);
+ expect(html).toContain(`Sponsor income: $${draw.sponsor![0]/100} to $${draw.sponsor![1]/100} an hour`);
+ expect(html.match(/data-testid="cw-draw-go"/g)).toHaveLength(1);
 });

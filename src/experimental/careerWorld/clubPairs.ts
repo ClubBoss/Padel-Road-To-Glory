@@ -1,6 +1,7 @@
 import type { PrimaryAxisId } from '../../core/types';
 import { kitLawOf } from '../liveSettlement/deltaAdapter';
-import { sponsorCentsH } from '../incrementalV02/state';
+import { configOf, sponsorCentsH, uniqueMilestones, type IncState } from '../incrementalV02/state';
+import { famePermille } from '../incrementalV02/economy';
 import type { RpgState } from '../../lib/legacies/progression';
 import { recordedSets } from '../livingWorld7/worldModel';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
@@ -23,7 +24,7 @@ export type DrawPair = Readonly<{
 export type DrawClub = Readonly<{ club: number; name: string; state: 'won' | 'now' | 'ahead'; /** Games of the title set, when it was recorded. */ score?: readonly [number, number] }>;
 export type ClubDraw = Readonly<{
   club: number; name: string; wins: number; needed: number; open: boolean; pairs: readonly DrawPair[]; clubs: readonly DrawClub[];
-  /** What the title brings an hour from the sponsor. */ sponsor?: readonly [was: number, now: number]; next?: string;
+  /** What the title brings an hour from the sponsor. */ sponsor?: readonly [was: number, now: number]; /** Existing clip-reach multiplier (permille) before and after this unique title. */ fame?: readonly [was: number, now: number]; next?: string;
 }>;
 type Memory = Pick<WorldBlock, 'rivals'>;
 const own = (world: Memory, name: string): RivalMemory | undefined => Object.hasOwn(world.rivals, name) ? world.rivals[name] : undefined;
@@ -34,13 +35,15 @@ export function pairSoFar(state: DeltaState, world: Memory, name: string): Pick<
   return { met: Boolean(record || memory), won: record?.won ?? 0, lost: record?.lost ?? 0, ...(near && near[2] > 0 ? { closest: [near[2], near[3]] as const } : {}) };
 }
 /** Only on the way to the Crown: after it the World road and the season board are the draw. */
-export function clubDraw(state: DeltaState, world: WorldBlock): ClubDraw | undefined {
+export function clubDraw(state: DeltaState, world: WorldBlock, inc?: IncState): ClubDraw | undefined {
   const here = FRONTIERS[state.cleared];
   if (!here || state.draft || state.tour?.active || state.matchSeq < 1) return undefined;
   const row = (name: string, choice: MatchChoice, holder = false): DrawPair => {
     return { name, holder, ...pairSoFar(state, world, name), stars: starsOf(own(world, name)), ...(selectable(state, choice) ? { choice } : {}) };
   };
   const { wins, needed, ready } = titleProgress(state), was = sponsorCentsH(state), now = sponsorCentsH({ ...state, cleared: state.cleared + 1 });
+  const config = inc && configOf(inc), milestones = uniqueMilestones(state);
+  const fame = config ? [famePermille(config, milestones), famePermille(config, milestones + 1)] as const : undefined;
   return {
     club: state.cleared, name: venueName(here.name, false), wins, needed, open: ready,
     pairs: [...here.ordinaryRivals.map(r => row(r.name, { kind: 'ordinary', name: r.name })), row(here.champion.name, { kind: 'title' }, true)],
@@ -48,7 +51,7 @@ export function clubDraw(state: DeltaState, world: WorldBlock): ClubDraw | undef
       const title = world.titles.find(t => t[0] === `club-${club}`);
       return { club, name: venueName(f.name, false), state: club < state.cleared ? 'won' : club === state.cleared ? 'now' : 'ahead', ...(club < state.cleared && title ? { score: [title[3], title[4]] as const } : {}) };
     }),
-    ...(now > was ? { sponsor: [was, now] as const } : {}),
+    ...(now > was ? { sponsor: [was, now] as const } : {}), ...(fame && fame[1] > fame[0] ? { fame } : {}),
     next: FRONTIERS[state.cleared + 1] ? venueName(FRONTIERS[state.cleared + 1]!.name, false) : 'World Circuit',
   };
 }

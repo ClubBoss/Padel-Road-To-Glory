@@ -1,6 +1,6 @@
 import './clubRoad.css';
 import './clubDraw.css';
-import { ArrowRight, Check, ChevronRight, Coins, Lock, Play, Shirt } from 'lucide-react';
+import { ArrowRight, Check, ChevronRight, Coins, Lock, Play, Shirt, Users } from 'lucide-react';
 import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
 import type { MatchChoice } from '../waveX2/waveX2Model';
 import { PairStyle, RoadPips } from './ClubRoad';
@@ -8,6 +8,7 @@ import type { ClubDraw as Draw, DrawPair, SinceTry } from './clubPairs';
 import { pairFace } from './pairFace';
 import { RivalStars } from './RivalBook';
 import { AXIS_NAME } from './view';
+import { mult } from '../incrementalV02/IncHomePanel';
 
 const signed = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
 /** Sets with this pair in one number, and under it the closest lost set or the plans they were beaten with. */
@@ -41,7 +42,10 @@ export function ClubDraw({ draw, up, since, onPick, onClub }: { draw: Draw; /** 
         ? <button type="button" data-testid={first ? 'cw-draw-go' : `cd-pick-${p.holder ? 'title' : 'pair'}`} onClick={e => onPick(p.choice!, e.detail === 0)}>{face}<span className="cw-sr">{first ? 'Next set' : p.holder ? 'Title set' : 'Choose this pair'}</span></button>
         : <div>{face}</div>}</li>;
     })}</ul>
-    {draw.next && <p className="cd-next" data-testid="cd-next"><span>Title opens</span><ArrowRight size={13} aria-hidden="true" /><strong>{draw.next}</strong>
-      {draw.sponsor && <em role="img" aria-label={`Your sponsor pays more: $${draw.sponsor[0] / 100} to $${draw.sponsor[1] / 100} an hour`}><Coins size={14} aria-hidden="true" />${draw.sponsor[1] / 100}/h</em>}</p>}
+    {draw.next && <div className="cd-next" data-testid="cd-next"><p><span>Title opens</span><ArrowRight size={13} aria-hidden="true" /><strong>{draw.next}</strong></p>
+      {(draw.sponsor || draw.fame) && <p className="cd-benefits" data-testid="cd-title-benefits">
+        {draw.sponsor && <em role="img" aria-label={`Sponsor income: $${draw.sponsor[0] / 100} to $${draw.sponsor[1] / 100} an hour`}><Coins size={14} aria-hidden="true" />$${draw.sponsor[0] / 100} → $${draw.sponsor[1] / 100}/h</em>}
+        {draw.fame && <em role="img" aria-label={`Clip reach: ${mult(draw.fame[0])} to ${mult(draw.fame[1])}`}><Users size={14} aria-hidden="true" />{mult(draw.fame[0])} → {mult(draw.fame[1])}</em>}
+      </p>}</div>}
   </div>;
 }
