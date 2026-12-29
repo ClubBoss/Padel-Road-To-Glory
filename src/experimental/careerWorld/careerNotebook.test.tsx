@@ -166,6 +166,16 @@ describe('English career notebook',()=>{
     expect(html).toContain('Crown challenger arrives in 1 set');
     expect(html).not.toContain('data-testid="cn-circuit-caller"');
   });
+  it('puts the existing eligible optional Crown Mastery action before alternate opponents without bypassing authority',()=>{
+    const noop=()=>{}, s={...state,matchSeq:60,cleared:4}, i={...inc,world:{...inc.world!,seq:60,titles:[['club-3',59,'Helena & Marco',4,2] as const]}};
+    const mastery:NonNullable<ComponentProps<typeof WaveX2Career>['afterCrownMastery']>={id:'mastery:Bruno & Alba',kind:'mastery',title:'Crown Mastery · 1/2',detail:'Next: Bruno & Alba on court',label:'Prepare · Defence',act:noop};
+    const render=(disabled:boolean,courtNoir=true)=>renderToStaticMarkup(<WaveX2Career courtNoir={courtNoir} playtest state={s} pilotInc={i} ru={false} t={x=>x} worldPanel={extra=><>{extra.map(e=><div key={e.id}>{e.panel}</div>)}</>} afterCrownMastery={mastery} crownMasteryPanel={<div>Existing challenge details</div>} disabled={disabled} muted={false} onToggleMute={noop} onCollectBank={noop} onStartStudy={noop} onPauseStudy={noop} onCancelStudy={noop} onDismissChapter={noop} onGoPlay={noop} onOpenMatchday={noop}/>);
+    const h=render(false);
+    expect(h).toMatch(/data-testid="cn-crown-mastery-focus"[\s\S]*Crown Mastery · 1\/2[\s\S]*Prepare · Defence[\s\S]*Choose opponents/);
+    expect(h).toContain('Existing challenge details');
+    expect(render(true)).not.toContain('cn-crown-mastery-focus');
+    expect(render(false,false)).not.toContain('cn-crown-mastery-focus');
+  });
   it('presents the actual personal world rank and a truthful locked season goal',()=>{
     const s={...state,cleared:4};
     const league={titles:{},history:[],access:{},can:[],road:{defended:0,gate:{tier:'open' as const,need:3}},asks:{open:'Win 3 more sets for your Crown'}};
