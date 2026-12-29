@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { canPlayChampion, lockDeltaTactic, prepareDeltaMatch, settleDeltaSportingScore } from '../w19/deltaEngine';
+import { careerWorldUrl } from '../../../scripts/career-world-profile.mjs';
 import { localCareerUrl } from '../../../scripts/local-career-profile.mjs';
 import { WaveX2Athlete } from './WaveX2Athlete';
 import { athleteTabFromKey } from './athleteTabNavigation';
@@ -489,6 +490,31 @@ it('shows truthful Clubhouse subtab readiness cues for unspent SP and affordable
   // Flag-off and active-draft preserve clean baseline tabs
   expect(renderToStaticMarkup(<WaveX2Athlete {...baseProps} clubhouse={false} />)).not.toContain('wx-subtab-cue-');
   expect(renderToStaticMarkup(<WaveX2Athlete {...baseProps} clubhouse state={prepareDeltaMatch(funded, false, 'balanced')} />)).not.toContain('wx-subtab-cue-');
+});
+
+it('marks the existing Gear tab only for visible owned items that can fill an empty ordinary slot', () => {
+  const noOp=()=>{};
+  const base=createArchiveCareer(1000,'sport-stable');
+  const archive:NonNullable<typeof base.archive>={...base.archive!,equipmentMastery:1 as const,owned:['1:shoes:common','1:shoes:rare','1:jersey:common'] as NonNullable<typeof base.archive>['owned'],equipped:{jersey:'1:jersey:common' as const},ppHalf:0};
+  const state={...base,archive};
+  const render=(s=state,disabled=false,ru=false)=>renderToStaticMarkup(<CollectionMasteryProvider value={{variant:2,record:earnedRecord('fit-ready',undefined)}}><WaveX2Athlete
+    state={s} clubhouse playtest living gearTiles ru={ru} disabled={disabled} tab="training" t={(en,loc)=>ru?loc:en}
+    onTab={noOp} onEquip={noOp} onBuyCase={noOp} onTrainAxis={noOp} onToggleHomeProgram={noOp} onCancelHomeProgram={noOp}
+    onBuyHomeEquipment={noOp} onStartCoach={noOp} onImproveAxis={noOp} onSelectSide={noOp} onInviteTrial={noOp} onSwitchPartner={noOp} onChoosePerk={noOp}/></CollectionMasteryProvider>);
+  vi.stubGlobal('window',{location:careerWorldUrl(),matchMedia:()=>({matches:false})});
+  try {
+    const before=JSON.stringify(state);
+    const html=render();
+    expect(html).toMatch(/data-testid="wx-subtab-cue-equipment"[^>]*aria-label="1 owned gear slot ready to fit"[^>]*>Fit/);
+    expect(render({...state,archive:{...archive,owned:['1:jersey:common']}})).not.toContain('ready to fit');
+    expect(render({...state,archive:{...archive,equipped:{...archive.equipped,shoes:'1:shoes:common'}}})).not.toContain('ready to fit');
+    expect(render({...state,draft:prepareDeltaMatch(state,false,'balanced').draft})).not.toContain('ready to fit');
+    expect(render(state,true)).not.toContain('ready to fit');
+    expect(render(state,false,true)).not.toContain('ready to fit');
+    expect(render({...state,archive:{...archive,ppHalf:24}})).toContain('data-testid="wx-subtab-cue-equipment">Case');
+    expect(render({...state,trialPartner:'partner_sofia'})).not.toContain('ready to fit');
+    expect(JSON.stringify(state)).toBe(before);
+  } finally{vi.unstubAllGlobals();}
 });
 
 it('flags a real owned Clubhouse upgrade on the existing slot, never during a saved set', () => {

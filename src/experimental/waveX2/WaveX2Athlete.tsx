@@ -559,6 +559,18 @@ export function WaveX2Athlete({
     kit ? { src: undefined, pilotPixelArt: Boolean(kitSource({ slot: s, id })) } :
     isX3 ? resolveX3EquipmentSlotArt(s, id) : { src: resolveEquipmentSlotArt(s, id), pilotPixelArt: false };
 
+  // Reuse the same attainable-upgrade verdict as the wardrobe slot marker.
+  // `state` is the visible (veiled) inventory, so unopened case items never
+  // appear here. Count empty equipment slots, not item copies.
+  const ownedUpgradeForSlot = (s: ArchiveSlot) => owned.some(model => {
+    if (archiveModel(model).slot !== s || model === equipped[s]) return false;
+    if (mastery && !createKitFitting(state,{[s]:model},'ordinary-collection')) return false;
+    const verdict = compareToEquipped(equipped, model, mastery).verdict;
+    return verdict === 'starter' || verdict === 'upgrade';
+  });
+  const fitReadySlots = courtNoir && !ru && clubhouse && playtest && !disabled && !state.draft && !state.tour?.active &&
+    !state.trialPartner && !state.sportResearch && state.cleared < 3
+    ? ARCHIVE_SLOTS.filter(s=>!equipped[s] && ownedUpgradeForSlot(s)).length : 0;
   const worldFirst = clubhouse && road7ExperienceEnabled();
   const slotTile = (s: ArchiveSlot) => {
     const id = equipped[s];
@@ -570,15 +582,7 @@ export function WaveX2Athlete({
     const copyNext = copyLevel === undefined || copyLevel === 5 ? undefined : EQUIPMENT_MASTERY_THRESHOLDS[copyLevel];
     const copyLabel = copyCount === undefined ? undefined : copyNext === undefined ? 'Maximum level' : `${copyCount}/${copyNext} exact copies`;
     const art = slotArt(s, id);
-    // This cue promises an attainable upgrade, not just a higher catalogue
-    // rarity. Compare the resolved ordinary Live kit in Mastery profiles;
-    // a lost outfit bonus can turn a base upgrade into a trade-off.
-    const hasOwnedUpgrade = Boolean(clubhouse && kit && !disabled && !state.draft && !state.tour?.active && owned.some(model => {
-      if (archiveModel(model).slot !== s || model === id) return false;
-      if (mastery && !createKitFitting(state,{[s]:model},'ordinary-collection')) return false;
-      const verdict = compareToEquipped(equipped, model, mastery).verdict;
-      return verdict === 'starter' || verdict === 'upgrade';
-    }));
+    const hasOwnedUpgrade = Boolean(clubhouse && kit && !disabled && !state.draft && !state.tour?.active && ownedUpgradeForSlot(s));
     const upgradeLabel = mastery
       ? t('Owned ordinary Live upgrade available', 'Есть улучшение для обычного Live')
       : t('Owned upgrade available', 'Есть улучшение в коллекции');
@@ -1057,11 +1061,14 @@ export function WaveX2Athlete({
         {subTabs.map(k => {
           const spFree = clubhouse && !disabled && !state.draft && playingRpg ? availableSp(playingRpg) : 0;
           const caseReady = clubhouse && !disabled && !state.draft && canSport;
+          const fitCue = k === 'equipment' && !caseReady && fitReadySlots > 0;
+          const fitLabel = fitCue ? `${fitReadySlots} owned gear slot${fitReadySlots === 1 ? '' : 's'} ready to fit` : undefined;
           const cue = k === 'training' && spFree > 0 ? `+${spFree}`
-            : k === 'equipment' && caseReady ? t('Case', 'Кейс') : undefined;
+            : k === 'equipment' && caseReady ? t('Case', 'Кейс') : fitCue ? 'Fit' : undefined;
           return (
           <button key={k} type="button" role="tab" id={`${tabId}-${k}`} aria-controls={`${tabId}-panel`}
             aria-selected={tab === k} tabIndex={tab === k ? 0 : -1} data-testid={`wx-subtab-${k}`}
+            aria-label={fitLabel ? `Gear · ${fitLabel}` : undefined}
             onKeyDown={event => {
               const next = athleteTabFromKey(subTabs, k, event.key);
               if (!next) return;
@@ -1078,7 +1085,7 @@ export function WaveX2Athlete({
                 : k === 'talents'
                   ? t('Talents', 'Таланты')
                   : t('Partner', 'Напарник')}</span>
-            {cue && <small className="club-subtab-cue x2-num" data-testid={`wx-subtab-cue-${k}`}>{cue}</small>}
+            {cue && <small className="club-subtab-cue x2-num" data-testid={`wx-subtab-cue-${k}`} aria-label={fitLabel}>{cue}</small>}
           </button>
           );
         })}
