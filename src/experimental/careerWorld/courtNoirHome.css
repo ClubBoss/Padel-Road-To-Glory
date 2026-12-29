@@ -1332,3 +1332,34 @@
  .x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary .cn-return-entry{grid-template-columns:17px minmax(0,1fr) 12px}
  .cn-return-entry>svg{max-width:100%}
 }
+
+/* Ordinary room training uses the authored training object, not a separate
+ * toolbar or a synthetic Living status. Keep its hit target usable even on
+ * the short-phone artwork. Motion remains the shared original sprite. */
+.x2[data-court-noir] #court-noir-home[data-room-first] .cw-room .cn-room-train-direct {
+  z-index: 110;
+  width: auto;
+  height: auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 6px;
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  border: 1px solid var(--cn-line);
+  border-radius: 10px;
+  color: var(--cn-text);
+  background: rgba(16,28,34,.92);
+  box-shadow: 0 2px 6px #07101580;
+  font: 650 11px/1.1 var(--cn-body,inherit);
+  pointer-events: auto;
+  cursor: pointer;
+}
+.x2[data-court-noir] #court-noir-home[data-room-first] .cw-room .cn-room-train-direct[data-running] {
+  color: var(--cn-teal);
+  border-color: var(--cn-teal);
+}
+.x2[data-court-noir] #court-noir-home[data-room-first] .cw-room .cn-room-train-direct:focus-visible {
+  outline: 2px solid var(--cn-gold);
+  outline-offset: 2px;
+}

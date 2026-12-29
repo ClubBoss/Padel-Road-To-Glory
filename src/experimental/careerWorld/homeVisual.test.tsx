@@ -160,3 +160,24 @@ it('names exact Home goal benefits and only exposes the existing Career selector
  expect(render(3,true,true)).not.toContain('cn-home-choose-goal');
  expect(render(3,true,false,false)).not.toContain('cn-home-choose-goal');
 });
+
+it('shows representative original room movement only for a genuinely running ordinary home program, and retains one direct training entry', async () => {
+  const { ordinaryRoomExercise } = await import('./HomeRoom');
+  const program = (axis: 'power' | 'agility' | 'control', running: boolean, leftMs = 30_000) => ({axis, running, leftMs, part: .5});
+  expect(ordinaryRoomExercise(program('power', true))).toBe('pushups');
+  expect(ordinaryRoomExercise(program('agility', true))).toBe('footwork');
+  expect(ordinaryRoomExercise(program('control', true))).toBe('wall');
+  expect(ordinaryRoomExercise(program('power', false))).toBeUndefined();
+  expect(ordinaryRoomExercise(program('power', true, 0))).toBeUndefined();
+  expect(ordinaryRoomExercise(undefined)).toBeUndefined();
+  const show=(drill?:ReturnType<typeof program>)=>renderToStaticMarkup(<HomeRoom tier={0} plate={null} hero={<b>athlete</b>}
+    disabled={false} ordinaryTraining onGear={()=>{}} onTrain={()=>{}} life={{titles:[],bankCents:0,drill}} t={t} noir />);
+  const active=show(program('power',true));
+  expect(active).toContain('data-exercise="pushups"');
+  expect(active.match(/data-testid="cw-room-train-direct"/g)).toHaveLength(1);
+  expect(active).toContain('0:30');
+  expect(show(program('power',false))).not.toContain('data-exercise="pushups"');
+  expect(show(program('power',false))).toContain('Paused');
+  expect(show()).not.toContain('data-exercise="pushups"');
+  expect(show()).toContain('data-testid="cw-room-train-direct"');
+});

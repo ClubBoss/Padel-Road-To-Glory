@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { ExerciseSprite, paintedExercise } from '../livingHome/ExerciseSprite';
 import type { ArchiveLoadout } from '../bplus/archive';
 import { paintedArt } from './paintedArt';
@@ -17,7 +17,7 @@ import { DuckRacket, RaffleTicket, type Peel } from './Keepsake';
 /** What the living room shows of the career. Everything here is already saved; nothing is offered or invented. */
 export type HomeRoomLife = Readonly<{
   /** Title ids in the order they were won. */ titles: readonly string[];
-  drill?: Readonly<{ axis: PrimaryAxisId; part: number; leftMs: number }>;
+  drill?: Readonly<{ axis: PrimaryAxisId; part: number; leftMs: number; running?: boolean }>;
   /** Money waiting in the home bank. */ bankCents: number; onCollect?: () => void;
   /** What the career earns by itself in an hour; shown while there is nothing to collect yet. */ hourCents?: number;
   /** Existing hourly sponsor and audience components of the passive rate. */
@@ -82,6 +82,15 @@ export function onLedge(titles: readonly string[], places: number): readonly str
 }
 
 const AXIS_ICON = { power: Dumbbell, agility: Footprints, control: Crosshair } as const;
+/** An ordinary program is an axis, not a Living exercise. These original
+ * movements represent the currently running axis without awarding a skill. */
+export function ordinaryRoomExercise(drill: HomeRoomLife['drill']) {
+  if (!drill?.running || drill.leftMs <= 0) return undefined;
+  return drill.axis === 'power' ? 'pushups' as const
+    : drill.axis === 'agility' ? 'footwork' as const
+    : drill.axis === 'control' ? 'wall' as const : undefined;
+}
+
 const clock = (ms: number) => `${Math.floor(Math.ceil(ms / 1000) / 60)}:${String(Math.ceil(ms / 1000) % 60).padStart(2, '0')}`;
 
 /** Opens every fold around a card, so a control elsewhere can bring the player to it. */
@@ -114,13 +123,13 @@ export function openCabinet(from: HTMLElement, keyboard: boolean) {
  * The whole room with the athlete at true size inside it: feet on the floor, head below the door frame.
  * Earned trophies stand on the ledge of the wall and a running drill is shown above the athlete.
  */
-export function HomeRoom({ tier, plate, details, hero, kitColor, life, equipped, disabled, onGear, onTrain, t, noir = false, externalTrophies = false }: {
-  noir?: boolean; externalTrophies?: boolean; tier: number; plate: ReactNode; details?: ReactNode; hero: ReactNode; kitColor?: string; life: HomeRoomLife; equipped?: ArchiveLoadout; disabled: boolean; onGear: (keyboard: boolean) => void; onTrain: () => void; t: T;
+export function HomeRoom({ tier, plate, details, hero, kitColor, life, equipped, disabled, onGear, onTrain, t, noir = false, externalTrophies = false, ordinaryTraining = false, trainingBlocked = false }: {
+  noir?: boolean; externalTrophies?: boolean; ordinaryTraining?: boolean; trainingBlocked?: boolean; tier: number; plate: ReactNode; details?: ReactNode; hero: ReactNode; kitColor?: string; life: HomeRoomLife; equipped?: ArchiveLoadout; disabled: boolean; onGear: (keyboard: boolean) => void; onTrain: () => void; t: T;
 }) {
   const spot = homeSpot(tier), shown = onLedge(life.titles, spot.places), [x0, y0, x1, y1] = spot.ledge;
   const Drill = life.drill && AXIS_ICON[life.drill.axis], living = life.living, plateTier = Math.max(0, Math.min(THINGS.length - 1, tier));
   const [bedX, bedY, head] = REST_SPOTS[plateTier]!, lying = living?.pose === 'rest';
-  const exercise = paintedExercise(living?.pose), [drawn, setDrawn] = useState<string>();
+  const exercise = paintedExercise(living?.pose) ?? (ordinaryTraining && !living ? ordinaryRoomExercise(life.drill) : undefined), [drawn, setDrawn] = useState<string>();
   const isExercise = exercise !== undefined && drawn === exercise;
   if (!exercise && drawn) setDrawn(undefined);
   const exerciseFeet = [MATS[plateTier]![0] - (exercise === 'pushups' ? 6 : 2), MATS[plateTier]![1] - 4] as const;
@@ -138,6 +147,15 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, equipped,
       const object = <>{living && does === 'train' && living.kit}{art && <img src={paintedArt(`/assets/visual-world/home/${art}.webp`)} alt="" draggable={false} decoding="async" />}</>;
       // Court Noir puts the named actions below the artwork. Preserve the real
       // room equipment and placement without a second visible hotspot button.
+      if (noir && ordinaryTraining && does === 'train') {
+        const label = life.drill ? life.drill.running ? clock(life.drill.leftMs) : t('Paused','Пауза') : t('Train','Тренировка');
+        const title = life.drill ? life.drill.running
+          ? t(`Training, ${clock(life.drill.leftMs)} left. Open training`,`Тренировка, осталось ${clock(life.drill.leftMs)}`)
+          : t('Paused. Open training','Пауза. Открыть тренировку') : t('Train at home','Тренировка дома');
+        return <Fragment key={does}><span className="cw-thing cn-room-object" data-art={art} style={style} aria-hidden="true">{object}</span>
+          <button type="button" className="cw-thing cn-room-train-direct" data-testid="cw-room-train-direct" data-running={life.drill?.running || undefined} disabled={disabled || trainingBlocked} aria-label={title}
+            style={{ left: `${Math.max(8, Math.min(92, x + (x >= MATS[plateTier]![0] ? 10 : -10)))}%`, top: `${y + h/2 + 5}%` }} onClick={onTrain}><Dumbbell size={18} aria-hidden="true"/><span>{label}</span></button></Fragment>;
+      }
       return noir ? <span key={does} className="cw-thing cn-room-object" data-art={art} style={style} aria-hidden="true">{object}</span>
         : <button key={does} type="button" className="cw-thing" data-testid={`cw-room-${does}`} data-art={art} disabled={disabled} aria-label={t(en, ru)}
         style={style} onClick={e => does === 'gear' ? onGear(e.detail === 0) : does === 'train' ? onTrain() : openClips(e.currentTarget, e.detail === 0)}>
@@ -151,10 +169,10 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, equipped,
     {shown.map((id, i) => { const at = spot.places < 2 ? .5 : i / (spot.places - 1);
       return <span key={id} className="cw-on-ledge" data-title={id} style={{ left: `${x0 + (x1 - x0) * at}%`, top: `${y0 + (y1 - y0) * at}%` }}><TitleArt id={id} /></span>; })}
     {!lying && <span className="cw-room-shadow" aria-hidden="true" style={{ left: `${feet[0]}%`, top: `${feet[1]}%` }} />}
-    <div className="x2-room-athlete cw-room-hero" data-athlete-kit-color={kitColor} aria-hidden="true" data-busy={life.drill ? '' : undefined} data-pose={living?.pose} data-exercise-painted={isExercise || undefined}
+    <div className="x2-room-athlete cw-room-hero" data-athlete-kit-color={kitColor} aria-hidden="true" data-busy={(ordinaryTraining ? life.drill?.running : life.drill) ? '' : undefined} data-pose={living?.pose} data-exercise-painted={isExercise || undefined}
       style={lying ? { left: `${bedX}%`, top: `${bedY}%`, zIndex: 3, '--head': head } as CSSProperties : { left: `${feet[0]}%`, bottom: `${100 - feet[1]}%`, height: `${tall}%`, zIndex: isExercise ? Math.round(MATS[plateTier]![1])+1 : Math.round(feet[1]) }}>{lying ? <Tucked tier={plateTier}>{hero}</Tucked> : exercise ? <ExerciseSprite key={exercise} exercise={exercise} equipped={equipped} fallback={hero} onReady={ready => setDrawn(ready ? exercise : undefined)} /> : hero}</div>
     {lying && <BedCover tier={plateTier} />}
-    {life.drill && Drill && <span className="cw-room-drill" data-testid="cw-room-drill" role="img" aria-label={t(`Training, ${clock(life.drill.leftMs)} left`, `Тренировка, осталось ${clock(life.drill.leftMs)}`)}
+    {life.drill && Drill && !ordinaryTraining && <span className="cw-room-drill" data-testid="cw-room-drill" role="img" aria-label={t(`Training, ${clock(life.drill.leftMs)} left`, `Тренировка, осталось ${clock(life.drill.leftMs)}`)}
       style={{ left: `${spot.feet[0]}%`, top: `${spot.feet[1] - spot.tall - 2}%`, '--part': `${Math.round(life.drill.part * 100)}%` } as CSSProperties}>
       <span className="cw-ring"><Drill size={16} aria-hidden="true" /></span><b className="x2-num">{clock(life.drill.leftMs)}</b></span>}
     {living && <button type="button" className="lh-hero" data-testid="lh-hero" disabled={disabled} aria-label={living.says} onClick={onTrain}
