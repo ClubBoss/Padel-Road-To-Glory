@@ -939,3 +939,67 @@
   .x2[data-court-noir] [data-court-noir-athlete] [data-testid=wx-paperdoll]:has([data-cn-slot-card]) .cn-wardrobe-ident {display:flex;justify-content:center;align-items:baseline;gap:6px;padding:2px 0 3px;}
   .x2[data-court-noir] [data-court-noir-athlete] [data-testid=wx-paperdoll]:has([data-cn-slot-card]) .cn-wardrobe-ident>strong {font-size:18px;}
 }
+
+/* The locker has one decision band beneath the existing six-slot paper doll.
+ * Earned chest and the shop are different actions, with one entrance each. */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-cn-locker] .cn-wardrobe-ident {
+  display:flex;justify-content:space-between;align-items:center;gap:6px;padding:1px 5px 4px;min-height:38px;
+}
+.x2[data-court-noir] [data-court-noir-athlete] [data-cn-locker] .cn-wardrobe-ident > div:first-child {display:grid;gap:1px;min-width:0;text-align:start;}
+.x2[data-court-noir] [data-court-noir-athlete] [data-cn-locker] .cn-wardrobe-ident > div:first-child > span {font:650 10px/1.1 var(--cn-body,system-ui);color:var(--cn-a-teal,#8fe0c8);text-transform:uppercase;letter-spacing:.04em;}
+.x2[data-court-noir] [data-court-noir-athlete] [data-cn-locker] .cn-wardrobe-ident > div:first-child > strong {font:700 21px/1.05 var(--cn-display,system-ui);overflow-wrap:anywhere;}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-locker-earned .cw-case-row {
+  width:auto;min-width:0;min-height:44px;display:flex;align-items:center;gap:5px;padding:3px 6px;border-radius:10px;white-space:nowrap;background:#463c224d;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-locker-earned .cw-case-row img {width:30px;height:30px;object-fit:contain;flex:0 0 30px;}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-locker-earned .cw-case-row > span {display:grid;gap:2px;text-align:start;min-width:0;}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-locker-earned .cw-case-row > span > strong {font-size:12px;line-height:1.1;}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-locker-earned .cw-case-row > span > small {display:none;}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-locker-earned .cw-case-row > span::after {content:'Earned';color:#dbcda9;font-size:10px;font-weight:650;}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-locker-earned .cw-case-row > b {font:750 12px/1 var(--cn-body,system-ui);min-height:0;box-shadow:none;padding:5px 7px;}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-locker-selection {display:grid;gap:5px;min-width:0;padding:8px 9px;background:linear-gradient(110deg,#263c38,#142a31 76%);border:1px solid #56716b;border-radius:12px;}
+.cn-locker-item-name {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 6px;min-width:0;}
+.cn-locker-item-name > strong {font:650 clamp(17px,4.8vw,21px)/1.1 var(--cn-display,system-ui);overflow-wrap:anywhere;}
+.cn-locker-item-name > span {font:600 11.5px/1.1 var(--cn-body,system-ui);color:#c5d6cc;white-space:nowrap;}
+.cn-locker-copy {display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 6px;align-items:center;font-size:12px;}
+.cn-locker-copy > strong {color:#f1d477;}
+.cn-locker-copy > span {text-align:end;color:#cce4d7;}
+.cn-locker-copy > progress {grid-column:1/-1;width:100%;height:5px;accent-color:#92dfcf;}
+.cn-locker-actions {display:flex;gap:6px;align-items:stretch;}
+.cn-locker-actions > :first-child {flex:1;min-width:0;min-height:44px;justify-content:center;}
+.cn-locker-actions > .x2-cta {font-size:14px;}
+.cn-locker-set {min-height:44px;flex:0 1 42%;min-width:0;border:0;background:#12282a;border-radius:8px;padding:4px;display:grid;align-content:center;justify-items:center;gap:3px;cursor:pointer;color:#cde1d8;}
+.cn-locker-set > strong {font:650 11.5px/1.1 var(--cn-body,system-ui);text-align:center;}
+.cn-locker-set > span {display:flex;align-items:center;gap:3px;color:#8fe0c8;font-size:13px;font-weight:750;}
+.cn-locker-status {display:grid;place-items:center;color:#d6e5db;font:650 13px/1.1 var(--cn-body,system-ui);}
+.cn-locker-item-details > summary {min-height:44px;display:flex;align-items:center;}
+/* Named album: a single set placard with the exact count, then six item
+ * families on a quiet shelf. Checked art and silhouettes do the talking. */
+[data-cn-library] .cn-collection-album {gap:6px;padding:0;}
+[data-cn-library] .cn-collection-album > header {
+  min-height:44px; padding:6px 8px; border:1px solid #72928655;border-radius:9px;
+  background:linear-gradient(90deg,#14292d88,#12282df0),var(--album-stage) center / cover;
+}
+[data-cn-library] .cn-collection-album > header > strong {color:#f5ebd9;text-shadow:0 1px 4px #09181c;}
+[data-cn-library] .cn-collection-album > p {font-size:11.5px;margin:0;}
+[data-cn-library] .cn-collection-album .cn-basic-slots {gap:3px;}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .cn-collection-album .cn-basic-slot {min-height:78px;padding:3px 3px;gap:2px;border-radius:7px;border:0;background:transparent;box-shadow:none;}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .cn-collection-album .cn-basic-slot[data-collected='true'] {background:radial-gradient(ellipse at 50% 38%,#426d5180,transparent 72%);}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .cn-collection-album .cn-basic-slot[data-collected='false'] {background:radial-gradient(ellipse at 50% 32%,#426d5127,transparent 65%);}
+[data-cn-library] .cn-collection-album .cn-basic-art {width:clamp(55px,18vw,75px);height:clamp(55px,18vw,75px);margin:0;}
+[data-cn-library] .cn-collection-album .cn-basic-art .alpha-item-frame {width:100%;height:100%;}
+[data-cn-library] .cn-rarity-album-title {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;font-size:14px;color:#f0e9dc;}
+[data-cn-library] .cn-rarity-album-title b {color:#8fe0c8;}
+[data-cn-library] .cn-rarity-album-title progress {width:100%;height:6px;accent-color:#8fe0c8;}
+[data-cn-library] .x2-col-cells .x2-col-cell:is(.is-missing,.is-past) .collection-shelf-art {opacity:.66;filter:saturate(.68);}
+/* One unmistakable selected-item action. The compact earned chest stays a
+ * separate ready-to-open invitation, not a competing full-size primary. */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-locker-actions > button.x2-cta {
+  background:linear-gradient(110deg,#f6dfa0,#e8b84e);color:#172319;border:0;box-shadow:0 2px 0 #987337;font-weight:800;min-height:44px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-locker-earned .cw-case-row > b {background:#324339;border:1px solid #e6c66d;color:#f3d77e;}
+@media (max-width:360px) and (max-height:690px) {
+  .x2[data-court-noir] [data-court-noir-athlete] .cn-locker-selection {padding:6px 8px;gap:3px;}
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cn-locker-actions > button.x2-cta {padding:7px 6px;line-height:1.1;}
+  .cn-locker-set {padding:2px;gap:1px;}
+}

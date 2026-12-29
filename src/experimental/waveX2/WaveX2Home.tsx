@@ -115,12 +115,13 @@ export function WaveX2Home({
   clubGoalLine,
   crownSeriesResume,
   displayName, athleteKitColor, onEditPlayer,
-  returnPanel, activeCompetition, competitionEntry, onChooseOpponent,
+  returnPanel, returnEntry = false, activeCompetition, competitionEntry, onChooseOpponent,
 }: {
   /** Opens Matchday with this lawful opponent preselected; it never starts the match. */
   onChooseOpponent?: (choice: MatchChoice, keyboard: boolean) => void;
   /** Unified Closed Alpha: the optional return summary, shown above the next match. */
   returnPanel?: ReactNode;
+  /** EN room-first return has a voluntary entry rather than a nested recent-activity card. */ returnEntry?: boolean;
   /** The existing active event card replaces the otherwise misleading ordinary ticket. */
   activeCompetition?: ReactNode;
   competitionEntry?: ReactNode;
@@ -780,6 +781,7 @@ export function WaveX2Home({
         <div className="pv-home-reward-action" data-testid="pv-home-reward-action">{rewardActions}</div>}
       {noir && !compactCase && world?.reward}
       {roomFirst ? <div className="cn-home-secondary">
+        {returnEntry&&returnPanel}
         <button type="button" className="cn-home-actions" data-testid="cn-home-actions" aria-haspopup="dialog" onClick={() => openSheet(householdSheet.current)}>
           <House size={20} aria-hidden="true"/><strong>Home activities</strong>
           {noirCollect && world && <small>Work · {formatCashCents(world.bankCents)} ready</small>}
@@ -787,7 +789,7 @@ export function WaveX2Home({
         </button>
         <Sheet ref={householdSheet} id="cn-home-activities-sheet" title="Home activities">
           {householdRail}
-          <details className="cn-home-recent"><summary><History size={17} aria-hidden="true"/>Recent activity</summary>{returnPanel}
+          <details className="cn-home-recent"><summary><History size={17} aria-hidden="true"/>Recent activity</summary>{!returnEntry&&returnPanel}
             <div onClickCapture={e=>{ if ((e.target as HTMLElement).closest('[data-testid="cw-story-row"]')) leaveHousehold(); }}>{world?.story}</div>
           </details>
         </Sheet>

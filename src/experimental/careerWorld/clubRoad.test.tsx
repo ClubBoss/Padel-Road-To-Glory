@@ -65,3 +65,11 @@ it('keeps Repeat in the short return card without a second Play', () => {
     onRepeat={{ label: 'Control · 1 min', run: () => {} }} onClose={() => {}} t={en => en} ru={false} />);
   expect(html).toContain('144 new fans'); expect(html).toContain('return-summary-more'); expect(html).toContain('cw-return-bank-action'); expect(html).toContain('return-summary-repeat'); expect(html).not.toContain('return-summary-play'); expect(html).not.toContain('data-bank-only');
 });
+
+it('gives room-first return a voluntary direct entry and keeps the exact bank action in its own sheet', () => {
+  const html=renderToStaticMarkup(<ReturnSummaryCard dedicated compact awayMs={8*3600000} lines={[{id:'titles',en:'+2 club titles',ru:''},{id:'fans',en:'144 new fans',ru:''}]} collectable={27008} onCollect={()=>{}} onPlay={()=>{}} word={<span>Mateo</span>} onClose={()=>{}} t={en=>en} ru={false}/>);
+  expect(html).toContain('data-testid="cn-return-entry"');expect(html).toContain('$270.08 ready');
+  expect(html).toContain('data-testid="cn-return-sheet"');expect(html).toContain('data-testid="cw-return-bank-action"');
+  expect(html).toContain('Collect $270.08');expect(html).toContain('Mateo');
+  expect(html).toContain('return-summary-more');expect(html).not.toContain('return-summary-play');
+});

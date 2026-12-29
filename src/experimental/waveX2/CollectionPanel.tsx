@@ -1,7 +1,7 @@
 import { bestCollectionTier } from '../bplus/collectionPlan';
 import { CollectionDesiredChance, CollectionFacts } from '../bplus/CollectionFacts';
 import { masteryCopies, masteryLevel, EQUIPMENT_MASTERY_THRESHOLDS } from '../bplus/equipmentMastery';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { archiveIdentityName, archiveModelName, archiveRarityName, archiveSeriesName, basicCollectionSlots } from '../bplus/archiveLabels';
 import {
   ARCHIVE_GRADES, ARCHIVE_MODELS, ARCHIVE_SLOTS, ARCHIVE_TIERS, archiveModelsFor, archiveFamilyId, upgradeTargetEligible, racketRoleOf, archiveModel, archiveTier, commissionAllowed, commissionOptions, commissionPrice, type ArchiveCase, type ArchiveSlot, type ArchiveTier,
@@ -474,7 +474,7 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
       if (!models.length) return null;
       return (
         <div key={tr} className="x2-col-row" data-testid={`wx-col-row-${tr}`}>
-          <span className="x2-small">{archiveSeriesName(t, tr)} · {t('T', 'У')}{tr}</span>
+          {(!gallery || pools) && <span className="x2-small">{archiveSeriesName(t, tr)} · {t('T', 'У')}{tr}</span>}
           <div className="x2-col-cells">{models.map(m => cell(m, archiveIdentityName(t, m.grade)))}</div>
         </div>
       );
@@ -513,14 +513,14 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
       return {slot:s,models,displayed};
     });
     const count=families.filter(f=>f.displayed).length,next=families.find(f=>!f.displayed);
-    return <section className="cn-earned-set" data-testid="cn-earned-set" data-tier={shownTier}>
-      <header><strong>{archiveSeriesName(t,shownTier)} collection</strong><b data-testid="wx-col-basic" data-count={count}>{count}/6 collected</b></header>
+    return <section className="cn-earned-set cn-collection-album" data-testid="cn-earned-set" data-tier={shownTier} style={{'--album-stage':`url("/assets/career-art/stages/stage-club-${shownTier-1}.webp")`} as CSSProperties}>
+      <header aria-label={`${archiveSeriesName(t,shownTier)} collection`}><strong>{archiveSeriesName(t,shownTier)}</strong><b data-testid="wx-col-basic" data-count={count}>{count}/6 collected</b></header>
       <progress aria-label={`Collected ${count} of six equipment slots`} value={count} max={6}/>
       <p>{state.archive?.racketRolesV1===1?'Either racket shape · any rarity':'Each equipment slot counts once, any rarity.'}</p>
       <div className="cn-basic-slots">{families.map(({slot:s,models,displayed})=><button type="button" key={s} className="cn-basic-slot" data-testid={`cn-basic-slot-${s}`} data-collected={Boolean(displayed)}
         aria-label={`${SLOT.en[s]}, ${displayed?`${models.length} owned ${models.length===1?'model':'models'}`:'missing'}. View ${displayed?'owned':'missing'} models.`} onClick={e=>browseFamily(s,Boolean(displayed),shownTier,e.detail===0)}>
         <span className="cn-basic-art" aria-hidden="true">{displayed?<CollectionItemArt id={displayed.id} compact/>:<KitIcon slot={s}/>}</span>
-        <strong>{SLOT.en[s]}</strong><small>{displayed?(models.length>1?`${models.length} models`:'Collected'):'Missing'}</small>
+        <strong>{SLOT.en[s]}</strong>
       </button>)}</div>
       {next && shownTier<=current ? <button type="button" className="x2-btn is-block cn-next-missing" data-testid="cn-next-missing" data-slot={next.slot} onClick={e=>browseFamily(next.slot,false,shownTier,e.detail===0)}>Next missing · {SLOT.en[next.slot]}</button>
         : !next ? <span className="cn-set-complete">All six slots collected ✓</span> : <small>Series unlocks at Tier {shownTier}</small>}
@@ -559,11 +559,12 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
           })}
         </div>}
         {!gallery && coverage}
+        {gallery && <header className="cn-rarity-album-title"><strong>{archiveSeriesName(t,shownTier)} · {archiveRarityName(t,g)}</strong><b>{gradeCounts(g)}/6 collected</b><progress aria-label="Exact rarity collection" value={gradeCounts(g)} max={6}/></header>}
         <div className="x2-col-set" data-testid="wx-col-set" data-tier={shownTier} data-grade={g}>
           {SLOT_ORDER.flatMap(sl => catalogue.filter(m => m.tier === shownTier && m.grade === g && m.slot === sl).map(m => cell(m,SLOT[lang][sl])))}
         </div>
-        <p className="x2-small">{t(`Prestige set · exact rarity: ${archiveIdentityName(t, g)} ${ARCHIVE_MODELS.filter(m => m.tier === shownTier && m.grade === g && ownedFamilies.has(archiveFamilyId(m.id))).length}/6`,
-          `Престижный набор · точная редкость: ${archiveIdentityName(t, g)} ${ARCHIVE_MODELS.filter(m => m.tier === shownTier && m.grade === g && ownedFamilies.has(archiveFamilyId(m.id))).length}/6`)}</p>
+        {!gallery && <p className="x2-small">{t(`Prestige set · exact rarity: ${archiveIdentityName(t, g)} ${ARCHIVE_MODELS.filter(m => m.tier === shownTier && m.grade === g && ownedFamilies.has(archiveFamilyId(m.id))).length}/6`,
+          `Престижный набор · точная редкость: ${archiveIdentityName(t, g)} ${ARCHIVE_MODELS.filter(m => m.tier === shownTier && m.grade === g && ownedFamilies.has(archiveFamilyId(m.id))).length}/6`)}</p>}
         {gallery ? <details className="cn-library-more" data-testid="cn-series-details"><summary>Outfit bonuses &amp; collection details</summary><p className="x2-small">Collection: own all 6 slots of this rarity and series. Outfit bonuses use 4 worn clothing pieces, not 6 collected slots.</p>{coverage}
           {state.archive?.incremental3V1===1 && shownTier<=current && <CollectionFacts state={state} tier={shownTier} t={t}/>}
           {outfits}</details> : outfits}
@@ -621,7 +622,7 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
           </> : <>
           {living && <div className="lc-col-head">
             <p className="x2-small lc-col-current" data-testid="wx-col-current-series">
-              {!gallery && <>{t('Current cases', 'Текущие кейсы')} · </>}{(!gallery||view==='slot')&&<>{archiveSeriesName(t, current)} <strong className="x2-num">{activeSeries.owned}/{activeSeries.available}</strong></>}
+              {!gallery && <>{t('Current cases', 'Текущие кейсы')} · </>}{(!gallery||view==='slot')&&<>{archiveSeriesName(t, current)}{gallery && view==='slot' && !pools ? ` · T${current}` : ''} <strong className="x2-num">{activeSeries.owned}/{activeSeries.available}</strong></>}
               {gallery && <span className="x2-num cn-col-owned-pill" data-testid="wx-col-owned">{sum.owned} owned{view==='set'?' total':''}</span>}
             </p>
             <button type="button" className="x2-btn is-small is-quiet lc-col-pools" data-testid="wx-col-pools" aria-expanded={pools}
