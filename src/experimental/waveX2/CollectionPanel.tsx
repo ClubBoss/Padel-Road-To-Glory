@@ -282,7 +282,6 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
     const displayLabel = roleWord ? `${label} · ${roleWord}` : label;
     const statusText = st === 'equipped' ? t('Equipped', 'Надето') : st === 'owned' ? t('Owned', 'Есть')
       : st === 'past' ? t('Past', 'Прошлая') : st === 'locked' ? t('Locked', 'Закрыто') : t('In cases', 'В кейсах');
-    const pillText = gallery && st === 'missing' ? 'Missing' : statusText;
     return (
       <button key={m.id} type="button" className={`x2-col-cell x2-r-${m.grade} is-${st}${gallery ? ' cn-col-card' : ''}`} data-testid={`wx-col-model-${m.id}`} data-state={st} data-grade={m.grade}
         aria-pressed={picked === m.id} aria-label={`${archiveModelName(t, m.id, true)} · ${stateText(st, m)}${copyLabel}`} onClick={event => {
@@ -292,7 +291,7 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
         }}>
         {gallery ? <>
           <span className="cn-col-card-top" aria-hidden="true">
-            <span className={`cn-col-status-pill is-${st}`}>{pillText}</span>
+            {st === 'equipped' && <span className="cn-col-status-pill is-equipped">Worn</span>}
             {!hideGrade && <small className="cn-model-grade" data-grade={m.grade}>{archiveRarityName(t, m.grade)}</small>}
           </span>
           <span className="collection-shelf-art">{st === 'locked' ? <KitIcon slot={m.slot} id={m.id} /> : <CollectionItemArt id={m.id} compact />}</span>
@@ -305,9 +304,9 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
               <span className="cn-col-copy-row"><b>Lv {cellLevel}</b><span>{cellNext === undefined ? 'Max' : `${cellCopies}/${cellNext}`}</span></span>
               <progress value={cellNext === undefined ? 1 : Math.min(cellCopies ?? 0, cellNext)} max={cellNext ?? 1} />
             </span>
-          ) : (st !== 'equipped' && st !== 'owned') ? (
+          ) : st === 'locked' || st === 'past' ? (
             <span className="cn-col-source-foot" aria-hidden="true">
-              {st === 'locked' ? `Unlocks at T${m.tier}` : st === 'past' ? `Tier ${m.tier} case` : 'In current cases'}
+              {st === 'locked' ? `Unlocks at T${m.tier}` : `Tier ${m.tier} case`}
             </span>
           ) : null}
         </> : living ? <>
@@ -497,7 +496,7 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
           {(!gallery || pools) && (gallery
             ? <div className="cn-col-series-bar"><strong>{archiveSeriesName(t, tr)}</strong><span>T{tr} · <b className="x2-num">{tierOwned}/{allInTier.length}</b></span></div>
             : <span className="x2-small">{archiveSeriesName(t, tr)} · {t('T', 'У')}{tr}</span>)}
-          <div className="x2-col-cells">{models.map(m => cell(m, archiveIdentityName(t, m.grade)))}</div>
+          <div className="x2-col-cells" data-page={gallery && gradesFor(tr).length === 3 ? filter === 'all' && models.length === 6 ? 'pairs' : 'row' : undefined}>{models.map(m => cell(m, archiveIdentityName(t, m.grade)))}</div>
         </div>
       );
     });
@@ -642,7 +641,7 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
             <button type="button" className="cn-back-models" ref={backNav} data-testid="cn-back-models" onClick={e=>backToModels(e.detail===0)}>‹ Back to {view==='slot' ? SLOT[lang][slot] : 'set'}</button>
             {inspect}
           </> : <>
-          {living && <div className="lc-col-head">
+          {living && (!gallery || pools || view === 'set') && <div className="lc-col-head">
             <p className="x2-small lc-col-current" data-testid="wx-col-current-series">
               {!gallery && <>{t('Current cases', 'Текущие кейсы')} · </>}{(!gallery||view==='slot')&&<>{archiveSeriesName(t, current)}{gallery && view==='slot' && !pools ? ` · T${current}` : ''} <strong className="x2-num">{activeSeries.owned}/{activeSeries.available}</strong></>}
               {gallery && <span className="x2-num cn-col-owned-pill" data-testid="wx-col-owned">{sum.owned} owned{view==='set'?' total':''}</span>}
@@ -691,13 +690,15 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
               {gallery ? <div className="cn-catalog-controls cn-catalog-direct">
                 <GearSlotPicker slots={SLOT_ORDER} picked={slot} testId="cn-catalog-slot" itemPrefix="wx-col-slot" onPick={sl=>{setSlot(sl);setPicked(undefined);}}/>
                 <div className="cn-catalog-context">
-                  <span className="cn-catalog-count" data-testid="wx-col-slot-coverage"><b>{slotOwned}/{slotModels.length}</b> {SLOT.en[slot]} owned</span>
+                  <span className="cn-catalog-count" data-testid="wx-col-slot-coverage">{living && !pools && <strong>{archiveSeriesName(t, current)}</strong>}<span><b>{slotOwned}/{slotModels.length}</b> owned</span></span>
                   <details className="cn-catalog-filter-drawer" data-testid="cn-catalog-filter-drawer">
                     <summary>{filter==='all'?'All models':filter==='owned'?'Owned only':'Missing only'}</summary>
                     <div className="cn-catalog-filters" data-testid="cn-catalog-filter" role="group" aria-label="Show">
                       {(['all','owned','missing'] as const).map(f=><button key={f} type="button" aria-pressed={filter===f} data-testid={`wx-col-filter-${f}`} onClick={e=>{setFilter(f);setPicked(undefined); const drawer=e.currentTarget.closest('details');if(drawer){drawer.open=false;drawer.querySelector('summary')?.focus({preventScroll:true});}}}>{f==='all'?'All models':f==='owned'?'Owned':'Missing'}</button>)}
                     </div>
                   </details>
+                  {living && !pools && <button type="button" className="x2-btn is-small is-quiet lc-col-pools" data-testid="wx-col-pools" aria-expanded={false}
+                    onClick={() => { setPools(true); setTier(current); setPicked(undefined); setCaseHandoff(undefined); }}>All series</button>}
                 </div>
                 </div> : <>
               <div className={`x2-col-chips${careerWorldPage() ? ' cw-col-slots' : ''}`} role="group" aria-label={t('Slot', 'Слот')}>

@@ -1984,6 +1984,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   // Before service contact, the kernel fixes every athlete's position. A left thumb
   // is accepted for the following rally, not evidence that the server is moving.
   const englishCareerCourt = phoneCourt && ownSet && locale === 'en';
+  // The court of the set is named before its first point only; later points keep one short line over the court.
+  const firstPoint = Boolean(hud.set?.games.every(g => g === 0) && hud.set.points.every(p => Number(p) === 0));
   const idleLabel = englishCareerCourt && control !== 'manual' ? idleCourtControlLabel(control) : t.auto;
   const modeLabel = hud.phase === 'paused' ? t.paused : manualServiceCareer && hud.manualServeWindow && authority==='manual'
     ? hud.aimLabel ?? translated('Auto serve','Автоподача') : handoff.takeover ? t.takeover : authority === 'manual' ? translated('Manual move', 'Движение вручную')
@@ -2230,21 +2232,22 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           </div>
         </header>
         {playtest && hud.set && !hud.set.winner && (live || hud.phase === 'paused') && (
-          <div className="playtest-status" role={competitionReadout ? 'group' : 'status'}>
+          <div className="playtest-status" data-quiet-mode={englishCareerCourt && hud.phase === 'ready' && authority === 'auto' && !showFastTouchHint || undefined} role={competitionReadout ? 'group' : 'status'}>
             <span className="live-practice-authority" data-mode={hud.phase === 'paused' ? 'paused' : authority} data-auto-touch={showFastTouchHint || undefined}>
               <i aria-hidden="true" />{showFastTouchHint ? <>
                 <span className="live-practice-auto-default">{modeLabel}</span>
                 <span className="live-practice-auto-touch">{englishCareerCourt && control === 'assisted' ? 'Assisted · Touch for 1×' : translated('Auto · Touch for 1× control', 'Авто · Касание: управление 1×')}</span>
               </> : modeLabel}
             </span>
-            {courtVenuePill && hud.phase === 'ready' && !clubExhibitionLabel && !(englishCareerCourt && !titleFinalVenue && Boolean(criticalStake)) && (
+            {courtVenuePill && hud.phase === 'ready' && (!englishCareerCourt || rankedCourt || firstPoint) && !clubExhibitionLabel && !(englishCareerCourt && !titleFinalVenue && Boolean(criticalStake)) && (
               <span className="live-court-venue-pill" data-testid={titleFinalVenue ? 'live-title-final-pill' : 'live-court-venue'} title={rankedCourt?venueCourtLabel(rankedCourt.venue,locale):undefined}>{courtVenuePill}</span>
             )}
             {(hud.phase === 'ready' || (hud.phase==='live' && hud.manualServeWindow)) && <span className="live-practice-serve">
               {clubhouseHud && hud.serveHandoff === hud.set.server && hud.set.attempt === 1
                 ? translated(`New server · ${playerLabel(hud.set.server)}`,
                   `Смена подачи · ${playerLabel(hud.set.server)}`)
-                : t.serves(playerLabel(hud.set.server), hud.set.attempt)}
+                : englishCareerCourt ? hud.set.attempt === 1 ? `${playerLabel(hud.set.server)} serves` : `${playerLabel(hud.set.server)} · 2nd serve`
+                  : t.serves(playerLabel(hud.set.server), hud.set.attempt)}
               {hud.manualServeWindow&&!showAimHoldCue&&!ownServiceGuide&&<small data-testid="career-service-hint"> · {translated('Hold aim or Auto','Держите прицел или Авто')}</small>}
             </span>}
             {phoneCourt && locale !== 'ru' && hud.phase === 'ready' && gameCount(hud.set) && <span className="live-court-venue-pill" data-testid="cw-game-count">{gameCount(hud.set)}</span>}

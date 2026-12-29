@@ -8,3 +8,4 @@ coverage/
 !.env.example
 dist-release/
 art-raw/
+*.tsbuildinfo

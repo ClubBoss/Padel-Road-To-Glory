@@ -250,8 +250,8 @@ it('renders S30 collectible cards with real copy progress without changing prior
   const catHtml=renderToStaticMarkup(<CollectionPanel courtNoir initialOpen living initialView="slot" state={fixture} ru={false} t={en=>en} disabled={false} onEquip={()=>{}}/>);
   expect(catHtml).toContain('cn-col-card');
   expect(catHtml).toContain('cn-col-status-pill is-equipped');
-  expect(catHtml).toContain('cn-col-status-pill is-owned');
-  expect(catHtml).toContain('cn-col-status-pill is-missing');
+  // An owned piece shows its level, a missing one is a quiet drawing: neither carries a word of its state, the button name does.
+  expect(catHtml).not.toMatch(/cn-col-status-pill is-(?:owned|missing)|In current cases/);
   expect(catHtml).toMatch(/data-testid="cn-col-copy-1:jersey:common"[^>]*>[\s\S]*?Lv 2[\s\S]*?1\/3/);
 
   const legacyHtml=renderToStaticMarkup(<CollectionPanel courtNoir initialOpen living initialView="slot" state={{...fixture, archive:{...fixture.archive,equipmentMastery:undefined}}} ru={false} t={en=>en} disabled={false} onEquip={()=>{}}/>);
