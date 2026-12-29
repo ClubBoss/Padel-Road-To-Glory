@@ -2372,3 +2372,10 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* A selected training focus is a route to real actions, not another nested build drawer. */
+.x2[data-court-noir] [data-court-noir-athlete] .cn-plan-note {margin:0 0 8px;line-height:1.35}
+.x2[data-court-noir] [data-court-noir-athlete] .cn-plan-actions {display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-testid='wx-career-build'][data-noir-build] .ad-build-body .cn-plan-primary {
+  background:linear-gradient(110deg,#f6dfa0,var(--cn-gold-deep,#e8b84e));color:#172319;border-color:transparent;font-weight:800;
+}
