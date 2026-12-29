@@ -131,7 +131,7 @@ export function WaveX2Athlete({
   playtest = false,
   integrity = false,
   state, sealedCases,
-  displayNameEditor, displayName, athleteKitColor, equipmentMasteryPanel, gearTiles = false, sectionOpen, openingStrip, partnerRanks, pairStory,
+  displayNameEditor, displayName, athleteKitColor, equipmentMasteryPanel, gearTiles = false, sectionOpen, openingStrip, gearEarnedCaseRow, partnerRanks, pairStory,
   ru,
   t,
   disabled,
@@ -208,7 +208,7 @@ export function WaveX2Athlete({
   displayNameEditor?: ReactNode;
   displayName?: string;
   /** Career World TEST: owned gear as picture tiles with arrows instead of number lines. */ gearTiles?: boolean;
-  /** Career World TEST: which pages this career has met, and what opens next. */ sectionOpen?: (page: 'gear' | 'talents' | 'partner') => boolean; openingStrip?: ReactNode;
+  /** Career World TEST: which pages this career has met, and what opens next. */ sectionOpen?: (page: 'gear' | 'talents' | 'partner') => boolean; openingStrip?: ReactNode; gearEarnedCaseRow?: ReactNode;
   /** Career World TEST: a partner's manner and shared history. */ pairStory?: (id: string) => ReactNode;
   /** Career World TEST: everyone's own place and points in the world list. */ partnerRanks?: Readonly<Record<string, Readonly<{ place: number; points: number }>>>;
   athleteKitColor?: AthleteKitColor;
@@ -739,6 +739,36 @@ export function WaveX2Athlete({
   };
   const profileDetail = (athleteProfileCard || training) && <details className="cn-athlete-fold" onToggle={event => { if (event.target === event.currentTarget) unfoldContext(event.currentTarget); }}><summary data-testid="cw-tool-profile"><IdCard size={19} aria-hidden="true" />Profile</summary><div><NoirDevelopment.Provider value={noirDevelop}>{trainingIdentity}{athleteProfileCard}</NoirDevelopment.Provider></div></details>;
   const attributesDetail = progressionPanel && <details className="cn-athlete-fold" onToggle={event => { if (event.target === event.currentTarget) unfoldContext(event.currentTarget); }}><summary data-testid="cw-tool-attributes"><SlidersHorizontal size={19} aria-hidden="true" />Attributes{freeSp > 0 && <b>+{freeSp}</b>}</summary><div><NoirDevelopment.Provider value={noirDevelop}>{progressionPanel}</NoirDevelopment.Provider></div></details>;
+  const locker = kit && gearTiles && courtNoir && !ru && !gearReturn && !gearMatch;
+  const lockerItem = locker && (() => {
+    const model=equippedId?archiveModel(equippedId):undefined;
+    const count=equippedId&&copies?copies.get(equippedId)??0:undefined;
+    const level=count===undefined?undefined:masteryLevel(count);
+    const next=level===undefined||level===5?undefined:EQUIPMENT_MASTERY_THRESHOLDS[level];
+    const copiesAction=Boolean(equippedId&&canOpenTarget(equippedId));
+    const setHave=model&&archive?ARCHIVE_SLOTS.filter(s=>archive.owned.some(id=>archiveFamilyId(id)===`${model.tier}:${s}:${model.grade}`)).length:undefined;
+    return <section className="cn-locker-selection" data-testid="cn-locker-selection">
+      <div className="cn-locker-item-name"><strong>{equippedId?archiveShortName(t,equippedId).join(' '):`Starter ${SLOT.en[slot]}`}</strong>
+        <span>{model?`${SLOT.en[slot]} · T${model.tier} · ${archiveRarityName(t,model.grade)}`:'No item bonus yet'}</span></div>
+      {level!==undefined&&<div className="cn-locker-copy" data-testid="pv-wardrobe-merge">
+        <strong>Level {level}</strong><span>{next===undefined?'Maximum level':`${count}/${next} copies to Level ${level+1}`}</span>
+        {next!==undefined&&<progress className="cn-merge-progress" data-testid="cn-merge-progress" aria-label="Copies toward the next item level" value={Math.min(count??0,next)} max={next}/>}
+      </div>}
+      <div className="cn-locker-actions">
+        {alternatives>0 ? <button type="button" className="x2-cta is-block" data-testid="cn-compare-owned" aria-label={`Compare ${alternatives} owned ${alternatives===1?'option':'options'} for ${SLOT.en[slot]}`} onClick={e=>compareOwnedFromCard(e.detail===0)}>Compare {alternatives} owned</button>
+          : equippedId&&copiesAction?<button type="button" className="x2-cta is-block" data-testid="wx-gear-upgrade-target" data-model={equippedId} onClick={()=>openUpgradeTarget(equippedId)}>Find copies</button>
+          : !model?<button type="button" className="x2-cta is-block" data-testid="cn-starter-open-cases" onClick={()=>{bringTool(casesRef.current);casesRef.current?.focus({preventScroll:true});}}>Find gear</button>
+          : <span className="cn-locker-status">{level===5?'Maximum level':'Equipped'}</span>}
+        {model&&setHave!==undefined&&<button type="button" className="cn-locker-set" data-testid="cn-set-progress" aria-haspopup="dialog" aria-label={`View ${archiveSeriesName(t,model.tier)} ${archiveRarityName(t,model.grade)} collection, ${setHave} of 6 slots`} onClick={e=>{
+          setSeriesTarget({tier:model.tier,grade:model.grade,keyboard:e.detail===0});bringTool(wardrobeCollectionRef.current);
+        }}><strong>{archiveSeriesName(t,model.tier)} · {archiveRarityName(t,model.grade)}</strong><span>{setHave}/6 slots <ChevronDown size={14} aria-hidden="true"/></span></button>}
+      </div>
+    </section>;
+  })();
+  const lockerItemDetails = locker && <details className="cn-locker-item-details" data-testid="cn-locker-item-details"><summary>Item details</summary>
+    <EquippedKitSpotlight slot={slot} id={equippedId} ru={ru} t={t} mode={coverage.find(report=>report.channel===slot)?.renderMode} compact/>
+    {equippedId&&alternatives>0&&canOpenTarget(equippedId)&&<button type="button" className="x2-btn is-quiet" data-testid="wx-gear-upgrade-target" data-model={equippedId} onClick={()=>openUpgradeTarget(equippedId)}>Find copies</button>}
+  </details>;
   /** What is worn in the chosen slot. Career World shows the other choices first: the worn item is already on the figure above. */
   const wornItem = <>
             {experience && kit ? <EquippedKitSpotlight slot={slot} id={equippedId} ru={ru} t={t}
@@ -964,7 +994,7 @@ export function WaveX2Athlete({
   const targetOpen = !gearReturn && !gearMatch && state.archive?.upgradeTargetV1;
   // A variable length shelf cannot bury the three labeled gear destinations.
   const gearTools = <div className={`cw-launch-row cw-tool-row${courtNoir&&!ru?' cn-gear-quick-tools':''}`} data-testid={courtNoir&&!ru?'cn-gear-quick-tools':undefined}>
-            <Tool id="cw-tool-cases" label="Cases" title="Equipment cases" icon={Package} ring={pp / sportCost} hint={`${pp % 1 === 0 ? pp : pp.toFixed(1)} of ${sportCost} PP`}
+            <Tool id="cw-tool-cases" label={locker?"Case shop":"Cases"} title="Equipment cases" icon={Package} ring={pp / sportCost} hint={`${pp % 1 === 0 ? pp : pp.toFixed(1)} of ${sportCost} PP`}
               mark={!disabled && !state.draft && (canSport || Boolean(olderCase && olderCase.price <= pp))}>{casesPanel}</Tool>
             {living && <Tool id="wx-collection-shortcut" label="Collection" icon={Boxes} ring={collection.owned / collection.total} hint={`${collection.owned} of ${collection.total}`}>
               {courtNoir && !ru ? <div className="cn-collection-shell" ref={wardrobeCollectionRef as React.RefObject<HTMLDivElement>}>{collectionPanel}</div>
@@ -1054,6 +1084,7 @@ export function WaveX2Athlete({
         })}
       </div>
 
+      {!locker && gearEarnedCaseRow}
       {!(noirDevelop && training && subTabs.length === 1) && openingStrip}
       <div role="tabpanel" id={`${tabId}-panel`} aria-labelledby={`${tabId}-${tab}`}
         style={{ display: 'flex', flexDirection: 'column', gap: panelSpacing }}>
@@ -1119,9 +1150,9 @@ export function WaveX2Athlete({
             }}>{t('Cases', 'Кейсы')} · {pp % 1 === 0 ? pp : pp.toFixed(1)}/{sportCost} PP</button>
           </div> : premiumAthlete && <h2 className="freeze-gear-head">{t('Match kit','Комплект на матч')}</h2>}
           {!premiumWardrobe && experience && !premiumAthlete && <div className="freeze-gear-head"><strong>{t('Match kit','Комплект на матч')}</strong><small>{t('Choose a slot to compare','Выберите слот для сравнения')}</small></div>}
-          <section className={`x2-hero ${experience ? 'freeze-hero' : ''} ${isX3 ? 'is-x3-stage' : ''}`} data-testid="wx-paperdoll" data-club-stage={clubhouse && unifiedAlphaVisualWorldEnabled() ? Math.min(3, state.cleared) : undefined}>
+          <section className={`x2-hero ${experience ? 'freeze-hero' : ''} ${isX3 ? 'is-x3-stage' : ''}`} data-testid="wx-paperdoll" data-cn-locker={locker||undefined} data-club-stage={clubhouse && unifiedAlphaVisualWorldEnabled() ? Math.min(3, state.cleared) : undefined}>
             <div className="x2-hero-court" aria-hidden="true" />
-            {courtNoir && <div className="cn-wardrobe-ident"><span>{t('Match kit','Комплект на матч')}</span><strong>{displayName || state.athlete.athleteName}</strong></div>}
+            {courtNoir && (locker ? <div className="cn-wardrobe-ident"><div><span>{t('Match kit','Комплект на матч')}</span><strong>{displayName || state.athlete.athleteName}</strong></div>{gearEarnedCaseRow&&<div className="cn-locker-earned">{gearEarnedCaseRow}</div>}</div> : <div className="cn-wardrobe-ident"><span>{t('Match kit','Комплект на матч')}</span><strong>{displayName || state.athlete.athleteName}</strong></div>)}
             {clubhouse && !premiumWardrobe && <AthleteShowcasePlate state={state} displayName={displayName} kitColor={athleteKitColor} rpg={playingRpg} ru={ru} t={t} />}
             <div className="x2-hero-grid">
               <div className="x2-hero-col">{LEFT.map(slotTile)}</div>
@@ -1158,9 +1189,10 @@ export function WaveX2Athlete({
             </p>}
           </section>
 
+          {lockerItem}
           {gearTiles && courtNoir && !ru && gearTools}
           <section className={`x2-card ${equippedId ? `x2-r-${archiveModel(equippedId).grade}` : ''}`} data-testid="wx-slot-detail" data-club-kit={experience && kit ? (alternatives > 0 ? 'alternatives' : 'worn') : undefined} ref={detailRef} key={kit ? slot : undefined}>
-            {(!gearTiles || (courtNoir && (!ru || alternatives === 0))) && wornItem}
+            {locker ? lockerItemDetails : (!gearTiles || (courtNoir && (!ru || alternatives === 0))) && wornItem}
             {courtNoir&&alternatives>0?<p className="cn-owned-alternatives" data-testid="wx-owned-list-title">Other owned options · {alternatives}</p>
             : !courtNoir&&convergence && slotItems.length > 0 && <p className="x2-eyebrow club-owned-list-title" data-testid="wx-owned-list-title">
               <span className="club-owned-total">{t('Owned options', 'В коллекции')} · {slotItems.length}</span>
