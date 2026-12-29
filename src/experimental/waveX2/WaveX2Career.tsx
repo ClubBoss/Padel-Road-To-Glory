@@ -7,6 +7,8 @@ import {sponsorCentsH,passiveCapacity,collectable,audienceCentsH,type IncState} 
 import type { CrownMentorChoices, MentorDisciplineBridge } from '../livingWorld7/LivingWorld';
 import type { ClubExhibitionGear } from '../livingWorld7/clubExhibitionGear';
 import { CrownClubSeries, type CrownSeriesControls } from '../livingWorld7/CrownClubSeries';
+import { CROWN_SERIES_RIVALS } from '../livingWorld7/postCrownSeries';
+import { activeTourBrief } from './activeTourBrief';
 import { CompletedTourJournal } from './CompletedTourJournal';
 import { completedTourJournalEnabled } from '../w19/tourJournal';
 import type { CourtSide } from '../../core/types';
@@ -571,6 +573,10 @@ export function WaveX2Career({
       <RivalryWall state={state} t={t} ru={ru} />
   </>;
   const tour = state.tour?.active;
+  const tourNext = tour && activeTourBrief(state, intent?.arenaEvent)?.next;
+  const masteryFocus = !current && !tour && !state.draft && !disabled && crownMasteryPanel && afterCrownMastery?.act ? afterCrownMastery : undefined;
+  const masteryStart = masteryFocus?.id === 'mastery:start';
+  const masteryPair = masteryFocus && !masteryStart ? CROWN_SERIES_RIVALS.find(name=>masteryFocus.id==='mastery:'+name) : undefined;
   const bookFold = (label: string, content: ReactNode, Icon: LucideIcon) =>
     <details className="cn-folio-fold cn-folio-tool"><summary><Icon size={19} aria-hidden="true"/><span>{label}</span></summary>{content}</details>;
   // Show a title only when the career actually owns it. Old saves may know
@@ -589,7 +595,7 @@ export function WaveX2Career({
     backgroundPosition: 'center', backgroundSize: 'cover' } : undefined}>
     <small>{tour ? 'Tour in progress' : current ? 'Club circuit' : 'After the Crown'}</small>
     <strong>{tour ? `${tour.elite ? 'Elite ' : ''}${tour.format === 'mastery' ? 'Mastery' : 'Styles'} tour` : current ? venueName(current.name,false) : 'Four club titles earned'}</strong>
-    {tour?<span>{tour.rounds.length} round{tour.rounds.length===1?'':'s'} won</span>:current?<div className="cn-circuit-progress" data-testid="cn-circuit-progress"><span className="cn-circuit-caller" data-testid="cn-circuit-title-pair"><X3PairArt name={current.champion.name}/><span><small>Club title opponent</small><strong>{current.champion.name}</strong></span></span><span>{progress.ready?'Title set open':`${progress.wins}/${progress.needed} qualifying wins`}</span><progress max={Math.max(1,progress.needed)} value={Math.min(progress.needed,progress.wins)} aria-label="Club title qualification"/>{!progress.ready&&intent&&!intent.champion&&!intent.arenaEvent&&!state.draft&&<span className="cn-circuit-next" data-testid="cn-circuit-next">Next scheduled pair · <b>{intent.rivalName}</b></span>}</div>:crown?<div className="cn-circuit-crown" data-testid="cn-circuit-crown">
+    {tour?<div className="cn-tour-glance" data-testid="cn-tour-glance"><span>{tour.rounds.length}/{DELTA_ARENA_EVENTS.length} rounds won</span><progress max={DELTA_ARENA_EVENTS.length} value={Math.min(tour.rounds.length,DELTA_ARENA_EVENTS.length)} aria-label="Tour rounds won"/>{tourNext&&<span className="cn-circuit-caller" data-testid="cn-tour-next"><X3PairArt name={tourNext.rival}/><span><small>Eligible next round · {ARENA_NAMES.en[tourNext.event]}</small><strong>{tourNext.rival}</strong></span></span>}</div>:current?<div className="cn-circuit-progress" data-testid="cn-circuit-progress"><span className="cn-circuit-caller" data-testid="cn-circuit-title-pair"><X3PairArt name={current.champion.name}/><span><small>Club title opponent</small><strong>{current.champion.name}</strong></span></span><span>{progress.ready?'Title set open':`${progress.wins}/${progress.needed} qualifying wins`}</span><progress max={Math.max(1,progress.needed)} value={Math.min(progress.needed,progress.wins)} aria-label="Club title qualification"/>{!progress.ready&&intent&&!intent.champion&&!intent.arenaEvent&&!state.draft&&<span className="cn-circuit-next" data-testid="cn-circuit-next">Next scheduled pair · <b>{intent.rivalName}</b></span>}</div>:crown?<div className="cn-circuit-crown" data-testid="cn-circuit-crown">
       <span><Trophy size={19} aria-hidden="true"/><strong>{crown.taken?'Win your Crown back':`${defended(world)} recorded Crown wins`}</strong></span>
       {crown.wait>0?<small>Crown challenger arrives in {crown.wait} set{crown.wait===1?'':'s'}</small>:<div className="cn-circuit-caller" data-testid="cn-circuit-caller"><X3PairArt name={crown.pair.name}/><span><small>{crown.guest?'Old friends':crownWords(crown)[0]}</small><strong>{crown.pair.name}</strong></span></div>}
     </div>:<span>Defend your Crown and earn Arena medals.</span>}
@@ -607,9 +613,14 @@ export function WaveX2Career({
           ...(ranked ? [{ id: 'ranked', label: t('Ranked', 'Рейтинг'), icon: Trophy, panel: <div className="cw-rows" data-testid="pv-career-competitions">{ranked}</div> }] : []),
           ...(pairsOpen ? [{ id: 'pairs', label: t('Pairs', 'Пары'), icon: Swords, panel: <div className="cw-rows" data-testid="cw-career-pairs"> {notebook ? <div className="cn-folio cn-folio-circuit">
           {pairFront}
+          {masteryFocus&&<section className="cn-mastery-focus" data-testid="cn-crown-mastery-focus">
+            <small>Optional · Live challenge</small>
+            <div className="cn-mastery-glance"><span className="cn-mastery-art" aria-hidden="true">{masteryPair?<X3PairArt name={masteryPair}/>:<Trophy size={30}/>}</span><span><strong>{masteryFocus.title}</strong><small>{masteryFocus.detail}</small></span></div>
+            <button type="button" className="x2-btn" data-testid="cn-crown-mastery-action" onClick={e=>masteryFocus.act?.(e.detail===0)}>{masteryStart?'Start challenge':masteryFocus.label}</button>
+          </section>}
           {progress.ready||!current?bookFold(current?'Other rivals':'Choose opponents',plans,Swords):plans}
           {journeyPanel&&bookFold('Athlete journey',journeyPanel,Target)}
-          {crownMasteryPanel && bookFold(tour?'Crown Mastery · after tour':'Crown Mastery',crownMasteryPanel,Trophy)}
+          {crownMasteryPanel && bookFold(tour?'Crown Mastery · after tour':masteryFocus?'Crown Mastery details':'Crown Mastery',crownMasteryPanel,Trophy)}
           {goalFirst && bookFold('Club map & titles', <>{header}{titleMoment}</>,Flag)}
           {bookFold(state.cleared >= FRONTIERS.length ? 'Post-Crown challenges' : 'Club goals & conversations',tasks,Target)}
           {bookFold('Rivalries & scouting',<>{circle}{wall}</>,UsersRound)}

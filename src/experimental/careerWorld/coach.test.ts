@@ -93,6 +93,12 @@ describe('A lost set', () => {
     expect(readLoss(d, w, lost(world))!.lesson!.note[0]).toContain('still open');
     expect(JSON.stringify(w)).toBe(before);
   });
+  it('labels a base-stat training suggestion separately from a measured loss cause', () => {
+    const { d, world } = at(4);
+    const state = { ...d, cleared: 0, training: undefined, development: undefined, athlete: { ...d.athlete, axes: { ...d.athlete.axes, power: 0, agility: 0, control: 0 } } };
+    const read = readLoss(state, { ...world, form: [] }, lost(world));
+    expect(read?.advice.find(a => a.id === 'drill')).toMatchObject({ why: ['Optional training · Base stats, not why you lost', 'Они тренировали это больше'] });
+  });
   it('drills the chosen direction only when it is close to the gap, not the weakest attribute by default', () => {
     const { d, world } = at(4), read = readLoss(d, world, lost(world), ['power']), drill = read?.advice.find(a => a.id === 'drill');
     if (drill?.id === 'drill') expect(['power', 'agility', 'control']).toContain(drill.axis);

@@ -46,7 +46,9 @@ import { CrownResult } from './CrownCard';
 import { freshStars } from './rivalStars';
 import { ClubsWon, GROUND_NAME } from './GroundStrip';
 import { netTimeOf, type NetTime } from './netTime';
-import { diagnosisAction, diagnosisOf, type MatchDiagnosis } from './matchDiagnosis';
+import { diagnosisAction, diagnosisOf, verifiedLossFactsOf, type MatchDiagnosis } from './matchDiagnosis';
+import { pointLossLesson } from '../livePractice/liveMatchReadout';
+import { pointFeedback, isDecisiveGlassReturn } from '../waveX3/playtestFeedback';
 import { rivalTendency, seasonEventReadiness } from './matchupScout';
 import { albumPage, pairPage } from './albumPage';
 import { ambitionChoices, chosen, type Ambition, type CareerGoals } from './ambition';
@@ -646,7 +648,7 @@ export function OtherPairRow({ pair, disabled, onFix }: { pair: Extract<LossRead
     <span><strong>Play {pair.rival}</strong><small>{pair.why[0]}</small></span><Play size={16} aria-hidden="true" /></button>;
 }
 /** Result after a defeat: what happened by the numbers, and one or two things to change. The lesson is never marked as done here. */
-function LossCoach({ read, part, onFix, busy, ru, living = false, diagnosis, practiceAllowed = true, canTrainDiagnosis = false }: { read: LossRead; /** Result shows the first advice; its details show the rest. */ part?: 'advice' | 'rest'; onFix?: (fix: readonly Fix[], keyboard: boolean) => void; busy?: boolean; ru: boolean; living?: boolean; diagnosis?: MatchDiagnosis; practiceAllowed?: boolean; canTrainDiagnosis?: boolean }) {
+function LossCoach({ read, part, onFix, busy, ru, living = false, diagnosis, observation, practiceAllowed = true, canTrainDiagnosis = false }: { read: LossRead; /** Result shows the first advice; its details show the rest. */ part?: 'advice' | 'rest'; onFix?: (fix: readonly Fix[], keyboard: boolean) => void; busy?: boolean; ru: boolean; living?: boolean; diagnosis?: MatchDiagnosis; observation?:Readonly<{label:string;detail:string}>; practiceAllowed?: boolean; canTrainDiagnosis?: boolean }) {
   const l = (p: Pair) => p[ru ? 1 : 0], rest = part !== 'advice', face = read.lesson && clubMentor(read.lesson.lesson.mentor, ru)?.face;
   const showDiagnosis = !ru && Boolean(diagnosis);
   // A measured weakness gets one primary action. Keep the original alternatives in Details.
@@ -657,6 +659,7 @@ function LossCoach({ read, part, onFix, busy, ru, living = false, diagnosis, pra
     : part ? read.advice.filter((a, i) => (i === 0 || a.id === 'pair') === (part === 'advice')) : read.advice;
   return <div className="cw-loss" data-testid="cw-result-loss" data-recovery-action={primary?.kind}>
     {showDiagnosis && (!part || part === 'advice') && <p className="cw-loss-diagnosis" data-testid="cw-loss-diagnosis"><strong>{diagnosis!.fact}</strong><small>{diagnosis!.cue}</small></p>}
+    {!showDiagnosis && !rest && observation && <div className="cw-loss-observation" data-testid="cw-loss-final-point"><span>{observation.label}</span><strong>{observation.detail}</strong></div>}
     {rest && read.facts.length > 0 && <ul>{read.facts.map(f => <li key={f[0]}>{l(f)}</li>)}</ul>}
     {advice.map(a => { if (a.id === 'pair') return onFix ? <OtherPairRow key={a.id} pair={a} disabled={busy} onFix={onFix} /> : null;
       const Icon = a.id === 'plan' ? PLAN_ICON[a.plan] : AXIS_ICON[a.axis], fixes: readonly Fix[] | undefined = a.id === 'drill' ? [{ do: 'drill', axis: a.axis }] : a.choice ? [{ do: 'choose', choice: a.choice }, { do: 'plan', plan: a.plan }] : undefined;
@@ -710,6 +713,25 @@ export function ResultWorld({ part: piece, road, state, inc, record, direction, 
   const net = live ? netTimeOf(record?.matchId) : undefined, plans = fact && Object.hasOwn(world.rivals, fact.rival) ? world.rivals[fact.rival]!.plans : undefined, tried = Object.keys(plans ?? {}).length > 1;
   const grew = live ? growthOfSet(record, world.grown) : undefined;
   const diagnosis = live && !wonNow ? diagnosisOf(record) : undefined;
+  // The base-axis benchmark is not a measured cause of a set loss. Reuse
+  // a single actual observation when the verified set is still in memory.
+  const lossFacts = live && !wonNow && !ru && !diagnosis && state.cleared===0 &&
+    !record?.setup.champion && !record?.setup.bo3Leg && !record?.setup.rankedEventV1 && !record?.setup.rankedCupEventV1 && !state.tour?.active
+      ? verifiedLossFactsOf(record) : undefined;
+  let observation:Readonly<{label:string;detail:string}>|undefined;
+  if (lossFacts && record) {
+    const lesson=pointLossLesson(lossFacts.readout,en=>en,true);
+    if(lesson) observation={label:'Observed in this set',detail:lesson.fact};
+    else if(lossFacts.last?.result.winner==='far'){
+      const last=lossFacts.last, terminal=last.events.find(e=>e.kind==='point')?.terminal;
+      const stroke=last.events.slice().reverse().find(e=>e.kind==='stroke');
+      const far=record.setup.rivalName.split(' & ');
+      const detail=pointFeedback(last.result,terminal,last.result.reason==='service_fault'?'double':undefined,
+        {alex:record.setup.athletes[0].name,mateo:record.setup.athletes[1].name,mia:far[0],leo:far[1]},record.setup.rivalName,en=>en,
+        isDecisiveGlassReturn(last.result,terminal,stroke?.kind==='stroke'?stroke:undefined)).detail;
+      if(detail) observation={label:'Final point',detail};
+    }
+  }
   const living = Boolean(state.livingV1);
   const canTrainDiagnosis = diagnosis?.action.kind === 'drill' && state.athlete.axes[diagnosis.action.axis] < 30 &&
     (living || Boolean(loss?.advice.some(a => a.id === 'drill') && startHomeProgram(state, diagnosis.action.axis) !== state));
@@ -719,12 +741,12 @@ export function ResultWorld({ part: piece, road, state, inc, record, direction, 
   const clubLine = fact && here !== undefined && <p data-testid="cw-result-ground"><strong>First win over them at {GROUND_NAME[here]}</strong><ClubsWon rival={fact.rival} memory={world.rivals[fact.rival]} here={here} /></p>;
   const crownLine = CrownResult({ state, world, fact, road }), entry = club && state.cleared === FRONTIERS.length && <WorldEntry state={state} inc={inc} />;
   if (piece === 'advice' && entry) return entry;
-  if (piece === 'advice') { const first = loss && (loss.advice.length || diagnosis) ? <LossCoach read={loss} part="advice" onFix={onFix} busy={busy} ru={ru} living={living} diagnosis={diagnosis} practiceAllowed={practiceAllowed} canTrainDiagnosis={canTrainDiagnosis} /> : crownLine ? null : clubLine || (grew && <GrowthLine growth={grew} />); return crownLine || first ? <div className="cw-result">{crownLine}{first}</div> : null; }
+  if (piece === 'advice') { const first = loss && (loss.advice.length || diagnosis) ? <LossCoach read={loss} part="advice" onFix={onFix} busy={busy} ru={ru} living={living} diagnosis={diagnosis} observation={observation} practiceAllowed={practiceAllowed} canTrainDiagnosis={canTrainDiagnosis} /> : crownLine ? null : clubLine || (grew && <GrowthLine growth={grew} />); return crownLine || first ? <div className="cw-result">{crownLine}{first}</div> : null; }
   const top = shown ? Math.max(shown.before, shown.after) * 1.15 : 1;
   return <div className="cw-result" data-testid="cw-result">
     {!piece && entry}
     {/* A defeat asks "what now": the advice first, the course of the set after it. */}
-    {loss && <LossCoach read={loss} part={piece} onFix={onFix} busy={busy} ru={ru} living={living} diagnosis={diagnosis} practiceAllowed={practiceAllowed} canTrainDiagnosis={canTrainDiagnosis} />}
+    {loss && <LossCoach read={loss} part={piece} onFix={onFix} busy={busy} ru={ru} living={living} diagnosis={diagnosis} observation={observation} practiceAllowed={practiceAllowed} canTrainDiagnosis={canTrainDiagnosis} />}
     {path && <SetFlow path={path} ru={ru} />}
     {lost && <ClosestSet memory={lost} fresh={lost.near?.[0] === seq} />}
     {grew && (piece !== 'rest' || Boolean(loss?.advice.length || crownLine || clubLine)) && <GrowthLine growth={grew} />}

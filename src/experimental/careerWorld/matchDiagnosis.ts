@@ -2,6 +2,7 @@ import type { PrimaryAxisId } from '../../core/types';
 import type { LiveMatchRecord } from '../liveSettlement/record';
 import type { LivePoint } from '../livePractice/liveObjectives';
 import type { NetTime } from './netTime';
+import { summarizeLostPoints, type LostPointReadout } from '../livePractice/liveMatchReadout';
 
 export type WeaknessKind = 'glass' | 'late' | 'errors' | 'predictable' | 'net_ceded' | 'unreturned';
 
@@ -150,12 +151,18 @@ export function diagnoseLiveSet(points: readonly (LivePoint & { readonly net?: N
 // latest verified match's diagnosis in memory; never persist new save data.
 const recordIdentity = (record: LiveMatchRecord) =>
   [record.matchId, record.setupDigest, record.outcomeDigest, record.slot, record.kernelVersion].join(':');
-let latest: { readonly key: string; readonly diagnosis?: MatchDiagnosis } | undefined;
+type VerifiedLossFacts = Readonly<{ readout:LostPointReadout; last?:LivePoint }>;
+let latest: { readonly key: string; readonly diagnosis?: MatchDiagnosis; readonly loss:VerifiedLossFacts } | undefined;
 
 /** Store in-session diagnosis for a verified live record without touching save schema. */
 export const rememberDiagnosis = (record: LiveMatchRecord, points: readonly (LivePoint & { readonly net?: NetTime })[]): void => {
-  latest = { key: recordIdentity(record), diagnosis: diagnoseLiveSet(points) };
+  latest = { key: recordIdentity(record), diagnosis: diagnoseLiveSet(points), loss:{readout:summarizeLostPoints(points),last:points.at(-1)} };
 };
 
 export const diagnosisOf = (record: LiveMatchRecord | undefined): MatchDiagnosis | undefined =>
   record && latest?.key === recordIdentity(record) ? latest.diagnosis : undefined;
+
+/** Only the already verified in-session observations for this exact match. A
+ * restored older receipt deliberately does not trigger another simulation. */
+export const verifiedLossFactsOf = (record:LiveMatchRecord|undefined):VerifiedLossFacts|undefined =>
+  record && latest?.key===recordIdentity(record) ? latest.loss : undefined;

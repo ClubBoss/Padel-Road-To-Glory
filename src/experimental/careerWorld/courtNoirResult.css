@@ -312,3 +312,13 @@
 
 /* The contract uses the existing reaction slot, never a second large Play. */
 .x2[data-court-noir] .living-result .cn-result-contract { appearance:none; border:0; background:transparent; width:100%; text-align:center; cursor:pointer; min-height:44px; }
+
+/* One actual set observation, separate from the optional training benchmark. */
+.x2[data-court-noir] .living-result[data-court-noir-result] .cw-loss-observation {
+  display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 6px;
+  color:var(--cn-muted,#aebfc5); font-size:13px; text-align:left; line-height:1.3;
+  padding:3px 0;
+}
+.x2[data-court-noir] .living-result[data-court-noir-result] .cw-loss-observation strong {
+  font-size:14px; color:var(--cn-text,#f2f4f3); font-weight:650;
+}
