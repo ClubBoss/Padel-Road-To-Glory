@@ -104,3 +104,12 @@
 .r8-profile-heading img,.r8-element-hero img{object-fit:contain;image-rendering:pixelated}
 .r8-profile-heading strong{font-size:21px}
 .r8-goals-sheet .r8-fold>div>details[open]>summary{display:none}
+
+/* Compact branch gallery: all six full-size choices in two equal rows. */
+.cn-lib-pills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.cn-lib-pill{width:100%;min-width:0;min-height:44px;padding:6px 4px;gap:4px;white-space:nowrap;hyphens:none}
+.cn-lib-pill>svg{flex:none}
+.r8-guide .cn-guide-modes{grid-template-columns:1fr;gap:6px}
+.r8-guide .cn-guide-mode{grid-template-columns:68px minmax(0,1fr);align-items:center;padding:9px 10px;gap:8px;border-top-width:1px;border-inline-start:3px solid #8fe0c8}
+.r8-guide .cn-guide-mode.is-manual{border-inline-start-color:#f1d477}
+.r8-guide .cn-guide-mode p,.r8-guide small{hyphens:none;overflow-wrap:normal;word-break:normal;line-height:1.35;font-size:12px}

@@ -29,6 +29,21 @@ it('includes even the highlighted technique in the searchable-by-school library,
   expect(list).not.toMatch(/data-testid="ordinary-technique-[^"]+-action"/);
   expect(html).not.toContain('All (7)'); // the count follows the actual registry instead of a hard-coded filter
 });
+it('leads the filtered library with real available choices and keeps all seven inspectable',()=>{
+  const html=tree(),list=html.split('data-testid="ad-talent-all-list"')[1]?.split('</dialog>')[0]??'';
+  expect(list.match(/data-noir-technique="([^"]+)"/)?.[1]).toBe('net_rush');
+  expect(list).toContain('Needs Power');
+  expect(list).not.toContain('Agility · Free to learn');
+  expect(list.match(/data-noir-technique=/g)).toHaveLength(TECHNIQUE_IDS_V1.length);
+});
+it('uses one refund explanation for three real empty slots and keeps manual authority clear',()=>{
+  const html=tree(),kit=html.split('data-testid="am9-loadout-dock"')[1]?.split('</dialog>')[0]??'';
+  expect(kit.match(/data-slot-index=/g)).toHaveLength(3);
+  expect(kit).not.toContain('ready in library · tap to browse');
+  expect(kit).toContain('refund between sets');
+  expect(html).toContain('You choose every shot.');
+  expect(html).toContain('Techniques never override your input.');
+});
 it('offers one useful way out of an empty or partial three-slot kit and keeps actual worn choices inspectable',()=>{
   const html=tree(toggleTechniqueV1(learnTechniqueV1(ordinary,'net_rush'),'net_rush'));
   const loadout=html.split('data-testid="am9-loadout-dock"')[1]?.split('</dialog>')[0]??'';
@@ -167,8 +182,9 @@ it('Wave B: converges Talents status bar/library/guide, Training goals CTA, and 
   expect(talentHtml).toContain('<span class="am9-root-name">Endurance</span>');
   expect(talentHtml).toContain('data-noir-talent-spotlight="true"');
   const libHtml = talentHtml.split('data-testid="ad-talent-all-list"')[1]?.split('</dialog>')[0] ?? '';
-  expect(libHtml).toContain('Agility · On court');
-  expect(libHtml).toContain('Power · Needs Power 0/2');
+  expect(libHtml).toContain('Agility · Lv 1/3');
+  expect(libHtml).toMatch(/data-noir-technique="net_rush"[\s\S]*?data-tone="equipped"[\s\S]*?On court/);
+  expect(libHtml).toContain('Needs Power 0/2');
   expect(libHtml).not.toMatch(/data-testid="ordinary-technique-[^"]+-action"/);
 
   // RU remains unchanged (no Court Noir English deck)
