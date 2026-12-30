@@ -1,3 +1,5 @@
+import { rivalIdentity } from '../careerWorld/rivalPresentation';
+
 type PairSide = 'near' | 'far';
 type ScoreBeat = { side: PairSide; kind: 'serve' | 'point' | 'game' | 'set' };
 
@@ -17,21 +19,23 @@ export function scoreBeat(phase: string, set?: {
 }
 
 /** Presentation only. The containing live status owns the accessible score. */
-export function PremiumScore({ own, opponent, games, points, paired = false, beat, until }: {
+export function PremiumScore({ own, opponent, games, points, paired = false, beat, until, careerRival = false }: {
   own: string;
   opponent?: string;
   games: readonly [number, number];
   points?: { values: readonly [string, string]; label: string; tieBreak?: boolean; golden?: boolean };
   paired?: boolean;
   beat?: ScoreBeat;
+  careerRival?: boolean;
   /** A match counted in points alone: what it is played to, in place of the point score. */
   until?: string;
 }) {
+  const rivalAccent = careerRival && opponent ? rivalIdentity(opponent)?.accent : undefined;
   if (paired) return <span className="premium-score paired-score" aria-hidden="true"
     data-score-teams={opponent ? true : undefined} data-score-beat={beat?.kind} data-score-side={beat?.side}
     data-point-kind={points ? points.tieBreak ? 'tie-break' : points.golden ? 'golden' : 'regular' : undefined}>
     <small className="paired-score-own">{own}</small>
-    {opponent && <small className="paired-score-opponents">{opponent}</small>}
+    {opponent && <small className="paired-score-opponents" style={rivalAccent ? { color: rivalAccent } : undefined}>{opponent}</small>}
     <strong className="paired-score-value paired-score-left">{games[0]}</strong>
     <span className="paired-score-dash">–</span>
     <strong className="paired-score-value paired-score-right">{games[1]}</strong>
