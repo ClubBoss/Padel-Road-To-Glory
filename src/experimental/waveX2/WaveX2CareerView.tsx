@@ -5,7 +5,7 @@ import { quickMatchPairs, quickMatchSetup } from './quickMatch';
 import { PadelBallIcon } from '../careerWorld/PadelBallIcon';
 import { contractChallenge, nextPartnerTrial } from './careerChallenge';
 import { gearGuidance } from '../livingHome/gearGuidance';
-import { planRecord } from '../careerWorld/model';
+import { planRecord, settledFact } from '../careerWorld/model';
 import { planWord } from '../careerWorld/planNames';
 import { lastSetup } from '../careerWorld/lastSetup';
 import { pageTop } from '../careerWorld/pageTop';
@@ -55,7 +55,7 @@ import { drillResult } from './trainingChoiceModel';
 import { keepCareer } from '../careerWorld/phoneCourt';
 import { TitleArt, CareerWorldPanel, OtherPairRow, personalOf, MoreFold, PairStory, RivalMemoryCard } from '../careerWorld/CareerWorld';
 import { careerGoals, chosen } from '../careerWorld/ambition';
-import { otherPair, ordinaryHomeRecovery, type Fix } from '../careerWorld/coach';
+import { otherPair, ordinaryHomeRecovery, titlePlanContinuity, type Fix } from '../careerWorld/coach';
 import { ordinaryCoachStatus, unfold } from '../careerWorld/HomeRoom';
 import { GIVEN_AWAY, PEEL_CHAPTER, peelAfter } from '../careerWorld/Keepsake';
 import { careerPartnerEligible, usesTitleSeries } from '../v10d/career';
@@ -2031,6 +2031,13 @@ export function WaveX2CareerView({
     ? { axis: livingReady.weakest, target: livingReady.ask.body, title: livingReadyTitle } : undefined;
   const livingGearReq = livingReady && livingReadyTitle ? { title: livingReadyTitle, need: livingReady.ask.gear } : undefined;
   const courtNoir = world && unifiedLife && visualPilot;
+  const titleContinuityFact = courtNoir && !ru && !worldBlocked && !modal && !competitionActive && !crownSeries?.book?.active &&
+    !preparedDevelopment && liveRecord && liveRecord.slot===`${state.athlete.createdAtMs}:delta:${state.matchSeq}` &&
+    liveRecord.setup.frontierIndex===state.cleared && !liveRecord.setup.bo3Leg &&
+    liveRecord.matchId===convergence?.rpg.earnedSets.at(-1)
+    ? settledFact({delta:state,result:{source:'live',record:liveRecord}}) : undefined;
+  const homeTitlePlan = titlePlanContinuity(state,incremental?.inc.world,titleContinuityFact,homePrimary,plan);
+  const matchTitlePlan = titlePlanContinuity(state,incremental?.inc.world,titleContinuityFact,matchdayIntent,plan);
   const matchdayQualification = courtNoir && !ru && !openArena && !competitionActive ? readyCard : undefined;
   const livingSheet = living2 && <TrainingSheet courtNoir={courtNoir} onFreshStart={keyboard => goFromControl('home', keyboard)} state={state} inc={living2} act={incremental?.act} disabled={disabled || pendingPlay || Boolean(onReopen || problemText)} needed={livingNeeded} suggested={livingSuggestedAxis} />;
   // Replace the generic news slot with one actionable early development choice.
@@ -3225,7 +3232,7 @@ export function WaveX2CareerView({
             activeCompetition={eventNow?<EventTicket event={eventNow} disabled={competitionDisabled} onGo={rankedOpen}/>:competitionActive?competitionCards():undefined}
             returnCue={returnCue}
             returnInviteReady={Boolean(returnCue && returnEligible && returnLoss?.rival!==homePrimary?.rivalName)}
-            recoveryCue={recoveryCue}
+            recoveryCue={recoveryCue} titlePlanAdvice={homeTitlePlan}
             returnEntry={courtNoir&&!ru&&!living2&&Boolean(incremental?.inc.world)}
             returnPanel={homeLife && incremental && !state.draft && !tourShut ? <HomeReturnSummary courtNoir={courtNoir} roomEntry={courtNoir&&!ru&&!living2&&Boolean(incremental.inc.world)} rival={homeRival} cups={reputationCups} state={state} rpg={convergence?.rpg}
               inc={homeInc!} act={incremental.act} returning={returning} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} t={t} ru={ru}
@@ -3688,7 +3695,7 @@ export function WaveX2CareerView({
         </>}
         {(tab === 'matchday' && !openArena && !matchdayQualification || tab === 'career') && readyCard}
         {tab === 'matchday' && !competitionActive && (
-          <WaveX2Matchday titleQualification={matchdayQualification} practiceOpen={!incremental?.inc.world || sectionOpen('practice')} onPracticeLook={() => noteSection('practice')} skillPoints={matchSkillPoints} friendly={friendlyPairs.length && convergence ? { pairs: friendlyPairs, start: (pair, opener, keyboard) => {
+          <WaveX2Matchday titlePlanAdvice={matchTitlePlan} titleQualification={matchdayQualification} practiceOpen={!incremental?.inc.world || sectionOpen('practice')} onPracticeLook={() => noteSection('practice')} skillPoints={matchSkillPoints} friendly={friendlyPairs.length && convergence ? { pairs: friendlyPairs, start: (pair, opener, keyboard) => {
               if (quickBusy.current || matchdayKitWrite.current || worldBlocked || clubExhibition) return;
               const loaded = quickMatchSetup(state, convergence.rpg, pair, plan, courtSideEnabled ? courtSide : undefined, crypto.randomUUID());
               if (loaded) setClubExhibition({ loaded, plan, rivalChoices: false, career: state.athlete.createdAtMs, seq: state.matchSeq, opener, keyboard });

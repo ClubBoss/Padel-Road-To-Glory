@@ -16,6 +16,8 @@ import { useCollectionMastery } from '../collectionMastery/context';
 import { ChapterBanner } from '../collectionMastery/ChapterBanner';
 import { buildUpPair, ticketRecord } from '../collectionMastery/stakes';
 import type { MatchChoice } from './waveX2Model';
+import type { Advice } from '../careerWorld/coach';
+import { PLAN_NAME } from '../careerWorld/view';
 import { firstEarnedHomeGear } from './firstEarnedHomeGear';
 import { archiveModelName } from '../bplus/archiveLabels';
 import type { ModelId } from '../bplus/archive';
@@ -121,7 +123,7 @@ export function WaveX2Home({
   clubGoalLine,
   crownSeriesResume,
   displayName, athleteKitColor, onEditPlayer,
-  returnPanel, returnEntry = false, returnCue, returnInviteReady = false, recoveryCue, activeCompetition, competitionEntry, onChooseOpponent,
+  returnPanel, returnEntry = false, returnCue, returnInviteReady = false, recoveryCue, titlePlanAdvice, activeCompetition, competitionEntry, onChooseOpponent,
 }: {
   /** Opens Matchday with this lawful opponent preselected; it never starts the match. */
   onChooseOpponent?: (choice: MatchChoice, keyboard: boolean) => void;
@@ -132,6 +134,7 @@ export function WaveX2Home({
   returnInviteReady?: boolean;
   /** Existing lawful alternate club pair, shown only after repeated ordinary losses. */
   recoveryCue?: ReactNode;
+  titlePlanAdvice?: Extract<Advice,{id:'plan'}>;
   /** EN room-first return has a voluntary entry rather than a nested recent-activity card. */ returnEntry?: boolean;
   /** The existing active event card replaces the otherwise misleading ordinary ticket. */
   activeCompetition?: ReactNode;
@@ -682,7 +685,14 @@ export function WaveX2Home({
         </button>}
   </>;
   const compactCase = roomFirst && !activeCompetition && Boolean(world?.reward);
-  const homeActions = compactCase ? <div className="cn-home-play-row">{actions}{world?.reward}</div> : actions;
+
+  const titlePlanAction = titlePlanAdvice && !disabled && !busyPlay && !draftOpen && !preparedDevelopment ?
+    <button type="button" className="x2-btn is-quiet" style={{minHeight:44,paddingInline:8,fontSize:12}}
+      data-testid="cw-home-title-plan" aria-label={`Review ${PLAN_NAME[titlePlanAdvice.plan][0]} plan`} onClick={event=>onOpenMatchday(event.detail===0)}>
+      Try {PLAN_NAME[titlePlanAdvice.plan][0]}
+    </button> : undefined;
+  const homeActions = compactCase ? <div className="cn-home-play-row">{actions}{world?.reward}</div> :
+    titlePlanAction ? <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(0,120px)",gap:8,gridColumn:"1/-1"}}>{actions}{titlePlanAction}</div> : actions;
   const workAction = noir && world && noirWork ? <button type="button" data-testid="cn-home-work" data-home-action-zone="daily" aria-haspopup="dialog" disabled={disabled || busyPlay} onClick={() => { leaveHousehold(); openSheet(workSheet.current); }}>
           <img src={paintedArt("/assets/visual-world/home/camera.webp")} alt="" width={40} height={40} /><span>Work{noirCollect && <small className="cn-home-work-ready" data-testid="cn-home-work-ready">{formatCashCents(world.bankCents)} ready</small>}</span>
         </button> : null;
