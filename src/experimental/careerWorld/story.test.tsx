@@ -6,7 +6,7 @@ import { incExtension, isIncOp, type IncSave } from '../incrementalV02/extension
 import { deltaChapterCount } from '../w19/deltaEngine';
 import { careerGoals } from './ambition';
 import { rememberGuide, validWorld } from './model';
-import { FEATURES, isFeature, opening } from './opening';
+import { doorOpen, FEATURES, isFeature, opening } from './opening';
 import { chapterQuests } from './quests';
 import { playFeats } from './feats';
 import { achievements, tally } from './achievements';
@@ -44,6 +44,19 @@ describe('Sections open one after another', () => {
     for (const n of MARKS) { const o = at(saves.get(n)!), now = FEATURES.filter(f => o.has(f.id)).map(f => f.id); expect(open.filter(id => !now.includes(id as never))).toEqual([]); open = now; }
     expect(open).toHaveLength(FEATURES.length);
     expect(at(saves.get(70)!).fresh).toEqual([]);
+  });
+  it('keeps the small doors shut on the first day and never shuts one on a titled or an all-open career', () => {
+    const s = fresh(), doors = ['records', 'attributes', 'profile', 'goals', 'trainer', 'totals'] as const;
+    const at = (patch: object) => doors.filter(d => doorOpen({ ...s.delta, ...patch }, s.inc, d));
+    expect(at({})).toEqual([]);
+    expect(at({ matchSeq: 1 })).toEqual(['records', 'attributes']);
+    expect(at({ matchSeq: 3 })).toEqual(['records', 'attributes', 'profile', 'goals', 'trainer']);
+    expect(at({ matchSeq: 8 })).toEqual(doors);
+    expect(at({ cleared: 1 })).toEqual(doors);
+    const all = { ...s.inc!, world: rememberGuide(s.inc!.world!, { all: true })! };
+    expect(doors.every(d => doorOpen(s.delta, all, d))).toBe(true);
+    expect(opening({ ...s.delta, matchSeq: 2 }, s.inc).has('practice')).toBe(true);
+    expect(opening({ ...s.delta, matchSeq: 1 }, s.inc).has('practice')).toBe(false);
   });
   it('gives everything at once when asked, and to any save outside Career World', () => {
     const s = fresh(), all = { ...s.inc!, world: rememberGuide(s.inc!.world!, { all: true })! };

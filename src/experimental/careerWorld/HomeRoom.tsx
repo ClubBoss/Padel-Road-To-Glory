@@ -165,6 +165,8 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, equipped,
         : <button key={does} type="button" className="cw-thing" data-testid={`cw-room-${does}`} data-art={art} disabled={disabled} aria-label={t(en, ru)}
         style={style} onClick={e => does === 'gear' ? onGear(e.detail === 0) : does === 'train' ? onTrain() : openClips(e.currentTarget, e.detail === 0)}>
         {object}<i><Icon size={13} aria-hidden="true" /></i></button>; })}
+    {noir && living?.pose === 'idle' && <button type="button" className="cw-thing cn-room-train-direct" data-testid="cw-room-train-direct" disabled={disabled} aria-label={t('Train at home','Тренировка дома')}
+      style={{ left: `${Math.min(92, MATS[plateTier]![0] + 24)}%`, top: `${MATS[plateTier]![1] + 5}%` }} onClick={onTrain}><Dumbbell size={18} aria-hidden="true"/><span>{t('Train','Тренировка')}</span></button>}
     {life.lived}
     {shown.length > 0 && !externalTrophies && <button type="button" className={noir ? "cw-ledge cn-room-trophy" : "cw-ledge"} data-testid="cw-room-trophies" onClick={e => openCabinet(e.currentTarget, e.detail === 0)}
       aria-label={t(`Trophy cabinet: ${life.titles.length}`, `Витрина титулов: ${life.titles.length}`)}

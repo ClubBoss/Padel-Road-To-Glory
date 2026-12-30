@@ -104,8 +104,13 @@ describe('second glance detail without losing exact Home actions',()=>{
     expect(offersHtml).toContain('data-thing="coffee"');
     expect(offersHtml).toContain('data-thing="socks"');
     expect(offersHtml).toContain('>Accept<');
-    expect(offersHtml).toContain('Bond 0/5');
-    expect(offersHtml).toContain('0/3 kept');
+    // A first offer carries no empty counters; they appear with the first kept contract.
+    expect(offersHtml).not.toContain('Bond 0/5');
+    expect(offersHtml).not.toContain('0/3 kept');
+    const known = { ...signDeal(unlocked, undefined, 5_000, 'rayo')!, now: undefined, kept: { rayo: 1, globo: 1, doble: 1 } };
+    const knownHtml = renderToStaticMarkup(<DealCard noir state={unlocked} inc={{ ...inc, world: { ...world, deals: known } }} act={() => true} />);
+    expect(knownHtml).toContain('Bond ');
+    expect(knownHtml).toContain('1/3 kept');
     const signed = signDeal(unlocked, undefined, 5_000, 'rayo') ?? signDeal(unlocked, undefined, 5_000, 'globo')!;
     const activeHtml = renderToStaticMarkup(<DealCard noir state={unlocked} inc={{ ...inc, world: { ...world, deals: signed } }} act={() => true} />);
     expect(activeHtml).toContain('data-testid="cn-deal-gift"');

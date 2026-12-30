@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { Check, ChevronRight, Dumbbell, HeartHandshake, House, Lock, Medal, Play, Shield, Shirt, Sparkles, Star, Swords, Trophy, Users, Video, X, GraduationCap, Building2, Coins, type LucideIcon } from 'lucide-react';
+import { Check, ChevronRight, Dumbbell, HeartHandshake, House, Lock, Medal, Play, Shield, Shirt, Sparkles, Star, Swords, Trophy, Users, Video, X, GraduationCap, Building2, Coins, type LucideIcon, Target } from 'lucide-react';
 import type { IncState } from '../incrementalV02/state';
 import { duetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
 import { OpeningBoard } from '../livingStory/StoryOpening';
@@ -139,7 +139,7 @@ export function ResultSteps({ chapter, scene, onScene, onGo, busy, ru }: { chapt
     <strong>{now.name[ru ? 1 : 0]}</strong><ChevronRight size={18} aria-hidden="true" /></button>;
 }
 
-const FEATURE: Readonly<Record<Feature, LucideIcon>> = { gear: Shirt, mentors: GraduationCap, invest: Coins, talents: Sparkles, clips: Video, pairs: Swords, goals: Star, partner: HeartHandshake };
+const FEATURE: Readonly<Record<Feature, LucideIcon>> = { gear: Shirt, mentors: GraduationCap, invest: Coins, talents: Sparkles, clips: Video, pairs: Swords, practice: Target, goals: Star, partner: HeartHandshake };
 /** What has just opened, or what opens next. One line, and a way to have everything at once. */
 export function OpeningStrip({ opening, onLook, onAll, t, ru }: { opening: Opening; onLook?: (id: Feature, keyboard: boolean) => void; onAll?: () => void; t: T; ru: boolean }) {
   const l = (p: readonly [string, string]) => p[ru ? 1 : 0], fresh = opening.fresh[0], next = opening.next;

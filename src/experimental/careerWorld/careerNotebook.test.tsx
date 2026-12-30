@@ -107,8 +107,11 @@ describe('English career notebook',()=>{
     const h=board('feats');
     expect(h).toContain('data-testid="cn-awards-total"');
     expect(h).toContain('data-testid="cn-awards-next"');
-    expect(h).toContain('data-testid="cn-awards-progress"');
+    // Before the first title the board shows what is earned, not the whole career still ahead.
+    expect(h).not.toContain('data-testid="cn-awards-progress"');
     expect(h).not.toContain('cn-earned-highlight');
+    const titled=renderToStaticMarkup(<StoryBoard courtNoir state={{...state,cleared:1}} inc={inc} tab="feats" seen={0} onTab={()=>{}} onScene={()=>{}} ru={false}/>);
+    expect(titled).toContain('data-testid="cn-awards-progress"');
   });
   it('album and trophy cabinet focus on a true recorded title and keep undated earned trophies honest',()=>{
     const i={...inc,world:{...inc.world!,seq:10,titles:[['club-0',8,'Inez & Dani',4,2] as const]}};

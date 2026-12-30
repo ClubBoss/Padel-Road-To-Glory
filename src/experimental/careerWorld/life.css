@@ -88,6 +88,7 @@
 .cw-saving-bar { display: flex; width: 68px; height: 7px; overflow: hidden; border-radius: 9px; background: rgba(6, 14, 22, .85); box-shadow: 0 0 0 1px rgba(255, 244, 214, .28); }
 .cw-saving-bar i { display: block; height: 100%; background: #ffd447; transition: width .9s ease-out; } .cw-saving-bar i + i { background: rgba(255, 212, 71, .38); }
 .x2 .cw-saving b { font-size: 13px; line-height: 1.1; white-space: nowrap; }
+.x2 .cw-saving .cw-saving-what { font-size: 11px; line-height: 1.1; white-space: nowrap; opacity: .8; }
 .cw-saving:focus-visible { outline: 3px solid #ffd447; outline-offset: 3px; border-radius: 12px; }
 .cw-saving[data-ready] .cw-saving-art { border-color: #ffd447; box-shadow: 0 0 0 3px rgba(255, 212, 71, .28), 0 3px 10px rgba(0, 0, 0, .55); } .cw-saving[data-ready] b { color: #ffd447; }
 @media (max-height: 600px) { .cw-saving, .x2.x2 .cw-room-heading .cw-saving { gap: 3px; width: 56px; } .cw-saving-art { width: 56px; height: 38px; border-radius: 10px; } .cw-saving-bar { width: 56px; height: 6px; } .x2 .cw-saving b { font-size: 12px; } }
