@@ -42,11 +42,14 @@ export class CourtSound {
   private crowd?: AudioBufferSourceNode;
   private hush?: { readonly source: AudioBufferSourceNode; readonly level: GainNode };
   private hushBuffer?: AudioBuffer;
+  private room?: { source: AudioBufferSourceNode; level: GainNode; target: number };
+  private accent?: AudioBufferSourceNode;
+  private lastGasp = -Infinity;
   private take = 0;
   private mode: CourtAudioMode = 'synth';
   private volume = 1;
 
-  constructor(private readonly indoor = false, private readonly phone = false) {}
+  constructor(private readonly indoor = false, private readonly phone = false, private readonly venueBed = false) {}
 
   activate(): void {
     // Incidental court touches must not take audio focus while muted.
@@ -72,7 +75,7 @@ export class CourtSound {
    * in a frame without a material or point cue, and leave capacity for the
    * next authentic ball event even when frame draining is accelerated. */
   playQuietFrameStep(step: CourtImpact | undefined, foreground: boolean): void {
-    if (foreground || step?.kind !== 'step' || this.quietStep || this.voices.size >= MAX_VOICES - 2) return;
+    if (foreground && !this.venueBed || step?.kind !== 'step' || this.quietStep || this.voices.size >= MAX_VOICES - 2) return;
     this.play(undefined, step, true);
   }
 
@@ -101,7 +104,7 @@ export class CourtSound {
       source.buffer = this.buffers.get(court.kind)!;
       const voice = impactVoice(court, this.phone, this.take++);
       source.playbackRate.value = voice.rate;
-      level.gain.value = voice.gain;
+      level.gain.value = voice.gain * (quietStep && this.venueBed ? 1.55 : 1);
       source.connect(level);
       let panner: StereoPannerNode | undefined;
       if (court.pan && Number.isFinite(court.pan)) {
@@ -160,13 +163,8 @@ export class CourtSound {
     if (this.mode !== 'court' || this.volume === 0 || !this.ctx || this.ctx.state !== 'running' || document.hidden || !this.bus) return;
     try {
       if (!this.hush) {
-        if (!this.hushBuffer) {
-          const pcm = buildHush();
-          this.hushBuffer = this.ctx.createBuffer(1, pcm.length, CROWD_SAMPLE_RATE);
-          this.hushBuffer.copyToChannel(pcm, 0);
-        }
         const source = this.ctx.createBufferSource(), level = this.ctx.createGain();
-        source.buffer = this.hushBuffer; source.loop = true; level.gain.value = 0;
+        source.buffer = this.crowdTexture(); source.loop = true; level.gain.value = 0;
         source.connect(level); level.connect(this.bus);
         source.onended = () => { source.disconnect(); level.disconnect(); };
         source.start();
@@ -176,6 +174,75 @@ export class CourtSound {
     } catch {
       // The output device can disappear between check and playback.
     }
+  }
+
+  /** Quiet room tone under the existing court mix. Silence it while paused or muted. */
+  ambience(active: boolean, tension = false): void {
+    if (!this.venueBed || !this.ctx) return;
+    if (!active) {
+      if (this.room && this.room.target !== 0) {
+        this.room.target = 0;
+        this.room.level.gain.setTargetAtTime(0, this.ctx.currentTime, .08);
+      }
+      return;
+    }
+    if (this.mode !== 'court' || this.volume === 0 || this.ctx.state !== 'running' || document.hidden) return;
+    try {
+      if (!this.bus) {
+        this.bus = this.ctx.createGain();
+        this.bus.gain.value = this.volume;
+        this.bus.connect(this.ctx.destination);
+      }
+      if (!this.room) {
+        const source = this.ctx.createBufferSource(), filter = this.ctx.createBiquadFilter(), level = this.ctx.createGain();
+        source.buffer = this.crowdTexture();
+        source.loop = true;
+        source.playbackRate.value = this.indoor ? .72 : .92;
+        filter.type = this.indoor ? 'lowpass' : 'bandpass';
+        filter.frequency.value = this.indoor ? 850 : 1450;
+        filter.Q.value = .55;
+        level.gain.value = 0;
+        source.connect(filter); filter.connect(level); level.connect(this.bus);
+        source.onended = () => { source.disconnect(); filter.disconnect(); level.disconnect(); };
+        source.start();
+        this.room = { source, level, target: 0 };
+      }
+      const level = this.indoor ? .038 : .026;
+      const target = tension ? level * .35 : level;
+      if (this.room.target !== target) {
+        this.room.target = target;
+        this.room.level.gain.setTargetAtTime(target, this.ctx.currentTime, .22);
+      }
+    } catch { /* Output changes never interrupt play. */ }
+  }
+
+  /** One breath from the stands in a sustained rally, after an actual net touch. */
+  gasp(): void {
+    const ctx = this.ctx;
+    if (!this.venueBed || !ctx || !this.bus || this.mode !== 'court' || this.volume === 0 ||
+        ctx.state !== 'running' || document.hidden || this.accent || ctx.currentTime - this.lastGasp < 2) return;
+    try {
+      const source = ctx.createBufferSource(), level = ctx.createGain(), now = ctx.currentTime;
+      source.buffer = this.crowdTexture();
+      source.playbackRate.value = 1.28;
+      level.gain.setValueAtTime(0, now);
+      level.gain.linearRampToValueAtTime(.1, now + .105);
+      level.gain.exponentialRampToValueAtTime(.001, now + .52);
+      source.connect(level); level.connect(this.bus);
+      source.onended = () => { source.disconnect(); level.disconnect(); if (this.accent === source) this.accent = undefined; };
+      source.start(now, .46, .73);
+      this.lastGasp = now;
+      this.accent = source;
+    } catch { /* An unavailable voice is fine. */ }
+  }
+
+  private crowdTexture(): AudioBuffer {
+    if (!this.hushBuffer) {
+      const pcm = buildHush();
+      this.hushBuffer = this.ctx!.createBuffer(1, pcm.length, CROWD_SAMPLE_RATE);
+      this.hushBuffer.copyToChannel(pcm, 0);
+    }
+    return this.hushBuffer;
   }
 
   /** The audience has its own single voice, so it never takes one from a ball contact. */
@@ -213,6 +280,8 @@ export class CourtSound {
   }
 
   stop(): void {
+    this.room?.source.stop(); this.room = undefined;
+    this.accent?.stop(); this.accent = undefined;
     this.hush?.source.stop();
     this.hush = undefined;
     this.crowd?.stop();

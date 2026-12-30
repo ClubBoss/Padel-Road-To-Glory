@@ -116,6 +116,10 @@ export type MatchRenderFrame = Omit<IntegratedMatchFrame, 'source' | 'diagnostic
   /** Presentation-only career club/title venue atmosphere (never alters projection or ball visibility). */
   readonly venue?: CourtVenueSpec;
   readonly ordinaryCourtFx?: true;
+  /** Read-only treatment of the English phone court and its in-court replay. */
+  readonly enhancedCourtFeel?: true;
+  readonly quietCourtTags?: true;
+  readonly shotSignature?: 'smash' | 'bandeja' | 'lob' | 'glass';
   /** Admitted ordinary Live only. Venue FX may also be used by title courts. */
   readonly ordinaryContactReadability?: true;
   /** Isolated A633: effective lateral ground reach, not a legal contact prediction. */
@@ -159,13 +163,13 @@ function ordinaryContactStriker(frame: MatchRenderFrame): string | undefined {
 
 /** Keep occlusion, racket-face ghost and paint in sync (CSS px only). */
 function ballRadiusPx(frame: MatchRenderFrame, stage: StageRect, position: ProjectedPoint) {
-  if (frame.ballDepth && frame.ball.position.mode === 'world-3d') return ballRadius(stage, position.scale, frame.ball.position.y);
+  if (frame.ballDepth && frame.ball.position.mode === 'world-3d') return Math.max(frame.enhancedCourtFeel ? 3.5 : 0, ballRadius(stage, position.scale, frame.ball.position.y));
   return Math.max(frame.wave1Readability ? 4.6 : frame.readingDepth ? 4.15 : frame.clearBall ? 3.6 : 2.6, Math.min(5, stage.width * 0.0102 * position.scale));
 }
 
 function ballRimWidth(frame: MatchRenderFrame, contrast: boolean, radius: number): number {
   const rim = frame.ballDepth ? ballRim(radius) : frame.wave1Readability ? 1.65 : frame.clearBall ? 1.3 : 0.95;
-  return rim + (contrast ? 0.45 : 0);
+  return rim + (contrast ? 0.45 : 0) + (frame.enhancedCourtFeel ? .65 : 0);
 }
 
 export interface RendererOptions {
@@ -554,6 +558,7 @@ export class PadelMatchRenderer {
       ? { point: frame.pointIndex, elapsed: options.elapsedSec, width: cssWidth, height: cssHeight } : undefined;
     const labelOrder = plates ? [...frame.actors].sort((a, b) => Number(Boolean(b.isHero)) - Number(Boolean(a.isHero))) : frame.actors;
     for (const actor of labelOrder) {
+      if (frame.quietCourtTags && !actor.isHero) continue;
       const drawn = layouts.find((l) => l.actor.id === actor.id);
       const foot = drawn?.foot ?? this.projectActorFoot(actor, stage, framing);
       const regionalId = regionalPlateClear && actor.team === 'far' && !actor.generatedCast ? resolveRegionalIdentity(actor.displayName) : undefined;
@@ -562,7 +567,7 @@ export class PadelMatchRenderer {
         frame.lastHitterId === actor.id, Boolean(frame.ordinaryCourtFx && frame.readyServer?.server === actor.id), Boolean(frame.ordinaryCourtFx), flightCutout,
         actor.isHero && !frame.isHoldingPoint && !actor.kinematics?.legs ? frame.a633Reach : undefined, Boolean(options.highContrastCourt),
         frame.nearPairChaser && actor.team === 'near' && !frame.isHoldingPoint ? actor.id === frame.nearPairChaser ? 'chase' : 'cover' : undefined,
-        Boolean(frame.isHoldingPoint && frame.earnedCourtGame?.side === actor.team), frame.energy?.[actor.id]);
+        Boolean(frame.isHoldingPoint && frame.earnedCourtGame?.side === actor.team), frame.energy?.[actor.id], Boolean(frame.enhancedCourtFeel));
     }
 
     // Measure actual rendered racket sweet-spot to ball separation WITHOUT modifying ball coordinates!
@@ -1104,9 +1109,15 @@ export class PadelMatchRenderer {
         ? Math.abs(Math.sin(actor.stridePhase * Math.PI * 0.5)) * 1.45 * recordedFoot.scale
         : (actor.kinematics?.shufflePx ??
           Math.sin(options.elapsedSec * 2.0 + recordedFoot.x * 0.03) * 0.32) * recordedFoot.scale;
-    const readyHeight = options.reducedMotion ? 1 : 1 - (actor.kinematics?.readyCompression ?? 0);
+    const afterStrike = frame.enhancedCourtFeel && actor.strike && actor.strike.ticksToImpact < -3 && actor.strike.madeContact
+      ? Math.max(0, 1 - Math.abs(actor.strike.ticksToImpact + 10) / 7) : 0;
+    const reaction = frame.enhancedCourtFeel && frame.earnedCourtGame && !options.reducedMotion ? frame.earnedCourtGame : undefined;
+    const compression = reaction && actor.action === 'defeat' ? .075 : actor.action === 'bandeja' ? .09 * afterStrike : 0;
+    const readyHeight = options.reducedMotion ? 1 : 1 - (actor.kinematics?.readyCompression ?? 0) - compression;
     const crouchPx = options.reducedMotion ? 0 : (actor.kinematics?.crouchPx ?? 0) * recordedFoot.scale;
-    const baseLean = options.reducedMotion ? 0 : (actor.kinematics?.leanRad ?? 0);
+    const lean = actor.action === 'glass_recover_bh' || actor.action === 'glass_recover_fh' ? .12
+      : actor.action === 'smash' ? .18 : actor.action === 'bandeja' ? -.1 : 0;
+    const baseLean = options.reducedMotion ? 0 : (actor.kinematics?.leanRad ?? 0) + lean * afterStrike;
 
     // Local coordinates relative to grounded foot pivot (0, 0) so lean never slides planted feet!
     const localDrawX0 = -sprite.anchorX * drawScale0;
@@ -1133,7 +1144,7 @@ export class PadelMatchRenderer {
       // their existing paths. Only the opted-in live visual follows the shot.
       const expressive = frame.source === 'live-practice' && frame.continuousPresentation &&
         frame.visualMode === 'premium-v1' && !frame.isHoldingPoint && !options.reducedMotion &&
-        poseStatus === 'registered' && actor.strike &&
+        (poseStatus === 'registered' || frame.enhancedCourtFeel) && actor.strike &&
         !(frame.contact?.actorId === actor.id && frame.contact.isStrikeEvent);
       const weight = expressive && actor.strike
         ? Math.max(0, Math.min(1, (Math.abs(actor.strike.ticksToImpact) - 1) / 4))
@@ -1159,7 +1170,7 @@ export class PadelMatchRenderer {
 
     let leanRad = baseLean;
     let racketRotation = (swing ? side * swing.angle : sprite.racketAngle) + wristDelta + baseLean;
-    if (settledReaction && !registeredReaction && !won && actor.action === 'celebrate' && frame.earnedCourtGame?.side === actor.team) {
+    if (settledReaction && (frame.enhancedCourtFeel || !registeredReaction && !won) && actor.action === 'celebrate' && frame.earnedCourtGame?.side === actor.team) {
       racketRotation = winningPairGesture(sprite.racketAngle + baseLean, frame.earnedCourtGame.age, options.reducedMotion);
     }
     let foot = recordedFoot;
@@ -1537,7 +1548,7 @@ export class PadelMatchRenderer {
       const ballRadius = ballRadiusPx(frame, stage, ballScreen);
       // A static split outline helps track a screened ball. Keep the opaque
       // core and the trail at their true depth; never project them over a body.
-      screened = Boolean(frame.clearBall && layouts.some(l => ballKey < l.depth &&
+      screened = Boolean((frame.clearBall || frame.enhancedCourtFeel) && layouts.some(l => ballKey < l.depth &&
         (frame.continuousPresentation ? inBodyScreenEnvelope(l, ballScreen) :
           Math.abs(ballScreen.x - l.foot.x) < l.drawH * 0.25 &&
           ballScreen.y >= l.foot.y + l.localDrawY && ballScreen.y <= l.foot.y)));
@@ -1588,9 +1599,9 @@ export class PadelMatchRenderer {
         ctx.arc(ballScreen.x, ballScreen.y, radius, start - 0.85, start + 0.85);
       }
       ctx.strokeStyle = '#101822';
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = frame.enhancedCourtFeel ? 3.4 : 2.6;
       ctx.stroke();
-      ctx.strokeStyle = '#e6f43c';
+      ctx.strokeStyle = frame.enhancedCourtFeel ? '#f0fb70' : '#e6f43c';
       ctx.lineWidth = 1.5;
       ctx.stroke();
       ctx.restore();
@@ -2671,11 +2682,15 @@ export class PadelMatchRenderer {
     a: ProjectedPoint, b: ProjectedPoint, fraction: number, scale: number, guideDistance = 0, reducedMotion = false): void {
     const enhanced = Boolean(frame.visualMode);
     const alpha = (frame.ball.opacity ?? 1) * fraction;
+    const signature = frame.projectedFlightGuide ? undefined : frame.shotSignature;
+    const signatureWeight = signature === 'smash' ? 1.85 : signature === 'bandeja' ? 1.18 : signature === 'lob' ? .85 : 1;
+    const tone = signature === 'smash' ? '#ffae65' : signature === 'bandeja' ? '#f5e1af'
+      : signature === 'lob' ? '#a8e3fa' : signature === 'glass' ? '#81f1dd' : frame.ball.trailColor;
     const weight = frame.flightRead || frame.projectedFlightGuide ? 1 : frame.trailWeight ?? 1;
     const observedRibbon = frame.visualMode === 'premium-v1' && !frame.projectedFlightGuide && !reducedMotion;
     // A trail as wide as the ball was there: it narrows into the distance and towards its end.
     const width = frame.flightRead
-      ? Math.max(.65, (frame.flightRead === 'comet' ? 2.5 : 1.55) * scale * (.35 + .65 * fraction))
+      ? Math.max(.65, (frame.flightRead === 'comet' ? 2.5 : 1.55) * signatureWeight * scale * (.35 + .65 * fraction))
       : frame.ballDepth
         ? Math.max(observedRibbon ? 1.35 : 1, ballRadius({ width: 390 }, scale, 0) * (observedRibbon ? 1.48 * (.26 + .74 * fraction) : 1.15 * fraction)) * Math.min(observedRibbon ? 2.1 : 2, weight)
         : Math.max(1, (observedRibbon ? 4.4 : enhanced ? 4.1 : 3.8) * scale * fraction) * weight;
@@ -2702,7 +2717,7 @@ export class PadelMatchRenderer {
       ctx.lineWidth = width * 1.9;
       ctx.stroke();
     }
-    ctx.strokeStyle = frame.ball.trailColor;
+    ctx.strokeStyle = tone;
     ctx.globalAlpha = Math.min(1, alpha * (frame.flightRead ? .82 : observedRibbon ? (frame.readingDepth ? 0.72 : 0.84) : frame.readingDepth ? 0.48 : enhanced ? 0.58 : 0.42) * weight);
     ctx.lineWidth = width;
     ctx.stroke();
@@ -2816,23 +2831,25 @@ export class PadelMatchRenderer {
     pairRole?: NearPairRole,
     earnedGame = false,
     energy?: number,
+    compact = false,
   ): void {
     const isHero = actor.isHero;
     const fontSize = Math.max(8.5, Math.round((isHero ? 10.5 : 9.2) * (0.74 + 0.28 * foot.scale)));
     const youTag = locale === 'ru' ? 'ВЫ' : 'YOU';
     const serverDotW = isServer ? 8 : 0;
-    const shapeMarkerW = highContrastCourt && !isHero ? 9 : 0;
+    const shapeMarkerW = (highContrastCourt || compact) && !isHero ? 9 : 0;
 
     ctx.save();
     ctx.font = `700 ${fontSize}px system-ui, -apple-system, sans-serif`;
-    const label = pairRole ? nearPairRoleLabel(actor.displayName,Boolean(isHero),pairRole,locale) : isHero
+    const name = compact && !isHero ? actor.displayName.split(' ')[0]! : actor.displayName;
+    const label = pairRole ? nearPairRoleLabel(name,Boolean(isHero),pairRole,locale) : isHero
       ? actor.customizedHeroName ? compactHeroNameplate(actor.displayName, youTag, stage.width * .36, text => ctx.measureText(text).width)
         : `${actor.displayName} · ${youTag}`
-      : actor.displayName;
+      : name;
     const textW = ctx.measureText(label).width;
     const padX = isHero ? 6.5 : 5;
     const boxW = textW + padX * 2 + serverDotW + shapeMarkerW;
-    const boxH = fontSize + 5 + (energy === undefined ? 0 : ENERGY_PX);
+    const boxH = fontSize + (compact ? 3 : 5) + (energy === undefined ? 0 : ENERGY_PX);
     const safeMarginX = Math.max(12, Math.round(stage.width * 0.04));
     const bx = Math.max(stage.x + safeMarginX, Math.min(stage.x + stage.width - boxW - safeMarginX, foot.x - boxW * 0.5));
     let by = Math.min(stage.y + stage.height - boxH - 4, foot.y + 4.5 * foot.scale);
@@ -2914,13 +2931,13 @@ export class PadelMatchRenderer {
       ctx.fillStyle = actor.team === 'near' ? '#b8edda' : '#ffdbad';
       ctx.strokeStyle = '#14232b';
     } else if (lastHitter) {
-      ctx.fillStyle = '#fff3a6';
-      ctx.strokeStyle = '#101c27';
+      ctx.fillStyle = compact ? '#13272f' : '#fff3a6';
+      ctx.strokeStyle = compact ? '#aaece2' : '#101c27';
     }
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = (lastHitter || earnedGame) ? '#101c27' : isHero ? '#fde6b0' : '#dce7f3';
+    ctx.fillStyle = (lastHitter && !compact || earnedGame) ? '#101c27' : isHero ? '#fde6b0' : '#dce7f3';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     const textH = boxH - (energy === undefined ? 0 : ENERGY_PX);
@@ -2929,7 +2946,7 @@ export class PadelMatchRenderer {
     if (shapeMarkerW > 0) {
       const mx = bx + padX + serverDotW + 3;
       const my = by + textH * 0.5;
-      ctx.fillStyle = (lastHitter || earnedGame) ? '#101c27' : actor.team === 'near' ? '#8ce9e4' : '#ffb48a';
+      ctx.fillStyle = (lastHitter && !compact || earnedGame) ? '#101c27' : actor.team === 'near' ? '#8ce9e4' : '#ffb48a';
       ctx.beginPath();
       if (actor.team === 'near') {
         // Circle marker for partner / near pair (shape-coded beyond color alone)
@@ -2945,7 +2962,7 @@ export class PadelMatchRenderer {
       ctx.fill();
     }
     if (isServer) {
-      ctx.fillStyle = (lastHitter || earnedGame) ? '#101c27' : '#ffe08a';
+      ctx.fillStyle = (lastHitter && !compact || earnedGame) ? '#101c27' : '#ffe08a';
       ctx.beginPath();
       ctx.arc(bx + padX + 2.5, by + textH * 0.5, 2.3, 0, Math.PI * 2);
       ctx.fill();

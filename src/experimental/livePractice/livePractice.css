@@ -2280,3 +2280,63 @@
 
 /* A friendly set reads like a career set: stamina is the bar under each name, the numbers stay for screen readers. */
 .live-practice[data-quick-match] .unified-stamina-career { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+
+/* Phone court only. Leave the score, touch regions and aim/serve instructions in their existing places. */
+.live-practice[data-court-feel] .playtest-status {
+  flex-wrap: wrap;
+  gap: 3px 5px;
+  padding-inline: 4px;
+}
+.live-practice[data-court-feel] .playtest-status > span {
+  font-size: 10px;
+  min-height: 19px;
+  padding-block: 2px;
+}
+.live-practice[data-court-feel] .playtest-status .live-critical-stake {
+  color: #fff4d3;
+  border: 1px solid #d7b367;
+  background: #352a1b;
+}
+.live-practice[data-court-feel] .live-practice-court[data-decisive]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 30px rgba(250, 191, 85, .18);
+}
+.live-practice[data-court-feel] .live-practice-court[data-decisive='far']::after {
+  box-shadow: inset 0 0 30px rgba(239, 115, 109, .21);
+}
+/* Quiet beside the one main button of the card. */
+.live-practice[data-court-feel] .live-practice-result .court-highlight-trigger {
+  min-height: 44px;
+  margin-block: -6px -8px;
+  color: #cfeee6 !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+dialog.court-highlight {
+  width: min(calc(100vw - 24px), 420px);
+  margin: auto;
+  font: 500 14px/1.35 Inter, system-ui, sans-serif;
+  max-height: calc(100dvh - 24px);
+  padding: 12px;
+  border: 1px solid #5b8584;
+  border-radius: 14px;
+  color: #edf5ee;
+  background: #10272d;
+}
+dialog.court-highlight::backdrop { background: rgba(4, 13, 17, .82); }
+.court-highlight header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.court-highlight h2 { font: 700 16px/1.2 Inter, system-ui, sans-serif; margin: 0; }
+.court-highlight canvas { display: block; width: 100%; aspect-ratio: 7 / 9; max-height: calc(100dvh - 170px); margin-block: 8px; background: #112b34; }
+.court-highlight button {
+  font: inherit;
+  min-height: 44px;
+  padding-inline: 12px;
+  border: 1px solid #678e89;
+  border-radius: 7px;
+  color: inherit;
+  background: #203e45;
+}
