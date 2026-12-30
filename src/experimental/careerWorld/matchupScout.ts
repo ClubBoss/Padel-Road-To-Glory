@@ -1,3 +1,4 @@
+import type { ShotDrill } from '../livePractice/ShotDrillResult';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { PrimaryAxes } from '../../core/types';
 import type { RpgState } from '../../lib/legacies/progression';
@@ -20,6 +21,11 @@ export interface RivalTendency {
   readonly label: string;
   readonly stats: string;
   readonly style?: Style;
+}
+
+/** Rehearse a real existing stroke used by the suggested counter-plan, not a guaranteed win. */
+export function counterPracticeFor(tendency?: RivalTendency): ShotDrill | undefined {
+  return tendency?.style === 'attacking' ? 'lob' : tendency?.style === 'defensive' ? 'volley' : undefined;
 }
 
 export interface MatchupRead {

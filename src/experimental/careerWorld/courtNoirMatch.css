@@ -716,3 +716,5 @@
     align-content: center;
   }
 }
+
+.x2[data-court-noir] [data-testid="cw-rival-sheet"] .cn-scout-practice { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 10px; border: 1px solid #65756b; border-radius: 9px; background: #17383d; color: #d8eee6; font: inherit; font-weight: 650; text-align: start; touch-action: manipulation; }
