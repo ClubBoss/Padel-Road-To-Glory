@@ -244,7 +244,7 @@ import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
 import { WorldCard } from '../longTerm/WorldCard';
 import { WorldChallengeCard } from '../longTerm/WorldChallengeCard';
 import { RankedLeagueCard, type RankedLeagueView } from '../longTerm/RankedLeagueCard';
-import { RankedCupCard, RelationshipFacts, type RankedCupView, type RankedCupAccess } from '../longTerm/RankedCupCard';
+import { EventRecord, RankedCupCard, type RankedCupView, type RankedCupAccess } from '../longTerm/RankedCupCard';
 import { revealRankedCompetition, type RankedBrowseTarget } from '../longTerm/rankedCompetitionNavigation';
 import {rankedEntryLabel,rankedEntryOpponent,validRankedEntryReview,type RankedEntryReview,type RankedEntryTier,type RankedEntrySection} from '../longTerm/rankedEntryPreparation';
 import {fixedVeteranReturn} from '../longTerm/fixedVeteranReturn';
@@ -1928,7 +1928,7 @@ export function WaveX2CareerView({
   })() : undefined;
   const eventSet=eventNow&&eventControls&&<EventSet event={eventNow} you={athleteName.value||state.athlete.athleteName} partner={state.athlete.selectedPartnerId} plan={plan} onPlan={setPlan} t={t}
     records={eventWorld?planRecord(eventWorld,eventNow.next):undefined} ground={eventWorld&&<GroundStrip ground={CUP_HOME[eventNow.id]} rival={eventNow.next} memory={Object.hasOwn(eventWorld.rivals,eventNow.next)?eventWorld.rivals[eventNow.next]:undefined}/>}
-    about={<div className="cw-event-facts">{eventRead?.readiness && <p className="cw-event-readiness" data-testid="cw-event-sheet-readiness" data-band={eventRead.readiness.band}><strong>{eventRead.readiness.label}</strong><small>{eventRead.readiness.detail}</small></p>}{eventRead?.scout && <p className="x2-small cw-event-scout" data-testid="cw-event-scout">{[eventRead.scout.tendency?.label, eventRead.scout.fitNote, eventRead.scout.historyNote ?? 'No fixed-plan history vs them yet'].filter(Boolean).join(' · ')}</p>}<RivalHabits rival={eventNow.next} ru={false}/><RankedTacticsBrief rival={eventNow.next} profile={cupActive?.next.worldProfile} plan={plan} t={t}/>{rankedCup?.careerState&&<RelationshipFacts state={rankedCup.careerState} rival={eventNow.next} t={t}/>}</div>}
+    about={<div className="cw-event-facts">{eventRead?.readiness && <p className="cw-event-readiness" data-testid="cw-event-sheet-readiness" data-band={eventRead.readiness.band}><strong>{eventRead.readiness.label}</strong><small>{eventRead.readiness.detail}</small></p>}{eventRead?.scout && <p className="x2-small cw-event-scout" data-testid="cw-event-scout">{[eventRead.scout.tendency?.label, eventRead.scout.fitNote, eventRead.scout.historyNote ?? 'No fixed-plan history vs them yet'].filter(Boolean).join(' · ')}</p>}<RivalHabits rival={eventNow.next} ru={false}/><RankedTacticsBrief rival={eventNow.next} profile={cupActive?.next.worldProfile} plan={plan} t={t}/>{rankedCup?.careerState&&<EventRecord state={rankedCup.careerState} cup={cupActive} league={rankedActive} t={t}/>}</div>}
     resume={eventControls.resume} pending={pendingPlay} disabled={competitionDisabled} canLeave={eventControls.canAbandon}
     onPlay={keyboard=>{if(cupActive&&rankedCup)void playCompetition(rankedCup,cupActive.ordinal,cupActive.playerLegs.length as 0|1,keyboard);else if(rankedActive&&rankedCompetition)void playCompetition(rankedCompetition,rankedActive.ordinal,rankedActive.played as 0|1,keyboard);}}
     onLeave={async keyboard=>{const ordinal=cupActive?.ordinal??rankedActive?.ordinal;if(ordinal===undefined||!eventControls.canAbandon||competitionDisabled)return;if(await eventControls.abandon(ordinal))goFromControl('home',keyboard);}}/>;
@@ -2904,7 +2904,7 @@ export function WaveX2CareerView({
         ? Object.hasOwn(world.rivals,name) && world.rivals[name]!.run<0
         : !Object.hasOwn(world.rivals,name) || !world.rivals[name]!.best;
       // The actual queued challenger is already prepared; do not replace it.
-      if (matchdayIntent && eligibleName(matchdayIntent.rivalName) &&
+      if (matchdayIntent && eligibleName(facingKey(matchdayIntent.rivalName)) &&
           (matchdayIntent.live || matchdayIntent.postCrownOrdinaryLive || matchdayIntent.lateLive)) {
         return action('Prepare vs '+matchdayIntent.rivalName, keyboard=>goFromControl('matchday',keyboard));
       }

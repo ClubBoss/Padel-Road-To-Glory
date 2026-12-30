@@ -36,7 +36,7 @@ export const starTally = (book: readonly BookPair[]) => ({ have: book.reduce((n,
 
 /** The stars that this very set has brought. */
 export function freshStars(world: WorldBlock, fact: SetFact | undefined): readonly StarId[] {
-  const memory = fact?.won ? memoryOf(world, fact.rival) : undefined;
+  const memory = fact?.won ? memoryOf(world, fact.key ?? fact.rival) : undefined;
   if (!fact || !memory || memory.last[0] !== fact.seq) return [];
   return [...(fact.plan && memory.plans[fact.plan]?.[0] === 1 ? [fact.plan] : []), ...(fact.gamesAgainst === 0 && memory.best?.[0] === fact.seq ? ['clean' as const] : [])];
 }

@@ -150,6 +150,11 @@ export function RelationshipFacts({state,rival,worldId,t}:{state:NonNullable<Pro
     {shared?.played&&partner?<span>{partner.name} · <strong>{shared.played}</strong> {t('shared sets','совместных сетов')}</span>:null}
   </div>;
 }
+/** The same facts on the set of an event: the opponent's world id comes from the event that is on. */
+export function EventRecord({state,cup,league,t}:{state:NonNullable<Props['careerState']>;cup?:Readonly<{next:Readonly<{rivalName:string;rivalId:string}>}>;league?:Readonly<{next:Readonly<{name:string;id:string}>}>;t:T}){
+  const next=cup?{name:cup.next.rivalName,id:cup.next.rivalId}:league&&{name:league.next.name,id:league.next.id};
+  return next?<RelationshipFacts state={state} rival={next.name} worldId={next.id} t={t}/>:null;
+}
 function CupTotalsLine({totals,t}:{totals:CupTotals;t:T}){
   return <div className="ranked-cup-totals">
     <span><strong>{totals.events}</strong><small>{t('Cups played','Кубков сыграно')}</small></span>
