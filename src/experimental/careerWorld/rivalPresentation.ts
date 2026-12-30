@@ -83,7 +83,8 @@ export function rivalEncounter(state: DeltaState, name: string, savedLast?: SetS
   const identity = rivalIdentity(name);
   const tally = record && (record.won === record.lost ? `Level at ${record.won}–${record.lost}`
     : record.won > record.lost ? `You lead ${record.won}–${record.lost}` : `They lead ${record.lost}–${record.won}`);
-  const history = prior ? `Last set: ${prior.won ? 'won' : 'lost'} ${prior.score}`
+  // The last set joins the head-to-head instead of replacing it.
+  const history = prior ? [tally, `last set ${prior.won ? 'won' : 'lost'} ${prior.score}`].filter(Boolean).join(' · ')
     : tally ? `Rematch · ${tally}`
     : state.matchSeq === 0 ? 'First meeting' : undefined;
   return { history, speech: record ? identity?.rematch : identity?.opening };

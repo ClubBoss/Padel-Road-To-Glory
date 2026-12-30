@@ -14,7 +14,7 @@ it('tells a fresh meeting from a rematch and avoids guessing history on imported
   expect(rivalEncounter(imported, rival).history).toBeUndefined();
   const met = { ...imported, matchSeq: 6, world: recordCareerWorld(imported, rival, false, false) };
   expect(rivalEncounter(met, rival, [6, 0, 1, 2])).toEqual({
-    history: 'Last set: lost 1–2', speech: rivalIdentity(rival)?.rematch,
+    history: 'They lead 1–0 · last set lost 1–2', speech: rivalIdentity(rival)?.rematch,
   });
   expect(rivalEncounter(met, rival, [5, 0, 0, 2]).history).toBe('Rematch · They lead 1–0');
   expect(rivalEncounter(met, rival, [6, 1, 2, 1]).history).toBe('Rematch · They lead 1–0');
