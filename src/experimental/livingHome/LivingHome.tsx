@@ -217,7 +217,7 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
 }
 
 /** What the next big match still asks for. Every missing part is a button that leads to the way to get it. */
-export function ReadyCard({ title, ready, wins, onTrain, onGear, onPlay, onGoals, bodyHelp, gearHelp, earn, compactHome = false }: { compactHome?: boolean; /** Opens the list of goals from the title. */ onGoals?: () => void; title: string; ready: Readiness; wins?: Readonly<{ have: number; need: number }>; onTrain: () => void; onGear: (keyboard: boolean) => void; onPlay?: (keyboard: boolean) => void; bodyHelp?: string; gearHelp?: string; earn?: {label:string;open:(keyboard:boolean)=>void} }) {
+export function ReadyCard({ title, ready, wins, onTrain, onGear, onPlay, onGoals, bodyHelp, gearHelp, earn, compactHome = false, compactMatchday = false }: { compactHome?: boolean; compactMatchday?: boolean; /** Opens the list of goals from the title. */ onGoals?: () => void; title: string; ready: Readiness; wins?: Readonly<{ have: number; need: number }>; onTrain: () => void; onGear: (keyboard: boolean) => void; onPlay?: (keyboard: boolean) => void; bodyHelp?: string; gearHelp?: string; earn?: {label:string;open:(keyboard:boolean)=>void} }) {
   const sheet = useRef<HTMLDialogElement>(null);
   const leave = (go?: (keyboard:boolean)=>void, keyboard=false) => {
     if (!go) return;
@@ -229,6 +229,18 @@ export function ReadyCard({ title, ready, wins, onTrain, onGear, onPlay, onGoals
     <button type="button" key={id} data-testid={`lh-ready-${id}`} data-ok={ok || undefined} disabled={ok || !go} aria-label={`${name}: ${have} of ${need}${ok ? ', done' : `. ${help}`}`} onClick={e => leave(go,e.detail === 0)}>
       <i style={share(have / need)}>{ok ? <Check size={18} aria-hidden="true" /> : <Icon size={18} aria-hidden="true" />}</i><strong>{name}</strong><span className="x2-num">{Math.min(have, need)}/{need}</span></button>;
   const short = !body ? bodyHelp ?? `Train ${AXIS_WORD[ready.weakest]} to ${ready.ask.body}: every attribute has to reach it` : !gear ? gearHelp ?? `Wear stronger gear: ${ready.ask.gear - ready.gear} more` : !won ? 'Win sets of this club' : 'All three are ready';
+  // When gear alone blocks this title, show the finished hurdles as facts
+  // and keep the real gear comparison one tap away. Other missing hurdles
+  // and earn routes keep the full actionable requirements.
+  if (compactMatchday && body && won && !gear && !earn) return <section className="lh-ready lh-match-ready" data-testid="lh-ready" aria-label={`${title}: what it asks for`}>
+    <div className="lh-match-ready-row" data-testid="lh-match-ready">
+      <span><strong>{title}</strong><span className="lh-match-ready-done">{wins && <span>✓ Wins {wins.need}/{wins.need}</span>}<span>✓ {AXIS_WORD[ready.weakest]} {ready.ask.body}/{ready.ask.body}</span></span></span>
+      <button type="button" data-testid="lh-ready-gear" aria-label={`Gear: ${ready.gear} of ${ready.ask.gear}. ${short}`} onClick={e=>leave(onGear,e.detail===0)}>
+        <Shirt size={18} aria-hidden="true"/><span>Gear <b>{ready.gear}/{ready.ask.gear}</b></span>
+      </button>
+    </div>
+    <small>{short}</small>
+  </section>;
   const content = <section className="lh-ready" data-testid="lh-ready" data-done={ready.ready && won || undefined} aria-label={`${title}: what it asks for`}>
     {onGoals ? <button type="button" className="lh-ready-title" data-testid="lh-ready-goals" aria-label={`${title}. All goals`} onClick={()=>leave(onGoals)}><Trophy size={16} aria-hidden="true" /><strong>{compactHome ? 'All goals' : title}</strong><ChevronRight size={18} aria-hidden="true" /></button>
       : !compactHome && <p><Trophy size={16} aria-hidden="true" /><strong>{title}</strong></p>}
