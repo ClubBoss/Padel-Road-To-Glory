@@ -5,14 +5,14 @@
  * in between, and a pair that has come is played before the next event; without it, tours only. `--keep=<folder>` goes on from the careers that career-road saved at the Crown.
  * New is: a chapter, a deed, an award, a star, an item, a home step, a scene of a person, a kept contract or a thing for the home;
  * a pair met for the first time, a return with another game, the Crown lost or won back, an episode of an old rival,
- * a pair of the list beaten. A plain defence against a known pair and a lost rematch are not new.
+ * a pair of the list beaten, more games taken off a pair of the list than ever before (first round). A plain defence against a known pair and a lost rematch are not new.
  * `--no-list` plays the two regulars between calls, as before the list; `--no-tours` never starts an optional Arena tour; `--season` starts a career with daily cases.
  */
 import { playFeats } from '../src/experimental/careerWorld/feats';
 import { rivalBook, starTally } from '../src/experimental/careerWorld/rivalStars';
 import { peopleOf, storyCount } from '../src/experimental/careerWorld/storyline';
 import { pairList } from '../src/experimental/careerWorld/ladder';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { divisionWins } from '../src/experimental/longTerm/rankedWorld';
 import type { IncSave } from '../src/experimental/incrementalV02/extension';
 import { playCareer } from './economy-pilot/playable';
@@ -27,7 +27,7 @@ function counts(s: IncSave) {
     chapter: storyCount(s.delta), deed: inc.career?.log.length ?? 0, award: playFeats(s.delta, world).filter(f => f.have >= f.need).length,
     star: starTally(rivalBook(s.delta, world)).have, item: s.delta.archive?.owned.length ?? 0, home: inc.tier + (inc.legacyWings ?? 0) + (inc.career?.projects ?? 0),
     scene: sum(peopleOf(s.delta, world).map(p => p.open)), contract: sum(Object.values(world.deals?.kept ?? {})), thing: world.things?.own.length ?? 0, title: world.titles.length,
-    list: pairList(s.delta, world)?.total ?? 0, evening: sum(Object.values(world.guests ?? {}).map(g => g[0])),
+    list: pairList(s.delta, world)?.total ?? 0, games: pairList(s.delta, world)?.games ?? 0, evening: sum(Object.values(world.guests ?? {}).map(g => g[0])),
     // The first set in every event of the road, each new round reached there, and a set won on the way through a division.
     round: sum((['open', 'regional', 'national', 'world'] as const).map(tier => Math.max(0, ...(s.rankedCupV1 ? [...s.rankedCupV1.completed, ...(s.rankedCupV1.active ? [s.rankedCupV1.active] : [])] : []).filter(e => (e.tier ?? 'open') === tier).map(e => e.legs.length)))),
     division: sum(([3, 2, 1] as const).map(div => divisionWins(s.rankedWorldV1, div))),
@@ -42,6 +42,7 @@ type Row = { seq: number; won: boolean; kind: string; news: string[] };
 async function career(i: number) {
   const rows: Row[] = [], earned: number[] = [];
   let last: IncSave | undefined;
+  const dump: unknown[] = [], dumpTo = process.argv.find(a => a.startsWith('--dump='))?.slice(7);
   const kept = keep ? JSON.parse(readFileSync(`${keep}/${i}.json`, 'utf8')) as { payload: string } : undefined;
   const note = (s: IncSave, n: number) => {
     const now = counts(s), old = last && counts(last), keys = Object.keys(now) as (keyof typeof now)[];
@@ -54,10 +55,18 @@ async function career(i: number) {
     }
     rows.push({ seq: n, won: s.delta.wins > (last?.delta.wins ?? 0), kind: called ? 'call' : counts(s).list > (old?.list ?? 0) ? 'list' : last?.delta.tour?.active ? 'tour' : 'plain', news });
     earned.push(s.delta.athlete.economy.lifetimeEarnedCents);
+    if (dumpTo) {
+      // The hook runs after the set is prepared, so the names are there.
+      const d = s.delta;
+      dump.push({ ...rows.at(-1), rival: names[n], now, cash: Math.round(d.athlete.economy.cashCents / 100), earned: Math.round(d.athlete.economy.lifetimeEarnedCents / 100),
+        cups: s.inc!.world!.titles.filter(t => /^(cup|league)-/.test(t[0])).length, medals: d.arenaMedals?.length ?? 0, tour: d.tour?.active ? d.tour.active.format : undefined, completed: d.tour?.completed, defended: s.inc!.world!.crown?.n, pp: d.archive!.ppHalf / 2, owned: d.archive!.owned.length });
+      writeFileSync(`${dumpTo}-${i}.json`, JSON.stringify(dump));
+    }
     last = s;
   };
+  const names: Record<number, string> = {};
   await playCareer(BASE_SEED + i, 'returning', 'rpg3', sets, 'mixed', note, Array.from({ length: sets }, (_, k) => k + 1), .9, 'collector', undefined, false, 2, true, false,
-    { reputation: true, projects: true, clips: true, world: true, unified: true, life: true, court: true, crown: true, road, tours: road && !process.argv.includes('--no-tours'), callsFirst: road, start: kept?.payload, list: !process.argv.includes('--no-list'), ...(process.argv.includes('--season') ? { season: 12 } : {}) });
+    { onSet: (setup, n) => { names[n] = setup.athletes.slice(2).map(a => (a as { name?: string; id?: string }).name ?? (a as { id?: string }).id).join(' & '); }, reputation: true, projects: true, clips: true, world: true, unified: true, life: true, court: true, crown: true, road, tours: road && !process.argv.includes('--no-tours'), callsFirst: road, start: kept?.payload, list: !process.argv.includes('--no-list'), ...(process.argv.includes('--season') ? { season: 12 } : {}) });
   for (let a = 0; a < sets; a += 100) {
     const part = rows.filter(r => r.seq > a && r.seq <= a + 100); if (part.length < 2) continue;
     const empty = part.filter(r => !r.news.length), cash = Math.round((earned[rows.indexOf(part.at(-1)!)]! - (earned[rows.indexOf(part[0]!) - 1] ?? earned[0]!)) / 100);

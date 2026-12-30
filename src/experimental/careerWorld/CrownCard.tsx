@@ -13,7 +13,7 @@ import { GUESTS, worldPairs } from '../longTerm/callPair';
 import { guestWords } from './guests';
 import { EVENINGS } from './guestStories';
 import type { DeltaState } from '../w19/deltaEngine';
-import { LIST_MARK, LIST_ROUNDS, pairList, type ListRow } from './ladder';
+import { LIST_MARK, LIST_ROUNDS, pairList, PAIR_GAMES, type ListRow } from './ladder';
 import { WORLD_PLAN } from './planNames';
 import type { SetFact, WorldBlock } from './model';
 
@@ -48,11 +48,11 @@ const listTitle = (row: ListRow) => row.round > 1 ? `Round ${row.round} · pair 
 /** Match: the next pair of the list, who they are and how far the list has come. */
 export function ListBand({ row }: { row: ListRow }) {
   return <section className="cw-crown cw-list-band" data-testid="cw-list-band"><img className="cw-crown-emblem" src="/assets/career-art/awards/match.webp" alt="" width={30} height={30} decoding="async" />
-    <span className="cw-crown-text"><strong>{listTitle(row)}</strong><small>{newWay(row) ?? `From ${row.home}`}</small></span></section>;
+    <span className="cw-crown-text"><strong>{listTitle(row)}</strong><small>{listNote(row)}</small></span></section>;
 }
 /** Match after the Crown: why the pair came and how this court plays, one quiet caption under the scene. */
 export function MatchStakes({ ground, call, list, children }: { ground: Ground; call?: CrownCall; list?: ListRow; children?: ReactNode }) {
-  const guest = call?.guest, [title, note] = !call ? list ? [listTitle(list), newWay(list) ?? `From ${list.home}`] : [GROUND_PLAY[ground], undefined] : guest ? ['Old friends', guest.come] : crownWords(call), run = call && !guest ? call.crown.run : 0;
+  const guest = call?.guest, [title, note] = !call ? list ? [listTitle(list), listNote(list)] : [GROUND_PLAY[ground], undefined] : guest ? ['Old friends', guest.come] : crownWords(call), run = call && !guest ? call.crown.run : 0;
   return <div className="cn-stakes" data-testid="cn-match-stakes" data-taken={call?.taken || undefined}>
     {call ? <img src={`/assets/career-art/awards/${guest ? 'team' : call.taken ? 'defence' : 'arena'}.webp`} alt="" width={34} height={34} decoding="async" /> : <BounceMark ground={ground} />}
     <span><strong>{title}</strong>{note && <small>{note}{run > 0 && ` · ${run} in a row`}</small>}{guest && <Evenings have={guest.evening - 1} />}{(call || list) && <small>{GROUND_PLAY[ground]}</small>}</span>{children}</div>;
@@ -96,6 +96,8 @@ export function CrownResult({ state, world, fact, road }: { state: DeltaState; w
   return next && next.wait === 0 && !next.taken && (next.guest || next.crown.from === state.matchSeq)
     ? <p className="cw-crown-line" data-testid="cw-result-caller"><PairFaces name={next.pair.name} /><span><strong>{next.pair.name}</strong><small>{next.guest ? 'They have come to see you' : crownWords(next)[0]}</small></span></p> : null;
 }
+/** Under the pair's number: what is asked for now, or what has been taken off them before, or where they are from. */
+const listNote = (row: ListRow): string => newWay(row) ?? (row.round === 1 && row.games > 0 && !row.beaten ? `Your best against them: ${row.games} of ${PAIR_GAMES} games` : `From ${row.home}`);
 /** What the next set of a later round asks for: a plan that has not beaten them yet. */
 const newWay = (row: ListRow): string | undefined => row.round > 1 ? `Win with ${(['balanced', 'net_pressure', 'patient_defense'] as const).filter(p => !row.won.includes(p)).map(p => WORLD_PLAN[p][0]).join(' or ')}` : undefined;
 /** Result of a set of the list: how far the round has come and who is next. */
@@ -106,9 +108,12 @@ function ListResult({ state, world, fact }: { state: DeltaState; world: WorldBlo
   const counted = fact.won && (fact.plan ? world.rivals[fact.rival]?.plans[fact.plan]?.[0] === 1 : row.won.length === 0);
   const done = list.rows.filter(r => r.level >= row.level).length, ended = counted && done === list.of, mark = counted && (ended || done % LIST_MARK === 0);
   const call = crownCall(state, world), came = call && call.wait === 0 ? `${call.pair.name} ${call.guest ? 'have come to see you' : 'came for your Crown'}` : undefined;
-  const title = !counted ? fact.won ? 'Won, but not a new way' : `${fact.rival} stay next` : ended ? row.level === LIST_ROUNDS ? 'The whole list is beaten' : `Round ${row.level} complete`
+  // The nearest set against a pair that still stands was this one: its games are now on the list.
+  const closer = !fact.won && row.round === 1 && world.rivals[fact.rival]?.near?.[0] === fact.seq && row.games > 0 ? `${row.games} of ${PAIR_GAMES} games taken off them` : undefined;
+  const after = list.next, waits = after?.pair.name === fact.rival;
+  const title = !counted ? fact.won ? 'Won, but not a new way' : closer ?? (waits ? `${fact.rival} stay next` : `${fact.rival} will wait`) : ended ? row.level === LIST_ROUNDS ? 'The whole list is beaten' : `Round ${row.level} complete`
     : mark ? `${done} pairs beaten` : `${done} of ${list.of} pairs beaten`;
-  const after = list.next, note = came ?? (!counted ? (fact.won ? newWay(row) : `${list.beaten} of ${list.of} pairs beaten`) : after && `Next: ${after.pair.name}`);
+  const note = came ?? (!counted && fact.won && waits ? newWay(row) : after && !waits ? `Next: ${after.pair.name}` : `${list.beaten} of ${list.of} pairs beaten`);
   return <p className="cw-crown-line" data-testid="cw-result-list" data-mark={mark || undefined} data-lost={!fact.won || undefined}><PairFaces name={counted && after ? after.pair.name : fact.rival} /><span><strong>{title}</strong>{note && <small>{note}</small>}</span></p>;
 }
 /** Rivals' book: the Crown and the last pairs that came for it. */

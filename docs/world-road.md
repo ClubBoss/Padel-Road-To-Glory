@@ -31,8 +31,16 @@ Elmar asked whether the road could be long because of a long list of pairs to be
 - The list goes three rounds (about 240 wins). In the second and third the pair comes back with another game, and only a win with a plan that has not beaten it yet counts (the rivals' memory already keeps wins per plan). One round alone was over by about set 220.
 - A set of the list leaves the Crown, its count of wins and the cups as they were. A call is told from a set of the list by `seq > crown.from` (the pair was due).
 - Nothing new is saved. A pair is beaten when the rivals' memory holds a win over it, however it was met.
-- A lost set leaves the pair next. A later round that is not finished stays. Every tenth pair is marked on the result and by an award; awards pay nothing.
+- A later round that is not finished stays. Every tenth pair is marked on the result and by an award; awards pay nothing.
+- **A set that does not beat a pair sends them behind the other two open pairs** (30 Dec 2026). The three weakest unbeaten pairs are open; the next set is the one never met, or else the one met longest ago. A defeat is no longer followed by the same pair again.
+- **Games taken stay** (first round): a beaten pair counts four, a pair still standing counts the games of the closest set lost to them (up to three). The Rivals' book shows the total and four marks by each pair, the result says when a lost set took more games than before. Both are read from the rivals' memory; nothing new is saved.
 - Screens: Home and Match name the pair and its place, Result counts, Career > Pairs and the rivals' book hold the whole list by tens.
+
+### Why losses, and not Arena tours
+
+Measured before this change, two careers of 500 sets with tours and two without (`npm run career:news`): 157-171 sets of 500 brought nothing new, and 94-99% of them were **lost** sets. Without any optional tour the number was nearly the same (157-166 against 167-171), so repeated tours are not the cause.
+
+Sets of 500 that brought nothing new, same careers before and after (with tours 0 and 1, then without): 171 → 160, 167 → 141, 166 → 112, 157 → 137. More games taken than before now counts as new in the measure, and is the only news of 10-23 sets a career. The same pair three sets running: 8-21 times → 4-9; what is left is a holder of the Crown and Arena tour retries. Sets 300-500 changed little: in rounds two and three nothing new comes of a lost set.
 
 ## Careers that were already there
 
