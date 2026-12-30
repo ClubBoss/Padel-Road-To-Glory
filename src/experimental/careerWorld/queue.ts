@@ -3,6 +3,7 @@ import { advanceDevelopment, AXES, startHomeProgram } from '../v10c/development'
 import { DELTA_CAP_MS, type DeltaState } from '../w19/deltaEngine';
 import { FOCUSED_HOME_MS } from '../v10c/development';
 import type { DrillChoice, WorldBlock } from './model';
+import { dailyContext, dailyDay, drillDaily } from './daily';
 
 /**
  * The home drill queue. A bigger home lets the athlete line up the next drills in advance, so they follow each other
@@ -30,7 +31,8 @@ export function followDrills<H extends Host>(before: H, after: H, curveOf: (h: H
   if (!first || first.paused || !after.inc?.world || after.delta.development?.home !== null) return after;
   const finish = (h: H, drill: DrillChoice, queue: DrillChoice[]): H => {
     const world = h.inc!.world!, drills = { ...world.drills, [drill[0]]: world.drills[drill[0]] + 1 };
-    return { ...h, inc: { ...h.inc!, world: { ...world, drills, lastDrill: drill, queue, drilled: AXES.filter(a => a === drill[0] || world.drilled.includes(a)) } } };
+    const daily = drillDaily(world.daily, dailyContext(h.delta, world.rivals), dailyDay(h.delta.clockMs));
+    return { ...h, inc: { ...h.inc!, world: { ...world, drills, lastDrill: drill, queue, drilled: AXES.filter(a => a === drill[0] || world.drilled.includes(a)), ...(daily ? { daily } : {}) } } };
   };
   const choice = (p: { axis: DrillChoice[0]; durationMs: number }): DrillChoice => [p.axis, p.durationMs >= FOCUSED_HOME_MS ? 1 : 0];
   // Unified career only records the drill the normal authority just completed. Idle time

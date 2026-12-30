@@ -36,6 +36,7 @@ import { planMatchupRead, seasonEventReadiness } from '../careerWorld/matchupSco
 import { bringTool } from '../careerWorld/Tool';
 import { useSealedCases, veiled } from '../careerWorld/sealedCases';
 import { keepOwnSide, readOwnSide } from '../careerWorld/ownSide';
+import { DailyTasks } from '../careerWorld/TaskViews';
 import { OpeningStrip, QuestCard, ResultSteps, stage as worldStage, StoryScene } from '../careerWorld/Story';
 import { RivalStars } from '../careerWorld/RivalBook';
 import { crownCall, defended } from '../careerWorld/crown';
@@ -1893,6 +1894,7 @@ export function WaveX2CareerView({
     noteSection(id);
     if (id === 'gear' || id === 'talents' || id === 'partner') { goFromControl('athlete', keyboard, id === 'gear' ? 'equipment' : id); return; }
     if (id === 'practice') { applyWorldFix({ do: 'practice' } as Fix, keyboard); return; }
+    if (id === 'tasks') { goFromControl('home', keyboard); window.setTimeout(() => openSheet(document.querySelector('[data-testid="cw-tasks-sheet"]')), 80); return; }
     const card = ({ mentors: 'cw-mentors', pairs: 'cw-career-pairs', invest: 'cw-spend', goals: 'career-horizon', clips: 'cw-home-gym' } as const)[id];
     goFromControl(id === 'mentors' || id === 'pairs' ? 'career' : 'home', keyboard);
     window.setTimeout(() => { const node = document.querySelector<HTMLElement>(`[data-testid="${card}"]`); if (!node) return; unfold(node); if (node instanceof HTMLDetailsElement) node.open = true; node.scrollIntoView({ block: 'center' }); }, 80);
@@ -3223,6 +3225,7 @@ export function WaveX2CareerView({
                   says: state.livingV1!.tired ? 'Resting. Open training' : livingNow ? `${livingNow.name} goes on. Open training` : 'Open training', ...(sectionOpen('goals') && dealsOpen(state) ? { onDeals: () => { openDeck('cw-home-deck', 'deals'); } } : {}) },
                   ...(livingReady && !livingReady.ready && !livingBusy && livingWins?.have === 2 ? { objective: 'Get ready for the title set' } : {}) } : {}),
                 ...(courtNoir && caseRow ? { reward: caseRow } : {}),
+                ...(sectionOpen('tasks') ? { tasks: <DailyTasks state={state} world={incremental.inc.world} disabled={worldBlocked} onSwap={k => { void incremental.act?.({ op: 'world-daily-swap', k }); }} onLook={() => noteSection('tasks')} /> } : {}),
                 ready: living2 && !state.draft && (readyCard ?? (worldNext && sectionOpen('goals') && <GoalBar goal={worldNext} onOpen={() => { if(!ru&&state.cleared>=FRONTIERS.length&&!worldBlocked&&!competitionDisabled)followGoal(worldNext,homeLifeRoutes,false);else openDeck('cw-home-deck', 'goals'); }} />)),
                 story: <>{courtNoir && caseRow ? null : caseRow ?? homePair ?? homeNews}{!caseRow && !homePair && !homeNews && nextLine && <NextTimeLine line={nextLine} />}{worldChapter && <QuestCard inc={incremental.inc} chapter={worldChapter} unread={newChapter !== undefined} person={waiting[0]} onScene={setWorldScene}
                   onGo={worldBlocked || state.draft ? undefined : followStep} ru={ru} />}</>, ...(storySeen > 0 ? { keepsake: { peel: peelAfter(storySeen), given: storySeen >= GIVEN_AWAY, onOpen: () => setWorldScene(storySeen >= GIVEN_AWAY ? GIVEN_AWAY - 1 : PEEL_CHAPTER[peelAfter(storySeen)]) } } : {}),
