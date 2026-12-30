@@ -1,3 +1,4 @@
+import { returnStreakTest } from './returnStreak';
 /** Two careers live side by side on one phone: the main one and the Living Home trial, each in its own database. This is only about which one opens. */
 export const OPEN_CAREER_KEY = 'padel_rtg_open_career_v1';
 export const TRIAL_ADDRESS = '/?career=living';
@@ -10,4 +11,4 @@ export function openCareer(trial: boolean): void {
   location.replace(trial ? TRIAL_ADDRESS : '/');
 }
 /** Small notes the phone keeps for one career at a time. The trial has its own, or a visit there would make the main career forget its unopened cases. */
-export const careerNoteKey = (key: string, trial = onTrial()): string => trial ? `${key}_living` : key;
+export const careerNoteKey = (key: string, trial = onTrial()): string => trial ? `${key}_living` : returnStreakTest() ? `${key}_return_streak_test` : key;

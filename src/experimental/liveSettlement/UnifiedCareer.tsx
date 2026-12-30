@@ -59,6 +59,7 @@ import { readCourtReturn, type CourtReturnOwner } from './courtReturn';
 import { openTabCareer, rememberRestored, rememberTabCareer, reopenKnownCareer, type KnownCareer } from './reopenKnownCareer';
 import { CareerRecoverySupport } from './CareerRecoverySupport';
 import { CareerFile } from '../careerWorld/CareerFile';
+import { RETURN_STREAK_DB_SUFFIX, returnStreakTest } from '../careerWorld/returnStreak';
 import { CareerSwitch } from '../careerWorld/CareerSwitch';
 import { careerFiles } from './careerFile';
 import { checkpointScale, finishCareer } from './finishCareer';
@@ -253,7 +254,8 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   const unifiedCareerWorldV1=careerWorld && unifiedPremiumTestV1===1 ? 1 as const : undefined;
   /** Living Home TEST: a new career of its own, in its own storage. */
   const [livingHome]=useState(()=>unifiedCareerWorldV1===1&&livingHomeFlag(location.search)==='on');
-  const db=controlDb+(worldDrawV1?'_world_draw_test_v1':'')+(rarityOverlapV1?'_rarity_overlap_test_v1':'')+(racketRolesV1?'_racket_roles_test_v1':'')+(regionalRotationV1?'_regional_roster_rotation_test_v1':'')+(manualServiceCareer===6?'_sporting_choice_test_v1':manualServiceCareer===5?'_manual_catalogue_career_test_v1':manualServiceCareer===4?'_manual_glass_career_test_v1':manualServiceCareer===3?'_service_rules_career_test_v3':manualServiceCareer===2?'_service_fence_career_test_v2':manualServiceCareer?'_manual_service_career_test_v1':'')+(careerReputation?CAREER_REPUTATION_DB_SUFFIX:'')+(unifiedPremiumTestV1?'_unified_premium_test_v1':'')+(club4ChangeoverV1?'_club4_changeover_test_v1':'')+(careerWorld?CAREER_WORLD_DB_SUFFIX:'')+(unifiedCareerWorldV1?'_single_drill_v1':'')+(livingHome?LIVING_HOME_DB_SUFFIX:'');
+  const [streakTest]=useState(()=>RELEASE && unifiedCareerWorldV1===1 && !livingHome && returnStreakTest());
+  const db=controlDb+(worldDrawV1?'_world_draw_test_v1':'')+(rarityOverlapV1?'_rarity_overlap_test_v1':'')+(racketRolesV1?'_racket_roles_test_v1':'')+(regionalRotationV1?'_regional_roster_rotation_test_v1':'')+(manualServiceCareer===6?'_sporting_choice_test_v1':manualServiceCareer===5?'_manual_catalogue_career_test_v1':manualServiceCareer===4?'_manual_glass_career_test_v1':manualServiceCareer===3?'_service_rules_career_test_v3':manualServiceCareer===2?'_service_fence_career_test_v2':manualServiceCareer?'_manual_service_career_test_v1':'')+(careerReputation?CAREER_REPUTATION_DB_SUFFIX:'')+(unifiedPremiumTestV1?'_unified_premium_test_v1':'')+(club4ChangeoverV1?'_club4_changeover_test_v1':'')+(careerWorld?CAREER_WORLD_DB_SUFFIX:'')+(unifiedCareerWorldV1?'_single_drill_v1':'')+(livingHome?LIVING_HOME_DB_SUFFIX:'')+(streakTest?RETURN_STREAK_DB_SUFFIX:'');
   const receiptKey = db + ':pending-receipt';
   const [sessionPace] = useState(() => {
     const route = new URLSearchParams(location.search);
@@ -266,7 +268,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   const [signedTrial] = useState(() => !liveChangeover && finishEnabled && inc2V2 &&
     clubhouseUxEnabled(location.pathname,new URLSearchParams(location.search),playtest) &&
     trialResultEnabled(location.pathname,location.search));
-  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure, inc2 ? incExtension(inc2Ladder(), inc2V2 ? 2 : 1, economyPilot, careerReputation, careerWorld, unifiedCareerWorldV1===1, livingHome, RELEASE && unifiedCareerWorldV1===1 && !livingHome) : undefined, talent3 && inc2V2, athletePlan, { crownSeries: clubSeries, liveChangeover, signedTrial, heroMasteryV1, rivalPlacementV1, racketChoiceV1, integratedRpgV1, integratedDepthPilot, staminaCareer, crownMastery, a633Career, elementTrainingV1:elementTraining,equipmentMastery,outfitStyles,outfitPacing,flatDrivePilot,techniqueMastery,athleteDevelopment:unifiedAlpha?3:longAthlete?2:athleteDevelopment,economyPilot:Boolean(economyPilot),economyChallenger:economyPilot==="challenger",incremental3:economyPilot==="rpg3",duplicateFocus,cashCommission,clubRevisit,premiumJourney,specializationRebuild,equipmentJourney,masteryJourney,controlJourney,visionLongTerm,rankedRosterPolicy:premiumSport4?2:undefined,regionalRotationV1,racketRolesV1,rarityOverlapV1,...(unifiedCareerWorldV1===1&&!livingHome?{clubSeasonV1:1 as const}:{}),worldDrawV1,unifiedPremiumTestV1,club4ChangeoverV1,unifiedCareerWorldV1,partnerGrowthV1:premiumSport4?1:undefined,...(collectionMastery?{upgradeTarget:collectionMastery}:{}),manualServiceCareer }));
+  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure, inc2 ? incExtension(inc2Ladder(), inc2V2 ? 2 : 1, economyPilot, careerReputation, careerWorld, unifiedCareerWorldV1===1, livingHome, RELEASE && unifiedCareerWorldV1===1 && !livingHome,streakTest,RELEASE && unifiedCareerWorldV1===1 && !livingHome && !streakTest) : undefined, talent3 && inc2V2, athletePlan, { crownSeries: clubSeries, liveChangeover, signedTrial, heroMasteryV1, rivalPlacementV1, racketChoiceV1, integratedRpgV1, integratedDepthPilot, staminaCareer, crownMastery, a633Career, elementTrainingV1:elementTraining,equipmentMastery,outfitStyles,outfitPacing,flatDrivePilot,techniqueMastery,athleteDevelopment:unifiedAlpha?3:longAthlete?2:athleteDevelopment,economyPilot:Boolean(economyPilot),economyChallenger:economyPilot==="challenger",incremental3:economyPilot==="rpg3",duplicateFocus,cashCommission,clubRevisit,premiumJourney,specializationRebuild,equipmentJourney,masteryJourney,controlJourney,visionLongTerm,rankedRosterPolicy:premiumSport4?2:undefined,regionalRotationV1,racketRolesV1,rarityOverlapV1,...(unifiedCareerWorldV1===1&&!livingHome?{clubSeasonV1:1 as const}:{}),worldDrawV1,unifiedPremiumTestV1,club4ChangeoverV1,unifiedCareerWorldV1,partnerGrowthV1:premiumSport4?1:undefined,...(collectionMastery?{upgradeTarget:collectionMastery}:{}),manualServiceCareer }));
   const [snapshot, setSnapshot] = useState<CandidateSnapshot>();
   const longTermView=useLongTermWorld(Boolean(visionLongTerm),db,snapshot?.save);
   // The view projects committed snapshots. Only the current authority revision can issue a write.
@@ -833,7 +835,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   if (unifiedAlpha) for (const flag of [UNIFIED_ALPHA_FLAG,UNIFIED_A633_FLAG,'longAthlete1','techniqueMastery1','outfitStyles1','outfitPacing2'])
     normalRoute.delete(flag);
   const normalCareerHref = location.pathname + (normalRoute.size ? '?' + normalRoute : '');
-  const languageHref = RELEASE ? `/?${livingHome ? 'career=living&' : ''}lang=${ru ? 'en' : 'ru'}` : location.pathname + (query.size ? '?' + query : '');
+  const languageHref = RELEASE ? `/?${livingHome ? 'career=living&' : streakTest ? 'returnStreakTest=1&' : ''}lang=${ru ? 'en' : 'ru'}` : location.pathname + (query.size ? '?' + query : '');
   const view: UnifiedCareerView = {
     state, disabled, preparation, result, languageHref, showReward: reward && Boolean(result),
     returnHome: () => setReward(false),
@@ -952,7 +954,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
         disabled={disabled}
         languageHref={languageHref}
         careerFiles={files}
-        trial={RELEASE && unifiedCareerWorldV1 ? livingHome : undefined}
+        trial={RELEASE && unifiedCareerWorldV1 && !streakTest ? livingHome : undefined}
         canPlayLive={Boolean(setup)}
         checkpoint={checkpoint}
         finished={finished}

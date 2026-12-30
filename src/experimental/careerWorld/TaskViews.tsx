@@ -2,6 +2,7 @@ import { Check, ChevronDown, ChevronRight, ListChecks, RefreshCw } from 'lucide-
 import { useRef } from 'react';
 import type { DeltaState } from '../w19/deltaEngine';
 import { DAILY_MAX, WEEK_MARKS, dailyContext, dailyDay, dailyName, rankOfTask, rollDaily, swapDaily, weekName, weeklyDays, tomorrowPreview, type DailyBlock, type DailyKind, type DailyRow } from './daily';
+import { visibleReturnStreak } from './returnStreak';
 import type { WorldBlock } from './model';
 import { openSheet, Sheet } from './Sheet';
 import './daily.css';
@@ -30,18 +31,19 @@ export function DailyTasks({ state, world, disabled, onSwap, onLook, actionFor }
   const sheet = useRef<HTMLDialogElement>(null), ctx = dailyContext(state, world.rivals), day = dailyDay(state.clockMs), board = rollDaily(world.daily, ctx, day);
   const action = !disabled && actionFor ? chooseDailyAction(board, actionFor) : undefined;
   const waiting = board.open.length, rhythm = world.weeklyActivityV1;
+  const streak = world.returnStreakV1 ? { current:visibleReturnStreak(world.returnStreakV1,day),best:world.returnStreakV1.best } : undefined;
   const nextTime = rhythm ? { active: weeklyDays(rhythm, day), best: rhythm.best, ...tomorrowPreview(board, ctx, day) } : undefined;
   return <>
     <button type="button" className="cw-thing cn-room-train-direct cn-room-tasks" data-testid="cw-tasks-open" aria-haspopup="dialog" aria-label={waiting ? `Tasks: ${waiting} waiting` : 'Tasks: all done'}
       onClick={() => { openSheet(sheet.current); onLook?.(); }}><ListChecks size={18} aria-hidden="true" /><span>Tasks {waiting ? <b className="x2-num">{waiting}</b> : <Check size={11} strokeWidth={4} aria-hidden="true" />}</span></button>
     <Sheet ref={sheet} id="cw-tasks-sheet" title="Tasks">
-      <DailyList board={board} nextTime={nextTime} canSwap={kind => !disabled && swapDaily(world.daily, ctx, day, kind) !== null} onSwap={onSwap} action={action && {...action, open: keyboard => { sheet.current?.close(); action.open(keyboard); }}} />
+      <DailyList board={board} nextTime={nextTime} streak={streak} canSwap={kind => !disabled && swapDaily(world.daily, ctx, day, kind) !== null} onSwap={onSwap} action={action && {...action, open: keyboard => { sheet.current?.close(); action.open(keyboard); }}} />
     </Sheet>
   </>;
 }
 
 type NextTime = ReturnType<typeof tomorrowPreview> & { active: number; best: number };
-export function DailyList({ board, canSwap, onSwap, nextTime, action }: { action?: DailyAction; board: DailyBlock; nextTime?: NextTime; canSwap: (kind: DailyKind) => boolean; onSwap: (kind: DailyKind) => void }) {
+export function DailyList({ board, canSwap, onSwap, nextTime, action, streak }: { action?: DailyAction; streak?: {current:number;best:number}; board: DailyBlock; nextTime?: NextTime; canSwap: (kind: DailyKind) => boolean; onSwap: (kind: DailyKind) => void }) {
   const { week } = board, big = week.have >= week.n;
   const rows = board.open.map(row => ({ row, change: canSwap(row.k) }));
   const available = rows.some(r => r.change);
@@ -62,7 +64,7 @@ export function DailyList({ board, canSwap, onSwap, nextTime, action }: { action
     </li>; })}</ul> : <p className="cw-tasks-clear"><Check size={18} strokeWidth={3} aria-hidden="true" /> {nextTime ? 'All done for now.' : 'All done. New tasks tomorrow.'}</p>}
     {!rows.length && nextTime && <TomorrowLine nextTime={nextTime} />}
     <section className="cw-task-week" aria-label="This week">
-      <div className="cw-week-head"><BoardArt name="clubs" className="cw-week-art" /><h3>This week<small>{week.done} done</small></h3><small className="cw-week-calendar">{nextTime ? <span className="cw-active-days" data-testid="cw-active-days"><b>{nextTime.active}/7 active days</b><span>Mon–Sun · best {nextTime.best}</span></span> : 'Mon–Sun'}</small></div>
+      <div className="cw-week-head"><BoardArt name="clubs" className="cw-week-art" /><h3>This week<small>{week.done} done</small></h3><small className="cw-week-calendar">{streak ? <span className="cw-active-days" data-testid="cw-return-streak"><b>{streak.current} day streak</b><span>Best {streak.best}</span></span> : nextTime ? <span className="cw-active-days" data-testid="cw-active-days"><b>{nextTime.active}/7 active days</b><span>Mon–Sun · best {nextTime.best}</span></span> : 'Mon–Sun'}</small></div>
       <ol className="cw-week-marks" aria-label={`${week.done} tasks done this week`}>{WEEK_MARKS.map(mark => <li key={mark} data-done={week.done >= mark || undefined}><b className="x2-num">{week.done >= mark && <Check size={14} strokeWidth={3} aria-hidden="true" />}{mark}</b><small>tasks</small></li>)}</ol>
       {nextMark !== undefined && <small className="cw-week-next">{nextMark-week.done} to next mark</small>}
       <div className="cw-week-big" data-testid="cw-week-big" data-done={big || undefined}>
@@ -70,6 +72,7 @@ export function DailyList({ board, canSwap, onSwap, nextTime, action }: { action
         <Bar have={week.have} n={week.n} /><em className="x2-num">{big ? 'Done' : `${week.have}/${week.n}`}</em>
       </div>
     </section>
+    {streak && <p className="cw-tasks-note">One missed day per week is forgiven. Only completed court sets count.</p>}
     {rows.length > 0 && nextTime && <TomorrowLine nextTime={nextTime} />}
     <p className="cw-tasks-note">Lost sets count too. Unfinished tasks stay, up to {DAILY_MAX}.</p>
   </div>;

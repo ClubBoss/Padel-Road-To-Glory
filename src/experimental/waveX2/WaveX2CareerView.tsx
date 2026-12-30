@@ -38,6 +38,8 @@ import { useSealedCases, veiled } from '../careerWorld/sealedCases';
 import { keepOwnSide, readOwnSide } from '../careerWorld/ownSide';
 import { DailyTasks, type DailyAction } from '../careerWorld/TaskViews';
 import { dailyName, type DailyRow } from '../careerWorld/daily';
+import { dailyDay,dailyContext,dailyOpen,rollDaily,tomorrowPreview } from '../careerWorld/daily';
+import { nextDayLoss,visibleReturnStreak } from '../careerWorld/returnStreak';
 import { OpeningStrip, QuestCard, ResultSteps, stage as worldStage, StoryScene } from '../careerWorld/Story';
 import { RivalStars } from '../careerWorld/RivalBook';
 import { crownCall, defended } from '../careerWorld/crown';
@@ -1140,6 +1142,7 @@ export function WaveX2CareerView({
   const equipFirst = Boolean(equipCandidate && (!playtest || worthEquipping(compareToEquipped(state.archive?.equipped ?? {}, equipCandidate).verdict)));
 
   const [homeStory, setHomeStory] = useState(false);
+  const [dismissedReturn, setDismissedReturn] = useState<string>();
   const [journalSchoolRequest, requestJournalSchool] = useState(0);
   const [storyOpen, setStoryOpen] = useState(false);
   const [storySeenHere, setStorySeen] = useState(() => living ? readLivingStorySeen(undefined, presentationNamespace) : 0);
@@ -1948,6 +1951,29 @@ export function WaveX2CareerView({
   // After a few sets in one sitting the line about tomorrow may lead: a home the bank finishes, or a set lost by one game, is worth more than a new section,
   // and any line is worth more than a section that has been standing here for sets.
   const nextLine = !ru && !state.draft && !returning.summary && incremental?.inc.world ? nextTimeOf({ state, rpg: convergence?.rpg, inc: incremental.inc, rival: homeRival, focus: chosen(incremental.inc) }) : undefined;
+  const returnWorld=incremental?.inc.world, streak=returnWorld?.returnStreakV1, day=dailyDay(state.clockMs);
+  const returnLoss=streak&&nextDayLoss(streak,day), returnMemory=returnLoss&&returnWorld&&Object.hasOwn(returnWorld.rivals,returnLoss.rival)?returnWorld.rivals[returnLoss.rival]:undefined;
+  const invitationKey=returnLoss?`padel:return-streak${returnWorld?.returnStreakEnrolledV1===1?'':'-test'}:invite:${state.athlete.createdAtMs}:${returnLoss.seq}:${day}`:undefined;
+  let inviteDismissed=dismissedReturn===invitationKey;
+  if(invitationKey) {try{inviteDismissed ||= localStorage.getItem(invitationKey)==='1';}catch{/* Presentation only */}}
+  const returnCurrent = returnLoss && matchdayIntent?.rivalName===returnLoss.rival;
+  const returnPick = returnLoss ? {kind:'ordinary' as const,name:returnLoss.rival} : undefined;
+  const returnIntent = returnPick && matchIntent(state,returnPick,postCrownLive);
+  const returnEligible=Boolean(returnLoss&&returnMemory?.last[0]===returnLoss.seq&&returnMemory.last[1]===0&&
+    !inviteDismissed&&!worldBlocked&&!modal&&!state.draft&&!state.tour?.active&&!competitionActive&&!state.trialPartner&&!crownSeries?.book?.active&&
+    (returnCurrent ? matchdayIntent?.live||matchdayIntent?.postCrownOrdinaryLive||matchdayIntent?.lateLive :
+      !choice&&!preparation&&!preparedIntent&&!calledIntent&&!listedIntent&&returnIntent?.ordinaryName===returnPick?.name&&(returnIntent?.live||returnIntent?.postCrownOrdinaryLive)));
+  const dismissInvite=()=>{if(invitationKey){setDismissedReturn(invitationKey);try{localStorage.setItem(invitationKey,'1');}catch{/* Presentation only */}}};
+  const dailyReturnCtx=returnWorld&&dailyContext(state,returnWorld.rivals);
+  const returnTomorrow=streak&&dailyReturnCtx&&dailyOpen(dailyReturnCtx)?tomorrowPreview(rollDaily(returnWorld?.daily,dailyReturnCtx,day),dailyReturnCtx,day):undefined;
+  const returnCue=streak&&streak.lastSeq>0&&!ru&&!state.draft&&!state.tour?.active&&!competitionActive&&(!worldBlocked)&&
+    (returnEligible&&returnLoss ? <div className="cw-return-invite" data-testid="cw-return-invite">
+      <span className="cw-return-invite-art"><X3PairArt name={returnLoss.rival} /></span><span className="cw-return-invite-copy"><strong>{returnLoss.rival}</strong><small>Yesterday · Rematch?</small></span>
+      <button type="button" className="x2-btn is-quiet" data-testid="cw-return-invite-accept" onClick={event=>{if(!returnEligible)return;closeSheets();dismissInvite();if(returnPick&&!returnCurrent)chooseMatchday(returnPick);goFromControl('matchday',event.detail===0);}}>Prepare</button>
+      <button type="button" className="x2-icon-btn" aria-label="Dismiss rematch invitation" data-testid="cw-return-invite-dismiss" onClick={dismissInvite}>×</button>
+    </div> : <div className="cw-return-streak-home" data-testid="cw-return-streak-home"><span>{visibleReturnStreak(streak,day) ? `${visibleReturnStreak(streak,day)} day streak` : 'New run'} · Best {streak.best}</span>
+      {returnTomorrow && <small>{returnTomorrow.newWeek?'Tomorrow: new week':returnTomorrow.newTasks>0?`Tomorrow: ${returnTomorrow.newTasks} new task${returnTomorrow.newTasks===1?'':'s'}`:returnTomorrow.waiting?`Tomorrow: ${returnTomorrow.waiting} tasks waiting`:'Tomorrow: no new tasks yet'}</small>}
+    </div>);
   const nextFirst = nextLine && (nextLine.id === 'move' || nextLine.id === 'near' || !justOpened.length);
   const saving = incremental?.inc.world && sectionOpen('invest') ? savingFor(state, incremental.inc, chosen(incremental.inc)) : undefined;
   // Living Home TEST: the next big match, its three demands and the ways to meet them.
@@ -3085,6 +3111,7 @@ export function WaveX2CareerView({
           <span className="x2-coin x2-coin-pp" data-testid="wx-pp" aria-label={`Padel Points ${pp % 1 === 0 ? pp : pp.toFixed(1)}`}><PadelBallIcon size={15} /><b>{pp % 1 === 0 ? pp : pp.toFixed(1)}</b></span>
           {!incremental?.inc.world && <span className="x2-coin x2-coin-xp"><b>{convergence ? t('Career XP', 'XP карьеры') : 'XP'}</b>{state.xp}</span>}
         </div>
+        {streak && returnWorld?.returnStreakEnrolledV1!==1 && <span className="cw-trial-tag cw-return-test-tag" data-testid="cw-return-test-tag" aria-label="Return streak TEST"><span>Return </span>TEST</span>}
         {living2 && <span className="cw-trial-tag" data-testid="cw-trial-tag"><span className="sr-only">Living home </span>Trial</span>}
         <div className="x2-top-actions">
           {/* Career World keeps the sound in Settings. */}
@@ -3179,6 +3206,8 @@ export function WaveX2CareerView({
             displayName={athleteName.value} athleteKitColor={athleteKit.value}
             onEditPlayer={displayNameScope && incremental?.inc.world && !disabled && !pendingPlay && !onReopen && !problemText && !state.draft ? () => setHeroEdit(true) : undefined}
             activeCompetition={eventNow?<EventTicket event={eventNow} disabled={competitionDisabled} onGo={rankedOpen}/>:competitionActive?competitionCards():undefined}
+            returnCue={returnCue}
+            returnInviteReady={Boolean(returnCue && returnEligible)}
             returnEntry={courtNoir&&!ru&&!living2&&Boolean(incremental?.inc.world)}
             returnPanel={homeLife && incremental && !state.draft && !tourShut ? <HomeReturnSummary courtNoir={courtNoir} roomEntry={courtNoir&&!ru&&!living2&&Boolean(incremental.inc.world)} rival={homeRival} cups={reputationCups} state={state} rpg={convergence?.rpg}
               inc={incremental.inc} act={incremental.act} returning={returning} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} t={t} ru={ru}

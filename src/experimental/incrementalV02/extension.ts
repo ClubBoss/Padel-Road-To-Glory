@@ -1,5 +1,6 @@
 import { freshCareerBlock } from '../careerReputation/model';
 import { freshWorldBlock, isDrillChoice, isDrillQueue, isGuideNote, rememberSetForm, settledFact } from '../careerWorld/model';
+import { freshReturnStreak, recordReturnDay, validReturnStreak } from '../careerWorld/returnStreak';
 import { DAILY, dailyDay, freshWeeklyReturn, recordWeeklyDay, validWeeklyReturn } from '../careerWorld/daily';
 import { isLivingOp, livingAdvanced, livingSettled } from '../livingHome/hook';
 import { freshLiving } from '../livingHome/rules';
@@ -44,8 +45,9 @@ export function isIncOp(o: unknown): o is IncOp {
  *   required on every later open, so an ordinary career never opens here and this one never opens there.
  * - `economyPilot`: separately pinned fresh 200-level V2 pilot; archive marker is mandatory.
  */
-export function incExtension(ladder: IncLadder, version: IncVersion = INC_VERSION, economyPilot: EconomyProfile = false, career = false, world = false, singleDrillOnly = false, living = false, weeklyActivity = false): CandidateExtension {
+export function incExtension(ladder: IncLadder, version: IncVersion = INC_VERSION, economyPilot: EconomyProfile = false, career = false, world = false, singleDrillOnly = false, living = false, weeklyActivity = false, returnStreak = false, adoptReturnStreak = false): CandidateExtension {
   if (singleDrillOnly && !world) throw new Error('Single home drills require Career World');
+  if (((returnStreak || adoptReturnStreak) && !weeklyActivity) || (returnStreak && adoptReturnStreak)) throw new Error('Return streak requires an exclusive ordinary weekly activity profile');
   if (weeklyActivity && (!singleDrillOnly || living)) throw new Error('Weekly activity is ordinary unified Career World only');
   if (living && !singleDrillOnly) throw new Error('Living Home requires the unified Career World');
   if (world && !career) throw new Error('Career World requires the Career Reputation TEST');
@@ -61,13 +63,18 @@ export function incExtension(ladder: IncLadder, version: IncVersion = INC_VERSIO
       ? save => {
         const start = enableExpandedLedgerOnFreshDelta(save.delta);
         const ready = reconcile({ ...save, delta: living ? { ...start, livingV1: freshLiving() } : start } as IncHost & CandidateSave, ladder, INC_VERSION_V2, economyPilot);
-        return career && ready.inc ? { ...ready, inc: { ...ready.inc, career: freshCareerBlock(), ...(world ? { world: { ...freshWorldBlock(ready.delta), ...(singleDrillOnly ? { singleDrillOnly: true as const } : {}), ...(weeklyActivity ? { weeklyActivityV1: freshWeeklyReturn() } : {}) } } : {}) } } : ready;
+        return career && ready.inc ? { ...ready, inc: { ...ready.inc, career: freshCareerBlock(), ...(world ? { world: { ...freshWorldBlock(ready.delta), ...(singleDrillOnly ? { singleDrillOnly: true as const } : {}), ...(weeklyActivity ? { weeklyActivityV1: freshWeeklyReturn() } : {}), ...(returnStreak || adoptReturnStreak ? {returnStreakV1:freshReturnStreak()} : {}), ...(adoptReturnStreak ? {returnStreakEnrolledV1:1 as const} : {}) } } : {}) } } : ready;
       }
       : undefined,
     incompatible: save => {
       const w = (save as IncSave).inc?.world;
       // The separate, never-promoted TEST profile cannot enter this authority.
       if (w && Object.hasOwn(w, 'weeklyReturnV1')) return true;
+      const streakPresent=w?.returnStreakV1!==undefined, enrolled=w?.returnStreakEnrolledV1===1;
+      // Enrollment is created only in prepareInitial. Ordinary older careers remain
+      // unenrolled; the separate TEST marker cannot be imported as an ordinary one.
+      if (returnStreak ? !streakPresent||enrolled : streakPresent ? !adoptReturnStreak||!enrolled : enrolled) return true;
+      if (streakPresent && !validReturnStreak(w?.returnStreakV1,w?.seq??0)) return true;
       if (w?.weeklyActivityV1 !== undefined && !validWeeklyReturn(w.weeklyActivityV1, w.seq)) return true;
       return (save.delta.livingV1 !== undefined) !== living || incompatibleIncHost(save as IncSave, version, economyPilot) || ((save as IncSave).inc?.career !== undefined) !== career || ((save as IncSave).inc?.world !== undefined) !== world ||
       (save as IncSave).inc?.world?.singleDrillOnly !== (singleDrillOnly ? true : undefined) ||
@@ -89,7 +96,8 @@ export function incExtension(ladder: IncLadder, version: IncVersion = INC_VERSIO
       // settlement as the actual future set. The old calendar journal is never backfilled.
       if (!previous || !fact?.live || fact.seq !== previous.seq + 1 || ready.inc?.world?.seq !== fact.seq) return ready;
       const activity = recordWeeklyDay(previous.weeklyActivityV1 ?? freshWeeklyReturn(), dailyDay(ready.delta.clockMs), fact.seq);
-      return { ...ready, inc: { ...ready.inc, world: { ...ready.inc.world, weeklyActivityV1: activity } } };
+      const streak=(returnStreak || (adoptReturnStreak && previous.returnStreakEnrolledV1===1))&&previous.returnStreakV1?recordReturnDay(previous.returnStreakV1,dailyDay(ready.delta.clockMs),fact.seq,fact):undefined;
+      return { ...ready, inc: { ...ready.inc, world: { ...ready.inc.world, weeklyActivityV1: activity, ...(streak?{returnStreakV1:streak}:{}) } } };
     },
     act: (save, op) => (isIncOp(op) && !(singleDrillOnly && op.op === 'world-queue') ? act(save as IncHost & CandidateSave, op, version, economyPilot) : null),
   };

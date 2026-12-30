@@ -10,14 +10,14 @@ export const PAGE = '__PADEL_PAGE__';
  */
 export function releasePageScript(marks = careerWorldMarks()) {
   return `(function(){
-var real=window.location,key='padel_rtg_language',asked=new URLSearchParams(real.search),ask=asked.getAll('lang'),trial=asked.get('career')==='living',lang=ask.length===1&&(ask[0]==='ru'||ask[0]==='en')?ask[0]:'';
+var real=window.location,key='padel_rtg_language',asked=new URLSearchParams(real.search),ask=asked.getAll('lang'),trial=asked.get('career')==='living',streak=['localhost','127.0.0.1','[::1]'].includes(real.hostname)&&!asked.has('career')&&asked.getAll('returnStreakTest').length===1&&asked.get('returnStreakTest')==='1',lang=ask.length===1&&(ask[0]==='ru'||ask[0]==='en')?ask[0]:'';
 try{if(lang)localStorage.setItem(key,lang);else lang=localStorage.getItem(key)}catch(e){}
-try{if(!asked.has('career')&&localStorage.getItem('padel_rtg_open_career_v1')==='living')trial=true}catch(e){}
-trial=trial?'career=living&':'';
+try{if(!streak&&!asked.has('career')&&localStorage.getItem('padel_rtg_open_career_v1')==='living')trial=true}catch(e){}
+trial=trial?'career=living&':streak?'returnStreakTest=1&':'';
 if(lang!=='ru'&&lang!=='en')lang='en';
 if(real.pathname!=='/'||real.search!=='?'+trial+'lang='+lang)history.replaceState(history.state,'','/?'+trial+'lang='+lang);
 document.documentElement.lang=lang;
-window.${PAGE}={search:${JSON.stringify('?' + marks)}+(trial?'&livingHomeV1=1':'')+'&lang='+lang,pathname:'/playtest',hostname:'localhost',
+window.${PAGE}={search:${JSON.stringify('?' + marks)}+(streak?'&returnStreakTest=1':trial?'&livingHomeV1=1':'')+'&lang='+lang,pathname:'/playtest',hostname:'localhost',
 get href(){return real.href},get origin(){return real.origin},get protocol(){return real.protocol},get host(){return real.host},get port(){return real.port},get hash(){return real.hash},
 reload:function(){real.reload()},assign:function(to){real.assign(to)},replace:function(to){real.replace(to)},toString:function(){return real.href}};
 })();`;

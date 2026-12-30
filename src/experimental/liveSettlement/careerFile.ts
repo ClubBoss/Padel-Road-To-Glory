@@ -1,3 +1,4 @@
+import { RETURN_STREAK_DB_SUFFIX } from '../careerWorld/returnStreak';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
 import { heroLookKey } from '../heroLook/heroLook';
 import { athleteDisplayNameKey, athleteKitColorKey, readAthleteDisplayName } from '../waveX2/athleteDisplayName';
@@ -11,6 +12,7 @@ import type { KnownCareer } from './reopenKnownCareer';
 
 /** A career as a file the player keeps: the save byte for byte as this phone stores it, and the small notes the phone keeps beside it. */
 const KIND = 'padel-career';
+const RETURN_KIND = 'padel-return-test-career';
 /** About fifty times a long career. A bigger file is not one of ours, and reading it could hang the phone. */
 export const FILE_LIMIT = 10_000_000;
 const NOTE_LIMIT = 20_000;
@@ -29,6 +31,17 @@ const record = (value: unknown): value is Record<string, unknown> => Boolean(val
 /** The isolated Weekly Return TEST is not an ordinary or Living copy. */
 function weeklyTestCopy(career: string): boolean {
   try { const payload=JSON.parse(JSON.parse(career).payload); return record(payload.inc?.world) && Object.hasOwn(payload.inc.world,'weeklyReturnV1'); } catch { return false; }
+}
+const isReturnStreak = (db:string)=>db.endsWith(RETURN_STREAK_DB_SUFFIX);
+function matchesReturnStreak(db:string,career:string) {
+  try {
+    const payload=JSON.parse(JSON.parse(career).payload), world=payload.inc?.world;
+    const hasStreak=record(world)&&Object.hasOwn(world,'returnStreakV1'), enrolled=record(world)&&world.returnStreakEnrolledV1===1;
+    // Only an actual enrolled ordinary career may use the ordinary file kind with
+    // streak data; separate TEST copies still require the distinct TEST file kind.
+    return isReturnStreak(db) ? hasStreak&&!enrolled : (!hasStreak&&!enrolled)||(hasStreak&&enrolled);
+  }
+  catch {return false;}
 }
 const isTrial = (db: string) => db.endsWith(LIVING_HOME_DB_SUFFIX);
 export const MAIN_FILE = 'padel-career', TRIAL_FILE = 'padel-living-home';
@@ -57,22 +70,22 @@ export function writeNotes(db: string, id: number, notes: Notes, store: Store): 
   } catch { /* Same as above. */ }
 }
 
-export const fileText = (copy: CareerCopy): string => JSON.stringify({ kind: KIND, v: 1, ...copy });
-export function fileName(at: number, trial = false): string {
+export const fileText = (copy: CareerCopy, streakTest=false): string => JSON.stringify({ kind: streakTest?RETURN_KIND:KIND, v: 1, ...copy });
+export function fileName(at: number, trial = false, streakTest = false): string {
   const d = new Date(at), two = (n: number) => String(n).padStart(2, '0');
-  return `${trial ? TRIAL_FILE : MAIN_FILE}-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.json`;
+  return `${streakTest ? 'padel-return-test' : trial ? TRIAL_FILE : MAIN_FILE}-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.json`;
 }
 
 /** `decode` is the running game's own strict reader, so a file can bring in nothing that a save could not. */
 export function readCareerFile(db: string, text: string, decode: (career: string) => CandidateSave | null): FoundCareer | { problem: CareerFileProblem } {
   let file: unknown;
   // Cut short or changed on the way, but still recognisable by its first bytes.
-  try { file = JSON.parse(text); } catch { return { problem: text.slice(0, 64).includes(KIND) ? 'damaged' : 'foreign' }; }
-  if (!record(file) || file.kind !== KIND) return { problem: 'foreign' };
+  try { file = JSON.parse(text); } catch { return { problem: text.slice(0, 64).includes(isReturnStreak(db)?RETURN_KIND:KIND) ? 'damaged' : 'foreign' }; }
+  if (!record(file) || file.kind !== (isReturnStreak(db)?RETURN_KIND:KIND)) return { problem: 'foreign' };
   if (file.v !== 1) return { problem: 'version' };
   if (typeof file.career !== 'string' || !whole(file.career)) return { problem: 'damaged' };
   // Only a trial career carries this block, and it is readable through every layer of the save.
-  if (weeklyTestCopy(file.career)) return { problem: 'version' };
+  if (weeklyTestCopy(file.career) || !matchesReturnStreak(db,file.career)) return { problem: 'version' };
   const living = file.career.includes('livingV1');
   if (living !== isTrial(db)) return { problem: living ? 'living' : 'main' };
   const save = decode(file.career);
@@ -116,7 +129,7 @@ export function careerFiles(career: Career, db: string, build: string, onRestore
   /** An unreadable save is copied too: a later version of the game may be able to read it. */
   const pack = (row: CareerRow, at: number) => {
     const id = career.readForeign(row.payload)?.delta.athlete.createdAtMs, notes = store();
-    return fileText({ career: row.payload, notes: id !== undefined && notes ? readNotes(db, id, notes) : {}, savedAt: at, build });
+    return fileText({ career: row.payload, notes: id !== undefined && notes ? readNotes(db, id, notes) : {}, savedAt: at, build },isReturnStreak(db));
   };
   const found = (text: string | undefined) => { const it = text === undefined ? undefined : read(text); return it && !('problem' in it) ? it : undefined; };
   return {
@@ -124,13 +137,13 @@ export function careerFiles(career: Career, db: string, build: string, onRestore
     async save() {
       const row = await career.readStored(), at = Date.now();
       if (!row) throw new Error('no career');
-      return { name: fileName(at, isTrial(db)), text: pack(row, at) };
+      return { name: fileName(at, isTrial(db), isReturnStreak(db)), text: pack(row, at) };
     },
     async now() { const row = await career.readStored(); return row && found(pack(row, Date.now()))?.glance; },
     async before() { return found((await career.readStored(KEPT_CAREER))?.payload); },
     async restore({ copy, id }) {
       try {
-        if (weeklyTestCopy(copy.career)) return false;
+        if (weeklyTestCopy(copy.career) || !matchesReturnStreak(db,copy.career)) return false;
         // Another tab may write between the read and the replacement; nothing is lost, the newer row is read and kept instead.
         for (let i = 0; i < 3; i += 1) {
           const row = await career.readStored(), text = row && pack(row, Date.now());
