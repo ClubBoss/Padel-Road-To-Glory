@@ -205,6 +205,7 @@ export function WaveX2Matchday({
   earthRemainingMs,
   recentTraining,
   onStartLive,
+  allowSavedDraftQuick = true,
   onCanonical,
   quickRunning = false,
   onDiscard,
@@ -292,6 +293,7 @@ export function WaveX2Matchday({
   recentTraining?: { rival: string; receipt: DrillReceipt };
   onQuick: (sel: MatchSelection) => void;
   onStartLive: () => void;
+  allowSavedDraftQuick?: boolean;
   onCanonical: () => void;
   /** Career World TEST: Quick plays the court set out of sight; this takes about a second on a phone. */
   quickRunning?: boolean;
@@ -1692,7 +1694,7 @@ export function WaveX2Matchday({
             {!movePrimary && recoveredPrimary}
             {!finished && (
               <div className="x2-row">
-                {!revisitDraft && !(alone && canPlayLive) && draft.lateLiveV1 !== 1 && ((!liveOnly && !(integratedSporting && titleFinalDraft)) || !canPlayLive) && <button type="button" className={canPlayLive ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="wx-canonical-result" aria-describedby={arenaBrief ? "wx-arena-objective" : undefined} disabled={disabled} onClick={onCanonical}>
+                {allowSavedDraftQuick && !revisitDraft && !(alone && canPlayLive) && draft.lateLiveV1 !== 1 && ((!liveOnly && !(integratedSporting && titleFinalDraft)) || !canPlayLive) && <button type="button" className={canPlayLive ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="wx-canonical-result" aria-describedby={arenaBrief ? "wx-arena-objective" : undefined} disabled={disabled} onClick={onCanonical}>
                   <FastForward size={15} aria-hidden="true" />
                   {t('Quick result', 'Быстрый результат')}
                 </button>}

@@ -399,6 +399,7 @@ export function WaveX2CareerView({
   rankedCompetition, rankedCup,
   onStartLive,
   sessionPace,
+  allowSavedDraftQuick = true,
   onCanonical,
   crownSeries,
   crownMastery,
@@ -503,10 +504,11 @@ export function WaveX2CareerView({
     prepare:(ordinal:number,leg:0|1,plan:MatchPlan,side?:'left'|'right')=>Promise<DeltaState|undefined>;
     abandon:(ordinal:number)=>Promise<DeltaState|undefined>;
   };
-  onPrepare: (champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite?: boolean, ordinaryName?: string, courtSideV1?: 'left' | 'right', postCrownLive?: true, revisitClub?:number, lateLive?: true, crownCall?: true) => Promise<DeltaState | undefined>;
+  onPrepare: (champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite?: boolean, ordinaryName?: string, courtSideV1?: 'left' | 'right', postCrownLive?: true, revisitClub?:number, lateLive?: true, crownCall?: true, playerQuick?: true) => Promise<DeltaState | undefined>;
   onStartLive: (preparedPace?: DeltaState) => void;
   sessionPace?: boolean;
-  onCanonical: () => Promise<unknown>;
+  allowSavedDraftQuick?: boolean;
+  onCanonical: (quickPreparation?: DeltaState) => Promise<unknown>;
   crownSeries?: CrownSeriesControls;
   crownMastery?: { book?: CrownMastery; available: boolean; start: () => void;
     specialize: (technique: TechniqueId) => Promise<DeltaState | undefined> };
@@ -1107,22 +1109,30 @@ export function WaveX2CareerView({
       const pick = { kind: 'ordinary' as const, name: sel.ordinaryName }, again = matchIntent(state, pick, postCrownLive);
       if (again?.lateLive || again?.postCrownOrdinaryLive) { onDismissReward(); setChoice(pick); goFromControl('matchday', false); return; }
     }
-    if (competitionActive || matchdayKitWrite.current || quickBusy.current || (convergence && state.cleared < 4 && !sel.arenaEvent)) return;
+    if ((state.draft && !allowSavedDraftQuick) || competitionActive || matchdayKitWrite.current || quickBusy.current || (convergence && state.cleared < 4 && !sel.arenaEvent)) return;
     quickBusy.current = true;
     setQuickRunning(true);
     prewarmResultPresentation();
     try {
+      let quickPreparation: DeltaState | undefined;
       if (!state.draft) {
         // Career World TEST: Quick prepares the court set whenever there is one, so that both ways to play share rivals, gear and techniques.
         const same = careerWorldPage() && matchdayIntent && matchdayIntent.arenaEvent === sel.arenaEvent && matchdayIntent.ordinaryName === sel.ordinaryName;
         const late = same && matchdayIntent.lateLive === true, court = same && matchdayIntent.postCrownOrdinaryLive === true;
         const write = late || court
-          ? onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName, sel.arenaEvent || !courtSideEnabled ? undefined : courtSide, sel.arenaEvent ? undefined : true, undefined, late ? true : undefined)
-          : onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName);
-        const prepared = fromReceipt ? await confirmReceiptPreparation(write, onDismissReward) : await write;
-        if (!prepared) return;
+          ? onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName, sel.arenaEvent || !courtSideEnabled ? undefined : courtSide, sel.arenaEvent ? undefined : true, undefined, late ? true : undefined, undefined, true)
+          : onPrepare(sel.champion, plan, sel.arenaEvent, sel.elite, sel.ordinaryName, undefined, undefined, undefined, undefined, undefined, true);
+        if (fromReceipt) {
+          await confirmReceiptPreparation(write, prepared => {
+            quickPreparation = prepared;
+            onDismissReward();
+          });
+        } else {
+          quickPreparation = await write;
+        }
+        if (!quickPreparation) return;
       }
-      await onCanonical();
+      await onCanonical(quickPreparation);
     } finally {
       quickBusy.current = false;
       setQuickRunning(false);
@@ -3830,6 +3840,7 @@ export function WaveX2CareerView({
             onPlay={(sel, pace, crownLive, late) => void play(sel, false, pace, crownLive, late)}
             onQuick={sel => void quick(sel)}
             onStartLive={() => {prewarmResultPresentation();onStartLive();}}
+            allowSavedDraftQuick={allowSavedDraftQuick}
             onCanonical={() => void onCanonical()}
             onDiscard={() => void onDiscard()}
             onRecover={() => void onRecover()}

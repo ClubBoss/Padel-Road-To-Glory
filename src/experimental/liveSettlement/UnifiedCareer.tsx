@@ -73,6 +73,7 @@ import { configOf, incCurve, validInc } from '../incrementalV02/state';
 import { inc2CareerDb, inc2Carry, inc2EcoV2Enabled, inc2Enabled, inc2Ladder } from '../incrementalV02/flag';
 import { talent3Carry, talent3Enabled } from '../talentV03/flag';
 import { RIVAL_IDENTITY_DB_SUFFIX, rivalIdentityTest } from '../careerWorld/rivalIdentity';
+import { allowCareerQuick, noPostStartSkipTest, NO_POST_START_SKIP_DB_SUFFIX, NO_POST_START_SKIP_FLAG } from '../careerWorld/noPostStartSkip';
 
 // Wave X.2 is opt-in (?ux=wave-x2): load it on demand so the default and Wave X.1 routes keep their bundle size.
 // A Premium start must not download the two legacy presentation trees. The
@@ -153,12 +154,18 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     return <main role="alert">{q.get("lang")==="ru"?"Неверный профиль Vision Long-Term TEST. Сохранение не открыто.":"Invalid Vision Long-Term TEST. No save was opened."}</main>;
   if ((q.has("premiumVisionControl1")||q.has("premiumSportingControl1")||q.has("premiumControlJourney1")||q.has("premiumMasteryJourney1")||q.has(EQUIPMENT_JOURNEY_FLAG)||q.has("specializationRebuild1")||q.has(PREMIUM_JOURNEY_FLAG)||q.has(CLUB_REVISIT_FLAG)||q.has(UNIFIED_A633_V2_FLAG) || q.has(CASH_COMMISSION_FLAG) || q.has(DUPLICATE_FOCUS_FLAG) || q.has(ASSISTED_MANUAL_FLAG) || q.has(UNIFIED_ALPHA_FLAG) || q.has(ECONOMY_PILOT_FLAG) || q.has(LEGACY_ECONOMY_PILOT_FLAG) || q.has(ECONOMY_CHALLENGER_FLAG) || q.has(INCREMENTAL3_FLAG)) && (!playtest || !unifiedAlphaEnabled(location.pathname,location.hostname,q)))
     return <main role="alert">{q.get('lang')==='ru'?'Неверный локальный профиль Closed Alpha. Сохранение не открыто.':'Invalid local Closed Alpha profile. No save was opened.'}</main>;
-  return <UnifiedCareerProfile playtest={playtest} />;
+  const noPostStartSkip = noPostStartSkipTest(new URL(location.href), RELEASE,
+    playtest && unified && careerWorldFlag(q) === 'on' && exact('finish', '1') && inc2EcoV2Enabled());
+  if (!RELEASE && q.has(NO_POST_START_SKIP_FLAG) && !noPostStartSkip)
+    return <main role="alert">{q.get('lang') === 'ru'
+      ? 'Неверный профиль теста продолжения сета. Сохранение не открыто.'
+      : 'Invalid no post-start skip TEST profile. No save was opened.'}</main>;
+  return <UnifiedCareerProfile playtest={playtest} noPostStartSkip={noPostStartSkip} />;
 }
 
 const qHasClubRevisit=()=>new URLSearchParams(location.search).get(CLUB_REVISIT_FLAG)==='1';
 
-function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
+function UnifiedCareerProfile({ playtest, noPostStartSkip }: { playtest: boolean; noPostStartSkip: boolean }) {
   const [unifiedAlpha] = useState(()=>unifiedAlphaEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)));
   const [premiumJourney]=useState(()=>unifiedAlpha&&(new URLSearchParams(location.search).get(PREMIUM_JOURNEY_FLAG)==='3'?3 as const:new URLSearchParams(location.search).get(PREMIUM_JOURNEY_FLAG)==='2'?2 as const:new URLSearchParams(location.search).get(PREMIUM_JOURNEY_FLAG)==='1'));
   const [sportingControlJourney]=useState(()=>unifiedAlpha&&new URLSearchParams(location.search).get("premiumSportingControl1")==="1");
@@ -258,7 +265,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   const [streakTest]=useState(()=>RELEASE && unifiedCareerWorldV1===1 && !livingHome && returnStreakTest());
   /** Stable rival identity TEST: a new career of its own, in its own storage. Off without the mark in the address. */
   const [rivalTest]=useState(()=>unifiedCareerWorldV1===1 && !livingHome && !streakTest && rivalIdentityTest());
-  const db=controlDb+(worldDrawV1?'_world_draw_test_v1':'')+(rarityOverlapV1?'_rarity_overlap_test_v1':'')+(racketRolesV1?'_racket_roles_test_v1':'')+(regionalRotationV1?'_regional_roster_rotation_test_v1':'')+(manualServiceCareer===6?'_sporting_choice_test_v1':manualServiceCareer===5?'_manual_catalogue_career_test_v1':manualServiceCareer===4?'_manual_glass_career_test_v1':manualServiceCareer===3?'_service_rules_career_test_v3':manualServiceCareer===2?'_service_fence_career_test_v2':manualServiceCareer?'_manual_service_career_test_v1':'')+(careerReputation?CAREER_REPUTATION_DB_SUFFIX:'')+(unifiedPremiumTestV1?'_unified_premium_test_v1':'')+(club4ChangeoverV1?'_club4_changeover_test_v1':'')+(careerWorld?CAREER_WORLD_DB_SUFFIX:'')+(unifiedCareerWorldV1?'_single_drill_v1':'')+(livingHome?LIVING_HOME_DB_SUFFIX:'')+(streakTest?RETURN_STREAK_DB_SUFFIX:'')+(rivalTest?RIVAL_IDENTITY_DB_SUFFIX:'');
+  const db=controlDb+(worldDrawV1?'_world_draw_test_v1':'')+(rarityOverlapV1?'_rarity_overlap_test_v1':'')+(racketRolesV1?'_racket_roles_test_v1':'')+(regionalRotationV1?'_regional_roster_rotation_test_v1':'')+(manualServiceCareer===6?'_sporting_choice_test_v1':manualServiceCareer===5?'_manual_catalogue_career_test_v1':manualServiceCareer===4?'_manual_glass_career_test_v1':manualServiceCareer===3?'_service_rules_career_test_v3':manualServiceCareer===2?'_service_fence_career_test_v2':manualServiceCareer?'_manual_service_career_test_v1':'')+(careerReputation?CAREER_REPUTATION_DB_SUFFIX:'')+(unifiedPremiumTestV1?'_unified_premium_test_v1':'')+(club4ChangeoverV1?'_club4_changeover_test_v1':'')+(careerWorld?CAREER_WORLD_DB_SUFFIX:'')+(unifiedCareerWorldV1?'_single_drill_v1':'')+(livingHome?LIVING_HOME_DB_SUFFIX:'')+(streakTest?RETURN_STREAK_DB_SUFFIX:'')+(rivalTest?RIVAL_IDENTITY_DB_SUFFIX:'')+(noPostStartSkip?NO_POST_START_SKIP_DB_SUFFIX:'');
   const receiptKey = db + ':pending-receipt';
   const [sessionPace] = useState(() => {
     const route = new URLSearchParams(location.search);
@@ -272,6 +279,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
     clubhouseUxEnabled(location.pathname,new URLSearchParams(location.search),playtest) &&
     trialResultEnabled(location.pathname,location.search));
   const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure, inc2 ? incExtension(inc2Ladder(), inc2V2 ? 2 : 1, economyPilot, careerReputation, careerWorld, unifiedCareerWorldV1===1, livingHome, RELEASE && unifiedCareerWorldV1===1 && !livingHome,streakTest,RELEASE && unifiedCareerWorldV1===1 && !livingHome && !streakTest,rivalTest,RELEASE && unifiedCareerWorldV1===1 && !livingHome && !streakTest && !rivalTest) : undefined, talent3 && inc2V2, athletePlan, { crownSeries: clubSeries, liveChangeover, signedTrial, heroMasteryV1, rivalPlacementV1, racketChoiceV1, integratedRpgV1, integratedDepthPilot, staminaCareer, crownMastery, a633Career, elementTrainingV1:elementTraining,equipmentMastery,outfitStyles,outfitPacing,flatDrivePilot,techniqueMastery,athleteDevelopment:unifiedAlpha?3:longAthlete?2:athleteDevelopment,economyPilot:Boolean(economyPilot),economyChallenger:economyPilot==="challenger",incremental3:economyPilot==="rpg3",duplicateFocus,cashCommission,clubRevisit,premiumJourney,specializationRebuild,equipmentJourney,masteryJourney,controlJourney,visionLongTerm,rankedRosterPolicy:premiumSport4?2:undefined,regionalRotationV1,racketRolesV1,rarityOverlapV1,...(unifiedCareerWorldV1===1&&!livingHome?{clubSeasonV1:1 as const}:{}),worldDrawV1,unifiedPremiumTestV1,club4ChangeoverV1,unifiedCareerWorldV1,partnerGrowthV1:premiumSport4?1:undefined,...(collectionMastery?{upgradeTarget:collectionMastery}:{}),manualServiceCareer }));
+  const quickPermit = useRef<DeltaState | undefined>(undefined);
   const [snapshot, setSnapshot] = useState<CandidateSnapshot>();
   const longTermView=useLongTermWorld(Boolean(visionLongTerm),db,snapshot?.save);
   // The view projects committed snapshots. Only the current authority revision can issue a write.
@@ -378,7 +386,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
     document.title = (ru ? 'Живая карьера' : 'Live Career') + ' · Padel';
   }, [court, ru]);
 
-  async function change(action: CandidateAction, clockOnly = false) {
+  async function change(action: CandidateAction, clockOnly = false, quickPreparation?: DeltaState, playerQuick = false) {
     if (locked.current) return;
     if (!clockOnly) {
       locked.current = true;
@@ -387,10 +395,13 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
     const pending = queue.current.then(async () => {
       const current = latest.current;
       if (!current || (action.type === 'develop' && current.save.delta.draft)) return;
+      if (noPostStartSkip && playerQuick && (current.save.reservation !== null || current.save.delta.draft)) return;
+      if (action.type === 'canonical' && !allowCareerQuick(noPostStartSkip, current.save, quickPreparation)) return;
       try {
         const result = await career.writeSnapshot(current, action, clockOnly ? undefined : Date.now());
         if (result.status === 'applied') {
           if (finishEnabled && (action.type === 'prepare' || action.type === 'prepare-ranked-world' || action.type === 'prepare-ranked-cup')) rememberReceipt(receiptKey);
+          if (noPostStartSkip && playerQuick && action.type === 'prepare') quickPermit.current = result.snapshot.save.delta;
           publish(result.snapshot, action.type === 'crown-series-round');
           if (!clockOnly) setProblem(undefined);
           return result.snapshot.save.delta;
@@ -564,9 +575,11 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   const quickSet = useRef<number | undefined>(undefined);
   /** Career World TEST: Quick is the same set on the same court, played by Auto without showing it. Gear, partner, techniques and
    * rivals therefore count exactly as on court. False: this preparation has no court set, so the classic Quick settles it. */
-  async function settleOnCourt(): Promise<boolean> {
+  async function settleOnCourt(quickPreparation?: DeltaState): Promise<boolean> {
     await queue.current;
-    const current = latest.current?.save, setup = current?.delta.draft?.depthLawV1 === 1 ? preparedLiveSetup(current.delta, current.rpg) : null;
+    const current = latest.current?.save;
+    if (noPostStartSkip && (!current || !allowCareerQuick(true, current, quickPreparation))) return true;
+    const setup = current?.delta.draft?.depthLawV1 === 1 ? preparedLiveSetup(current.delta, current.rpg) : null;
     if (!careerWorld || locked.current || !current?.reservation || !setup || current.interrupted?.finished) return false;
     const saved = current.interrupted?.checkpoint, restored = saved && restoreCheckpoint(saved, setup, CONVERGENCE_SCALE);
     if (saved && !restored) { setProblem('checkpoint'); return true; }
@@ -604,6 +617,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   const problemText = problem === 'stale' ? t('Career changed in another tab. Reopen to continue.', 'Карьера изменилась в другой вкладке. Откройте её заново.')
     : problem === 'full' ? t('This device has no free space, so nothing new was saved. Free some space and open the career again.', 'На устройстве нет места, новое не сохранилось. Освободите место и откройте карьеру снова.')
     : problem === 'unavailable' ? t('Could not access or verify this career.', 'Не удалось прочитать или проверить эту карьеру.')
+    : problem === 'checkpoint' && noPostStartSkip ? t('This live checkpoint could not be resumed.', 'Не удалось продолжить живой сет.')
     : problem === 'checkpoint' ? t('This live checkpoint could not be resumed. You can use the canonical result.', 'Не удалось продолжить живой сет. Можно выбрать обычный результат.')
     : problem === 'rejected' && unifiedCareerWorldV1 && (snapshot?.save.rankedWorldV1?.active || snapshot?.save.rankedCupV1?.active) ? 'Finish or leave your event first.'
     : problem === 'rejected' ? t('This action is unavailable right now.', 'Это действие сейчас недоступно.') : '';
@@ -628,8 +642,9 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
       premium2,
       aimVersion: beta ? HELD_FAMILY_V2 : undefined,
       onExplicitFeedback: living ? enabled => writeLivingMute(!enabled, undefined, db) : undefined,
+      blockPostStartFinish: noPostStartSkip,
       onFinish: finishEnabled ? async (recorder, active) => {
-        if (locked.current) return 'failed';
+        if (noPostStartSkip || locked.current) return 'failed';
         locked.current = true;
         try {
           await queue.current;
@@ -725,6 +740,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
     const expected = latest.current;
     if (!expected?.save.reservation || !setup || locked.current) return;
     const verifyOwnership = clubhouseUxEnabled(location.pathname, query, playtest && living && premium2 && convergence && Boolean(expected.save.rpg));
+    quickPermit.current = undefined;
     const request = new AbortController();
     courtRequest.current = request;
     locked.current = true;
@@ -787,7 +803,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
       ? <button className={button + ' sunny-primary'} disabled={disabled} onClick={() => void recover(finished, save.reservation!)}>
         {t('Recover live result', 'Восстановить результат')}
       </button>
-      : <button className={button} disabled={disabled} onClick={async () => {
+      : allowCareerQuick(noPostStartSkip, save) && <button className={button} disabled={disabled} onClick={async () => {
         if (await change({ type: 'canonical' })) setReward(true);
       }}>{t('See canonical result', 'Посмотреть обычный результат')}</button>}
     {!finished && <button className={button} disabled={disabled} onClick={() => void change({ type: 'discard' })}>
@@ -1000,8 +1016,8 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
           abandon:ordinal=>change({type:'ranked-cup-cancel',ordinal}),
         }:undefined}
         clubRevisitWins={clubRevisit?save.clubRevisitWins:undefined}
-        onPrepare={(champion, plan, arenaEvent, elite, ordinaryName, courtSideV1, postCrownLive, revisitClub, lateLive, crownCall) =>
-          change({ type: 'prepare', args: [champion, plan, arenaEvent, elite, ordinaryName], courtSideV1, postCrownLive, revisitClub, lateLive, ...(crownCall ? { crownCall } : {}) })}
+        onPrepare={(champion, plan, arenaEvent, elite, ordinaryName, courtSideV1, postCrownLive, revisitClub, lateLive, crownCall, playerQuick) =>
+          change({ type: 'prepare', args: [champion, plan, arenaEvent, elite, ordinaryName], courtSideV1, postCrownLive, revisitClub, lateLive, ...(crownCall ? { crownCall } : {}) }, false, undefined, playerQuick)}
         onStartLive={start}
         sessionPace={sessionPace}
         crownSeries={clubSeries ? {
@@ -1012,11 +1028,16 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
           },
           cancel:id=>{ void change({type:'crown-series-cancel',id}); },
         } : undefined}
-        onCanonical={async () => {
-          if (careerWorld && await settleOnCourt()) return;
+        allowSavedDraftQuick={allowCareerQuick(noPostStartSkip, save)}
+        onCanonical={async quickPreparation => {
+          if (noPostStartSkip && quickPreparation) {
+            if (quickPreparation !== quickPermit.current) return;
+            quickPermit.current = undefined;
+          }
+          if (careerWorld && await settleOnCourt(quickPreparation)) return;
           const captureTour = finishEnabled && clubhouseUxEnabled(location.pathname, query,
             playtest && living && premium2 && convergence && Boolean(save.rpg)) && completedTourJournalEnabled(location.search);
-          if (await change(captureTour ? { type: 'canonical', captureTour: true } : { type: 'canonical' })) setReward(true);
+          if (await change(captureTour ? { type: 'canonical', captureTour: true } : { type: 'canonical' }, false, quickPreparation)) setReward(true);
         }}
         onDiscard={() => change({ type: 'discard' })}
         onRecover={() => (finished && save.reservation !== null ? recover(finished, save.reservation) : Promise.resolve())}

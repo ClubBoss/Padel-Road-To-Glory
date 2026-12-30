@@ -1,3 +1,4 @@
+import { NO_POST_START_SKIP_DB_SUFFIX } from '../careerWorld/noPostStartSkip';
 import { RETURN_STREAK_DB_SUFFIX } from '../careerWorld/returnStreak';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
 import { heroLookKey } from '../heroLook/heroLook';
@@ -13,6 +14,8 @@ import type { KnownCareer } from './reopenKnownCareer';
 /** A career as a file the player keeps: the save byte for byte as this phone stores it, and the small notes the phone keeps beside it. */
 const KIND = 'padel-career';
 const RETURN_KIND = 'padel-return-test-career';
+const NO_SKIP_KIND = 'padel-no-post-start-skip-test-career';
+const fileKind = (db: string) => db.endsWith(NO_POST_START_SKIP_DB_SUFFIX) ? NO_SKIP_KIND : isReturnStreak(db) ? RETURN_KIND : KIND;
 /** About fifty times a long career. A bigger file is not one of ours, and reading it could hang the phone. */
 export const FILE_LIMIT = 10_000_000;
 const NOTE_LIMIT = 20_000;
@@ -79,9 +82,10 @@ export function fileName(at: number, trial = false, streakTest = false): string 
 /** `decode` is the running game's own strict reader, so a file can bring in nothing that a save could not. */
 export function readCareerFile(db: string, text: string, decode: (career: string) => CandidateSave | null): FoundCareer | { problem: CareerFileProblem } {
   let file: unknown;
+  const kind = fileKind(db);
   // Cut short or changed on the way, but still recognisable by its first bytes.
-  try { file = JSON.parse(text); } catch { return { problem: text.slice(0, 64).includes(isReturnStreak(db)?RETURN_KIND:KIND) ? 'damaged' : 'foreign' }; }
-  if (!record(file) || file.kind !== (isReturnStreak(db)?RETURN_KIND:KIND)) return { problem: 'foreign' };
+  try { file = JSON.parse(text); } catch { return { problem: text.slice(0, 64).includes(kind) ? 'damaged' : 'foreign' }; }
+  if (!record(file) || file.kind !== kind) return { problem: 'foreign' };
   if (file.v !== 1) return { problem: 'version' };
   if (typeof file.career !== 'string' || !whole(file.career)) return { problem: 'damaged' };
   // Only a trial career carries this block, and it is readable through every layer of the save.
@@ -129,7 +133,8 @@ export function careerFiles(career: Career, db: string, build: string, onRestore
   /** An unreadable save is copied too: a later version of the game may be able to read it. */
   const pack = (row: CareerRow, at: number) => {
     const id = career.readForeign(row.payload)?.delta.athlete.createdAtMs, notes = store();
-    return fileText({ career: row.payload, notes: id !== undefined && notes ? readNotes(db, id, notes) : {}, savedAt: at, build },isReturnStreak(db));
+    const copy = { career: row.payload, notes: id !== undefined && notes ? readNotes(db, id, notes) : {}, savedAt: at, build };
+    return JSON.stringify({ kind: fileKind(db), v: 1, ...copy });
   };
   const found = (text: string | undefined) => { const it = text === undefined ? undefined : read(text); return it && !('problem' in it) ? it : undefined; };
   return {
@@ -137,7 +142,8 @@ export function careerFiles(career: Career, db: string, build: string, onRestore
     async save() {
       const row = await career.readStored(), at = Date.now();
       if (!row) throw new Error('no career');
-      return { name: fileName(at, isTrial(db), isReturnStreak(db)), text: pack(row, at) };
+      const name = fileName(at, isTrial(db), isReturnStreak(db));
+      return { name: fileKind(db) === NO_SKIP_KIND ? name.replace(MAIN_FILE, 'padel-no-post-start-skip-test') : name, text: pack(row, at) };
     },
     async now() { const row = await career.readStored(); return row && found(pack(row, Date.now()))?.glance; },
     async before() { return found((await career.readStored(KEPT_CAREER))?.payload); },

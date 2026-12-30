@@ -137,6 +137,7 @@ import { aimSpread } from '../careerWorld/aimForecast';
 import { leadingElement } from '../careerWorld/courtElements';
 import { isWholeCourt, onCurrentCourt } from './wholeCourt';
 import { aimAgain, aimAdvice, COURT_CUES, DECIDING, DECIDING_SHORT, gameCount } from '../careerWorld/courtWords';
+import { allowPlayerFinish } from '../careerWorld/noPostStartSkip';
 import { courtSharpness, KEY_RUSH, keyPoint, readKeyPoints, screenKeeper, writeKeyPoints } from '../careerWorld/phoneCourt';
 import '../careerWorld/liveCourt.css';
 
@@ -472,6 +473,7 @@ export interface DisposableLiveSet {
   changeoverPilot?: boolean;
   allowChangeover?: boolean;
   club4ChangeoverTest?:boolean;
+  blockPostStartFinish?: boolean;
   onFinish?: (recorder: LiveMatchRecorder, active?: PracticePoint) => Promise<FinishResult>;
   onBack: () => void;
   returnSurface?: 'cup';
@@ -598,6 +600,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   visualModeRef.current = visualMode;
   const [pacing, setPacing] = useState<{ speed: PlaybackSpeed; locked: boolean; key?: boolean }>({ speed: 1, locked: false });
   const phoneCourt = careerWorldPage();
+  const finishPolicy = {
+    hasHandler: Boolean(disposable?.onFinish),
+    blocked: disposable?.blockPostStartFinish,
+    arenaCourt: phoneCourt && disposable?.loaded.setup.courtLawV1 === 2,
+  };
   const ownSet = Boolean(phoneCourt && disposable?.onFinish), control = useControl(), alone = control === 'manual' && ownSet;
   const enhancedCourt = phoneCourt && locale === 'en' && (ownSet || quickMatch);
   const [courtCall, setCourtCall] = useState<CourtCall>();
@@ -1163,7 +1170,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         begin(display.scenario,{match:false,keepScore:false});
       },
       finish() {
-        if (display.changeover || !disposable?.onFinish || !recorder || recorder.finished || transferred.current || display.phase !== 'paused') return;
+        if (!allowPlayerFinish({ ...finishPolicy, changeover: Boolean(display.changeover) }) || !disposable?.onFinish || !recorder || recorder.finished || transferred.current || display.phase !== 'paused') return;
         // Transfer ownership synchronously before any queued write or UI render.
         // A completed point in visual follow-through is already in the recorder.
         stopPlayback();
@@ -2829,7 +2836,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               </button>
             </div>
             {/* A cup is an event: Auto may play it, but it is seen to the end. */}
-            {!hud.changeover && !(phoneCourt && disposable.loaded.setup.courtLawV1 === 2) && <>
+            {allowPlayerFinish({ ...finishPolicy, changeover: Boolean(hud.changeover) }) && <>
               <button type="button" data-testid="finish-auto" aria-describedby="finish-note" onClick={() => controls.current?.finish()}>
                 {translated('Finish automatically', 'Доиграть автоматически')}
               </button>
