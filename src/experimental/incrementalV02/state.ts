@@ -41,6 +41,7 @@ import { closeDeal, placeThing, signDeal } from '../careerWorld/life';
 import { chooseAmbition, rememberGuide, type GuideNote, chooseLesson, freshWorldBlock, settleWorld, validWorld, type DrillChoice, type SettledResult, type WorldBlock } from '../careerWorld/model';
 import { livingAct, livingDrill, type LivingOp } from '../livingHome/hook';
 import { followDrills, setQueue } from '../careerWorld/queue';
+import { dailyContext, dailyDay, swapDaily, type DailyKind } from '../careerWorld/daily';
 import { digestOf } from '../liveSettlement/digest';
 import type { CandidateProgression } from '../liveSettlement/candidateCareer';
 import type { PrimaryAxisId } from '../../core/types';
@@ -602,6 +603,8 @@ export type IncOp =
   | { op: 'world-lesson'; id: string | null }
   | { op: 'world-ambition'; id: string | null }
   | { op: 'world-guide'; note: GuideNote }
+  /** Today's tasks: change one for another of the same kind, once a day. */
+  | { op: 'world-daily-swap'; k: DailyKind }
   | { op: 'world-drill'; drill: DrillChoice }
   | { op: 'world-queue'; queue: readonly DrillChoice[] }
   | { op: 'world-stop' }
@@ -716,6 +719,10 @@ export function act<H extends IncHost>(h: H, o: IncOp, supportedVersion?: IncVer
     case 'world-guide': {
       const world = inc.world ? rememberGuide(inc.world, o.note) : null;
       return world ? { ...h, inc: { ...inc, world } } : null;
+    }
+    case 'world-daily-swap': {
+      const world = inc.world, daily = world ? swapDaily(world.daily, dailyContext(d, world.rivals), dailyDay(d.clockMs), o.k) : null;
+      return world && daily ? { ...h, inc: { ...inc, world: { ...world, daily } } } : null;
     }
     case 'world-drill': {
       if (!inc.world?.singleDrillOnly || h.earth) return null;

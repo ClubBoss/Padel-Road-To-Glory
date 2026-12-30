@@ -1,5 +1,6 @@
 import { freshCareerBlock } from '../careerReputation/model';
 import { freshWorldBlock, isDrillChoice, isDrillQueue, isGuideNote, rememberSetForm } from '../careerWorld/model';
+import { DAILY } from '../careerWorld/daily';
 import { isLivingOp, livingAdvanced, livingSettled } from '../livingHome/hook';
 import { freshLiving } from '../livingHome/rules';
 import type { EconomyProfile } from '../economyPilot/profileMarker';
@@ -22,6 +23,7 @@ export function isIncOp(o: unknown): o is IncOp {
   if (x.op === 'career-project') return Number.isSafeInteger(x.number);
   if (x.op === 'world-lesson' || x.op === 'world-ambition') return x.id === null || typeof x.id === 'string';
   if (x.op === 'world-guide') return isGuideNote(x.note);
+  if (x.op === 'world-daily-swap') return typeof x.k === 'string' && Object.hasOwn(DAILY, x.k);
   if (x.op === 'world-drill') return isDrillChoice(x.drill);
   if (x.op === 'world-queue') return isDrillQueue(x.queue);
   if (x.op === 'world-deal') return x.brand === null || typeof x.brand === 'string';

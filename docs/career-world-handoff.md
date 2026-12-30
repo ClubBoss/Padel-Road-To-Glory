@@ -757,7 +757,7 @@ Elmar: a newcomer must not be frightened, and content must keep opening. The sec
 | 1 | Attributes (the first skill point), Records |
 | 2 | Practice (announced, new), Training goals, Athlete profile |
 | 3 | Invest (as before), Trainer and rank plan |
-| 4 to 8 | Talents, Clips, Pairs, Titles, Career goals (as before); at 8 the whole-career totals in Story |
+| 4 to 8 | Talents, Clips, Pairs, Titles, Career goals (as before); at 7 daily Tasks (docs/daily-tasks.md); at 8 the whole-career totals in Story |
 | 9, club title | Sponsors, Partner (as before) |
 
 - `doorOpen` opens everything with a club title or "Show all sections". A career with fewer than 3 sets and no title sees some buttons return a set or two later; nothing owned or saved changes. The new `practice` mark in `guide.seen` is a plain word older builds accept.

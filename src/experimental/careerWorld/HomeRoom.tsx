@@ -29,6 +29,7 @@ export type HomeRoomLife = Readonly<{
   /** What a full home bank holds and how long an empty one takes to fill. */ full?: Readonly<{ cents: number; hours: number }>;
   more?: ReactNode;
   /** Things the player bought for the home and the way to choose them. */ lived?: ReactNode;
+  /** Today's tasks, at the corner of the room. */ tasks?: ReactNode;
   /** Existing Decor callback, surfaced outside the ordinary room artwork. */ roomShop?: () => void;
   /** The raffle racket of the story, or the ticket that stays when the racket is given away. Opens the chapter it belongs to. */ keepsake?: Readonly<{ peel: Peel; given: boolean; onOpen?: () => void }>;
   /** Living Home TEST: what the athlete is doing, the equipment as its trainers' levels draw it, and the sponsors behind the income. */ living?: Readonly<{ /** One short word beside Home activities. */ hint?: string; pose: 'idle' | 'rest' | DrillId; part: number; badge?: ReactNode; says: string; kit: ReactNode; /** A box with new equipment, given the middle and the foot of the training corner. */ box?: (corner: readonly [x: number, foot: number]) => ReactNode; /** The box stands on the mat, so the athlete trains behind it. */ boxed?: boolean; onDeals?: () => void }>;
@@ -168,6 +169,7 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, equipped,
     {noir && living?.pose === 'idle' && <button type="button" className="cw-thing cn-room-train-direct" data-testid="cw-room-train-direct" disabled={disabled} aria-label={t('Train at home','Тренировка дома')}
       style={{ left: `${Math.min(92, MATS[plateTier]![0] + 24)}%`, top: `${MATS[plateTier]![1] + 5}%` }} onClick={onTrain}><Dumbbell size={18} aria-hidden="true"/><span>{t('Train','Тренировка')}</span></button>}
     {life.lived}
+    {noir && life.tasks}
     {shown.length > 0 && !externalTrophies && <button type="button" className={noir ? "cw-ledge cn-room-trophy" : "cw-ledge"} data-testid="cw-room-trophies" onClick={e => openCabinet(e.currentTarget, e.detail === 0)}
       aria-label={t(`Trophy cabinet: ${life.titles.length}`, `Витрина титулов: ${life.titles.length}`)}
       style={noir ? undefined : { left: `${x0 - 3}%`, right: `${100 - x1 - 3}%`, top: `${y1 - 9}%`, bottom: `${100 - y0 - 2}%` }}>

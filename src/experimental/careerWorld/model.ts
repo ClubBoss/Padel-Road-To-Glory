@@ -25,6 +25,7 @@ import { settleDeal, validDeals, validThings, type Deals, type Things } from './
 import { closedGap } from './moments';
 import { lostLead, remember, slumpAfter, validSaid, voiceFor, type Said } from './voices';
 import { LESSONS, lessonById, lessonOpen, type LessonId } from './lessons';
+import { dailyDay, dailyOpen, readCourtFacts, rollDaily, settleDaily, validDaily, type CourtFacts, type DailyBlock } from './daily';
 
 /**
  * Career World TEST. One isolated block (`inc.world`) that remembers what the career used to forget: how each set
@@ -100,6 +101,8 @@ export type WorldBlock = {
   said?: Said;
   /** The athlete of the last sets on court, see growthShot.ts. Absent until the first one after this field appeared. */
   grown?: readonly GrownRow[];
+  /** Today's tasks and the week's, see daily.ts. Absent until they open. */
+  daily?: DailyBlock;
 };
 /** A set worth remembering with one partner. */
 export type PairSet = readonly [seq: number, rival: string, won: 0 | 1, gamesFor: number, gamesAgainst: number];
@@ -172,9 +175,10 @@ function setPath(h: Host, fact: SetFact): SetPath | undefined {
   return won.filter(Boolean).length === fact.gamesFor && won.filter(w => !w).length === fact.gamesAgainst ? [fact.seq, path] : undefined;
 }
 /** Point events exist only inside the settlement that verified them, so they are handed over by record identity. */
-const forms = new WeakMap<LiveMatchRecord, SetForm>();
+const forms = new WeakMap<LiveMatchRecord, SetForm>(), courts = new WeakMap<LiveMatchRecord, CourtFacts>();
 export const rememberSetForm = (record: LiveMatchRecord, points: readonly LivePoint[]) => {
   forms.set(record, readSetForm(points));
+  courts.set(record, readCourtFacts(points));
   rememberNetTime(record.matchId, points as readonly (LivePoint & { net?: NetTime })[]);
   rememberDiagnosis(record, points as readonly (LivePoint & { net?: NetTime })[]);
   rememberLuck(record.matchId, (points as readonly (LivePoint & { luck?: readonly OwnLuck[] })[]).flatMap(p => p.luck ?? []));
@@ -258,6 +262,10 @@ export function settleWorld(h: Host, world: WorldBlock, renownRank: number, prio
   }
   const grown = fact.live && h.result?.record ? rememberGrown(world.grown, h.result.record.setup) : undefined;
   if (grown) next = { ...next, grown };
+  // Today's tasks count the set as the career stood before it (daily.ts), so the tasks shown are the tasks counted.
+  const identity = String(d.athlete.createdAtMs), tasks = { identity, seq: d.matchSeq - 1, cleared: prior?.cleared ?? d.cleared, rivals: world.rivals }, today = dailyDay(d.clockMs);
+  if (dailyOpen(tasks)) next = { ...next, daily: settleDaily(world.daily, tasks, today, { fact, ...(fact.live && form ? { form, court: courts.get(h.result!.record!)! } : {}), ...(path ? { path: path[1] } : {}) }) };
+  else if (dailyOpen({ seq: d.matchSeq, cleared: d.cleared })) next = { ...next, daily: rollDaily(world.daily, { identity, seq: d.matchSeq, cleared: d.cleared, rivals: next.rivals }, today) };
   const active = world.active, lesson = active && lessonById(active.id);
   if (active && lesson && lessonOpen(lesson, d, world, renownRank)) {
     const marks = lesson.mark({ fact, before, drilled: world.drilled, form: fact.live ? form : undefined, marks: active.marks });
@@ -334,6 +342,7 @@ export function validWorld(raw: unknown, matchSeq = Number.MAX_SAFE_INTEGER): ra
   if (!w.titles.every(t => Array.isArray(t) && t.length === 5 && TITLE_ID.test(String(t[0])) && seqOk(t[1]) && name(t[2]) && games(t[3], t[4], true)) ||
     new Set(w.titles.map(t => t[0])).size !== w.titles.length || !rising(w.titles, 1, false)) return false;
   if (!w.lessons.every(l => Array.isArray(l) && l.length === 2 && lessonById(l[0]) && seqOk(l[1])) || new Set(w.lessons.map(l => l[0])).size !== w.lessons.length || !rising(w.lessons, 1, true)) return false;
+  if (w.daily !== undefined && !validDaily(w.daily, w.seq)) return false;
   if (w.ambition !== undefined && (typeof w.ambition !== 'string' || w.ambition.length > 80)) return false;
   if (!validMoments(w) || w.crown !== undefined && !validCrown(w.crown, w.seq) || w.guests !== undefined && !validGuests(w.guests, w.crown?.n ?? 0)) return false;
   if ((w.deals !== undefined && !validDeals(w.deals, w.seq)) || (w.things !== undefined && !validThings(w.things, w.deals))) return false;
