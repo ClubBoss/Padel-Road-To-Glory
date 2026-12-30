@@ -1,5 +1,8 @@
 # Screens-1 Polish Report
 
+> The pictures (4.9 MB) stay on branch `antigravity/screens-1`, commit 21e85389, so the links below open only there.
+> Changed while merging: scout advice uses the game's plan names and the plan the court rules reward; the technique strip is no longer shown twice in Match preparation; Upgrades opens on Levels; Stats compares with the pair Matchday shows, with nobody after the Crown, and its bars grow for late careers; the case tag under every missing item and the doubled "upgrades left" are gone; set facts are replayed only when the details are opened.
+
 - **Branch:** `antigravity/screens-1`
 - **Base (`origin/main`):** `c9398abae6cdd55bef85d46fae26a5eb30090f5c`
 - **Screenshots:** `docs/reviews/screens-1-img/` (115 JPEGs, 4.57 MB total; before/after at `320x568` and `390x664` for every changed screen)

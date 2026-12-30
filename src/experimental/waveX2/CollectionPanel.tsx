@@ -308,9 +308,9 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
               <span className="cn-col-copy-row"><b>Lv {cellLevel}</b><span>{cellNext === undefined ? 'Max' : `${cellCopies}/${cellNext}`}</span></span>
               <progress value={cellNext === undefined ? 1 : Math.min(cellCopies ?? 0, cellNext)} max={cellNext ?? 1} />
             </span>
-          ) : st === 'locked' || st === 'past' || st === 'missing' ? (
+          ) : st === 'locked' || st === 'past' ? (
             <span className="cn-col-source-foot" aria-hidden="true">
-              {st === 'locked' ? `Club ${m.tier} cases` : st === 'past' ? `Past T${m.tier} case` : `In T${m.tier} cases`}
+              {st === 'locked' ? `Club ${m.tier} cases` : `Past T${m.tier} case`}
             </span>
           ) : null}
         </> : living ? <>

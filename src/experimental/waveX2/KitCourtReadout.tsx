@@ -3,6 +3,7 @@ import type { ArchiveLoadout } from '../bplus/archive';
 import { courtDuel, formOf, ordinaryAthlete, type CourtForm } from '../careerWorld/courtNumbers';
 import { courtValue } from '../careerWorld/CourtEffect';
 import { canPlayChampion, deltaRival, type DeltaState } from '../w19/deltaEngine';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { RpgState } from '../../lib/legacies/progression';
 
 type RowKey = 'shot' | 'run' | 'spread';
@@ -21,12 +22,11 @@ const ROWS: readonly {
   { row: 'spread', axis: 'control', label: 'Accuracy', unit: 'cm', min: 55, max: 18, lowerBetter: true, plain: 'Tighter placement on angled shots' },
 ];
 
-function pct(row: typeof ROWS[number], val: number) {
-  const scaled = row.row === 'spread' ? val * 100 : val;
-  const p = row.lowerBetter
-    ? (row.min - scaled) / (row.min - row.max)
-    : (scaled - row.min) / (row.max - row.min);
-  return Math.max(6, Math.min(100, Math.round(p * 100)));
+/** Share of the bar. The scale grows with the strongest value shown, so late careers still see who is ahead. */
+function pct(row: typeof ROWS[number], val: number, ...others: number[]) {
+  const quality = (v: number) => row.lowerBetter ? row.min - v * 100 : v - row.min;
+  const top = Math.max(Math.abs(row.max - row.min), ...[val, ...others].map(quality));
+  return Math.max(6, Math.min(100, Math.round(quality(val) / top * 100)));
 }
 
 function RowIcon({ axis }: { axis: 'power' | 'agility' | 'control' }) {
@@ -61,11 +61,13 @@ export function KitCourtReadout({
   rpg,
   kit,
   mode,
+  rival,
 }: {
   state: DeltaState;
   rpg?: RpgState;
   kit?: ArchiveLoadout;
   mode: 'compare' | 'versus';
+  /** The pair Matchday shows next. Without the club road (after the Crown) nobody is compared. */ rival?: string;
 }) {
   const current = ordinaryAthlete(state, rpg);
   const now = formOf(current);
@@ -82,8 +84,8 @@ export function KitCourtReadout({
             const b = courtValue(r.row, after, false, before);
             const changed = a !== b;
             const better = r.lowerBetter ? after < before - 1e-9 : after > before + 1e-9;
-            const pBefore = pct(r, before);
-            const pAfter = pct(r, after);
+            const pBefore = pct(r, before, after);
+            const pAfter = pct(r, after, before);
             return (
               <div key={r.row} className="cn-cr-row" data-axis={r.axis} data-dir={!changed ? 'same' : better ? 'up' : 'down'}>
                 <div className="cn-cr-top">
@@ -112,17 +114,19 @@ export function KitCourtReadout({
 
   // mode === 'versus' (S36 Court stats): show Drive, Movement, Accuracy vs the next rival pair.
   const bare = formOf({ ...current, gear: undefined });
-  const isTitle = canPlayChampion(state);
-  const nextRival = deltaRival(state, isTitle, 'club').name;
-  const duel = courtDuel(state, rpg, { rival: nextRival, plan: 'balanced', title: isTitle });
+  const onRoad = state.cleared < FRONTIERS.length;
+  const champion = onRoad ? FRONTIERS[state.cleared]!.champion.name : undefined;
+  const nextRival = onRoad ? rival ?? deltaRival(state, canPlayChampion(state), 'club').name : undefined;
+  const isTitle = nextRival !== undefined && nextRival === champion;
+  const duel = nextRival ? courtDuel(state, rpg, { rival: nextRival, plan: 'balanced', title: isTitle }) : undefined;
   const them: CourtForm | undefined = duel?.them;
   const me: CourtForm = duel?.me ?? now;
 
   return (
-    <section className="cn-court-readout is-versus" data-testid="cw-kit-effect" aria-label="Court stats against next pair">
+    <section className="cn-court-readout is-versus" data-testid="cw-kit-effect" aria-label="Court stats">
       <div className="cn-cr-head" data-testid="cn-kit-glance">
-        <strong>You vs {nextRival}</strong>
-        <small>{isTitle ? 'Title pair' : 'Next club pair'}</small>
+        <strong>{nextRival ? `You vs ${nextRival}` : 'You on court'}</strong>
+        {nextRival && <small>{isTitle ? 'Title pair' : 'Next club pair'}</small>}
       </div>
       <div className="cn-cr-rows">
         {ROWS.map(r => {
@@ -131,10 +135,10 @@ export function KitCourtReadout({
           const val = courtValue(r.row, mine, false, base);
           const baseVal = courtValue(r.row, base, false, mine);
           const gearAdded = val !== baseVal;
-          const pMine = pct(r, mine);
-          const pBase = pct(r, base);
-          const pRival = them ? pct(r, them[r.row]) : undefined;
-          const vsText = them ? versusSummary(r, mine, them[r.row], nextRival) : r.plain;
+          const pMine = pct(r, mine, base, them?.[r.row] ?? mine);
+          const pBase = pct(r, base, mine, them?.[r.row] ?? mine);
+          const pRival = them ? pct(r, them[r.row], mine, base) : undefined;
+          const vsText = them && nextRival ? versusSummary(r, mine, them[r.row], nextRival) : r.plain;
           const betterThanRival = them
             ? (r.lowerBetter ? them[r.row] - mine > 0.008 : mine - them[r.row] > 0.08)
             : undefined;

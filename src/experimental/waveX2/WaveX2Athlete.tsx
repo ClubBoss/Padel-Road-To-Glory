@@ -340,7 +340,7 @@ export function WaveX2Athlete({
     }
   }
   const comparePanel = useRef<HTMLDivElement>(null);
-  const [workshopTab, setWorkshopTab] = useState<'target' | 'fit' | 'stats' | 'levels'>('fit');
+  const [workshopTab, setWorkshopTab] = useState<'target' | 'fit' | 'stats' | 'levels'>('levels');
   const [collectionReview, setCollectionReview] = useState<ModelId>();
   const [receiptTarget,setReceiptTarget]=useState<CollectionReceiptTarget>();
   const [seriesTarget,setSeriesTarget]=useState<ArchiveTier | {tier:ArchiveTier; grade:ReturnType<typeof archiveModel>['grade']; keyboard:boolean}>();
@@ -1025,7 +1025,7 @@ export function WaveX2Athlete({
                   const canFit = Boolean(clubhouse && convergence && onConfirmKitFitting && !gearReturn);
                   const canLevels = Boolean(equipmentMasteryPanel || (!gearReturn && !gearMatch));
                   const activeTab = workshopTab === 'target' && !targetOpen
-                    ? (canFit ? 'fit' : 'stats')
+                    ? (canLevels ? 'levels' : 'stats')
                     : workshopTab === 'fit' && !canFit
                       ? 'stats'
                       : workshopTab === 'levels' && !canLevels
@@ -1041,7 +1041,7 @@ export function WaveX2Athlete({
                     {targetOpen && <div className="cn-workshop-panel" role="tabpanel" hidden={activeTab !== 'target'}>{targetPanel}</div>}
                     {canFit && <div className="cn-workshop-panel" role="tabpanel" hidden={activeTab !== 'fit'}>{fittingPanel}</div>}
                     <div className="cn-workshop-panel" role="tabpanel" hidden={activeTab !== 'stats'}>
-                      <KitCourtReadout state={state} rpg={playingRpg} mode="versus" />
+                      <KitCourtReadout state={state} rpg={playingRpg} mode="versus" rival={nextRivalName} />
                       <details className="cn-library-more"><summary>Base attributes &amp; athlete profile</summary>
                         {convergence && <LegacyGearSummary state={state} ru={ru} ranks={convergenceGearRanks} showTotals={detailedKitTotals} />}
                         {athleteProfileCard}

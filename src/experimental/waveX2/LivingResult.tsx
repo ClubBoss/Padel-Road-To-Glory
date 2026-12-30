@@ -58,7 +58,8 @@ import { archiveModelName } from '../bplus/archiveLabels';
 import { archiveModel, archiveTier, type ArchiveCase } from '../bplus/archive';
 import { continuousCourtPresentationEnabled, wave1CourtReadabilityEnabled } from '../livePractice/courtFeel';
 import type { VerifiedLivePpBlock } from '../liveSettlement/candidateSave';
-import { verifyLiveRecord, type LiveMatchRecord } from '../liveSettlement/record';
+import type { LiveMatchRecord } from '../liveSettlement/record';
+import { setSportFacts } from './setSportFacts';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { isClubPair } from '../liveSettlement/threePairRoster';
 import { DELTA_ARENA_EVENTS, winPrize, type DeltaState } from '../w19/deltaEngine';
@@ -997,26 +998,10 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
     </div>
   );
   const isNoirResult = Boolean(courtNoir && worldResult && premiumVisualResult && !ru);
+  const [detailsSeen, setDetailsSeen] = useState(false);
   const sportFacts = useMemo(() => {
-    if (!isNoirResult || !setSummaryFacts || !liveRecord) return undefined;
-    const replay = verifyLiveRecord(liveRecord);
-    if (!replay.ok || !replay.points.length) return undefined;
-    let longestRally = 0;
-    let winners = 0;
-    let misses = 0;
-    for (const point of replay.points) {
-      let strokes = 0;
-      for (const ev of point.events) {
-        if (ev.kind === 'stroke') strokes += 1;
-        else if (ev.kind === 'point') {
-          if (ev.terminal?.kind === 'winner' && ev.terminal.team === 'near') winners += 1;
-          else if (ev.winner === 'far' && ev.terminal?.kind !== 'winner') misses += 1;
-        }
-      }
-      if (strokes > longestRally) longestRally = strokes;
-    }
-    return { points: liveRecord.outcome.scoredPoints, longestRally, winners, misses };
-  }, [isNoirResult, setSummaryFacts, liveRecord]);
+    return detailsSeen && isNoirResult && setSummaryFacts && liveRecord ? setSportFacts(liveRecord) : undefined;
+  }, [detailsSeen, isNoirResult, setSummaryFacts, liveRecord]);
   const setSummary = setSummaryFacts && (
     isNoirResult && sportFacts ? (
       <dl className="living-result-set-summary cn-set-sport-facts" data-testid="result-set-summary" aria-label="Set sport facts">
@@ -1588,7 +1573,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
           {calm ? <div className="cw-result-foot" data-has-replay={!ru && Boolean(inspectFinal) || undefined}>
             {homeButton}
             {!ru && inspectFinal && <WatchRally record={inspectFinal} locale='en' compact />}
-            <button type="button" className="x2-btn is-quiet" data-testid="cw-result-more" aria-haspopup="dialog" onClick={() => openSheet(details.current)}><ListPlus size={17} aria-hidden="true" />Details</button>
+            <button type="button" className="x2-btn is-quiet" data-testid="cw-result-more" aria-haspopup="dialog" onClick={() => { setDetailsSeen(true); openSheet(details.current); }}><ListPlus size={17} aria-hidden="true" />Details</button>
           </div> : options}
         </footer>
         {calm && <Sheet id="cw-result-details" title="Set details" ref={details}>

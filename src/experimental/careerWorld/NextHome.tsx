@@ -43,7 +43,7 @@ export function NextHome({ noir = false, state, inc, spend, act, disabled = fals
     <p className="cw-next-gives">{spend.gives[0]}</p>
     <div className="cw-next-need">{noir ? <><div className="cw-next-milestone"><span>{move === null ? `All 5 stations to Lv ${goal}` : 'Home gym ready'}</span><b className="x2-num">{training} of {total}</b></div>
         <progress aria-label="Home gym upgrades toward the move" value={training} max={total} />
-        <p className="cw-next-progress-detail" data-testid="cw-next-summary-budget"><span>{shortfall ? `${amount(shortfall)} still to save to move in` : 'Enough cash to move in'}</span><small>{total-training ? `${total-training} upgrades left` : 'Ready'}</small></p></> :
+        <p className="cw-next-progress-detail" data-testid="cw-next-summary-budget"><span>{shortfall ? `${amount(shortfall)} still to save to move in` : 'Enough cash to move in'}</span></p></> :
       <><h3>{move === null ? `First bring your home gym to level ${goal}` : 'Your home gym is ready'}</h3>{stations}</>}</div>
     {move !== null ? <button type="button" className="x2-cta is-block" data-testid="cw-next-home-move" disabled={shut || move > cash} onClick={e => void pay([{ op: 'move' }], noir ? e.currentTarget.closest('dialog') : null)}>{move > cash ? `Save ${amount(move - cash)} more` : `Move in · ${amount(move)}`}</button>
       : plan && 'cost' in plan ? <button type="button" className="x2-cta is-block" data-testid="cw-next-home-fund" disabled={shut} onClick={() => void pay(plan.ops)}>{busy ? 'Paying…' : `Fund ${plan.levels} gym level${plan.levels===1?'':'s'} · ${amount(plan.cost)}`}</button>

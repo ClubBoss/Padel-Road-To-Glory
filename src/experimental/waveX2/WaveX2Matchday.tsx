@@ -20,7 +20,7 @@ import { planMatchupRead, rivalTendency } from '../careerWorld/matchupScout';
 import type { RivalMemory } from '../careerWorld/model';
 import { useControl } from '../careerWorld/controlMode';
 import { SideCourt } from '../careerWorld/MiniCourt';
-import { WORLD_PLAN_HINT } from '../careerWorld/planNames';
+import { WORLD_PLAN, WORLD_PLAN_HINT } from '../careerWorld/planNames';
 import { FORMAT_NAME, nextFormat } from '../careerWorld/scouting';
 import { arenaStep } from '../careerWorld/arenaStep';
 import { matchdayArenaContext } from './matchdayArenaContext';
@@ -983,11 +983,11 @@ export function WaveX2Matchday({
   const scoutRead = careerWorldPage() && !ru && rivalName ? planMatchupRead(rivalName, displayPlan, rivalHistory?.(rivalName), (call ?? calledDraft)?.style) : undefined;
   const scoutNote = noirPlan ? scoutRead?.fitNote : scoutRead?.historyNote ?? scoutRead?.fitNote;
   const howToBeat = scoutRead?.tendency?.style === 'attacking'
-    ? 'Lob deep to push them off the net — Patient defense breaks their rush.'
+    ? `Lob deep and push them off the net. ${WORLD_PLAN.patient_defense[0]} answers them.`
     : scoutRead?.tendency?.style === 'defensive'
-      ? 'Step up and hold the net — Net pressure cuts off their lobs early.'
+      ? `Step up and take the net early. ${WORLD_PLAN.net_pressure[0]} answers them.`
       : scoutRead?.tendency
-        ? 'Press the net on short returns — Standard keeps you balanced.'
+        ? `Hold the middle for an even rally. ${WORLD_PLAN.balanced[0]} answers them.`
         : undefined;
   const scoutTechnical = noirPlan && scouting && scoutRead?.tendency ? <div className="cn-scout-technical cn-scout-hero" data-testid="cn-scout-hero">
     <div className="cn-scout-faces">
@@ -1440,7 +1440,6 @@ export function WaveX2Matchday({
               <span className="cn-prep-label">Set speed</span>
               {paceSetup}
             </div>}
-            {!premiumTitlePrep && longerPrepCues}
             {((gearDoor && !draft && !invalid && !disabled && !pending) || (!premiumTitlePrep && partnerReview) || (!sideDoor?.other && sideRow)) && (
               <div className="cn-prep-quick-row" data-testid="cn-prep-quick-row">
                 {gearDoor && !draft && !invalid && !disabled && !pending && <button type="button" className="cn-prep-quick-tile"
