@@ -53,7 +53,7 @@ const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * 
 interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; color: string; ground: boolean; paper: boolean; /** Pull of the ground, 1 when absent. */ fall?: number }
 interface Hit { x: number; y: number; z: number; age: number; power: number; kmh?: number; smash?: boolean }
 /** A light touch of the racket on any returned ball, larger with its speed and tinted by volley/lob readability. */
-interface Tap { x: number; y: number; z: number; age: number; power: number; kind?: 'volley' | 'lob' | 'plain' }
+interface Tap { x: number; y: number; z: number; age: number; power: number; kind: 'volley' | 'lob' | 'bandeja' | 'glass' | 'plain' }
 /** Where a ball with an element left the racket or came down. */
 interface Mark { x: number; y: number; z: number; age: number; element: CourtElement; floor: boolean }
 interface Ripple { x: number; y: number; z: number; age: number; side: boolean; power: number }
@@ -157,8 +157,10 @@ export class CourtSpectacle {
       this.signature = e.incoming <= 0 ? undefined : e.offGlass ? 'glass'
         : e.action === 'smash' || e.action === 'bandeja' || e.action === 'lob' ? e.action : undefined;
       this.rally++; this.kept = 1; this.heavy = e.incoming > 0 ? weightOf(e.speed, e.action) : 'plain';
-      const tapKind = e.action === 'lob' ? 'lob' : e.action === 'volley_fh' || e.action === 'volley_bh' ? 'volley' : 'plain';
-      this.lobActive = tapKind === 'lob';
+      const tapKind = this.enhanced && e.offGlass ? 'glass' : e.action === 'lob' ? 'lob'
+        : this.enhanced && e.action === 'bandeja' ? 'bandeja'
+        : e.action === 'volley_fh' || e.action === 'volley_bh' ? 'volley' : 'plain';
+      this.lobActive = e.action === 'lob';
       if (!calm && e.incoming > 0) this.taps = [{ x: e.x, y: e.y, z: e.z, age: 0, power: force(e.speed), kind: tapKind }];
       this.aimed = e.actor === 'alex' && e.target && e.resolved && e.resolved !== 'auto' ? { x: e.target.x, z: e.target.z } : undefined;
       const played = strokeElement(e), element = played ?? (e.actor === 'alex' && e.incoming > 0 ? this.own : undefined);
@@ -264,7 +266,13 @@ export class CourtSpectacle {
       // Both winners stay in the picture: a pair that stands wide apart gets a wider view.
       const spread = Math.max(0, ...pair.map(a => a.position.mode === 'world-3d' ? Math.abs(projectCourtToStage(a.position.x, 0, a.position.z, stage, FRAMING).x - x) : 0));
       const fit = Math.max(1, Math.min(zoom, width / 2 / (spread + width * .13)));
-      const to = frameOn({ x, y }, fit, width, height, this.enhanced ? .42 : this.ended.set ? .3 : .5), t = ease(this.ended.age / EASE_IN_MS);
+      const focused = frameOn({ x, y }, fit, width, height, this.enhanced ? .42 : this.ended.set ? .3 : .5);
+      // Keep the stands at their resting height. Moving that band upward
+      // puts faces behind the score and tactics even when they're on canvas.
+      const { crop } = getCourtCalibration(FRAMING);
+      const standY = stage.y + (GLASS.top / 1200 - crop.top) * stage.height / crop.height;
+      const to = this.enhanced ? { ...focused, y: Math.max(focused.y, standY * (1 - fit)) } : focused;
+      const t = ease(this.ended.age / EASE_IN_MS);
       return this.camera = { zoom: this.from.zoom + (to.zoom - this.from.zoom) * t, x: this.from.x + (to.x - this.from.x) * t, y: this.from.y + (to.y - this.from.y) * t };
     }
     if (this.away < EASE_OUT_MS && this.from.zoom > 1) {
@@ -327,13 +335,15 @@ export class CourtSpectacle {
     if (!this.sheet) return;
     const { crop } = getCourtCalibration(FRAMING), kx = stage.width / (896 * crop.width), ky = stage.height / (1200 * crop.height);
     const X = (raw: number) => stage.x + (raw - 896 * crop.left) * kx, Y = (raw: number) => stage.y + (raw - 1200 * crop.top) * ky;
-    const fame = courtFame(), [front, back] = seatsFor(CROWD[this.club] ?? CROWD[0]!, fame.level), ducks = ducksInStands(), ball = frame.ball.position;
+    const fame = courtFame(), name = this.enhanced ? fame.name.trim().split(/\s+/u)[0] ?? '' : fame.name;
+    const [front, back] = seatsFor(CROWD[this.club] ?? CROWD[0]!, fame.level), ducks = ducksInStands(), ball = frame.ball.position;
     // Heads follow the ball, as they do along any court.
     const side = ball.mode === 'world-3d' && frame.ball.visible ? Math.max(-1, Math.min(1, ball.x / 2.5)) : 0;
     this.look += (side - this.look) * .12;
     const end = this.ended && !this.ended.fault ? this.ended : undefined, reaction = end && crowdReaction(end);
-    const attention = this.enhanced && !this.ended
-      ? this.rally >= EPIC_RALLY ? 3 : this.rally >= LONG_RALLY ? 2 : this.tension !== undefined || this.rally >= 6 ? 1 : 0
+    const watching = this.enhanced && !calm && !this.ended && frame.ball.visible && !frame.isHoldingPoint;
+    const attention = watching
+      ? this.rally >= EPIC_RALLY ? 3 : this.rally >= LONG_RALLY ? 2 : 1
       : 0;
     const until = reaction === 'roar' ? TITLE_MS : reaction === 'big' ? 2800 : reaction === 'warm' ? 1800 : reaction ? 1100 : 0;
     ctx.save();
@@ -347,14 +357,17 @@ export class CourtSpectacle {
         const busy = Boolean(end && end.age > 120 + (n * 53) % 260 && end.age < until + (n * 29) % 300);
         const beat = Math.floor((this.clock + n * 61) / 130) % 2;
         const cheers = busy && (reaction === 'big' || reaction === 'roar' || (reaction === 'warm' && n % 3 === 0));
-        const leaning = attention > 0 && n % 4 < attention;
+        // Front and back rows look around at different rates. A few spectators
+        // lean forward for a moment, then settle back into their own seat.
+        const leaning = attention > 0 && (n % 4 < attention) && Math.sin(this.clock / 620 + n * .78) > .15;
+        const sway = watching ? Math.sin(this.clock / (460 + n % 5 * 82) + n * .91) : 0;
         const pose = cheers ? 2 : (busy && (calm || beat) || leaning) ? 1 : 0;
-        const bob = calm ? 0 : cheers ? beat * 5 : leaning ? (1 + Math.sin(this.clock / 230 + n)) * attention : (Math.floor((this.clock + n * 400) / 900) % 2) * 1.2;
-        const top = GLASS.floor - ROWS * CELL + 4 - lift - bob, look = n % LOOKS, w = COLS * CELL, turn = calm ? 0 : Math.round(this.look * 1.4) * 1.5;
+        const bob = calm ? 0 : cheers ? beat * 5 : watching ? (1 + sway) * (leaning ? 3.4 : 2.2) : (Math.floor((this.clock + n * 400) / 900) % 2) * 1.2;
+        const top = GLASS.floor - ROWS * CELL + 4 - lift - bob, look = n % LOOKS, w = COLS * CELL, turn = calm ? 0 : Math.round(this.look * (watching ? 3.1 : 1.4) + sway * 1.75) * 1.5;
         // Body, then the head turned by a cell towards the ball.
         const headCells = pose === 2 ? 0 : HEAD;
         if (headCells) ctx.drawImage(this.sheet, look * COLS * SHARP, pose * ROWS * SHARP, COLS * SHARP, headCells * SHARP, X(at - w / 2 + turn), Y(top), w * kx, headCells * CELL * ky + .5);
-        ctx.drawImage(this.sheet, look * COLS * SHARP, (pose * ROWS + headCells) * SHARP, COLS * SHARP, (ROWS - headCells) * SHARP, X(at - w / 2), Y(top + headCells * CELL), w * kx, (ROWS - headCells) * CELL * ky);
+        ctx.drawImage(this.sheet, look * COLS * SHARP, (pose * ROWS + headCells) * SHARP, COLS * SHARP, (ROWS - headCells) * SHARP, X(at - w / 2 + sway * 2.5), Y(top + headCells * CELL), w * kx, (ROWS - headCells) * CELL * ky);
         if (ducks && n % 3 === 1) for (const [x, y, dw, dh, color] of DUCK_CELLS) { ctx.fillStyle = color; ctx.fillRect(X(at + turn * +(pose !== 2) + (x - 4) * CELL), Y(top + (y + HEADROOM - 5) * CELL), dw * CELL * kx + .3, dh * CELL * ky + .3); }
       }
     }
@@ -373,10 +386,10 @@ export class CourtSpectacle {
     ctx.imageSmoothingEnabled = false;
     for (const post of POSTS) ctx.drawImage(court, post - 5, GLASS.top, 10, GLASS.floor - GLASS.top, X(post - 5), Y(GLASS.top), 10 * kx, (GLASS.floor - GLASS.top) * ky);
     // The player's own people hang the name low on the glass during play and lift it for a point won.
-    const joy = end && end.winner === 'near' && reaction && end.age < until, wide = bannerWidth(fame.name);
-    for (const [i, at] of bannerSpots(fame.name, fame.level, [GLASS.left, ...POSTS, GLASS.right]).entries()) {
-      const cloth = bannerCloth(fame.name, i), wave = calm ? 0 : Math.sin(this.clock / (joy ? 90 : 900) + i * 2) * (joy ? 3 : 1);
-      if (cloth) ctx.drawImage(cloth, X(at - wide / 2), Y(GLASS.floor - BANNER_HIGH - 2 - (joy ? 44 : 0) + wave), wide * kx, BANNER_HIGH * ky);
+    const joy = end && end.winner === 'near' && reaction && end.age < until, wide = bannerWidth(name);
+    for (const [i, at] of bannerSpots(name, fame.level, [GLASS.left, ...POSTS, GLASS.right]).entries()) {
+      const cloth = bannerCloth(name, i), wave = calm ? 0 : Math.sin(this.clock / (joy ? 90 : 900) + i * 2) * (joy ? 3 : 1);
+      if (cloth) ctx.drawImage(cloth, X(at - wide / 2), Y(GLASS.floor - BANNER_HIGH - 2 - (joy && !this.enhanced ? 44 : 0) + wave), wide * kx, BANNER_HIGH * ky);
     }
   }
 
@@ -499,8 +512,7 @@ export class CourtSpectacle {
     }
   }
 
-  /** A short ring where the racket met the ball: hardly there for a touch, clear for a drive. */
-  /** A light touch of the racket on any returned ball: crisp teal punch for net volleys, soft sky loft arc for lobs, warm cream for drives. */
+  /** Short marks at actual contact, drawn with a different profile for each stroke. */
   private drawTaps(ctx: CanvasRenderingContext2D, stage: StageRect): void {
     for (const h of this.taps) {
       const p = projectCourtToStage(h.x, h.y, h.z, stage, FRAMING), t = h.age / TAP_MS, unit = stage.width / 390 * p.scale;
@@ -514,6 +526,19 @@ export class CourtSpectacle {
         ctx.strokeStyle = '#d6f3ff'; ctx.lineCap = 'round'; ctx.globalAlpha = (1 - t) * .65; ctx.lineWidth = (1.4 + 1.2 * h.power) * (1 - t * .5) * unit;
         const rad = (9 + 14 * ease(t)) * unit;
         ctx.beginPath(); ctx.arc(p.x, p.y - 3 * t * unit, rad, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+      } else if (h.kind === 'bandeja' || h.kind === 'glass') {
+        const slice = h.kind === 'bandeja', spread = (9 + 11 * ease(t)) * unit;
+        ctx.strokeStyle = slice ? '#ffe8b2' : '#9ef9e1';
+        ctx.lineCap = 'round';
+        ctx.globalAlpha = (1 - t) * .83;
+        ctx.lineWidth = (1.4 + h.power) * unit;
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, spread, spread * (slice ? .26 : .64), 0, -.18 * Math.PI, 1.18 * Math.PI);
+        if (!slice) {
+          ctx.moveTo(p.x + spread * .67, p.y);
+          ctx.ellipse(p.x, p.y, spread * .67, spread * .44, 0, 0, 2 * Math.PI);
+        }
+        ctx.stroke();
       } else {
         ctx.strokeStyle = '#fff6d8'; ctx.globalAlpha = (1 - t) * (.25 + .6 * h.power); ctx.lineWidth = (.8 + 2.4 * h.power) * (1 - t * .7) * unit;
         ctx.beginPath(); ctx.arc(p.x, p.y, (8 + (6 + 16 * h.power) * ease(t)) * unit, 0, Math.PI * 2); ctx.stroke();

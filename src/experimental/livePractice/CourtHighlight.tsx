@@ -12,6 +12,7 @@ export function CourtHighlight({ clip, pack, hallArt, stands, reduced, close }: 
   const dialog = useRef<HTMLDialogElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const position = useRef(reduced ? clip.frames.length - 1 : 0);
   const [playing, setPlaying] = useState(!reduced);
+  const progress = useRef<HTMLProgressElement>(null);
   useEffect(() => {
     const sheet = dialog.current;
     sheet?.showModal();
@@ -30,6 +31,7 @@ export function CourtHighlight({ clip, pack, hallArt, stands, reduced, close }: 
         surface.height = Math.round(h * scale);
       }
       context.setTransform(scale, 0, 0, scale, 0, 0);
+      if (progress.current) progress.current.value = position.current;
       const { frame, tick } = frames[Math.floor(position.current)]!;
       renderer.render(context, frame, pack, w, h, computeCourtStageRect(w, h, 'Cplus'), {
         locale: 'en', reducedMotion: reduced, showContactOverlay: false, elapsedSec: tick / 60,
@@ -55,9 +57,13 @@ export function CourtHighlight({ clip, pack, hallArt, stands, reduced, close }: 
     onCancel={event => { event.preventDefault(); close(); }}>
     <header><h2 id="court-highlight-title">{clip.label}</h2><button type="button" autoFocus onClick={close}>Close</button></header>
     <canvas ref={canvas} aria-label="Replay of a rally from this set" />
-    <button type="button" onClick={() => {
-      if (position.current >= clip.frames.length - 1) position.current = 0;
-      setPlaying(!playing);
-    }}>{playing ? 'Pause' : 'Play replay'}</button>
+    <progress ref={progress} aria-label="Replay progress" max={clip.frames.length - 1} value={position.current} />
+    <footer>
+      {clip.finish && <span>{clip.finish}</span>}
+      <button type="button" onClick={() => {
+        if (position.current >= clip.frames.length - 1) position.current = 0;
+        setPlaying(!playing);
+      }}>{playing ? 'Pause' : 'Play replay'}</button>
+    </footer>
   </dialog>;
 }

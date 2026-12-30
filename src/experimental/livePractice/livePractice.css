@@ -2433,3 +2433,39 @@ dialog.court-highlight::backdrop { background: rgba(4, 13, 17, .82); }
     line-height: 1.22;
   }
 }
+
+/* Short court calls share the near-side apron with the rival scouting line. */
+.live-practice[data-court-feel] .living-court-rail {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 8px;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+  text-align: center;
+  font-size: 12px;
+  color: #edf5f2;
+}
+.living-court-rail > span {
+  max-width: 100%;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #132b32;
+  border: 1px solid #67817f;
+}
+.living-court-rail b { margin-inline-end: 5px; color: #ffc8ad; }
+.living-court-rail [data-speaker='partner'] b { color: #aceddc; }
+.live-practice[data-court-feel] .living-court-umpire { color: #ffde9c; font-size: 12px; font-weight: 700; }
+@media (orientation: portrait) {
+  .live-practice[data-career-world][data-court-feel][data-ux-direction='clubhouse'] .live-practice-hud-stack > .live-opt-in-plan {
+    position: static;
+    margin-block-start: 4px;
+  }
+  .live-practice[data-court-feel]:has(.playtest-guidance.court-zone-guide) .living-court-rail {
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 54px);
+  }
+}
+.court-highlight progress { display: block; width: 100%; height: 8px; margin-block: 8px; accent-color: #f3c373; }
+.court-highlight footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.court-highlight footer button { flex: none; margin-inline-start: auto; }
