@@ -270,7 +270,7 @@ interface DeltaEncounter {
   readonly rankedEventV1?:import("../longTerm/rankedEventMark").RankedEventMark;
   readonly premiumJourneyV1?:1|2|3;
   readonly manualServiceCareerV1?:1|2|3|4|5|6;
-  readonly courtLawV1?:1|2; readonly partnerMannerV1?:1; readonly shotSkillV1?:1; readonly chargeLawV1?:1; readonly placeLawV1?:1; readonly stepLawV1?:1; readonly titleEaseV1?:1; readonly groundV1?:Ground; readonly wholeCourtV1?:1; readonly kitLawV1?:1; readonly depthLawV1?:1;
+  readonly courtLawV1?:1|2; readonly partnerMannerV1?:1; readonly shotSkillV1?:1; readonly chargeLawV1?:1; readonly placeLawV1?:1; readonly stepLawV1?:1; readonly titleEaseV1?:1; readonly rallyLawV1?:1; readonly groundV1?:Ground; readonly wholeCourtV1?:1; readonly kitLawV1?:1; readonly depthLawV1?:1;
   /** Career World TEST: an Arena set, or an ordinary set during a tour, prepared for the court. */ readonly lateLiveV1?:1;
   readonly primeSportV1?:1|2|3;
   seq: number;
