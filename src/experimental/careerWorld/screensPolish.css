@@ -344,18 +344,28 @@
 /* S28 Compare: both items, delta, and Equip on ONE screen at 320x568 */
 .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .em2-compare {
   scroll-margin-top: 8px;
-  gap: 7px;
+  padding-top: 6px;
+  gap: 8px;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .em2-compare .equipped-compare-stage {
-  gap: 6px;
+  gap: 8px;
+  align-items: stretch;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .em2-compare .equipped-compare-plate {
-  padding: 6px 6px 7px;
-  gap: 3px;
+  padding: 9px 7px 8px;
+  gap: 5px;
+  border-radius: 13px;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .em2-compare .equipped-kit-art {
-  width: 44px;
-  height: 44px;
+  width: 58px;
+  height: 58px;
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.45));
+}
+@media (min-width: 370px) {
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .em2-compare .equipped-kit-art {
+    width: 66px;
+    height: 66px;
+  }
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .em2-compare .equipped-compare-plate figcaption {
   font-size: 12px;
@@ -367,9 +377,11 @@
   max-height: 2.4em;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .em2-compare .cn-compare-verdict {
-  padding: 5px 10px;
+  padding: 6px 10px;
   font-size: 12.5px;
+  font-weight: 700;
   min-height: 0;
+  box-shadow: inset 0 1px 0 rgba(143, 224, 200, 0.16);
 }
 
 /* Unified KitCourtReadout for S28 (compare) and S36 (versus) */
@@ -557,23 +569,48 @@
 .cn-fit-apply-bar {
   display: grid;
   gap: 4px;
-  margin-top: 4px;
+  margin-top: 2px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library-workshop] .cw-fit-slot .cw-pick-list {
+  align-items: stretch;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library-workshop] .cw-fit-slot .cw-pick-item {
+  height: 100%;
+  align-content: start;
+  padding: 8px 6px 7px;
+  gap: 4px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library-workshop] .cw-fit-slot .alpha-item-frame {
+  width: 52px;
+  height: 52px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-fit-apply-bar > button[data-testid='wx-kit-fit-confirm']:disabled {
+  background: #1a2d34;
+  color: #93abb3;
+  border: 1px solid #354e55;
+  box-shadow: none;
+  opacity: 1;
 }
 .cn-fit-apply-bar > small {
   text-align: center;
   color: #9cb4bc;
+  font-size: 11.5px;
 }
 
 /* S34 Item levels: clear next-level bonus pill */
 .cn-copy-feature-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 4px 8px;
 }
 .cn-copy-next-gain {
-  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(139, 230, 200, 0.34);
+  background: rgba(139, 230, 200, 0.12);
+  font-size: 11.5px;
   font-weight: 700;
   color: #8be6c8;
 }
