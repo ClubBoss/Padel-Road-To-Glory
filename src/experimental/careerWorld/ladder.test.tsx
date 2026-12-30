@@ -64,6 +64,22 @@ describe('the list of pairs', () => {
     expect(pairList(waiting.delta, done)!).toMatchObject({ round: 3, beaten: order.length, total: order.length * 3 });
     expect(pairList(waiting.delta, done)!.next).toBeUndefined();
   });
+  it('sends a pair that was not beaten back behind the other two open pairs', () => {
+    const world = waiting.inc!.world!, start = pairList(waiting.delta, world)!;
+    const lost = (w: WorldBlock, name: string, seq: number, taken: number): WorldBlock => ({ ...w, rivals: { ...w.rivals, [name]: { first: [seq, 0, taken, 4], last: [seq, 0, taken, 4], run: -1, near: [seq, 0, taken, 4], plans: {} } } });
+    const [a, b, c] = start.open.map(r => r.pair.name) as [string, string, string];
+    expect(start.next!.pair.name).toBe(a);
+    const one = lost(world, a, 1, 2), two = lost(one, b, 2, 0), three = lost(two, c, 3, 3);
+    expect([one, two, three].map(w => pairList(waiting.delta, w)!.next!.pair.name)).toEqual([b, c, a]);
+    expect(courtPair(waiting.delta, one, b)).toEqual(start.open[1]!.pair);
+    expect(courtPair(waiting.delta, one, a)).toBeUndefined();
+    // The games stay, lost set or not; a win takes all four.
+    expect(pairList(waiting.delta, three)!.games).toBe(start.games + 5);
+    expect(pairList(waiting.delta, beat(three, [a]))!.games).toBe(start.games + 7);
+    const shelf = renderToStaticMarkup(<ListShelf state={waiting.delta} world={three} />);
+    expect(shelf).toContain('2 of 4 games taken');
+    expect(shelf).toContain('games taken off them. A lost set counts too.');
+  });
   it('gives an award at every tenth pair and none before the Crown', () => {
     const world = beat(waiting.inc!.world!, listOrder(String(waiting.delta.athlete.createdAtMs)).slice(0, 20).map(p => p.name));
     const marks = playFeats(waiting.delta, world).filter(f => /^list-\d+$/.test(f.id));
@@ -94,7 +110,10 @@ describe('the list of pairs', () => {
     const won = record.outcome.winner === 'near';
     expect(pairList(done.delta, after)!.beaten).toBe(pairList(waiting.delta, world)!.beaten + Number(won));
     const fact = settledFact(done) ?? { call: row.pair, rival: row.pair.name, won, seq: done.delta.matchSeq } as SetFact;
-    expect(renderToStaticMarkup(<>{CrownResult({ state: done.delta, world: after, fact })}</>)).toContain('data-testid="cw-result-list"');
+    const result = renderToStaticMarkup(<>{CrownResult({ state: done.delta, world: after, fact })}</>);
+    expect(result).toContain('data-testid="cw-result-list"');
+    // A lost set says what was taken, or that they will wait, and names somebody else to play.
+    if (!won) { expect(result).toContain(`Next: ${pairList(done.delta, after)!.next!.pair.name}`); expect(pairList(done.delta, after)!.next!.pair.name).not.toBe(row.pair.name); }
     expect(crownCall(done.delta, after)!.pair.id).toBe(crownCall(waiting.delta, world)!.pair.id);
   });
   it('steps aside once a pair has come for the Crown', () => {
