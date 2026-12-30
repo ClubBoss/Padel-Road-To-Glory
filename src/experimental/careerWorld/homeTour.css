@@ -1,6 +1,6 @@
 /* All homes as pictures: the first room beside the last one says why to play on. */
 .x2[data-court-noir] #court-noir-home button.cn-home-tier { position: relative; display: inline-flex; align-items: center; gap: 1px; cursor: pointer; font-family: inherit; }
-.x2[data-court-noir] #court-noir-home button.cn-home-tier::after { content: ''; position: absolute; inset: -13px -10px; }
+.x2[data-court-noir] #court-noir-home button.cn-home-tier::after { content: ''; position: absolute; inset: -14px 0; /* Actual pseudo box ≥44px, even after excluding the badge border. */ }
 .x2[data-court-noir] #court-noir-home button.cn-home-tier:focus-visible { outline: 3px solid #fff4d6; outline-offset: 2px; }
 .x2 .cn-homes { display: flex; gap: 10px; margin: 0 -16px; padding: 0 28px; list-style: none; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding: 0 28px; scrollbar-width: none; }
 .x2 .cn-homes::-webkit-scrollbar { display: none; }
