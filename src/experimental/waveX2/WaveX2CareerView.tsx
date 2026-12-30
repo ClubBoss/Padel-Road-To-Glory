@@ -3636,6 +3636,8 @@ export function WaveX2CareerView({
               ordinaryClubGoal.intent.rivalName !== matchdayIntent?.rivalName
               ? {rival: ordinaryClubGoal.pick.name, select: () => chooseMatchday(ordinaryClubGoal.pick)} : undefined}
             schoolPrepCue={schoolPrepCue}
+            recentTraining={courtNoir && !ru && receipt && trainingMatch?.mode === 'live' && trainingMatch.rival === matchdayIntent?.rivalName
+              ? { rival: trainingMatch.rival, receipt } : undefined}
             earthRemainingMs={completeRpg && !onReopen && !problemText ? earthRemaining : undefined}
             formation={courtSideEnabled ? {side: state.draft?.courtSideV1 ?? courtSide, select: selectMatchdaySide} : undefined}
             gearDoor={world && sectionOpen('gear') && !worldBlocked && !competitionActive &&

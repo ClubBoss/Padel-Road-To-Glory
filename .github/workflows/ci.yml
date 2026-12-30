@@ -29,7 +29,24 @@ jobs:
       - name: Install dependencies (frozen lockfile)
         run: bun install --frozen-lockfile
       - name: Unit tests (complete suite partition)
-        run: bun run test --shard=${{ matrix.shard }}/6
+        run: bun run test --shard=${{ matrix.shard }}/6 --exclude src/experimental/careerWorld/daily.test.tsx
+
+  # The long sequential 40-set career shares a worker budget with 124
+  # other files in shard 5. Keep every assertion, but give the entire
+  # file its own required runner instead of inflating the test timeout.
+  daily-career:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - name: Install dependencies (frozen lockfile)
+        run: bun install --frozen-lockfile
+      - name: Daily career tests (complete file)
+        run: bun run test src/experimental/careerWorld/daily.test.tsx --maxWorkers=1
 
   # Independent static checks run alongside all six unit partitions. No
   # browser or save/rule/asset/check coverage changes.
@@ -68,17 +85,18 @@ jobs:
           test -s dist/third-party-licenses.md
 
   # Preserve CI / verify as the fail-closed final gate. Only an explicit
-  # success from both the complete unit matrix and static checks can pass.
+  # success from the complete unit matrix, daily career and static checks can pass.
   verify:
-    needs: [unit, static]
+    needs: [unit, daily-career, static]
     if: ${{ always() && !cancelled() }}
     runs-on: ubuntu-latest
     steps:
-      - name: Require every unit shard and static check
+      - name: Require every unit shard, daily career and static check
         env:
           UNIT_RESULT: ${{ needs.unit.result }}
+          DAILY_RESULT: ${{ needs['daily-career'].result }}
           STATIC_RESULT: ${{ needs.static.result }}
-        run: test "$UNIT_RESULT" = success && test "$STATIC_RESULT" = success
+        run: test "$UNIT_RESULT" = success && test "$DAILY_RESULT" = success && test "$STATIC_RESULT" = success
 
       # The old special Delta package must remain behind the full gate.
       # Rebuild and recheck assets only on those rare branches, never upload

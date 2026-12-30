@@ -66,7 +66,8 @@ import { tacticalTradeoff } from '../livePractice/sportingAgency';
 import { arenaPlanRecall } from './arenaPlanRecall';
 import { arenaCupWinGoal } from './livingCareerProgress';
 import { angleAccess } from '../../lib/legacies/progression';
-import { MatchdayTrainingCommitment } from './MatchdayTrainingCommitment';
+import { MatchdayTrainingCommitment, MatchdayTrainingPayoff } from './MatchdayTrainingCommitment';
+import type { DrillReceipt } from './drillProgress';
 import { revealFocusedMatchdayControl } from './matchdayFocus';
 import { partnerPortrait } from './PlaytestKit';
 import { Award, BarChart3, Check, ChevronDown, Crown, ChevronRight, Users, Dumbbell, FastForward, Play, RotateCcw, Shield, Shirt, Sparkles, Swords, Target, Trophy, X } from 'lucide-react';
@@ -201,6 +202,7 @@ export function WaveX2Matchday({
   academyPractice = false,
   academyRematchCue = false,
   earthRemainingMs,
+  recentTraining,
   onStartLive,
   onCanonical,
   quickRunning = false,
@@ -285,6 +287,7 @@ export function WaveX2Matchday({
   academyPractice?: boolean;
   academyRematchCue?: boolean;
   earthRemainingMs?: number;
+  recentTraining?: { rival: string; receipt: DrillReceipt };
   onQuick: (sel: MatchSelection) => void;
   onStartLive: () => void;
   onCanonical: () => void;
@@ -1422,6 +1425,10 @@ export function WaveX2Matchday({
       </div> : matchupProgram}
 
       {leadingPrimary && <div className="x2-dock-action cn-leading-play" data-testid={draft ? "wx-draft-actions" : "wx-play-actions"}>{leadingPrimary}</div>}
+      {leadingPrimary && !ru && recentTraining && recentTraining.rival === rivalName && livePairRpg &&
+        live && !isTitle && !draft && !arenaEvent && !tour && !call && !selectedVeteran && !invalid &&
+        !quickRunning && !disabled && !pending && !earthRemainingMs &&
+        <MatchdayTrainingPayoff state={state} rpg={livePairRpg} receipt={recentTraining.receipt} />}
       {qualification}
       {!showMatch && <p role="status" className="x2-small">{t('That match is no longer available. Choose another opponent.', 'Этот матч больше недоступен. Выберите другого соперника.')}</p>}
       {!premiumOrdinary && !premiumTitlePrep && !called && opponentPreparation()}

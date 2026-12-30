@@ -1848,3 +1848,9 @@
   color: var(--cn-gold, #f1d477);
   white-space: normal;
 }
+
+/* Use the real recommendation as text rather than an unexplained gold border. */
+#court-noir-home .cn-invest .cn-invest-suggested {
+  font: inherit;
+  color: var(--cn-gold,#f1d477);
+}
