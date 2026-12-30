@@ -609,7 +609,7 @@ export function WaveX2Career({
   </header>;
   const venueArt = notebook && current ? duetMatchdayBackdrop(current.index, true) : null, crown = !current&&world?crownCall(state,world):undefined;
   const circuitAction = goalFirst && current && progress.ready && !disabled && onPrepareWorldPair ? <button type="button" className="cn-circuit-primary" data-testid="cn-circuit-prepare-title" onClick={e => onPrepareWorldPair({kind:'title'}, e.detail === 0)}>Prepare title set</button>:!tour&&goalFirst&&!disabled&&onOpenMatchday?<button type="button" className="cn-circuit-primary" data-testid="cn-circuit-matchday" onClick={e=>onOpenMatchday(e.detail===0)}>Open Matchday</button>:null;
-  const pairFront = !tour && !current && crown && world ? <CrownLead call={crown} world={world} ground={crown.wait ? undefined : groundOf(state,{call:crown.pair.id})} list={crown.wait ? listDue(state,world!) : undefined}>{circuitAction}</CrownLead> : <header className="cn-folio-lead" data-testid="cn-career-circuit-line" style={venueArt ? {
+  const pairFront = !tour && !current && crown && world ? <CrownLead call={crown} world={world} state={state} actual={intent} ground={crown.wait ? undefined : groundOf(state,{call:crown.pair.id})} list={crown.wait ? listDue(state,world!) : undefined}>{circuitAction}</CrownLead> : <header className="cn-folio-lead" data-testid="cn-career-circuit-line" style={venueArt ? {
     backgroundImage: `linear-gradient(90deg,#11241ef2 0%,#11241ed6 54%,#11241e80),url("${venueArt}")`,
     backgroundPosition: 'center', backgroundSize: 'cover' } : undefined}>
     <small>{tour ? 'Tour in progress' : current ? 'Club circuit' : 'After the Crown'}</small>
