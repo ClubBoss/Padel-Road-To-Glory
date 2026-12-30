@@ -7,6 +7,8 @@ import type { DeltaState } from '../w19/deltaEngine';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
 import { CrownShelf } from './CrownCard';
 import { pairFace } from './pairFace';
+import { RivalVoice, rivalAccent } from './RivalVoice';
+import { rivalIdentity } from './rivalPresentation';
 import { WORLD_PLAN } from './planNames';
 import { rivalBook, STARS, starsOf, type StarId, type BookPair } from './rivalStars';
 import { rivalRecordSummary, rivalTendency } from './matchupScout';
@@ -31,16 +33,18 @@ function MatchNotebook({state,world,onGo,book}:BookProps & {book:readonly BookPa
   const lead=[...available].sort((a,b)=>priority(a)-priority(b)||(get(b.name)?.last[0]??0)-(get(a.name)?.last[0]??0))[0];
   const featured=lead??[...book].filter(p=>get(p.name)).sort((a,b)=>get(b.name)!.last[0]-get(a.name)!.last[0])[0];
   const rest=book.filter(p=>p!==featured), featuredRecord=featured&&recordedSets(state,featured.name), featuredMemory=featured&&get(featured.name);
+  const featuredAccent = featured ? rivalAccent(featured.name) : undefined;
+  const introduction = featured && !featured.met && !featuredRecord ? rivalIdentity(featured.name)?.opening : undefined;
   const featuredTendency = featured ? rivalTendency(featured.name) : undefined;
   const winShare = featuredRecord && featuredRecord.played > 0 ? Math.round((featuredRecord.won / featuredRecord.played) * 100) : 50;
-  const score=(p:BookPair)=>{const m=get(p.name), total=recordedSets(state,p.name);return m?`Last set · ${m.last[1]?'Won':'Lost'} ${m.last[2]}:${m.last[3]}`:total?`${total.won} won · ${total.lost} lost`:p.met?'Met before':'First meeting';};
+  const score=(p:BookPair)=>{const m=get(p.name), total=recordedSets(state,p.name);return m?`Last set · ${m.last[1]?'Won':'Lost'} ${m.last[2]}:${m.last[3]}`:total?`${total.won} won · ${total.lost} lost`:p.met?'Met before':state.matchSeq===0?'First meeting':'On the draw';};
   const pick=(p:BookPair,k:boolean)=>{const g=goalFor(p);if(g)onGo?.(g,k);};
   const detail=(p:BookPair)=>{const m=get(p.name),rec=rivalRecordSummary(m),all=recordedSets(state,p.name),streak=m&&m.run<=-2?`${-m.run} straight losses${m.near?.[2]!==undefined?` · closest ${m.near[2]}:${m.near[3]}`:''}`:undefined;
     return <li key={p.name}><div className="cn-scout-head"><Faces name={p.name}/><div><strong>{p.name}</strong><span>{[rivalTendency(p.name)?.label,all&&`${all.won}–${all.lost} head-to-head`,rec&&`${rec.won}–${rec.lost} fixed-plan sets`,streak].filter(Boolean).join(' · ') || 'No scouting record'}</span></div></div><RivalStars stars={p.stars}/></li>;};
   return <div className="cn-booklet" data-testid="cw-rival-book">
-    {featured&&<article className="cn-matchup" data-testid={`cw-book-${featured.name}`}>
+    {featured&&<article className="cn-matchup" data-testid={`cw-book-${featured.name}`} data-rival-identity={featuredAccent ? featured.name : undefined} style={featuredAccent}>
       <div className="cn-matchup-kicker">
-        <small>{!lead?'Latest in this book':lead.met?'Meet again':'New matchup'}</small>
+        <small>{!lead?'Latest in this book':featuredRecord || lead.met ? 'Meet again' : 'On the draw'}</small>
         {featuredTendency&&<span className="cn-rival-style-pill" data-testid="cn-rival-style">{featuredTendency.label}</span>}
       </div>
       <div className="cn-matchup-title"><Faces name={featured.name}/><strong>{featured.name}</strong></div>
@@ -50,7 +54,8 @@ function MatchNotebook({state,world,onGo,book}:BookProps & {book:readonly BookPa
         <span><b>{featuredRecord.lost}</b><small>Lost</small></span>
         <span className="cn-h2h-bar" aria-hidden="true"><i style={{width:`${winShare}%`}}/></span>
       </div>}
-      <span className="cn-matchup-last">{score(featured)}{featuredMemory?.run!==undefined&&featuredMemory.run<=-2? ` · ${-featuredMemory.run} losses in a row`:''}</span>
+      {introduction ? <RivalVoice name={featured.name} speech={introduction} testId="cn-rival-voice" />
+        : <span className="cn-matchup-last">{score(featured)}{featuredMemory?.run!==undefined&&featuredMemory.run<=-2? ` · ${-featuredMemory.run} losses in a row`:''}</span>}
       <div className="cn-rival-progress" data-testid="cn-rival-progress" role="group" aria-label={`Ways to beat them: ${featured.stars.length} of ${STARS.length} done`}>
         <small>Beat them <b>{featured.stars.length}/{STARS.length} ways</b></small>
         <ul>{STARS.map(s=>{const [Icon,name]=MARK[s],won=featured.stars.includes(s);return <li key={s} data-won={won||undefined} aria-label={`${name}: ${won?'done':'not yet'}`}><Icon size={17} strokeWidth={2.6} aria-hidden="true"/><span>{name}</span></li>;})}</ul>

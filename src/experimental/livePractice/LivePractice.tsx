@@ -2258,6 +2258,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             ? `, ${pointsName} ${hud.set.points.join('–')}` : ''}`}>
             {clubExhibitionLabel && <small className="live-club-exhibition-label" data-testid="live-club-exhibition-label">{clubExhibitionLabel}</small>}
             {premiumHud ? <PremiumScore paired={clubhouseHud} beat={clubhouseHud ? scoreBeat(hud.phase, hud.set, hud.result?.winner, hud.gameBeat) : undefined}
+              careerRival={englishCareerCourt && loadedSetup?.source === 'career' && !rankedCourt && !clubExhibition}
               own={scoreSides?.own ?? translated('You', 'Вы')} opponent={scoreSides?.opponent ?? (enhancedCourt ? farName : undefined)} games={threePoints && hud.set && !hud.set.winner ? [Number(hud.set.points[0]), Number(hud.set.points[1])] : [hud.near, hud.far]} until={threePoints ? translated('First to 3', 'До 3 очков') : undefined}
               points={hud.set && !threePoints ? { values: hud.set.points, label: hud.set.tieBreak ? translated('TB', 'ТБ') : goldenPoint ? translated(phoneCourt ? DECIDING_SHORT : 'GP', 'ЗО') : translated('Pts', 'Очки'), tieBreak: hud.set.tieBreak, golden: goldenPoint } : undefined} />
               : <>

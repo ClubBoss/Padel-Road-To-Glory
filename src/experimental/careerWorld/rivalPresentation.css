@@ -1,0 +1,77 @@
+.rival-voice {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  min-width: 0;
+  color: var(--cn-text, #f2ede0);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.rival-voice strong {
+  color: var(--rival-accent, #e9d4ad);
+  margin-inline-end: 3px;
+}
+
+.rival-voice img {
+  flex: none;
+  border: 1px solid var(--rival-accent, #e9d4ad);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.rival-matchday-voice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+  margin: 5px var(--cn-gutter, 12px) 0;
+  padding: 4px 8px;
+  border-inline-start: 2px solid var(--rival-accent, #d8ac8b);
+  background: #101c22e6;
+  color: #cdcfc5;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.rival-matchday-voice > span {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.living-result .rival-voice {
+  flex-wrap: nowrap;
+  justify-content: center;
+  text-align: start;
+  padding-block: 2px;
+}
+
+.cn-booklet [data-rival-identity] .cw-book-faces img:first-child,
+.cd-draw [data-rival-identity] .cr-faces img:first-child {
+  border-color: var(--rival-accent, #6d888b);
+}
+
+.cn-booklet [data-rival-identity] .cn-matchup-title strong,
+.living-result [data-rival-identity] > strong {
+  color: var(--rival-accent, var(--cn-text));
+}
+
+
+@media (prefers-reduced-motion: no-preference) {
+  .rival-voice[data-gesture='nod'] img {
+    animation: rival-nod 320ms ease-in-out both;
+  }
+  .rival-voice[data-gesture='lift'] img {
+    animation: rival-lift 300ms ease-out both;
+  }
+}
+
+@keyframes rival-nod {
+  45% { transform: translateY(2px) rotate(7deg); }
+}
+
+@keyframes rival-lift {
+  40% { transform: translateY(-3px); }
+}

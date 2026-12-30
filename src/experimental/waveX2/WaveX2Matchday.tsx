@@ -111,6 +111,8 @@ import { livePairPlan } from './livePairPlan';
 import './livingMatchday.css';
 import './premiumPilotMatchday.css';
 import '../careerWorld/courtNoirMatch.css';
+import { RivalVoice, rivalAccent } from '../careerWorld/RivalVoice';
+import { rivalEncounter } from '../careerWorld/rivalPresentation';
 import '../careerWorld/screensPolish.css';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { premiumSport4Enabled } from '../longTerm/flag';
@@ -898,6 +900,10 @@ export function WaveX2Matchday({
           <MatchdayTrainingCommitment state={state} ru={ru} t={t}
             earthRemainingMs={clubhouse && !disabled ? earthRemainingMs : undefined} />}
   </>;
+  const presentRival = courtNoir && !ru && showMatch && !invalid && !arenaEvent && !tour && Boolean(rivalName);
+  const pairAccent = presentRival ? rivalAccent(rivalName) : undefined;
+  const encounter = presentRival && !draft
+    ? rivalEncounter(state, rivalName, rivalHistory?.(rivalName)?.last) : undefined;
   const matchupProgram = <>
       <header className={`x2-split${matchProgram ? " match-program" : ""}${firstLiveGuide && !premiumOrdinary ? " has-first-live-help" : ""}`} data-testid={matchProgram ? "wx-match-program" : undefined}>
         <div>
@@ -911,7 +917,7 @@ export function WaveX2Matchday({
           <h2 className="x2-title" data-testid="wx-format-title">{formatTitle}</h2>
           {(worldFormat || prize || arenaTag) && <div className="cw-match-tags">{arenaTag && <p className="cw-format" data-testid="cw-arena-step">{arenaTag}</p>}{worldFormat && <p className="cw-format" data-testid="cw-match-format" data-format={worldFormat}>{FORMAT_NAME[worldFormat][ru ? 1 : 0]}</p>}<WinPrize prize={prize} /></div>}
           {premiumOrdinary && compactClubStakes && <p className="pv-match-purpose" data-testid="pv-match-purpose">{compactClubStakes}</p>}
-          {premiumScene && !arenaEvent && !invalid && !selectedVeteran && (() => { const line = ticketRecord(state, intent?.rivalName ?? draft?.rivalName, ru);
+          {!encounter?.history && premiumScene && !arenaEvent && !invalid && !selectedVeteran && (() => { const line = ticketRecord(state, intent?.rivalName ?? draft?.rivalName, ru);
             return line && <p className="pv-match-record" data-testid="pv-match-record" data-tone={line.tone}>{line.text}</p>; })()}
           {!premiumOrdinary && !firstLiveGuide && programStakes}
         </div>
@@ -949,7 +955,7 @@ export function WaveX2Matchday({
           </div>
         </div>
         <span className="x2-vs-mark" aria-hidden="true">VS</span>
-        <div className="x2-side is-rival">
+        <div className="x2-side is-rival" data-rival-identity={pairAccent ? rivalName : undefined} style={pairAccent}>
           {matchProgram && !premiumScene && <span className="match-program-role">{t("Opposing pair", "Соперники")}</span>}
           <div className="x2-side-art">
             {isX3 ? (
@@ -965,6 +971,10 @@ export function WaveX2Matchday({
         </div>
         {!premiumOrdinary && partnerReview}
       </section>}
+      {encounter && (encounter.speech || encounter.history) && <div className="rival-matchday-voice" style={pairAccent}>
+        {encounter.speech && <RivalVoice name={rivalName} speech={encounter.speech} testId="wx-rival-opening" />}
+        {encounter.history && <span data-testid="wx-rival-encounter">{encounter.history}</span>}
+      </div>}
       {groundVenue !== undefined ? <MatchStakes ground={groundVenue} call={call ? crownDue : undefined}>{premiumOrdinary ? titlePick : crownDue && !call && !draft && !tour && <button type="button" className="x2-btn is-quiet pv-title-choice" data-testid="cn-stakes-crown" disabled={livePreparationBusy} onClick={() => choose({ kind: 'call' })}><Crown size={13} aria-hidden="true" />Crown set</button>}</MatchStakes> : <>
         {call && crownDue && <CrownBand call={crownDue} />}
         {ground !== undefined && groundCard?.(rivalName, ground)}</>}
