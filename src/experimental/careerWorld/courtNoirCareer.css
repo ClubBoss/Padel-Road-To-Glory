@@ -2087,3 +2087,62 @@
 .cn-mastery-glance[data-both] .cn-mastery-art{display:flex;width:100px;gap:8px;background:none}
 @media(max-height:600px) and (orientation:portrait){.cn-crown-scene{min-height:166px}.cn-crown-pair>img{width:76px;height:76px;margin-bottom:46px}}
 @media(max-width:340px){.cn-crown-pair>img{width:64px;height:64px;margin-bottom:58px}}
+
+/* Post-Crown Season & Championship Road: clear earned vs locked truth,
+ * cohesive gold road selection (no clashing lime underline), and framed ranking card. */
+.cn-championship-road [data-testid='cw-event'][data-state='locked'] .cn-season-hero .cw-event-badge {
+  background: rgba(16, 28, 34, 0.88);
+  border-color: rgba(168, 186, 192, 0.44);
+  color: #c2d2d6;
+}
+.cn-championship-road [data-testid='cw-event'][data-state='open'] .cn-season-hero .cw-event-badge {
+  background: rgba(58, 44, 16, 0.92);
+  border-color: rgba(244, 202, 108, 0.78);
+  color: #ffeab6;
+}
+.cn-championship-road [data-testid='cw-event'][data-state='playing'] .cn-season-hero .cw-event-badge {
+  background: rgba(18, 54, 48, 0.92);
+  border-color: rgba(126, 232, 207, 0.78);
+  color: #d6fff4;
+}
+.x2 .cn-trophy-road li > button[aria-pressed='true'] {
+  border-radius: 10px 10px 0 0;
+  background: radial-gradient(ellipse at 50% 38%, rgba(240, 202, 112, 0.24), transparent 74%);
+  box-shadow: inset 0 -3px 0 #f0ca70;
+}
+.x2 .cn-trophy-road li > button[aria-pressed='true']::after {
+  display: none;
+}
+.x2 .cn-championship-road .cn-world-rank {
+  border: 1px solid rgba(139, 117, 77, 0.48);
+  border-radius: 12px;
+  background: linear-gradient(148deg, rgba(30, 50, 54, 0.9), rgba(16, 30, 35, 0.95));
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  padding: 10px 12px;
+  gap: 10px;
+}
+.x2 .cn-championship-road .cn-world-rank .cw-person {
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(240, 202, 112, 0.56);
+}
+.x2 .cn-championship-road .cn-world-rank strong {
+  font-size: 22px;
+}
+.x2 .cn-championship-road .cn-book-fold {
+  border: 1px solid rgba(120, 154, 162, 0.28);
+  border-radius: 11px;
+  background: rgba(18, 34, 40, 0.72);
+  padding: 0 11px;
+}
+.x2 .cn-championship-road .cn-book-fold > summary {
+  min-height: 44px;
+}
+.x2 .cn-crown-lead .cn-crown-road {
+  background: rgba(10, 21, 25, 0.46);
+  border-top: 1px solid rgba(240, 202, 112, 0.16);
+}
+.x2 .cn-crown-lead .cn-crown-road img {
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55));
+}

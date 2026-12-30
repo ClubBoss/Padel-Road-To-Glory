@@ -9,7 +9,7 @@ const Faces = ({ name }: { name: string }) => <span className="cw-crown-faces" a
 /** Four small marks: the games taken off a pair that still stands. */
 export const Games = ({ have }: { have: number }) => <span className="cw-list-games" role="img" aria-label={`${have} of ${PAIR_GAMES} games taken`}>{Array.from({ length: PAIR_GAMES }, (_, i) => <i key={i} data-on={i < have || undefined} />)}</span>;
 const Row = ({ row, next }: { row: ListRow; next: boolean }) => <li data-beaten={row.beaten || undefined} data-next={next || undefined}>
-  <b className="x2-num">{row.no}</b><span><strong>{row.pair.name}</strong><small>{next ? `Next on list · ${row.home}` : row.home}{row.round === 1 && !row.beaten && row.games > 0 && <Games have={row.games} />}</small></span>
+  <b className="x2-num">{row.no}</b><Faces name={row.pair.name} /><span><strong>{row.pair.name}</strong><small>{next ? `Next on list · ${row.home}` : row.home}{row.round === 1 && !row.beaten && row.games > 0 && <Games have={row.games} />}</small></span>
   {row.beaten ? <Check size={18} strokeWidth={3} role="img" aria-label="Beaten" /> : <span />}</li>;
 
 /** Rivals' book: the whole list of pairs of this world, how far it has come and who is next. */

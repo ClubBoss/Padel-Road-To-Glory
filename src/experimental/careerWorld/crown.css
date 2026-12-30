@@ -25,7 +25,7 @@
 .cw-list-bar { display: block; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .14); overflow: hidden; } .cw-list-bar i { display: block; height: 100%; background: #ffd447; }
 .cw-club-board .cw-list ul, .cw-list ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .cw-list li { display: grid; grid-template-columns: 30px minmax(0, 1fr) 20px; align-items: center; gap: 8px; min-height: 36px; font-size: 14px; }
-.cw-list li > b { text-align: right; color: #9fc4d8; } .cw-list li > span:nth-child(2) { display: grid; min-width: 0; line-height: 1.25; } .cw-list li small { font-size: 12px; color: #d5e4ea; }
+.cw-list li > b { text-align: right; color: #9fc4d8; } .cw-list li > span:nth-child(3) { display: grid; min-width: 0; line-height: 1.25; } .cw-list li small { font-size: 12px; color: #d5e4ea; }
 .cw-list li[data-next] > b, .cw-list li[data-next] strong { color: #ffd447; } .cw-list li[data-beaten] > svg { color: #7fe0a0; }
 .cw-list-mark { font-size: 13px; color: #d5e4ea; }
 .cw-list-games { display: inline-flex; gap: 2px; margin-left: 8px; vertical-align: 1px; } .cw-list-games i { width: 7px; height: 7px; border-radius: 2px; background: rgba(255, 255, 255, .22); } .cw-list-games i[data-on] { background: #ffd447; }
@@ -50,3 +50,69 @@
 .cw-list summary > svg:last-child { margin-left:auto; flex:none; color:#a9c0ca; }
 .cw-list summary > b + svg:last-child { margin-left:0; }
 .cw-list details[open] > summary > svg:last-child { transform:rotate(90deg); }
+
+/* Post-Crown visual road: portrait-led 81-pair ladder & milestone framing. */
+.cw-list {
+  gap: 8px;
+  padding: 10px 11px;
+  border-color: rgba(139, 174, 186, 0.34);
+  background: linear-gradient(168deg, rgba(24, 42, 48, 0.94), rgba(14, 26, 32, 0.96));
+}
+.cw-list li {
+  grid-template-columns: 22px auto minmax(0, 1fr) 18px;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 6px 4px 4px;
+  border-radius: 9px;
+}
+.cw-list li > .cw-crown-faces {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.cw-list li > .cw-crown-faces img {
+  width: 30px;
+  height: 30px;
+  border: 1.5px solid rgba(176, 206, 210, 0.38);
+}
+.cw-list li > .cw-crown-faces img + img {
+  margin-left: -10px;
+}
+.cw-list li[data-next] > .cw-crown-faces img {
+  border-color: #f0ca70;
+}
+.cw-list details li {
+  min-height: 38px;
+}
+.cw-list details li > .cw-crown-faces img {
+  width: 24px;
+  height: 24px;
+}
+.cw-list details li > .cw-crown-faces img + img {
+  margin-left: -8px;
+}
+.cw-list li > span:nth-child(3) {
+  display: grid;
+  min-width: 0;
+  line-height: 1.22;
+}
+.cw-list .cw-list-milestone {
+  padding: 6px 9px;
+  border-radius: 9px;
+  background: rgba(10, 20, 25, 0.56);
+  border: 1px solid rgba(240, 202, 112, 0.24);
+}
+.cw-list .cw-list-milestone > b {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(240, 202, 112, 0.14);
+  font-size: 12px;
+}
+.cw-list > details > summary {
+  padding: 0 10px;
+  border-radius: 10px;
+  background: rgba(14, 28, 34, 0.72);
+  border: 1px solid rgba(140, 176, 184, 0.26);
+  font-weight: 650;
+  color: #edf4f6;
+}
