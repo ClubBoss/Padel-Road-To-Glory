@@ -130,7 +130,7 @@ export default function WatchRallyPlayer({record,locale}:{record:LiveMatchRecord
       aria-label={ru?'Записанный розыгрыш на корте':'Recorded rally on court'}
       style={{display:'block',width:'100%',height:'min(48dvh, 22rem)',marginTop:6,borderRadius:12,background:'#13292c'}}/>
     <div className="recorded-rally-transport" role="group" aria-label={ru ? undefined : 'Playback'} style={{display:'flex',gap:6,alignItems:'center',flexWrap:'wrap',marginBlockStart:6}}>
-      <button type="button" data-testid="recorded-rally-play" className="x2-btn" style={{minHeight:44}} onClick={()=>{
+      <button type="button" data-testid="recorded-rally-play" className="x2-btn" style={{minHeight:44,minWidth:64}} onClick={()=>{
         if(done){elapsed.current=0;setSecond(0)}setPlaying(!playing);
       }}>{playing?(ru?'Пауза':'Pause'):done?(ru?'Ещё раз':'Replay'):(ru?'Смотреть':'Play')}</button>
       <button type="button" aria-label={ru?'Скорость воспроизведения':'Playback speed'} className="x2-btn is-quiet" style={{minHeight:44,minWidth:44}}
