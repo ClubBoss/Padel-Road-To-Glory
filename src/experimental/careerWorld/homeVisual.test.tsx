@@ -226,3 +226,14 @@ it('shows a real coach appointment on the ordinary room hotspot, not an invented
   expect(ordinaryCoachStatus({...active, livingV1:freshLiving()})).toBeUndefined();
   expect(show(active, false)).not.toContain('Coach 0:');
 });
+
+it('marks the real pending room delivery for a separate active-workout badge position in every home', () => {
+  for(let tier=0;tier<8;tier++){
+    const show=(boxed:boolean)=>renderToStaticMarkup(<HomeRoom tier={tier} plate={null} hero={null}
+      life={{...life('pushups'), living:{...life('pushups').living!,boxed}}} disabled={false}
+      onGear={()=>{}} onTrain={()=>{}} t={t} noir/>);
+    expect(show(true)).toContain('data-boxed="true"');
+    expect(show(true)).toContain('data-testid="lh-badge"');
+    expect(show(false)).not.toContain('data-boxed=');
+  }
+});

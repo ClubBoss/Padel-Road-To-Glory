@@ -157,7 +157,7 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, equipped,
 
   const things: readonly Thing[] = living ? [...THINGS[plateTier]!.filter(x => x.does !== 'train'), { does: 'train', x: MATS[plateTier]![0], y: MATS[plateTier]![1] - 9, w: 34, h: 18 }] : THINGS[plateTier]!;
   const nail = NAIL[Math.max(0, Math.min(NAIL.length - 1, tier))]!;
-  return <div className="cw-room" data-tier={tier} data-light={dayLight(new Date().getHours())} data-resting={lying || undefined}>
+  return <div className="cw-room" data-tier={tier} data-light={dayLight(new Date().getHours())} data-resting={lying || undefined} data-boxed={living?.boxed || undefined}>
     {plate}{details}
     {life.keepsake && <button type="button" className="cw-nail" data-testid="cw-room-keepsake" disabled={disabled || !life.keepsake.onOpen} aria-label={life.keepsake.given ? 'The raffle ticket' : 'The racket with a duck'}
       style={{ left: `${nail[0]}%`, top: `${nail[1]}%` }} onClick={life.keepsake.onOpen}>{life.keepsake.given ? <RaffleTicket /> : <DuckRacket peel={life.keepsake.peel} />}</button>}
