@@ -64,5 +64,6 @@ export function SavingChip({ saving, showGymStep = false, disabled = false, onOp
     aria-label={`Saving for ${saving.name}, ${Math.floor(have * 100)}%. ${word}`} onClick={e => onOpen?.(e.detail === 0)}>
     <span className="cw-saving-art" style={saving.art ? { backgroundImage: `url("${saving.art}")` } : undefined} />
     <span className="cw-saving-bar" aria-hidden="true"><i style={{ width: pc(have) }} /><i style={{ width: pc(soon) }} /></span>
+    {saving.kind === 'home' && saving.short > 0 && <small className="cw-saving-what">Next home</small>}
     <b className="x2-num">{word}</b></button>;
 }

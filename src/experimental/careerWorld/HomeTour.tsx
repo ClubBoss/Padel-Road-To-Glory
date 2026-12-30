@@ -17,7 +17,7 @@ export function HomeTour({ tier, tiers, disabled = false }: { tier: number; tier
     if (list && to instanceof HTMLElement) list.scrollTo({ left: to.offsetLeft - list.offsetLeft, behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant' });
   };
   const said = (index: number) => index === tier ? 'You live here' : index < tier ? 'You lived here' : index === tier + 1 ? 'Next home' : undefined;
-  return <><button type="button" className="cn-home-tier" data-testid="cn-home-tour-open" aria-label={`Home ${tier + 1} of ${tiers}. See all homes`} disabled={disabled} onClick={() => { openSheet(sheet.current); show(tier, false); }}>{tier + 1}/{tiers}<ChevronRight size={13} aria-hidden="true" /></button>
+  return <><button type="button" className="cn-home-tier" data-testid="cn-home-tour-open" aria-label={`Home ${tier + 1} of ${tiers}. See all homes`} disabled={disabled} onClick={() => { openSheet(sheet.current); show(tier, false); }}>Home {tier + 1}/{tiers}<ChevronRight size={13} aria-hidden="true" /></button>
     <Sheet ref={sheet} id="cn-home-tour" title="Your road of homes">
       <ul className="cn-homes" ref={row} tabIndex={0} aria-label="All homes">{homes.map(home => <li key={home.tier} data-here={home.tier === tier || undefined} data-later={home.tier > tier || undefined}>
         <figure><span className="cn-homes-art"><img src={home.plate.src} alt="" width={768} height={768} loading="lazy" decoding="async" /><HomeEvolutionDetails tier={home.tier} authored={home.authored} /></span>

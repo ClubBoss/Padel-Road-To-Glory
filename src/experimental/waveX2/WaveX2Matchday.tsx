@@ -136,6 +136,7 @@ export { livingArenaAvailable } from './waveX2Model';
 export function WaveX2Matchday({
   courtNoir = false,
   friendly,
+  practiceOpen = true, onPracticeLook,
   sponsorChallenge,
   clubRevisitPicker,
   rivalMemory, rivalStars, groundCard,
@@ -205,6 +206,7 @@ export function WaveX2Matchday({
   skillPoints,
 }: {
   courtNoir?: boolean;
+  /** A new career meets the practice hall after its first sets. */ practiceOpen?: boolean; onPracticeLook?: () => void;
   /** Friendly sets without rewards or risk, in the Practice sheet. */ friendly?: Readonly<{ pairs: readonly FriendlyPair[]; start: (pair: FriendlyPair, opener: HTMLButtonElement, keyboard: boolean) => void }>;
   /** Earned skill points not spent yet, and the way to where they are spent. Optional: play never waits for it. */
   skillPoints?: Readonly<{ count: number; open: (keyboard: boolean) => void }>;
@@ -1004,9 +1006,9 @@ export function WaveX2Matchday({
     <BarChart3 size={18} aria-hidden="true" />{noirPlan ? 'Scout rivals' : 'You and them'}</button>;
   const prepareButton = calm && prepared && <button type="button" data-testid="cw-prepare-open" aria-haspopup="dialog" onClick={() => openSheet(prepareSheet.current)}>
     <Users size={18} aria-hidden="true" />Match preparation</button>;
-  const mayPractice = careerWorldPage() && !quickRunning && !finished && Boolean(livePairRpg), hub = Boolean(noirPlan && mayPractice);
+  const mayPractice = practiceOpen && careerWorldPage() && !quickRunning && !finished && Boolean(livePairRpg), hub = Boolean(noirPlan && mayPractice);
   const practiceAction = mayPractice && <button type="button" className="cw-practice-open" data-testid="cw-practice-open" ref={practiceButton} disabled={disabled || pending}
-    aria-haspopup={hub ? 'dialog' : undefined} onClick={hub ? () => openSheet(practiceHub.current) : openPractice}>
+    aria-haspopup={hub ? 'dialog' : undefined} onClick={() => { onPracticeLook?.(); if (hub) openSheet(practiceHub.current); else openPractice(); }}>
     <Target size={18} aria-hidden="true" />{hub || ru ? 'Practice' : 'General practice'} <small>{hub ? friendly?.pairs.length ? 'Shots · friendly set' : 'Shots · free rally' : '30 s · no score'}</small></button>;
   const tacticAction = (premiumOrdinary || premiumTitlePrep && careerWorldPage()) && <p className="pv-tactic-action" aria-live="polite" data-testid="pv-tactic-action">
     {careerWorldPage() ? WORLD_PLAN_HINT[lang][displayPlan] : displayPlan === 'net_pressure' ? t('Look to move up and take the net.', 'Старайтесь занять позицию у сетки.')
