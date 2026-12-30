@@ -207,3 +207,33 @@ export function validDaily(raw: unknown, matchSeq: number): raw is DailyBlock {
     Array.isArray(last.moved) && last.moved.length <= DAILY_MAX && last.moved.every(isKind) &&
     (last.mark === undefined || (WEEK_MARKS as readonly number[]).includes(last.mark)) && (last.big === undefined || last.big === true);
 }
+
+/** Weekly activity. Credit only verified Live settlements, in the ordinary career.
+ * A new local day may count once; missed days are never backfilled or subtracted. */
+export type WeeklyReturn = Readonly<{ v: 1; lastSeq: number; days: readonly number[]; best: number }>;
+export const freshWeeklyReturn = (): WeeklyReturn => ({ v: 1, lastSeq: 0, days: [], best: 0 });
+export function recordWeeklyDay(saved: WeeklyReturn, day: number, seq: number): WeeklyReturn {
+  if (!int(seq, 1) || seq <= saved.lastSeq || !int(day)) return saved;
+  const last = saved.days.at(-1);
+  if (last !== undefined && day <= last) return { ...saved, lastSeq: seq };
+  const days = last !== undefined && weekOf(day) === weekOf(last) ? [...saved.days, day] : [day];
+  return { v: 1, lastSeq: seq, days, best: Math.max(saved.best, days.length) };
+}
+export function weeklyDays(saved: WeeklyReturn, day: number): number {
+  const last = saved.days.at(-1);
+  return last === undefined || weekOf(day) > weekOf(last) ? 0 : saved.days.length;
+}
+export function validWeeklyReturn(raw: unknown, seq: number): raw is WeeklyReturn {
+  if (!obj(raw) || raw.v !== 1 || !int(raw.lastSeq, 0, seq) || !int(raw.best, 0, 7) || !Array.isArray(raw.days)) return false;
+  const { days, lastSeq, best } = raw as unknown as WeeklyReturn;
+  return days.length <= 7 && days.length <= lastSeq && best >= days.length &&
+    (lastSeq === 0 ? !days.length && best === 0 : days.length > 0 && best > 0) &&
+    days.every((d, i) => int(d) && weekOf(d) === weekOf(days[0]!) && (i === 0 || d > days[i - 1]!));
+}
+/** Preview is conditional on the current board/career staying as it is. Uses its actual legal roll,
+ * not the number of new tasks ordinarily dealt. No changes are persisted merely by looking. */
+export function tomorrowPreview(board: DailyBlock, ctx: DailyContext, day: number) {
+  const next = rollDaily(board, ctx, day + 1);
+  return { newTasks: next.open.filter(row => !board.open.some(old => old.k === row.k)).length,
+    waiting: next.open.length, newWeek: next.week.no > board.week.no };
+}

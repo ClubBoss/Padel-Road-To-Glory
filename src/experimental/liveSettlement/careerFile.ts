@@ -26,6 +26,10 @@ export type FoundCareer = Readonly<{ copy: CareerCopy; id: number; glance: Caree
 const record = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
 /** The two careers of one phone never take each other's copies. */
+/** The isolated Weekly Return TEST is not an ordinary or Living copy. */
+function weeklyTestCopy(career: string): boolean {
+  try { const payload=JSON.parse(JSON.parse(career).payload); return record(payload.inc?.world) && Object.hasOwn(payload.inc.world,'weeklyReturnV1'); } catch { return false; }
+}
 const isTrial = (db: string) => db.endsWith(LIVING_HOME_DB_SUFFIX);
 export const MAIN_FILE = 'padel-career', TRIAL_FILE = 'padel-living-home';
 const OWN_NOTES = [...['sealed_cases', 'home_cards', 'side', 'shot_stars'].map(name => `padel_rtg_career_world_${name}_v1`), 'padel_rtg_living_delivery_v1'];
@@ -68,6 +72,7 @@ export function readCareerFile(db: string, text: string, decode: (career: string
   if (file.v !== 1) return { problem: 'version' };
   if (typeof file.career !== 'string' || !whole(file.career)) return { problem: 'damaged' };
   // Only a trial career carries this block, and it is readable through every layer of the save.
+  if (weeklyTestCopy(file.career)) return { problem: 'version' };
   const living = file.career.includes('livingV1');
   if (living !== isTrial(db)) return { problem: living ? 'living' : 'main' };
   const save = decode(file.career);
@@ -125,6 +130,7 @@ export function careerFiles(career: Career, db: string, build: string, onRestore
     async before() { return found((await career.readStored(KEPT_CAREER))?.payload); },
     async restore({ copy, id }) {
       try {
+        if (weeklyTestCopy(copy.career)) return false;
         // Another tab may write between the read and the replacement; nothing is lost, the newer row is read and kept instead.
         for (let i = 0; i < 3; i += 1) {
           const row = await career.readStored(), text = row && pack(row, Date.now());
