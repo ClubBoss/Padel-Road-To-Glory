@@ -266,3 +266,21 @@ it('scopes the new story dialog to English Court Noir, retaining one line and Ne
   expect(render(true,false)).toContain('data-cn-story="true"');
   expect(render(true,false)).toContain('cw-scene-dialogue');
 });
+
+describe('Passive awards and sporting memories',()=>{
+  it('keeps prospective milestone totals fixed and never requires a deliberate setback',()=>{
+    const early=achievements(state,inc,undefined);
+    const lateInc={...inc,world:{...inc.world!,seq:8,rivals:{'Rafa & Bea':{first:[4,0,0,2] as const,last:[8,1,2,0] as const,best:[8,1,2,0] as const,worst:[4,0,0,2] as const,run:1,broke:[8,4] as const,plans:{}}},moments:[['gap-3',8] as const,['lead:Rafa & Bea',8] as const,['skill-long',8] as const]}};
+    const later=achievements({...state,matchSeq:8},lateInc,undefined);
+    for (const set of [early,later]) {
+      expect(set.flatMap(x=>x.next).every(x=>!(/^(revenge|settled|lead|mirror|comeback|marathon)-/.test(x.id)))).toBe(true);
+      expect(set.every(x=>x.earned.length===x.done)).toBe(true);
+    }
+    expect(early.map(x=>x.total)).toEqual(later.map(x=>x.total));
+    const memories=later.flatMap(x=>x.memories);
+    expect(memories.map(x=>x.id)).toEqual(expect.arrayContaining(['revenge-2-1','revenge-4-1','lead-1','comeback-1','mirror-1','marathon-1']));
+    expect(memories.every(x=>x.done && x.seq===8 && !x.goal)).toBe(true);
+    expect(later.flatMap(x=>x.earned).find(x=>x.id==='clean-1')?.title[0]).not.toContain('4:0');
+    expect(early.flatMap(x=>x.next).find(x=>x.id==='clean-1')?.title[0]).not.toContain('4:0');
+  });
+});

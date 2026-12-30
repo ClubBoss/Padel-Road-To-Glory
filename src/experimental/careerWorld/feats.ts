@@ -15,6 +15,9 @@ import { LIST_MARK, pairList } from './ladder';
  */
 export type FeatShelf = 'character' | 'tactics' | 'team' | 'life';
 export type PlayFeat = Readonly<{ id: string; shelf: FeatShelf; title: Pair; have: number; need: number; /** The set it was done in, when it is known. */ seq?: number; go?: HorizonGoal['route'] }>;
+/** Retrospective sporting memories, never a prospective task or completion target. */
+export const isMemoryFeat = (id: string): boolean => /^(comeback|revenge|settled|lead|mirror|marathon)-/.test(id);
+const bothText = (text: string): Pair => [text,text];
 const PLANS: readonly MatchPlan[] = ['balanced', 'net_pressure', 'patient_defense'];
 const plansWon = (r: RivalMemory) => PLANS.filter(p => (r.plans[p]?.[0] ?? 0) > 0).length;
 /** How many of the three plans have beaten the pair that came closest to all three. */
@@ -25,34 +28,38 @@ export function playFeats(state: DeltaState, world: WorldBlock): readonly PlayFe
   /** One award per step; `dates` holds the set of every single event, so the third one is dated by the third set. */
   const steps = (shelf: FeatShelf, id: string, needs: readonly number[], have: number, title: (n: number) => Pair, go?: HorizonGoal['route'], dates?: readonly number[]) => {
     const sorted = dates && [...dates].sort((a, b) => a - b);
-    for (const need of needs) { const seq = have >= need ? sorted?.[need - 1] : undefined; out.push({ id: `${id}-${need}`, shelf, title: title(need), have: Math.min(have, need), need, ...(seq ? { seq } : {}), ...(go ? { go } : {}) }); }
+    for (const need of needs) { const seq = have >= need ? sorted?.[need - 1] : undefined; out.push({ id: `${id}-${need}`, shelf, title: title(need), have: Math.min(have, need), need, ...(seq ? { seq } : {}), ...(go && !isMemoryFeat(id+'-') ? { go } : {}) }); }
   };
   const at = (test: (id: string) => boolean) => moments.filter(m => test(m[0])).map(m => m[1]);
   // Character: what happened when a set or a rivalry was going the wrong way.
   const back = moments.find(m => m[0].startsWith('gap-') && Number(m[0].slice(4)) >= WON_FROM);
-  steps('character', 'comeback', [1], back ? 1 : 0, () => ['Win from 0:3 down', 'Выиграть со счёта 0:3'], 'match', back && [back[1]]);
-  for (const losses of [2, 4]) { const hit = rivals.flatMap(r => r.broke && r.broke[1] >= losses ? [r.broke[0]] : []); steps('character', `revenge-${losses}`, [1], hit.length, () => [`Beat a pair after ${losses} losses in a row`, `Победить после ${losses} поражений подряд`], 'match', hit); }
+  steps('character', 'comeback', [1], back ? 1 : 0, () => ['Won from three games down', 'Выиграть со счёта 0:3'], 'match', back && [back[1]]);
+  for (const losses of [2, 4]) { const hit = rivals.flatMap(r => r.broke && r.broke[1] >= losses ? [r.broke[0]] : []); steps('character', `revenge-${losses}`, [1], hit.length, () => [`Broke a ${losses}-loss streak`, `Победить после ${losses} поражений подряд`], 'match', hit); }
   const broke = rivals.flatMap(r => r.broke ? [r.broke[0]] : []), lead = at(id => id.startsWith('lead:'));
-  steps('character', 'settled', [5, 10], broke.length, n => [`Settle the score with ${n} pairs`, `Вернуть долг парам: ${n}`], 'match', broke);
-  steps('character', 'lead', [1, 3], lead.length, n => n === 1 ? ['Overtake a pair that led you', 'Обойти пару, которая вела'] : [`Overtake ${n} pairs that led you`, `Обойти пары, которые вели: ${n}`], 'match', lead);
+  steps('character', 'settled', [5, 10], broke.length, n => [`Turned around ${n} rivalries`, `Вернуть долг парам: ${n}`], 'match', broke);
+  steps('character', 'lead', [1, 3], lead.length, n => n === 1 ? ['Took the lead in a rivalry', 'Обойти пару, которая вела'] : [`Took the lead in ${n} rivalries`, `Обойти пары, которые вели: ${n}`], 'match', lead);
   const best = Math.max(world.streak?.[1] ?? 0, ...moments.filter(m => m[0].startsWith('run-')).map(m => Number(m[0].slice(4))));
   for (const need of [5, 10, 15]) { const seq = moments.filter(m => m[0].startsWith('run-') && Number(m[0].slice(4)) === need)[0]?.[1]; out.push({ id: `run-${need}`, shelf: 'character', title: [`${need} wins in a row`, `${need} побед подряд`], have: Math.min(best, need), need, ...(seq ? { seq } : {}), go: 'match' }); }
   steps('character', 'days', [7, 30, 100], new Set(world.days.map(d => d[1])).size, n => [`Play on ${n} different days`, `Играть в разные дни: ${n}`]);
 
+  // Two small automatic milestones from existing durable totals; no exact date is recorded.
+  steps('character', 'distinct-pairs', [3], Object.values(state.world?.rivals ?? {}).filter(r=>r.won>0).length, () => bothText('Three different pairs beaten'));
+  steps('life', 'first-drill', [1], Object.values(world.drills).reduce((n,count)=>n+count,0), () => bothText('First home workout'));
+
   // Tactics: the player's own choice of plan and the cleanest tennis it brought.
   const clean = rivals.flatMap(r => r.best && r.best[3] === 0 ? [r.best[0]] : []);
-  steps('tactics', 'clean', [1, 5, 15], clean.length, n => n === 1 ? ['Win a set 4:0', 'Выиграть сет 4:0'] : [`Win 4:0 over ${n} pairs`, `Обыграть 4:0 пары: ${n}`], 'match', clean);
+  steps('tactics', 'clean', [1, 5, 15], clean.length, n => n === 1 ? ['Win without dropping a game', 'Выиграть сет 4:0'] : [`Win without dropping a game against ${n} pairs`, `Обыграть 4:0 пары: ${n}`], 'match', clean);
   const all = rivals.filter(r => plansWon(r) === PLANS.length).length;
   out.push({ id: 'three-ways', shelf: 'tactics', title: ['Beat one pair with all three plans', 'Обыграть одну пару тремя планами'], have: mostPlansOnOnePair(world), need: 3, go: 'match' });
   steps('tactics', 'three-ways', [3, 8], all, n => [`Beat ${n} pairs with all three plans`, `Обыграть тремя планами пары: ${n}`], 'match');
   const each = Math.min(...PLANS.map(p => rivals.reduce((n, r) => n + (r.plans[p]?.[0] ?? 0), 0)));
   steps('tactics', 'every-plan', [5, 25, 60], each, n => [`${n} wins with each plan`, `Каждым планом по ${n} побед`], 'match');
   const answer = rivals.flatMap(r => r.worst && r.best && r.worst[2] === 0 && r.best[3] === 0 ? [Math.max(r.worst[0], r.best[0])] : []);
-  steps('tactics', 'mirror', [1], answer.length, () => ['Lose 0:4 to a pair and beat it 4:0', 'Проиграть паре 0:4 и выиграть 4:0'], 'match', answer);
+  steps('tactics', 'mirror', [1], answer.length, () => ['From shutout loss to clean win', 'Проиграть паре 0:4 и выиграть 4:0'], 'match', answer);
   steps('tactics', 'stars', [12, 24, 40], starTally(rivalBook(state, world)).have, n => [`${n} stars in the rivals' book`, `${n} stars in the rivals' book`], 'match');
   const errorless = at(id => id === 'skill-clean'), long = at(id => id === 'skill-long');
   steps('tactics', 'errorless', [1], errorless.length, () => ['Win a set on court without an error', 'Сет на корте без своих ошибок'], 'match', errorless);
-  steps('tactics', 'marathon', [1], long.length, () => ['Win a set on court with 150 shots of your own', 'Сет на корте: 150 своих ударов'], 'match', long);
+  steps('tactics', 'marathon', [1], long.length, () => ['Won with 150+ own shots', 'Сет на корте: 150 своих ударов'], 'match', long);
 
   // Team: partners are chosen, so sharing the road among them is a choice too.
   const mates = Object.values(world.mates ?? {}), pairs = state.athlete.story.pairHistory ?? {}, who = ['partner_mateo', 'partner_sofia', 'partner_lucas'];
