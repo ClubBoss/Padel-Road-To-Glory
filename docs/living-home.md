@@ -59,9 +59,17 @@ Second and third level of a technique need 15 and 20 in its attributes. Every mi
 
 A player who starts a short drill after every set in the old rules wins the titles at 8, 15, 20 and 28, so the home rules do not speed up an attentive career by much and slow down one that skips training. No number was changed.
 
+The whole road on court (`npm run career:road -- <career> 1 420 --new` and with `--home`; one or two careers each, so read it as a scale and not as an average), set at which each step is reached:
+
+| | Crown | National Cup | World Cup | World League I |
+| --- | --- | --- | --- | --- |
+| Home rules | 17 to 19 | 88 to 91 | 143 to 147 | 300 to 314 |
+| Without, short drill every sixth set | 23 | 101 | 167 | 241 |
+| Without, short drill after every set | 22 | 95 | 163 | 212 |
+
 ## Stand-ins and open points
 
-Push-ups and skipping rope now use four authored exercise frames, painted with the athlete’s current look and clothing; the rope is drawn between the handles. The remaining drills still move the standing athlete in code until their approved frames arrive; see [art-5-handover.md](art-5-handover.md). Equipment is painted (`public/assets/career-art/gym`) and changes its look at trainer levels 10, 50 and 100. The new look arrives in a box (see below). The road after the Crown was not played through with these demands. Not seen on a real phone.
+Push-ups and skipping rope now use four authored exercise frames, painted with the athlete’s current look and clothing; the rope is drawn between the handles. The remaining drills still move the standing athlete in code until their approved frames arrive; see [art-5-handover.md](art-5-handover.md). Equipment is painted (`public/assets/career-art/gym`) and changes its look at trainer levels 10, 50 and 100. The new look arrives in a box (see below). The road after the Crown has been walked by Auto only. Not seen on a real phone.
 
 Phone check: `LIVING=1 npx tsx scripts/qa/phone-careers.ts <folder>`, then `LIVING=1 CAREERS=<folder> node scripts/qa/phone-audit.mjs`.
 

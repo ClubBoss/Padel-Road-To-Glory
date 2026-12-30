@@ -108,7 +108,8 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    while(!set.finished){const p=set.newPoint();while(!p.result&&set.withinBudget(p)){p.step(null,null);courtClock.steps++;}courtClock.points++;set.complete(p);}
    const record=set.build(),reservation=ready.snapshot.save.reservation!;
    assert.equal(await career.write(ready.snapshot,{type:'checkpoint',checkpoint:set.checkpoint(),finished:record}),'applied');
-   const done=await career.settle(record,reservation);assert(done.status==='applied',`court settle ${done.status}`);
+   // The cases of the day count the same simulated days as the Quick path, not the one day the script runs in.
+   const done=await career.settle(record,reservation,life.season?(1+Math.floor(d.matchSeq/life.season))*86_400_000:undefined);assert(done.status==='applied',`court settle ${done.status}`);
    return (await career.open(seed)).save as IncSave;
  };
  const invest=(s:IncSave):IncSave=>{
