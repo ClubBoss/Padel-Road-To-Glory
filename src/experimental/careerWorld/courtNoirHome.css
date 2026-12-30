@@ -8,7 +8,7 @@
 }
 .x2[data-court-noir] #court-noir-home .x2-room {
   background:
-    radial-gradient(ellipse 64% 52% at 50% 54%, rgba(235, 168, 92, .11) 0%, rgba(28, 49, 55, .42) 52%, var(--cn-ink) 84%),
+    radial-gradient(ellipse 84% 68% at 50% 52%, rgba(235, 168, 92, .16) 0%, rgba(28, 49, 55, .48) 56%, var(--cn-ink) 92%),
     var(--cn-ink);
   overflow: visible;
 }
@@ -330,8 +330,8 @@
 .x2[data-court-noir] #court-noir-home .cw-room .x2-room-plate {
   /* Soft wide elliptical feather dissolves the opaque black corners of all 8 room
    * plates into #101c22 while keeping outer furniture, walls and corners crisp. */
-  -webkit-mask-image: radial-gradient(ellipse 62% 58% at 50% 51%, #000 76%, rgba(0, 0, 0, .82) 88%, transparent 100%);
-  mask-image: radial-gradient(ellipse 62% 58% at 50% 51%, #000 76%, rgba(0, 0, 0, .82) 88%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 68% 64% at 50% 51%, #000 80%, rgba(0, 0, 0, .86) 90%, transparent 100%);
+  mask-image: radial-gradient(ellipse 68% 64% at 50% 51%, #000 80%, rgba(0, 0, 0, .86) 90%, transparent 100%);
 }
 @media (max-height: 660px) and (orientation: portrait) {
   .x2[data-court-noir] #court-noir-home .premium-home-stage {
@@ -1210,26 +1210,52 @@
   border: 0;
   box-shadow: none;
 }
-.x2[data-court-noir] #court-noir-home[data-room-first] .premium-home-stage {
-  width: min(100%, 390px);
-  margin: 0 auto;
+.x2[data-court-noir] #court-noir-home[data-room-first] .x2-room::after {
+  display: none;
 }
-/* Smooth viewport-height budget across short and mid-height phones (320x568, 390x664, 390x844):
- * keep the whole room as hero while keeping Play, earned case, return bank and Home activities above the dock. */
+.x2[data-court-noir] #court-noir-home[data-room-first] .premium-home-stage {
+  width: min(100%, 354px);
+  margin: -18px auto -6px;
+}
+/* Responsive height budget across 320x568 and 390x664: enlarge the room and trim its empty dark
+ * square margins while keeping Play, Home activities, and full-width Club set cleanly above the dock. */
 @media (min-height: 661px) and (orientation: portrait) {
   .x2[data-court-noir] #court-noir-home[data-room-first] .premium-home-stage {
-    width: min(100%, 390px, max(224px, calc(100svh - 356px)));
+    width: min(100%, 336px, max(288px, calc(100svh - 328px)));
+    margin: -18px auto -6px;
+  }
+  .x2[data-court-noir] #court-noir-home[data-room-first]:has(.cw-saving):not(:has(.cn-home-alternates)) .premium-home-stage {
+    width: min(100%, 320px, max(272px, calc(100svh - 344px)));
+    margin: -18px auto -6px;
+  }
+  .x2[data-court-noir] #court-noir-home[data-room-first]:has(.cn-home-alternates) .premium-home-stage {
+    width: min(100%, 304px, max(254px, calc(100svh - 368px)));
+    margin: -20px auto -10px;
   }
   .x2[data-court-noir] #court-noir-home[data-room-first]:has(> .cn-drill-return) .premium-home-stage {
-    width: min(100%, 390px, max(196px, calc(100svh - 404px)));
+    width: min(100%, 332px, max(240px, calc(100svh - 360px)));
+    margin: -14px auto -6px;
   }
 }
 @media (max-height: 660px) and (orientation: portrait) {
   .x2[data-court-noir] #court-noir-home[data-room-first] .premium-home-stage {
-    width: min(100%, 312px, max(204px, calc(100svh - 344px)));
+    width: min(100%, 262px, max(238px, calc(100svh - 312px)));
+    margin: -18px auto -6px;
+  }
+  .x2[data-court-noir] #court-noir-home[data-room-first]:has(.cw-saving):not(:has(.cn-home-alternates)) .premium-home-stage {
+    width: min(100%, 242px, max(220px, calc(100svh - 332px)));
+    margin: -18px auto -6px;
+  }
+  .x2[data-court-noir] #court-noir-home[data-room-first]:has(.cn-home-alternates) {
+    gap: 6px;
+  }
+  .x2[data-court-noir] #court-noir-home[data-room-first]:has(.cn-home-alternates) .premium-home-stage {
+    width: min(100%, 222px, max(204px, calc(100svh - 356px)));
+    margin: -20px auto -14px;
   }
   .x2[data-court-noir] #court-noir-home[data-room-first]:has(> .cn-drill-return) .premium-home-stage {
-    width: min(100%, 260px, max(176px, calc(100svh - 392px)));
+    width: min(100%, 236px, max(196px, calc(100svh - 364px)));
+    margin: -14px auto -4px;
   }
 }
 .x2[data-court-noir] #court-noir-home[data-room-first] .x2-ticket .x2-cta {
@@ -1588,3 +1614,237 @@
 .x2[data-court-noir] #court-noir-home[data-room-first] .cn-identity-strip .x2-title:has(+ .cn-home-tier) { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .x2[data-court-noir] #court-noir-home [data-testid='cn-home-activities-sheet'] .lh-ready-home { margin: 0 0 10px; }
 .x2[data-court-noir] #court-noir-home [data-testid='cn-home-activities-sheet'] .lh-goal { width: 100%; margin: 0 0 10px; }
+
+/* =========================================================================
+ * Home-1-fix: full-width dock-clear alternates, Invest consistency,
+ * Trophy cabinet shelf, Sleep twilight atmosphere & non-ellipsized Wake badge.
+ * ========================================================================= */
+
+.x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-alternates {
+  margin-top: 0;
+}
+.x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-alternates .pv-home-build-up {
+  min-height: 44px;
+  padding: 4px 10px;
+}
+
+/* S09 Invest: unified warm-framed thumbnails and unmistakable tactile buttons. */
+#court-noir-home .cn-invest .cw-spend li > button {
+  grid-template-columns: 58px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 13px;
+}
+#court-noir-home .cn-invest .cw-spend .cw-thumb,
+#court-noir-home .cn-invest .cw-spend li[data-kind="project"] button:disabled .cw-club,
+#court-noir-home .cn-invest .cw-spend li[data-kind="project"] button .cw-club {
+  width: 58px;
+  height: 58px;
+  border-radius: 11px;
+  border: 1px solid rgba(241, 212, 119, .28);
+  background-color: #16262c;
+  background-image: radial-gradient(circle at 50% 42%, #2c4347 0%, #15252b 85%);
+  background-size: cover;
+  background-position: center;
+  box-shadow: inset 0 1px 0 rgba(255, 245, 204, .14), 0 2px 6px rgba(0, 0, 0, .35);
+  overflow: hidden;
+  aspect-ratio: 1;
+  grid-column: auto;
+}
+#court-noir-home .cn-invest .cw-spend .cw-thumb > img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .5));
+}
+#court-noir-home .cn-invest .cw-spend button > b {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  min-width: 82px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid #4e696d;
+  background: linear-gradient(175deg, #273e44, #1b2e34);
+  box-shadow: inset 0 1px 0 rgba(166, 197, 191, .16), 0 2px 0 #0b171d;
+  color: var(--cn-text, #f4f7f8);
+  font-size: 14.5px;
+  line-height: 1.15;
+}
+#court-noir-home .cn-invest .cw-spend li[data-best] button:not(:disabled) > b {
+  border-color: rgba(241, 212, 119, .7);
+  background: linear-gradient(175deg, rgba(241, 212, 119, .24), rgba(214, 172, 79, .14));
+  color: #f9e6b0;
+}
+#court-noir-home .cn-invest .cw-spend li[data-best] button:not(:disabled) > b > small {
+  color: var(--cn-gold, #f1d477);
+}
+#court-noir-home .cn-invest .cw-spend button:disabled > b {
+  border-color: #35474b;
+  background: rgba(16, 28, 34, .5);
+  box-shadow: none;
+  color: var(--cn-muted, #bac9cf);
+}
+#court-noir-home .cn-invest .cw-spend button > b > small {
+  font: 700 10.5px/1.1 var(--cn-body, system-ui, sans-serif);
+  letter-spacing: .02em;
+  color: var(--cn-teal, #92dfcf);
+}
+@media (max-width: 350px) {
+  #court-noir-home .cn-invest { gap: 8px; }
+  #court-noir-home .cn-invest .cw-spend li > button {
+    grid-template-columns: 50px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 7px 8px;
+  }
+  #court-noir-home .cn-invest .cw-spend .cw-thumb,
+  #court-noir-home .cn-invest .cw-spend li[data-kind="project"] button:disabled .cw-club,
+  #court-noir-home .cn-invest .cw-spend li[data-kind="project"] button .cw-club {
+    width: 50px;
+    height: 50px;
+  }
+  #court-noir-home .cn-invest .cw-spend .cw-thumb > img { width: 38px; height: 38px; }
+  #court-noir-home .cn-invest .cw-spend button > b {
+    min-width: 72px;
+    padding: 5px 7px;
+    font-size: 13.5px;
+  }
+}
+
+/* S12 Trophy cabinet: club trophy shelf below earned titles. */
+#court-noir-home .cn-cabinet {
+  display: grid;
+  gap: 12px;
+}
+#court-noir-home .cn-cabinet-shelf {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--cn-line, #35474b);
+}
+#court-noir-home .cn-cabinet-shelf > h3 {
+  margin: 0;
+  font: 700 11.5px/1.2 var(--cn-body, system-ui, sans-serif);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--cn-muted, #bac9cf);
+}
+#court-noir-home .cn-cabinet-shelf > ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#court-noir-home .cn-cabinet-shelf li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 4px 7px;
+  border-radius: 11px;
+  border: 1px solid rgba(53, 71, 75, .75);
+  background: rgba(16, 28, 34, .55);
+  text-align: center;
+}
+#court-noir-home .cn-cabinet-shelf li[data-won] {
+  border-color: rgba(241, 212, 119, .45);
+  background: rgba(241, 212, 119, .09);
+}
+#court-noir-home .cn-cabinet-shelf li[data-next] {
+  border-color: rgba(146, 223, 207, .35);
+  background: rgba(146, 223, 207, .07);
+}
+#court-noir-home .cn-cabinet-shelf .cn-shelf-cup {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+}
+#court-noir-home .cn-cabinet-shelf .cn-shelf-cup img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+#court-noir-home .cn-cabinet-shelf li:not([data-won]) .cn-shelf-cup img {
+  filter: grayscale(1) brightness(.55);
+  opacity: .55;
+}
+#court-noir-home .cn-cabinet-shelf li > strong {
+  font: 650 10.5px/1.15 var(--cn-body, system-ui, sans-serif);
+  color: var(--cn-text, #f4f7f8);
+}
+#court-noir-home .cn-cabinet-shelf li:not([data-won]) > strong {
+  color: var(--cn-muted, #bac9cf);
+}
+#court-noir-home .cn-cabinet-shelf li > small {
+  font: 650 9.5px/1.1 var(--cn-body, system-ui, sans-serif);
+  color: var(--cn-muted, #9fb4b3);
+}
+#court-noir-home .cn-cabinet-shelf li[data-won] > small {
+  color: var(--cn-gold, #f1d477);
+}
+#court-noir-home .cn-cabinet-shelf li[data-next] > small {
+  color: var(--cn-teal, #92dfcf);
+}
+
+/* U05 Sleep twilight ambiance & subtle zZz cue, plus non-ellipsized Wake rested badge. */
+.x2[data-court-noir] #court-noir-home .cw-room[data-resting] .x2-room-plate {
+  filter: brightness(.68) saturate(.84) contrast(1.04) hue-rotate(-8deg);
+}
+.x2[data-court-noir] #court-noir-home .cw-room[data-resting]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background: radial-gradient(circle 34% at 32% 58%, rgba(255, 206, 124, .18), transparent 70%);
+}
+.x2[data-court-noir] #court-noir-home .cw-room .cw-room-rest-zzz {
+  position: absolute;
+  z-index: 105;
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  pointer-events: none;
+  color: #d9edf7;
+  font: 800 13px/1 var(--cn-display, system-ui, sans-serif);
+  text-shadow: 0 2px 6px rgba(7, 16, 21, .85);
+}
+.x2[data-court-noir] #court-noir-home .cw-room .cw-room-rest-zzz > span:nth-child(1) { font-size: 11px; opacity: .75; }
+.x2[data-court-noir] #court-noir-home .cw-room .cw-room-rest-zzz > span:nth-child(2) { font-size: 14px; transform: translateY(-4px); opacity: .95; }
+.x2[data-court-noir] #court-noir-home .cw-room .cw-room-rest-zzz > span:nth-child(3) { font-size: 11px; transform: translateY(-8px); opacity: .8; }
+.x2[data-court-noir] #court-noir-home .cw-room .cn-room-woke {
+  position: absolute;
+  z-index: 106;
+  left: 2%;
+  bottom: 11%;
+  min-height: 44px;
+  max-width: 48%;
+  display: grid;
+  align-content: center;
+  gap: 1px;
+  padding: 5px 9px;
+  border-radius: 10px;
+  border: 1px solid rgba(146, 223, 207, .48);
+  background: linear-gradient(165deg, rgba(24, 46, 48, .94), rgba(14, 28, 33, .95));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .48);
+  color: var(--cn-text, #f4f7f8);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.x2[data-court-noir] #court-noir-home .cw-room .cn-room-woke > small {
+  font: 700 9.5px/1.1 var(--cn-body, system-ui, sans-serif);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--cn-teal, #92dfcf);
+}
+.x2[data-court-noir] #court-noir-home .cw-room .cn-room-woke > span {
+  font: 700 11.5px/1.2 var(--cn-body, system-ui, sans-serif);
+  color: var(--cn-gold, #f1d477);
+  white-space: normal;
+}

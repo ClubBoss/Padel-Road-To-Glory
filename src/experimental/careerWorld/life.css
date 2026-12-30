@@ -169,23 +169,47 @@
 .cw-deals[data-noir] .cw-deal-terms .cn-deal-accept { color:var(--cn-gold, #f1d477); font-weight:750; padding:2px 7px; border:1px solid currentColor; border-radius:6px; }
 .cw-deals[data-noir] button:disabled .cn-deal-accept { color:var(--cn-muted, #bac9cf); }
 
-/* Offer cards: keep actual cash, task, deadline, bond and gift together on the
-   direct Accept target. The illustration is the very same unlock as Home Decor. */
-.cw-deals[data-noir] .cn-deal-offers {gap:7px}
+/* Offer cards: calm hierarchy with fewer competing terms and a clear >=44px Accept button. */
+.cw-deals[data-noir] .cn-deal-offers {gap:8px}
 .cw-deals[data-noir][data-state=offers] .cn-deal-sub {flex-basis:auto;line-height:1.2}
 .x2 .cw-deals[data-noir] .cn-deal-offers li > button {
-  display:grid;grid-template-columns:38px minmax(0,1fr) auto;grid-template-rows:auto auto auto;gap:3px 9px;
-  align-items:center;padding:8px 10px;border:1px solid #465c5d;border-radius:12px;
-  background:linear-gradient(150deg,#2a4143,#172b31);box-shadow:inset 0 1px 0 #c8ddc91c,0 2px 0 #0e1d24;
+  display:grid;grid-template-columns:38px minmax(0,1fr) auto;grid-template-rows:auto auto auto;gap:4px 10px;
+  align-items:center;padding:9px 11px;border:1px solid #465c5d;border-radius:13px;
+  background:linear-gradient(155deg,#283e42,#17292f);box-shadow:inset 0 1px 0 #c8ddc91c,0 2px 0 #0e1d24;
 }
-.cw-deals[data-noir] .cn-deal-offers li > button > .cw-brand {width:38px;height:38px;border-radius:9px;align-self:center;grid-column:1;grid-row:1}
-.cw-deals[data-noir] .cn-deal-offer-brand {display:grid;grid-column:2;grid-row:1;gap:2px;min-width:0;font-size:13px;line-height:1.15}
-.cw-deals[data-noir] .cn-deal-offer-brand strong {font-weight:750}
+.cw-deals[data-noir] .cn-deal-offers li > button > .cw-brand {width:38px;height:38px;border-radius:10px;align-self:center;grid-column:1;grid-row:1}
+.cw-deals[data-noir] .cn-deal-offer-brand {display:grid;grid-column:2;grid-row:1;gap:2px;min-width:0;font-size:14px;line-height:1.15}
+.cw-deals[data-noir] .cn-deal-offer-brand strong {font-weight:750;color:var(--cn-text,#f4f7f8)}
 .cw-deals[data-noir] .cn-deal-offer-cash {grid-column:3;grid-row:1;color:#f4d288;font-size:20px;line-height:1.1;justify-self:end}
-.cw-deals[data-noir] .cn-deal-offer-task {grid-column:1/-1;grid-row:2;min-width:0;font-size:15px;line-height:1.24;color:var(--cn-text,#f4f7f8)}
-.cw-deals[data-noir] .cn-deal-offers .cn-deal-offer-gift {grid-column:1/3;grid-row:3;gap:6px;align-items:center;margin:0;font-size:12px;min-width:0}
-.cw-deals[data-noir] .cn-deal-offer-gift > svg {width:28px;height:28px;flex:none}
-.cw-deals[data-noir] .cn-deal-offer-gift > span {display:grid;gap:1px;line-height:1.15;min-width:0}
-.cw-deals[data-noir] .cn-deal-offer-gift small {font-size:12px;color:#c4d4d0}
-.cw-deals[data-noir] .cn-deal-offers .cw-deal-terms {grid-column:3;grid-row:3;gap:3px}
+.cw-deals[data-noir] .cn-deal-offer-task {display:grid;gap:1px;grid-column:1/-1;grid-row:2;min-width:0;color:var(--cn-text,#f4f7f8)}
+.cw-deals[data-noir] .cn-deal-offer-task > strong {font-size:14.5px;line-height:1.22;font-weight:700}
+.cw-deals[data-noir] .cn-deal-offer-limit {font-size:12px;line-height:1.2;color:var(--cn-muted,#bac9cf);font-weight:500}
+.cw-deals[data-noir] .cn-deal-offers .cn-deal-offer-gift {grid-column:1/3;grid-row:3;display:inline-flex;align-items:center;gap:6px;margin:0;font-style:normal;font-size:12px;color:var(--cn-muted,#bac9cf);min-width:0}
+.cw-deals[data-noir] .cn-deal-offer-gift > svg {width:22px;height:22px;flex:none}
+.cw-deals[data-noir] .cn-deal-offer-gift > span {display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:4px;line-height:1.15;min-width:0}
+.cw-deals[data-noir] .cn-deal-offer-gift small {font-size:11px;color:var(--cn-teal,#92dfcf)}
+.cw-deals[data-noir] .cn-deal-offers .cw-deal-terms {grid-column:3;grid-row:3;align-self:center;justify-self:end}
+.cw-deals[data-noir] .cw-deal-terms .cn-deal-accept {
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:88px;min-height:44px;padding:8px 16px;border-radius:10px;
+  border:1.5px solid var(--cn-gold,#f1d477);
+  background:linear-gradient(175deg,rgba(241,212,119,.24),rgba(214,172,79,.13));
+  color:#f9e6b0;font-size:14px;font-weight:750;letter-spacing:.01em;
+  box-shadow:0 2px 0 #0b171d;
+}
+.cw-deals[data-noir] button:disabled .cn-deal-accept { border-color:var(--cn-line,#35474b); background:none; color:var(--cn-muted,#bac9cf); box-shadow:none; }
 .x2 .cw-deals[data-noir] .cn-deal-offers li > button:active:not(:disabled) {transform:translateY(1px);box-shadow:inset 0 1px 3px #07171d}
+
+/* Short phones: keep the three sponsor choices visible without a tiny Accept.
+   The whole offer remains a single button; its 44px action face spans both lower rows. */
+@media (max-height: 600px) {
+  .cw-deals[data-noir] .cn-deal-offers { gap: 6px; }
+  .x2 .cw-deals[data-noir] .cn-deal-offers li > button {
+    grid-template-columns: 34px minmax(0,1fr) auto;
+    gap: 3px 8px; padding: 7px 9px;
+  }
+  .cw-deals[data-noir] .cn-deal-offers li > button > .cw-brand { width: 34px; height: 34px; }
+  .cw-deals[data-noir] .cn-deal-offer-task { grid-column: 1/3; }
+  .cw-deals[data-noir] .cn-deal-offers .cw-deal-terms { grid-row: 2/4; }
+  .cw-deals[data-noir] .cw-deal-terms .cn-deal-accept { min-width: 74px; padding: 8px 12px; }
+}

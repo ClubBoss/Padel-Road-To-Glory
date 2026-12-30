@@ -1,17 +1,17 @@
 /* Matchday: one actual venue, four illustrated athletes, one sporting choice.
    Existing match formats, selection guards and controls do not change. */
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] {
-  gap: 12px;
+  gap: 7px;
   padding-top: 0;
   padding-inline: 0;
-  padding-bottom: calc(var(--x2-dock-h, 64px) + 18px);
+  padding-bottom: calc(var(--x2-dock-h, 64px) + 14px);
   background: var(--cn-ink);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] .club-matchday-venue {
   border: 0;
   border-radius: 0;
   background: var(--cn-surface);
-  padding: 0 0 8px;
+  padding: 0 0 4px;
   margin: 0;
   box-shadow: none;
 }
@@ -97,7 +97,7 @@
 }
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] [data-testid='wx-vs-stage'] {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr);
   gap: 0;
   align-items: start;
   margin: 4px var(--cn-gutter) 0;
@@ -106,7 +106,7 @@
   border-radius: 0;
   background: none;
   box-shadow: none;
-  overflow: hidden;
+  overflow: visible;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] [data-testid='wx-vs-stage'] > .x2-side {
   position: relative;
@@ -132,15 +132,30 @@
   inset: auto !important; /* prior portrait rule defines all edges as important */
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
-  height: clamp(106px, 35vw, 153px);
+  height: clamp(86px, 27vw, 122px);
   width: 100%;
   gap: 0;
   align-items: end;
   z-index: 1;
   opacity: 1;
-  border-bottom: 2px solid var(--cn-teal);
+  border-bottom: 0;
+  overflow: visible;
 }
-.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] [data-testid='wx-vs-stage'] > .is-rival .x2-side-art { border-color: var(--rival-accent, var(--cn-loss)); }
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] [data-testid='wx-vs-stage'] > .x2-side .x2-side-art::after {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: -2px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--cn-teal) 24%, var(--cn-teal) 76%, transparent);
+  opacity: .55;
+  pointer-events: none;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] [data-testid='wx-vs-stage'] > .is-rival .x2-side-art::after {
+  background: linear-gradient(90deg, transparent, var(--rival-accent, var(--cn-loss)) 24%, var(--rival-accent, var(--cn-loss)) 76%, transparent);
+}
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] [data-testid='wx-vs-stage'] .x2-pair {
   width: 100%;
   min-width: 0;
@@ -154,12 +169,14 @@
   border-radius: 0;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] [data-testid='wx-vs-stage'] .x2-side-art .x2-pair img {
-  width: 138%;
-  max-width: 138%;
+  width: 122%;
+  max-width: 122%;
   height: 100%;
   object-fit: contain;
   object-position: center bottom;
   filter: drop-shadow(0 1px 3px #07111588);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 76%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 76%, transparent 100%);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] [data-testid='wx-vs-stage'] .x2-side-art > .x2-pair:nth-child(2) {
   block-size: 100%;
@@ -250,15 +267,15 @@
   gap: 6px;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] .living-plans > button {
-  min-height: 76px;
+  min-height: 60px;
   border-radius: 8px;
   border: 1px solid var(--cn-line);
   background: var(--cn-surface);
   color: var(--cn-muted);
-  padding: 8px 4px 7px;
+  padding: 5px 4px 5px;
   box-shadow: none;
   font: 700 12px/1.1 var(--cn-body);
-  gap: 4px;
+  gap: 2px;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] .living-plans > button:is([aria-checked='true'],[aria-pressed='true']) {
   background: linear-gradient(180deg, #294b45, #1f3935);
@@ -267,7 +284,7 @@
   box-shadow: inset 0 1px 0 rgba(241, 212, 119, .35), 0 4px 12px rgba(7, 16, 21, .35);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] .living-plans > button svg {
-  max-height: 38px;
+  max-height: 36px;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] :is(.cw-matchup-scout,.pv-tactic-action) {
   display: block;
@@ -405,6 +422,31 @@
   .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match][data-venue-program]:has(> .cn-leading-play):has(> .cn-match-tools):is(:has(> [data-testid='wx-secondary-actions']:empty),:has(> [data-testid='wx-secondary-actions'] > [data-testid='wx-title-live-note']:only-child)) > .matchday-game-plan {
     gap: 4px;
   }
+}
+
+/* Short-phone Matchday (320x568): keep rival quote, 0–7 record, Play, tactics, Practice and
+ * Match preparation all visually complete and >=44px above the bottom dock. */
+@media (max-height: 600px) and (orientation: portrait) {
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] { gap: 4px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] > [data-testid='wx-secondary-actions']:empty { display: none; }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] > [data-testid='wx-secondary-actions']:has(> [data-testid='wx-title-live-note']:only-child) { display: contents; }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] .club-matchday-venue { padding-bottom: 1px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] [data-testid='wx-match-program'] { padding-top: 4px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match][data-venue-program] .club-venue-eyebrow { font-size: 18px; line-height: 1.04; }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] :is(.cw-format, .cw-win-prize) { font-size: 10.5px; padding: 2px 5px; line-height: 1.12; }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] [data-testid='wx-vs-stage'] { margin-top: 1px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] [data-testid='wx-vs-stage'] > .x2-side .x2-side-art { height: 60px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] [data-testid='wx-vs-stage'] > .x2-side .x2-side-name { font-size: 13px; line-height: 1.08; }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] [data-testid='wx-vs-stage'] .x2-side-sub { font-size: 10.5px; line-height: 1.08; }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] .cw-rival-voice { padding-block: 3px; font-size: 11.5px; line-height: 1.18; }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] .x2-dock-action > .x2-cta.is-block { min-height: 44px; font-size: 16.5px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] .matchday-game-plan { gap: 2px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] .living-plans > button { min-height: 44px; padding: 3px 2px; font-size: 11px; gap: 1px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] .living-plans > button svg { max-height: 17px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] :is(.cw-matchup-scout, .pv-tactic-action) { font-size: 11.5px; line-height: 1.15; }
+  .x2[data-court-noir] .cn-match-tools > button,
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] .cn-match-tools > .cw-practice-open { min-height: 44px; padding: 3px 6px; font-size: 12px; }
+  .x2[data-court-noir] .cn-match-tools small { font-size: 10px; line-height: 1.08; }
 }
 
 /* After the Crown: the caption of the scene. It names the stake and the court

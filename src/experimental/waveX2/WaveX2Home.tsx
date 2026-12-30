@@ -725,7 +725,7 @@ export function WaveX2Home({
         {visualPilot ? <><p className="pv-home-objective">{next?.call && !draftOpen ? next.list ? `Next on your list: ${next.rivalName}` : next.guest ? `${next.rivalName} have come to see you` : `${next.rivalName} ${next.crownTaken ? 'hold' : 'want'} your Crown` : arena && next && !quickOnly && (tourGoal || arenaWinGoal || next.arenaEvent) ? `${arena.tour ? `${arena.tour.name} · ` : ''}${arena.winsLeft ? arena.line : `${arena.cup} · ${next.call ? DELTA_ARENA_RIVALS[arena.event].name : next.rivalName}`}` : tourGoal ?? arenaWinGoal ??
           (firstWinGoal ? t('Win your first set', 'Выиграйте первый сет')
             : !draftOpen && !eventChoice ? next?.champion ? t('Win the club title','Выиграть титул клуба')
-              : world ? titleReturn && !ru ? 'Title set is open' : world.objective ?? `${winsToGo(Math.max(1, progress.needed - progress.wins))} to the title set` : t(`Title set · ${progress.wins}/${progress.needed}`, `Титульный сет · ${progress.wins}/${progress.needed}`) : goal)}{roadPips && <RoadPips club={state.cleared} wins={progress.wins} needed={progress.needed} rating={progress.rating} />}</p>
+              : world ? titleReturn && !ru ? 'Title set is open' : world.objective ?? `${winsToGo(Math.max(1, progress.needed - progress.wins))} to the title set` : t(`Title set · ${progress.wins}/${progress.needed}`, `Титульный сет · ${progress.wins}/${progress.needed}`) : goal)}{roadPips && <RoadPips club={state.cleared} wins={progress.wins} needed={progress.needed} rating={progress.rating} plain={noir && !ru} />}</p>
           {noir && !ru && rival && ticketLine?.tone === 'first' ? <div className="cw-ticket-style"><PairStyle pair={rival} note="New pair" /></div> : ticketPair ? <div className="cw-ticket-style" data-testid="pv-home-record" data-tone={ticketLine?.tone}><PairRecord pair={ticketPair} /></div> : world && ticketLine && ticketSets ? roomFirst ? null : <div className="cw-ticket-versus" data-testid="pv-home-record" data-tone={ticketLine.tone}><Versus won={ticketSets.won} lost={ticketSets.lost} label={ticketLine.text} /></div> : ticketLine && <p className="pv-home-record" data-testid="pv-home-record" data-tone={ticketLine.tone}>{ticketLine.text}</p>}</> : <div className="x2-ticket-head">
           {playtest ? (
             <div>
@@ -861,7 +861,7 @@ export function WaveX2Home({
       {(!noir || ru) && !activeCompetition && showTrainingMatch && <TrainingMatchHandoff receipt={drillReceipt} target={trainingMatch} continuation={continuation || undefined} ru={ru} t={t} />}
       {!world && development}
       {cupRunway && <ClubRunway state={state} ru={ru} t={t} />}
-      {typeof incremental?.panel === 'function' ? incremental.panel(world && development, world && world.open?.('invest') !== false && <>{(firstGear || onOpenCases && collectionMastery && caseReadiness(state)) && <div className="pv-home-reward-action">{rewardActions}</div>}{world.more}{notes}</>, setClubPanels) : incremental?.panel}
+      {typeof incremental?.panel === 'function' ? incremental.panel(world && development, world && world.open?.('invest') !== false && <>{!(noir && !ru) && (firstGear || onOpenCases && collectionMastery && caseReadiness(state)) && <div className="pv-home-reward-action">{rewardActions}</div>}{world.more}{notes}</>, setClubPanels) : incremental?.panel}
     </div>
   );
 }
