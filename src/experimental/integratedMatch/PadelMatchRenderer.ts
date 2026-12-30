@@ -336,6 +336,8 @@ function drawEnergy(ctx: CanvasRenderingContext2D, x: number, y: number, width: 
 }
 
 export class PadelMatchRenderer {
+  /** Canvas-space bounds of the hero tag, for the DOM aim dial. */
+  heroNameplate?: Plate;
   public lastContactTelemetry: RenderedContactTelemetry | null = null;
   private readonly poseBlend = new PoseBlend();
   /** The painted pose each athlete meets the current ball in, chosen once for a stroke. */
@@ -557,6 +559,7 @@ export class PadelMatchRenderer {
     this.nameplateFrame = clearBallPlate
       ? { point: frame.pointIndex, elapsed: options.elapsedSec, width: cssWidth, height: cssHeight } : undefined;
     const labelOrder = plates ? [...frame.actors].sort((a, b) => Number(Boolean(b.isHero)) - Number(Boolean(a.isHero))) : frame.actors;
+    this.heroNameplate = undefined;
     for (const actor of labelOrder) {
       if (frame.quietCourtTags && !actor.isHero) continue;
       const drawn = layouts.find((l) => l.actor.id === actor.id);
@@ -1086,7 +1089,15 @@ export class PadelMatchRenderer {
     const side = meeting ? racketSide(meeting.sprite) : actor.kinematics?.side ?? 1;
     const charge = pose === 'turned' && actor.isHero ? actor.kinematics?.raise ?? 0 : 0;
     const swing = charge > RAISE_FROM ? backswing(bank.glass_watch.frames[0]!, raisedFist(bank), charge) : undefined;
-    const painted: ProcessedSprite = won ?? (pose === 'turned' && !regionalBank ? turnedForStroke(swing?.sprite ?? bank.glass_watch.frames[0]!, side)
+    const partner = frame.enhancedCourtFeel && settledReaction && actor.action === 'celebrate'
+      ? frame.actors.find(other => other.team === actor.team && other.id !== actor.id) : undefined;
+    const turnToPartner = partner?.position.mode === 'world-3d' && actor.position.mode === 'world-3d'
+      ? Math.sign(partner.position.x - actor.position.x) : 0;
+    // The side-on stance already has a painted profile. Use it for a shared
+    // near-side salute while keeping the rival faces in their authored pose.
+    const pairSalute = turnToPartner && actor.team === 'near' && !regionalBank
+      ? turnedForStroke(bank.glass_watch.frames[0]!, turnToPartner < 0 ? -1 : 1) : undefined;
+    const painted: ProcessedSprite = pairSalute || won || (pose === 'turned' && !regionalBank ? turnedForStroke(swing?.sprite ?? bank.glass_watch.frames[0]!, side)
       : pose === 'contact' && meeting ? meeting.sprite : pose === 'rest' ? bank.ready.frames[0]!
         : meeting?.mirrored && actor.strike ? mirrored(sequence.frames[frameIdx]!) : sequence.frames[frameIdx]!);
     // The hand-up guard is a live ready pose only. Keep the underlying racket side and all
@@ -1111,8 +1122,7 @@ export class PadelMatchRenderer {
           Math.sin(options.elapsedSec * 2.0 + recordedFoot.x * 0.03) * 0.32) * recordedFoot.scale;
     const afterStrike = frame.enhancedCourtFeel && actor.strike && actor.strike.ticksToImpact < -3 && actor.strike.madeContact
       ? Math.max(0, 1 - Math.abs(actor.strike.ticksToImpact + 10) / 7) : 0;
-    const reaction = frame.enhancedCourtFeel && frame.earnedCourtGame && !options.reducedMotion ? frame.earnedCourtGame : undefined;
-    const compression = reaction && actor.action === 'defeat' ? .075 : actor.action === 'bandeja' ? .09 * afterStrike : 0;
+    const compression = frame.enhancedCourtFeel && settledReaction && actor.action === 'defeat' ? .065 : actor.action === 'bandeja' ? .09 * afterStrike : 0;
     const readyHeight = options.reducedMotion ? 1 : 1 - (actor.kinematics?.readyCompression ?? 0) - compression;
     const crouchPx = options.reducedMotion ? 0 : (actor.kinematics?.crouchPx ?? 0) * recordedFoot.scale;
     const lean = actor.action === 'glass_recover_bh' || actor.action === 'glass_recover_fh' ? .12
@@ -1170,7 +1180,10 @@ export class PadelMatchRenderer {
 
     let leanRad = baseLean;
     let racketRotation = (swing ? side * swing.angle : sprite.racketAngle) + wristDelta + baseLean;
-    if (settledReaction && (frame.enhancedCourtFeel || !registeredReaction && !won) && actor.action === 'celebrate' && frame.earnedCourtGame?.side === actor.team) {
+    if (pairSalute) {
+      // Lift the racket toward the partner around the anchored fist.
+      racketRotation = (turnToPartner < 0 ? -1 : 1) * .55 + baseLean;
+    } else if (settledReaction && (frame.enhancedCourtFeel || !registeredReaction && !won) && actor.action === 'celebrate' && frame.earnedCourtGame?.side === actor.team) {
       racketRotation = winningPairGesture(sprite.racketAngle + baseLean, frame.earnedCourtGame.age, options.reducedMotion);
     }
     let foot = recordedFoot;
@@ -2841,10 +2854,10 @@ export class PadelMatchRenderer {
 
     ctx.save();
     ctx.font = `700 ${fontSize}px system-ui, -apple-system, sans-serif`;
-    const name = compact && !isHero ? actor.displayName.split(' ')[0]! : actor.displayName;
+    const name = compact ? actor.displayName.trim().split(/\s+/u)[0] || actor.displayName : actor.displayName;
     const label = pairRole ? nearPairRoleLabel(name,Boolean(isHero),pairRole,locale) : isHero
-      ? actor.customizedHeroName ? compactHeroNameplate(actor.displayName, youTag, stage.width * .36, text => ctx.measureText(text).width)
-        : `${actor.displayName} · ${youTag}`
+      ? actor.customizedHeroName ? compactHeroNameplate(name, youTag, stage.width * .36, text => ctx.measureText(text).width)
+        : `${name} · ${youTag}`
       : name;
     const textW = ctx.measureText(label).width;
     const padX = isHero ? 6.5 : 5;
@@ -2884,6 +2897,7 @@ export class PadelMatchRenderer {
       plates.push({ left: bx, right: bx + boxW, top: by, bottom: by + boxH });
     }
 
+    if (isHero) this.heroNameplate = { left: bx, right: bx + boxW, top: by, bottom: by + boxH };
     if (cutout && paintedBall) {
       // Erase nothing and never paint a ball over genuine foreground geometry:
       // only suppress the plate's own pixels in the existing ball footprint.

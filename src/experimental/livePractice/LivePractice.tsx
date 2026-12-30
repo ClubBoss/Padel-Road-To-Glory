@@ -1,5 +1,6 @@
 import { CourtHighlight } from './CourtHighlight';
 import { CourtHighlights, type Highlight } from './highlightFrames';
+import { aimNameplateClip, courtPairNames, courtRivalHabit, firstCourtName, seenRivalHabit, servingSide, umpireCall, partnerCall, type CourtCall } from './courtLife';
 import { thirdPairCast } from '../liveSettlement/threePairRoster';
 import { ControlChoice } from '../careerWorld/ControlChoice';
 import { firstServer, matchFormat, type MatchFormat } from './courtLaw';
@@ -597,6 +598,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const phoneCourt = careerWorldPage();
   const ownSet = Boolean(phoneCourt && disposable?.onFinish), control = useControl(), alone = control === 'manual' && ownSet;
   const enhancedCourt = phoneCourt && locale === 'en' && (ownSet || quickMatch);
+  const [courtCall, setCourtCall] = useState<CourtCall>();
+  const [rivalCue, setRivalCue] = useState<string>();
+  const rivalHabit = enhancedCourt && disposable ? courtRivalHabit(disposable.loaded.setup.rivalName, disposable.loaded.setup.styles.far) : undefined;
   const [highlight, setHighlight] = useState<{ clip: Highlight; pack: PadelSpritePack; hallArt?: HTMLImageElement; stands: CourtSpectacle }>();
   const [showHighlight, setShowHighlight] = useState(false);
   const highlightTrigger = useRef<HTMLButtonElement>(null);
@@ -889,6 +893,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     // A new title is celebrated in full at any pace, unless the phone asks for less motion.
     const calm = () => reduced.matches || (playback.speed !== 1 && !spectacle?.grand);
     const highlights = enhancedCourt ? new CourtHighlights() : undefined;
+    let nextPartnerCall = 0, partnerCalled = false, callUntil = 0, rivalCueUntil = 0, rivalSeen = false;
+    function sayOnCourt(call: CourtCall, now: number, visibleFor: number) {
+      callUntil = now + visibleFor;
+      setCourtCall(call);
+      if (playback.speed === 1 && !playback.rushing && feedbackRef.current) audio?.call(call.speech, call.speaker === 'partner');
+    }
     let highlightedPoint: PracticePoint | undefined;
     let foreseen: { point: PracticePoint; tick: number; x?:number; y?:number; risk?: RehearsalAimRisk } | undefined;
     const keepScreen = phoneCourt ? screenKeeper() : undefined;
@@ -1287,6 +1297,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         practiceApproachSpeed = 0;
         tracker.reset();
         highlights?.begin();
+        partnerCalled = false;
+        rivalSeen = false;
+        if (rivalCueUntil) { rivalCueUntil = 0; setRivalCue(undefined); }
         feet.reset();
         otherFeet.clear();
         contacts = [];
@@ -1476,9 +1489,21 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         const drainStartIndex = eventIndex;
         const pointEndedInDrain = Boolean(point.result);
         let pointTone: CourtPointTone | undefined;
+        let nearGlass = false;
         for (; eventIndex < point.events.length; eventIndex += 1) {
           const event = point.events[eventIndex];
           if (event) spectacle?.event(event, calm());
+          if (enhancedCourt && !pointEndedInDrain && display.phase === 'live') {
+            if (event.kind === 'surface' && event.surface === 'glass' && event.z > 0) nearGlass = true;
+            if (rivalHabit && !rivalSeen && event.kind === 'stroke') {
+              const cue = seenRivalHabit(event, rivalHabit.type);
+              if (cue) {
+                rivalSeen = true;
+                rivalCueUntil = now + 1500;
+                setRivalCue(cue);
+              }
+            }
+          }
           const retainManual = event.kind === 'stroke' && retainOrdinaryManualOutcome({
             cue:display.cue, expires:cueUntilTick, tick:point.tick,
             ordinary:Boolean(presentationCourt && clubhouseHud && disposable?.loaded.setup.unifiedAlphaV1 === 1 &&
@@ -1605,6 +1630,16 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               Boolean(display.a633Cancelled)!==a633Cancelled)
             update({ reachPrep, reachHeld, reachAim, reachLevel, a633MoveSlowed, a633Cancelled });
         }
+        if (enhancedCourt && !partnerCalled && now >= nextPartnerCall && playback.speed === 1 && !playback.rushing &&
+            point.hits >= 3 && point.nearPairChaser() === 'mateo') {
+          const { x, z, vz } = point.ball;
+          const heard = nearGlass ? 'Glass!' : z > 0 && z < 4.5 && vz > 0 && Math.abs(x) < .65 ? 'Mine!' : undefined;
+          if (heard) {
+            partnerCalled = true;
+            nextPartnerCall = now + 22000;
+            sayOnCourt(partnerCall(heard), now, 1250);
+          }
+        }
         // Automatic catch-up may drain several ticks. Don't let Alex's
         // incidental steps precede or mask recorded contact/point cues.
         if (clubhouseHud) audio?.playQuietFrameStep(quietStep, foregroundSound);
@@ -1637,7 +1672,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           }
           const over = modeRef.current === 'match' && Math.max(near, far) >= MATCH_TARGET;
           if (liveSet && modeRef.current === 'set') {
-            const attempt = liveSet.next().attempt, opening = !liveSet.history.length;
+            const serve = liveSet.next(), attempt = serve.attempt, opening = !liveSet.history.length;
             if (liveSet.games.near + liveSet.games.far === 0 && point.result.reason !== 'service_fault') {
               gameOnePoints?.push({ events: [...point.events] });
               if(unifiedAgency) update({agencyScout:scoutPressure(gameOnePoints??[]),agencyPartner:pairContribution(gameOnePoints??[]),agencyBefore:precedingContactRally(gameOnePoints??[])});
@@ -1670,6 +1705,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             const fault = point.result.reason === 'service_fault' ? (attempt === 2 ? 'double' : 'fault') : undefined;
             if (fault) update({ cue: 'fault' });
             const settled = liveSetStatus(liveSet, fault);
+            if (enhancedCourt) sayOnCourt(umpireCall(settled, display.set, servingSide(serve.server)), now, 1650);
             const nextGameBeat = clubhouseHud ? earnedGameBeat(display.set, settled, point.result.winner) : undefined;
             const criticalBeat = premiumCriticalStakes ? criticalPointBeat(display.set, settled, point.result.winner) : undefined;
             if (scoreCadence && audio) {
@@ -1766,6 +1802,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           begin('reach', { match: false, keepScore: true, set: true });
         }
       }
+      if (callUntil && now >= callUntil) { callUntil = 0; setCourtCall(undefined); }
+      if (rivalCueUntil && now >= rivalCueUntil) { rivalCueUntil = 0; setRivalCue(undefined); }
       const locale = rendererLocale.current;
       const reducedMotion = reduced.matches;
       const shown = closureFrame(point, closure, display.phase, clubhouseHud);
@@ -1832,7 +1870,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         pointWinner:point.result?.winner, gameWinner:display.set?.winner ?? display.gameBeat,
         serviceFault:point.result?.reason === 'service_fault', age:shown.tick-point.tick,
       });
-      const stage = hall ? courtHallStage(height, courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus'))) : courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus'));
+      const firstStage = courtFirstStage(width, height, computeCourtStageRect(width, height, 'Cplus'));
+      const hallStage = hall ? courtHallStage(height, firstStage) : firstStage;
+      // Keep the far glass at the same height, and give the near end more of the spare portrait floor.
+      const stage = enhancedCourt && hall && width < height && hallStage.x <= 0
+        ? { ...hallStage, height: hallStage.height + Math.min(24, Math.max(0, height - hallStage.y - hallStage.height - 50)) }
+        : hallStage;
       // While the thumb holds an aim, the real rule is played ahead a few times a second: the drawn area is the one the ball gets.
       if (phoneCourt && presented.aimPreview && display.phase === 'live' && point.aimCommand?.phase === 'holding') {
         const held=point.aimCommand.aim;
@@ -1881,6 +1924,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         ...(spectacle ? { spectacle: spectacle.layers(dressed, calm(), !reading.range) } : {}),
         ...(hall ? { paintedHall: true, hallArt } : {}), ...(phoneCourt ? {nameplateStage: visibleNameplateStage(stage,width,height,camera)} : {}), locale, reducedMotion, showContactOverlay: false, elapsedSec: shown.tick * STEP, ballNameplateGap, ballNameplateCutout: ballOnsetContrast, highContrastCourt: highContrastRef.current,
       });
+      if (enhancedCourt && aimStick.current) {
+        const ring = aimStick.current;
+        const plate = renderer.heroNameplate;
+        const clip = !ring.hidden && plate ? aimNameplateClip(plate, camera, parseFloat(ring.style.left), parseFloat(ring.style.top)) : '';
+        if (ring.style.clipPath !== clip) ring.style.clipPath = clip;
+      }
       if (audit && auditTick !== point.tick) {
         const trace = (p: PracticePoint) => JSON.stringify({ ...p.replayData(), result: p.result, athletes: p.athletes, ball: p.ball });
         const live = trace(point);
@@ -2001,9 +2050,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   ) : undefined;
   const rehearsalHelp = shotDrill ? 'Aim on the right side of the screen. The first hit counts.' : a633OverheadHelp ?? (pairPlan ? translated('Watch where Mateo covers when the opponents hit back. Try both team plans on the same feed.',
     'Посмотрите, где страхует Матео при ответе соперников. Сравните оба плана на одном мяче.') : skill && skill.goal + ' ' + translated('First contact counts. Aim on the right or watch Auto.', 'Считается первый удар. Прицельтесь справа или наблюдайте за автоигрой.'));
+  const courtName = (name: string) => enhancedCourt ? firstCourtName(name) : name;
+  const courtPair = (name: string) => enhancedCourt ? courtPairNames(name) : name;
+  const returnName = (actor: ActorId) => courtName(glassReturnName(loadedSetup, actor, translated));
   const nearName = exhibitionSetup ? (athleteIdentity?.name ?? exhibitionSetup.athletes[0].name) + ' & ' + exhibitionSetup.athletes[1].name : t.near;
   const playerLabel = (actor: keyof typeof t.names) =>
-    (actor === 'alex' ? athleteIdentity?.name : undefined) ?? exhibition?.names?.[actor] ?? t.names[actor];
+    courtName((actor === 'alex' ? athleteIdentity?.name : undefined) ?? exhibition?.names?.[actor] ?? t.names[actor]);
   const farName = exhibitionSetup?.rivalName ?? t.far;
   const exhibitionNote = translated('Exhibition · no career rewards', 'Показательный сет · без наград карьеры');
   const clubExhibitionLabel = clubExhibition ? quickMatch ? 'Friendly set' : disposable?.loaded.veteranClubExhibitionV1===1 ? translated('Veteran exhibition · No rewards','Ветеранский сет · Без наград') : clubRivalChoices
@@ -2134,7 +2186,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     : translated('Tap on the right to swing or hold to aim.', 'Справа коснитесь для удара или удерживайте для прицела.');
   // A first fault ends a PracticePoint, not a scored LiveSet point. Use the
   // non-scoring result copy in both HUDs.
-  const feedbackLine = (playtest || hud.set?.fault === 'fault' || hud.result?.serviceFence) && hud.result ? pointFeedback(hud.result, hud.terminal, hud.set?.fault, exhibition?.names ?? {}, farName, phoneCourt ? pointWords(translated) : translated,
+  const feedbackLine = (playtest || hud.set?.fault === 'fault' || hud.result?.serviceFence) && hud.result ? pointFeedback(hud.result, hud.terminal, hud.set?.fault, enhancedCourt && exhibition?.names ? Object.fromEntries(Object.entries(exhibition.names).map(([id, name]) => [id, courtName(name)])) : exhibition?.names ?? {}, courtPair(farName), phoneCourt ? pointWords(translated) : translated,
     clubhouseHud && hud.cue === 'recoveryWin',hud.decisiveContact,hud.errorContact) : undefined;
   const outcomeSurface = pointOutcomeSurface({ clubhouse: clubhouseHud, canPause: Boolean(disposable?.onFinish),
     result: Boolean(hud.result), finishedSet: Boolean(hud.set?.winner), phase: hud.phase,
@@ -2259,7 +2311,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             {clubExhibitionLabel && <small className="live-club-exhibition-label" data-testid="live-club-exhibition-label">{clubExhibitionLabel}</small>}
             {premiumHud ? <PremiumScore paired={clubhouseHud} beat={clubhouseHud ? scoreBeat(hud.phase, hud.set, hud.result?.winner, hud.gameBeat) : undefined}
               careerRival={englishCareerCourt && loadedSetup?.source === 'career' && !rankedCourt && !clubExhibition}
-              own={scoreSides?.own ?? translated('You', 'Вы')} opponent={scoreSides?.opponent ?? (enhancedCourt ? farName : undefined)} games={threePoints && hud.set && !hud.set.winner ? [Number(hud.set.points[0]), Number(hud.set.points[1])] : [hud.near, hud.far]} until={threePoints ? translated('First to 3', 'До 3 очков') : undefined}
+              own={scoreSides ? courtPair(scoreSides.own) : translated('You', 'Вы')} opponent={scoreSides?.opponent ? courtPair(scoreSides.opponent) : enhancedCourt ? courtPair(farName) : undefined} games={threePoints && hud.set && !hud.set.winner ? [Number(hud.set.points[0]), Number(hud.set.points[1])] : [hud.near, hud.far]} until={threePoints ? translated('First to 3', 'До 3 очков') : undefined}
               points={hud.set && !threePoints ? { values: hud.set.points, label: hud.set.tieBreak ? translated('TB', 'ТБ') : goldenPoint ? translated(phoneCourt ? DECIDING_SHORT : 'GP', 'ЗО') : translated('Pts', 'Очки'), tieBreak: hud.set.tieBreak, golden: goldenPoint } : undefined} />
               : <>
                 <span className="live-practice-own-score">
@@ -2322,10 +2374,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             {hud.phase === 'live' && priority === 'cue' && hud.cue && (
               <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'} data-cue={(clubhouseHud || rushPractice) ? hud.cue : undefined}
                 data-technique={hud.cue === 'appliedTechnique' ? hud.appliedTechnique : undefined}
-                data-glass-actor={recoveryActor} data-shot-actor={shotCueActor}>{recoveryActor ? `${glassReturnName(loadedSetup,recoveryActor,translated)} · ${t.recovery}`
-                  : shotCueActor ? `${glassReturnName(loadedSetup, shotCueActor, translated)} · ${t[hud.cue]}`
+                data-glass-actor={recoveryActor} data-shot-actor={shotCueActor}>{recoveryActor ? `${returnName(recoveryActor)} · ${t.recovery}`
+                  : shotCueActor ? `${returnName(shotCueActor)} · ${t[hud.cue]}`
                   : hud.cue === 'partnerReturn' && exhibition?.names?.mateo
-                    ? translated(`${exhibition.names.mateo} kept it in play`, `${exhibition.names.mateo}: мяч в игре`)
+                    ? translated(`${courtName(exhibition.names.mateo)} kept it in play`, `${exhibition.names.mateo}: мяч в игре`)
                     : hud.cue === 'appliedTechnique' && hud.appliedTechnique
                       ? <>{ordinaryTechniqueName(hud.appliedTechnique, locale === 'ru')}
                           {appliedTechniqueMeta && <span> · {locale === 'ru' ? appliedTechniqueMeta.ruHint : appliedTechniqueMeta.enHint}</span>}
@@ -2387,11 +2439,15 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             onPointerDown={event=>event.stopPropagation()}
             onClick={()=>{willReviewPlanRef.current=!willReviewPlanRef.current;setWillReviewPlan(willReviewPlanRef.current);}}>
             {willReviewPlan ? translated('Tactics at break: on','Тактика в перерыве: вкл.')
-              : translated('Ask about tactics after Game 1','Выбор тактики после 1-го гейма')}
-            {hud.phase==='ended' && hud.agencyScout && <small data-testid="live-scout-preview">{scoutPressureCopy(hud.agencyScout,actor=>glassReturnName(loadedSetup,actor,translated),translated)}</small>}
+              : translated(enhancedCourt ? 'Tactics after Game 1' : 'Ask about tactics after Game 1','Выбор тактики после 1-го гейма')}
+            {!enhancedCourt && hud.phase==='ended' && hud.agencyScout && <small data-testid="live-scout-preview">{scoutPressureCopy(hud.agencyScout,returnName,translated)}</small>}
           </button>
         )}
         </div>
+        {rivalHabit && !menuOpen && !finishing && live && <div className="living-court-rail">
+          {courtCall ? <span data-testid="court-call" data-speaker={courtCall.speaker}><b>{courtCall.speaker === 'partner' ? playerLabel('mateo') : 'Umpire'}</b> {courtCall.text}</span>
+            : <span data-testid="court-rival-habit"><b>{courtPair(farName)}</b> {rivalCue ?? rivalHabit.label}</span>}
+        </div>}
         <div className="live-bottom-annotations">
           {hud.changeoverPlan && !(careerWorldPage() && (hud.phase === 'ended' || hud.phase === 'paused')) && <small className="live-changeover-current" data-testid="live-changeover-current" data-plan={hud.changeoverPlan}>
             {careerWorldPage() ? translated('Plan: ','План: ') + planWord(hud.changeoverPlan, translated, '') : hud.changeoverPlan === 'balanced' ? translated('Plan: Balanced','План: Баланс')
@@ -2402,7 +2458,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             {' · '}{hud.agencyBefore ? translated(`Net contacts, prior rally → first later rally: ${hud.agencyBefore.netContacts}/${hud.agencyBefore.contacts} → ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts}`,
               `Удары у сетки, розыгрыш до → после: ${hud.agencyBefore.netContacts}/${hud.agencyBefore.contacts} → ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts}`) : translated(`Observed rally: ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts} pair contacts within 3 m of net`,
               `Сыгранный розыгрыш: ${hud.agencyAfter.netContacts}/${hud.agencyAfter.contacts} ударов пары в 3 м от сетки`)}
-            {club4ChangeoverTest&&hud.agencyAfterReply&&' · '+pairReplyCopy(hud.agencyAfterReply,actor=>glassReturnName(loadedSetup,actor,translated),translated)}
+            {club4ChangeoverTest&&hud.agencyAfterReply&&' · '+pairReplyCopy(hud.agencyAfterReply,returnName,translated)}
           </span>}
           </small>}
           {touchVisible && <FirstTouch {...firstTouch} aimOnLeft={aimOnLeft} alone={alone} />}
@@ -2457,6 +2513,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           data-point-winner={ordinarySignalClarity && !hud.set?.winner && hud.set?.fault !== 'fault' ? hud.result.winner : undefined}
           data-point-fault={premiumHud && !hud.set?.winner ? hud.set?.fault : undefined}
           data-game-beat={clubhouseHud && hud.phase === 'ended' ? hud.gameBeat : undefined} role={announceSettledScore ? undefined : 'status'}>
+          {enhancedCourt && courtCall?.speaker === 'umpire' && <small className="living-court-umpire" data-testid="court-call" data-speaker="umpire">Umpire · {courtCall.text}</small>}
           {tournamentBeat ? <small className="live-critical-beat" data-testid="live-competition-beat" data-side={hud.result.winner}>{tournamentBeat}</small> : !competitionReadout && premiumCriticalStakes && hud.criticalBeat && !(phoneCourt && hud.set?.winner) && <small className="live-critical-beat" data-testid="live-critical-point-beat" data-side={hud.criticalBeat.winner}>{criticalBeatLabel(hud.criticalBeat,translated)}</small>}
           {sportingPractice && hud.sportingPracticeSummary ? <>
             <strong data-testid="sporting-practice-result">{hud.result.winner==='near'?translated('Practice point won','Тренировочное очко выиграно'):translated('Practice point lost','Тренировочное очко проиграно')}</strong>
@@ -2548,8 +2605,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             </strong>}
             {!compactResultHandoff && renderedVenue && hud.set?.winner && exhibitionSetup && (
               <span className="live-set-meta" data-testid="live-set-summary-meta">
-                {frozenCast ? <>{courtVenuePill && <span>{courtVenuePill}</span>}<FrozenCourtCast cast={frozenCast} winner={hud.set.winner} t={translated}/></>
-                  : <>{courtVenuePill ? `${courtVenuePill} · ` : ''}{nearName} vs {farName}</>}
+                {frozenCast ? <>{courtVenuePill && <span>{courtVenuePill}</span>}<FrozenCourtCast cast={frozenCast} shortNames={enhancedCourt} winner={hud.set.winner} t={translated}/></>
+                  : <>{courtVenuePill ? `${courtVenuePill} · ` : ''}{courtPair(nearName)} vs {courtPair(farName)}</>}
               </span>
             )}
             <div data-testid="playtest-point">
@@ -2597,7 +2654,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         {hud.changeover && !menuOpen && hud.phase !== 'paused' && (
           <section className="live-practice-result live-changeover" data-testid="live-changeover" data-premium-break={premiumVisualStamina || undefined}>
             <strong>{translated('Changeover','Смена тактики')}</strong>
-            {frozenCast && !premiumVisualStamina && <FrozenCourtCast cast={frozenCast} t={translated}/>}
+            {frozenCast && !premiumVisualStamina && <FrozenCourtCast cast={frozenCast} shortNames={enhancedCourt} t={translated}/>}
             {premiumVisualStamina ? <span>{club4ChangeoverTest?translated('One change · Auto positioning and shot choices','Одна смена · позиции и удары в Авто'):translated('One change allowed · Auto positioning only','Одна смена · только позиции в Авто')}</span> : <span>{translated('The first game is over. Keep your plan or change it once for the rest of the set.',
               'Первый гейм завершён. Оставьте план или смените его один раз до конца сета.')}</span>}
             {!premiumVisualStamina && hud.changeover.readout && (() => {
@@ -2605,8 +2662,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               return summary ? <span className="live-changeover-read" data-testid="live-changeover-read">{summary}</span> : null;
             })()}
             {unifiedAgency && !premiumVisualStamina && <>
-              {hud.agencyScout && <small data-testid="live-scout-rival">{scoutPressureCopy(hud.agencyScout,actor=>glassReturnName(loadedSetup,actor,translated),translated)}</small>}
-              {hud.agencyPartner?.mateo ? <small data-testid="live-scout-partner">{pairContributionCopy(hud.agencyPartner,actor=>glassReturnName(loadedSetup,actor,translated),translated)}</small>:null}
+              {hud.agencyScout && <small data-testid="live-scout-rival">{scoutPressureCopy(hud.agencyScout,returnName,translated)}</small>}
+              {hud.agencyPartner?.mateo ? <small data-testid="live-scout-partner">{pairContributionCopy(hud.agencyPartner,returnName,translated)}</small>:null}
               {(() => {
                 const clue=opponentResponseCopy(hud.changeover.readout,hud.changeover.activeStyle,translated) ?? (suggestedPlan==='patient_defense' ? deepPressureResponseCopy(hud.agencyScout,hud.changeover.activeStyle,translated):undefined);
                 return clue ? <span className="live-changeover-read" data-testid="live-agency-insight">{clue}</span> : null;
@@ -2647,13 +2704,13 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             </div>
             {premiumVisualStamina && <details className="live-break-facts">
               <summary>{translated('Game 1 observations','Наблюдения 1-го гейма')}</summary>
-              {frozenCast && <FrozenCourtCast cast={frozenCast} t={translated}/>}
+              {frozenCast && <FrozenCourtCast cast={frozenCast} shortNames={enhancedCourt} t={translated}/>}
               {hud.changeover.readout && (() => {
                 const summary=gameOneChangeoverSummary(hud.changeover.readout,farName,translated);
                 return summary ? <span data-testid="live-changeover-read">{summary}</span> : null;
               })()}
-              {hud.agencyScout && <small data-testid="live-scout-rival">{scoutPressureCopy(hud.agencyScout,actor=>glassReturnName(loadedSetup,actor,translated),translated)}</small>}
-              {hud.agencyPartner?.mateo ? <small data-testid="live-scout-partner">{pairContributionCopy(hud.agencyPartner,actor=>glassReturnName(loadedSetup,actor,translated),translated)}</small> : null}
+              {hud.agencyScout && <small data-testid="live-scout-rival">{scoutPressureCopy(hud.agencyScout,returnName,translated)}</small>}
+              {hud.agencyPartner?.mateo ? <small data-testid="live-scout-partner">{pairContributionCopy(hud.agencyPartner,returnName,translated)}</small> : null}
               {(() => {
                 const brief = isCombinedRpgMark(disposable?.loaded.setup.heroMasteryV1) ? d23RivalProfileBrief(farName, translated) : undefined;
                 return brief ? <small data-testid="live-changeover-profile">{brief}</small> : null;
@@ -2732,12 +2789,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                       <HeroFace alt="" width={24} height={24} />
                       {pausePartner && <img data-testid="frozen-court-partner" src={pausePartner.src} alt="" width={24} height={24} />}
                     </span>}
-                    <span className="clubhouse-pause-pair-label">{englishCareerCourt ? `${athleteIdentity?.name ?? exhibitionSetup.athletes[0].name} & ${exhibitionSetup.athletes[1].name.split(/\s+/, 1)[0]}` : nearName}</span>
+                    <span className="clubhouse-pause-pair-label">{englishCareerCourt ? courtPair(nearName) : nearName}</span>
                   </span>
                   <span className="clubhouse-pause-vs" aria-hidden="true">vs</span>
                   <span className="clubhouse-pause-rival-side">
                     {rankedCourt?.generated?<span className="live-ranked-rival-crest" aria-hidden="true">{farName.split(' & ').map(name=>name.trim().charAt(0).toUpperCase()).join('')}</span>:<X3PairArt name={farName} variant="chip" className="clubhouse-pause-rival-art" />}
-                    <span className="clubhouse-pause-pair-label">{farName}</span>
+                    <span className="clubhouse-pause-pair-label">{courtPair(farName)}</span>
                   </span>
                 </div>
               )}

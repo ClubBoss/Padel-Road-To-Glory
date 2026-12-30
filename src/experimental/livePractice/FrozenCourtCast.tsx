@@ -1,3 +1,4 @@
+import { courtPairNames, firstCourtName } from './courtLife';
 import { HeroFace } from '../heroLook/HeroFace';
 import { resolveX3PairArt } from '../waveX3/waveX3Assets';
 import { frozenCourtPartner } from './frozenCourtBrief';
@@ -36,8 +37,10 @@ export function frozenRankedCourtCast(eligible:boolean,loaded:LoadedSetup|null|u
 /** Visible only on the optional tactical break or the actual terminal set.
  * Portraits are identity art, not an inferred emotional pose; the earned
  * outcome accent comes from the settled court winner. */
-export function FrozenCourtCast({cast,winner,t}:{cast:NonNullable<ReturnType<typeof frozenCourtCast>|ReturnType<typeof frozenRankedCourtCast>>;winner?:'near'|'far';t:T}) {
-  const own=`${cast.hero} & ${cast.partner.name}`;
+export function FrozenCourtCast({cast,winner,t,shortNames}:{cast:NonNullable<ReturnType<typeof frozenCourtCast>|ReturnType<typeof frozenRankedCourtCast>>;winner?:'near'|'far';t:T;shortNames?:boolean}) {
+  const display = (name: string) => shortNames ? firstCourtName(name) : name;
+  const own = `${display(cast.hero)} & ${display(cast.partner.name)}`;
+  const rival = shortNames ? courtPairNames(cast.rival) : cast.rival;
   return <span className="live-frozen-cast" data-testid="live-frozen-cast" data-winner={winner}
     role="group" aria-label={t('Actual match participants','Участники текущего матча')}>
     <span className="live-frozen-cast-side" data-side="near" title={own}>
@@ -48,12 +51,12 @@ export function FrozenCourtCast({cast,winner,t}:{cast:NonNullable<ReturnType<typ
       <span className="live-frozen-cast-name">{own}</span>
     </span>
     <span className="live-frozen-cast-vs" aria-hidden="true">×</span>
-    <span className="live-frozen-cast-side" data-side="far" title={cast.rival}>
+    <span className="live-frozen-cast-side" data-side="far" title={rival}>
       <span className="live-frozen-cast-art" aria-hidden="true">
         {cast.art.kind==='busts'?<><img src={cast.art.thumbA} alt="" width={25} height={25}/><img src={cast.art.thumbB} alt="" width={25} height={25}/></>:
           <span className="live-ranked-rival-crest" data-testid="live-ranked-rival-crest">{cast.art.initials}</span>}
       </span>
-      <span className="live-frozen-cast-name">{cast.rival}</span>
+      <span className="live-frozen-cast-name">{rival}</span>
     </span>
   </span>;
 }
