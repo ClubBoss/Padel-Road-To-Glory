@@ -331,7 +331,8 @@ export interface DeltaState {
   sportResearch?: 'durable-arena';
   /** Living Home TEST only, created with a new career. See livingHome/rules.ts. */
   livingV1?: LivingState;
-  /** Stable rival identity TEST only, written with a new career. See careerWorld/rivalIdentity.ts. */ readonly rivalIdentityV1?: 1;
+  /** Stable rival identity law, written with a new career. See careerWorld/rivalIdentity.ts. */ readonly rivalIdentityV1?: 1;
+  /** Fresh ordinary enrollment only; distinguishes adopted careers from the isolated TEST. */ readonly rivalIdentityEnrolledV1?: 1;
   eliteCalibration?: EliteCalibration;
   development?: Development;
   world?: CareerWorld;

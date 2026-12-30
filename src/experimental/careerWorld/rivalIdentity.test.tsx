@@ -47,15 +47,15 @@ function wonAtClub(save: IncSave): IncSave {
     delta: { ...save.delta, world: { ...save.delta.world!, rivals: { ...rivals, [donor]: { played: row.played, won: row.won - 1 }, [NAME]: { played: rivals[NAME]!.played, won: rivals[NAME]!.won + 1 } } } },
     inc: { ...save.inc!, world: { ...save.inc!.world!, rivals: { ...save.inc!.world!.rivals, [NAME]: WON } } as unknown as WorldBlock } };
 }
-const game = async (save: IncSave | undefined, test: boolean) => {
+const game = async (save: IncSave | undefined, test: boolean, adopt = false) => {
   const authority = new MemoryAuthority();
   if (save) await authority.adopt(CANDIDATE_SLOT, encodeCandidate(save));
-  return { authority, career: newGame(authority, 'rpg3', false, false, 2, true, true, true, true, false, true, test) };
+  return { authority, career: newGame(authority, 'rpg3', false, false, 2, true, true, true, true, false, true, test, adopt) };
 };
 const prepare: CandidateAction = { type: 'prepare', args: [false, 'balanced', undefined, false, NAME], postCrownLive: true, crownCall: true } as CandidateAction;
 /** One set against the pair of the list, saved in the middle, opened again and settled. */
-async function playListPair(save: IncSave, test: boolean) {
-  const { authority, career } = await game(save, test);
+async function playListPair(save: IncSave, test: boolean, adopt = false) {
+  const { authority, career } = await game(save, test, adopt);
   const opened = await career.open(BASE_SEED);
   const ready = await career.writeSnapshot(opened, prepare);
   expect(ready.status).toBe('applied');
@@ -65,7 +65,7 @@ async function playListPair(save: IncSave, test: boolean) {
   const record = set.build(), reservation = ready.snapshot.save.reservation!;
   expect(await career.write(ready.snapshot, { type: 'checkpoint', checkpoint: set.checkpoint(), finished: record })).toBe('applied');
   // A reload between the last point and the claim.
-  const again = newGame(authority, 'rpg3', false, false, 2, true, true, true, true, false, true, test);
+  const again = newGame(authority, 'rpg3', false, false, 2, true, true, true, true, false, true, test, adopt);
   await again.open(BASE_SEED);
   const first = await again.settle(record, reservation);
   expect(first.status).toBe('applied');
@@ -137,6 +137,18 @@ describe('rival identity', () => {
     await expect(wrong.career.open(BASE_SEED)).rejects.toThrow();
     expect((await wrong.career.readStored())!.payload).toBe(stored);
   });
+  it('enrolls only new ordinary careers, accepts existing ordinary bytes unchanged, and rejects the separate TEST', async () => {
+    const current = await game(undefined, false, true), initial = (await current.career.open(BASE_SEED)).save;
+    expect(initial.delta).toMatchObject({rivalIdentityV1:1,rivalIdentityEnrolledV1:1});
+    const stored = (await current.career.readStored())!.payload;
+    expect((await (await game(initial as IncSave, false, true)).career.open(BASE_SEED)).save.delta).toEqual(initial.delta);
+    const legacy = await game(met, false, true), previous = (await legacy.career.readStored())!.payload;
+    expect((await legacy.career.open(BASE_SEED)).save.delta).toEqual(met.delta);
+    expect((await legacy.career.readStored())!.payload).toBe(previous);
+    expect(current.career.readForeign(encodeCandidate(marked(met)))).toBeNull();
+    expect(current.career.readForeign(stored)).not.toBeNull();
+    expect((await game(undefined,true)).career.readForeign(stored)).toBeNull();
+  });
   it('before: an ordinary career still gives the world pair what the club pair did', () => {
     // Three lost club sets already count as games taken off a pair never played.
     const real = pairList(met.delta, met.inc!.world!)!;
@@ -192,12 +204,43 @@ describe('rival identity', () => {
     const ordinary = careerFiles((await game(undefined, false)).career, 'test_ordinary', 'qa', () => {}, notes);
     expect(ordinary.read(file.text)).toEqual({ problem: 'version' });
   });
+  it('settles the world encounter once under the fresh ordinary identity law and restores the enrolled career', async () => {
+    // Controlled synthetic namesake record; a real recorder/authority settle, not an earned career fixture.
+    const base = marked(wonAtClub(met)), save: IncSave = {...base, delta:{...base.delta,rivalIdentityEnrolledV1:1}};
+    const list = pairList(save.delta,save.inc!.world!)!;
+    expect([list.beaten,list.next!.no,list.next!.pair.id,list.of]).toEqual([0,1,'n40',81]);
+    const {done,stored,record,authority} = await playListPair(save,false,true);
+    expect(done.delta.rivalIdentityV1).toBe(1);
+    expect(done.delta.rivalIdentityEnrolledV1).toBe(1);
+    expect(done.inc!.world!.rivals[NAME]).toEqual(WON);
+    expect(done.delta.world!.rivals[NAME]).toEqual(save.delta.world!.rivals[NAME]);
+    expect(record.outcome.winner).toBe('near');
+    expect(done.delta.world!.rivals[KEY]).toEqual({played:1,won:1});
+    const after=pairList(done.delta,done.inc!.world!)!;
+    expect(after.beaten).toBe(1);
+    // Both a controlled first victory and an actual recorded encounter have separate identity.
+    const worldWon={...save.inc!.world!,rivals:{...save.inc!.world!.rivals,[KEY]:WON}} as unknown as WorldBlock;
+    expect(pairList(save.delta,worldWon)!.beaten).toBe(1);
+    const notes=()=>({ getItem:()=>null,setItem:()=>{},removeItem:()=>{},key:()=>null,length:0 }) as unknown as Storage;
+    const source=careerFiles(newGame(authority,'rpg3',false,false,2,true,true,true,true,false,true,false,true),'ordinary','qa',()=>{},notes);
+    const file=await source.save(), target=await game(undefined,false,true);
+    const files=careerFiles(target.career,'ordinary','qa',()=>{},notes), found=files.read(file.text);
+    expect('problem' in found).toBe(false);
+    if('problem' in found) return;
+    expect(await files.restore(found)).toBe(true);
+    expect((await target.career.readStored())!.payload).toBe(stored);
+    expect((await target.career.open(BASE_SEED)).save.delta.rivalIdentityEnrolledV1).toBe(1);
+    expect((await game(undefined,true)).career.readForeign(stored)).toBeNull();
+    console.info('fresh ordinary controlled encounter',record.outcome.finalScore,record.outcome.winner,'ladder',after.beaten,'/',after.of);
+  });
   it('the same set in an ordinary career still writes under the plain name', async () => {
     // Without the club memory the world pair is the one due, so that the old law can be seen writing.
     const { [NAME]: _club, ...others } = met.inc!.world!.rivals;
     const save: IncSave = { ...met, inc: { ...met.inc!, world: { ...met.inc!.world!, rivals: others } } };
     expect(listDue(save.delta, save.inc!.world!)?.pair.id).toBe('n40');
-    const { done } = await playListPair(save, false);
+    const { done } = await playListPair(save, false, true);
+    expect(done.delta.rivalIdentityV1).toBeUndefined();
+    expect(done.delta.rivalIdentityEnrolledV1).toBeUndefined();
     expect(Object.keys(done.inc!.world!.rivals).filter(k => k.includes('#'))).toEqual([]);
     expect(Object.keys(done.delta.world!.rivals).filter(k => k.includes('#'))).toEqual([]);
     expect(done.delta.world!.rivals[NAME]!.played).toBe(save.delta.world!.rivals[NAME]!.played + 1);
