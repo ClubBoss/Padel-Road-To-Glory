@@ -61,8 +61,11 @@ try {
   await c.locator('button:has-text("Start")').first().tap(); await c.waitForTimeout(1500); const skip = c.getByTestId('cw-scene-close'); if (await skip.count()) { await skip.tap(); await c.waitForTimeout(700); } await c.screenshot({ path: join(shots, 'new-phone-2.png') });
   await settings(c); await pick(c, text); await c.getByTestId('cw-file-ask').waitFor(); await c.screenshot({ path: join(shots, 'ask-new.png') });
   const tab = await c.context().newPage(); await tab.goto(url + '/?lang=en'); await home(tab); await c.bringToFront();
-  const freshWarning = await c.getByTestId('cw-file-ask').innerText();
-  check('a fresh career is named and no undo is promised', freshWarning.includes('On this phone') && freshWarning.includes('0 sets') && freshWarning.includes('No undo'));
+  const freshSide = c.getByTestId('cw-file-ask').locator('[data-side="phone"]');
+  const freshWarning = await freshSide.innerText();
+  // The heading is visually uppercase via CSS; the warning applies to this phone, not the incoming copy.
+  const freshName = (await freshSide.locator('dd b').innerText()).trim();
+  check('a fresh career is named and no undo is promised', /on this phone/i.test(freshWarning) && freshName.length > 0 && freshWarning.includes('0 sets') && freshWarning.includes('No undo for a career with no sets.') && freshWarning.includes('Save a copy first to keep it.'), freshWarning.replace(/\s+/g, ' '));
   await c.keyboard.press('Escape'); await c.getByTestId('cw-file-ask').waitFor({ state: 'detached' });
   await c.waitForFunction(() => document.activeElement?.getAttribute('data-testid') === 'cw-file-open');
   check('cancel returns to Restore inside Settings', await c.getByTestId('cw-file-open').evaluate(e => document.activeElement === e));
