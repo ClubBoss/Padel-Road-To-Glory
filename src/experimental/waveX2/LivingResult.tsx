@@ -1099,6 +1099,11 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
   const earnedGearPayoffFirst = Boolean(noirScene && exactSource && playedSetup && !playedSetup.champion &&
     !playedSetup.bo3Leg && !playedSetup.clubRevisitV1 && !reward.champion && !reward.arenaEvent && !rankedEvent &&
     reward.won && !state.tour?.active && !prioritizeFirstWinGear && !sealed && spotlightId && news === 'item');
+  // An ordinary defeat can also earn PP. Give its three existing values the
+  // same readable strip without reordering coaching, points or the receipt.
+  const ordinaryLossPayoffStrip = Boolean(noirScene && exactSource && playedSetup && !playedSetup.champion &&
+    !playedSetup.bo3Leg && !playedSetup.clubRevisitV1 && !reward.champion && !reward.arenaEvent &&
+    !rankedEvent && !reward.won && !state.tour?.active);
   const athleteCadence = earnedXp !== undefined && nextXp !== undefined && <div className="club-result-athlete-cadence">
         <AthleteCadenceMeter xp={levelCadence?.xp ?? earnedXp} target={levelCadence?.target ?? nextXp}
           earned={levelCadence?.earned ?? rpgGain}
@@ -1443,7 +1448,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
   return (
     <div ref={dialog} onKeyDown={keyboardSafe ? keepFocus : undefined} className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
       <section ref={adaptiveReceipt ? receiptSheet : undefined} className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone} data-result-recognition={arenaRecognition?.kind ?? (firstCareerWin ? 'first-win' : titleArt ? 'club-title' : undefined)} data-club-result={clubhouse || undefined} data-alpha-art={typeof location !== 'undefined' &&
-        unifiedAlphaEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)) || undefined} data-payoff-first={showPayoffBeforeReview || undefined} data-receipt-adaptive={adaptiveReceipt || undefined} data-first-win-gear={prioritizeFirstWinGear || undefined} data-premium-result-pilot={premiumVisualResult || undefined} data-calm={calm || undefined} data-court-noir-result={noirScene || undefined} data-news={news} data-earned-gear-payoff={earnedGearPayoffFirst || undefined} data-rival-breakthrough={brokenLossRun || undefined}>
+        unifiedAlphaEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)) || undefined} data-payoff-first={showPayoffBeforeReview || undefined} data-receipt-adaptive={adaptiveReceipt || undefined} data-first-win-gear={prioritizeFirstWinGear || undefined} data-premium-result-pilot={premiumVisualResult || undefined} data-calm={calm || undefined} data-court-noir-result={noirScene || undefined} data-news={news} data-earned-gear-payoff={earnedGearPayoffFirst || undefined} data-ordinary-three-rewards={earnedGearPayoffFirst || ordinaryLossPayoffStrip || undefined} data-rival-breakthrough={brokenLossRun || undefined}>
         {resultVenueSrc && <img className="cn-result-venue-art" src={resultVenueSrc} alt="" aria-hidden="true" decoding="async" />}
         <div className="living-result-main" ref={adaptiveReceipt ? receiptBody : undefined} {...(adaptiveReceipt && !accessibleSummary ? { tabIndex: -1 } : undefined)} {...(accessibleSummary && {
           'data-testid': 'next-result-summary',

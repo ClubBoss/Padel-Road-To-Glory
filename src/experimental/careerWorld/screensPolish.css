@@ -1523,15 +1523,15 @@
 }
 
 
-/* Earned ordinary gear receipt: a three-value strip should read as rewards,
-   not broken accounting labels. Keep both columns and their full values. */
-.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result][data-earned-gear-payoff] .x2-gains:not([data-no-pp]) {
+/* Ordinary earned gear and ordinary defeat receipts: three rewards,
+   three legible columns. Keep title / first-win layouts untouched. */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result][data-ordinary-three-rewards] .x2-gains:not([data-no-pp]) {
   display: grid;
   grid-template-columns: repeat(3,minmax(0,1fr));
   padding-block: 4px;
   margin-block: 0;
 }
-.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result][data-earned-gear-payoff] .x2-gains:not([data-no-pp]) .x2-gain {
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result][data-ordinary-three-rewards] .x2-gains:not([data-no-pp]) .x2-gain {
   display: grid;
   justify-items: center;
   align-content: center;
@@ -1539,7 +1539,7 @@
   min-width: 0;
   padding: 0 3px;
 }
-.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result][data-earned-gear-payoff] .x2-gains:not([data-no-pp]) .x2-gain > span {
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result][data-ordinary-three-rewards] .x2-gains:not([data-no-pp]) .x2-gain > span {
   display: flex;
   align-items: center;
   gap: 3px;
