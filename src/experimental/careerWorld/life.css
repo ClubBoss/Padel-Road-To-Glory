@@ -199,3 +199,17 @@
 }
 .cw-deals[data-noir] button:disabled .cn-deal-accept { border-color:var(--cn-line,#35474b); background:none; color:var(--cn-muted,#bac9cf); box-shadow:none; }
 .x2 .cw-deals[data-noir] .cn-deal-offers li > button:active:not(:disabled) {transform:translateY(1px);box-shadow:inset 0 1px 3px #07171d}
+
+/* Short phones: keep the three sponsor choices visible without a tiny Accept.
+   The whole offer remains a single button; its 44px action face spans both lower rows. */
+@media (max-height: 600px) {
+  .cw-deals[data-noir] .cn-deal-offers { gap: 6px; }
+  .x2 .cw-deals[data-noir] .cn-deal-offers li > button {
+    grid-template-columns: 34px minmax(0,1fr) auto;
+    gap: 3px 8px; padding: 7px 9px;
+  }
+  .cw-deals[data-noir] .cn-deal-offers li > button > .cw-brand { width: 34px; height: 34px; }
+  .cw-deals[data-noir] .cn-deal-offer-task { grid-column: 1/3; }
+  .cw-deals[data-noir] .cn-deal-offers .cw-deal-terms { grid-row: 2/4; }
+  .cw-deals[data-noir] .cw-deal-terms .cn-deal-accept { min-width: 74px; padding: 8px 12px; }
+}
