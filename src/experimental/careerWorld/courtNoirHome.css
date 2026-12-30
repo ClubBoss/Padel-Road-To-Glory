@@ -1917,3 +1917,18 @@
   padding: 6px 10px;
   gap: 8px;
 }
+
+/* The Chapter dialog is physically inside Activities. Keep that ancestor open
+   for native modal focus/Back, but paint only the active sheet and its backdrop. */
+.x2[data-court-noir] #court-noir-home
+  dialog[data-testid="cn-home-activities-sheet"]:has(dialog[data-testid="cw-story-sheet"][open]) {
+  visibility: hidden;
+}
+.x2[data-court-noir] #court-noir-home
+  dialog[data-testid="cn-home-activities-sheet"]:has(dialog[data-testid="cw-story-sheet"][open])::backdrop {
+  background: transparent;
+}
+.x2[data-court-noir] #court-noir-home
+  dialog[data-testid="cn-home-activities-sheet"] dialog[data-testid="cw-story-sheet"][open] {
+  visibility: visible;
+}
