@@ -7,7 +7,7 @@ import { validInc } from '../incrementalV02/state';
 import type { LivePoint } from '../livePractice/liveObjectives';
 import { createDelta, type DeltaState } from '../w19/deltaEngine';
 import type { LiveMatchRecord } from '../liveSettlement/record';
-import { DAILY, DAILY_KINDS, DAILY_MAX, dailyOpen, dailyStage, drillDaily, readCourtFacts, rollDaily, settleDaily, swapDaily, validDaily, weekOf, type DailyBlock, type DailyContext, type DailyRow, type DailySet } from './daily';
+import { DAILY, DAILY_KINDS, DAILY_MAX, dailyOpen, dailyStage, drillDaily, readCourtFacts, rollDaily, settleDaily, swapDaily, tomorrowPreview, validDaily, weekOf, type DailyBlock, type DailyContext, type DailyRow, type DailySet } from './daily';
 import { DailyList, ResultTasks, TaskChip } from './TaskViews';
 import { freshWorldBlock, rememberSetForm, settleWorld, validWorld, type SetFact, type WorldBlock } from './model';
 import { opening } from './opening';
@@ -49,7 +49,54 @@ describe('the calendar deals the tasks', () => {
       for (const k of ['comeback', 'partners', 'courts', 'revenge', 'newpair'] as const) expect(young).not.toContain(k);
     }
     const seen = new Set(Array.from({ length: 300 }, (_, i) => rollDaily(undefined, at(200, 4, { x: { run: -2 } as never }, `career-${i}`), DAY).open.map(r => r.k)).flat());
-    expect([...seen].sort()).toEqual([...DAILY_KINDS].sort());
+    expect([...seen].sort()).toEqual(DAILY_KINDS.filter(k => k !== 'comeback').sort());
+  });
+  it('never deals or swaps in a new comeback, with all three groups and truthful tomorrow preview', () => {
+    for (const [seq, cleared] of [[8, 0], [10, 2], [40, 2], [200, 4]] as const) {
+      for (let i = 0; i < 80; i++) {
+        const ctx = at(seq, cleared, { x: { run: -2 } as never }, `career-${i}`), day = DAY + i;
+        const dealt = rollDaily(undefined, ctx, day);
+        expect(groups(dealt.open)).toEqual(['build', 'feat', 'choice']);
+        expect(dealt.open.some(r => r.k === 'comeback')).toBe(false);
+        expect(rollDaily(undefined, ctx, day)).toEqual(dealt);
+        const next = rollDaily(dealt, ctx, day + 1);
+        expect(next.open).toHaveLength(DAILY_MAX);
+        expect(next.open.some(r => r.k === 'comeback')).toBe(false);
+        expect(tomorrowPreview(dealt, ctx, day)).toEqual({ newTasks: 3, waiting: 6, newWeek: weekOf(day + 1) > weekOf(day) });
+        for (const r of dealt.open) {
+          const swapped = swapDaily(dealt, ctx, day, r.k)!;
+          expect(swapped.open).toHaveLength(3);
+          expect(swapped.open.some(x => x.k === 'comeback')).toBe(false);
+          expect(DAILY[swapped.open.find(x => !dealt.open.some(y => y.k === x.k))!.k].group).toBe(DAILY[r.k].group);
+        }
+      }
+    }
+  });
+  it('preserves historical comeback rows, receipts and count, settles an issued one and permits voluntary swap', () => {
+    const issued = row('comeback', 1), historical = { ...issued, have: 1 };
+    const saved = board([issued], { done: { comeback: 3 }, week: { no: weekOf(DAY), done: 3, k: 'games', n: 40, have: 5 },
+      last: { seq: 38, done: [historical], moved: [] } });
+    const ctx = at(39, 4);
+    expect(validDaily(saved, 39)).toBe(true);
+    expect(rollDaily(saved, ctx, DAY)).toEqual(saved);
+    const tomorrow = rollDaily(saved, ctx, DAY + 1);
+    expect(tomorrow.open.find(r => r.k === 'comeback')).toEqual(issued);
+    expect(tomorrow.done).toEqual(saved.done);
+    expect(tomorrow.last).toEqual(saved.last);
+    expect(tomorrow.open.filter(r => r.k === 'comeback')).toHaveLength(1);
+    const noComeback = settleDaily(saved, ctx, DAY, { ...busy, path: 'aa/bb/bb/' });
+    expect(noComeback.open).toContainEqual(issued);
+    const done = settleDaily(saved, ctx, DAY, busy);
+    expect(done.open).toEqual([]);
+    expect(done.done.comeback).toBe(4);
+    expect(done.week.done).toBe(4);
+    expect(done.last?.done).toEqual([historical]);
+    expect(validDaily(done, 40)).toBe(true);
+    const swapped = swapDaily(saved, ctx, DAY, 'comeback')!;
+    expect(swapped.open[0]!.k).not.toBe('comeback');
+    expect(DAILY[swapped.open[0]!.k].group).toBe('feat');
+    expect(swapped.done).toEqual(saved.done);
+    expect(swapped.last).toEqual(saved.last);
   });
   it('a new week starts on Monday and forgets the old count', () => {
     const monday = 20_003; expect(new Date(monday * 86_400_000).getUTCDay()).toBe(1);
