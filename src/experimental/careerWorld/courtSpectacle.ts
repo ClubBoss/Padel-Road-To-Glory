@@ -92,6 +92,8 @@ function crowdSheet(): HTMLCanvasElement | undefined {
   return sheet;
 }
 
+let loadedSheet: HTMLCanvasElement | null | undefined;
+
 /** The far glass on the hall artwork (896 x 1200, the same in all four halls): its inside and the posts in front of the crowd. */
 const GLASS = { left: 226, right: 670, top: 381, floor: 467 }, POSTS = [306, 397, 498, 588] as const;
 
@@ -304,7 +306,8 @@ export class CourtSpectacle {
     });
     const ball = this.charged ? { ...frame.ball, trailColor: ELEMENT_LOOK[this.charged.element].trail } : frame.ball;
     const arc = this.ended ? undefined : this.windup.arc();
-    const signature = this.enhanced ? this.signature : undefined;
+    // The trail of an earned element outranks the colour of the stroke: the player built it.
+    const signature = this.enhanced && !this.charged ? this.signature : undefined;
     return { ...frame, ballDepth: true, ...(this.enhanced ? { enhancedCourtFeel: true, shotSignature: signature } as const : {}), ...(arc ? { a633Reach: calm ? { ...arc, flash: 0 } : arc } : {}), ball, trailWeight: this.charged?.full ? 2.2 : trailWeight, actors: joy && !calm ? actors.map(a => a.team !== joy.winner || a.action !== 'celebrate' || a.position.mode !== 'world-3d' ? a
       : { ...a, position: { ...a.position, jumpY: hop(winner++) } }) : actors };
   }
@@ -319,7 +322,8 @@ export class CourtSpectacle {
   }
 
   private drawCrowd(ctx: CanvasRenderingContext2D, stage: StageRect, court: HTMLImageElement, frame: MatchRenderFrame, calm: boolean): void {
-    if (this.sheet === undefined) this.sheet = crowdSheet() ?? null;
+    // One sheet for every court: a replay opens with the stands already drawn.
+    if (this.sheet === undefined) this.sheet = loadedSheet ??= crowdSheet() ?? null;
     if (!this.sheet) return;
     const { crop } = getCourtCalibration(FRAMING), kx = stage.width / (896 * crop.width), ky = stage.height / (1200 * crop.height);
     const X = (raw: number) => stage.x + (raw - 896 * crop.left) * kx, Y = (raw: number) => stage.y + (raw - 1200 * crop.top) * ky;

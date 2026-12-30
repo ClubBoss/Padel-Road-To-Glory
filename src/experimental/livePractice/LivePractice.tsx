@@ -596,7 +596,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const phoneCourt = careerWorldPage();
   const ownSet = Boolean(phoneCourt && disposable?.onFinish), control = useControl(), alone = control === 'manual' && ownSet;
   const enhancedCourt = phoneCourt && locale === 'en' && (ownSet || quickMatch);
-  const [highlight, setHighlight] = useState<{ clip: Highlight; pack: PadelSpritePack; hallArt?: HTMLImageElement }>();
+  const [highlight, setHighlight] = useState<{ clip: Highlight; pack: PadelSpritePack; hallArt?: HTMLImageElement; stands: CourtSpectacle }>();
   const [showHighlight, setShowHighlight] = useState(false);
   const highlightTrigger = useRef<HTMLButtonElement>(null);
   /** A free rally before a match: no score, one rally after another for half a minute. */
@@ -881,7 +881,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     const lessonWatch = phoneCourt && courtLesson() && disposable?.onFinish && !disposable.kind ? new LessonWatch(courtLesson()!) : undefined;
     const mateWatch = phoneCourt && disposable?.onFinish && !disposable.kind ? MateWatch.for(courtMates(), disposable.loaded.setup) : undefined;
     const growthWatch = phoneCourt && disposable?.onFinish && !disposable.kind ? CourtGrowth.for(disposable.loaded.setup) : undefined;
-    const spectacle = phoneCourt ? new CourtSpectacle(hallClub(renderedVenue, disposable?.loaded.setup), leadingElement(disposable?.loaded.setup.depthLawV1?.ranks), enhancedCourt) : undefined;
+    const club = hallClub(renderedVenue, disposable?.loaded.setup);
+    const spectacle = phoneCourt ? new CourtSpectacle(club, leadingElement(disposable?.loaded.setup.depthLawV1?.ranks), enhancedCourt) : undefined;
     const stake = spectacle && disposable?.onFinish && !disposable.kind ? titleAtStake(disposable.loaded.setup, ownedTitles()) : undefined;
     // A new title is celebrated in full at any pace, unless the phone asks for less motion.
     const calm = () => reduced.matches || (playback.speed !== 1 && !spectacle?.grand);
@@ -1871,7 +1872,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           highlightedPoint = point;
           highlights.sample(point.tick, rendered);
           const clip = highlights.complete(point.events, point.hits, Boolean(display.criticalBeat || display.set?.winner));
-          if (clip) setHighlight({ clip, pack, hallArt });
+          if (clip) setHighlight({ clip, pack, hallArt, stands: new CourtSpectacle(club, undefined, true) });
         }
       }
       renderer.render(ctx!, rendered, pack, width, height, stage, {
@@ -2048,7 +2049,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     : hud.aimHolding || authority === 'shot' ? 'aim' : authority === 'manual' && !stick.current?.hidden ? 'run' : undefined;
   useEffect(() => { if (teaching && madeTouch) setTriedManual(true); }, [teaching, madeTouch]);
   const firstTouch = useFirstTouch(teaching, madeTouch);
-  const showTactileIntro = !enhancedCourt || touchTips === true || control !== 'auto' && hud.firstPoint;
+  // Auto keeps the court clean. The first match in the other modes still teaches both gestures, one after the other.
+  const showTactileIntro = !enhancedCourt || touchTips === true || control !== 'auto';
   const touchTipsOpen = showTactileIntro && touchLessonVisible(hud.set?.format, touchTips, triedManual);
   const touchVisible = teaching && touchTipsOpen && live && teachableRally && !hud.manualServeWindow && !menuOpen && !hud.set?.winner && Boolean(firstTouch.show || firstTouch.done);
   const catalogueLegend = !ownServiceGuide && manualTechniqueLegend(disposable?.loaded.setup.manualServiceCareerV1,
@@ -2551,10 +2553,6 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           {hud.mate && <MateNote line={hud.mate} />}
           {hud.growth && <GrowthNote shot={hud.growth} />}
           {hud.matchWinner && <strong>{hud.matchWinner === 'near' ? t.matchWon(hud.near, hud.far) : t.matchLost(hud.near, hud.far)}</strong>}
-          {hud.set?.winner && highlight && <button type="button" ref={highlightTrigger}
-            className="court-highlight-trigger" data-testid="court-highlight-open" onClick={() => setShowHighlight(true)}>
-            Watch best rally
-          </button>}
           {clubExhibition && hud.set?.winner && <button type="button" data-testid="live-club-exhibition-return"
             onClick={() => controls.current?.back()}>
             {quickMatch ? 'Back to Play' : translated('Back to rival profile', 'К профилю соперников')}
@@ -2564,6 +2562,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             : disposable?.rewardReady && hud.set?.winner && <button type="button" onClick={disposable.onBack}>
               {translated('View reward', 'Посмотреть награду')}
             </button>}
+          {hud.set?.winner && highlight && <button type="button" ref={highlightTrigger}
+            className="court-highlight-trigger" data-testid="court-highlight-open" onClick={() => setShowHighlight(true)}>
+            Watch best rally
+          </button>}
           {reachPrepFixed && (rehearsal === 'glass' || rehearsal === 'overhead') &&
             <a className="live-practice-rehearsal-link" data-testid="a633-other-scenario"
               href={practiceRehearsalHref(rehearsal === 'glass' ? 'overhead' : 'glass', locale) + '&a633=1'}>
