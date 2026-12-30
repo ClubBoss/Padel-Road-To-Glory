@@ -1058,7 +1058,9 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
   const roadFact = roadWorld && settledFact({ delta: state, result: liveRecord ? { source: 'live', record: liveRecord } : null });
   const clubWay = roadWorld && clubRoad(state, roadWorld, roadFact), opened = roadWorld && nextClub(state, roadFact);
   // On Court Noir defeat, fold any recommended counter-plan rematch directly into the single Rematch button so players never see two competing Rematch buttons.
-  const mergedPlanRematch = noirScene && !reward.won && Boolean(immediateAction) && Boolean(onWorldFix) && !diagnosisOf(liveRecord) && roadWorld && roadFact
+  const mergedPlanRematch = noirScene && !reward.won && Boolean(immediateAction) && Boolean(onWorldFix) &&
+    // Only a plain Rematch takes the plan: a cup, the Arena, a veteran visit or a title step keep their own button.
+    !rankedEvent && !arenaReview && !onReturnClubRevisit && !titleObjective && !seriesFollowup && !diagnosisOf(liveRecord) && roadWorld && roadFact
     ? (() => {
         const planAdv = readLoss(state, roadWorld, roadFact, worldDirection)?.advice.find((a): a is Extract<Advice, { id: 'plan' }> => a.id === 'plan');
         return planAdv && planAdv.choice ? planAdv : undefined;
@@ -1510,7 +1512,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
             {wearPrize}
             {premiumVisualResult && unifiedRewardSpotlight && !noirCasePayoff && earnedPayoff}
             {!premiumVisualResult && showPayoffBeforeReview && earnedPayoff}
-            {calm ? !mergedPlanRematch && <ResultWorld part="advice" {...worldFacts} /> : setStory}
+            {calm ? <ResultWorld part="advice" planInCta={Boolean(mergedPlanRematch)} {...worldFacts} /> : setStory}
             {recoveryBeforePoint && pointCard}
             {!compactAnalysis && seriesOutcome}
             {!compactAnalysis && !firstGearId && !showPayoffBeforeReview && courtReview}
