@@ -17,7 +17,7 @@ async function main() {
       await playCareer(BASE_SEED + i, 'returning', 'rpg3', sets, 'mixed', (save, n) => {
         for (; known < save.delta.cleared; known++) titles[known]!.push(n);
         end = `${LIVING_AXES.map(a => save.delta.livingV1 ? livingLevel(save.delta, a) : a === 'endurance' ? '-' : save.delta.athlete.axes[a]).join('/')}, gear ${gearStrength(save.delta)}`;
-      }, Array.from({ length: sets }, (_, k) => k + 1), .9, 'collector', undefined, false, 2, true, false, { reputation: true, projects: true, clips: true, world: true, unified: true, life: true, living, ...(season ? { season } : {}) });
+      }, Array.from({ length: sets }, (_, k) => k + 1), .9, 'collector', undefined, false, 2, true, false, { reputation: true, projects: true, clips: true, world: true, unified: true, life: true, living, main: Boolean(season), ...(season ? { season } : {}) });
     }
     console.log(`${name.padEnd(13)}${titles.map(t => { const all = [...t, ...Array<number>(careers - t.length).fill(Infinity)].sort((a, b) => a - b), mid = all[careers >> 1]!; return `${mid === Infinity ? `after ${sets}` : mid} (${t.length}/${careers})`.padEnd(18); }).join('')} last career: ${end}`);
   }
