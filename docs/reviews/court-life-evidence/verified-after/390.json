@@ -1,0 +1,145 @@
+{
+  "width": 390,
+  "height": 664,
+  "settled": "ended",
+  "resultText": "You lost · 2–3",
+  "replayText": "Decisive rally\nClose\nWinning shot · Smash\nPause",
+  "progress": "23.009999999999998",
+  "voice": [
+    {
+      "text": "0, 1",
+      "local": true,
+      "played": true
+    },
+    {
+      "text": "Mine!",
+      "local": true,
+      "played": true,
+      "error": "interrupted"
+    },
+    {
+      "text": "1 all",
+      "local": true,
+      "played": true
+    },
+    {
+      "text": "2, 1",
+      "local": true,
+      "played": true
+    },
+    {
+      "text": "2 all",
+      "local": true,
+      "played": true
+    },
+    {
+      "text": "Match. 3, 2",
+      "local": true,
+      "played": true
+    }
+  ],
+  "saved": {
+    "engine": "live_kernel_v1",
+    "rulesVersion": 1,
+    "setupDigest": "1294dfc380a75f",
+    "attempts": [
+      {
+        "spec": {
+          "server": "alex",
+          "attempt": 1,
+          "deuce": true
+        },
+        "ticks": 267,
+        "inputs": [
+          {
+            "tick": 107,
+            "move": null,
+            "racket": {
+              "held": true
+            }
+          },
+          {
+            "tick": 109,
+            "move": null,
+            "aim": {
+              "x": 0.21484375,
+              "y": -0.3203125
+            }
+          },
+          {
+            "tick": 117,
+            "move": null,
+            "aim": {
+              "x": 0.21484375,
+              "y": -0.3203125
+            },
+            "racket": {
+              "held": true,
+              "kept": true
+            }
+          },
+          {
+            "tick": 120,
+            "move": null,
+            "aim": null,
+            "racket": {
+              "held": false
+            }
+          }
+        ]
+      },
+      {
+        "spec": {
+          "server": "mia",
+          "attempt": 1,
+          "deuce": false
+        },
+        "ticks": 326,
+        "inputs": []
+      },
+      {
+        "spec": {
+          "server": "mia",
+          "attempt": 1,
+          "deuce": true
+        },
+        "ticks": 614,
+        "inputs": []
+      },
+      {
+        "spec": {
+          "server": "mateo",
+          "attempt": 1,
+          "deuce": false
+        },
+        "ticks": 948,
+        "inputs": []
+      },
+      {
+        "spec": {
+          "server": "mateo",
+          "attempt": 1,
+          "deuce": true
+        },
+        "ticks": 270,
+        "inputs": []
+      }
+    ],
+    "outcomeDigest": "19ee986936430e"
+  },
+  "calls": [
+    "Umpire · 0–1",
+    "Mateo Mine!",
+    "Umpire · 1 all",
+    "Umpire 1 all",
+    "Umpire · 2–1",
+    "Umpire · 2 all",
+    "Umpire · Match · 3–2"
+  ],
+  "habits": [
+    "Mia & Leo All-round pair",
+    "Mia & Leo Bandeja",
+    "Mia & Leo Volley",
+    "Mia & Leo Forehand"
+  ]
+}

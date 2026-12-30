@@ -1,3 +1,4 @@
+import { CourtVoice } from './courtVoice';
 import { buildCourtImpulses, IMPACT_SAMPLE_RATE, type CourtImpact, type CourtImpactKind } from './courtImpacts';
 import { buildApplause, buildHush, CROWD_SAMPLE_RATE, type CrowdReaction } from './crowdSound';
 import { soundFx, type SoundKind, type CourtCadenceKind } from './soundFx';
@@ -33,6 +34,7 @@ export function impactVoice(court: CourtImpact, phone: boolean, take = 0): { rea
 
 /** Live exhibition comparison owns a gain bus and a fixed-size sample bank. */
 export class CourtSound {
+  private readonly speech = new CourtVoice();
   private ctx?: AudioContext;
   private bus?: GainNode;
   private readonly buffers = new Map<CourtImpactKind, AudioBuffer>();
@@ -68,6 +70,7 @@ export class CourtSound {
     if (mode !== this.mode || volume === 0) this.stop();
     this.mode = mode;
     this.volume = volume;
+    this.speech.configure(volume);
     if (this.bus && this.ctx) this.bus.gain.setTargetAtTime(volume, this.ctx.currentTime, 0.012);
   }
 
@@ -279,7 +282,13 @@ export class CourtSound {
     }
   }
 
+  call(text: string, partner: boolean): void {
+    if (this.volume === 0 || !this.ctx || this.ctx.state !== 'running') return;
+    try { this.speech.play(text, partner); } catch { /* Device speech is optional. */ }
+  }
+
   stop(): void {
+    this.speech.stop();
     this.room?.source.stop(); this.room = undefined;
     this.accent?.stop(); this.accent = undefined;
     this.hush?.source.stop();
