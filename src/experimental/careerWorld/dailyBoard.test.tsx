@@ -50,3 +50,21 @@ it('keeps six unfinished tasks and points to the weekly section below without a 
   expect(html).not.toMatch(/claim|buy|reward|prize/i);
   expect(text(show(board([]), () => false))).toContain('All done. New tasks tomorrow.');
 });
+
+it('offers one actual choice task before generic match work and never claims progress', () => {
+  const b = board([task('points', 40, 12), task('drills', 2), task('partners', 2)]);
+  const action = { kind: 'drills' as const, label: 'Train at home', detail: 'Do 2 drills at home', open: () => {} };
+  const html = markup(<DailyList board={b} canSwap={() => false} onSwap={() => {}} action={action} />);
+  expect(html.match(/data-testid="cw-task-action"/g)).toHaveLength(1);
+  expect(text(html)).toContain('Train at home');
+  expect(text(html)).toContain('0/2');
+  expect(html).not.toContain('data-done="true" data-kind="drills"');
+});
+
+it('keeps the next actual weekly threshold visible and does not promise more tasks on a full board', () => {
+  const b = board([task('sets', 3)]);
+  const html = markup(<DailyList board={b} canSwap={() => false} onSwap={() => {}} nextTime={{active:2,best:3,newWeek:false,newTasks:0,waiting:6}} />);
+  expect(text(html)).toContain('3 to next mark');
+  expect(text(html)).toContain('6 tasks waiting');
+  expect(text(html)).not.toContain('new tasks tomorrow');
+});
