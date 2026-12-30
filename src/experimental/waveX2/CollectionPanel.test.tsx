@@ -396,7 +396,7 @@ it('puts the exact older-series target artwork beside its honest chance, before 
   expect(html.slice(target,odds)).toContain('Backyard Rally Wristband');
   expect(html.slice(target,odds)).toContain('Common');
   expect(html.slice(target,odds)).toContain('Tier 1');
-  expect(html.slice(target,odds)).toContain('Wardrobe priority in the next case');
+  expect(html.slice(target,odds)).toContain('Wardrobe priority next case');
   expect(html.slice(target,odds)).toContain('Any new item:');
   expect(html.slice(target,odds)).toContain('at least ');
   expect(html.indexOf('Specific item not guaranteed')).toBeLessThan(target);

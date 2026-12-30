@@ -38,7 +38,7 @@ export function CollectionDesiredChance({state,id,t,ru,quoteCompact=false}: {sta
       const lower=percent(Math.floor(chance.percent*100)/100);
       specific=t(`This model: at least ${lower} from natural rolls`,`Эта модель: не менее ${lower} при обычном выпадении`);break;
     }
-    case 'priority': specific=t(quoteCompact?'Wardrobe priority in the next case':'This piece has wardrobe priority in the next case','Эта вещь в приоритете следующего кейса');break;
+    case 'priority': specific=t(quoteCompact?'Wardrobe priority next case':'This piece has wardrobe priority in the next case','Эта вещь в приоритете следующего кейса');break;
     case 'unavailable': specific=chance.reason==='legendary'
       ? t('Not in the next case: Legendary guarantee takes priority','Не в следующем кейсе: приоритет у гарантии Legendary')
       : t('Not in the next case: another clothing piece has priority','Не в следующем кейсе: приоритет у другой вещи');break;

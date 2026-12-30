@@ -64,9 +64,10 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
   const price = archivePrice(tier,{kind:'sport'});
   const casual=Boolean(courtNoir&&!ru&&archive.equipmentMastery===1);
   // Keep the chosen model distinct from the random case and its actual odds.
+  const targetName = casual && target ? archiveModelName(t,target,true).split(' · ') : [];
   const compactTarget = casual && target ? <section className="cn-past-target" data-testid="wx-past-series-target" aria-label="Target model, not a guaranteed drop">
     <CollectionItemArt id={target} />
-    <div><small>Looking for</small><strong>{archiveModelName(t,target,true)}</strong>
+    <div><small>Looking for · {targetName.slice(-2).join(' · ')}</small><strong>{targetName.slice(0,-2).join(' · ')}</strong>
       <CollectionDesiredChance state={state} id={target} t={t} ru={ru} quoteCompact/>
     </div>
   </section> : undefined;
