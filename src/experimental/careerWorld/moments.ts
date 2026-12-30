@@ -4,6 +4,7 @@ import type { PrimaryAxisId } from '../../core/types';
 import { PEAK_ROMAN } from '../peakMastery/peakMastery';
 import type { Pair } from './lessons';
 import type { SetFact, SetForm, WorldBlock } from './model';
+import { rivalShown } from './rivalIdentity';
 
 /**
  * Sporting moments that no title or deed tells: a record winning run, the lead taken in a rivalry, the biggest gap
@@ -65,10 +66,10 @@ export function validMoments({ moments, streak, peaks, seq }: Pick<WorldBlock, '
 }
 export type Moment = Readonly<{ id: string; seq: number; kind: 'run' | 'lead' | 'gap' | 'peak' | 'century' | 'wins' | 'pair' | 'skill'; count: number; rival?: string; partner?: string; axis?: PrimaryAxisId; title: Pair }>;
 export function momentOf([id, seq]: MomentRow): Moment {
-  if (id.startsWith('lead:')) { const rival = id.slice(5); return { id, seq, kind: 'lead', count: 0, rival, title: [`Ahead of ${rival} on sets`, `Впереди по сетам: ${rival}`] }; }
+  if (id.startsWith('lead:')) { const rival = rivalShown(id.slice(5)); return { id, seq, kind: 'lead', count: 0, rival, title: [`Ahead of ${rival} on sets`, `Впереди по сетам: ${rival}`] }; }
   if (id.startsWith('wins-') || id.startsWith('pair-')) {
     const at = id.indexOf(':'), count = Number(id.slice(5, at)), who = id.slice(at + 1);
-    if (id[0] === 'w') return { id, seq, kind: 'wins', count, rival: who, title: [`${count} wins over ${who}`, `Побед над парой ${who}: ${count}`] };
+    if (id[0] === 'w') { const rival = rivalShown(who); return { id, seq, kind: 'wins', count, rival, title: [`${count} wins over ${rival}`, `Побед над парой ${rival}: ${count}`] }; }
     const name = PARTNERS_CATALOG[who]?.name ?? '';
     return { id, seq, kind: 'pair', count, partner: who, title: [`${count} sets with ${name}`, `${name}: сетов вместе ${count}`] };
   }

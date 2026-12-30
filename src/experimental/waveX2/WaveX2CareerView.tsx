@@ -244,7 +244,7 @@ import { EARTH_EFFORT } from '../liveSettlement/candidateCareer';
 import { WorldCard } from '../longTerm/WorldCard';
 import { WorldChallengeCard } from '../longTerm/WorldChallengeCard';
 import { RankedLeagueCard, type RankedLeagueView } from '../longTerm/RankedLeagueCard';
-import { RankedCupCard, RelationshipFacts, type RankedCupView, type RankedCupAccess } from '../longTerm/RankedCupCard';
+import { EventRecord, RankedCupCard, type RankedCupView, type RankedCupAccess } from '../longTerm/RankedCupCard';
 import { revealRankedCompetition, type RankedBrowseTarget } from '../longTerm/rankedCompetitionNavigation';
 import {rankedEntryLabel,rankedEntryOpponent,validRankedEntryReview,type RankedEntryReview,type RankedEntryTier,type RankedEntrySection} from '../longTerm/rankedEntryPreparation';
 import {fixedVeteranReturn} from '../longTerm/fixedVeteranReturn';
@@ -284,6 +284,7 @@ import { schoolDrillOffer, type SchoolDrillOffer } from '../livingWorld7/schoolD
 import { athleteObjective, PostCrownAthleteGoals, type AthleteGoalRoutes } from './PostCrownAthleteGoals';
 import { crownMentorVisits, crownMentorReturn, type CrownMentorVisit } from '../livingWorld7/crownMentorPreparation';
 import { currentSchoolSetupVisit, earnedSchoolTactic, schoolSetupVisitStillMatches, type SchoolSetupVisit } from './schoolSetupVisit';
+import { rivalKey, seenWorld, worldIdOf } from '../careerWorld/rivalIdentity';
 
 type ModelId = Parameters<typeof archiveModel>[0];
 type Tab = 'home' | 'athlete' | 'matchday' | 'career';
@@ -1876,7 +1877,7 @@ export function WaveX2CareerView({
   useEffect(() => { const row = lessonById(lessonId);
     bringLesson(row && { id: row.id, title: row.title[0], face: clubMentor(row.mentor, false)?.face.src, marks: lessonMarks, need: row.need }); }, [lessonId, lessonMarks]);
   const mateWorld = incremental?.inc.world, pairSets = state.athlete.story.pairHistory;
-  useEffect(() => { bringMates(mateWorld && { world: mateWorld, together: Object.fromEntries(Object.entries(pairSets ?? {}).map(([id, p]) => [id, p?.played ?? 0]))}); }, [mateWorld, pairSets]);
+  useEffect(() => { bringMates(mateWorld && { world: mateWorld, rivalIdentityV1: state.rivalIdentityV1, together: Object.fromEntries(Object.entries(pairSets ?? {}).map(([id, p]) => [id, p?.played ?? 0]))}); }, [mateWorld, pairSets, state.rivalIdentityV1]);
   useEffect(() => { bringGrown(mateWorld?.grown); }, [mateWorld]);
   const fameName = athleteName.value || state.athlete.athleteName;
   // Kept while the court is open, where this view is gone; the next career sets its own.
@@ -1907,21 +1908,27 @@ export function WaveX2CareerView({
     window.setTimeout(() => { const node = document.querySelector<HTMLElement>(`[data-testid="${card}"]`); if (!node) return; unfold(node); if (node instanceof HTMLDetailsElement) node.open = true; node.scrollIntoView({ block: 'center' }); }, 80);
   };
   /** A step of the chapter opens the place it is done in; a lesson opens its own mentor. */
-  const starWorld = incremental?.inc.world, rivalStars = starWorld && ((rival: string) => <RivalStars memory={Object.hasOwn(starWorld.rivals, rival) ? starWorld.rivals[rival] : undefined} />);
-  const groundCard = starWorld && ((rival: string, ground: Ground) => <GroundStrip ground={ground} rival={rival} memory={Object.hasOwn(starWorld.rivals, rival) ? starWorld.rivals[rival] : undefined} />);
+  const starWorld = incremental?.inc.world;
+  // Which of two namesakes a screen is about (rivalIdentity.ts). Every other pair, and every other career, keeps its plain name.
+  const facingKey = (name: string) => rivalKey(state, name, currentVeteranPick()?.rival === name ? undefined : state.draft?.rivalName === name ? worldIdOf(state.draft) : matchdayIntent?.rivalName === name ? matchdayIntent.call?.id : undefined);
+  const facingWorld = (name: string) => starWorld && seenWorld(starWorld, name, facingKey(name));
+  const facingMemory = (name: string) => { const world = facingWorld(name); return world && Object.hasOwn(world.rivals, name) ? world.rivals[name] : undefined; };
+  const rivalStars = starWorld && ((rival: string) => <RivalStars memory={facingMemory(rival)} />);
+  const groundCard = starWorld && ((rival: string, ground: Ground) => <GroundStrip ground={ground} rival={rival} memory={facingMemory(rival)} />);
+  const eventWorld = starWorld && eventNow && seenWorld(starWorld, eventNow.next, rivalKey(state, eventNow.next, cupActive ? cupActive.next.rivalId : rankedActive?.next.id));
   const [livingSuggestedAxis, setLivingSuggestedAxis] = useState<LivingAxis>();
   const eventControls=cupActive?rankedCup:rankedCompetition;
   const eventRead = eventNow && !ru ? (() => {
     const worldStyle = cupActive?.next.worldProfile?.style;
-    const mem = starWorld && Object.hasOwn(starWorld.rivals, eventNow.next) ? starWorld.rivals[eventNow.next] : undefined;
+    const mem = eventWorld && Object.hasOwn(eventWorld.rivals, eventNow.next) ? eventWorld.rivals[eventNow.next] : undefined;
     return {
       scout: planMatchupRead(eventNow.next, plan, mem, worldStyle),
       readiness: state.archive ? seasonEventReadiness(state, convergence?.rpg, eventNow.id, eventNow.division) : undefined,
     };
   })() : undefined;
   const eventSet=eventNow&&eventControls&&<EventSet event={eventNow} you={athleteName.value||state.athlete.athleteName} partner={state.athlete.selectedPartnerId} plan={plan} onPlan={setPlan} t={t}
-    records={incremental?.inc.world?planRecord(incremental.inc.world,eventNow.next):undefined} ground={starWorld&&<GroundStrip ground={CUP_HOME[eventNow.id]} rival={eventNow.next} memory={Object.hasOwn(starWorld.rivals,eventNow.next)?starWorld.rivals[eventNow.next]:undefined}/>}
-    about={<div className="cw-event-facts">{eventRead?.readiness && <p className="cw-event-readiness" data-testid="cw-event-sheet-readiness" data-band={eventRead.readiness.band}><strong>{eventRead.readiness.label}</strong><small>{eventRead.readiness.detail}</small></p>}{eventRead?.scout && <p className="x2-small cw-event-scout" data-testid="cw-event-scout">{[eventRead.scout.tendency?.label, eventRead.scout.fitNote, eventRead.scout.historyNote ?? 'No fixed-plan history vs them yet'].filter(Boolean).join(' · ')}</p>}<RivalHabits rival={eventNow.next} ru={false}/><RankedTacticsBrief rival={eventNow.next} profile={cupActive?.next.worldProfile} plan={plan} t={t}/>{rankedCup?.careerState&&<RelationshipFacts state={rankedCup.careerState} rival={eventNow.next} t={t}/>}</div>}
+    records={eventWorld?planRecord(eventWorld,eventNow.next):undefined} ground={eventWorld&&<GroundStrip ground={CUP_HOME[eventNow.id]} rival={eventNow.next} memory={Object.hasOwn(eventWorld.rivals,eventNow.next)?eventWorld.rivals[eventNow.next]:undefined}/>}
+    about={<div className="cw-event-facts">{eventRead?.readiness && <p className="cw-event-readiness" data-testid="cw-event-sheet-readiness" data-band={eventRead.readiness.band}><strong>{eventRead.readiness.label}</strong><small>{eventRead.readiness.detail}</small></p>}{eventRead?.scout && <p className="x2-small cw-event-scout" data-testid="cw-event-scout">{[eventRead.scout.tendency?.label, eventRead.scout.fitNote, eventRead.scout.historyNote ?? 'No fixed-plan history vs them yet'].filter(Boolean).join(' · ')}</p>}<RivalHabits rival={eventNow.next} ru={false}/><RankedTacticsBrief rival={eventNow.next} profile={cupActive?.next.worldProfile} plan={plan} t={t}/>{rankedCup?.careerState&&<EventRecord state={rankedCup.careerState} cup={cupActive} league={rankedActive} t={t}/>}</div>}
     resume={eventControls.resume} pending={pendingPlay} disabled={competitionDisabled} canLeave={eventControls.canAbandon}
     onPlay={keyboard=>{if(cupActive&&rankedCup)void playCompetition(rankedCup,cupActive.ordinal,cupActive.playerLegs.length as 0|1,keyboard);else if(rankedActive&&rankedCompetition)void playCompetition(rankedCompetition,rankedActive.ordinal,rankedActive.played as 0|1,keyboard);}}
     onLeave={async keyboard=>{const ordinal=cupActive?.ordinal??rankedActive?.ordinal;if(ordinal===undefined||!eventControls.canAbandon||competitionDisabled)return;if(await eventControls.abandon(ordinal))goFromControl('home',keyboard);}}/>;
@@ -1956,7 +1963,10 @@ export function WaveX2CareerView({
   const homePair = !homeRecovery && beaten && <div className="cw-loss cw-other"><OtherPairRow pair={beaten} disabled={worldBlocked} onFix={prepareWorldSet} /></div>;
   // After a few sets in one sitting the line about tomorrow may lead: a home the bank finishes, or a set lost by one game, is worth more than a new section,
   // and any line is worth more than a section that has been standing here for sets.
-  const nextLine = !ru && !state.draft && !returning.summary && incremental?.inc.world ? nextTimeOf({ state, rpg: convergence?.rpg, inc: incremental.inc, rival: homeRival, focus: chosen(incremental.inc) }) : undefined;
+  const homeKey = homeRival && rivalKey(state, homeRival, cupActive ? cupActive.next.rivalId : rankedActive ? rankedActive.next.id : next?.call?.id);
+  /** The career's memory as the line about the next pair reads it. Never written back. */
+  const homeInc = incremental && (incremental.inc.world && homeRival && homeKey && homeKey !== homeRival ? { ...incremental.inc, world: seenWorld(incremental.inc.world, homeRival, homeKey) } : incremental.inc);
+  const nextLine = !ru && !state.draft && !returning.summary && homeInc?.world ? nextTimeOf({ state, rpg: convergence?.rpg, inc: homeInc, rival: homeRival, focus: chosen(homeInc) }) : undefined;
   const returnWorld=incremental?.inc.world, streak=returnWorld?.returnStreakV1, day=dailyDay(state.clockMs);
   const returnLoss=streak&&nextDayLoss(streak,day), returnMemory=returnLoss&&returnWorld&&Object.hasOwn(returnWorld.rivals,returnLoss.rival)?returnWorld.rivals[returnLoss.rival]:undefined;
   const invitationKey=returnLoss?`padel:return-streak${returnWorld?.returnStreakEnrolledV1===1?'':'-test'}:invite:${state.athlete.createdAtMs}:${returnLoss.seq}:${day}`:undefined;
@@ -2894,7 +2904,7 @@ export function WaveX2CareerView({
         ? Object.hasOwn(world.rivals,name) && world.rivals[name]!.run<0
         : !Object.hasOwn(world.rivals,name) || !world.rivals[name]!.best;
       // The actual queued challenger is already prepared; do not replace it.
-      if (matchdayIntent && eligibleName(matchdayIntent.rivalName) &&
+      if (matchdayIntent && eligibleName(facingKey(matchdayIntent.rivalName)) &&
           (matchdayIntent.live || matchdayIntent.postCrownOrdinaryLive || matchdayIntent.lateLive)) {
         return action('Prepare vs '+matchdayIntent.rivalName, keyboard=>goFromControl('matchday',keyboard));
       }
@@ -3218,7 +3228,7 @@ export function WaveX2CareerView({
             recoveryCue={recoveryCue}
             returnEntry={courtNoir&&!ru&&!living2&&Boolean(incremental?.inc.world)}
             returnPanel={homeLife && incremental && !state.draft && !tourShut ? <HomeReturnSummary courtNoir={courtNoir} roomEntry={courtNoir&&!ru&&!living2&&Boolean(incremental.inc.world)} rival={homeRival} cups={reputationCups} state={state} rpg={convergence?.rpg}
-              inc={incremental.inc} act={incremental.act} returning={returning} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} t={t} ru={ru}
+              inc={homeInc!} act={incremental.act} returning={returning} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} t={t} ru={ru}
               disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} /> : undefined}
             clubhouse={clubhouse}
             premium2={premium2}
@@ -3683,12 +3693,12 @@ export function WaveX2CareerView({
               const loaded = quickMatchSetup(state, convergence.rpg, pair, plan, courtSideEnabled ? courtSide : undefined, crypto.randomUUID());
               if (loaded) setClubExhibition({ loaded, plan, rivalChoices: false, career: state.athlete.createdAtMs, seq: state.matchSeq, opener, keyboard });
             } } : undefined} sponsorChallenge={sponsorChallenge} courtNoir={courtNoir} crownDue={calledIntent && crownDue} listRow={listOffer || state.draft ? listRow : undefined} quickRunning={quickRunning} liveBuild={incremental?.inc.world ? liveBuild : undefined}
-            planRecords={incremental?.inc.world ? rival => planRecord(incremental.inc.world!, rival) : undefined}
-            rivalHistory={incremental?.inc.world ? rival => Object.hasOwn(incremental.inc.world!.rivals, rival) ? incremental.inc.world!.rivals[rival] : undefined : undefined}
+            planRecords={starWorld ? rival => planRecord(facingWorld(rival)!, rival) : undefined}
+            rivalHistory={starWorld ? facingMemory : undefined}
             rivalStars={rivalStars}
             groundCard={groundCard}
             rivalMemory={incremental?.inc.world ? name => { const pick = currentVeteranPick(), title = !pick && Boolean(matchdayIntent?.champion); const duel = (pick || (matchdayIntent?.arenaEvent ? matchdayIntent.lateLive : !title || matchdayIntent?.live)) && <CourtDuel state={state} you={athleteName.value} rpg={convergence?.rpg} rival={name} plan={pick?.plan ?? plan} title={title} club={pick?.club} cup={pick ? undefined : matchdayIntent?.arenaEvent} elite={matchdayIntent?.elite} call={pick ? undefined : matchdayIntent?.call}
-              onDrill={(axis, keyboard) => applyWorldFix({ do: 'drill', axis }, keyboard)} disabled={worldBlocked || Boolean(state.draft)} ru={ru} t={t} />; const memory = <RivalMemoryCard state={state} inc={incremental.inc} rival={name} record={liveRecord} onFix={applyWorldFix} disabled={worldBlocked || Boolean(state.draft)} t={t} ru={ru}
+              onDrill={(axis, keyboard) => applyWorldFix({ do: 'drill', axis }, keyboard)} disabled={worldBlocked || Boolean(state.draft)} ru={ru} t={t} />; const memory = <RivalMemoryCard state={state} inc={incremental.inc} rival={name} known={facingKey(name)} record={liveRecord} onFix={applyWorldFix} disabled={worldBlocked || Boolean(state.draft)} t={t} ru={ru}
               setup={{ plan: pick?.plan ?? plan, side: courtSideEnabled ? pick?.side ?? courtSide : undefined, rival: name, partner: state.athlete.selectedPartnerId, veteran: Boolean(pick), live: Boolean(pick || matchdayIntent?.live), stage: !pick && Boolean(matchdayIntent?.champion || matchdayIntent?.arenaEvent) }} />; return courtNoir && !ru ? <>{memory}{duel && <details className="cn-scout-numbers-fold" data-testid="cn-scout-numbers-fold"><summary>Court numbers (m/s &amp; cm)</summary>{duel}</details>}</> : <>{duel}{memory}</>; } : undefined}
             combinedSportingWarmup={combinedSportingWarmup}
             manualServiceCareerV1={manualServiceCareerV1}

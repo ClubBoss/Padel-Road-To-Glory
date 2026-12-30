@@ -55,6 +55,7 @@ import { titleArt } from '../careerWorld/titleStake';
 import { crownCall } from '../careerWorld/crown';
 import { listDue } from '../careerWorld/ladder';
 import { ListShelf } from '../careerWorld/ListShelf';
+import { rivalShown } from '../careerWorld/rivalIdentity';
 import { groundOf } from '../careerWorld/grounds';
 import { CrownLead } from '../careerWorld/CrownCard';
 import { titleName, setLabel } from '../careerWorld/view';
@@ -598,7 +599,7 @@ export function WaveX2Career({
   const recordFront = <header className="cn-record-lead" data-testid="cn-career-record-line">
     {titleId?<div className="cn-record-title" data-testid="cn-record-title">
       <i>{trophy?<img src={trophy} alt="" width={72} height={72} decoding="async" loading="lazy"/>:<Trophy size={52} aria-hidden="true"/>}</i>
-      <div><small>{latest?(titleId.startsWith('club-')?'Latest recorded title':'Latest earned milestone'):'Club title earned'}</small><strong>{titleName(titleId)[0].replace(': club title','')}</strong>{latest&&world&&<><span>{latest[2]} <b>{latest[3]}–{latest[4]}</b></span><small>{setLabel(world, latest[1],false)}</small></>}</div>
+      <div><small>{latest?(titleId.startsWith('club-')?'Latest recorded title':'Latest earned milestone'):'Club title earned'}</small><strong>{titleName(titleId)[0].replace(': club title','')}</strong>{latest&&world&&<><span>{rivalShown(latest[2])} <b>{latest[3]}–{latest[4]}</b></span><small>{setLabel(world, latest[1],false)}</small></>}</div>
     </div>:<strong>{state.matchSeq===0?'First set ahead':'Your match record'}</strong>}
     <dl className="cn-record-summary" data-testid="cn-record-summary">
       <div><dt>Sets played</dt><dd>{state.matchSeq}</dd></div>

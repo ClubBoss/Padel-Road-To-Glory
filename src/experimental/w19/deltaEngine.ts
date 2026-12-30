@@ -1,4 +1,5 @@
 import { hasThirdPairs, ordinaryRoster, threePairCard } from '../liveSettlement/threePairRoster';
+import { rivalKey } from '../careerWorld/rivalIdentity';
 import { initManualMerge } from '../bplus/manualMerge';
 import type { Ground } from '../livePractice/ground';
 import { formatPurse, matchFormat, type MatchFormat } from '../livePractice/courtLaw';
@@ -330,6 +331,8 @@ export interface DeltaState {
   sportResearch?: 'durable-arena';
   /** Living Home TEST only, created with a new career. See livingHome/rules.ts. */
   livingV1?: LivingState;
+  /** Stable rival identity law, written with a new career. See careerWorld/rivalIdentity.ts. */ readonly rivalIdentityV1?: 1;
+  /** Fresh ordinary enrollment only; distinguishes adopted careers from the isolated TEST. */ readonly rivalIdentityEnrolledV1?: 1;
   eliteCalibration?: EliteCalibration;
   development?: Development;
   world?: CareerWorld;
@@ -894,7 +897,7 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, score: SportingScore,
     ...paid.athlete, loadout: { ...paid.athlete.loadout, equippedPerkIds: [perkId] },
     perkMastery: { ...paid.athlete.perkMastery, [perkId]: deltaTechniqueRank(s, selected) },
   }, match.events) : paid.athlete.perkMastery;
-  const world = e.worldCourtV1?s.world:recordCareerWorld(s, e.rivalName, e.champion, won);
+  const world = e.worldCourtV1?s.world:recordCareerWorld(s, rivalKey(s, e.rivalName, e.callV1?.id), e.champion, won);
   const generated=e.worldCourtV1?.pairId,priorGenerated=generated?s.worldCourtHistoryV1?.[generated]:undefined;
   const worldCourtHistory=generated?{...s.worldCourtHistoryV1,[generated]:{played:(priorGenerated?.played??0)+1,won:(priorGenerated?.won??0)+Number(won)}}:undefined;
   const advanced = e.champion && won && s.cleared < FRONTIERS.length && (!usesTitleSeries(s) || s.world?.legacyTitleSeq === e.seq || world?.lastSeries?.won === 2);

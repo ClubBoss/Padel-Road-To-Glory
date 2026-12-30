@@ -16,6 +16,7 @@ import {premiumSport4Enabled} from './flag';
 import './rankedLeagueCard.css';
 import {RankedEntryActions} from './RankedEntryActions';
 import type {RankedEntrySection} from './rankedEntryPreparation';
+import { rivalKey } from '../careerWorld/rivalIdentity';
 
 type CupTier='open'|'regional'|'national'|'world';
 export type CupOpponentProfile=Readonly<{rating:number;style:'power'|'agility'|'control';level:'amateur'|'professional'|'national'|'international'|'elite'}>;
@@ -40,7 +41,7 @@ type Props=Readonly<{
   view:RankedCupView;access:RankedCupAccess;t:T;you:string;canStart:boolean;disabled:boolean;resume?:boolean;canAbandon?:boolean;unavailable?:string;
   veteranReturn?:Readonly<{rival:string;prepare:(keyboard:boolean)=>void}>;
   /** Career World: what the button does from this screen. */ playLabel?:string;
-  showTierProgress?:boolean;sharedNote?:boolean;onReviewGear?:(tier:CupTier,keyboard:boolean)=>void;onReviewSection?:(tier:CupTier,section:RankedEntrySection,keyboard:boolean)=>void;techniquesAvailable?:boolean;leagueCompleted?:number;regionalAccess?:RankedCupAccess;canStartRegional?:boolean;onStartRegional?:(keyboard:boolean)=>void;nationalAccess?:RankedCupAccess;canStartNational?:boolean;onStartNational?:(keyboard:boolean)=>void;worldAccess?:RankedCupAccess;canStartWorld?:boolean;onStartWorld?:(keyboard:boolean)=>void;history?:readonly {ordinal:number;tier?:CupTier;legs:readonly CupLeg[]}[];careerState?:Pick<DeltaState,'world'|'athlete'>;partnerForm?:PartnerGrowthV1;onStart:(keyboard:boolean)=>void;onPlay:(keyboard:boolean)=>void;onAbandon:(keyboard:boolean)=>void;
+  showTierProgress?:boolean;sharedNote?:boolean;onReviewGear?:(tier:CupTier,keyboard:boolean)=>void;onReviewSection?:(tier:CupTier,section:RankedEntrySection,keyboard:boolean)=>void;techniquesAvailable?:boolean;leagueCompleted?:number;regionalAccess?:RankedCupAccess;canStartRegional?:boolean;onStartRegional?:(keyboard:boolean)=>void;nationalAccess?:RankedCupAccess;canStartNational?:boolean;onStartNational?:(keyboard:boolean)=>void;worldAccess?:RankedCupAccess;canStartWorld?:boolean;onStartWorld?:(keyboard:boolean)=>void;history?:readonly {ordinal:number;tier?:CupTier;legs:readonly CupLeg[]}[];careerState?:Pick<DeltaState,'world'|'athlete'|'rivalIdentityV1'>;partnerForm?:PartnerGrowthV1;onStart:(keyboard:boolean)=>void;onPlay:(keyboard:boolean)=>void;onAbandon:(keyboard:boolean)=>void;
 }>;
 
 function accessReason(access:RankedCupAccess,t:T){
@@ -141,13 +142,18 @@ function TierJourney({history,accesses,t}:{history:NonNullable<Props['history']>
     })}</ul>
   </div>;
 }
-export function RelationshipFacts({state,rival,t}:{state:NonNullable<Props['careerState']>;rival:string;t:T}){
-  const record=state.world?.rivals[rival],partner=PARTNERS_CATALOG[state.athlete.selectedPartnerId],shared=partner&&state.athlete.story.pairHistory?.[partner.id];
+export function RelationshipFacts({state,rival,worldId,t}:{state:NonNullable<Props['careerState']>;rival:string;/** World id of a generated cup opponent (rivalIdentity.ts). */worldId?:string;t:T}){
+  const record=state.world?.rivals[rivalKey(state,rival,worldId)],partner=PARTNERS_CATALOG[state.athlete.selectedPartnerId],shared=partner&&state.athlete.story.pairHistory?.[partner.id];
   if(!record?.played&&!shared?.played)return null;
   return <div className="ranked-cup-relationships" data-testid="ranked-cup-relationships">
     {record?.played? <span>{t('Career vs this pair','Карьера против этой пары')}: <strong>{record.won}–{record.played-record.won}</strong> {t('W–L','В–П')}</span>:null}
     {shared?.played&&partner?<span>{partner.name} · <strong>{shared.played}</strong> {t('shared sets','совместных сетов')}</span>:null}
   </div>;
+}
+/** The same facts on the set of an event: the opponent's world id comes from the event that is on. */
+export function EventRecord({state,cup,league,t}:{state:NonNullable<Props['careerState']>;cup?:Readonly<{next:Readonly<{rivalName:string;rivalId:string}>}>;league?:Readonly<{next:Readonly<{name:string;id:string}>}>;t:T}){
+  const next=cup?{name:cup.next.rivalName,id:cup.next.rivalId}:league&&{name:league.next.name,id:league.next.id};
+  return next?<RelationshipFacts state={state} rival={next.name} worldId={next.id} t={t}/>:null;
 }
 function CupTotalsLine({totals,t}:{totals:CupTotals;t:T}){
   return <div className="ranked-cup-totals">
@@ -245,14 +251,14 @@ export function RankedCupCard({view,playLabel,access,t,you,veteranReturn,canStar
           {activeProfile?<><span className="ranked-cup-profile-band" data-testid="ranked-cup-opponent-band">{opponentLevel(activeProfile,t)}</span><span>{opponentStyle(activeProfile,t)}</span></>:<span>{d23RivalProfileBrief(active.next.rivalName,t)??t('Balanced all-court play.','Сбалансированная игра по всему корту.')}</span>}
         </div>
       </div>
-      {!visualPilot&&careerState&&<RelationshipFacts state={careerState} rival={active.next.rivalName} t={t}/>}
+      {!visualPilot&&careerState&&<RelationshipFacts state={careerState} rival={active.next.rivalName} worldId={active.next.rivalId} t={t}/>}
       {!visualPilot&&partnerForm&&<VeteranPartnerReadout profile={partnerForm} t={t} frozen={resume}/>}
 
       <button type="button" className={`${playLabel?'x2-cta is-block':'x2-btn'} ranked-league-primary`} data-testid="ranked-cup-play" disabled={disabled}
         onClick={e=>onPlay(e.detail===0)}>{resume?t('Resume cup set','Продолжить сет кубка'):playLabel??(activeFinal?t('Prepare Live final','Подготовить финал Live'):t('Prepare Live semifinal','Подготовить полуфинал Live'))}</button>
       {visualPilot && (careerState || partnerForm) && <details className="ranked-league-history">
         <summary>{t('Pair and opponent history','История пары и соперников')}</summary>
-        {careerState&&<RelationshipFacts state={careerState} rival={active.next.rivalName} t={t}/>}
+        {careerState&&<RelationshipFacts state={careerState} rival={active.next.rivalName} worldId={active.next.rivalId} t={t}/>}
         {partnerForm&&<VeteranPartnerReadout profile={partnerForm} t={t} frozen={resume}/>}
       </details>}
       {!confirming?<button type="button" className="x2-btn is-quiet ranked-league-secondary" data-testid="ranked-cup-abandon" disabled={disabled||!canAbandon}

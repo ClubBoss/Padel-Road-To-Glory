@@ -4,6 +4,7 @@ import type { NpcPair, NpcStyle } from '../longTerm/npcWorld';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaState } from '../w19/deltaEngine';
 import { crownCall } from './crown';
+import { rivalKey } from './rivalIdentity';
 import type { RivalMemory, WorldBlock } from './model';
 
 /**
@@ -47,14 +48,14 @@ export type PairList = Readonly<{
 }>;
 export function pairList(d: DeltaState, world: WorldBlock | undefined): PairList | undefined {
   if (!world || d.cleared < FRONTIERS.length) return undefined;
-  const order = listOrder(String(d.athlete.createdAtMs)), memory = (name: string) => Object.hasOwn(world.rivals, name) ? world.rivals[name] : undefined;
-  const levels = order.map(p => listLevel(memory(p.name))), round = Math.min(LIST_ROUNDS, Math.min(...levels) + 1);
+  const order = listOrder(String(d.athlete.createdAtMs)), memory = (pair: Readonly<{ id: string; name: string }>) => { const key = rivalKey(d, pair.name, pair.id); return Object.hasOwn(world.rivals, key) ? world.rivals[key] : undefined; };
+  const levels = order.map(p => listLevel(memory(p))), round = Math.min(LIST_ROUNDS, Math.min(...levels) + 1);
   const rows = order.map((p, i): ListRow => {
     // They come back with another game each round, so the plan that won before is not simply repeated.
     const style = round === 1 ? p.style : round === 2 ? OTHER[p.style] : OTHER[OTHER[p.style]];
-    return { pair: { v: 1, id: p.id, name: p.name, style }, home: p.home, no: i + 1, of: order.length, round, level: levels[i]!, beaten: levels[i]! >= round, won: plansWon(memory(p.name)), games: gamesTaken(memory(p.name)) };
+    return { pair: { v: 1, id: p.id, name: p.name, style }, home: p.home, no: i + 1, of: order.length, round, level: levels[i]!, beaten: levels[i]! >= round, won: plansWon(memory(p)), games: gamesTaken(memory(p)) };
   });
-  const open = rows.filter(r => !r.beaten).slice(0, LIST_OPEN), met = (r: ListRow) => memory(r.pair.name)?.last[0] ?? 0;
+  const open = rows.filter(r => !r.beaten).slice(0, LIST_OPEN), met = (r: ListRow) => memory(r.pair)?.last[0] ?? 0;
   const next = [...open].sort((a, b) => met(a) - met(b) || a.no - b.no)[0];
   return { rows, round, beaten: rows.filter(r => r.beaten).length, of: rows.length, total: levels.reduce((a, b) => a + b, 0), games: rows.reduce((n, r) => n + r.games, 0), open, ...(next ? { next } : {}) };
 }

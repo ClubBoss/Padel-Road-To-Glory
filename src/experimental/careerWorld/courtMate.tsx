@@ -1,6 +1,7 @@
 import type { PracticeEvent } from '../livePractice/simulation';
 import { partnerPortrait } from '../waveX2/PlaytestKit';
 import type { WorldBlock } from './model';
+import { rivalKey, worldIdOf } from './rivalIdentity';
 
 /**
  * The partner talks during a set: after the first point about what the two of you know of this pair, later about what has just
@@ -10,6 +11,7 @@ import type { WorldBlock } from './model';
 export type MateId = 'partner_mateo' | 'partner_sofia' | 'partner_lucas';
 export type CourtMates = Readonly<{
   world: Pick<WorldBlock, 'rivals' | 'pairs' | 'titles' | 'mates'>;
+  /** Stable rival identity TEST career. */ rivalIdentityV1?: 1;
   /** Sets played with each partner. */ together: Readonly<Record<string, number>>;
 }>;
 let mates: CourtMates | undefined;
@@ -104,8 +106,8 @@ const EVERYDAY: readonly MomentId[] = ['mine', 'yours', 'shake', 'boast'];
 export class MateWatch {
   private points = 0; private spoken = 0; private last = -REST; private worst = 0; private told = new Set<string>(); private misses = 0;
   constructor(readonly from: CourtMates, readonly mate: MateId, readonly rival: string, readonly seq: number) {}
-  static for(from: CourtMates | undefined, setup: Readonly<{ partnerId: string; rivalName: string; seq: number }> | undefined) {
-    return from && setup && isMate(setup.partnerId) ? new MateWatch(from, setup.partnerId, setup.rivalName, setup.seq) : undefined;
+  static for(from: CourtMates | undefined, setup: Readonly<{ partnerId: string; rivalName: string; seq: number; callV1?: Readonly<{ id: string }>; worldCourtV1?: Readonly<{ pairId: string }> }> | undefined) {
+    return from && setup && isMate(setup.partnerId) ? new MateWatch(from, setup.partnerId, rivalKey(from, setup.rivalName, worldIdOf(setup)), setup.seq) : undefined;
   }
   private say(id: MemoryId | MomentId, x: string | number = 0): MateLine {
     this.spoken++; this.last = this.points; this.told.add(id);

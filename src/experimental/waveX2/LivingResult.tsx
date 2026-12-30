@@ -98,6 +98,7 @@ import { recordedSets } from '../livingWorld7/worldModel';
 import { openSheet, Sheet } from '../careerWorld/Sheet';
 import '../careerWorld/calm.css';
 import '../careerWorld/courtNoirResult.css';
+import { rivalKey, worldIdOf } from '../careerWorld/rivalIdentity';
 
 type ModelId = ArchiveCase['draws'][number]['id'];
 
@@ -1051,7 +1052,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
   const roadWorld = noirScene && !problemText && !importedLeg && !rankedEvent ? careerInc?.world : undefined;
   const roadFact = roadWorld && settledFact({ delta: state, result: liveRecord ? { source: 'live', record: liveRecord } : null });
   const brokenLossRun = rivalBreakthrough(roadWorld, roadFact);
-  const rivalRecord = recordedSets(state, reward.rival);
+  const rivalRecord = recordedSets(state, rivalKey(state, reward.rival, liveRecord?.setup.rivalName === reward.rival ? worldIdOf(liveRecord.setup) : undefined));
   const rivalVoice = noirScene && playedSetup && recordedScore && !reward.arenaEvent &&
     !state.tour?.active && !rankedEvent && !playedSetup.clubRevisitV1
     ? rivalSetReaction(reward.rival, {

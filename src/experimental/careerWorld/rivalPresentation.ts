@@ -187,7 +187,7 @@ export function rivalEncounter(state: DeltaState, name: string, savedLast?: SetS
  * Older runs, mixed events and mismatched scores cannot embellish current dialogue. */
 export function rivalBreakthrough(world: Pick<WorldBlock,'seq'|'rivals'> | undefined, fact: SetFact | undefined): number | undefined {
   if (!world || !fact || world.seq !== fact.seq || !fact.live || !fact.won || fact.champion || fact.event || fact.ranked || fact.veteran) return;
-  const memory = Object.hasOwn(world.rivals,fact.rival) ? world.rivals[fact.rival] : undefined;
+  const known = fact.key ?? fact.rival, memory = Object.hasOwn(world.rivals,known) ? world.rivals[known] : undefined;
   const run=memory?.broke, last=memory?.last;
   if(run?.[0]===fact.seq && Number.isSafeInteger(run[1]) && run[1]>=2 && last?.[0]===fact.seq && last[1]===1
     && last[2]===fact.gamesFor && last[3]===fact.gamesAgainst) return run[1];
