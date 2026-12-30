@@ -1,6 +1,7 @@
 import { hasChargeLawMark } from '../livePractice/chargeLaw';
 import { hasStepLawMark } from '../livePractice/stepLaw';
 import { hasTitleEaseMark } from '../livePractice/titleEase';
+import { hasRallyLawMark } from '../livePractice/rallyLaw';
 import { hasGroundMark, isGround } from '../livePractice/ground';
 import { hasPlaceLawMark } from '../livePractice/placeLaw';
 import { hasWholeCourtMark, isWholeCourt } from '../livePractice/wholeCourt';
@@ -412,6 +413,7 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   if (hasChargeLawMark(r) || hasChargeLawMark(r.setup) && (r.setup.chargeLawV1 !== 1 || !hasShotSkillMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasPlaceLawMark(r) || hasPlaceLawMark(r.setup) && (r.setup.placeLawV1 !== 1 || !hasChargeLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasStepLawMark(r) || hasStepLawMark(r.setup) && (r.setup.stepLawV1 !== 1 || !hasPlaceLawMark(r.setup))) return reject('unsupported_version',undefined,true);
+  if (hasRallyLawMark(r) || hasRallyLawMark(r.setup) && (r.setup.rallyLawV1 !== 1 || !hasTitleEaseMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasTitleEaseMark(r) || hasTitleEaseMark(r.setup) && (r.setup.titleEaseV1 !== 1 || !hasStepLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasCallMark(r) || hasCallMark(r.setup) && !admittedCallPair(r.setup)) return reject('unsupported_version',undefined,true);
   if (hasGroundMark(r) || hasGroundMark(r.setup) && (!isGround(r.setup.groundV1) || !hasStepLawMark(r.setup))) return reject('unsupported_version',undefined,true);

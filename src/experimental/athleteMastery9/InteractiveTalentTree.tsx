@@ -479,12 +479,21 @@ export function InteractiveTalentTree({
   // Sort only the visible choices by their existing authority status.
   const libraryOrder = (info: ReturnType<typeof evaluateTechnique>) =>
     info.status==='ready-to-equip'?0:info.status==='ready-to-learn'?1:info.equipped?2:info.known?3:info.admitted?4:5;
+  const openAttributesSheet = (node: HTMLElement | null) => {
+    bringTool(node?.closest('.am9-tree-shell')?.querySelector('[data-testid="cw-tool-attributes-sheet"]'));
+  };
   const library = noirDeck && <div className="r8-library" ref={libraryRef} data-testid="ad-talent-all-list">
     <div className="cn-lib-summary" data-testid="cn-lib-summary">
       <span><b>{used}</b>/{TECHNIQUE_ACTIVE_CAP_V1} on court</span>
       {readyCount > 0 && <span className="is-ready"><b>{readyCount}</b> ready</span>}
       {knownCount > 0 && <span><b>{knownCount}</b> learned</span>}
-      <span className={`cn-talent-sp-pill${free > 0 ? ' is-ready' : ''}`}><strong>{free}</strong> SP free</span>
+      {free > 0 && pointsEntry && !locked ? (
+        <button type="button" className="cn-talent-sp-pill is-ready is-action" data-testid="cn-lib-spend-points" onClick={event => openAttributesSheet(event.currentTarget)}>
+          <strong>Spend {free} SP</strong> ›
+        </button>
+      ) : (
+        <span className={`cn-talent-sp-pill${free > 0 ? ' is-ready' : ''}`}><strong>{free}</strong> SP free</span>
+      )}
     </div>
     <div className="cn-lib-pills" role="group" aria-label="Filter techniques by stat branch">
       {([
@@ -526,26 +535,44 @@ export function InteractiveTalentTree({
   // An empty place shows a real technique that could stand there, nearest first, never three identical blanks.
   const missingRanks = (info: ReturnType<typeof evaluateTechnique>) => info.requirements.reduce((sum,[axis,need]) => sum + Math.max(0, need - permanentRank(rpg, axis)), 0);
   const nextForCourt = noirDeck ? allNodes.filter(n => n.admitted && !n.equipped).sort((a,b) => libraryOrder(a)-libraryOrder(b) || missingRanks(a)-missingRanks(b)) : [];
-  const renderNextSlot = (idx: number) => {
-    const next = nextForCourt[idx - used];
-    if (!next) return <button type="button" className="r8-empty cn-kit-empty-btn" aria-label={`Open court slot ${idx+1}: browse techniques`} onClick={openCollection}><Plus size={16} aria-hidden="true" /><span><strong>Open court slot</strong></span></button>;
-    return <button type="button" className="r8-tech-row cn-kit-filled cn-kit-empty-btn" data-family={next.family} data-status={next.status} aria-label={`Open court slot ${idx+1}: ${next.copy.name}, ${libraryMeta(next)}`}
-      onClick={e=>selectTreeNode(next.id,e.detail===0)}><span className="cn-lib-court-frame"><TechniqueCourt id={next.id}/></span><span><strong>{next.copy.name}</strong><small>{libraryMeta(next)}</small></span>{next.status==='locked' ? <Lock size={14} className="r8-tech-end" aria-hidden="true" /> : <Plus size={16} className="r8-tech-end" aria-hidden="true" />}</button>;
-  };
+  const nextRecommendation = nextForCourt[0];
+  const renderEmptySlot = (idx: number) => (
+    <button type="button" className="r8-empty cn-kit-empty-slot cn-kit-empty-btn" aria-label={`Empty court slot ${idx+1}: browse techniques`} onClick={openCollection}>
+      <span className="cn-kit-empty-plus" aria-hidden="true"><Plus size={16} /></span>
+      <span><strong>Slot {idx + 1} · Empty</strong><small>{readyCount > 0 ? 'Tap to equip a technique' : 'Unlock and equip a technique'}</small></span>
+    </button>
+  );
   const fieldKit = noirDeck && <div className="r8-field-kit" data-testid="am9-loadout-dock">
     <div className="r8-kit-head">
       <div className="cn-kit-title-group">
         <p className="r8-kicker">{used} of {TECHNIQUE_ACTIVE_CAP_V1} on court</p>
         <span className="cn-kit-pips" aria-hidden="true">{Array.from({length:TECHNIQUE_ACTIVE_CAP_V1},(_,i)=><i key={i} data-on={i<used||undefined}/>)}</span>
       </div>
-      <span className={`cn-talent-sp-pill${free > 0 ? ' is-ready' : ''}`}><strong>{free}</strong> SP free</span>
+      {free > 0 && pointsEntry && !locked ? (
+        <button type="button" className="cn-talent-sp-pill is-ready is-action" data-testid="cn-kit-spend-points" onClick={event => openAttributesSheet(event.currentTarget)}>
+          <strong>Spend {free} SP</strong> ›
+        </button>
+      ) : (
+        <span className={`cn-talent-sp-pill${free > 0 ? ' is-ready' : ''}`}><strong>{free}</strong> SP free</span>
+      )}
     </div>
     <ol>{Array.from({length:TECHNIQUE_ACTIVE_CAP_V1},(_,idx)=>{
       const target=byId.get(equippedIds[idx]!);
       return <li key={idx} data-slot-index={idx+1} data-filled={Boolean(target) || undefined}>{target ? <button type="button" className="r8-tech-row cn-kit-filled" data-family={target.family}
         onClick={e=>selectTreeNode(target.id,e.detail===0)}><span className="cn-lib-court-frame"><TechniqueCourt id={target.id}/></span><span><strong>{target.copy.name}</strong><small>{target.tier > 0 ? `On court · Lv ${target.tier}/3` : 'On court'}</small></span><span className="r8-tech-end" aria-hidden="true">›</span></button>
-        : renderNextSlot(idx)}</li>;
+        : renderEmptySlot(idx)}</li>;
     })}</ol>
+    {used < TECHNIQUE_ACTIVE_CAP_V1 && nextRecommendation && (
+      <div className="cn-kit-next-unlock">
+        <small className="cn-kit-next-label">{nextRecommendation.status === 'locked' ? 'Next to unlock' : 'Ready for a slot'}</small>
+        <button type="button" className="r8-tech-row cn-kit-filled" data-family={nextRecommendation.family} data-status={nextRecommendation.status}
+          onClick={e => selectTreeNode(nextRecommendation.id, e.detail === 0)}>
+          <span className="cn-lib-court-frame"><TechniqueCourt id={nextRecommendation.id} /></span>
+          <span><strong>{nextRecommendation.copy.name}</strong><small>{libraryMeta(nextRecommendation)}</small></span>
+          {nextRecommendation.status === 'locked' ? <Lock size={14} className="r8-tech-end" aria-hidden="true" /> : <Plus size={16} className="r8-tech-end" aria-hidden="true" />}
+        </button>
+      </div>
+    )}
     <p className="r8-foot">{used ? 'Tap to review. Full SP refund between sets.' : '1 SP each. Full refund between sets.'}</p>
     <button className={`x2-btn r8-open-library${used < TECHNIQUE_ACTIVE_CAP_V1 ? ' is-primary' : ''}`} type="button" data-testid="r8-browse-techniques" onClick={openCollection}>{readyCount > 0 ? `Browse techniques · ${readyCount} ready` : 'Browse techniques'}</button>
   </div>;
@@ -562,9 +589,15 @@ export function InteractiveTalentTree({
   const statusStrip = noirDeck && <div className="cn-talent-status-bar" data-testid="cn-talent-status-bar">
     <div className="cn-talent-status-head">
       <span className="cn-talent-slots-label">On court {used}/{TECHNIQUE_ACTIVE_CAP_V1} <em className="cn-talent-xp-tag">{rpg.xp} XP</em></span>
-      <span className={`cn-talent-sp-pill${free > 0 ? ' is-ready' : ''}`} data-testid="cn-talent-sp-pill" role="status">
-        <strong>{free}</strong> SP free
-      </span>
+      {free > 0 && pointsEntry && !locked ? (
+        <button type="button" className="cn-talent-sp-pill is-ready is-action" data-testid="cn-talent-sp-pill" onClick={event => openAttributesSheet(event.currentTarget)}>
+          <strong>Spend {free} SP</strong> ›
+        </button>
+      ) : (
+        <span className={`cn-talent-sp-pill${free > 0 ? ' is-ready' : ''}`} data-testid="cn-talent-sp-pill" role="status">
+          <strong>{free}</strong> SP free
+        </span>
+      )}
     </div>
     <div className="cn-talent-slot-pills" role="group" aria-label={`Equipped techniques: ${used} of ${TECHNIQUE_ACTIVE_CAP_V1}`}>
       {Array.from({ length: TECHNIQUE_ACTIVE_CAP_V1 }, (_, idx) => {

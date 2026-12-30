@@ -2344,3 +2344,92 @@ dialog.court-highlight::backdrop { background: rgba(4, 13, 17, .82); }
   color: inherit;
   background: #203e45;
 }
+
+/* Pause modal (UX-S21): show both pairs cleanly and label Stamina bars */
+.live-practice[lang="en"][data-ux-direction="clubhouse"] .clubhouse-pause-own-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.live-practice[lang="en"][data-ux-direction="clubhouse"] .clubhouse-pause-own-art {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.live-practice[lang="en"][data-ux-direction="clubhouse"] .clubhouse-pause-own-art > img {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center top;
+  border: 1.5px solid #79e5c6;
+  background: #14262e;
+}
+.live-practice[lang="en"][data-ux-direction="clubhouse"] .clubhouse-pause-own-art > img + img {
+  margin-left: -6px;
+}
+.live-practice[lang="en"][data-ux-direction="clubhouse"] .cn-pause-stamina-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 4px;
+}
+.live-practice[lang="en"][data-ux-direction="clubhouse"] .cn-pause-stamina-head > strong {
+  font: 700 11px/1.1 Inter, system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #a9c4cb;
+}
+.live-practice[lang="en"][data-ux-direction="clubhouse"] .cn-pause-team-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 600 11px/1.1 Inter, system-ui, sans-serif;
+  color: #9cb6be;
+}
+.live-practice[lang="en"][data-ux-direction="clubhouse"] .cn-pause-team-key > i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #79e5c6;
+}
+.live-practice[lang="en"][data-ux-direction="clubhouse"] .cn-pause-team-key > i[data-team="far"] {
+  background: #ff9a80;
+}
+.live-practice[lang="en"][data-ux-direction="clubhouse"] .live-finish .unified-stamina.unified-stamina-career {
+  display: grid;
+  gap: 2px;
+}
+@media (max-width: 359px), (max-height: 600px) {
+  .live-practice[lang="en"][data-ux-direction="clubhouse"] .live-finish:has(.road10-pause-actions) {
+    padding: 10px 11px 9px;
+    gap: 5px;
+  }
+  .live-practice[lang="en"][data-ux-direction="clubhouse"] .live-finish:has(.road10-pause-actions) .clubhouse-pause-matchup {
+    gap: 4px;
+    padding: 2px 0;
+    font-size: 11px;
+    flex-wrap: nowrap;
+  }
+  .live-practice[lang="en"][data-ux-direction="clubhouse"] .clubhouse-pause-own-art > img,
+  .live-practice[lang="en"][data-ux-direction="clubhouse"] .clubhouse-pause-matchup .rival-pair-art img {
+    width: 19px;
+    height: 19px;
+  }
+  .live-practice[lang="en"][data-ux-direction="clubhouse"] .live-finish:has(.road10-pause-actions) .road10-pause-actions {
+    gap: 6px;
+  }
+  .live-practice[lang="en"][data-ux-direction="clubhouse"] .live-finish:has(.road10-pause-actions) button.live-finish-resume,
+  .live-practice[lang="en"][data-ux-direction="clubhouse"] .live-finish:has(.road10-pause-actions) .road10-pause-actions button {
+    min-height: 41px;
+    padding-block: 6px;
+  }
+  .live-practice[lang="en"][data-ux-direction="clubhouse"] .live-finish:has(.road10-pause-actions) p:not(.clubhouse-paused-point) {
+    font-size: 11.5px;
+    line-height: 1.22;
+  }
+}

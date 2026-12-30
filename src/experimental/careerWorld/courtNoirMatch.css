@@ -140,7 +140,7 @@
   opacity: 1;
   border-bottom: 2px solid var(--cn-teal);
 }
-.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] [data-testid='wx-vs-stage'] > .is-rival .x2-side-art { border-color: var(--cn-loss); }
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] [data-testid='wx-vs-stage'] > .is-rival .x2-side-art { border-color: var(--rival-accent, var(--cn-loss)); }
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match] [data-testid='wx-vs-stage'] .x2-pair {
   width: 100%;
   min-width: 0;

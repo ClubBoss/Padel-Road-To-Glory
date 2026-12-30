@@ -2,6 +2,7 @@ import { hasThirdPairs, ordinaryRoster, threePairCard } from '../liveSettlement/
 import { hasChargeLawMark } from '../livePractice/chargeLaw';
 import { hasStepLawMark } from '../livePractice/stepLaw';
 import { hasTitleEaseMark } from '../livePractice/titleEase';
+import { hasRallyLawMark } from '../livePractice/rallyLaw';
 import { hasGroundMark, isGround } from '../livePractice/ground';
 import { hasPlaceLawMark } from '../livePractice/placeLaw';
 import { hasWholeCourtMark, isEventSet, isWholeCourt, onCurrentCourt } from '../livePractice/wholeCourt';
@@ -211,6 +212,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
       if(hasPlaceLawMark(d)&&(d.placeLawV1!==1||!hasChargeLawMark(d)))return null;
       if(hasStepLawMark(d)&&(d.stepLawV1!==1||!hasPlaceLawMark(d)))return null;
       if(hasTitleEaseMark(d)&&(d.titleEaseV1!==1||!hasStepLawMark(d)))return null;
+      if(hasRallyLawMark(d)&&(d.rallyLawV1!==1||!hasTitleEaseMark(d)))return null;
       if(hasGroundMark(d)&&(!isGround(d.groundV1)||!hasStepLawMark(d)||s.cleared!==FRONTIERS.length))return null;
       if(hasDepthLawMark(d)&&(d.depthLawV1!==1||!hasKitLawMark(d)))return null;
       if(hasKitLawMark(d)&&(d.kitLawV1!==1||!hasShotSkillMark(d)||s.archive?.rarityOverlapV1!==1))return null;

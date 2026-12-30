@@ -57,7 +57,7 @@ export function DealCard({ noir = false, state, inc, act, disabled = false }: { 
         <div className="cn-deal-top">
           <BrandLogo id={now.brand} />
           <div className="cn-deal-id">
-            <Bond kept={activeKept} labelled />
+            {activeKept > 0 && <Bond kept={activeKept} labelled />}
             <strong>{TASKS[now.task].say(now.need)}</strong>
           </div>
           <div className="cn-deal-reward">
@@ -76,7 +76,7 @@ export function DealCard({ noir = false, state, inc, act, disabled = false }: { 
           <span className="cn-deal-gift-art" aria-hidden="true"><ThingArt id={activeGift.id} /></span>
           <div className="cn-deal-gift-copy">
             <strong>{giftLeft === 0 ? `Earned gift: ${activeGift.name}` : `Sponsor gift: ${activeGift.name}`}</strong>
-            <small>{giftLeft === 0 ? 'Unlocked in Home Decor' : `${activeKept}/${GIFT_AFTER} kept contracts · ${giftLeft} more to unlock`}</small>
+            <small>{giftLeft === 0 ? 'Unlocked in Home Decor' : activeKept === 0 ? `Keep ${GIFT_AFTER} contracts to get it` : `${activeKept}/${GIFT_AFTER} kept contracts · ${giftLeft} more to unlock`}</small>
           </div>
         </div>}
         {now.end === 'kept' ? <button type="button" className="x2-cta is-block cw-deal-pay" data-testid="cw-deal-collect" disabled={busy} onClick={() => run({ op: 'world-deal', brand: null })}><Coins size={18} aria-hidden="true" /><span>Collect <b className="x2-num">+{dollars(now.cents)}</b></span></button>
@@ -86,10 +86,10 @@ export function DealCard({ noir = false, state, inc, act, disabled = false }: { 
         const k = kept(o.brand.id), g = thingById(o.brand.gift), earned = k >= GIFT_AFTER;
         return <li key={o.brand.id}><button type="button" data-testid={`cw-deal-${o.brand.id}`} aria-label={`Accept ${o.brand.name}: ${TASKS[o.task].say(o.need)} within ${sets(o.sets)} for ${dollars(o.cents)}`} disabled={busy} onClick={() => run({ op: 'world-deal', brand: o.brand.id })}>
           <BrandLogo id={o.brand.id} />
-          <span className="cn-deal-offer-brand"><strong>{o.brand.name}</strong><Bond kept={k} labelled /></span>
+          <span className="cn-deal-offer-brand"><strong>{o.brand.name}</strong>{k > 0 && <Bond kept={k} labelled />}</span>
           <b className="x2-num cn-deal-offer-cash">{dollars(o.cents)}</b>
           <strong className="cn-deal-offer-task">{TASKS[o.task].say(o.need)}</strong>
-          {g && <em className="cn-deal-offer-gift"><ThingArt id={g.id}/><span>{g.name}<small>{earned ? 'Unlocked' : `${k}/${GIFT_AFTER} kept`}</small></span></em>}
+          {g && <em className="cn-deal-offer-gift"><ThingArt id={g.id}/><span>{g.name}{(earned || k > 0) && <small>{earned ? 'Unlocked' : `${k}/${GIFT_AFTER} kept`}</small>}</span></em>}
           <span className="cw-deal-terms"><span role="img" aria-label={`within ${sets(o.sets)}`}><CalendarDays size={13} aria-hidden="true" />{sets(o.sets)}</span><span className="cn-deal-accept">Accept</span></span>
         </button></li>;
       })}</ul>}

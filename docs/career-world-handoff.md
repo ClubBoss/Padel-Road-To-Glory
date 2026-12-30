@@ -746,3 +746,22 @@ Approved by Elmar on a card ("Да, все четыре"). Taken from the TEST b
 - **Third pair on Result** has the club, the first-win headline and the set summary. **Practice stars** of two tabs are merged; the career file carries them and the delivery box of the Living Home. A Russian career has the same Practice sheet, in English.
 - **By design:** a milestone case (first wins, a title) comes on top of the five a day and never waits for the next day.
 - **Known limit:** the day is the phone's own. Moving the clock forward opens a new day early, moving it back gives nothing until the calendar catches up. A game without a server cannot tell an honest clock from a moved one.
+
+## The first days open quietly, 30 Dec
+Elmar: a newcomer must not be frightened, and content must keep opening. The section rules of `opening.ts` were already there; the small doors inside the screens were all open from the first second.
+
+| Sets played | Opens |
+|---|---|
+| 0 | Play, Train with the mentor, game plan, Scout rivals, Match preparation, Story |
+| first win or 2 | Gear, Mentors (as before) |
+| 1 | Attributes (the first skill point), Records |
+| 2 | Practice (announced, new), Training goals, Athlete profile |
+| 3 | Invest (as before), Trainer and rank plan |
+| 4 to 8 | Talents, Clips, Pairs, Titles, Career goals (as before); at 8 the whole-career totals in Story |
+| 9, club title | Sponsors, Partner (as before) |
+
+- `doorOpen` opens everything with a club title or "Show all sections". A career with fewer than 3 sets and no title sees some buttons return a set or two later; nothing owned or saved changes. The new `practice` mark in `guide.seen` is a plain word older builds accept.
+- Home says what its marks are: "Home 1/8", "Next home · $612 to go". The trial's room has the same Train button as the ordinary one.
+- A first sponsor offer carries no "Bond 0/5" and "0/3 kept".
+- Measure again: `scripts/qa/newcomer-audit.mjs` lists what can be tapped on every screen at 0 sets and at saved early sets.
+- Presentation only: no price, odds, reward, law, mode or save field. To go back: revert the commit of this section.
