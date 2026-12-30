@@ -72,7 +72,7 @@ export function CrownLead({ call, world, ground, list, children }: { call: Crown
       {here ? <><div className="cn-crown-pair" aria-hidden="true">{faces.map((f, i) => f && <img key={i} src={f} alt="" decoding="async" />)}</div>
         <div className="cn-crown-name" data-testid="cn-circuit-caller"><strong>{call.pair.name}</strong><small>{note}</small></div></>
         : list ? <><div className="cn-crown-pair" aria-hidden="true">{[pairFace(list.pair.name, false), pairFace(list.pair.name, true)].map((f, i) => f && <img key={i} src={f} alt="" decoding="async" />)}</div>
-          <div className="cn-crown-name" data-testid="cn-circuit-list"><strong>{list.pair.name}</strong><small>{`${listTitle(list)} · Crown challenger in ${call.wait} set${call.wait === 1 ? '' : 's'}`}</small></div></>
+          <div className="cn-crown-name" data-testid="cn-circuit-list"><strong>{list.pair.name}</strong><small>{`${listTitle(list)} · Crown challenger arrives in ${call.wait} set${call.wait === 1 ? '' : 's'}`}</small></div></>
         : <div className="cn-crown-name"><strong>{`Crown challenger arrives in ${call.wait} set${call.wait === 1 ? '' : 's'}`}</strong></div>}
     </div>
     {next && <div className="cn-crown-road" data-testid="cn-crown-road"><img src="/assets/career-art/awards/cups.webp" alt="" width={34} height={34} decoding="async" />

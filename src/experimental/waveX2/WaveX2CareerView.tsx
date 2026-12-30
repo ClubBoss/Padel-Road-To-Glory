@@ -1223,10 +1223,9 @@ export function WaveX2CareerView({
   },[tab,modal]);
   const blockedReceipt = integrity && modal && Boolean(onReopen);
   const rematch = rewardInfo && rematchSelection(state, rewardInfo, playtest);
-  /** The Crown was just lost to this pair: the next match with them is ready. */
-  const crownLost = Boolean(rewardInfo && !rewardInfo.won && calledIntent && crownDue?.taken && crownDue.pair.name === rewardInfo.rival);
-  /** A pair of the list stays next after a defeat: Match opens on it again. */
-  const listLost = Boolean(rewardInfo && !rewardInfo.won && listOffer && listRow?.pair.name === rewardInfo.rival);
+  /** The next match with this pair is ready: they have just taken the Crown, or they are still next on the list. */
+  const crownLost = Boolean(rewardInfo && !rewardInfo.won && (calledIntent && crownDue?.taken && crownDue.pair.name === rewardInfo.rival
+    || listOffer && listRow?.pair.name === rewardInfo.rival));
   // An ordinary Live loss must never make the next explicitly dual-mode set a
   // hidden Quick settlement. An unverifiable old/modal state fails closed.
   const crownLiveLoss = state.cleared === FRONTIERS.length && rewardInfo?.source === 'live' &&
@@ -4181,7 +4180,7 @@ export function WaveX2CareerView({
             rememberPreparation(titleRematchReview);
             onDismissReward();
             goFromControl('matchday',keyboard);
-          } : crownLost || listLost ? keyboard => { setChoice({ kind: 'call' }); onDismissReward(); goFromControl('matchday', keyboard); } : crownLiveLoss ? crownLiveRematch ? reviewCrownLiveRematch : undefined : rematch ? () => {
+          } : crownLost ? keyboard => { setChoice({ kind: 'call' }); onDismissReward(); goFromControl('matchday', keyboard); } : crownLiveLoss ? crownLiveRematch ? reviewCrownLiveRematch : undefined : rematch ? () => {
             if (!clubhouse) onDismissReward();
             void (!(matchIntent(state)?.live) ? quick(rematch, clubhouse) : play(rematch, clubhouse));
           } : undefined}
