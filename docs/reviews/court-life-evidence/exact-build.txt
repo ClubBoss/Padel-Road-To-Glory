@@ -99,7 +99,7 @@ computing gzip size...
 ../PadelCourtLifeEvidence/exact-build/assets/UnifiedCareer-DNEa55QP.js                                 912.97 kB │ gzip: 297.32 kB
 ../PadelCourtLifeEvidence/exact-build/assets/WaveX2CareerView-rtc0vNkX.js                            1,676.49 kB │ gzip: 513.60 kB
 
-[plugin builtin:vite-reporter] 
+[plugin builtin:vite-reporter]
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application
 - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
