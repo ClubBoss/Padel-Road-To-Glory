@@ -1,0 +1,54 @@
+/* One real school achievement, not another reward or CTA. Details still
+   contains the original mentor quote and any secondary sporting milestone. */
+.cw-result .cw-lesson-recognition {
+  display:grid;
+  grid-template-columns:32px minmax(0,1fr) auto;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+  padding:5px 8px;
+  border-inline-start:3px solid #8fdfc9;
+  border-radius:9px;
+  color:#f2f4ec;
+  background:linear-gradient(115deg,#25413f,#172b30);
+}
+.cw-lesson-recognition > img {
+  object-fit:contain;
+  border-radius:7px;
+}
+.cw-lesson-recognition > span:nth-child(2) {
+  display:grid;
+  gap:1px;
+  min-width:0;
+  align-content:center;
+}
+.cw-lesson-recognition > span:nth-child(2) > small {
+  color:#a9e8d5;
+  font:650 11px/1.1 var(--cn-body,system-ui,sans-serif);
+}
+.cw-lesson-recognition > span:nth-child(2) > strong {
+  color:#f2f4ec;
+  font:750 14px/1.2 var(--cn-body,system-ui,sans-serif);
+  overflow-wrap:anywhere;
+}
+.cw-lesson-recognition-count {
+  display:inline-flex;
+  gap:4px;
+  align-items:center;
+  color:#9ce9d1;
+  font:750 12px/1 var(--cn-body,system-ui,sans-serif);
+  font-variant-numeric:tabular-nums;
+}
+
+/* The taller mobile layout previously spent the extra room on spacing.
+   Only on the additional earned-lesson row, reclaim that spacing before
+   reducing any portrait, score, reward or touch-target size. */
+@media (min-width:351px) and (max-height:720px) {
+  .living-result[data-court-noir-result]:has(.cw-lesson-recognition) .living-result-scorecard {
+    gap:6px !important;
+    padding-block:4px !important;
+  }
+  .living-result[data-court-noir-result]:has(.cw-lesson-recognition) .living-result-board {
+    padding-block:2px !important;
+  }
+}

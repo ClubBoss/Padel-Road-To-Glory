@@ -1955,14 +1955,16 @@ export function WaveX2Athlete({
                       <span className="r9-pair-numbers">{!selected && <b>Chemistry {chem}</b>}{DELTA_AXES.map(axis=><span key={axis}>{AXIS.en[axis]} <b data-testid={selected && truthUi ? `wx-partner-axis-${axis}` : undefined}>{axes[axis]}</b></span>)}</span>
                       {growth?.nextMilestone && <p>Next duo rank: chemistry {Math.min(chem,growth.nextMilestone.chemistry)}/{growth.nextMilestone.chemistry}, sets {Math.min(growth.played,growth.nextMilestone.played)}/{growth.nextMilestone.played}{growth.nextMilestone.wins > 0 && <>, wins {Math.min(growth.wins,growth.nextMilestone.wins)}/{growth.nextMilestone.wins}</>}.</p>}
                       {axisBreakdown}{matchupNote}{storyLink}
-                      {!selected && fitNote && <p data-testid={`cw-partner-fit-${p.id}`}>{fitNote}</p>}
+                      {fitNote && <p data-testid={`cw-partner-fit-${p.id}`}>{fitNote}</p>}
                     </div>;
                     if(selected) return <details className="r9-pair-card r9-current r9-current-summary-card r9-duo-poster" key={p.id} data-testid={`wx-partner-${p.id}`}>
                       <summary className="r9-current-summary" aria-label={`Current pair ${displayName ?? state.athlete.athleteName} & ${name}. Pair details and story`}>
                         <div className="r9-duo-scene" data-testid="cn-duo-poster" style={clubPosterStyle}>
                           <div className="r9-duo-players"><HeroFace full alt=""/><img src={partnerPortrait(p.id,playtest)} alt=""/></div>
                           <div className="r9-duo-caption"><small>Current pair · Details</small><strong>{displayName ?? state.athlete.athleteName} &amp; {name}</strong>
+                            {fitRole && <span className="r9-duo-role">{fitRole}</span>}
                             <span className="r9-current-meta" data-testid="wx-current-partner-growth"><span>Chemistry <b>{chem}</b></span>{growth && <span>Duo <b>{growth.rank}/4</b></span>}</span>
+                            {growth && <span className="r9-duo-rank" data-testid="cn-duo-rank-name">{growth.rankLabel}</span>}
                           </div>
                         </div><ChevronDown size={16} aria-hidden="true"/>
                       </summary>
@@ -1972,21 +1974,21 @@ export function WaveX2Athlete({
                       <div className="r9-candidate-stage">
                         <div className="r9-candidate-art"><img src={partnerPortrait(p.id,playtest)} alt=""/></div>
                         <div className="r9-candidate-name">
-                          <small className="r9-pair-role" data-testid={trial?undefined:`wx-partner-role-${p.id}`}>{trial ? 'Trial queued' : fitRole ?? (played ? 'Ready to pair up' : 'Trial partner')}</small>
+                          <small className="r9-pair-role" data-testid={trial?undefined:`wx-partner-role-${p.id}`}>{fitRole ?? (played ? 'Ready to pair up' : 'Trial partner')}</small>
                           <strong>{name}</strong>
                         </div>
                         <div className="r9-pair-compare r9-candidate-compare" data-testid={`inc2-compare-${p.id}`} aria-label={`Current → candidate: ${currentPartner?.name} to ${name}`}>
-                          <small>{currentPartner?.name.split(' ')[0]} → {name.split(' ')[0]}</small>
+                          <small className="r9-chemistry-compare" data-testid={`cn-partner-chemistry-${p.id}`}>Chemistry <b>{partnerNow?.chemistry ?? chem} → {chem}</b>{played && <span> · Played together</span>}</small>
                           {DELTA_AXES.map(axis=><span key={axis} className={`r9-delta-chip${axes[axis]===nowAxes[axis]?' is-even':''}`} data-up={axes[axis]>nowAxes[axis] || undefined} data-even={axes[axis]===nowAxes[axis] || undefined} data-testid={`pv-partner-tradeoff-${axis}`}><small>{AXIS.en[axis]}</small><b>{nowAxes[axis]} → {axes[axis]}</b></span>)}
                         </div>
                       </div>
                       {!selected && <div className="r9-pair-actions">
-                        {trial && onOpenTrial && !locked && <button type="button" className="x2-btn is-small is-gold r9-primary-action" data-testid="wx-open-trial-match" onClick={onOpenTrial}>{trialMatchMode === 'quick' ? 'Open Quick set' : 'Open regular set'}</button>}
+                        {trial && onOpenTrial && !locked && <button type="button" className="x2-btn is-small is-gold r9-primary-action" data-testid="wx-open-trial-match" onClick={onOpenTrial}>{trialMatchMode === 'quick' ? 'Quick trial setup' : 'Trial setup'} · {name.split(' ')[0]}</button>}
                         <button type="button" className={`x2-btn is-small ${played ? 'r9-pair-up' : trial ? 'is-quiet' : 'r9-trial r9-primary-action'}`} data-testid={`wx-${played?'switch':'trial'}-${p.id}`}
                           disabled={locked} aria-pressed={played ? undefined : trial} onClick={()=>played?onSwitchPartner(p.id):onInviteTrial(p.id)}>
                           {played ? 'Pair up' : trial ? 'Cancel trial' : 'Queue trial set'}</button>
                       </div>}
-                      {trial && <p className="r9-trial-note" data-testid="wx-queued-trial">Title sets keep your usual partner.</p>}
+                      {trial && <p className="r9-trial-note" data-testid="wx-queued-trial">Next regular set: {name.split(' ')[0]}. Title sets: {currentPartner?.name.split(' ')[0] ?? 'current partner'}.</p>}
                       <details className="r9-pair-more"><summary>Player details</summary>{detailBody}</details>
                       {partnerComparison && !selected && played && !locked && <PartnerCourtComparison key={`${state.matchSeq}:${state.txSeq}:${state.athlete.selectedPartnerId}:${partnerComparison.target.rival}:${partnerComparison.side}:${partnerComparison.plan}:${JSON.stringify(partnerComparison.rpg)}`} context={partnerComparison} id={p.id} t={t}/>}
                     </article>;
@@ -2152,7 +2154,7 @@ export function WaveX2Athlete({
                     data-testid={`wx-side-${side}`}
                     disabled={disabled || Boolean(state.draft)} onClick={() => onSelectSide(side)}><SideCourt side={side} /><span>{side === 'left' ? 'Left' : 'Right'}</span></button>)}</div>
                 </section>}
-                {available.length > 0 && <strong className="pv-pair-available">{t('Available partners','Доступные напарники')}</strong>}
+                {available.length > 0 && <strong className="pv-pair-available">{noirDevelop && available.every(p=>!state.athlete.story.pairHistory?.[p.id]?.played) ? 'Try one set · then choose' : t('Available partners','Доступные напарники')}</strong>}
                 {gearTiles && available.length > 0 ? <div className="cw-partner-row" role="group" aria-label={t('Available partners','Доступные напарники')}>{available.map(renderPartner)}</div> : available.map(renderPartner)}
                 {future.length > 0 && !gearTiles && <details className="pv-panel pv-disclosure pv-later-partners" data-testid="pv-later-partners">
                   <summary>{state.cleared === 0
