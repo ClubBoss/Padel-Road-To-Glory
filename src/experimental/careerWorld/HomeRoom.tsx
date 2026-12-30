@@ -171,7 +171,7 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, equipped,
         {object}<i><Icon size={13} aria-hidden="true" /></i></button>; })}
     {noir && living?.pose === 'idle' && <button type="button" className="cw-thing cn-room-train-direct" data-testid="cw-room-train-direct" disabled={disabled} aria-label={t('Train at home','Тренировка дома')}
       style={{ left: `${Math.min(92, MATS[plateTier]![0] + 24)}%`, top: `${MATS[plateTier]![1] + 5}%` }} onClick={onTrain}><Dumbbell size={18} aria-hidden="true"/><span>{t('Train','Тренировка')}</span></button>}
-    {noir && living?.pose === 'idle' && living.rested && <button type="button" className="cn-room-woke" data-testid="cn-room-woke" disabled={disabled} aria-label={`Rested and ready. ${living.rested}. Open training`} onClick={onTrain}>
+    {noir && living?.pose === 'idle' && living.rested && !life.tasks && <button type="button" className="cn-room-woke" data-testid="cn-room-woke" disabled={disabled} aria-label={`Rested and ready. ${living.rested}. Open training`} onClick={onTrain}>
       <small>Rested · Ready</small><span>{living.rested}</span>
     </button>}
     {life.lived}
