@@ -307,6 +307,7 @@ export function WaveX2Athlete({
   const courtNoir = gearTiles && premiumWardrobe && careerWorldPage() && typeof window !== 'undefined' &&
     unifiedAlphaEnabled(window.location.pathname, window.location.hostname, new URLSearchParams(window.location.search));
   const wardrobeCollectionRef = useRef<HTMLElement>(null);
+  const [readyRequest, setReadyRequest] = useState(0);
   const wardrobeTargetRef = useRef<HTMLElement>(null);
   const openIfDetails = (node: HTMLElement | null) => {
     if (node instanceof HTMLDetailsElement) node.open = true;
@@ -857,7 +858,7 @@ export function WaveX2Athlete({
   const targetPanel = <UpgradeTargetPanel openedCases={seenCases} courtNoir={courtNoir && !ru} state={state} t={t} ru={ru} disabled={disabled||equipAttempt?.phase==='saving'} picked={selectedUpgradeTarget}
             onPick={setSelectedUpgradeTarget} reviewFit={clubhouse&&convergence&&onConfirmKitFitting?reviewOwnedItem:undefined}
             buy={id=>void buyCase({kind:'sport',upgradeTarget:id})}/>;
-  const collectionPanel = <CollectionPanel onClaimManualMerge={onClaimManualMerge} openedCases={seenCases} living reveal courtNoir={courtNoir} initialOpen={courtNoir} receiptTarget={receiptTarget} onReceiptTargetApplied={()=>setReceiptTarget(undefined)} seriesTarget={seriesTarget} onSeriesTargetApplied={()=>setSeriesTarget(undefined)} recordedHistory={clubhouse} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
+  const collectionPanel = <CollectionPanel readyRequest={readyRequest} onReadyRequestApplied={()=>setReadyRequest(0)} onClaimManualMerge={onClaimManualMerge} openedCases={seenCases} living reveal courtNoir={courtNoir} initialOpen={courtNoir} receiptTarget={receiptTarget} onReceiptTargetApplied={()=>setReceiptTarget(undefined)} seriesTarget={seriesTarget} onSeriesTargetApplied={()=>setSeriesTarget(undefined)} recordedHistory={clubhouse} state={state} ru={ru} t={t} disabled={disabled} onEquip={onEquip}
             openPastSeriesCase={!gearReturn && clubhouse && convergence ? onOpenPastSeriesCase : undefined}
             onCommission={!gearReturn && clubhouse && convergence ? onCommission : undefined}
             onFitCollection={!gearReturn && !gearMatch && clubhouse && convergence && !equipInFlight.current &&
@@ -1096,12 +1097,15 @@ export function WaveX2Athlete({
           const caseReady = clubhouse && !disabled && !state.draft && canSport;
           const fitCue = k === 'equipment' && !caseReady && fitReadySlots > 0;
           const fitLabel = fitCue ? `${fitReadySlots} owned gear slot${fitReadySlots === 1 ? '' : 's'} ready to fit` : undefined;
+          // Away from Gear, the dot on the Athlete tab has to lead somewhere. On Gear the count over the athlete says it.
+          const upgradeCue = k === 'equipment' && tab !== 'equipment' && readyUpgrades > 0 && !disabled && Boolean(onClaimManualMerge) && !state.draft && !state.tour?.active && !state.trialPartner;
+          const cueLabel = upgradeCue ? `${readyUpgrades} gear upgrade${readyUpgrades === 1 ? '' : 's'} ready` : fitLabel;
           const cue = k === 'training' && spFree > 0 ? `+${spFree}`
-            : k === 'equipment' && caseReady ? t('Case', 'Кейс') : fitCue ? 'Fit' : undefined;
+            : upgradeCue ? 'Up' : k === 'equipment' && caseReady ? t('Case', 'Кейс') : fitCue ? 'Fit' : undefined;
           return (
           <button key={k} type="button" role="tab" id={`${tabId}-${k}`} aria-controls={`${tabId}-panel`}
             aria-selected={tab === k} tabIndex={tab === k ? 0 : -1} data-testid={`wx-subtab-${k}`}
-            aria-label={fitLabel ? `Gear · ${fitLabel}` : undefined}
+            aria-label={cueLabel ? `Gear · ${cueLabel}` : undefined}
             onKeyDown={event => {
               const next = athleteTabFromKey(subTabs, k, event.key);
               if (!next) return;
@@ -1118,7 +1122,7 @@ export function WaveX2Athlete({
                 : k === 'talents'
                   ? t('Talents', 'Таланты')
                   : t('Partner', 'Напарник')}</span>
-            {cue && <small className="club-subtab-cue x2-num" data-testid={`wx-subtab-cue-${k}`} aria-label={fitLabel} style={fitCue ? {left: "auto", right: 2, paddingInline: 4} : undefined}>{cue}</small>}
+            {cue && <small className="club-subtab-cue x2-num" data-testid={`wx-subtab-cue-${k}`} aria-label={cueLabel} style={fitCue || upgradeCue ? {left: "auto", right: 2, paddingInline: 4} : undefined}>{cue}</small>}
           </button>
           );
         })}
@@ -1192,7 +1196,7 @@ export function WaveX2Athlete({
           {!premiumWardrobe && experience && !premiumAthlete && <div className="freeze-gear-head"><strong>{t('Match kit','Комплект на матч')}</strong><small>{t('Choose a slot to compare','Выберите слот для сравнения')}</small></div>}
           <section className={`x2-hero ${experience ? 'freeze-hero' : ''} ${isX3 ? 'is-x3-stage' : ''}`} data-testid="wx-paperdoll" data-cn-locker={locker||undefined} data-club-stage={clubhouse && unifiedAlphaVisualWorldEnabled() ? Math.min(3, state.cleared) : undefined}>
             <div className="x2-hero-court" aria-hidden="true" />
-            {courtNoir && (locker ? <div className="cn-wardrobe-ident"><div>{readyUpgrades>0?<button type="button" className="mm-ready-open" data-testid="mm-ready-open" onClick={()=>bringTool(wardrobeCollectionRef.current)}><ChevronsUp size={15} strokeWidth={3} aria-hidden="true"/>{readyUpgrades} upgrade{readyUpgrades===1?'':'s'}</button>:<span>{t('Match kit','Комплект на матч')}</span>}<strong>{displayName || state.athlete.athleteName}</strong></div>{gearEarnedCaseRow&&<div className="cn-locker-earned">{gearEarnedCaseRow}</div>}</div> : <div className="cn-wardrobe-ident"><span>{t('Match kit','Комплект на матч')}</span><strong>{displayName || state.athlete.athleteName}</strong></div>)}
+            {courtNoir && (locker ? <div className="cn-wardrobe-ident"><div>{readyUpgrades>0?<button type="button" className="mm-ready-open" data-testid="mm-ready-open" onClick={()=>{setReadyRequest(n=>n+1);bringTool(wardrobeCollectionRef.current);}}><ChevronsUp size={15} strokeWidth={3} aria-hidden="true"/>{readyUpgrades} upgrade{readyUpgrades===1?'':'s'}</button>:<span>{t('Match kit','Комплект на матч')}</span>}<strong>{displayName || state.athlete.athleteName}</strong></div>{gearEarnedCaseRow&&<div className="cn-locker-earned">{gearEarnedCaseRow}</div>}</div> : <div className="cn-wardrobe-ident"><span>{t('Match kit','Комплект на матч')}</span><strong>{displayName || state.athlete.athleteName}</strong></div>)}
             {clubhouse && !premiumWardrobe && <AthleteShowcasePlate state={state} displayName={displayName} kitColor={athleteKitColor} rpg={playingRpg} ru={ru} t={t} />}
             <div className="x2-hero-grid">
               <div className="x2-hero-col">{LEFT.map(slotTile)}</div>
