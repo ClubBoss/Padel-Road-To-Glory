@@ -1,4 +1,5 @@
 import { PadelBallIcon } from '../careerWorld/PadelBallIcon';
+import '../careerWorld/screensPolish.css';
 import { contractChallenge } from './careerChallenge';
 import { firstChampionDoors } from './firstChampionDoors';
 import { NextClubCard, ResultRoad } from '../careerWorld/ClubRoad';
@@ -49,7 +50,7 @@ import { AthleteCadenceMeter } from './AthleteCadenceMeter';
 import { arenaCupWinGoal } from './livingCareerProgress';
 import { Fragment } from 'react';
 import { ListPlus, ArrowRight, Award, Check, ChevronDown, Coins, Dumbbell, Home, Map, RotateCcw, Shield, Sparkles, Trophy, Zap } from 'lucide-react';
-import { useCallback, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { partnerPortrait } from './PlaytestKit';
 import { formatResultCash } from './resultNumbers';
@@ -58,6 +59,7 @@ import { archiveModel, archiveTier, type ArchiveCase } from '../bplus/archive';
 import { continuousCourtPresentationEnabled, wave1CourtReadabilityEnabled } from '../livePractice/courtFeel';
 import type { VerifiedLivePpBlock } from '../liveSettlement/candidateSave';
 import type { LiveMatchRecord } from '../liveSettlement/record';
+import { setSportFacts } from './setSportFacts';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { isClubPair } from '../liveSettlement/threePairRoster';
 import { DELTA_ARENA_EVENTS, winPrize, type DeltaState } from '../w19/deltaEngine';
@@ -995,14 +997,28 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
       {!(worldResult && premiumVisualResult) && homeButton}
     </div>
   );
+  const isNoirResult = Boolean(courtNoir && worldResult && premiumVisualResult && !ru);
+  const [detailsSeen, setDetailsSeen] = useState(false);
+  const sportFacts = useMemo(() => {
+    return detailsSeen && isNoirResult && setSummaryFacts && liveRecord ? setSportFacts(liveRecord) : undefined;
+  }, [detailsSeen, isNoirResult, setSummaryFacts, liveRecord]);
   const setSummary = setSummaryFacts && (
-    <div className="living-result-set-summary" data-testid="result-set-summary">
-      <span>{setSummaryFacts.pointsLabel}</span>
-      <span aria-hidden="true">·</span>
-      <span>{setSummaryFacts.durationLabel}</span>
-      <span aria-hidden="true">·</span>
-      <span>{setSummaryFacts.controlLabel}</span>
-    </div>
+    isNoirResult && sportFacts ? (
+      <dl className="living-result-set-summary cn-set-sport-facts" data-testid="result-set-summary" aria-label="Set sport facts">
+        <div><dt>Longest rally</dt><dd className="x2-num">{sportFacts.longestRally} {sportFacts.longestRally === 1 ? 'shot' : 'shots'}</dd></div>
+        <div><dt>Winners</dt><dd className="x2-num">{sportFacts.winners}</dd></div>
+        <div><dt>Misses</dt><dd className="x2-num">{sportFacts.misses}</dd></div>
+        <div><dt>Points</dt><dd className="x2-num">{sportFacts.points}</dd></div>
+      </dl>
+    ) : (
+      <div className="living-result-set-summary" data-testid="result-set-summary">
+        <span>{setSummaryFacts.pointsLabel}</span>
+        <span aria-hidden="true">·</span>
+        <span>{setSummaryFacts.durationLabel}</span>
+        <span aria-hidden="true">·</span>
+        <span>{setSummaryFacts.controlLabel}</span>
+      </div>
+    )
   );
   // Put the single existing payout first in the visual pilot and in the verified
   // ordinary Unified flow. Keep the previous ordering for other receipts.
@@ -1557,7 +1573,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
           {calm ? <div className="cw-result-foot" data-has-replay={!ru && Boolean(inspectFinal) || undefined}>
             {homeButton}
             {!ru && inspectFinal && <WatchRally record={inspectFinal} locale='en' compact />}
-            <button type="button" className="x2-btn is-quiet" data-testid="cw-result-more" aria-haspopup="dialog" onClick={() => openSheet(details.current)}><ListPlus size={17} aria-hidden="true" />Details</button>
+            <button type="button" className="x2-btn is-quiet" data-testid="cw-result-more" aria-haspopup="dialog" onClick={() => { setDetailsSeen(true); openSheet(details.current); }}><ListPlus size={17} aria-hidden="true" />Details</button>
           </div> : options}
         </footer>
         {calm && <Sheet id="cw-result-details" title="Set details" ref={details}>

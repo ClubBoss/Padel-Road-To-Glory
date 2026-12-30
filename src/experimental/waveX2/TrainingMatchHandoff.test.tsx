@@ -34,7 +34,7 @@ describe('completed training → Matchday', () => {
   it('keeps Home Play first and gives the committed rank and named Match setup action a single clear place', () => {
     const html = home({ trainingMatch: handoff });
     expect(html).toContain('Training complete · Power: +60 effort · rank +1');
-    expect(html).toContain('Shot pace · New base rank carries into Live.');
+    expect(html).toContain('Drive · New base rank carries into Live.');
     expect(html).toContain('Next: Nora &amp; Sam');
     expect(html).toContain('>Match setup</button>');
     expect(html.indexOf('data-testid="wx-home-play"')).toBeGreaterThanOrEqual(0);

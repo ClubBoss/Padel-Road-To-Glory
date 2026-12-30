@@ -1,7 +1,7 @@
 import { NoirPointEntry } from './noirDevelopmentContext';
 import { playerWords } from '../careerWorld/plainWords';
 import { sportingChoiceContactHint } from '../talentV03/ordinaryTechniqueCopy';
-import { BookOpenCheck, Check, ChevronDown, CircleHelp, Crosshair, Droplets, Flame, GitMerge, LayoutGrid, Lock, Mountain, Plus, Sparkles, Wind, Zap } from 'lucide-react';
+import { BookOpenCheck, Check, ChevronDown, CircleHelp, Crosshair, Footprints, GitMerge, LayoutGrid, Lock, Mountain, Plus, Sparkles, Star, Target, Zap } from 'lucide-react';
 import { useContext, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   availableSp,
@@ -54,10 +54,10 @@ const STAT_SHORT: Record<Axis, string> = {
 };
 
 const ROOT_PILLARS: readonly { readonly axis: Axis; readonly en: string; readonly ru: string; readonly x: number }[] = [
-  { axis: 'power', en: 'Fire', ru: 'Огонь', x: 12.5 },
-  { axis: 'agility', en: 'Air', ru: 'Воздух', x: 37.5 },
-  { axis: 'control', en: 'Water', ru: 'Вода', x: 62.5 },
-  { axis: 'endurance', en: 'Earth', ru: 'Земля', x: 87.5 },
+  { axis: 'power', en: 'Power', ru: 'Огонь', x: 12.5 },
+  { axis: 'agility', en: 'Agility', ru: 'Воздух', x: 37.5 },
+  { axis: 'control', en: 'Control', ru: 'Вода', x: 62.5 },
+  { axis: 'endurance', en: 'Endurance', ru: 'Земля', x: 87.5 },
 ];
 
 const CORE_NODES: readonly { readonly id: TechniqueIdV1; readonly x: number; readonly parents: readonly Axis[] }[] = [
@@ -76,9 +76,9 @@ const HYBRID_NODES: readonly { readonly id: TechniqueIdV1; readonly x: number; r
 const PILLAR_X: Record<Axis, number> = { power: 12.5, agility: 37.5, control: 62.5, endurance: 87.5 };
 
 function AxisIcon({ axis, size = 14 }: { axis: Axis | 'hybrid'; size?: number }) {
-  if (axis === 'power') return <Flame size={size} aria-hidden="true" />;
-  if (axis === 'agility') return <Wind size={size} aria-hidden="true" />;
-  if (axis === 'control') return <Droplets size={size} aria-hidden="true" />;
+  if (axis === 'power') return <Zap size={size} aria-hidden="true" />;
+  if (axis === 'agility') return <Footprints size={size} aria-hidden="true" />;
+  if (axis === 'control') return <Target size={size} aria-hidden="true" />;
   if (axis === 'endurance') return <Mountain size={size} aria-hidden="true" />;
   return <GitMerge size={size} aria-hidden="true" />;
 }
@@ -97,6 +97,7 @@ function AxisIcon({ axis, size = 14 }: { axis: Axis | 'hybrid'; size?: number })
  */
 export function InteractiveTalentTree({
   rpg,
+  baseAxes,
   ru,
   locked,
   lockedUntil,
@@ -105,6 +106,7 @@ export function InteractiveTalentTree({
   sportingChoice=false,
 }: {
   rpg: RpgState;
+  baseAxes?: Readonly<Record<'power' | 'agility' | 'control', number>>;
   ru: boolean;
   locked: boolean;
   /** What has to end before techniques open again. Said on the button itself. */ lockedUntil?: string;
@@ -231,7 +233,9 @@ export function InteractiveTalentTree({
     if (info.status === 'locked') {
       const missing = info.requirements
         .filter(([axis, rank]) => permanentRank(rpg, axis) < rank)
-        .map(([axis, rank]) => `${noirDeck ? (info.requirements.length > 1 ? STAT_SHORT[axis] : STAT_NAMES[axis][0]) : ROOT_PILLARS.find(p => p.axis === axis)!.en} ${rank}`);
+        .map(([axis, rank]) => noirDeck
+          ? (info.requirements.length > 1 ? `${STAT_SHORT[axis]} r${rank}` : `${STAT_NAMES[axis][0]} rank ${rank}`)
+          : `${STAT_NAMES[axis][0]} rank ${rank}`);
       return missing.join(' · ') || (noirDeck ? '1 Live set' : 'Play 1 set');
     }
     if (noirDeck && info.status === 'ready-to-equip') return 'Equip · 1 SP';
@@ -246,7 +250,10 @@ export function InteractiveTalentTree({
     if (info.status === 'locked') {
       const missing = info.requirements
         .filter(([axis, need]) => permanentRank(rpg, axis) < need)
-        .map(([axis, need]) => `${STAT_NAMES[axis][0]} ${permanentRank(rpg, axis)}/${need}`);
+        .map(([axis, need]) => {
+          const have = permanentRank(rpg, axis);
+          return have > 0 ? `${STAT_NAMES[axis][0]} rank ${need} (${have}/${need})` : `${STAT_NAMES[axis][0]} rank ${need}`;
+        });
       return missing.length ? `Needs ${missing.join(', ')}` : `${branch} · Finish 1 Live set`;
     }
     if (info.equipped) return info.tier > 0 ? `${branch} · Lv ${info.tier}/3` : branch;
@@ -331,7 +338,7 @@ export function InteractiveTalentTree({
             <div className="am9-pv-requirements" aria-label={t('Requirements','Условия')}>
               {info.requirements.map(([axis, rank], index) => <span key={axis} data-met={permanentRank(rpg, axis) >= rank || undefined}>
                 {permanentRank(rpg, axis) >= rank && <Check size={12} aria-hidden="true" />}
-                {courtScenes ? permanentRank(rpg, axis) >= rank ? `${STAT_NAMES[axis][0]} ${rank}` : `${STAT_NAMES[axis][0]} ${permanentRank(rpg, axis)} of ${rank}` : info.stats[index]}
+                {courtScenes ? permanentRank(rpg, axis) >= rank ? `${STAT_NAMES[axis][0]} rank ${rank}` : `${STAT_NAMES[axis][0]} rank ${rank} · ${permanentRank(rpg, axis)}/${rank}` : info.stats[index]}
               </span>)}
               {!witness && <span><Lock size={12} aria-hidden="true"/>{t('Finish 1 ordinary Live set','Завершите 1 обычный Live-сет')}</span>}
             </div>
@@ -407,10 +414,10 @@ export function InteractiveTalentTree({
             {(
               [
                 ['all', t('All (7)', 'Все (7)')],
-                ['power', t('Fire', 'Огонь')],
-                ['agility', t('Air', 'Воздух')],
-                ['control', t('Water', 'Вода')],
-                ['endurance', t('Earth', 'Земля')],
+                ['power', t('Power', 'Огонь')],
+                ['agility', t('Agility', 'Воздух')],
+                ['control', t('Control', 'Вода')],
+                ['endurance', t('Endurance', 'Земля')],
                 ['hybrid', t('Hybrid', 'Гибрид')],
               ] as const
             ).map(([key, label]) => (
@@ -650,6 +657,7 @@ export function InteractiveTalentTree({
           {visualPilot && showcase && <div className="am9-pv-athlete-art" aria-hidden="true">{showcase}</div>}
           {ROOT_PILLARS.map(pillar => {
             const rank = permanentRank(rpg, pillar.axis);
+            const totalStat = (pillar.axis === 'endurance' ? 0 : (baseAxes?.[pillar.axis] ?? 0)) + rank;
             const active = selectedParents.has(pillar.axis) || branchFilter === pillar.axis;
             return (
               <button
@@ -668,7 +676,13 @@ export function InteractiveTalentTree({
                   <AxisIcon axis={pillar.axis} size={14} />
                 </span>
                 <span className="am9-root-name">{noirDeck ? STAT_NAMES[pillar.axis][0] : ru ? pillar.ru : pillar.en}</span>
-                <strong className="am9-root-rank x2-num">{!courtScenes && t('R', 'Р')}{rank}</strong>
+                <strong className="am9-root-rank x2-num">{!courtScenes && t('R', 'Р')}{noirDeck && baseAxes ? totalStat : rank}</strong>
+                {noirDeck && <small className="am9-root-perm" data-testid={`am9-root-perm-${pillar.axis}`}>
+                  <span>Rank {rank}</span>
+                  <span className="cn-rank-pips" aria-hidden="true">{Array.from({ length: Math.max(3, rank) }, (_, i) => (
+                    <Star key={i} size={7} fill={i < rank ? 'currentColor' : 'none'} strokeWidth={2.2} data-filled={i < rank || undefined} />
+                  ))}</span>
+                </small>}
               </button>
             );
           })}

@@ -41,18 +41,16 @@ export function NextHome({ noir = false, state, inc, spend, act, disabled = fals
     <button type="button" className="cw-next-back" data-testid="cw-next-home-back" autoFocus onClick={onBack}><ArrowLeft size={18} aria-hidden="true" />All investments</button>
     <figure><img src={home.plate.src} alt="" decoding="async" /><figcaption><small>Home {tier + 1} of {c.maxTiers}</small><strong>{home.name}</strong></figcaption></figure>
     <p className="cw-next-gives">{spend.gives[0]}</p>
-    <div className="cw-next-need">{noir ? <><div className="cw-next-milestone"><span>{move === null ? `All 5 stations to Lv ${goal}` : 'All 5 stations ready'}</span></div>
-        <progress aria-label="Combined local station levels toward the move" value={training} max={total} />
-        <p className="cw-next-progress-detail"><b>{training}/{total} local levels</b><small>{total-training ? `${total-training} to go` : 'Ready to move'}</small></p></> :
+    <div className="cw-next-need">{noir ? <><div className="cw-next-milestone"><span>{move === null ? `All 5 stations to Lv ${goal}` : 'Home gym ready'}</span><b className="x2-num">{training} of {total}</b></div>
+        <progress aria-label="Home gym upgrades toward the move" value={training} max={total} />
+        <p className="cw-next-progress-detail" data-testid="cw-next-summary-budget"><span>{shortfall ? `${amount(shortfall)} still to save to move in` : 'Enough cash to move in'}</span></p></> :
       <><h3>{move === null ? `First bring your home gym to level ${goal}` : 'Your home gym is ready'}</h3>{stations}</>}</div>
     {move !== null ? <button type="button" className="x2-cta is-block" data-testid="cw-next-home-move" disabled={shut || move > cash} onClick={e => void pay([{ op: 'move' }], noir ? e.currentTarget.closest('dialog') : null)}>{move > cash ? `Save ${amount(move - cash)} more` : `Move in · ${amount(move)}`}</button>
       : plan && 'cost' in plan ? <button type="button" className="x2-cta is-block" data-testid="cw-next-home-fund" disabled={shut} onClick={() => void pay(plan.ops)}>{busy ? 'Paying…' : `Fund ${plan.levels} gym level${plan.levels===1?'':'s'} · ${amount(plan.cost)}`}</button>
         : <button type="button" className="x2-cta is-block" disabled>{plan && 'short' in plan ? `Save ${amount(plan.short)} more` : 'Gym unavailable'}</button>}
-    {noir && fund && <p className="cw-next-after" data-testid="cw-next-after">After this: <b>{training+fund.levels}/{total}</b> levels · {amount(cash-fund.cost)} cash left</p>}
+    {noir && fund && <p className="cw-next-after" data-testid="cw-next-after">After this: <b>{training+fund.levels} of {total}</b> upgrades · {amount(cash-fund.cost)} cash left</p>}
     {noir && !fund && plan && 'short' in plan && <p className="cw-next-after">Next station level costs {amount(cash+plan.short)}.</p>}
-    {noir ? <div className="cw-next-budget" data-testid="cw-next-summary-budget">
-      <span>{shortfall ? 'Still to save for move' : 'Ready to cover move'} <b>{shortfall ? amount(shortfall) : '✓'}</b></span>
-    </div> : <p className="cw-next-left"><Clock3 size={15} aria-hidden="true" /><span>{move === null ? `${amount(spend.cents)} left to pay in all` : `Price ${amount(move)}`}{spend.after && cash < spend.cents ? `, ${spend.after[0].replace(/^A/, 'a')}` : ''}.{!noir && ' Nothing you have bought is lost.'}</span></p>}
+    {!noir && <p className="cw-next-left"><Clock3 size={15} aria-hidden="true" /><span>{move === null ? `${amount(spend.cents)} left to pay in all` : `Price ${amount(move)}`}{spend.after && cash < spend.cents ? `, ${spend.after[0].replace(/^A/, 'a')}` : ''}.{!noir && ' Nothing you have bought is lost.'}</span></p>}
     {noir && <details className="cw-next-breakdown"><summary>Gym breakdown · 5 stations</summary>{stations}
       <div className="cw-next-cost-ledger">
         <span>Move cost <b>{amount(moveCost ?? 0)}</b></span>

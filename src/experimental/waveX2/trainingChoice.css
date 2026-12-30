@@ -5,8 +5,18 @@
 :is(#tc,.tc,.tc-result)[data-axis=control]{--tc:#79c4f5}
 :is(#tc,.tc,.tc-result)[data-axis=endurance]{--tc:#e8c873}
 :is(#tc,.tc){display:grid;gap:10px;min-width:0}
-:is(#tc,.tc) .tc-hero{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--tc-line);border-top:2px solid var(--tc);border-radius:14px;background:linear-gradient(120deg,color-mix(in srgb,var(--tc) 13%,#14252c),#101d23)}
+:is(#tc,.tc) .tc-hero{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--tc-line);border-top:2px solid var(--tc);border-radius:14px;background:linear-gradient(120deg,color-mix(in srgb,var(--tc) 14%,#14252c),#101d23)}
 :is(#tc,.tc) .tc-hero>img{width:72px;height:72px;object-fit:contain}
+.tc-exercise-art{position:relative;display:block;width:84px;height:84px;overflow:hidden;border-radius:12px;border:1px solid color-mix(in srgb,var(--tc,#ff8e6e) 30%,transparent);background:radial-gradient(circle at 50% 62%,color-mix(in srgb,var(--tc,#ff8e6e) 22%,#13252c),#0b161c 78%)}
+.tc-exercise-art[data-axis=agility]{--tc:#79e5c6}
+.tc-exercise-art[data-axis=control]{--tc:#79c4f5}
+.tc-exercise-art[data-axis=endurance]{--tc:#e8c873}
+.tc-exercise-art>img{position:absolute;inset:0 auto 0 0;width:400%;height:100%;max-width:none;object-fit:cover;object-position:0 50%;pointer-events:none}
+:is(#tc,.tc) .tc-more-sessions{border:1px solid var(--tc-line);border-radius:12px;background:#122228;overflow:hidden}
+:is(#tc,.tc) .tc-more-sessions>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 12px;font-size:.82rem;font-weight:600;color:#c3d1d3;cursor:pointer;list-style:none}
+:is(#tc,.tc) .tc-more-sessions>summary::-webkit-details-marker{display:none}
+:is(#tc,.tc) .tc-more-sessions[open]>summary>svg{transform:rotate(180deg)}
+:is(#tc,.tc) .tc-more-sessions>.tc-options{padding:0 8px 8px}
 :is(#tc,.tc) h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin:0;font-size:1.15rem;line-height:1.2}
 :is(#tc,.tc) h3 b{color:var(--tc);font-size:1.45rem;font-variant-numeric:tabular-nums}
 :is(#tc,.tc,.tc-result) i{font-style:normal}
@@ -56,8 +66,9 @@
   :is(#tc,.tc){gap:7px}
   :is(#tc,.tc-result).tc-result.tc-result:not(.cn-drill-return){margin-bottom:0;padding-block:4px}
   :is(#tc,.tc-result).tc-result.tc-result:not(.cn-drill-return,[data-up]) .tc-meter{display:none}
-  :is(#tc,.tc) .tc-hero{grid-template-columns:52px minmax(0,1fr);gap:9px;padding:7px 9px}
-  :is(#tc,.tc) .tc-hero>img{width:52px;height:52px}
+  :is(#tc,.tc) .tc-hero{grid-template-columns:72px minmax(0,1fr);gap:10px;padding:8px 10px}
+  :is(#tc,.tc) .tc-hero>img{width:56px;height:56px}
+  .tc-exercise-art{width:72px;height:72px}
   :is(#tc,.tc) .tc-options{gap:6px}
   :is(#tc,.tc) .tc-options>button{min-height:96px;padding:5px 2px;gap:1px}
   :is(#tc,.tc) .tc-face,:is(#tc,.tc) .tc-face img{width:32px;height:32px}

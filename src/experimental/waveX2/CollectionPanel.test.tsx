@@ -370,7 +370,7 @@ it('keeps an English Court Noir earlier case quote short and truthful: same cost
   expect(html).toContain('data-testid="cn-case-contents"');
   expect(html).toContain('$0.25');
   expect(html).toContain('17 PP');
-  expect(html).toContain('17 PP left before bonus');
+  expect(html).toContain('Have 29 PP · 17 PP left');
   expect(html).toContain('Specific item not guaranteed');
   expect(html).toContain('Buy and open · 12 PP');
   expect(html).toContain('Keep 29 PP');

@@ -1,4 +1,4 @@
-import { Compass, Droplets, Flame, GitMerge, Mountain, Shield, Sparkles, Wind } from 'lucide-react';
+import { Compass, Footprints, GitMerge, Mountain, Shield, Sparkles, Star, Target, Zap } from 'lucide-react';
 import { useContext, useState, type ReactNode } from 'react';
 import { NoirDevelopment } from './noirDevelopmentContext';
 import {
@@ -38,7 +38,7 @@ const BUILD_PATHS: readonly BuildPathSpec[] = [
     id: 'fire',
     axes: ['power'],
     techniques: ['flat_drive', 'overhead_finish'],
-    enName: 'Fire · Power',
+    enName: 'Power',
     ruName: 'Огонь · Сила',
     enStrength: 'Harder groundstroke pace & flatter drives from the back court.',
     ruStrength: 'Выше скорость ударов и плоские драйвы с задней линии.',
@@ -47,7 +47,7 @@ const BUILD_PATHS: readonly BuildPathSpec[] = [
     id: 'air',
     axes: ['agility'],
     techniques: ['net_rush', 'overhead_finish', 'glass_counter'],
-    enName: 'Air · Agility',
+    enName: 'Agility',
     ruName: 'Воздух · Ловкость',
     enStrength: 'Faster court coverage, front-corner volleys & hybrid finishes.',
     ruStrength: 'Быстрее движение по корту, удары в передний угол и гибридные приёмы.',
@@ -56,7 +56,7 @@ const BUILD_PATHS: readonly BuildPathSpec[] = [
     id: 'water',
     axes: ['control'],
     techniques: ['soft_angle'],
-    enName: 'Water · Control',
+    enName: 'Control',
     ruName: 'Вода · Контроль',
     enStrength: 'Tighter shot placement & shorter diagonal volleys near the net.',
     ruStrength: 'Меньше разброс и более короткие диагональные удары с лёта.',
@@ -79,17 +79,24 @@ const AXES_META: readonly {
   readonly enRole: string;
   readonly ruRole: string;
 }[] = [
-  { axis: 'power', enName: 'Power', ruName: 'Сила', enRole: 'Pace', ruRole: 'Скорость' },
-  { axis: 'agility', enName: 'Agility', ruName: 'Ловкость', enRole: 'Reach', ruRole: 'Движение' },
+  { axis: 'power', enName: 'Power', ruName: 'Сила', enRole: 'Drive', ruRole: 'Скорость' },
+  { axis: 'agility', enName: 'Agility', ruName: 'Ловкость', enRole: 'Movement', ruRole: 'Движение' },
   { axis: 'control', enName: 'Control', ruName: 'Контроль', enRole: 'Accuracy', ruRole: 'Точность' },
-  { axis: 'endurance', enName: 'Endurance', ruName: 'Выносл.', enRole: 'Steadiness', ruRole: 'Стойкость' },
+  { axis: 'endurance', enName: 'Endurance', ruName: 'Выносл.', enRole: 'Stamina', ruRole: 'Стойкость' },
 ];
 
 function AxisGlyph({ axis, size = 13 }: { axis: Axis; size?: number }) {
-  if (axis === 'power') return <Flame size={size} aria-hidden="true" />;
-  if (axis === 'agility') return <Wind size={size} aria-hidden="true" />;
-  if (axis === 'control') return <Droplets size={size} aria-hidden="true" />;
+  if (axis === 'power') return <Zap size={size} aria-hidden="true" />;
+  if (axis === 'agility') return <Footprints size={size} aria-hidden="true" />;
+  if (axis === 'control') return <Target size={size} aria-hidden="true" />;
   return <Mountain size={size} aria-hidden="true" />;
+}
+
+function RankPips({ rank }: { rank: number }) {
+  const count = Math.max(3, rank);
+  return <span className="cn-rank-pips" aria-hidden="true">{Array.from({ length: count }, (_, i) => (
+    <Star key={i} size={9} fill={i < rank ? 'currentColor' : 'none'} strokeWidth={2.2} data-filled={i < rank || undefined} />
+  ))}</span>;
 }
 
 export function deriveAthleteArchetype(rpg: RpgState, ru: boolean): { title: string; family: Axis | 'hybrid' | 'balanced' } {
@@ -111,10 +118,10 @@ export function deriveAthleteArchetype(rpg: RpgState, ru: boolean): { title: str
   const [topAxis, topVal] = entries[0]!;
   const secondVal = entries[1]![1];
   if (topVal === secondVal) return { title: ru ? 'Сбалансированный игрок' : 'Balanced Contender', family: 'balanced' };
-  if (topAxis === 'power') return { title: ru ? 'Силовой нападающий (Огонь)' : 'Fire Power Striker', family: 'power' };
-  if (topAxis === 'agility') return { title: ru ? 'Мастер сетки (Воздух)' : 'Air Net-Rusher', family: 'agility' };
-  if (topAxis === 'control') return { title: ru ? 'Тактик точности (Вода)' : 'Water Placement Tactician', family: 'control' };
-  return { title: ru ? 'Стойкий защитник (Земля)' : 'Earth Baseline Anchor', family: 'endurance' };
+  if (topAxis === 'power') return { title: ru ? 'Силовой нападающий (Огонь)' : 'Power Striker', family: 'power' };
+  if (topAxis === 'agility') return { title: ru ? 'Мастер сетки (Воздух)' : 'Net-Rusher', family: 'agility' };
+  if (topAxis === 'control') return { title: ru ? 'Тактик точности (Вода)' : 'Placement Tactician', family: 'control' };
+  return { title: ru ? 'Стойкий защитник (Земля)' : 'Baseline Anchor', family: 'endurance' };
 }
 
 /**
@@ -187,7 +194,7 @@ export function AthleteSpecializationCard({
               const equipped = isV1 && techniqueEquippedV1(rpg, id);
               const needs = AXES_META.flatMap(axis => {
                 const minimum = (TECHNIQUE_REQUIREMENTS_V1[id] as Partial<Record<Axis,number>>)[axis.axis];
-                return minimum === undefined ? [] : [(ru ? axis.ruName : axis.enName) + ' ' + minimum];
+                return minimum === undefined ? [] : [ru ? `${axis.ruName} ${minimum}` : `${axis.enName} rank ${minimum}`];
               }).join(' + ');
               return (
                 <span key={id} className={`am9-compare-tech${equipped ? ' is-on' : learned ? ' is-learned' : ''}`}>
@@ -217,7 +224,7 @@ export function AthleteSpecializationCard({
         <div>
           <span className="am9-spec-kicker">
             <Compass size={12} aria-hidden="true" />
-            <span>{poster && noir ? 'Permanent ranks' : noir ? 'Playing style · permanent ranks' : t('Specialization by permanent ranks', 'Специализация по постоянным рангам')}</span>
+            <span>{poster && noir ? 'Athlete stats' : noir ? 'Playing style · athlete stats' : t('Specialization by permanent ranks', 'Специализация по постоянным рангам')}</span>
           </span>
           {!(poster && noir) && <strong className="am9-spec-title" data-testid="am9-archetype-title">{archetype.title}</strong>}
         </div>
@@ -237,6 +244,7 @@ export function AthleteSpecializationCard({
           const gearBonus = meta.axis === 'endurance' ? 0 : gear[meta.axis];
           const permPct = Math.min(100, Math.round((perm / 5) * 100));
           const gearPct = gearBonus > 0 ? Math.min(40, Math.max(8, Math.round((gearBonus / 4) * 40))) : 0;
+          const totalStat = base + perm;
           return (
             <div key={meta.axis} className={`am9-pillar-row is-${meta.axis}`} data-testid={`am9-pillar-${meta.axis}`}>
               <div className="am9-pillar-label">
@@ -254,17 +262,23 @@ export function AthleteSpecializationCard({
                 )}
               </div>}
               <div className="am9-pillar-nums x2-num">
-                <strong title={t('Permanent rank (unlocks techniques)', 'Постоянный ранг (открывает приёмы)')}>
-                  {poster && noir ? perm : noir ? `Rank ${perm}` : `${t('R', 'Р')}${perm}`}
+                <strong title={noir ? t('Total athlete stat (base + permanent rank)', 'Итоговая характеристика') : t('Permanent rank (unlocks techniques)', 'Постоянный ранг (открывает приёмы)')}>
+                  {noir ? totalStat : `${t('R', 'Р')}${perm}`}
                 </strong>
-                {meta.axis !== 'endurance' && !(poster && noir) && (
+                {!noir && meta.axis !== 'endurance' && (
                   <span className="am9-pillar-eff">
                     {visualPilot ? gearBonus > 0.01 && <em title={t('Worn item bonus','Бонус экипировки')}>+{gearValue(gearBonus)} {t('gear','экип.')}</em> : <>
-                      {gearValue(base + perm)}{gearBonus > 0.01 && <em>+{gearValue(gearBonus)}</em>}
+                      {gearValue(totalStat)}{gearBonus > 0.01 && <em>+{gearValue(gearBonus)}</em>}
                     </>}
                   </span>
                 )}
               </div>
+              {noir && (
+                <span className="cn-rank-sub" data-testid={`am9-pillar-rank-${meta.axis}`} title={t('Permanent rank (unlocks techniques)', 'Постоянный ранг (открывает приёмы)')}>
+                  <span>Rank {perm}</span>
+                  <RankPips rank={perm} />
+                </span>
+              )}
             </div>
           );
         })}

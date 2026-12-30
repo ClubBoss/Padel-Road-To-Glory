@@ -260,7 +260,7 @@ function CareerWorkbench({
       {liveChoice && !techniqueTree && specializationFluency && onApplySpecialization && <LiveSpecializations rpg={rpg} ru={ru}
         fluency={specializationFluency} onApply={onApplySpecialization}
         disabled={wait || Boolean(delta.tour?.active || delta.trialPartner || delta.sportResearch)} />}
-      {techniqueTree ? <OrdinaryTechniqueTree sportingChoice={techniqueTree.sportingChoice} rpg={rpg} ru={ru} locked={techniqueTree.locked || wait} lockedUntil={closedUntil(delta)} act={act}
+      {techniqueTree ? <OrdinaryTechniqueTree sportingChoice={techniqueTree.sportingChoice} rpg={rpg} baseAxes={delta.athlete.axes} ru={ru} locked={techniqueTree.locked || wait} lockedUntil={closedUntil(delta)} act={act}
         showcase={<WaveX3AthleteHero equipped={delta.archive?.equipped} testId="am9-pv-technique-athlete" />} /> :
       liveChoice ? <LiveTechniqueChoice rpg={rpg} delta={delta} ru={ru} frozen={inMatch}
         disabled={disabled || Boolean(delta.tour?.active || delta.trialPartner || delta.sportResearch)} act={act} postCapWaterTraining={postCapWaterTraining}

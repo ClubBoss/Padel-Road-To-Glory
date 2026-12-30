@@ -58,7 +58,7 @@ export function trainingOptions(state: DeltaState, axis: PrimaryAxisId, curve: E
   };
 }
 
-const COURT = { power: ['shot', 'Drive', 'm/s'], agility: ['run', 'Running', 'm/s'], control: ['spread', 'Accuracy', 'cm'] } as const;
+const COURT = { power: ['shot', 'Drive', 'm/s'], agility: ['run', 'Movement', 'm/s'], control: ['spread', 'Accuracy', 'cm'] } as const;
 /** The same court reference as Gear and Matchday, `from` and `to` ranks away from today. Undefined when nothing on court moves. */
 export function courtChange(state: DeltaState, rpg: RpgState | undefined, axis: PrimaryAxisId, from: number, to: number): string | undefined {
   const me = ordinaryAthlete(state, rpg), [row, name, unit] = COURT[axis];

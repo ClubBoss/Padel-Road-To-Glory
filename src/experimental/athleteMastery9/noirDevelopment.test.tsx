@@ -115,7 +115,7 @@ it('Cluster A: converges HomeDrill, truthful XP milestones, Mastery and Profile 
     curve={{requirement:()=>30,bonus:()=>0}} open ru={false} t={t} disabled={false}
     onClose={noop} onTrain={noop} onCoach={noop} onToggle={noop} onStop={noop} onOptions={noop} onReviewPrimary={()=>true}/>);
   expect(drillNoir).toContain('data-court-noir-drill="true"');
-  expect(drillNoir).toContain('/assets/career-art/gym/power-0.webp');
+  expect(drillNoir).toContain('/assets/career-art/home/pushups.webp');
   expect(drillNoir).toContain('data-testid="hd-start"');
   expect(drillNoir).toMatch(/data-testid="training-outcome-home"[^>]*>12\/30</);
   expect(drillNoir).toMatch(/data-testid="training-outcome-coach"[^>]*>24\/30</);
@@ -149,7 +149,8 @@ it('Cluster A: converges HomeDrill, truthful XP milestones, Mastery and Profile 
     <NoirDevelopment.Provider value={true}><ElementTraining rpg={longRpg} state={state} disabled={false} act={noop} t={t} development={{crowned:false}}/></NoirDevelopment.Provider>
   </CollectionMasteryProvider>);
   expect(masteryNoir).toContain('data-noir-mastery="true"');
-  expect(masteryNoir).toContain('<span>Power</span><small>Fire</small>');
+  expect(masteryNoir).toContain('Power</span><strong class="x2-num">');
+  expect(masteryNoir).not.toContain('Fire');
   expect(masteryNoir).toContain('data-testid="cn-mastery-consequence"');
   expect(masteryNoir).toContain('data-testid="wx-element-power-train"');
   const masteryRu = renderToStaticMarkup(<CollectionMasteryProvider value={{variant:2,record:earnedRecord('fixture',undefined)}}>
@@ -166,7 +167,7 @@ it('Cluster A: converges HomeDrill, truthful XP milestones, Mastery and Profile 
     </NoirDevelopment.Provider>
   </CollectionMasteryProvider>);
   expect(profileNoir).toContain('data-noir-spec="true"');
-  expect(profileNoir).toContain('Playing style · permanent ranks');
+  expect(profileNoir).toContain('Playing style · athlete stats');
   expect(profileNoir).toContain('Rank 3');
   expect(profileNoir).toContain('Level 19 → 20 · 316/321 XP');
 });
@@ -188,7 +189,7 @@ it('Wave B: converges Talents status bar/library/guide, Training goals CTA, and 
   const libHtml = talentHtml.split('data-testid="ad-talent-all-list"')[1]?.split('</dialog>')[0] ?? '';
   expect(libHtml).toContain('Agility · Lv 1/3');
   expect(libHtml).toMatch(/data-noir-technique="net_rush"[\s\S]*?data-tone="equipped"[\s\S]*?On court/);
-  expect(libHtml).toContain('Needs Power 0/2');
+  expect(libHtml).toContain('Needs Power rank 2');
   expect(libHtml).not.toMatch(/data-testid="ordinary-technique-[^"]+-action"/);
 
   // RU remains unchanged (no Court Noir English deck)

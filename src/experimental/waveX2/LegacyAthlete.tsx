@@ -1,4 +1,4 @@
-import { Crosshair, Flame, Footprints, Mountain } from 'lucide-react';
+import { Footprints, Mountain, Target, Zap } from 'lucide-react';
 import { playerWords } from '../careerWorld/plainWords';
 import { gearValue } from './gearCompare';
 import { TechniqueMastery } from './techniqueMastery';
@@ -237,7 +237,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
           aria-describedby={[showQuickPrep && !noir && liveStatLegend, selection?.axis === axis && 'allocate-review-detail'].filter(Boolean).join(' ') || undefined}
           aria-label={(ready ? reviewPermanentAllocation ? t('Review permanent point: ', 'Проверить вложение очка: ')
             : t('Invest a point: ', 'Вложить очко: ') : '') + copy[axis][ru ? 1 : 0] + ' ' + rank + (unlock ? t('. Opens: ', '. Откроет: ') + unlock : '')}>
-          <span>{noir ? <span className="cn-attr-axis-label">{axis === 'power' ? <Flame size={14} aria-hidden="true" /> : axis === 'agility' ? <Footprints size={14} aria-hidden="true" /> : axis === 'control' ? <Crosshair size={14} aria-hidden="true" /> : <Mountain size={14} aria-hidden="true" />}{{power:'Shot pace',agility:'Movement',control:'Accuracy',endurance:'Stamina'}[axis]}</span> : element}</span>{' '}<strong>{rank}</strong>{' '}
+          <span>{noir ? <span className="cn-attr-axis-label">{axis === 'power' ? <Zap size={14} aria-hidden="true" /> : axis === 'agility' ? <Footprints size={14} aria-hidden="true" /> : axis === 'control' ? <Target size={14} aria-hidden="true" /> : <Mountain size={14} aria-hidden="true" />}{{power:'Drive',agility:'Movement',control:'Accuracy',endurance:'Stamina'}[axis]}</span> : element}</span>{' '}<strong>{rank}</strong>{' '}
           <b>{name}</b>{ready && <i aria-hidden="true">+</i>}
           {developmentSource && <small className="road13-from-points" data-testid={'road13-from-points-'+axis}>{developmentSource}</small>}
           {unlock && <small className="am9-axis-unlock-hint" data-testid={'am9-axis-unlock-'+axis}>→ {unlock}</small>}
@@ -304,7 +304,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
       {integratedRpg && <TechniqueMastery rpg={rpg} technique="angle" t={t} />}
       </div>
       {integratedRpg && <div className="legacy-technique" data-testid="convergence-net-rush-block">
-      <strong tabIndex={-1} ref={rushHeading}>{t('Net Rush · Air','Атака у сетки · Воздух')}</strong>
+      <strong tabIndex={-1} ref={rushHeading}>{t('Net Rush','Атака у сетки · Воздух')}</strong>
       {reviewingRush && <button type="button" data-testid="allocate-back-from-net-rush" style={{minHeight:44}}
         onClick={()=>{
           setRushReview(undefined);

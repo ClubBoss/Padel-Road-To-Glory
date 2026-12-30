@@ -194,7 +194,7 @@ export function HomeDrill({noir = false, world, curve, rpg, earthSeconds, comple
           </div> : <small>{effects[a]}{!capped && !atPeak && t(` · ${goal-progress} more to reach ${(comparePrograms ? baseRank : v)+1}`,` · ещё ${goal-progress} до ${(comparePrograms ? baseRank : v)+1}`)}
             {comparePrograms && developed > 0 && <> · {t(`Development +${developed}`, `Развитие +${developed}`)}</>}</small>}
         </div>
-        {noirUi && <div className="hd-noir-art-wrap"><img className="hd-noir-art" src={`/assets/career-art/gym/${a}-0.webp`} alt="" width={72} height={72} decoding="async" draggable={false} /></div>}
+        {noirUi && <div className="hd-noir-art-wrap"><span className="tc-exercise-art" data-axis={a} aria-hidden="true"><img className="hd-noir-art" src={`/assets/career-art/home/${{ power: 'pushups', agility: 'footwork', control: 'wall' }[a]}.webp`} alt="" width={320} height={320} decoding="async" draggable={false} /></span></div>}
       </div>}
       {program ? <>
         {nextTrainingUx && !earthRunning && <ParkedCoachReceipt state={state} receipt={receipt} t={t} ru={ru} />}

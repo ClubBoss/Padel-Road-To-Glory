@@ -19,7 +19,7 @@ describe('Court Noir Living training presentation', () => {
     expect(main(html)).toContain('Start training');
     expect(main(html)).toContain('Free');
     expect(html).toContain('Training energy');
-    expect(html).toContain('Shot pace');
+    expect(html).toContain('Drive');
     expect(html).toContain('Matches never use it');
     expect(html).toContain('Effort/min');
     expect(html).toContain('home 3');
