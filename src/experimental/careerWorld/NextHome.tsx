@@ -39,13 +39,13 @@ export function NextHome({ noir = false, state, inc, spend, act, disabled = fals
   const fund=plan&&'cost' in plan?plan:undefined;
   const donePct = Math.min(100, (training / Math.max(1, total)) * 100);
   const stepPct = fund ? Math.min(100 - donePct, (fund.levels / Math.max(1, total)) * 100) : 0;
-  const givesCopy = noir && spend.gives[0] === 'Opens the next trainer levels.' ? 'Raises all 5 home gym caps for faster drill growth.' : spend.gives[0];
+  const givesCopy = noir && spend.gives[0] === 'Opens the next trainer levels.' ? 'Unlocks higher trainer and clip levels.' : spend.gives[0];
   return <section className="cw-next-home" data-noir={noir || undefined} data-testid="cw-next-home">
     <button type="button" className="cw-next-back" data-testid="cw-next-home-back" autoFocus onClick={onBack}><ArrowLeft size={18} aria-hidden="true" />All investments</button>
     <figure><img src={home.plate.src} alt="" decoding="async" /><figcaption><small>Home {tier + 1} of {c.maxTiers}</small><strong>{home.name}</strong></figcaption></figure>
     <p className="cw-next-gives">{givesCopy}</p>
     <div className="cw-next-need">{noir ? <><div className="cw-next-milestone"><span>{move === null ? `All 5 stations to Lv ${goal}` : 'Home gym ready'}</span><b className="x2-num">{training} of {total} <small>upgrades</small></b></div>
-        <div className="cw-next-track" role="progressbar" aria-label="Home gym upgrades toward the move" aria-valuemin={0} aria-valuemax={total} aria-valuenow={training}>
+        <div className="cw-next-track" role="progressbar" aria-label="Home gym upgrades toward the move" aria-valuemin={0} aria-valuemax={total} aria-valuenow={training} aria-valuetext={`${training} of ${total} completed${fund ? `; gold shows ${fund.levels} more after funding` : ""}`}>
           <i className="cw-next-track-done" style={{ width: `${donePct}%` }} />
           {stepPct > 0 && <i className="cw-next-track-step" style={{ left: `${donePct}%`, width: `${stepPct}%` }} />}
         </div>
@@ -56,7 +56,7 @@ export function NextHome({ noir = false, state, inc, spend, act, disabled = fals
         : <button type="button" className="x2-cta is-block" disabled>{plan && 'short' in plan ? `Save ${amount(plan.short)} more` : 'Gym unavailable'}</button>}
     {noir && fund && <div className="cw-next-receipt" data-testid="cw-next-after">
       <p className="cw-next-after">After this: <b>{training+fund.levels} of {total}</b> upgrades · <b>{amount(cash-fund.cost)}</b> cash left</p>
-      <p className="cw-next-choice">Optional step · boosts drills now, or keep {amount(cash)} on hand.</p>
+      <p className="cw-next-choice">Gold previews your purchase. Or save {amount(cash)}.</p>
     </div>}
     {noir && !fund && plan && 'short' in plan && <p className="cw-next-after">Next station level costs {amount(cash+plan.short)} (you have {amount(cash)}).</p>}
     {!noir && <p className="cw-next-left"><Clock3 size={15} aria-hidden="true" /><span>{move === null ? `${amount(spend.cents)} left to pay in all` : `Price ${amount(move)}`}{spend.after && cash < spend.cents ? `, ${spend.after[0].replace(/^A/, 'a')}` : ''}.{!noir && ' Nothing you have bought is lost.'}</span></p>}

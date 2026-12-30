@@ -85,6 +85,9 @@ describe('second glance detail without losing exact Home actions',()=>{
     expect(html).toContain(`1 of ${total}`);
     expect(html).toContain('Move cost');
     expect(html).toContain('After this');
+    expect(html).toContain('aria-valuenow="1"');
+    expect(html).toContain('completed; gold shows');
+    expect(html).toContain('Or save');
     expect(html).toContain('Gym breakdown');
     const summaryStart = html.indexOf('data-testid="cw-next-summary-budget"');
     const breakdownStart = html.indexOf('class="cw-next-breakdown"');
