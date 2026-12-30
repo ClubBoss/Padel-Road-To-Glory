@@ -1483,3 +1483,41 @@
   position: relative;
   z-index: 1;
 }
+
+/* Short ordinary Athlete and Career first views. Keep every action at least
+   44px; reclaim spacing rather than conceal controls under the fixed dock. */
+@media (max-height: 600px) and (orientation: portrait) {
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete][data-athlete-tab='training']:has([data-testid='training-choice']) [data-testid='pv-review-points'] {
+    min-height: 44px;
+    padding-block: 4px;
+  }
+  .x2[data-court-noir] [data-court-noir-athlete][data-athlete-tab='training'] [data-testid='wx-training-panel'] :is(#tc, .tc) {
+    gap: 3px;
+  }
+  .x2[data-court-noir] [data-court-noir-athlete][data-athlete-tab='training'] [data-testid='wx-training-panel'] :is(#tc, .tc) .tc-hero {
+    padding: 4px 8px;
+    gap: 8px;
+  }
+  .x2[data-court-noir] [data-court-noir-athlete][data-athlete-tab='training'] [data-testid='wx-training-panel'] :is(#tc, .tc) .tc-meter {
+    margin-block: 3px;
+  }
+  .x2[data-court-noir] [data-court-noir-athlete][data-athlete-tab='training'] [data-testid='wx-training-panel'] :is(#tc, .tc) .tc-start {
+    min-height: 48px;
+  }
+  .x2[data-court-noir] [data-court-noir-athlete][data-athlete-tab='training'] [data-testid='wx-training-panel'] :is(#tc, .tc) .tc-more-sessions > summary {
+    padding-block: 4px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete][data-athlete-tab='training'] [data-testid='wx-training-panel'] .club-selected-drill:has([data-testid='training-choice']) {
+    gap: 4px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world][data-alpha-art][data-premium-visual-pilot] [data-testid='wx-career-hub'] .cw-road-goal .cw-goal.cw-goal:has(> .cd-draw) {
+    padding-block: 6px;
+    gap: 4px;
+  }
+  .x2[data-court-noir] [data-testid='wx-career-hub'] .cd-draw {
+    gap: 3px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cd-pairs > li > :is(button, div) {
+    min-height: 44px;
+  }
+}
