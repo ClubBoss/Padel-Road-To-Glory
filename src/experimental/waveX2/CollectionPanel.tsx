@@ -12,6 +12,7 @@ import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
 import { GearDeltaLine } from './GearDecision';
 import { GearSlotPicker } from './GearSlotPicker';
 import { KitIcon, kitSource, catalogKitEnabled, catalogKitSource } from './PlaytestKit';
+import { RacketRoleIcon } from './RacketRoleIcon';
 import { AXIS_SHORT, SLOT, compareToEquipped, gearValue } from './gearCompare';
 import { ARENA_NAMES, venueName, type T } from './waveX2Model';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
@@ -298,7 +299,7 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
             {st === 'equipped' && <span className="cn-col-status-pill is-equipped">Worn</span>}
             {!hideGrade && <small className="cn-model-grade" data-grade={m.grade}>{archiveRarityName(t, m.grade)}</small>}
           </span>
-          <span className="collection-shelf-art">{st === 'locked' ? <KitIcon slot={m.slot} id={m.id} /> : <CollectionItemArt id={m.id} compact />}</span>
+          <span className="collection-shelf-art">{(st === 'missing' || st === 'past' || st === 'locked') && m.slot === 'racket' && role ? <span className="cn-col-racket-silhouette" data-role={role} aria-hidden="true"><RacketRoleIcon role={role} /></span> : st === 'locked' ? <KitIcon slot={m.slot} id={m.id} /> : <CollectionItemArt id={m.id} compact />}</span>
           <span className="cn-col-card-ident">
             <strong>{label}</strong>
             {roleWord && <em className="cn-col-role-tag">{roleWord}</em>}
@@ -308,9 +309,9 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
               <span className="cn-col-copy-row"><b>Lv {cellLevel}</b><span>{cellNext === undefined ? 'Max' : `${cellCopies}/${cellNext}`}</span></span>
               <progress value={cellNext === undefined ? 1 : Math.min(cellCopies ?? 0, cellNext)} max={cellNext ?? 1} />
             </span>
-          ) : st === 'locked' || st === 'past' ? (
+          ) : st === 'missing' || st === 'locked' || st === 'past' ? (
             <span className="cn-col-source-foot" aria-hidden="true">
-              {st === 'locked' ? `Club ${m.tier} cases` : `Past T${m.tier} case`}
+              {st === 'missing' ? `In T${m.tier} cases` : st === 'locked' ? `Club ${m.tier} cases` : `Past T${m.tier} case`}
             </span>
           ) : null}
         </> : living ? <>

@@ -39,7 +39,7 @@ function DevelopmentSummary({ rpg, crowned, t, compact = false }: { rpg: RpgStat
   </>;
   return <div style={{ display: 'grid', gap: 6 }}>
     <p data-testid="wx-dev-status" data-used={st.used} data-budget={st.budget} data-open={st.open}>
-      {noir ? <>Training ranks {st.used}/{st.budget} · {ELEMENT_TRAINING_AXES.some(axis => !developmentBlock(rpg,axis,crowned)) ? `${st.open} earned sessions left` : st.used >= st.budget ? 'Rank budget full' : 'No session available'}</> : compact ? t(`Ranks ${st.used}/${st.budget} · Sessions ready: ${st.open}`,
+      {noir ? <>Club rank limit: {st.used} of {st.budget} · {ELEMENT_TRAINING_AXES.some(axis => !developmentBlock(rpg,axis,crowned)) ? `${st.open} free ${st.open === 1 ? 'session' : 'sessions'} ready` : st.used >= st.budget ? 'Club rank limit reached' : 'Play a set for more sessions'}</> : compact ? t(`Ranks ${st.used}/${st.budget} · Sessions ready: ${st.open}`,
         `Ранги ${st.used}/${st.budget} · Занятий доступно: ${st.open}`) : t(`Training ranks ${st.used}/${st.budget}${crowned ? '' : ' · 4 after the Crown'}. Each 10 XP after level 8 opens one session: ${st.open} open now.`,
         `Ранги от тренировок ${st.used}/${st.budget}${crowned ? '' : ' · после Короны 4'}. Каждые 10 XP после 8 уровня открывают одно занятие: сейчас открыто ${st.open}.`)}
     </p>

@@ -43,7 +43,7 @@ export function CaseShopHero({ tier, series, pp, price, casual=false, showPrice=
     <img src="/assets/career-art/cases/common-closed.webp" alt="" width={128} height={128} decoding="async" draggable={false}/>
     <div><small className="cn-kicker">Sport case · Tier {tier}</small><h3>{series}</h3>
       <span className="cn-shop-balance"><PadelBallIcon size={17} /><b>{showPrice ? price : casual&&pp<price?`${pp}/${price}`:pp} PP</b></span>
-      {(!casual||pp<price)&&!showPrice&&<progress value={Math.min(pp,price)} max={price} aria-label="Points available toward this case"/>}
+      {((!casual||pp<price)&&!showPrice || (showPrice && pp<price))&&<progress value={Math.min(pp,price)} max={price} aria-label="Points available toward this case"/>}
       {showPrice
         ? <small data-testid="cn-case-after-price">{pp < price ? `Have ${pp} PP · ${price - pp} more needed` : `Have ${pp} PP · ${pp - price} PP left`}</small>
         : pp < price ? <small>{price-pp} more PP needed</small> : casual&&<small data-testid="cn-case-after-price">{pp-price} PP left before bonus</small>}

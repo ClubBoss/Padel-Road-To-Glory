@@ -31,7 +31,7 @@ describe('early free development', () => {
     const trained = creditTraining(earned, { id: 'mastery-training', axis: 'control', effort: 30 });
     const mixed = allocate(trained, 'control');
     expect(sheet(trained)).toContain(`<strong>${control + 1}</strong> <b>Control</b>`);
-    expect(sheet(trained)).toContain('Base + development · no gear');
+    expect(sheet(trained)).toContain('Your athlete stats · gear adds on court');
     expect(sheet(trained)).toContain('+1 from training');
     expect(sheet(trained)).not.toContain('from a point');
     expect(sheet(mixed)).toContain(`<strong>${control + 2}</strong> <b>Control</b>`);
