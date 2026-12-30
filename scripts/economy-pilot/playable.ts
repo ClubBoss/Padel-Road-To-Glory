@@ -77,7 +77,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
   /** Walks the road after the Crown as fast as it opens: medals, ranked cups and the World League, without tours; needs `court` and `crown`. */ road?:boolean;/** With `road`: plays Arena tours while no event of the road is open, as a person does. */ tours?:boolean;/** With `road`: a pair that has come is played before the next event is entered, as the button on Home has it. */ callsFirst?:boolean;
   /** Living Home TEST; needs `unified`. A person trains the weakest attribute, wears the strongest kit and buys cases unless told not to. */ living?:Readonly<{train?:false;gear?:false}>;
   /** A new career with daily cases and the club rating; the number is how many sets are played in a day. */ season?:number;/** Leaves every upgrade by hand untaken. */ hoard?:boolean;
-  /** A saved career to go on from instead of a new one. */ start?:string}={}){
+  /** A saved career to go on from instead of a new one. */ start?:string;/** Sees every prepared court set before it is played. */ onSet?:(setup:NonNullable<ReturnType<typeof preparedLiveSetup>>,n:number)=>void}={}){
  let preferred:ModelId|undefined;
  const reputation=Boolean(life.reputation),world=Boolean(life.world),unified=Boolean(life.unified),living=life.living,ext=unified?incExtension('phase2-200',2,pilot,true,true,true,Boolean(living)):incExtension('phase2-200',2,pilot,reputation,world);
  let save=(await newGame(new MemoryAuthority(),pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified,Boolean(living),Boolean(life.season)).open(seed)).save as IncSave;
@@ -99,7 +99,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    const ready=await career.writeSnapshot(start,bound?{type:road==='league'?'prepare-ranked-world':'prepare-ranked-cup',ordinal:bound.ordinal,leg:bound.leg,plan}:event?{type:'prepare',args:[true,plan,event,elite,undefined],lateLive:true}
      :late?{type:'prepare',...(call?{crownCall:true as const}:{}),args:[false,plan,undefined,false,call??name],postCrownLive:true,...(d.tour?.active?{lateLive:true as const}:{})}:{type:'prepare',args:[champion,plan,undefined,false]});
    assert(ready.status==='applied',`court set ${d.matchSeq+1} ${champion} ${event} ${name}: ${ready.status}`);
-   const setup=preparedLiveSetup(ready.snapshot.save.delta,ready.snapshot.save.rpg);assert(setup,'no court set');
+   const setup=preparedLiveSetup(ready.snapshot.save.delta,ready.snapshot.save.rpg);assert(setup,'no court set');life.onSet?.(setup,d.matchSeq+1);
    const set=new LiveMatchRecorder(setup,CONVERGENCE_SCALE);
    while(!set.finished){const p=set.newPoint();while(!p.result&&set.withinBudget(p)){p.step(null,null);courtClock.steps++;}courtClock.points++;set.complete(p);}
    const record=set.build(),reservation=ready.snapshot.save.reservation!;

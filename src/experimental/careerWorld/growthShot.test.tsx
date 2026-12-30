@@ -22,7 +22,7 @@ const first = await (async () => {
 const at = (seq: number, control: number, racket = 0): SportingSetup => ({ ...first, seq, kitLawV1: { ...first.kitLawV1!, bare: { ...first.kitLawV1!.bare, control }, points: { power: 0, agility: 0, control: racket } } });
 const now = at(9, 12), rows = [grownRow(at(5, 5))!, grownRow(at(7, 11))!];
 const build = (s: SportingSetup) => setupBuilds(s, CONVERGENCE_SCALE).alex!;
-const chance = (s: SportingSetup) => missChance(shotRow('forehand'), build(s), .4, 0);
+const chance = (s: SportingSetup) => missChance(shotRow('forehand'), build(s), .4, build(s).perk?.forehand);
 const luck = (draw: number, extra: Partial<OwnLuck> = {}): OwnLuck => ({ tick: 100, x: 1, y: 1, z: 6, draw, missed: draw < chance(now), action: 'forehand', stretch: .4, build: build(now), ...extra });
 
 describe('a stroke that growth has won', () => {
