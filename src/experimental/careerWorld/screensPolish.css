@@ -1289,24 +1289,47 @@
   text-transform: uppercase;
   color: #93aeb6;
 }
+/* The six technique filters must all be discoverable without a horizontal
+   swipe. Two compact rows preserve the label, icon and 44px touch target. */
 .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .r8-library .cn-lib-pills {
-  display: flex;
-  flex-wrap: nowrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 5px;
-  overflow-x: auto;
-  padding-bottom: 2px;
-  scrollbar-width: none;
-}
-.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .r8-library .cn-lib-pills::-webkit-scrollbar {
-  display: none;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .r8-library .cn-lib-pills > .cn-lib-pill {
-  flex: none;
-  width: auto;
+  width: 100%;
   min-width: 0;
-  min-height: 36px;
-  padding: 5px 11px;
-  white-space: nowrap;
+  min-height: 44px;
+  padding: 5px 3px;
+  border-radius: 10px;
+  white-space: normal;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .r8-library .cn-lib-pills > .cn-lib-pill > svg {
+  flex: 0 0 auto;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .am9-tree-shell[data-noir-tree] .r8-library .cn-lib-summary .cn-talent-sp-pill.is-action {
+  min-height: 44px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .r8-library .r8-tech-row {
+  grid-template-columns: 38px minmax(0, 1fr) auto 10px;
+  gap: 7px;
+  padding-inline: 8px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .r8-library .cn-lib-court-frame {
+  width: 38px;
+  height: 54px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .r8-library .cn-lib-court-frame .cw-technique-court {
+  width: 30px;
+  height: 48px;
+}
+/* A locked marker explains the row; it is not a second button. Keep the
+   actual action/status pills prominent when a technique can be used. */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .r8-library .r8-tech-pill[data-tone='locked'] {
+  border: 0;
+  background: transparent;
+  padding-inline: 0;
+  color: #b9c9c5;
 }
 @media (max-height: 600px) {
   .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .am9-tree-shell[data-noir-tree] {

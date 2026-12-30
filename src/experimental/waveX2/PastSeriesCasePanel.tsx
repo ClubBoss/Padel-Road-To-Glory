@@ -8,6 +8,7 @@ import { ReceiptCollectionPath, type CollectionReceiptTarget } from './ReceiptCo
 import { ReceiptDraws } from './GearDecision';
 import { ChestRevealStage } from '../rewardExperience/ChestRevealStage';
 import { CaseInside, CaseShopHero } from '../careerWorld/CaseInside';
+import { CollectionItemArt } from './CollectionItemIdentity';
 import { careerWorldPage } from '../careerWorld/flag';
 import { isCurrentPastSeriesQuote, latestPastSeriesReceipt, pastSeriesCaseQuote, readPastSeriesReceipt, type PastSeriesQuote } from './pastSeriesCase';
 import type { T } from './waveX2Model';
@@ -62,6 +63,14 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
   const target = pool.find(model => model.id === admittedHandoff?.target)?.id;
   const price = archivePrice(tier,{kind:'sport'});
   const casual=Boolean(courtNoir&&!ru&&archive.equipmentMastery===1);
+  // Keep the chosen model distinct from the random case and its actual odds.
+  const targetName = casual && target ? archiveModelName(t,target,true).split(' · ') : [];
+  const compactTarget = casual && target ? <section className="cn-past-target" data-testid="wx-past-series-target" aria-label="Target model, not a guaranteed drop">
+    <CollectionItemArt id={target} />
+    <div><small>Looking for · {targetName.slice(-2).join(' · ')}</small><strong>{targetName.slice(0,-2).join(' · ')}</strong>
+      <CollectionDesiredChance state={state} id={target} t={t} ru={ru} quoteCompact/>
+    </div>
+  </section> : undefined;
   const pp = (half: number) => new Intl.NumberFormat(ru ? 'ru' : 'en',{maximumFractionDigits:1}).format(half / 2) + ' PP';
   async function confirm() {
     if (!review || !current || disabled || inFlight.current || submitted || receipt) return;
@@ -83,10 +92,10 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
       {t('You need ', 'Не хватает: ')}{pp(2 * price - archive.ppHalf)}
     </p>}
     {review && !submitted && current && <div className="x2-list" data-testid="wx-past-series-quote" data-casual-quote={casual||undefined} tabIndex={courtNoir?-1:undefined}>
-      {courtNoir?<><CaseShopHero tier={tier} series={selected} pp={archive.ppHalf/2} price={price} casual={casual} showPrice/><CaseInside archive={archive} tier={tier} series={selected} courtNoir casual={casual}/></>:<strong>{selected} · {t('Tier', 'Уровень')} {tier} · {price} PP</strong>}
+      {courtNoir?<><CaseShopHero tier={tier} series={selected} pp={archive.ppHalf/2} price={price} casual={casual} showPrice/><CaseInside archive={archive} tier={tier} series={selected} courtNoir casual={casual} beforeOdds={compactTarget}/></>:<strong>{selected} · {t('Tier', 'Уровень')} {tier} · {price} PP</strong>}
       {!casual&&<span className="x2-small">{archive.equipmentMastery?t('Balance after full price, before any PP bonus','Баланс после полной цены, до бонусных PP'):t('Balance', 'Баланс')}: {pp(review.balanceHalf)} → {pp(review.balanceHalf - 2 * review.cost)}</span>}
-      {target && <span className="x2-small" data-testid="wx-past-series-target">{t(casual?'Your target:':'You were looking for:', 'Вы искали:')} <strong>{archiveModelName(t,target,true)}</strong></span>}
-      {target&&<CollectionDesiredChance state={state} id={target} t={t} ru={ru} quoteCompact={casual}/>}
+      {target && !casual && <span className="x2-small" data-testid="wx-past-series-target">{t(casual?'Your target:':'You were looking for:', 'Вы искали:')} <strong>{archiveModelName(t,target,true)}</strong></span>}
+      {target&&!casual&&<CollectionDesiredChance state={state} id={target} t={t} ru={ru}/>}
       {!casual&&<span className="x2-small">{archive.equipmentMastery
         ? t(`One random item, guaranteed Cash and a chance of bonus PP. Exact copies ${archive.manualMergeV1?'are saved for upgrades.':'upgrade items automatically.'} Unowned models remaining: ${pool.length}.`,
           `Один случайный предмет, гарантированные деньги и шанс бонусных PP. Точные дубликаты развивают предмет до максимума. Несобранных моделей: ${pool.length}.`)
