@@ -45,3 +45,12 @@ describe('ordinary Premium touch layout',()=>{
     const fail=()=>{throw Error('blocked');};expect(readAimOnLeft({getItem:fail})).toBe(false);expect(()=>writeAimOnLeft(true,{setItem:fail,removeItem:fail})).not.toThrow();
   });
 });
+
+it('uses the saved aim side for every disposable academy shot drill, not unrelated warmups',async()=>{
+  const {practiceUsesAimPreference}=await import('./touchLayout');
+  for(const drill of ['glass','volley','lob','smash'] as const) expect(practiceUsesAimPreference(false,undefined,drill)).toBe(true);
+  expect(practiceUsesAimPreference(true,5,undefined)).toBe(true);
+  expect(practiceUsesAimPreference(true,6,undefined)).toBe(true);
+  expect(practiceUsesAimPreference(false,undefined,undefined)).toBe(false);
+  expect(practiceUsesAimPreference(true,4,undefined)).toBe(false);
+});

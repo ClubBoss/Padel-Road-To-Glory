@@ -16,3 +16,9 @@ export function writeAimOnLeft(value:boolean,storage?:Pick<Storage,'setItem'|'re
     if(value) prefs.setItem(KEY,'1'); else prefs.removeItem(KEY);
   } catch { /* Unavailable preference storage does not interrupt this match. */ }
 }
+
+/** Standalone skill drills rehearse the device's ordinary aim side; older
+ * unrelated practice profiles keep their original layout. */
+export function practiceUsesAimPreference(sportingPractice:boolean, version:number|undefined, drill:'glass'|'volley'|'lob'|'smash'|undefined):boolean {
+  return Boolean(drill || (sportingPractice && (version===5 || version===6)));
+}

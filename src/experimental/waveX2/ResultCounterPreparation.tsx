@@ -74,17 +74,17 @@ export function ResultCounterPreparation({live,review,open,practice,t}:{live:Liv
       advice?.plan==='patient_defense'&&advice.evidence.lobs>=Math.ceil(advice.evidence.attempts/2)?'lobs':undefined);
   const offer=pressure?practice?.project(suggestion.plan,pressure):undefined;
   return <section data-testid="result-counter-preparation">
-    <strong>{t('Try a different response next set','Попробовать другой ответ в следующем сете')}</strong>
+    <strong>{t('Try a different response','Попробовать другой ответ в следующем сете')}</strong>
     <p>{explanation}<br/>{tacticalTradeoff(suggestion.plan,t)}</p>
-    <p className="x2-small">{t('Based on the contacts in this set, not a prediction of who wins. You keep your current athlete and equipment.','По контактам в этом сете, не прогноз победы. Ваш атлет и экипировка сохраняются.')}</p>
-    <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="result-counter-prepare-button"
+    <p className="x2-small">{t('Observed this set · Not a prediction.','По контактам в этом сете, не прогноз победы. Ваш атлет и экипировка сохраняются.')}</p>
+    <button type="button" className="x2-btn is-quiet" style={{minHeight:44,width:'100%',whiteSpace:'normal'}} data-testid="result-counter-prepare-button"
       onClick={event=>open(suggestion.plan,event.detail===0)}>
       {t(`Prepare vs ${live.setup.rivalName}: ${PLAN_LABELS.en[suggestion.plan]}`,`Подготовиться к ${live.setup.rivalName}: ${PLAN_LABELS.ru[suggestion.plan]}`)}
     </button>
-    {offer && practice && pressure && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="result-counter-practice-button"
+    {offer && practice && pressure && <button type="button" className="x2-btn is-quiet" style={{minHeight:44,width:'100%',whiteSpace:'normal'}} data-testid="result-counter-practice-button"
       onClick={event=>{const current=practice.project(suggestion.plan,pressure);if(current)practice.start(current,event.detail===0);}}>
-      {t('Rehearse this plan with my athlete', 'Отработать этот план своим атлетом')}
+      {t('Rehearse with my athlete', 'Отработать этот план своим атлетом')}
     </button>}
-    <small>{offer ? t('Prepare now or rehearse and return to the same Matchday. You choose when to play.','Подготовьтесь сейчас или потренируйтесь и вернитесь к той же подготовке. Начало сета остаётся за вами.') : t('Opens Matchday; you still choose when to play.','Откроет подготовку; начало сета остаётся за вами.')}</small>
+    <small style={{display:'block'}}>{offer ? t('Your current kit · No practice rewards. Back to Matchday when ready.','Подготовьтесь сейчас или потренируйтесь и вернитесь к той же подготовке. Начало сета остаётся за вами.') : t('Opens Matchday; you still choose when to play.','Откроет подготовку; начало сета остаётся за вами.')}</small>
   </section>;
 }
