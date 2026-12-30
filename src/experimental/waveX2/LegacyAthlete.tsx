@@ -161,7 +161,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
   ) : undefined;
 
   return <section className="legacy-athlete" data-testid="convergence-athlete" data-r8-attributes={noir || undefined} aria-label={t('Four Legacies athlete','Атлет четырёх школ')}>
-    <div className="legacy-athlete-header"><strong>{noir ? 'Athlete XP' : <>{t('Athlete','Атлет')} · {t('Level','Ур.')} {n}</>}</strong><b data-ready={free > 0 && !wait ? 'true' : undefined} data-testid="convergence-budget" ref={budgetFocus} tabIndex={reviewPermanentAllocation ? -1 : undefined}>{free > 0 && !wait ? t('Allocate: ', 'Вложить: ') : t('Points: ', 'Очки: ')}{free}</b></div>
+    <div className="legacy-athlete-header"><strong>{noir ? 'Athlete XP' : <>{t('Athlete','Атлет')} · {t('Level','Ур.')} {n}</>}</strong><b data-ready={free > 0 && !wait ? 'true' : undefined} data-testid="convergence-budget" ref={budgetFocus} tabIndex={reviewPermanentAllocation ? -1 : undefined}>{noir ? (free > 0 && !wait ? `${free} ${free === 1 ? 'point' : 'points'} to spend` : 'No points free') : <>{free > 0 && !wait ? t('Allocate: ', 'Вложить: ') : t('Points: ', 'Очки: ')}{free}</>}</b></div>
     {!noir && hasLongAthlete(rpg) && nextPoint!==undefined && rpg.xp>=160 && <small>{t("Next skill point at","Следующее очко развития при")} {nextPoint} XP</small>}
     {!noir && hasLongAthlete(rpg) && nextPoint===undefined && <small>{t("All skill points earned. Further levels mark career experience.","Все очки развития получены. Дальнейшие уровни отражают опыт карьеры.")}</small>}
     {savedPoint && <div role="status" className="road13-saved-point" data-testid="road13-point-saved">
@@ -210,7 +210,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
       'Эти очки и «Мягкий угол» не влияют на быстрые сеты. Тренируйте силу, ловкость или контроль, чтобы приблизиться к базовому рангу, который учитывается в быстром сете.',
     )}</p>}
     {showQuickPrep && !noir && <small id={liveStatLegend}>{t('Live stats below include development ranks and equipped kit.', 'Ниже характеристики для Live с учётом развития и экипировки.')}</small>}
-    {noir && <p className="r8-kicker">Base + development · no gear</p>}
+    {noir && <p className="r8-kicker">Your athlete stats · gear adds on court</p>}
     <div className="legacy-axes">
       {axes.map(axis => {
         const core = (axis === 'endurance' ? 0 : delta.athlete.axes[axis]) + permanentRank(rpg, axis);
@@ -271,7 +271,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
     <small className={noir ? 'cn-attr-footnote' : undefined}>{noir ? 'Sets earn Athlete XP. Free drills spend no points.' : <>{!showQuickPrep && t('Base + kit. ', 'База + экипировка. ')}{t('Athlete XP earns points; Career XP is separate. Drills cost no points.', 'Очки даёт XP атлета, не XP карьеры. Тренировки очков не тратят.')}</>}</small>
     <div className="legacy-athlete-help">
     {directEarthTraining && <details>
-      <summary>{noir ? 'How base, ranks & gear work' : t('What changes on court?', 'Что меняется на корте?')}</summary>
+      <summary>{noir ? 'How stats & gear work' : t('What changes on court?', 'Что меняется на корте?')}</summary>
       {noir && <p>Home drills raise base Power, Agility and Control. Skill points and mastery training add permanent development ranks. Development ranks qualify techniques and affect ordinary Live; gear adds court benefits, not technique ranks.</p>}
       <dl className="max-legacy-effects">
         <div><dt>{t('Power','Сила')}</dt><dd>{t('Pace on harder shots.','Скорость сильных ударов.')}</dd></div>

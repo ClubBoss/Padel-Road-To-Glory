@@ -16,12 +16,10 @@ const RARITY_PLATE = {
 
 type ModelId = NonNullable<ArchiveLoadout[keyof ArchiveLoadout]>;
 
-// The four series and the marks their shirts carry in the catalogue: band, sash, chevron, double chevron.
-const SERIES_MARK = { 1: 'M3 8H13', 2: 'M3 12L13 4', 3: 'M3 5L8 10L13 5', 4: 'M3 3L8 7L13 3M3 8.5L8 12.5L13 8.5' } as const;
 const GEMS = { common: 1, rare: 2, epic: 3, legendary: 4 } as const;
-/** Career World: series in the corner, rarity as one to four gems, so a picture alone tells two items of one slot apart, colour or not. */
+/** Career World: clear tier tag in the corner and rarity gems, so a picture alone tells two items of one slot apart without cryptic glyphs. */
 function ItemMark({ tier, grade }: { tier: 1 | 2 | 3 | 4; grade: keyof typeof GEMS }) {
-  return <><svg className="alpha-item-series" data-series={tier} viewBox="0 0 16 16"><path d={SERIES_MARK[tier]} /></svg>
+  return <><span className="alpha-item-series" data-series={tier} aria-hidden="true">T{tier}</span>
     <span className="alpha-item-gems" data-grade={grade}>{Array.from({ length: GEMS[grade] }, (_, i) => <span key={i} />)}</span></>;
 }
 
