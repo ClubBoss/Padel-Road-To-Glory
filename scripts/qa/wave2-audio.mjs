@@ -152,7 +152,8 @@ async function layout() {
       await page.goto(url + '/practice/live?audio=compare&lang=' + locale);
       const marker = page.locator('.live-practice-own-score small');
       assert.equal(await marker.innerText(), locale === 'en' ? 'You' : 'Вы');
-      await page.getByRole('button', { name: locale === 'en' ? 'Menu' : 'Меню', exact: true }).tap();
+      await page.getByRole('button', { name: locale === 'en' ? 'Pause' : 'Пауза', exact: true }).tap();
+      await page.getByTestId('court-settings-open').tap();
       const volume = page.getByRole('slider', { name: locale === 'en' ? 'Volume' : 'Громкость' });
       await volume.scrollIntoViewIfNeeded();
       const bounds = await volume.boundingBox();

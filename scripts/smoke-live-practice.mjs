@@ -22,7 +22,10 @@ const atTick = (page, min) => page.waitForFunction(tick => (
 ), min, { timeout: 8000 });
 const mode = (page, auth) => page.locator(`.live-practice-authority[data-mode="${auth}"]`).waitFor({ timeout: 90000 });
 const openMenu = async page => {
-  if (!await page.locator('.live-practice-menu').count()) await page.locator('.live-practice-tools button[aria-expanded]').click();
+  if (await page.locator('.live-practice-menu').count()) return;
+  const settings = page.getByTestId('court-settings-open');
+  if (!await settings.isVisible()) await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await settings.click();
 };
 const scenario = async (page, id) => {
   await openMenu(page);

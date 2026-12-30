@@ -62,6 +62,9 @@
 }
 .live-practice-hint { top: auto; bottom: 8%; left: 12px; transform: none; color: var(--practice-muted); font-weight: 550; }
 .live-practice button.live-practice-float-button { min-height: 44px; display: flex; align-items: center; gap: 7px; pointer-events: auto; }
+.live-practice button.live-practice-float-settings { margin-top: 52px; }
+.live-finish button.live-finish-settings { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.live-practice .road10-pause-actions > .live-finish-settings { padding: 0; }
 .live-practice-cue { top: auto; bottom: 8%; transform: translateX(-50%); font-size: 12px; }
 .live-practice-stick {
   position: absolute; z-index: 1; width: 72px; height: 72px; transform: translate(-50%, -50%);
@@ -1856,7 +1859,8 @@
 .live-practice-menu .road9-court-options > summary:focus-visible { outline: 2px solid #ffda79; outline-offset: -3px; }
 
 .live-practice .road10-pause-actions { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; min-width:0; }
-.live-practice .road10-pause-actions:has([data-testid="pause-quick-sound"]) { grid-template-columns:minmax(0,1fr) 44px; }
+.live-practice .road10-pause-actions { grid-template-columns:minmax(0,1fr) 44px; }
+.live-practice .road10-pause-actions:has([data-testid="pause-quick-sound"]) { grid-template-columns:minmax(0,1fr) 44px 44px; }
 .live-practice .road10-pause-actions > button { min-width:0; }
 .live-practice[data-ux-direction="clubhouse"] .live-practice-menu[data-match-controls] .cw-control button[aria-checked=true] { background:#ffd447; color:#14202c; border-color:#ffd447; box-shadow:none; text-decoration:none; }
 .live-practice[data-ux-direction="clubhouse"] .live-practice-menu[data-match-controls] .road10-thumb-switch { display:flex; justify-content:space-between; align-items:center; gap:6px; text-align:left; padding-inline:10px; }
