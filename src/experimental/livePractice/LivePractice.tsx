@@ -70,6 +70,7 @@ import { NetBars, netShift } from '../careerWorld/NetBars';
 import { NetTimer, type NetTime } from '../careerWorld/netTime';
 import { frozenCourtBrief, frozenCourtPartner } from './frozenCourtBrief';
 import { FrozenCourtPausePortrait } from './FrozenCourtPausePortrait';
+import { HeroFace } from '../heroLook/HeroFace';
 import { premiumSport4Enabled } from '../longTerm/flag';
 import { rankedCourtPresentation, rankedCourtLabel, rankedChampionshipPoint } from './rankedCourtPresentation';
 import { frozenCourtCast, frozenRankedCourtCast, FrozenCourtCast } from './FrozenCourtCast';
@@ -2183,7 +2184,14 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     : undefined;
   const careerStaminaReadout = careerStamina && !menuOpen && !finishing && !hud.set?.winner
     ? <div className="unified-stamina unified-stamina-career" data-premium-stamina={premiumVisualStamina || undefined}>
-        <strong className={premiumVisualStamina ? 'sr-only' : undefined}>{translated('Stamina', 'Выносливость')}</strong>{' '}
+        {englishCareerCourt && hud.phase === 'paused' ? (
+          <div className="cn-pause-stamina-head" data-testid="pause-stamina-head">
+            <strong>Stamina</strong>
+            <span className="cn-pause-team-key" aria-hidden="true"><i data-team="near" />You · <i data-team="far" />Rivals</span>
+          </div>
+        ) : (
+          <strong className={premiumVisualStamina ? 'sr-only' : undefined}>{translated('Stamina', 'Выносливость')}</strong>
+        )}{' '}
         <output aria-live="off" ref={staminaOutput} data-testid="unified-stamina" data-short-names={englishCareerCourt && hud.phase === "paused" || undefined} data-stamina-grid={premiumVisualStamina || undefined} aria-label={translated('Match stamina by athlete', 'Выносливость по спортсменам')}>
           {premiumVisualStamina && STAMINA_ACTORS.map(id=><span key={id} data-stamina-actor={id} data-team={id==='alex'||id==='mateo'?'near':'far'}>
             <span className="live-stamina-values"><span data-stamina-name title={playerLabel(id)}>{englishCareerCourt && hud.phase === "paused" ? playerLabel(id).trim().split(/\s+/,1)[0] : playerLabel(id)}</span><span data-stamina-value>—</span></span>
@@ -2711,14 +2719,20 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       {disposable?.onFinish && hud.phase === 'paused' && !menuOpen && (
         <section className="live-finish" aria-label={t.paused}>
           {!finishing ? <>
-            {clubhouseHud && <header className="clubhouse-court-heading" data-pause-partner={pausePartner ? true : undefined}>
-              <FrozenCourtPausePortrait partner={pausePartner} />
+            {clubhouseHud && <header className="clubhouse-court-heading" data-pause-partner={pausePartner && !(englishCareerCourt && renderedVenue && exhibitionSetup) ? true : undefined}>
+              {!(englishCareerCourt && renderedVenue && exhibitionSetup) && <FrozenCourtPausePortrait partner={pausePartner} />}
               <span data-testid={pauseBrief ? 'frozen-court-brief' : undefined}>{pauseBrief ?? translated('Court break', 'Перерыв на корте')}</span>
               <strong>{titleFinalVenue ? translated('Title Final paused', 'Финал титула на паузе') : translated('Set paused', 'Сет на паузе')}</strong>
               {rankedLabel&&<small className="live-ranked-pause-stage">{rankedLabel}</small>}
               {renderedVenue && exhibitionSetup && (
                 <div className="clubhouse-pause-matchup" data-testid="pause-matchup-cast">
-                  <span className="clubhouse-pause-pair-label">{nearName}</span>
+                  <span className="clubhouse-pause-own-side">
+                    {englishCareerCourt && <span className="clubhouse-pause-own-art" aria-hidden="true">
+                      <HeroFace alt="" width={24} height={24} />
+                      {pausePartner && <img data-testid="frozen-court-partner" src={pausePartner.src} alt="" width={24} height={24} />}
+                    </span>}
+                    <span className="clubhouse-pause-pair-label">{englishCareerCourt ? `${athleteIdentity?.name ?? exhibitionSetup.athletes[0].name} & ${exhibitionSetup.athletes[1].name.split(/\s+/, 1)[0]}` : nearName}</span>
+                  </span>
                   <span className="clubhouse-pause-vs" aria-hidden="true">vs</span>
                   <span className="clubhouse-pause-rival-side">
                     {rankedCourt?.generated?<span className="live-ranked-rival-crest" aria-hidden="true">{farName.split(' & ').map(name=>name.trim().charAt(0).toUpperCase()).join('')}</span>:<X3PairArt name={farName} variant="chip" className="clubhouse-pause-rival-art" />}

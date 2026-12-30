@@ -13,7 +13,7 @@ import type { CareerGoals } from '../careerWorld/ambition';
 import type { HorizonGoal } from './careerHorizonPlan';
 import { DivisionLine, RankGain, TitleArt, ResultAmbition, ResultWorld } from '../careerWorld/CareerWorld';
 import type { PrimaryAxisId } from '../../core/types';
-import type { Fix } from '../careerWorld/coach';
+import { readLoss, type Advice, type Fix } from '../careerWorld/coach';
 import { ResultReputation } from '../careerReputation/ReputationCard';
 import { careerWorldPage } from '../careerWorld/flag';
 import { opening } from '../careerWorld/opening';
@@ -1057,6 +1057,15 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
   const roadWorld = noirScene && !problemText && !importedLeg && !rankedEvent ? careerInc?.world : undefined;
   const roadFact = roadWorld && settledFact({ delta: state, result: liveRecord ? { source: 'live', record: liveRecord } : null });
   const clubWay = roadWorld && clubRoad(state, roadWorld, roadFact), opened = roadWorld && nextClub(state, roadFact);
+  // On Court Noir defeat, fold any recommended counter-plan rematch directly into the single Rematch button so players never see two competing Rematch buttons.
+  const mergedPlanRematch = noirScene && !reward.won && Boolean(immediateAction) && Boolean(onWorldFix) &&
+    // Only a plain Rematch takes the plan: a cup, the Arena, a veteran visit or a title step keep their own button.
+    !rankedEvent && !arenaReview && !onReturnClubRevisit && !titleObjective && !seriesFollowup && !diagnosisOf(liveRecord) && roadWorld && roadFact
+    ? (() => {
+        const planAdv = readLoss(state, roadWorld, roadFact, worldDirection)?.advice.find((a): a is Extract<Advice, { id: 'plan' }> => a.id === 'plan');
+        return planAdv && planAdv.choice ? planAdv : undefined;
+      })()
+    : undefined;
   const rematchPrize = clubWay?.lost && !ru && onRematch && !rankedEvent && !arenaReview && !onReturnClubRevisit
     ? winPrize(state, { champion: Boolean(clubWay.title), rivalName: reward.rival }, 'balanced', nextFormat(state.matchSeq + 1, state.cleared, Boolean(clubWay.title))) : undefined;
   const pointWaits = (newPoint || waitingPoints > 0) && unifiedAlphaVisualWorldEnabled();
@@ -1503,7 +1512,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
             {wearPrize}
             {premiumVisualResult && unifiedRewardSpotlight && !noirCasePayoff && earnedPayoff}
             {!premiumVisualResult && showPayoffBeforeReview && earnedPayoff}
-            {calm ? <ResultWorld part="advice" {...worldFacts} /> : setStory}
+            {calm ? <ResultWorld part="advice" planInCta={Boolean(mergedPlanRematch)} {...worldFacts} /> : setStory}
             {recoveryBeforePoint && pointCard}
             {!compactAnalysis && seriesOutcome}
             {!compactAnalysis && !firstGearId && !showPayoffBeforeReview && courtReview}
@@ -1557,13 +1566,14 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
               onSection={(section,keyboard)=>rankedEvent.followup?.prepare(section,keyboard)}/>
           </section>}
           {immediateAction && <button type="button" autoFocus={!reviewTitleDevelopment && !adaptiveReceipt && !prioritizeFirstWinGear}
-            ref={!reviewTitleDevelopment && !adaptiveReceipt && prioritizeFirstWinGear ? focusFirstWinAction : undefined} className="x2-cta is-block"
+            ref={!reviewTitleDevelopment && !adaptiveReceipt && prioritizeFirstWinGear ? focusFirstWinAction : undefined} className={`x2-cta is-block${mergedPlanRematch ? ' cn-rematch-plan-cta' : ''}`}
             data-title-recovery-secondary={reviewTitleDevelopment || undefined}
             data-testid={reward.won ? 'wx-reward-next' : 'wx-reward-rematch'} disabled={busy}
-            aria-label={rankedEvent?primaryLabel:onReturnClubRevisit ? primaryLabel : arenaReview ? `${primaryLabel} · ${arenaReview.rival}` : reward.won ? qualification?.titleReady ? `${primaryLabel} · ${qualification.rival}` : primaryLabel : `${primaryLabel} · ${reward.rival}`}
+            aria-label={mergedPlanRematch ? `Rematch with ${planWord(mergedPlanRematch.plan, t, PLAN_LABELS.en[mergedPlanRematch.plan])} · ${reward.rival}` : rankedEvent?primaryLabel:onReturnClubRevisit ? primaryLabel : arenaReview ? `${primaryLabel} · ${arenaReview.rival}` : reward.won ? qualification?.titleReady ? `${primaryLabel} · ${qualification.rival}` : primaryLabel : `${primaryLabel} · ${reward.rival}`}
             aria-describedby={titleObjective ? titleObjectiveId : firstWinRetry ? firstWinRetryId : recapNext && (arenaReview || reward.won && !qualification?.titleReady) ? recapDestinationId : undefined}
-            onClick={event => rankedEvent?rankedEvent.open(event.detail===0):primaryVeteranRematch ? onVeteranRematch?.(event.detail===0) : onReturnClubRevisit ? onReturnClubRevisit(event.detail===0) : arenaReview ? onReviewArena?.(event.detail===0) : reward.won ? onNext(event.detail === 0, Boolean(titleObjective || seriesFollowup)) : onRematch?.(event.detail === 0)}>
-            <Next size={17} aria-hidden="true" />{primaryLabel}
+            onClick={event => mergedPlanRematch && onWorldFix ? onWorldFix([{ do: 'choose', choice: mergedPlanRematch.choice! }, { do: 'plan', plan: mergedPlanRematch.plan }], event.detail === 0) : rankedEvent?rankedEvent.open(event.detail===0):primaryVeteranRematch ? onVeteranRematch?.(event.detail===0) : onReturnClubRevisit ? onReturnClubRevisit(event.detail===0) : arenaReview ? onReviewArena?.(event.detail===0) : reward.won ? onNext(event.detail === 0, Boolean(titleObjective || seriesFollowup)) : onRematch?.(event.detail === 0)}>
+            <Next size={17} aria-hidden="true" />
+            {mergedPlanRematch ? <span className="cn-rematch-plan-copy"><b>Rematch · {planWord(mergedPlanRematch.plan, t, PLAN_LABELS.en[mergedPlanRematch.plan])}</b><small>{mergedPlanRematch.why[0]}</small></span> : primaryLabel}
           </button>}
           {trialDecision && !problemText && <TrialResultDecision controls={trialDecision} t={t} busy={busy} />}
           {!calm && (promoteTraining || promoteSetup) && <div className="living-result-visible-next-choice" data-testid="result-visible-next-choice">
