@@ -2839,17 +2839,17 @@ export function WaveX2CareerView({
   function dailyActionFor(row: DailyRow): DailyAction | undefined {
     const world = incremental?.inc.world;
     if (!world || worldBlocked || modal || state.draft || state.tour?.active || competitionActive ||
-        crownSeries?.book?.active || state.trialPartner || calledIntent || listedIntent ||
+        crownSeries?.book?.active || state.trialPartner ||
         quickBusy.current || matchdayKitWrite.current) return;
     const detail = dailyName(row);
     const action = (label: string, open: (keyboard:boolean) => void): DailyAction => ({kind:row.k,label,detail,open});
-    const hasPreparation = Boolean(choice || preparation || preparedIntent);
+    const hasPreparation = Boolean(choice || preparation || preparedIntent || calledIntent || listedIntent);
     if (row.k === 'drills') {
       if (state.training || state.development?.home || state.development?.coach || activeElement || !contextualDrill && !state.livingV1) return;
       return action('Train at home', () => openTraining());
     }
     if (row.k === 'partners') return action('Review partners', keyboard => goFromControl('athlete',keyboard,'partner'));
-    if (row.k === 'courts') return action('Explore club courts', keyboard => goFromControl('career',keyboard));
+    if (row.k === 'courts') return action('Review club opponents', keyboard => goFromControl('career',keyboard));
     // These actions are explicitly chosen, but must not silently replace another prepared matchup.
     if (row.k === 'plan' && !hasPreparation && (row.p === 'balanced' || row.p === 'net_pressure' || row.p === 'patient_defense')) {
       const selectedPlan = row.p;
@@ -2857,14 +2857,22 @@ export function WaveX2CareerView({
         setPlan(selectedPlan); goFromControl('matchday',keyboard);
       });
     }
-    if ((row.k === 'revenge' || row.k === 'newpair') && !hasPreparation) {
+    if (row.k === 'revenge' || row.k === 'newpair') {
+      const eligibleName=(name:string)=>row.k==='revenge'
+        ? Object.hasOwn(world.rivals,name) && world.rivals[name]!.run<0
+        : !Object.hasOwn(world.rivals,name) || !world.rivals[name]!.best;
+      // The actual queued challenger is already prepared; do not replace it.
+      if (matchdayIntent && eligibleName(matchdayIntent.rivalName) &&
+          (matchdayIntent.live || matchdayIntent.postCrownOrdinaryLive || matchdayIntent.lateLive)) {
+        return action('Prepare vs '+matchdayIntent.rivalName, keyboard=>goFromControl('matchday',keyboard));
+      }
+      if (hasPreparation) return;
+
       const available=deltaFrontier(state).ordinaryRivals.filter(({name}) => {
         const intent=matchIntent(state,{kind:'ordinary',name},postCrownLive);
         return intent?.ordinaryName===name && !intent.champion && (intent.live || intent.postCrownOrdinaryLive);
       });
-      const eligible=available.filter(({name}) => row.k==='revenge'
-        ? Object.hasOwn(world.rivals,name) && world.rivals[name]!.run<0
-        : !Object.hasOwn(world.rivals,name) || !world.rivals[name]!.best);
+      const eligible=available.filter(({name}) => eligibleName(name));
       const rival=eligible[0]?.name;
       if (rival) return action('Prepare vs '+rival, keyboard => {
         chooseMatchday({kind:'ordinary',name:rival}); goFromControl('matchday',keyboard);

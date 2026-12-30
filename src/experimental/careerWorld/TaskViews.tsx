@@ -53,7 +53,7 @@ export function DailyList({ board, canSwap, onSwap, nextTime, action }: { action
     {action && rows.some(({row}) => row.k === action.kind) && <button type="button" className="x2-btn cw-task-action" data-testid="cw-task-action" data-kind={action.kind} onClick={event => action.open(event.detail === 0)}>
       <span><strong>{action.label}</strong><small>{action.detail}</small></span><ChevronRight size={20} aria-hidden="true" />
     </button>}
-    {rows.length > 3 && <p className="cw-task-scroll-note"><ChevronDown size={14} aria-hidden="true" /> Week below</p>}
+    {(rows.length > 3 || action && rows.length === 3) && <p className="cw-task-scroll-note"><ChevronDown size={14} aria-hidden="true" /> Week below</p>}
     {rows.length ? <ul>{rows.map(({ row, change }) => { const times = board.done[row.k] ?? 0, rank = rankOfTask(times); return <li key={row.k} data-testid="cw-task" data-kind={row.k} data-can-swap={change || undefined}>
       <BoardArt name={TASK_ART[row.k]} className="cw-task-art" />
       <span className="cw-task-name">{dailyName(row)}{rank > 0 && <small title={`Done ${times} times`}>{RANK[rank]}</small>}</span>
