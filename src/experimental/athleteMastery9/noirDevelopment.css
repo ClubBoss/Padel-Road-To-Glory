@@ -126,3 +126,92 @@
 .cn-guide-steps [data-step='equip'] .cn-guide-art>.lucide{color:#1a2226;background:#f1d477;border-color:#f1d477}
 .cn-guide-steps strong{margin-top:6px;font-size:13.5px}
 .r8-field-kit .cn-kit-filled.cn-kit-empty-btn .cn-lib-court-frame{opacity:.75}
+
+/* Spotlight leads; the full interactive branch map is a deliberate optional view.
+   Keep the existing game illustration and all seven moves, with mobile touch targets. */
+.am9-tree-shell[data-noir-tree] .cn-technique-paths {
+  border: 1px solid #3a5157;
+  border-radius: 13px;
+  background: linear-gradient(145deg,#22343a,#142328);
+  min-width: 0;
+  overflow: hidden;
+}
+.am9-tree-shell[data-noir-tree] .cn-technique-paths > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 12px;
+  cursor: pointer;
+  list-style: none;
+  color: #f0f0e7;
+}
+.am9-tree-shell[data-noir-tree] .cn-technique-paths > summary::-webkit-details-marker { display:none }
+.am9-tree-shell[data-noir-tree] .cn-technique-paths > summary > span {display:grid;gap:2px;min-width:0}
+.am9-tree-shell[data-noir-tree] .cn-technique-paths > summary strong {font-size:14px;line-height:1.15}
+.am9-tree-shell[data-noir-tree] .cn-technique-paths > summary small {font-size:12px;color:#b7cbc8;line-height:1.2}
+.am9-tree-shell[data-noir-tree] .cn-technique-paths > summary > svg {flex:none;color:#90dfce}
+.am9-tree-shell[data-noir-tree] .cn-technique-paths[open] > summary > svg {transform:rotate(180deg)}
+.am9-tree-shell[data-noir-tree] .cn-technique-paths[open] > .am9-constellation {margin:8px}
+.am9-tree-shell[data-noir-tree] .cn-technique-learning {grid-column:1/-1;color:#bce2d4;font-size:12px;line-height:1.25}
+.am9-tree-shell[data-noir-tree] .cn-talent-status-head .cn-talent-sp-pill.is-action {
+  min-height:44px !important;
+  background:#21383a !important;
+  color:#f2d994 !important;
+  border-color:#8d7950 !important;
+  box-shadow:none !important;
+}
+.am9-tree-shell[data-noir-tree] .cn-talent-slot {
+  min-height:44px !important;
+  font-size:12px !important;
+  white-space:normal !important;
+}
+.am9-tree-shell[data-noir-tree] .cn-talent-slot > span {overflow-wrap:anywhere}
+.am9-tree-shell[data-noir-tree] .am9-pv-selected[data-noir-talent-spotlight] .am9-node-action {
+  min-height:44px !important;
+}
+.am9-tree-shell[data-noir-tree] .am9-pv-selected[data-noir-talent-spotlight] .cw-technique-row > p {
+  font-size:13px !important;
+  line-height:1.35 !important;
+}
+.am9-tree-shell[data-noir-tree] .cn-talent-status-head .cn-talent-sp-pill.is-action > strong {
+  color:inherit !important;
+}
+.am9-tree-shell[data-noir-tree] .cn-talent-tools {
+  grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  gap:6px !important;
+}
+.am9-tree-shell[data-noir-tree] .cn-talent-tools > button {
+  min-height:48px !important;
+  min-width:0 !important;
+  padding:5px 4px !important;
+}
+
+.am9-tree-shell[data-noir-tree]:has(.cn-talent-tools > [data-testid='cw-tool-attributes']) .cn-talent-tools {
+  grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+}
+.am9-tree-shell[data-noir-tree] .cn-talent-tools > button {
+  position:relative !important;
+  height:52px !important;
+}
+.am9-tree-shell[data-noir-tree] .cn-talent-tools > button > span {
+  white-space:normal !important;
+  font-size:11.5px !important;
+  line-height:1.1 !important;
+}
+.am9-tree-shell[data-noir-tree] .cn-talent-tools > button > em {
+  position:absolute !important;
+  top:4px !important;
+  right:4px !important;
+  font-size:10px !important;
+  padding:0 3px !important;
+}
+/* Loadout count is already visible above; badges on the other tools must
+   never wrap over the pictogram or turn the action label into a second row. */
+.am9-tree-shell[data-noir-tree] .cn-talent-tools > button[data-testid='cw-tool-loadout'] > em {display:none !important}
+.am9-tree-shell[data-noir-tree] .cn-talent-tools > button > em {white-space:nowrap !important}
+.am9-tree-shell[data-noir-tree] .cn-talent-tools > button[data-testid='cw-tool-attributes'] > span {
+  font-size:10px !important;
+  white-space:nowrap !important;
+}

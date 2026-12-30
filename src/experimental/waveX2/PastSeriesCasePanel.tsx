@@ -11,6 +11,7 @@ import { CaseInside, CaseShopHero } from '../careerWorld/CaseInside';
 import { careerWorldPage } from '../careerWorld/flag';
 import { isCurrentPastSeriesQuote, latestPastSeriesReceipt, pastSeriesCaseQuote, readPastSeriesReceipt, type PastSeriesQuote } from './pastSeriesCase';
 import type { T } from './waveX2Model';
+import './collectionClarity.css';
 
 
 
@@ -81,11 +82,11 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
     {!review && !available && archive.ppHalf < 2 * price && <p className="x2-small">
       {t('You need ', 'Не хватает: ')}{pp(2 * price - archive.ppHalf)}
     </p>}
-    {review && !submitted && current && <div className="x2-list" data-testid="wx-past-series-quote" tabIndex={courtNoir?-1:undefined}>
+    {review && !submitted && current && <div className="x2-list" data-testid="wx-past-series-quote" data-casual-quote={casual||undefined} tabIndex={courtNoir?-1:undefined}>
       {courtNoir?<><CaseShopHero tier={tier} series={selected} pp={archive.ppHalf/2} price={price} casual={casual} showPrice/><CaseInside archive={archive} tier={tier} series={selected} courtNoir casual={casual}/></>:<strong>{selected} · {t('Tier', 'Уровень')} {tier} · {price} PP</strong>}
       {!casual&&<span className="x2-small">{archive.equipmentMastery?t('Balance after full price, before any PP bonus','Баланс после полной цены, до бонусных PP'):t('Balance', 'Баланс')}: {pp(review.balanceHalf)} → {pp(review.balanceHalf - 2 * review.cost)}</span>}
-      {target && <span className="x2-small" data-testid="wx-past-series-target">{t('You were looking for:', 'Вы искали:')} <strong>{archiveModelName(t,target,true)}</strong></span>}
-      {target&&<CollectionDesiredChance state={state} id={target} t={t} ru={ru}/>}
+      {target && <span className="x2-small" data-testid="wx-past-series-target">{t(casual?'Your target:':'You were looking for:', 'Вы искали:')} <strong>{archiveModelName(t,target,true)}</strong></span>}
+      {target&&<CollectionDesiredChance state={state} id={target} t={t} ru={ru} quoteCompact={casual}/>}
       {!casual&&<span className="x2-small">{archive.equipmentMastery
         ? t(`One random item, guaranteed Cash and a chance of bonus PP. Exact copies ${archive.manualMergeV1?'are saved for upgrades.':'upgrade items automatically.'} Unowned models remaining: ${pool.length}.`,
           `Один случайный предмет, гарантированные деньги и шанс бонусных PP. Точные дубликаты развивают предмет до максимума. Несобранных моделей: ${pool.length}.`)
@@ -94,6 +95,7 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
           `Один случайный предмет. В серии ещё не собрано: ${pool.length}; конкретный предмет не гарантирован. За дубликат начисляются деньги.`)
         : t('No new model remains in this series. This case can only return a duplicate.',
           'В этой серии уже собраны все модели. В кейсе будет только дубликат.')}</span>}
+      <div className={casual?"cn-past-actions":"x2-list"}>
       <button type="button" className={courtNoir?"x2-btn cn-primary":"x2-btn"} style={{minHeight:44}} data-testid="wx-past-series-buy"
         disabled={disabled} onClick={() => void confirm()}>{t('Buy and open', 'Купить и открыть')} · {price} PP</button>
       <button type="button" className="x2-btn is-small is-quiet" style={{minHeight:44}}
@@ -103,6 +105,7 @@ export function PastSeriesCasePanel({state,tier,disabled,ru,t,openCase,initialHa
         }}>
         {t(`Keep ${pp(review.balanceHalf)}`, `Сохранить ${pp(review.balanceHalf)}`)}
       </button>
+      </div>
     </div>}
     {saving && !receipt && <p role="status">{t('Checking the purchase receipt…','Проверяем чек покупки…')}</p>}
     {review && !saving && !receipt && (submitted || !current) && <div className="x2-list">

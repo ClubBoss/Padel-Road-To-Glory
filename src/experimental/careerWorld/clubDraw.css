@@ -69,3 +69,15 @@
 @media (max-height: 620px) {
   .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world][data-alpha-art] [data-testid='wx-career-hub']:has([data-testid='cw-career-deck'] .cw-launch-row > button:nth-child(5)) [data-testid='cw-career-road'][data-drawn] { height: 142px; }
 }
+
+/* The illustrated title gate has a visible count, not unexplained dots.
+   The chosen opponent retains the original one-tap Matchday route. */
+.cd-admission { display:flex; align-items:center; justify-content:flex-end; gap:4px; max-width:42%; flex:none; color:#d9e4de; font-size:13px; font-weight:700; line-height:1.15; }
+.cd-admission > img { width:28px; height:28px; flex:none; object-fit:contain; }
+.cd-admission[data-open] { color:#f1d477; }
+.cd-pairs > li[data-up] .cd-end { gap:1px; }
+.cd-pairs > li[data-up] .cd-end small { font-size:11px; line-height:1; font-weight:700; }
+
+.cd-admission > span { display:grid; gap:1px; justify-items:end; }
+.cd-admission > span > small { font-size:12px; line-height:1.1; }
+.cd-admission > span > b { font-size:13px; color:#f1d477; white-space:nowrap; }

@@ -3,7 +3,8 @@ import './clubDraw.css';
 import { ArrowRight, Check, ChevronRight, Coins, Lock, Play, Shirt, Users } from 'lucide-react';
 import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
 import type { MatchChoice } from '../waveX2/waveX2Model';
-import { PairStyle, RoadPips } from './ClubRoad';
+import { PairStyle } from './ClubRoad';
+import { titleArt } from './titleStake';
 import type { ClubDraw as Draw, DrawPair, SinceTry } from './clubPairs';
 import { pairFace } from './pairFace';
 import { rivalAccent } from './RivalVoice';
@@ -32,14 +33,16 @@ export function ClubDraw({ draw, up, since, onPick, onClub }: { draw: Draw; /** 
       <button type="button" disabled={c.state === 'ahead' || !onClub} aria-label={`${c.name}${c.state === 'won' ? `, title won${c.score ? ` ${c.score.join(':')}` : ''}` : c.state === 'ahead' ? ', ahead' : ''}`} onClick={e => onClub?.(c.club, e.detail === 0)}>
         <img src={DUET_CLUB_EMBLEMS[c.club]} alt="" width={34} height={34} decoding="async" />
         {c.state === 'won' ? <i><Check size={10} strokeWidth={4} aria-hidden="true" /></i> : c.state === 'ahead' ? <i><Lock size={10} strokeWidth={3} aria-hidden="true" /></i> : null}</button></li>)}</ol>
-    <header><h3>{draw.name}</h3><RoadPips club={draw.club} wins={draw.wins} needed={draw.needed} rating={draw.rating} /></header>
+    <header><h3>{draw.name}</h3><span className="cd-admission" data-testid="cd-title-gate" data-open={draw.open || undefined}>
+      <img src={titleArt(`club-${draw.club}`)} alt="" width={28} height={28} decoding="async" />
+      <span>{draw.open ? 'Title set open' : <><small>Title set</small><b>{draw.rating ? `${draw.rating.points}/${draw.rating.of} pts` : `${Math.min(draw.wins, draw.needed)}/${draw.needed} wins`}</b></>}</span></span></header>
     <ul className="cd-pairs">{draw.pairs.map(p => {
       const accent = rivalAccent(p.name);
       const first = p.name === up && Boolean(p.choice && onPick);
       const face = <><span className="cr-faces" aria-hidden="true">{[false, true].map(b => { const src = pairFace(p.name, b); return src ? <img key={String(b)} src={src} alt="" width={36} height={36} decoding="async" /> : null; })}</span>
         <span className="cd-who"><strong>{p.name}</strong>{p.holder && since && p.choice ? <SinceLine since={since} /> : p.holder && !p.choice ? <small className="cd-hold">Title holders</small> : <PairStyle pair={p.name} />}</span>
         <PairRecord pair={p} />
-        <span className="cd-end" aria-hidden="true">{p.choice ? first ? <Play size={20} /> : <ChevronRight size={18} /> : <Lock size={15} />}</span></>;
+        <span className="cd-end" aria-hidden="true">{p.choice ? first ? <><Play size={17} /><small>Play</small></> : <ChevronRight size={18} /> : <Lock size={15} />}</span></>;
       return <li key={p.name} data-rival-identity={accent ? p.name : undefined} style={accent} data-holder={p.holder || undefined} data-up={first || undefined} data-locked={!p.choice || undefined}>{p.choice && onPick
         ? <button type="button" data-testid={first ? 'cw-draw-go' : `cd-pick-${p.holder ? 'title' : 'pair'}`} onClick={e => onPick(p.choice!, e.detail === 0)}>{face}<span className="cw-sr">{first ? 'Next set' : p.holder ? 'Title set' : 'Choose this pair'}</span></button>
         : <div>{face}</div>}</li>;

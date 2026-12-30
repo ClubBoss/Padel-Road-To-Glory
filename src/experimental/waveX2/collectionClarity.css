@@ -1,0 +1,59 @@
+/* Catalogue cards: retain honest ownership and rarity, use the actual art of
+   available models, and leave more room for the next row on a small screen. */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .x2-col-cell.cn-col-card {
+  min-height: 132px;
+  padding: 6px;
+  gap: 3px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-cn-library] .x2-col-cell.cn-col-card .collection-shelf-art {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .x2-col-cell.cn-col-card:is(.is-missing,.is-past) .collection-shelf-art {
+  opacity: .76;
+  filter: saturate(.6) brightness(.95);
+}
+/* Older case confirmation only: no change to the shop or earned case. */
+.x2.x2[data-court-noir] [data-court-noir-athlete] [data-casual-quote] {
+  gap: 5px;
+  padding: 8px;
+}
+.x2.x2[data-court-noir] [data-court-noir-athlete] [data-casual-quote] .cn-shop-hero[data-compact-case] {
+  grid-template-columns: 80px minmax(0,1fr);
+}
+.x2.x2[data-court-noir] [data-court-noir-athlete] [data-casual-quote] .cn-shop-hero img {
+  width: 80px;
+  height: 80px;
+  object-fit: contain;
+}
+.x2.x2[data-court-noir] [data-court-noir-athlete] [data-casual-quote] .cn-case-yields > span {
+  min-height: 38px;
+  padding: 3px 1px;
+  gap: 2px;
+  background: transparent;
+  border: 0;
+}
+.x2[data-court-noir] [data-casual-quote] [data-testid='wx-past-series-target'] {
+  color: var(--cn-muted);
+  line-height: 1.25;
+}
+.x2[data-court-noir] [data-casual-quote] .cn-past-actions {
+  display: grid;
+  grid-template-columns: minmax(0,1.4fr) minmax(0,1fr);
+  gap: 6px;
+}
+.x2.x2[data-court-noir] [data-casual-quote] .cn-past-actions > button {
+  padding-inline: 5px;
+  white-space: normal;
+  line-height: 1.15;
+  min-width: 0;
+}
+/* The existing artwork plate was fixed at 62px; fit it inside the compact
+   art row so its lower rarity marks cannot cover the model name. */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .cn-col-card .collection-shelf-art > .alpha-item-frame {
+  width: 100%;
+  height: 100%;
+  inline-size: 100%;
+  block-size: 100%;
+}

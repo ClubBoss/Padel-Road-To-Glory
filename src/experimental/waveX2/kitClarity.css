@@ -1,0 +1,37 @@
+/* The workshop uses the established Matchday mirrored strength pattern. */
+.cn-kit-duel { width:100%; table-layout:fixed; border-collapse:collapse; text-align:center; font-variant-numeric:tabular-nums; }
+.cn-kit-duel thead th { color:#9db8bf; font-size:12px; font-weight:700; padding:3px 0 6px; }
+.cn-kit-duel thead th:nth-child(2) { width:43%; }
+.cn-kit-duel tbody th,.cn-kit-duel tbody td { padding:7px 0; border-top:1px solid #365058; vertical-align:middle; }
+.cn-kit-duel tbody th { color:#eef5f4; font-size:12px; }
+.cn-kit-duel tbody th > span { display:flex; align-items:center; justify-content:center; gap:4px; }
+.cn-kit-duel tbody th > small { display:block; font-size:11px; font-weight:500; color:#b3c6cc; margin-top:2px; }
+.cn-kit-duel td strong { display:block; font-size:17px; line-height:1.2; color:#f0f4f4; }
+.cn-kit-duel td i { display:block; height:6px; margin-top:5px; border-radius:6px; background:#2c454d; overflow:hidden; }
+.cn-kit-duel td i em { display:block; height:100%; border-radius:6px; background:#8cabb4; }
+.cn-kit-duel td[data-side=you] i em { margin-left:auto; }
+.cn-kit-duel tr[data-vs=ahead] td[data-side=you] strong,.cn-kit-duel tr[data-vs=ahead] th small { color:#8de6c7; }
+.cn-kit-duel tr[data-vs=behind] td[data-side=them] strong,.cn-kit-duel tr[data-vs=behind] th small { color:#ffb59b; }
+.cn-kit-duel tr[data-vs=ahead] td[data-side=you] i em { background:#78dcc1; }
+.cn-kit-duel tr[data-vs=behind] td[data-side=them] i em { background:#ff9a80; }
+.cn-kit-duel tr[data-axis=power] svg { color:#ff8e6e; }
+.cn-kit-duel tr[data-axis=agility] svg { color:#79e5c6; }
+.cn-kit-duel tr[data-axis=control] svg { color:#79c4f5; }
+.cn-court-readout.is-versus .cn-cr-head > small { font-size:14px; color:#f6df9e; font-weight:700; text-align:right; }
+.cn-court-readout.is-versus .cn-cr-head > strong { font-size:12px; color:#b5cbd0; }
+.cn-kit-reference dl { margin:5px 0; }
+.cn-kit-reference dl > div { padding:5px 0; }
+.cn-kit-reference dt { color:#e2ecec; font-weight:700; font-size:12px; }
+.cn-kit-reference dd,.cn-kit-reference p { margin:2px 0; font-size:12px; color:#b5cbd0; }
+.cn-cr-arrow { font-size:10px; }
+.cn-fit-current { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-width:0; color:#e4eded; background:#20373b; border:1px solid #63817c; border-radius:12px; padding:6px; text-align:center; }
+.cn-fit-current .cn-slot-icon { width:44px; height:44px; display:grid; place-items:center; }
+.cn-fit-current strong { font-size:12px; }
+.cn-fit-current small { font-size:11px; color:#9cd9c8; }
+.cn-fit-guide { color:#b9dace; font-size:12px; margin:0; }
+.cn-copy-level-chip { display:inline-block; padding:3px 8px; margin-top:4px; color:#f6df9e; background:#263c40; border-radius:7px; font-size:14px; font-weight:700; }
+@media (max-width:350px) {
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-kit-fitting'] .cn-slot-picker {
+    grid-template-columns:repeat(6,minmax(44px,1fr)); gap:0;
+  }
+}

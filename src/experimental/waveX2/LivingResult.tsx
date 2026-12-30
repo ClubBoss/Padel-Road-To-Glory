@@ -288,15 +288,16 @@ function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo, onCounte
     }
     setOpen(value => !value);
   }
-  return <>
-    <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
+  const reviewToggle = <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
       data-testid="result-review-final-point" aria-expanded={open} aria-controls={open ? id : undefined}
       onClick={toggle}>
-      {open ? (lateTactical ? t('Hide tactical review','Скрыть разбор') : t('Hide final point', 'Скрыть последнее очко'))
+      {open ? ((openInitially || lateTactical) ? t('Hide tactical review','Скрыть разбор') : t('Hide final point', 'Скрыть последнее очко'))
         : (ranked ? t('Review set and final point','Разобрать сет и последнее очко') : !ru && counterPractice && onCounterPreparation ? 'Review tactics and rehearse' : lateTactical || changed || onCounterPreparation ? t('Review final point and tactics','Разбор последнего очка и тактики') : t('Review final point', 'Разобрать последнее очко'))}
-    </button>
-    {open && <div id={id} className="living-result-note" data-testid="result-final-point-details" aria-live="polite">
-      {review && onCounterPreparation && <ResultCounterPreparation live={live} review={review} open={onCounterPreparation} practice={counterPractice?{project:counterPractice,start:(offer,keyboard)=>setCounterDrill({offer,keyboard})}:undefined} t={t}/>}
+    </button>;
+  return <>
+    {!(openInitially && open) && reviewToggle}
+    {open && <div id={id} className={openInitially ? "living-result-note result-review-direct" : "living-result-note"} data-testid="result-final-point-details" aria-live="polite">
+      {review && onCounterPreparation && <ResultCounterPreparation live={live} review={review} open={onCounterPreparation} practice={counterPractice?{project:counterPractice,start:(offer,keyboard)=>setCounterDrill({offer,keyboard})}:undefined} t={t} compact={openInitially && !ru}/>}
       {review?.final ? <><strong>{review.final.title}</strong>{review.final.detail && <div>{review.final.detail}</div>}</>
         : t('Point details unavailable for this set.', 'Разбор очка для этого сета недоступен.')}
       {rankedFollowup && review?.final && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
@@ -342,6 +343,7 @@ function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo, onCounte
         </section> : null;
       })()}
     </div>}
+    {openInitially && open && reviewToggle}
     {counterDrill && onCounterPreparation && counterPractice && <OwnWarmupDialog loaded={counterDrill.offer.loaded} locale={ru?'ru':'en'}
       cancel={()=>setCounterDrill(undefined)} notice={counterPracticeNotice(counterDrill.offer,t)}
       close={()=>{const current=counterPractice(counterDrill.offer.plan,counterDrill.offer.pressure);
@@ -1014,7 +1016,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
         <div><dt>Longest rally</dt><dd className="x2-num">{sportFacts.longestRally} {sportFacts.longestRally === 1 ? 'shot' : 'shots'}</dd></div>
         <div><dt>Winners</dt><dd className="x2-num">{sportFacts.winners}</dd></div>
         <div><dt>Misses</dt><dd className="x2-num">{sportFacts.misses}</dd></div>
-        <div><dt>Points</dt><dd className="x2-num">{sportFacts.points}</dd></div>
+        <div><dt>Points played</dt><dd className="x2-num">{sportFacts.points}</dd></div>
       </dl>
     ) : (
       <div className="living-result-set-summary" data-testid="result-set-summary">

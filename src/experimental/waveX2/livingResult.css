@@ -753,3 +753,74 @@
 .living-result-spotlight-copy small { font-size: .68rem; color: #ffdfa4; }
 .living-result-spotlight-copy strong { font-size: .86rem; color: #fff4d6; }
 .living-result-spotlight-copy span { font-size: .71rem; color: #d6e6df; }
+
+/* Match review: the earned rematch advice comes first. Its observed counts
+ * are a single readable fact, not a paragraph or a second scoreboard. */
+.x2[data-court-noir] .cw-sheet[data-testid="cw-result-details"] .road12-result-review > .result-review-direct[data-testid="result-final-point-details"] {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.x2[data-court-noir] .cw-sheet[data-testid="cw-result-details"] .result-review-direct > .result-counter-compact {
+  display: grid;
+  gap: 7px;
+  padding: 13px;
+  border: 1px solid #42676c;
+  border-radius: 12px;
+  background: linear-gradient(140deg, #233f43, #172c35);
+}
+.x2[data-court-noir] .cw-sheet[data-testid="cw-result-details"] .result-counter-compact p { margin: 0; }
+.result-counter-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 9px;
+}
+.result-counter-heading span { color: #b8d3d1; font-size: 14px; }
+.result-counter-heading strong { color: #ffdfa4; font-size: 22px; line-height: 1.1; }
+.result-counter-fact {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr);
+  align-items: center;
+  gap: 10px;
+}
+.result-counter-fact b { font-size: 34px; line-height: 1; color: #ffe190; font-variant-numeric: tabular-nums; }
+.result-counter-fact span { font-size: 14px; line-height: 1.3; color: #f3f7f6; }
+.result-counter-fact small { display: block; font-size: 12px; color: #bdd0d5; }
+.result-counter-caveat { color: #bdd0d5; font-size: 12px; }
+.x2[data-court-noir] .cw-sheet[data-testid="cw-result-details"] .result-counter-compact > button {
+  font: 700 14px/1.2 var(--cn-body,sans-serif);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.x2[data-court-noir] .cw-sheet[data-testid="cw-result-details"] .result-counter-compact > button.is-gold {
+  border-color: #ffdfa4;
+  background: linear-gradient(100deg,#f8dd99,#e8bd57);
+  color: #182322;
+}
+.x2[data-court-noir] .cw-sheet[data-testid="cw-result-details"] .result-counter-compact > small {
+  font-size: 12px;
+  line-height: 1.35;
+  color: #b9d0d6;
+}
+/* One quiet statistics group instead of four competing framed cards. */
+.x2[data-court-noir] .cw-sheet[data-testid="cw-result-details"] .cn-set-sport-facts {
+  border: 1px solid #36505a;
+  border-radius: 12px;
+  background: #14262d;
+}
+.x2[data-court-noir] .cw-sheet[data-testid="cw-result-details"] .cn-set-sport-facts > div {
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.x2[data-court-noir] .cw-sheet[data-testid="cw-result-details"] .cn-set-sport-facts dd { font-size: 19px; }
+.x2[data-court-noir] .cw-sheet[data-testid="cw-result-details"] .cn-set-sport-facts dt { font-size: 12px; }
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .cw-sheet[data-testid="cw-result-details"] .road12-result-review .cn-set-sport-facts {
+  gap: 0;
+  padding: 2px;
+  border: 1px solid #36505a;
+  border-radius: 12px;
+  background: #14262d;
+}

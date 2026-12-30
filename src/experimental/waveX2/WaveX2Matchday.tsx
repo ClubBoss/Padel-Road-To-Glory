@@ -841,7 +841,7 @@ export function WaveX2Matchday({
               {groundVenue !== undefined ? 'Arena cup' : allCleared ? t('Arena final', 'Финал арены') : careerWorldPage() && !ru ? `Title · ${frontier.champion.name}` : t('Title set', 'Титул')}
             </button>
           ));
-  const opponentPreparation = <>
+  const opponentPreparation = (inNoirSheet = false) => <>
     {!draft && !careerWorldPage() && clubRevisitPicker}
       {!draft && (
         <div className={`x2-pick${worldFirst ? " wf-rival-selector" : ""}`} role="group" aria-label={t('Opponent', 'Соперник')} data-testid="wx-opponent-selector">
@@ -871,7 +871,7 @@ export function WaveX2Matchday({
               >
                 {worldFirst && <span className="wf-rival-art" aria-hidden="true"><X3PairArt name={r.name} variant="chip" eager /></span>}
                 {worldFirst ? <span className="wf-rival-name">{r.name}</span> : r.name}
-                {worldFirst && <small className="wf-rival-style">{styleTail(pairStyle(r.name), ru)}</small>}
+                {worldFirst && <small className="wf-rival-style" data-sheet-rival-style={inNoirSheet || undefined}>{inNoirSheet ? rivalTendency(r.name)?.label ?? styleTail(pairStyle(r.name), ru) : styleTail(pairStyle(r.name), ru)}</small>}
                 {record && <span className="x2-pick-record x2-num" data-testid="wx-rival-h2h-pill"
                   aria-label={t(`Recorded sets: ${record.won} won, ${record.lost} lost`,
                     `Учтённые сеты: ${record.won} побед, ${record.lost} поражений`)}>{courtNoir && !ru ? `${record.won}W · ${record.lost}L` : `${record.won}–${record.lost}`}</span>}
@@ -1006,23 +1006,30 @@ export function WaveX2Matchday({
     </button> : undefined;
   const scoutRead = careerWorldPage() && !ru && rivalName ? planMatchupRead(rivalName, displayPlan, rivalHistory?.(rivalName), (call ?? calledDraft)?.style) : undefined;
   const scoutNote = noirPlan ? scoutRead?.fitNote : scoutRead?.historyNote ?? scoutRead?.fitNote;
-  const howToBeat = scoutRead?.tendency?.style === 'attacking'
-    ? `Lob deep and push them off the net. ${WORLD_PLAN.patient_defense[0]} answers them.`
-    : scoutRead?.tendency?.style === 'defensive'
-      ? `Step up and take the net early. ${WORLD_PLAN.net_pressure[0]} answers them.`
-      : scoutRead?.tendency
-        ? `Hold the middle for an even rally. ${WORLD_PLAN.balanced[0]} answers them.`
-        : undefined;
+  const recommendedPlan = scoutRead?.tendency?.style === 'attacking' ? 'patient_defense'
+    : scoutRead?.tendency?.style === 'defensive' ? 'net_pressure'
+      : scoutRead?.tendency?.style === 'balanced' ? 'balanced' : undefined;
+  const howToBeat = recommendedPlan === 'patient_defense' ? 'Lob deep to push them off the net.'
+    : recommendedPlan === 'net_pressure' ? 'Move forward early and take the net.'
+      : recommendedPlan === 'balanced' ? 'Hold the middle and mix your shots.' : undefined;
   const scoutTechnical = noirPlan && scouting && scoutRead?.tendency ? <div className="cn-scout-technical cn-scout-hero" data-testid="cn-scout-hero">
     <div className="cn-scout-faces">
       <X3PairArt name={rivalName} variant="faceoff" eager />
       <div className="cn-scout-ident">
         <span className="road11-scout-type">{scoutRead.tendency.label}</span>
-        {scoutRead.historyNote && <small className="cn-scout-h2h">{scoutRead.historyNote}</small>}
+        {scoutRead.tendency.stats && <small className="cn-scout-habits">{scoutRead.tendency.stats}</small>}
       </div>
     </div>
-    {howToBeat && <p className="cn-scout-beat" data-testid="cn-scout-beat">{howToBeat}</p>}
-    {scoutNote && <small className="road11-scout-fit">{scoutNote}{scoutRead.tendency.stats ? ` · ${scoutRead.tendency.stats}` : ''}</small>}
+    {recommendedPlan && howToBeat && <div className="cn-scout-strategy">
+      <small>Suggested plan</small>
+      <strong>{WORLD_PLAN[recommendedPlan][0]}</strong>
+      <p className="cn-scout-beat" data-testid="cn-scout-beat">{howToBeat}</p>
+    </div>}
+    {scoutRead.tendency.style && <div className="cn-scout-current" data-fit={scoutRead.fit}>
+      <span>Your plan · <strong>{WORLD_PLAN[displayPlan][0]}</strong></span>
+      <span>{scoutRead.fit > 0 ? 'Style edge' : scoutRead.fit < 0 ? 'Style pressure' : 'Even style'}</span>
+    </div>}
+    {scoutRead.historyNote && <small className="cn-scout-h2h">{scoutRead.historyNote}</small>}
   </div> : undefined;
   const compactQualificationTools = Boolean(noirPlan && titleQualification && !draft);
   const scoutButton = calm && scouting && <button type="button" data-testid="cw-rival-open" aria-haspopup="dialog" onClick={() => openSheet(rivalSheet.current)} aria-label={compactQualificationTools ? "Scout rivals" : undefined}>
@@ -1417,7 +1424,7 @@ export function WaveX2Matchday({
       {leadingPrimary && <div className="x2-dock-action cn-leading-play" data-testid={draft ? "wx-draft-actions" : "wx-play-actions"}>{leadingPrimary}</div>}
       {qualification}
       {!showMatch && <p role="status" className="x2-small">{t('That match is no longer available. Choose another opponent.', 'Этот матч больше недоступен. Выберите другого соперника.')}</p>}
-      {!premiumOrdinary && !premiumTitlePrep && !called && opponentPreparation}
+      {!premiumOrdinary && !premiumTitlePrep && !called && opponentPreparation()}
 
       <section className="x2-card is-flat matchday-game-plan" style={noirPlan ? { border: 0 } : { padding: 0, border: 0 }}>
         {!premiumOrdinary && !called && longerPrepCues}
@@ -1467,9 +1474,13 @@ export function WaveX2Matchday({
             {noirPlan && scoutNote && tacticAction}
             {!premiumTitlePrep && <>{programStakes}{firstLiveGuide}{sessionNote}</>}
           </>}
-          {opponentPreparation}
+          {opponentPreparation(noirPlan && !ru)}
           {noirPlan && !ru && preparePlay}
           {noirPlan && !ru ? <>
+            {scoutRead?.tendency?.style && <div className="cn-prep-plan" data-fit={scoutRead.fit}>
+              <span>Your plan <strong>{WORLD_PLAN[displayPlan][0]}</strong></span>
+              <span>{scoutRead.fit > 0 ? 'Style edge' : scoutRead.fit < 0 ? 'Style pressure' : 'Even style'}</span>
+            </div>}
             {!premiumTitlePrep && paceSetup && <div className="cn-prep-pace-row" data-testid="cn-prep-pace">
               <span className="cn-prep-label">Set speed</span>
               {paceSetup}
@@ -1506,14 +1517,14 @@ export function WaveX2Matchday({
           <div className="pv-match-prepare-body">
             <p className="x2-small pv-prep-note">{!alone && (crownLiveChoice || !liveOnly) ? t('Court or Quick result. Choose below without changing your plan.', 'Корт или быстрый результат. Выбор ниже не меняет ваш план.') : alone ? 'Court set, played by you.' : t('Court set. You can switch between Auto and Manual on court.', 'Сет на корте. Авто и ручное управление переключаются во время игры.')}</p>
             {programStakes}{firstLiveGuide}{sessionNote}
-            {opponentPreparation}{longerPrepCues}
+            {opponentPreparation()}{longerPrepCues}
             {partnerReview}{receiveSetup}{paceSetup}
             {preparationDetails}
           </div>
         </details> : premiumTitlePrep ? <details className="pv-panel pv-disclosure pv-match-prepare" data-testid="pv-title-prepare">
           <summary>{t('Opponents & preparation', 'Соперники и подготовка')}<ChevronDown size={16} aria-hidden="true" /></summary>
           <div className="pv-match-prepare-body">
-            {opponentPreparation}{preparationDetails}
+            {opponentPreparation()}{preparationDetails}
           </div>
         </details> : frozenReview ? null : preparationDetails}
       </section>

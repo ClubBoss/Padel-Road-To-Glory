@@ -275,8 +275,22 @@ it('opens the existing Attributes path from a locked technique only when permane
       </MoreTools.Provider></NoirPointEntry.Provider>
     </CollectionMasteryProvider>);
   expect(render(needsRank)).toMatch(/data-testid="cn-talent-spend-points"[^>]*>Spend points · \d+ SP free/);
+  expect(render(needsRank)).not.toMatch(/<button[^>]*data-testid="cn-talent-sp-pill"/);
   expect(render(needsRank,true)).not.toContain('cn-talent-spend-points');
   expect(render(needsRank,false,false)).not.toContain('cn-talent-spend-points');
   expect(render({...needsRank,techniqueOrdinaryMatch:undefined})).not.toContain('cn-talent-spend-points');
   expect(render(learnTechniqueV1(ordinary,'net_rush'))).toContain('Learned · Lv 1/3');
+});
+
+it('keeps the selected move, action and touch-friendly optional technique paths distinct in English/noir only',()=>{
+  const html=tree(ordinary);
+  const fold=html.match(/<details[^>]*data-testid="cn-technique-paths"[^>]*>/)?.[0];
+  expect(fold).toBeDefined();
+  expect(fold).not.toContain('open=');
+  expect(html.indexOf('ad-talent-spotlight')).toBeLessThan(html.indexOf('cn-technique-paths'));
+  expect(html).toContain('Permanent ranks &amp; unlocks');
+  expect(html).toContain('Learn once for free. Equip for 1 refundable SP.');
+  expect(html).toContain('data-testid="cw-tool-all"');
+  expect(tree(learnTechniqueV1(ordinary,'net_rush'))).toContain('Learned for good. Remove from court to get your point back.');
+  expect(tree(ordinary,false)).not.toContain('cn-technique-paths');
 });
