@@ -1,0 +1,107 @@
+vite v8.4.1 building client environment for release...
+transforming...
+✓ 2631 modules transformed.
+
+(!) outDir ~/PadelCourtLifeEvidence/exact-build is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+rendering chunks...
+computing gzip size...
+../PadelCourtLifeEvidence/exact-build/_headers                                                           0.10 kB
+../PadelCourtLifeEvidence/exact-build/manifest.webmanifest                                               0.61 kB
+../PadelCourtLifeEvidence/exact-build/third-party-licenses.md                                            5.46 kB
+../PadelCourtLifeEvidence/exact-build/index.html                                                         5.69 kB │ gzip:   2.38 kB
+../PadelCourtLifeEvidence/exact-build/assets/northglass-upright-G7gKgTvT.png                             7.90 kB
+../PadelCourtLifeEvidence/exact-build/assets/backyard-upright-ZOgyiVgc.png                               8.11 kB
+../PadelCourtLifeEvidence/exact-build/assets/room-0-JZspzIb9.webp                                       11.21 kB
+../PadelCourtLifeEvidence/exact-build/assets/room-6-Ds3Ynf49.webp                                       11.67 kB
+../PadelCourtLifeEvidence/exact-build/assets/room-4-DMybfOAc.webp                                       12.00 kB
+../PadelCourtLifeEvidence/exact-build/assets/room-7-C4qLEXHN.webp                                       13.58 kB
+../PadelCourtLifeEvidence/exact-build/assets/room-5-BTtkTTa7.webp                                       13.90 kB
+../PadelCourtLifeEvidence/exact-build/assets/room-2-_ZW8a39v.webp                                       18.57 kB
+../PadelCourtLifeEvidence/exact-build/assets/room-3-BYVvC2T_.webp                                       19.12 kB
+../PadelCourtLifeEvidence/exact-build/assets/room-1-J0DF_pCD.webp                                       19.55 kB
+../PadelCourtLifeEvidence/exact-build/assets/serve_follow-ChN2lI5b.png                                  35.00 kB
+../PadelCourtLifeEvidence/exact-build/assets/serve_drop-CipxTvGA.png                                    36.27 kB
+../PadelCourtLifeEvidence/exact-build/assets/serve_contact_low-BSofcjj6.png                             43.26 kB
+../PadelCourtLifeEvidence/exact-build/assets/overhead_load-BVXXGsNl.png                                 43.69 kB
+../PadelCourtLifeEvidence/exact-build/assets/overhead_follow-DZfZMS3J.png                               44.61 kB
+../PadelCourtLifeEvidence/exact-build/assets/overhead_contact_extended-cVbr_LJp.png                     45.77 kB
+../PadelCourtLifeEvidence/exact-build/sw.js                                                             45.77 kB
+../PadelCourtLifeEvidence/exact-build/assets/overhead_land_recover-DNCSDZRi.png                         48.34 kB
+../PadelCourtLifeEvidence/exact-build/assets/regional-pairs-B91DWmkd.webp                               62.43 kB
+../PadelCourtLifeEvidence/exact-build/assets/manifest-C5vTRfbX.json                                     74.56 kB │ gzip:   5.08 kB
+../PadelCourtLifeEvidence/exact-build/assets/manifest-DkO9V9WX.json                                    105.34 kB │ gzip:   8.81 kB
+../PadelCourtLifeEvidence/exact-build/assets/clockHistory.worker-pSkMAYG4.js                           128.89 kB
+../PadelCourtLifeEvidence/exact-build/assets/rallyVerifier.worker-kQ-kk04g.js                          133.31 kB
+../PadelCourtLifeEvidence/exact-build/assets/kit-club_slate-navy-CwuI1G07.webp                         158.64 kB
+../PadelCourtLifeEvidence/exact-build/assets/kit-club_slate-teal-B7wfVofE.webp                         158.90 kB
+../PadelCourtLifeEvidence/exact-build/assets/kit-club_slate-amber-BoxjXgmM.webp                        158.91 kB
+../PadelCourtLifeEvidence/exact-build/assets/kit-starter-amber-D2X--Scy.webp                           160.48 kB
+../PadelCourtLifeEvidence/exact-build/assets/kit-starter-teal-vVZfTMZg.webp                            160.48 kB
+../PadelCourtLifeEvidence/exact-build/assets/kit-backyard-amber-MhS2FW7z.webp                          161.41 kB
+../PadelCourtLifeEvidence/exact-build/assets/kit-backyard-teal-CL5Gwd4j.webp                           161.47 kB
+../PadelCourtLifeEvidence/exact-build/assets/kit-backyard-navy-O0dRr9Tb.webp                           162.32 kB
+../PadelCourtLifeEvidence/exact-build/assets/arena-DLRpzw9a.webp                                       188.01 kB
+../PadelCourtLifeEvidence/exact-build/assets/court-3IjLIbC3.webp                                       231.85 kB
+../PadelCourtLifeEvidence/exact-build/assets/coast-Clm9XcvD.webp                                       240.13 kB
+../PadelCourtLifeEvidence/exact-build/assets/clay-DaGQSKtd.webp                                        243.26 kB
+../PadelCourtLifeEvidence/exact-build/assets/mateo_rear_actions_1796925989578-Fp7c-rsr.jpg             454.18 kB
+../PadelCourtLifeEvidence/exact-build/assets/alex_rear_actions_1796925987486-CR3_key_.jpg              483.45 kB
+../PadelCourtLifeEvidence/exact-build/assets/mateo_full_motion_sheet_1796937148702-DvyQc66K.jpg        503.50 kB
+../PadelCourtLifeEvidence/exact-build/assets/alex_backhand_glass_sheet_1796937153206-DGTrtklG.jpg      560.52 kB
+../PadelCourtLifeEvidence/exact-build/assets/alex_front_hero_1796925989466-D_E4Zolq.jpg                572.76 kB
+../PadelCourtLifeEvidence/exact-build/assets/rivals_mia_leo_actions_1796925991294-Bwd1EKQs.jpg         582.70 kB
+../PadelCourtLifeEvidence/exact-build/assets/mia_leo_full_motion_sheet_1796937151444-Cb3mBk19.jpg      586.24 kB
+../PadelCourtLifeEvidence/exact-build/assets/nora_sam_rivals_sheet_1796937159593-MqK91I7h.jpg          598.08 kB
+../PadelCourtLifeEvidence/exact-build/assets/alex_forehand_strokes_sheet_1796937149137-Db3XiruH.jpg    605.50 kB
+../PadelCourtLifeEvidence/exact-build/assets/rackets_pro_angles_sheet_1796937151856-phC9EDtq.jpg       610.92 kB
+../PadelCourtLifeEvidence/exact-build/assets/padel_rackets_sprites_1796925990196-bNhUmkjA.jpg          639.90 kB
+../PadelCourtLifeEvidence/exact-build/assets/core-BwPjr2Yz.webp                                        690.72 kB
+../PadelCourtLifeEvidence/exact-build/assets/indoor_padel_court_1796925986122-uGpz7JXo.jpg             863.34 kB
+../PadelCourtLifeEvidence/exact-build/assets/SpecializationRebuildPanel-mURrQYlX.css                     2.90 kB │ gzip:   1.10 kB
+../PadelCourtLifeEvidence/exact-build/assets/LivingUniverse-DZrd3QP2.css                                12.66 kB │ gzip:   2.72 kB
+../PadelCourtLifeEvidence/exact-build/assets/UnifiedCareer-CO1uN47L.css                                 18.96 kB │ gzip:   4.56 kB
+../PadelCourtLifeEvidence/exact-build/assets/WaveXCareerView-CEtrbgAW.css                               20.50 kB │ gzip:   4.57 kB
+../PadelCourtLifeEvidence/exact-build/assets/TalentWorkbench-B0HHSGFY.css                               21.01 kB │ gzip:   4.83 kB
+../PadelCourtLifeEvidence/exact-build/assets/LivingResult-CHyWjQY2.css                                  22.45 kB │ gzip:   4.57 kB
+../PadelCourtLifeEvidence/exact-build/assets/phoneCourt-D3J-vTRT.css                                    33.72 kB │ gzip:   6.16 kB
+../PadelCourtLifeEvidence/exact-build/assets/index-DDRvsMu3.css                                         70.32 kB │ gzip:  14.23 kB
+../PadelCourtLifeEvidence/exact-build/assets/DeltaView-I19DcF4v.css                                     86.19 kB │ gzip:  16.83 kB
+../PadelCourtLifeEvidence/exact-build/assets/LivePractice-dNCczFEQ.css                                  97.36 kB │ gzip:  16.88 kB
+../PadelCourtLifeEvidence/exact-build/assets/WaveX2CareerView-BAjvUILs.css                           1,146.68 kB │ gzip: 186.40 kB
+../PadelCourtLifeEvidence/exact-build/assets/closedUntil-HEwFQNEv.js                                     0.16 kB │ gzip:   0.13 kB
+../PadelCourtLifeEvidence/exact-build/assets/x-DRm0_tH1.js                                               0.29 kB │ gzip:   0.22 kB
+../PadelCourtLifeEvidence/exact-build/assets/observedCourtGlyph-B3DjVhPI.js                              0.85 kB │ gzip:   0.46 kB
+../PadelCourtLifeEvidence/exact-build/assets/trophy-D7NQlOtY.js                                          2.32 kB │ gzip:   0.96 kB
+../PadelCourtLifeEvidence/exact-build/assets/WaveXAthleteHero-B8wD9XMn.js                                2.79 kB │ gzip:   1.46 kB
+../PadelCourtLifeEvidence/exact-build/assets/courtHero-DhMC-ey0.js                                       3.85 kB │ gzip:   1.77 kB
+../PadelCourtLifeEvidence/exact-build/assets/AthleteEquipmentPreview-DMraS3BW.js                         5.03 kB │ gzip:   2.44 kB
+../PadelCourtLifeEvidence/exact-build/assets/IntegratedMatchStage-D1AgIAC8.js                            6.68 kB │ gzip:   2.99 kB
+../PadelCourtLifeEvidence/exact-build/assets/courtFeel-D8RkXcxP.js                                       6.91 kB │ gzip:   2.81 kB
+../PadelCourtLifeEvidence/exact-build/assets/soundFx-DoUYTqMY.js                                         7.33 kB │ gzip:   2.44 kB
+../PadelCourtLifeEvidence/exact-build/assets/WatchRallyPlayer-Dcb2c79r.js                                9.96 kB │ gzip:   4.49 kB
+../PadelCourtLifeEvidence/exact-build/assets/SpecializationRebuildPanel-qaQp0Hoc.js                      9.99 kB │ gzip:   4.26 kB
+../PadelCourtLifeEvidence/exact-build/assets/variant-CpdaxfGe.js                                        11.90 kB │ gzip:   3.92 kB
+../PadelCourtLifeEvidence/exact-build/assets/wornEquipment-R30lPBtq.js                                  17.40 kB │ gzip:   8.59 kB
+../PadelCourtLifeEvidence/exact-build/assets/LivingUniverse-CUTtb7b8.js                                 19.73 kB │ gzip:   6.67 kB
+../PadelCourtLifeEvidence/exact-build/assets/V6WorldArt-BxDOYlGU.js                                     31.71 kB │ gzip:  11.81 kB
+../PadelCourtLifeEvidence/exact-build/assets/WaveXCareerView-DRNTueDM.js                                40.21 kB │ gzip:  10.99 kB
+../PadelCourtLifeEvidence/exact-build/assets/courtSpectacle-DAMgUXyu.js                                 42.87 kB │ gzip:  16.61 kB
+../PadelCourtLifeEvidence/exact-build/assets/spriteAtlas-BpBfcvoK.js                                    54.86 kB │ gzip:  20.86 kB
+../PadelCourtLifeEvidence/exact-build/assets/phoneCourt-liS5EP14.js                                     77.50 kB │ gzip:  28.76 kB
+../PadelCourtLifeEvidence/exact-build/assets/LivingResult-BliX28Mq.js                                   97.21 kB │ gzip:  31.82 kB
+../PadelCourtLifeEvidence/exact-build/assets/TalentWorkbench-BiwbEhEA.js                               101.73 kB │ gzip:  29.65 kB
+../PadelCourtLifeEvidence/exact-build/assets/PadelMatchRenderer-BxYo54Cb.js                            111.03 kB │ gzip:  37.51 kB
+../PadelCourtLifeEvidence/exact-build/assets/LivePractice-KQP1jd37.js                                  191.42 kB │ gzip:  63.26 kB
+../PadelCourtLifeEvidence/exact-build/assets/index-CCuzeDrt.js                                         225.46 kB │ gzip:  71.37 kB
+../PadelCourtLifeEvidence/exact-build/assets/DeltaView-D-KXqztU.js                                     449.33 kB │ gzip: 135.46 kB
+../PadelCourtLifeEvidence/exact-build/assets/UnifiedCareer-DNEa55QP.js                                 912.97 kB │ gzip: 297.32 kB
+../PadelCourtLifeEvidence/exact-build/assets/WaveX2CareerView-rtc0vNkX.js                            1,676.49 kB │ gzip: 513.60 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 2.00s
