@@ -3,7 +3,7 @@ import { stageSetup, type StageId } from '../livePractice/careerSetup';
 import { PHYSICAL_POWER_V1_SCALE, type SportingSetup } from '../livePractice/sportingSetup';
 import type { Styles } from '../livePractice/simulation';
 import { restoreCheckpoint } from './isolation';
-import { attemptsWithinBudget, checkRecordShape, DEFAULT_LIMITS_VERSION, LIMITS, LIMITS_V3, LiveMatchRecorder, verifyLiveRecord, type LiveMatchRecord } from './record';
+import { attemptsWithinBudget, checkRecordShape, LIMITS, LIMITS_V3, LiveMatchRecorder, verifyLiveRecord, type LiveMatchRecord } from './record';
 
 /**
  * P0.1 live-limits-3. Fixtures are REAL attacking-pair sets (seed tags from the Engine Diagnostic) whose unbounded point ran past
@@ -34,8 +34,7 @@ function play(setup: SportingSetup, limits: 'live-limits-2' | 'live-limits-3') {
 }
 
 describe('P0.1 live-limits-3', () => {
-  it('is the recorder default, raises only the per-point ceiling and leaves the set-level budgets untouched', () => {
-    expect(DEFAULT_LIMITS_VERSION).toBe('live-limits-3');
+  it('raises only the per-point ceiling and leaves the set-level budgets untouched', () => {
     expect(LIMITS_V3).toEqual({ ...LIMITS, maxTicksPerAttempt: 14400, maxInputsPerAttempt: 14400 });
     expect(LIMITS_V3.maxTicksTotal).toBe(LIMITS.maxTicksTotal);
     expect(LIMITS_V3.maxInputsTotal).toBe(LIMITS.maxInputsTotal);
@@ -78,7 +77,7 @@ describe('P0.1 live-limits-3', () => {
     expect(verifyLiveRecord(b)).toMatchObject({ ok: true });
   });
   it('still bounds resources: a point beyond 14400 ticks, a total overflow and an unknown policy are all refused', () => {
-    const rec = new LiveMatchRecorder(withTag('advanced', '#b1', ATT));
+    const rec = new LiveMatchRecorder(withTag('advanced', '#b1', ATT), PHYSICAL_POWER_V1_SCALE, 'live-limits-3');
     const done = { winner: 'far', reason: 'direct_wall' } as const;
     expect(rec.withinBudget({ tick: 14400, inputs: [], result: undefined })).toBe(false);
     expect(rec.withinBudget({ tick: 14400, inputs: [], result: done })).toBe(true);
