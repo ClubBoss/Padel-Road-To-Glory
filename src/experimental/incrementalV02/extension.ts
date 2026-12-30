@@ -1,10 +1,11 @@
 import { freshCareerBlock } from '../careerReputation/model';
-import { freshWorldBlock, isDrillChoice, isDrillQueue, isGuideNote, rememberSetForm } from '../careerWorld/model';
-import { DAILY } from '../careerWorld/daily';
+import { freshWorldBlock, isDrillChoice, isDrillQueue, isGuideNote, rememberSetForm, settledFact } from '../careerWorld/model';
+import { DAILY, dailyDay, freshWeeklyReturn, recordWeeklyDay, validWeeklyReturn } from '../careerWorld/daily';
 import { isLivingOp, livingAdvanced, livingSettled } from '../livingHome/hook';
 import { freshLiving } from '../livingHome/rules';
 import type { EconomyProfile } from '../economyPilot/profileMarker';
 import { EARTH_EFFORT, type CandidateExtension } from '../liveSettlement/candidateCareer';
+import type { LiveMatchRecord } from '../liveSettlement/record';
 import type { CandidateSave } from '../liveSettlement/candidateSave';
 import { TRACKS } from './economy';
 import { enableExpandedLedgerOnFreshDelta } from './ledgerMigration';
@@ -43,12 +44,16 @@ export function isIncOp(o: unknown): o is IncOp {
  *   required on every later open, so an ordinary career never opens here and this one never opens there.
  * - `economyPilot`: separately pinned fresh 200-level V2 pilot; archive marker is mandatory.
  */
-export function incExtension(ladder: IncLadder, version: IncVersion = INC_VERSION, economyPilot: EconomyProfile = false, career = false, world = false, singleDrillOnly = false, living = false): CandidateExtension {
+export function incExtension(ladder: IncLadder, version: IncVersion = INC_VERSION, economyPilot: EconomyProfile = false, career = false, world = false, singleDrillOnly = false, living = false, weeklyActivity = false): CandidateExtension {
   if (singleDrillOnly && !world) throw new Error('Single home drills require Career World');
+  if (weeklyActivity && (!singleDrillOnly || living)) throw new Error('Weekly activity is ordinary unified Career World only');
   if (living && !singleDrillOnly) throw new Error('Living Home requires the unified Career World');
   if (world && !career) throw new Error('Career World requires the Career Reputation TEST');
   if (career && (version !== INC_VERSION_V2 || economyPilot !== 'rpg3')) throw new Error('Career Reputation requires the exact RPG3 TEST');
   const config = ladderConfig(ladder, version, economyPilot);
+  // Ephemeral authority witness: no old result, reload, canonical receipt or clock tick
+  // can create an active day. Only the record just verified by settleLiveAtomic qualifies.
+  const verifiedActivity = new WeakSet<LiveMatchRecord>();
   return {
     ...(career?{careerReputationV1:1 as const}:{}),
     ...(singleDrillOnly ? { unifiedCareerWorldV1: 1 as const } : {}),
@@ -56,20 +61,36 @@ export function incExtension(ladder: IncLadder, version: IncVersion = INC_VERSIO
       ? save => {
         const start = enableExpandedLedgerOnFreshDelta(save.delta);
         const ready = reconcile({ ...save, delta: living ? { ...start, livingV1: freshLiving() } : start } as IncHost & CandidateSave, ladder, INC_VERSION_V2, economyPilot);
-        return career && ready.inc ? { ...ready, inc: { ...ready.inc, career: freshCareerBlock(), ...(world ? { world: { ...freshWorldBlock(ready.delta), ...(singleDrillOnly ? { singleDrillOnly: true as const } : {}) } } : {}) } } : ready;
+        return career && ready.inc ? { ...ready, inc: { ...ready.inc, career: freshCareerBlock(), ...(world ? { world: { ...freshWorldBlock(ready.delta), ...(singleDrillOnly ? { singleDrillOnly: true as const } : {}), ...(weeklyActivity ? { weeklyActivityV1: freshWeeklyReturn() } : {}) } } : {}) } } : ready;
       }
       : undefined,
-    incompatible: save => (save.delta.livingV1 !== undefined) !== living || incompatibleIncHost(save as IncSave, version, economyPilot) || ((save as IncSave).inc?.career !== undefined) !== career || ((save as IncSave).inc?.world !== undefined) !== world ||
+    incompatible: save => {
+      const w = (save as IncSave).inc?.world;
+      // The separate, never-promoted TEST profile cannot enter this authority.
+      if (w && Object.hasOwn(w, 'weeklyReturnV1')) return true;
+      if (w?.weeklyActivityV1 !== undefined && !validWeeklyReturn(w.weeklyActivityV1, w.seq)) return true;
+      return (save.delta.livingV1 !== undefined) !== living || incompatibleIncHost(save as IncSave, version, economyPilot) || ((save as IncSave).inc?.career !== undefined) !== career || ((save as IncSave).inc?.world !== undefined) !== world ||
       (save as IncSave).inc?.world?.singleDrillOnly !== (singleDrillOnly ? true : undefined) ||
-      (singleDrillOnly && (save as IncSave).inc?.world?.queue?.length !== 0),
+      (singleDrillOnly && (save as IncSave).inc?.world?.queue?.length !== 0);
+    },
     progression: save => {
       const inc = (save as IncSave).inc;
       const live = inc && validInc(inc, save.delta, version, economyPilot) ? inc : undefined;
       return incProgression(live ? configOf(live) : config, live);
     },
     advanced: (before, after) => livingAdvanced(before as IncHost & CandidateSave, afterAdvance(before as IncHost & CandidateSave, after as IncHost & CandidateSave, EARTH_EFFORT)),
-    ...(world ? { verified: rememberSetForm } : {}),
-    reconcile: save => livingSettled(save as IncHost & CandidateSave, reconcile(save as IncHost & CandidateSave, ladder, version, economyPilot)),
+    ...(world ? { verified: (record, points) => { rememberSetForm(record, points); if (weeklyActivity) verifiedActivity.add(record); } } : {}),
+    reconcile: save => {
+      const previous = (save as IncSave).inc?.world;
+      const record = save.result?.source === 'live' ? save.result.record : undefined;
+      const fact = weeklyActivity && record && verifiedActivity.delete(record) ? settledFact(save) : undefined;
+      const ready = livingSettled(save as IncHost & CandidateSave, reconcile(save as IncHost & CandidateSave, ladder, version, economyPilot));
+      // Legacy state is read unchanged: initialization occurs only here, in the same atomic
+      // settlement as the actual future set. The old calendar journal is never backfilled.
+      if (!previous || !fact?.live || fact.seq !== previous.seq + 1 || ready.inc?.world?.seq !== fact.seq) return ready;
+      const activity = recordWeeklyDay(previous.weeklyActivityV1 ?? freshWeeklyReturn(), dailyDay(ready.delta.clockMs), fact.seq);
+      return { ...ready, inc: { ...ready.inc, world: { ...ready.inc.world, weeklyActivityV1: activity } } };
+    },
     act: (save, op) => (isIncOp(op) && !(singleDrillOnly && op.op === 'world-queue') ? act(save as IncHost & CandidateSave, op, version, economyPilot) : null),
   };
 }
