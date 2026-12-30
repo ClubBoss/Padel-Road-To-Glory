@@ -325,14 +325,15 @@ function normalizeAngleDelta(delta: number): number {
  * or 'native-300x330' (PR77 read-only fixtures) without mutating inputs or running local physics.
  */
 /** The plate grows by this much for the energy scale. */
-const ENERGY_PX = 5;
+const ENERGY_PX = 5, COMPACT_ENERGY_PX = 3.5;
 /** Energy left, inside the player's own name plate: full green, amber below half, red when the legs are gone. */
-function drawEnergy(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, energy: number): void {
+function drawEnergy(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, energy: number, compact = false): void {
   const left = Math.max(0, Math.min(1, energy));
-  ctx.fillStyle = '#05090d'; ctx.beginPath(); ctx.roundRect(x, y, width, 3.5, 1.75); ctx.fill();
+  const h = compact ? 2.4 : 3.5, r = h * 0.5;
+  ctx.fillStyle = compact ? 'rgba(5, 9, 13, 0.72)' : '#05090d'; ctx.beginPath(); ctx.roundRect(x, y, width, h, r); ctx.fill();
   if (left * width < 1) return;
   ctx.fillStyle = left > .5 ? '#5fd08a' : left > .25 ? '#ffc247' : '#ff6a55';
-  ctx.beginPath(); ctx.roundRect(x, y, left * width, 3.5, Math.min(1.75, left * width / 2)); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(x, y, left * width, h, Math.min(r, left * width / 2)); ctx.fill();
 }
 
 export class PadelMatchRenderer {
@@ -2707,6 +2708,7 @@ export class PadelMatchRenderer {
       : frame.ballDepth
         ? Math.max(observedRibbon ? 1.35 : 1, ballRadius({ width: 390 }, scale, 0) * (observedRibbon ? 1.48 * (.26 + .74 * fraction) : 1.15 * fraction)) * Math.min(observedRibbon ? 2.1 : 2, weight)
         : Math.max(1, (observedRibbon ? 4.4 : enhanced ? 4.1 : 3.8) * scale * fraction) * weight;
+    const smoothComet = Boolean(frame.enhancedCourtFeel && !frame.projectedFlightGuide);
     ctx.save();
     ctx.lineCap = frame.projectedFlightGuide ? 'butt' : 'round';
     if (frame.projectedFlightGuide) {
@@ -2719,20 +2721,23 @@ export class PadelMatchRenderer {
     ctx.moveTo(a.x, a.y);
     ctx.lineTo(b.x, b.y);
     if (enhanced) {
+      // Avoid dark round-cap beading between adjacent samples on the enhanced court.
+      if (smoothComet) ctx.lineCap = 'butt';
       ctx.strokeStyle = observedRibbon ? '#07111a' : '#0c1622';
-      ctx.globalAlpha = observedRibbon ? Math.min(0.6, alpha * 0.34) : alpha * 0.24;
-      ctx.lineWidth = width + (observedRibbon ? 2.2 : 1.4);
+      ctx.globalAlpha = smoothComet ? Math.min(0.42, alpha * 0.24) : observedRibbon ? Math.min(0.6, alpha * 0.34) : alpha * 0.24;
+      ctx.lineWidth = width + (smoothComet ? 1.5 : observedRibbon ? 2.2 : 1.4);
       ctx.stroke();
+      if (smoothComet) ctx.lineCap = 'round';
     }
     if (observedRibbon && !frame.flightRead) {
-      ctx.strokeStyle = frame.ball.trailColor;
-      ctx.globalAlpha = Math.min(0.45, alpha * 0.24 * weight);
-      ctx.lineWidth = width * 1.9;
+      ctx.strokeStyle = smoothComet ? tone : frame.ball.trailColor;
+      ctx.globalAlpha = Math.min(0.4, alpha * (smoothComet ? 0.18 : 0.24) * weight);
+      ctx.lineWidth = width * (smoothComet ? 1.65 : 1.9);
       ctx.stroke();
     }
     ctx.strokeStyle = tone;
-    ctx.globalAlpha = Math.min(1, alpha * (frame.flightRead ? .82 : observedRibbon ? (frame.readingDepth ? 0.72 : 0.84) : frame.readingDepth ? 0.48 : enhanced ? 0.58 : 0.42) * weight);
-    ctx.lineWidth = width;
+    ctx.globalAlpha = Math.min(1, alpha * (frame.flightRead ? .82 : observedRibbon ? (frame.readingDepth ? 0.72 : smoothComet ? 0.78 : 0.84) : frame.readingDepth ? 0.48 : enhanced ? 0.58 : 0.42) * weight);
+    ctx.lineWidth = smoothComet ? width * 0.88 : width;
     ctx.stroke();
     ctx.restore();
   }
@@ -2860,9 +2865,10 @@ export class PadelMatchRenderer {
         : `${name} · ${youTag}`
       : name;
     const textW = ctx.measureText(label).width;
-    const padX = isHero ? 6.5 : 5;
+    const padX = isHero ? (compact ? 5.5 : 6.5) : (compact ? 4 : 5);
+    const energyPx = energy === undefined ? 0 : compact ? COMPACT_ENERGY_PX : ENERGY_PX;
     const boxW = textW + padX * 2 + serverDotW + shapeMarkerW;
-    const boxH = fontSize + (compact ? 3 : 5) + (energy === undefined ? 0 : ENERGY_PX);
+    const boxH = fontSize + (compact ? 2.5 : 5) + energyPx;
     const safeMarginX = Math.max(12, Math.round(stage.width * 0.04));
     const bx = Math.max(stage.x + safeMarginX, Math.min(stage.x + stage.width - boxW - safeMarginX, foot.x - boxW * 0.5));
     let by = Math.min(stage.y + stage.height - boxH - 4, foot.y + 4.5 * foot.scale);
@@ -2913,8 +2919,8 @@ export class PadelMatchRenderer {
     }
 
     ctx.fillStyle = isHero
-      ? (premium ? 'rgba(12, 26, 36, 0.94)' : 'rgba(13, 30, 38, 0.92)')
-      : (premium ? 'rgba(11, 18, 28, 0.88)' : 'rgba(13, 21, 32, 0.84)');
+      ? (compact ? 'rgba(10, 22, 31, 0.84)' : premium ? 'rgba(12, 26, 36, 0.94)' : 'rgba(13, 30, 38, 0.92)')
+      : (compact ? 'rgba(9, 16, 24, 0.74)' : premium ? 'rgba(11, 18, 28, 0.88)' : 'rgba(13, 21, 32, 0.84)');
     ctx.strokeStyle = isHero
       ? 'rgba(244, 200, 122, 0.92)'
       : premium
@@ -2954,9 +2960,9 @@ export class PadelMatchRenderer {
     ctx.fillStyle = (lastHitter && !compact || earnedGame) ? '#101c27' : isHero ? '#fde6b0' : '#dce7f3';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const textH = boxH - (energy === undefined ? 0 : ENERGY_PX);
+    const textH = boxH - energyPx;
     ctx.fillText(label, bx + (boxW + serverDotW + shapeMarkerW) * 0.5, by + textH * 0.5 + 0.5);
-    if (energy !== undefined) drawEnergy(ctx, bx + 4, by + textH - .5, boxW - 8, energy);
+    if (energy !== undefined) drawEnergy(ctx, bx + 4, by + textH - .25, boxW - 8, energy, compact);
     if (shapeMarkerW > 0) {
       const mx = bx + padX + serverDotW + 3;
       const my = by + textH * 0.5;

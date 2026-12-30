@@ -30,7 +30,7 @@ export class CourtHighlights {
   sample(tick: number, frame: MatchRenderFrame): void {
     const last = this.frames.at(-1);
     if (last && tick - last.tick < SAMPLE_TICKS) return;
-    this.frames.push({ tick, frame: { ...frame, aimPreview: undefined, a633Reach: undefined, readyServeBox: undefined, readyServer: undefined } });
+    this.frames.push({ tick, frame: { ...frame, aimPreview: undefined, a633Reach: undefined, readyServeBox: undefined, readyServer: undefined, nearPairChaser: undefined } });
     while (this.frames.length && tick - this.frames[0]!.tick > CLIP_TICKS) this.frames.shift();
   }
 

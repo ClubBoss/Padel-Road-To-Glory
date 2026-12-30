@@ -59,7 +59,7 @@ export function CourtHighlight({ clip, pack, hallArt, stands, reduced, close }: 
     <canvas ref={canvas} aria-label="Replay of a rally from this set" />
     <progress ref={progress} aria-label="Replay progress" max={clip.frames.length - 1} value={position.current} />
     <footer>
-      {clip.finish && <span>{clip.finish}</span>}
+      {clip.finish && <span className="court-highlight-finish" data-finish-kind={clip.finish.startsWith('Winning') ? 'winner' : 'error'}>{clip.finish}</span>}
       <button type="button" onClick={() => {
         if (position.current >= clip.frames.length - 1) position.current = 0;
         setPlaying(!playing);

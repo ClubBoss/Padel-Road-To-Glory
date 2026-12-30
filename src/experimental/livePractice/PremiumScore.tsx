@@ -19,7 +19,7 @@ export function scoreBeat(phase: string, set?: {
 }
 
 /** Presentation only. The containing live status owns the accessible score. */
-export function PremiumScore({ own, opponent, games, points, paired = false, beat, until, careerRival = false }: {
+export function PremiumScore({ own, opponent, games, points, paired = false, beat, until, careerRival = false, serving }: {
   own: string;
   opponent?: string;
   games: readonly [number, number];
@@ -27,12 +27,15 @@ export function PremiumScore({ own, opponent, games, points, paired = false, bea
   paired?: boolean;
   beat?: ScoreBeat;
   careerRival?: boolean;
+  /** Which pair is currently serving (presentation-only indicator dot). */
+  serving?: PairSide;
   /** A match counted in points alone: what it is played to, in place of the point score. */
   until?: string;
 }) {
   const rivalAccent = careerRival && opponent ? rivalIdentity(opponent)?.accent : undefined;
   if (paired) return <span className="premium-score paired-score" aria-hidden="true"
     data-score-teams={opponent ? true : undefined} data-score-beat={beat?.kind} data-score-side={beat?.side}
+    data-serving={serving}
     data-point-kind={points ? points.tieBreak ? 'tie-break' : points.golden ? 'golden' : 'regular' : undefined}>
     <small className="paired-score-own">{own}</small>
     {opponent && <small className="paired-score-opponents" style={rivalAccent ? { color: rivalAccent } : undefined}>{opponent}</small>}
