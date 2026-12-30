@@ -7,7 +7,10 @@ import { crownCall, defended, wasCall, type CrownCall } from './crown';
 import { CUP_TITLE } from './worldPlace';
 import { titleArt } from './titleStake';
 import { pairFace } from './pairFace';
-import { BounceMark, GROUND_PLAY } from './GroundStrip';
+import { BounceMark, GROUND_NAME, GROUND_PLAY } from './GroundStrip';
+import { groundOf, groundOfDraft } from './grounds';
+import { ARENA_NAMES, type NextMatch } from '../waveX2/waveX2Model';
+import { worldMeeting, worldOrigin } from './worldRivalReadout';
 import type { ReactNode } from 'react';
 import type { Ground } from '../livePractice/ground';
 import { GUESTS, worldPairs } from '../longTerm/callPair';
@@ -64,17 +67,31 @@ function roadWords(world: WorldBlock, road: Pick<CupProgress, 'gate' | 'open'> |
   return opened ? `The ${CUP_TITLE[opened]} is open` : left && left > 0 ? `${left} more win${left === 1 ? '' : 's'} open${left === 1 ? 's' : ''} the ${CUP_TITLE[road!.gate!.tier]}` : undefined;
 }
 /** Pairs after the Crown: who stands on the other side of the net, on the court of that set, and how far the next cup is. */
-export function CrownLead({ call, world, ground, list, children }: { call: CrownCall; world: WorldBlock; ground: Ground | undefined; /** The next pair of the list, while no pair has come. */ list?: ListRow; children?: ReactNode }) {
-  const here = call.wait === 0, won = defended(world), next = (['open', 'regional', 'national', 'world'] as const).find(tier => CUP_GATE[tier] > won);
-  const [title, note] = call.guest ? ['Old friends', call.guest.come] : crownWords(call), venue = ground === undefined ? undefined : duetMatchdayBackdrop(ground, true), faces = [pairFace(call.pair.name, false), pairFace(call.pair.name, true)];
+export function CrownLead({ call, world, ground, list, state, actual, children }: { call: CrownCall; world: WorldBlock; ground: Ground | undefined; /** The next pair of the list, while no pair has come. */ list?: ListRow; state?:DeltaState; /** The same actual intent passed to the Career header. */ actual?:NextMatch|null; children?: ReactNode }) {
+  const won = defended(world), next = (['open', 'regional', 'national', 'world'] as const).find(tier => CUP_GATE[tier] > won);
+  const [title, note] = call.guest ? ['Old friends', call.guest.come] : crownWords(call);
+  const picked=state?.draft??actual, pickedCall=state?.draft?.callV1??actual?.call, pickedName=picked?.rivalName;
+  // A waiting Crown/list prediction cannot replace the actual chosen or frozen Arena/ordinary encounter.
+  const here=call.wait===0 && (!state || pickedCall?.id===call.pair.id);
+  const shownList=list && (!state || pickedCall?.id===list.pair.id) ? list:undefined;
+  const selectedWorld=here?call.pair:shownList?.pair??pickedCall;
+  const name=selectedWorld?.name??pickedName;
+  const city=here?call.home:shownList?.home??(state&&selectedWorld?worldPairs(String(state.athlete.createdAtMs)).find(p=>p.id===selectedWorld.id)?.home:undefined);
+  const event=picked?.arenaEvent;
+  const court=state?(state.draft?groundOfDraft(state,state.draft):selectedWorld?groundOf(state,{call:selectedWorld.id}):event?groundOf(state,{event}):groundOf(state,{rival:pickedName})):ground;
+  const venue=court===undefined?undefined:duetMatchdayBackdrop(court,true);
+  const faces=name?[pairFace(name,false),pairFace(name,true)]:[];
+  const status=here?title:call.taken?'They hold your Crown':'The Crown is yours';
+  const headline=here?(state&&!call.guest&&!call.back&&!call.taken?undefined:note):shownList?`Pair ${shownList.no}/${shownList.of} · Crown in ${call.wait} set${call.wait===1?'':'s'}`:event?ARENA_NAMES.en[event]:state?.draft?'Set in progress':pickedName?'Selected pair':`Crown challenger arrives in ${call.wait} set${call.wait===1?'':'s'}`;
+  const identity=state&&selectedWorld?.id.startsWith('n')?worldOrigin(city??'',selectedWorld.style):undefined;
+  const meeting=state&&selectedWorld?.id.startsWith('n')?worldMeeting(state,world,selectedWorld):undefined;
   return <header className="cn-crown-lead" data-testid="cn-career-circuit-line" data-taken={call.taken || undefined}>
-    <div className="cn-crown-scene" data-testid="cn-circuit-crown" style={venue ? { backgroundImage: `linear-gradient(0deg,#10201ff5 4%,#10201f99 42%,#10201f22 78%),url("${venue}")` } : undefined}>
-      <span className="cn-crown-over"><CrownIcon size={16} aria-hidden="true" />{here ? title : call.taken ? 'They hold your Crown' : 'The Crown is yours'}</span>
-      {here ? <><div className="cn-crown-pair" aria-hidden="true">{faces.map((f, i) => f && <img key={i} src={f} alt="" decoding="async" />)}</div>
-        <div className="cn-crown-name" data-testid="cn-circuit-caller"><strong>{call.pair.name}</strong><small>{note}</small></div></>
-        : list ? <><div className="cn-crown-pair" aria-hidden="true">{[pairFace(list.pair.name, false), pairFace(list.pair.name, true)].map((f, i) => f && <img key={i} src={f} alt="" decoding="async" />)}</div>
-          <div className="cn-crown-name" data-testid="cn-circuit-list"><strong>{list.pair.name}</strong><small>{`${listTitle(list)} · Crown challenger arrives in ${call.wait} set${call.wait === 1 ? '' : 's'}`}</small></div></>
-        : <div className="cn-crown-name"><strong>{`Crown challenger arrives in ${call.wait} set${call.wait === 1 ? '' : 's'}`}</strong></div>}
+    <div className="cn-crown-scene" data-testid="cn-circuit-crown" data-world-context={state&&name?true:undefined} style={venue ? { backgroundImage: `linear-gradient(0deg,#10201ff5 4%,#10201f99 42%,#10201f22 78%),url("${venue}")` } : undefined}>
+      <span className="cn-crown-over"><CrownIcon size={16} aria-hidden="true" />{status}</span>
+      {name?<><div className="cn-crown-pair" aria-hidden="true">{faces.map((f,i)=>f&&<img key={i} src={f} alt="" decoding="async"/>)}</div>
+      <div className="cn-crown-name" data-testid={here?'cn-circuit-caller':shownList?'cn-circuit-list':'cn-circuit-selected'}><strong>{name}</strong>{headline&&<small>{headline}</small>}
+      {identity&&<small data-testid="cn-circuit-origin">{identity}</small>}
+      {state&&(court!==undefined||meeting)&&<small data-testid="cn-circuit-ground">{[court===undefined?undefined:GROUND_NAME[court],meeting].filter(Boolean).join(' · ')}</small>}</div></>:<div className="cn-crown-name"><strong>{headline}</strong></div>}
     </div>
     {next && <div className="cn-crown-road" data-testid="cn-crown-road"><img src={titleArt(`cup-${next}`) ?? '/assets/career-art/awards/cups.webp'} alt="" width={34} height={34} decoding="async" />
       <span><small>{CUP_TITLE[next]} opens</small><b className="x2-num" aria-label={`${won} of ${CUP_GATE[next]} Crown wins`}>{won}/{CUP_GATE[next]}</b><i aria-hidden="true"><u style={{ width: `${won / CUP_GATE[next] * 100}%` }} /></i></span></div>}
@@ -122,8 +139,8 @@ export function CrownShelf({ state, world }: { state: DeltaState; world: WorldBl
   const call = crownCall(state, world);
   if (!call || !call.crown.n) return null;
   const friends = GUESTS.filter(g => world.guests?.[g.id]).sort((a, b) => world.guests![b.id]![2] - world.guests![a.id]![2]);
-  const { met, best, holder } = call.crown, last = Object.entries(met).sort((a, b) => b[1][2] - a[1][2]).slice(0, 4), names = new Map(worldPairs(String(state.athlete.createdAtMs)).map(p => [p.id, p.name]));
+  const { met, best, holder } = call.crown, last = Object.entries(met).sort((a, b) => b[1][2] - a[1][2]).slice(0, 4), names = new Map(worldPairs(String(state.athlete.createdAtMs)).map(p => [p.id, p]));
   return <section className="cw-crown-shelf" data-testid="cw-crown-shelf"><p><CrownIcon size={20} aria-hidden="true" /><strong>{holder ? `${holder.name} hold your Crown` : 'The Crown is yours'}</strong>{best > 0 && <small>Best run <b className="x2-num">{best}</b></small>}</p>
-    <ul>{last.map(([id, [won, lost]]) => <li key={id}><PairFaces name={names.get(id) ?? ''} /><span>{names.get(id)}</span><b className="x2-num" role="img" aria-label={`${won} won, ${lost} lost`}>{won}–{lost}</b></li>)}</ul>
+    <ul>{last.map(([id, [won, lost, , style]]) => <li key={id}><PairFaces name={names.get(id)?.name ?? ''} /><span className="cw-crown-history-name"><strong>{names.get(id)?.name}</strong>{names.get(id)&&<small>{worldOrigin(names.get(id)!.home,style)}</small>}</span><b className="x2-num" role="img" aria-label={`${won} won, ${lost} lost`}>{won}–{lost}</b></li>)}</ul>
     {friends.length > 0 && <><p><strong>Old friends</strong></p><ul data-testid="cw-guest-shelf">{friends.map(g => <li key={g.id}><PairFaces name={g.name} /><span>{g.name}</span><Evenings have={world.guests![g.id]![0]} /></li>)}</ul></>}</section>;
 }

@@ -116,3 +116,18 @@
   font-weight: 650;
   color: #edf4f6;
 }
+
+/* World origin and the actual current mastery step: compact supporting lines, not separate actions. */
+.cw-list li .cw-list-target { font-size:13px; color:#f1d477; }
+.cw-crown-history-name { display:grid; min-width:0; gap:1px; }
+.cw-crown-history-name small { font-size:12px; line-height:1.2; color:#d5e4ea; }
+.cn-crown-name small { min-width:0; overflow-wrap:anywhere; }
+
+/* Give portraits their own scene band, never under the selected rival's words. */
+.cn-crown-lead .cn-crown-scene[data-world-context] { min-height:0; padding-top:121px; }
+.cn-crown-lead .cn-crown-scene[data-world-context] .cn-crown-pair { inset:35px 11px auto auto; align-items:center; }
+.cn-crown-lead .cn-crown-scene[data-world-context] .cn-crown-pair>img { width:78px; height:78px; margin-bottom:0; }
+@media(max-width:340px) {
+ .cn-crown-lead .cn-crown-scene[data-world-context] { padding-top:104px; }
+ .cn-crown-lead .cn-crown-scene[data-world-context] .cn-crown-pair>img { width:64px; height:64px; }
+}

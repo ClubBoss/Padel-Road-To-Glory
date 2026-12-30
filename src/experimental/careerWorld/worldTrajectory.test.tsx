@@ -1,0 +1,54 @@
+import { renderToStaticMarkup as markup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { createDelta } from '../w19/deltaEngine';
+import { CrownLead } from './CrownCard';
+import { ListShelf } from './ListShelf';
+import { crownCall } from './crown';
+import { listDue, listOrder } from './ladder';
+import { freshWorldBlock, type WorldBlock } from './model';
+import type { NextMatch } from '../waveX2/waveX2Model';
+import { worldMeeting } from './worldRivalReadout';
+
+const state={...createDelta(1796800400000),cleared:4,matchSeq:25,rivalIdentityV1:1 as const,rivalIdentityEnrolledV1:1 as const};
+const clubWin={first:[9,1,3,1],last:[9,1,3,1],best:[9,1,3,1],run:1,plans:{balanced:[1,0]}};
+const world={...freshWorldBlock(state),seq:25,crown:{n:0,from:27,run:0,best:0,met:{}},rivals:{'Lara & Teo':clubWin}} as unknown as WorldBlock;
+const call=crownCall(state,world)!;
+const list=listDue(state,world)!;
+const intent={champion:false,rivalName:list.pair.name,live:false,call:list.pair,list:list.no,postCrownOrdinaryLive:true} as const;
+const html=(next:NextMatch|null)=>markup(<CrownLead call={call} world={world} state={state} actual={next} ground={undefined} list={list} />);
+
+describe('Career World trajectory, controlled presentation fixtures',()=>{
+  it('distinguishes the generated namesake and presents its actual world origin, profile and first challenge',()=>{
+    expect(list.pair.id).toBe('n40');
+    expect(html(intent)).toContain('Mexico City');
+    expect(html(intent)).toContain('Power');
+    expect(html(intent)).toContain('Municipal Club');
+    expect(html(intent)).toContain('First meeting');
+    const shelf=markup(<ListShelf state={state} world={world}/>);
+    expect(shelf).toContain('Mexico City');
+    expect(shelf).toContain('Power');
+    expect(shelf).toContain('First win');
+    expect(shelf).not.toContain('Won 3:1');
+  });
+  it('does not turn a legacy shared namesake record into new world history',()=>{
+    const legacy={...state,rivalIdentityV1:undefined,rivalIdentityEnrolledV1:undefined};
+    expect(worldMeeting(legacy,world,list.pair)).toBe('Shared earlier record');
+    expect(worldMeeting(state,world,list.pair)).toBe('First meeting');
+    expect(world.rivals['Lara & Teo']!.last).toEqual([9,1,3,1]);
+  });
+  it('never advertises the list opponent as the next set when the actual eligible selection is the Arena cup',()=>{
+    const cup={champion:true,rivalName:'Helena & Marco',arenaEvent:'glass',live:false,lateLive:true} as const;
+    const out=html(cup);
+    expect(out).toContain('Glass Cup');
+    expect(out).toContain('Helena &amp; Marco');
+    expect(out).not.toContain('Lara &amp; Teo');
+    expect(out).not.toContain('Next on list');
+  });
+  it('shows a real remaining plan as a mastery goal only after the first round',()=>{
+    const all=Object.fromEntries(listOrder(String(state.athlete.createdAtMs)).map(p=>[p.name==='Lara & Teo'?'Lara & Teo#n40':p.name,{...clubWin}]));
+    const second={...world,rivals:all} as unknown as WorldBlock;
+    const shelf=markup(<ListShelf state={state} world={second}/>);
+    expect(shelf).toContain('Round 2 of 3');
+    expect(shelf).toContain('Win with Aggression or Defence');
+  });
+});
