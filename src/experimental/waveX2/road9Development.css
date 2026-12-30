@@ -123,3 +123,26 @@
 .r9-candidate-compare .r9-delta-chip small {font-size:11px;color:#d1e0d7;}
 .r9-candidate-compare .r9-delta-chip b {font-size:12.5px;}
 .r9-candidate-poster .r9-pair-actions button {min-height:44px;}
+
+/* Partner identity and earned duo status use the same poster and comparison,
+   not another layer of cards. All decisions remain the existing trial/switch. */
+.r9-duo-caption .r9-duo-role {
+  color:#b8edda;
+  font:600 12px/1.2 var(--cn-body,system-ui);
+}
+.r9-duo-caption .r9-duo-rank {
+  font:650 12px/1.2 var(--cn-body,system-ui);
+  color:#f2d58c;
+}
+.r9-candidate-poster .r9-chemistry-compare {
+  color:#b9d5ca;
+  font-size:12px;
+}
+.r9-candidate-poster .r9-chemistry-compare b {
+  font-weight:700;
+  color:#f4e0a1;
+}
+.r9-candidate-poster .r9-pair-actions:has([data-testid="wx-open-trial-match"]) > [data-testid="wx-open-trial-match"] {
+  flex:2.1;
+  padding-inline:8px;
+}
