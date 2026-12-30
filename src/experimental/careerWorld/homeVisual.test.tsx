@@ -99,6 +99,8 @@ describe('second glance detail without losing exact Home actions',()=>{
     const offersHtml = renderToStaticMarkup(<DealCard noir state={unlocked} inc={{ ...inc, world }} act={() => true} />);
     expect(offersHtml).toContain('data-noir=""');
     expect(offersHtml).toContain('Choose a sponsor');
+    expect(offersHtml).toContain('One at a time');
+    expect(offersHtml).toContain('Gift: 3 kept each');
     expect(offersHtml).toContain('cn-deal-offer-gift');
     expect(offersHtml).toContain('data-thing="fridge"');
     expect(offersHtml).toContain('data-thing="coffee"');

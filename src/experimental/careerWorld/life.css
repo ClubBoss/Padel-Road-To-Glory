@@ -213,3 +213,12 @@
   .cw-deals[data-noir] .cn-deal-offers .cw-deal-terms { grid-row: 2/4; }
   .cw-deals[data-noir] .cw-deal-terms .cn-deal-accept { min-width: 74px; padding: 8px 12px; }
 }
+
+/* Explain the loyalty gift once for every offer, never imply an immediate reward. */
+.cw-deals[data-noir] .cn-deal-offer-rules {
+  text-align: right;
+}
+.cw-deals[data-noir] .cn-deal-offer-rules > span {
+  display: block;
+  color: var(--cn-teal,#92dfcf);
+}

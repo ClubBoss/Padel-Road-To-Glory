@@ -1,3 +1,8 @@
+import { TrendingUp } from 'lucide-react';
+import type { RpgState } from '../../lib/legacies/progression';
+import type { DrillReceipt } from './drillProgress';
+import { courtChange } from './trainingChoiceModel';
+import './matchdayTrainingPayoff.css';
 import type { DeltaState } from '../w19/deltaEngine';
 import { AXIS, trainingClock, type T } from './waveX2Model';
 
@@ -25,4 +30,26 @@ export function MatchdayTrainingCommitment({ state, ru, t, earthRemainingMs }: {
         : t('Set preparation uses saved attributes. Unfinished training is not included.', 'Для подготовки сета используются сохранённые характеристики. Незавершённая тренировка не учитывается.')}</p>
     </aside>
   );
+}
+
+
+/** A committed receipt is live only until the player's next preparation is
+ * frozen. Current worn kit is held constant in this reference projection;
+ * the value is not a promised rally or a second reward. */
+export function MatchdayTrainingPayoff({ state, rpg, receipt }: {
+  state: DeltaState; rpg: RpgState; receipt: DrillReceipt;
+}) {
+  if (state.draft || state.training || state.development?.home || state.development?.coach ||
+      state.tour?.active || state.trialPartner || state.sportResearch ||
+      receipt.parkedCoach || receipt.axis === 'endurance' || !Number.isSafeInteger(receipt.gain) || receipt.gain <= 0 ||
+      rpg.sets !== state.matchSeq) return null;
+  const court = courtChange(state, rpg, receipt.axis, -receipt.gain, 0);
+  if (!court) return null;
+  return <aside className="matchday-training-payoff" data-testid="wx-match-training-payoff"
+    aria-label={`Training completed: ${AXIS.en[receipt.axis]} rank +${receipt.gain}. Court reference: ${court}`}>
+    <TrendingUp size={17} aria-hidden="true" />
+    <strong>Trained · {AXIS.en[receipt.axis]} +{receipt.gain}</strong>
+    <span>{court}</span>
+    <small>Reference</small>
+  </aside>;
 }

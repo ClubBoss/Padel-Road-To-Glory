@@ -70,6 +70,10 @@ describe('English career notebook',()=>{
     const html=renderToStaticMarkup(<SpendCard noir state={s} inc={inc} act={()=>true} t={x=>x} ru={false} routes={{home:()=>{}}}/>);
     expect(html).toContain('>Review<');
     expect(html).toContain('Review plan');
+    const rich={...s,athlete:{...s.athlete,economy:{...s.athlete.economy,cashCents:10000}}};
+    const readyHtml=renderToStaticMarkup(<SpendCard noir state={rich} inc={inc} act={()=>true} t={x=>x} ru={false} routes={{home:()=>{}}}/>);
+    expect(readyHtml).toContain('Best now');
+    expect(readyHtml).toContain('Helps move');
     expect(html).toContain('data-testid="cn-invest-shortfall-home"');
     expect(html).toContain('to save');
     expect(renderToStaticMarkup(<SpendCard state={s} inc={inc} act={()=>true} t={x=>x} ru={false} routes={{home:()=>{}}}/>)).not.toContain('cn-invest-shortfall');

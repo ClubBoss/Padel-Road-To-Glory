@@ -1,7 +1,12 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
-import { startHomeProgram } from '../v10c/development';
+import { advanceDevelopment, startHomeProgram } from '../v10c/development';
+import { completedDrill } from './drillProgress';
+import { freshRpg } from '../../lib/legacies/progression';
+import { MatchdayTrainingPayoff } from './MatchdayTrainingCommitment';
+import { courtChange } from './trainingChoiceModel';
+import { careerWorldUrl } from '../../../scripts/career-world-profile.mjs';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { WaveX2Matchday } from './WaveX2Matchday';
 import { nextMatch } from './waveX2Model';
@@ -77,4 +82,48 @@ it('omits the Earth commitment when disabled, invalid, not positive or outside C
   ]) {
     expect(html(state, opts)).not.toContain('Endurance drill');
   }
+});
+
+
+it('only carries the actual committed rank and reference court improvement into the same normal Live route', () => {
+  const running = startHomeProgram(state, 'power', true);
+  const ranked = advanceDevelopment(running, 600_000, false) as typeof state;
+  const receipt = completedDrill(running, ranked)!;
+  expect(receipt.gain).toBeGreaterThan(0);
+  const rpg = freshRpg(), rival = nextMatch(ranked)!.rivalName;
+  const before = structuredClone(ranked);
+  const props = { courtNoir:true, clubhouse:true, premiumProgram:true, rivalMemory:()=> <div>Scout</div>, livePairRpg:rpg,
+    recentTraining:{rival,receipt} };
+  try {
+    vi.stubGlobal('window',{location:careerWorldUrl()});
+    const rendered = html(ranked,props);
+    expect(rendered).toContain('data-testid="wx-match-training-payoff"');
+    expect(rendered).toContain(courtChange(ranked,rpg,'power',-receipt.gain,0));
+    expect(rendered).toContain('Trained · Power +');
+    expect(rendered.match(/data-testid="wx-play-now"/g)).toHaveLength(1);
+    expect(rendered.indexOf('wx-play-now')).toBeLessThan(rendered.indexOf('wx-match-training-payoff'));
+    for (const extra of [
+      { recentTraining:undefined },
+      { recentTraining:{rival:'Wrong pair',receipt} },
+      { recentTraining:{rival,receipt:{...receipt,gain:0}} },
+      { intent:{...nextMatch(ranked)!,live:false} },
+      { disabled:true },
+      { pending:true },
+      { ru:true, t:(_en:string,ru:string)=>ru },
+    ]) expect(html(ranked,{...props,...extra})).not.toContain('wx-match-training-payoff');
+    const frozen={...ranked,draft:{plan:'balanced',rivalName:rival}} as typeof state;
+    expect(html(frozen,props)).not.toContain('wx-match-training-payoff');
+    expect(ranked).toEqual(before);
+  } finally { vi.unstubAllGlobals(); }
+});
+
+it('suppresses uncredited effort, stale RPG, active work, and unsupported Endurance claims', () => {
+  const receipt={axis:'power',gain:1,effort:30} as const;
+  const rpg=freshRpg();
+  for(const props of [
+    {state,rpg,receipt:{...receipt,gain:0}},
+    {state,rpg:{...rpg,sets:99},receipt},
+    {state:startHomeProgram(state,'control'),rpg,receipt},
+    {state,rpg,receipt:{...receipt,axis:'endurance' as const}},
+  ]) expect(renderToStaticMarkup(<MatchdayTrainingPayoff {...props}/>)).toBe('');
 });
