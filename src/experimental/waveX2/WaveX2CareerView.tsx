@@ -1,4 +1,4 @@
-import { manualMergeProgress } from '../bplus/manualMerge';
+import { manualMergeProgress, visibleManualMergeCount } from '../bplus/manualMerge';
 import type { ClaimManualMerge } from './ManualMergePresentation';
 import { pairsOf, threePairCard } from '../liveSettlement/threePairRoster';
 import { quickMatchPairs, quickMatchSetup } from './quickMatch';
@@ -1840,6 +1840,9 @@ export function WaveX2CareerView({
     const after = (await onManualMerge(id, level, revision))?.archive;
     return Boolean(after && manualMergeProgress(after, id).level === level + 1);
   } : undefined;
+  // An upgrade by hand waits for the player's own press, so the Athlete tab says one is there. Seen copies only, and only while the claim is open.
+  const dockUpgrades = careerWorldPage() && onManualMerge && !state.draft && !state.tour?.active && !state.trialPartner
+    ? visibleManualMergeCount(state.archive, state.archive?.cases.filter(c => !sealed.includes(c))) : 0;
   const caseRow = !showReward && sealed.length > 0 && !state.draft ? <CaseRow count={sealed.length} disabled={worldBlocked} onOpen={() => openOne(sealed[0]!)} /> : undefined;
   const worldCareer = incremental?.inc.world ? careerGoals(state, convergence?.rpg, incremental.inc, homeVeteranProgress, Boolean(rankedWorldContext), reputationCups, false,!ru&&worldSeason?{season:worldSeason,plan,waitingCases:sealed.length,allowVeteran:Boolean(homeVeteranProgress)}:undefined) : undefined;
   const worldNext = worldCareer?.goals[0];
@@ -4548,6 +4551,7 @@ export function WaveX2CareerView({
             {label}
             {id === 'matchday' && state.draft && <span className="x2-dock-badge" aria-label={t('Match in progress', 'Матч в процессе')} />}
             {id === 'athlete' && dockPoints > 0 && <span className="x2-dock-count x2-num" data-testid="wx-dock-points" aria-label={`${dockPoints} skill points to use`}>+{dockPoints}</span>}
+            {id === 'athlete' && !dockPoints && dockUpgrades > 0 && <span className="x2-dock-badge" data-testid="wx-dock-upgrade" aria-label={`${dockUpgrades} gear upgrade${dockUpgrades === 1 ? '' : 's'} ready`} />}
           </RouteFeedbackButton>
         ))}
       </nav>

@@ -765,3 +765,10 @@ Elmar: a newcomer must not be frightened, and content must keep opening. The sec
 - A first sponsor offer carries no "Bond 0/5" and "0/3 kept".
 - Measure again: `scripts/qa/newcomer-audit.mjs` lists what can be tapped on every screen at 0 sets and at saved early sets.
 - Presentation only: no price, odds, reward, law, mode or save field. To go back: revert the commit of this section.
+
+## A ready upgrade is seen, 30 Dec
+The combined TEST rules (daily win cases, club rating +6/−2 with the title set at 8, upgrade by hand) are already the rules of every new ordinary career; no TEST profile came back. A walk through a fresh release build at 390x664 and 320x568 found one break in the road: after the case was closed, nothing outside Athlete → Gear said that an upgrade was waiting.
+- The Athlete tab carries a dot while a seen copy can be taken (not during a set, a tour, a trial or a cup, and never for a closed case). Skill points keep their number instead.
+- From another Athlete tab, Gear carries "Up".
+- "N upgrades" opens the list of ready items, not the item upgraded last.
+- Presentation only: no law, price, odds, reward or saved field. To go back: revert the commit of this section.

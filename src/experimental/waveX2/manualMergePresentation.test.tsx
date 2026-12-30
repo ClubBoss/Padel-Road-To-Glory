@@ -6,6 +6,7 @@ import {visibleManualMergeCount} from '../bplus/manualMerge';
 import {masteryChest} from '../bplus/equipmentMastery';
 import {ManualMergeMeter,ManualMergeClaimPanel} from './ManualMergePresentation';
 import {CollectionPanel} from './CollectionPanel';
+import {WaveX2Athlete} from './WaveX2Athlete';
 import {createArchiveCareer} from '../v10g/sportFirst';
 const drive:ModelId='1:racket:common:drive', round:ModelId='1:racket:common:precision', hidden:ModelId='1:shoes:rare';
 const receipt=(id:ModelId,seq:number,duplicate=true):ArchiveCase=>({kind:'sport',tier:1,seq,draws:[{id,duplicate}],cashCents:25,ppHalf:-24,masteryChest:masteryChest(1,false,99)});
@@ -52,4 +53,17 @@ it('retains the authoritative manual copy meter on tactile catalogue cells',()=>
  const a=renderToStaticMarkup(<CollectionPanel living courtNoir reveal initialOpen recordedHistory openedCases={copies} onClaimManualMerge={async()=>true} state={state} ru={false} t={t} disabled={false} onEquip={()=>{}}/>);
  const cell=a.match(/<button[^>]*data-testid="wx-col-model-1:racket:common:drive"[^>]*>[\s\S]*?<\/button>/)?.[0];
  expect(cell).toBeDefined();expect(cell).toContain('3 of 2 unclaimed exact copies');expect(cell).toContain('data-testid="mm-meter-1:racket:common:drive"');expect(cell).toContain('3/2');expect(cell).not.toContain('cn-col-copy-1:racket:common:drive');
+});
+
+it('points from another Athlete tab back to Gear only while a seen upgrade can be taken',()=>{
+  vi.stubGlobal('window',{location:careerWorldUrl()});
+  const state={...createArchiveCareer(1000,'sport-stable'),archive}, noOp=()=>{};
+  const render=(tab:'equipment'|'training',open:readonly ArchiveCase[],claim:boolean)=>renderToStaticMarkup(<WaveX2Athlete playtest state={state} ru={false} disabled={false} tab={tab} t={t}
+    sealedCases={archive.cases.filter(c=>!open.includes(c))} onClaimManualMerge={claim?async()=>true:undefined}
+    onTab={noOp} onEquip={noOp} onBuyCase={noOp} onTrainAxis={noOp} onToggleHomeProgram={noOp} onCancelHomeProgram={noOp} onBuyHomeEquipment={noOp}
+    onStartCoach={noOp} onImproveAxis={noOp} onSelectSide={noOp} onInviteTrial={noOp} onSwitchPartner={noOp} onChoosePerk={noOp}/>);
+  expect(render('training',copies,true)).toMatch(/data-testid="wx-subtab-cue-equipment"[^>]*aria-label="1 gear upgrade ready"[^>]*>Up</);
+  expect(render('equipment',copies,true)).not.toContain('wx-subtab-cue-equipment');
+  expect(render('training',copies.slice(0,2),true)).not.toContain('wx-subtab-cue-equipment');
+  expect(render('training',copies,false)).not.toContain('wx-subtab-cue-equipment');
 });
