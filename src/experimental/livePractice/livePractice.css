@@ -1861,7 +1861,7 @@
 .live-practice .road10-pause-actions { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; min-width:0; }
 .live-practice .road10-pause-actions { grid-template-columns:minmax(0,1fr) 44px; }
 .live-practice .road10-pause-actions:has([data-testid="pause-quick-sound"]) { grid-template-columns:minmax(0,1fr) 44px 44px; }
-.live-practice .road10-pause-actions > button { min-width:0; }
+.live-practice .road10-pause-actions > button { min-width:44px; }
 .live-practice[data-ux-direction="clubhouse"] .live-practice-menu[data-match-controls] .cw-control button[aria-checked=true] { background:#ffd447; color:#14202c; border-color:#ffd447; box-shadow:none; text-decoration:none; }
 .live-practice[data-ux-direction="clubhouse"] .live-practice-menu[data-match-controls] .road10-thumb-switch { display:flex; justify-content:space-between; align-items:center; gap:6px; text-align:left; padding-inline:10px; }
 .live-practice .road10-thumb-switch::after { content:""; width:34px; height:19px; flex:none; border-radius:12px; background:radial-gradient(circle at 10px center,#e6eae8 6px,transparent 7px),#526462; }
@@ -2425,7 +2425,7 @@ dialog.court-highlight::backdrop { background: rgba(4, 13, 17, .82); }
   }
   .live-practice[lang="en"][data-ux-direction="clubhouse"] .live-finish:has(.road10-pause-actions) button.live-finish-resume,
   .live-practice[lang="en"][data-ux-direction="clubhouse"] .live-finish:has(.road10-pause-actions) .road10-pause-actions button {
-    min-height: 41px;
+    min-height: 44px;
     padding-block: 6px;
   }
   .live-practice[lang="en"][data-ux-direction="clubhouse"] .live-finish:has(.road10-pause-actions) p:not(.clubhouse-paused-point) {
@@ -2469,3 +2469,199 @@ dialog.court-highlight::backdrop { background: rgba(4, 13, 17, .82); }
 .court-highlight progress { display: block; width: 100%; height: 8px; margin-block: 8px; accent-color: #f3c373; }
 .court-highlight footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .court-highlight footer button { flex: none; margin-inline-start: auto; }
+
+/* ==========================================================================
+   Expressive, readable phone court — glanceable score, outcome polarity,
+   compact pause/replay chrome, and clean broadcast scrub bar.
+   ========================================================================== */
+/* Optic-yellow serving ball dot on the serving pair's scoreboard header. */
+.live-practice[data-court-feel] .paired-score[data-serving="near"] .paired-score-own::before,
+.live-practice[data-court-feel] .paired-score[data-serving="far"] .paired-score-opponents::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #e9f858;
+  box-shadow: 0 0 5px rgba(233, 248, 88, 0.7);
+  vertical-align: middle;
+}
+.live-practice[data-court-feel] .paired-score[data-serving="near"] .paired-score-own::before {
+  margin-inline-end: 4px;
+}
+.live-practice[data-court-feel] .paired-score[data-serving="far"] .paired-score-opponents::after {
+  margin-inline-start: 4px;
+}
+
+/* Highlight the actual scored digit in First-to-3 sets (where points render in .paired-score-value)
+   and give standard Pts highlights crisp horizontal breathing room. */
+.live-practice[data-court-feel] .paired-score:not(:has(.paired-score-point))[data-score-beat="point"][data-score-side="near"] .paired-score-value.paired-score-left {
+  color: #e6fff7;
+  background: rgba(110, 231, 207, 0.22);
+  border-radius: 6px;
+  padding-inline: 6px;
+  box-shadow: inset 0 -2px #7be8cf;
+}
+.live-practice[data-court-feel] .paired-score:not(:has(.paired-score-point))[data-score-beat="point"][data-score-side="far"] .paired-score-value.paired-score-right {
+  color: #fff2eb;
+  background: rgba(242, 152, 118, 0.24);
+  border-radius: 6px;
+  padding-inline: 6px;
+  box-shadow: inset 0 -2px #f29a78;
+}
+.live-practice[data-court-feel] .paired-score[data-score-beat="point"] .paired-score-point {
+  padding-inline: 5px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .live-practice[data-court-feel] .paired-score[data-score-beat="point"][data-score-side="near"] :is(.paired-score-point.paired-score-left, .paired-score-value.paired-score-left),
+  .live-practice[data-court-feel] .paired-score[data-score-beat="point"][data-score-side="far"] :is(.paired-score-point.paired-score-right, .paired-score-value.paired-score-right) {
+    animation: court-score-tick 280ms ease-out;
+  }
+  @keyframes court-score-tick {
+    0% { transform: scale(1.16); }
+    100% { transform: scale(1); }
+  }
+}
+
+/* Instant point-won vs point-lost & winner vs error polarity on between-points card. */
+.live-practice[data-court-feel][data-ux-direction="clubhouse"] .live-practice-result[data-point-winner="near"]:not([data-final]) {
+  background: linear-gradient(155deg, rgba(16, 48, 46, 0.96), rgba(11, 23, 29, 0.97));
+  border-color: rgba(112, 224, 198, 0.72);
+  box-shadow: inset 4px 0 #7fead2, 0 8px 22px rgba(4, 12, 16, 0.52);
+}
+.live-practice[data-court-feel][data-ux-direction="clubhouse"] .live-practice-result[data-point-winner="near"]:not([data-final]) [data-testid="playtest-point"] > strong {
+  color: #d6fff4;
+}
+.live-practice[data-court-feel][data-ux-direction="clubhouse"] .live-practice-result[data-point-winner="far"]:not([data-final]) {
+  background: linear-gradient(155deg, rgba(50, 26, 24, 0.96), rgba(17, 21, 28, 0.97));
+  border-color: rgba(232, 146, 118, 0.68);
+  box-shadow: inset 4px 0 #f09e82, 0 8px 22px rgba(10, 8, 12, 0.52);
+}
+.live-practice[data-court-feel][data-ux-direction="clubhouse"] .live-practice-result[data-point-winner="far"]:not([data-final]) [data-testid="playtest-point"] > strong {
+  color: #ffe2d6;
+}
+.live-practice[data-court-feel][data-ux-direction="clubhouse"] .live-practice-result[data-point-outcome="winner"]:not([data-final]) [data-testid="playtest-point"] > span {
+  color: #ffebc2;
+  font-weight: 650;
+}
+.live-practice[data-court-feel][data-ux-direction="clubhouse"] .live-practice-result[data-point-outcome="error"]:not([data-final]) [data-testid="playtest-point"] > span {
+  color: #e4bcb0;
+}
+.live-practice[data-court-feel][data-ux-direction="clubhouse"] .live-practice-result:not([data-final]) {
+  padding: 7px 11px;
+  gap: 3px;
+}
+
+/* Compact Pause sheet so more of the live court & players remain visible at 320px and 390px. */
+.live-practice[data-court-feel][lang="en"][data-ux-direction="clubhouse"] .live-finish:has(.road10-pause-actions) {
+  padding: 10px 12px 9px;
+  gap: 5px;
+}
+.live-practice[data-court-feel][lang="en"][data-ux-direction="clubhouse"] .live-finish:has(.road10-pause-actions) .clubhouse-court-heading {
+  gap: 1px;
+}
+.live-practice[data-court-feel][lang="en"][data-ux-direction="clubhouse"] .live-finish:has(.road10-pause-actions) .clubhouse-court-heading > strong {
+  font-size: clamp(1.12rem, 4.8vw, 1.32rem);
+}
+.live-practice[data-court-feel][lang="en"][data-ux-direction="clubhouse"] .live-finish:has(.road10-pause-actions) .clubhouse-pause-matchup {
+  padding: 2px 0;
+}
+.live-practice[data-court-feel][lang="en"][data-ux-direction="clubhouse"] .live-finish:has(.road10-pause-actions) .unified-stamina.unified-stamina-career {
+  padding: 1px 0 3px;
+}
+.live-practice[data-court-feel][lang="en"][data-ux-direction="clubhouse"] .live-finish:has(.road10-pause-actions) button.live-finish-resume {
+  min-height: 44px;
+  font-size: 15px;
+}
+.live-practice[data-court-feel][lang="en"][data-ux-direction="clubhouse"] .live-finish:has(.road10-pause-actions) button:is([data-testid="finish-auto"], [aria-describedby="inc2-exit-note"]) {
+  min-height: 44px;
+  padding-block: 5px;
+  font-size: 14px;
+}
+.live-practice[data-court-feel][lang="en"][data-ux-direction="clubhouse"] .live-finish:has(.road10-pause-actions) p:not(.clubhouse-paused-point) {
+  font-size: 11.5px;
+  line-height: 1.24;
+}
+
+/* Polished broadcast Best-Rally Replay dialog with custom scrub bar and compact chrome. */
+dialog.court-highlight:modal {
+  overscroll-behavior: contain;
+}
+dialog.court-highlight::backdrop {
+  background: rgba(4, 10, 14, 0.84);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+dialog.court-highlight {
+  padding: 10px;
+  border: 1px solid rgba(236, 194, 118, 0.36);
+  border-radius: 14px;
+  background: linear-gradient(168deg, rgba(18, 32, 38, 0.98), rgba(9, 18, 22, 0.99));
+  box-shadow: inset 0 1px 0 rgba(255, 244, 218, 0.12), 0 16px 40px rgba(3, 8, 12, 0.72);
+}
+.court-highlight header {
+  gap: 8px;
+}
+.court-highlight h2 {
+  font-size: 15px;
+  color: #f8f3e8;
+  letter-spacing: 0.01em;
+}
+.court-highlight canvas {
+  margin-block: 7px 6px;
+  border-radius: 8px;
+  max-height: calc(100dvh - 170px);
+}
+.court-highlight button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border-color: rgba(176, 206, 210, 0.3);
+  background: rgba(24, 42, 48, 0.94);
+  font-size: 13px;
+  font-weight: 650;
+}
+.court-highlight progress {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 5px;
+  margin-block: 4px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(164, 198, 204, 0.22);
+  overflow: hidden;
+}
+.court-highlight progress::-webkit-progress-bar {
+  background: rgba(164, 198, 204, 0.22);
+  border-radius: 999px;
+}
+.court-highlight progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #7ee8cf, #f3c373);
+  border-radius: 999px;
+}
+.court-highlight progress::-moz-progress-bar {
+  background: linear-gradient(90deg, #7ee8cf, #f3c373);
+  border-radius: 999px;
+}
+.court-highlight-finish {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  background: rgba(16, 30, 36, 0.9);
+  border: 1px solid rgba(176, 206, 210, 0.28);
+  color: #dbe8ec;
+}
+.court-highlight-finish[data-finish-kind="winner"] {
+  background: rgba(56, 42, 16, 0.92);
+  border-color: rgba(244, 200, 108, 0.72);
+  color: #fff0c8;
+}
+.court-highlight-finish[data-finish-kind="error"] {
+  background: rgba(44, 27, 25, 0.9);
+  border-color: rgba(226, 152, 126, 0.48);
+  color: #f4d6ca;
+}

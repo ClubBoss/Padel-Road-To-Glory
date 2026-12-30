@@ -323,7 +323,7 @@ export class CourtSpectacle {
   layers(frame: MatchRenderFrame, calm: boolean, showPastAim = true): NonNullable<RendererOptions['spectacle']> {
     return {
       backdrop: (ctx, stage, court) => { this.drawCrowd(ctx, stage, court, frame, calm); this.drawAmbience(ctx, stage, calm); },
-      ground: (ctx, stage) => { this.drawBounces(ctx, stage, calm); this.drawLobHalo(ctx, stage, frame, calm); if (showPastAim) this.drawAimed(ctx, stage); this.drawMarks(ctx, stage, true); this.drawBits(ctx, stage, true); },
+      ground: (ctx, stage) => { this.drawEndGlow(ctx, stage, calm); this.drawBounces(ctx, stage, calm); this.drawLobHalo(ctx, stage, frame, calm); if (showPastAim) this.drawAimed(ctx, stage); this.drawMarks(ctx, stage, true); this.drawBits(ctx, stage, true); },
       air: (ctx, stage) => { this.drawNet(ctx, stage); this.drawGrown(ctx, stage, calm); this.drawTaps(ctx, stage); this.drawRipples(ctx, stage, calm); this.drawMarks(ctx, stage, false); this.drawBits(ctx, stage, false); this.drawHits(ctx, stage); this.drawTrophy(ctx, stage, frame, calm); },
       stepped: (id, x, z) => { this.steps.set(id, { x, z }); },
     };
@@ -391,6 +391,24 @@ export class CourtSpectacle {
       const cloth = bannerCloth(name, i), wave = calm ? 0 : Math.sin(this.clock / (joy ? 90 : 900) + i * 2) * (joy ? 3 : 1);
       if (cloth) ctx.drawImage(cloth, X(at - wide / 2), Y(GLASS.floor - BANNER_HIGH - 2 - (joy && !this.enhanced ? 44 : 0) + wave), wide * kx, BANNER_HIGH * ky);
     }
+  }
+
+  /** Subtle winning-side court floor celebration wash after a scored point (disabled in reduced motion). */
+  private drawEndGlow(ctx: CanvasRenderingContext2D, stage: StageRect, calm: boolean): void {
+    if (!this.enhanced || calm || !this.ended || this.ended.fault || this.ended.age > 1700) return;
+    const t = this.ended.age / 1700;
+    const alpha = Math.sin(Math.min(1, t * 4) * Math.PI * 0.5) * (1 - t) * (this.ended.set ? 0.24 : 0.16);
+    if (alpha <= 0.005) return;
+    const near = this.ended.winner === 'near';
+    const center = projectCourtToStage(0, 0, near ? 4.8 : -4.8, stage, FRAMING);
+    const radius = stage.width * (near ? 0.44 : 0.34);
+    const grad = ctx.createRadialGradient(center.x, center.y, radius * 0.08, center.x, center.y, radius);
+    grad.addColorStop(0, near ? `rgba(124, 240, 212, ${alpha.toFixed(3)})` : `rgba(248, 162, 122, ${alpha.toFixed(3)})`);
+    grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.save();
+    ctx.fillStyle = grad;
+    ctx.fillRect(stage.x, stage.y, stage.width, stage.height);
+    ctx.restore();
   }
 
   /** Subtle hall spotlight warmth during deciding points or long rallies — ambience only, disabled in calm mode. */

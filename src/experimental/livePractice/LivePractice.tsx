@@ -2317,6 +2317,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             ? `, ${pointsName} ${hud.set.points.join('–')}` : ''}`}>
             {clubExhibitionLabel && <small className="live-club-exhibition-label" data-testid="live-club-exhibition-label">{clubExhibitionLabel}</small>}
             {premiumHud ? <PremiumScore paired={clubhouseHud} beat={clubhouseHud ? scoreBeat(hud.phase, hud.set, hud.result?.winner, hud.gameBeat) : undefined}
+              serving={enhancedCourt && hud.set && !hud.set.winner ? servingSide(hud.set.server) : undefined}
               careerRival={englishCareerCourt && loadedSetup?.source === 'career' && !rankedCourt && !clubExhibition}
               own={scoreSides ? courtPair(scoreSides.own) : translated('You', 'Вы')} opponent={scoreSides?.opponent ? courtPair(scoreSides.opponent) : enhancedCourt ? courtPair(farName) : undefined} games={threePoints && hud.set && !hud.set.winner ? [Number(hud.set.points[0]), Number(hud.set.points[1])] : [hud.near, hud.far]} until={threePoints ? translated('First to 3', 'До 3 очков') : undefined}
               points={hud.set && !threePoints ? { values: hud.set.points, label: hud.set.tieBreak ? translated('TB', 'ТБ') : goldenPoint ? translated(phoneCourt ? DECIDING_SHORT : 'GP', 'ЗО') : translated('Pts', 'Очки'), tieBreak: hud.set.tieBreak, golden: goldenPoint } : undefined} />
@@ -2519,6 +2520,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           data-result-handoff={compactResultHandoff || undefined}
           data-set-outcome={renderedVenue && hud.set?.winner ? (hud.set.winner === 'near' ? 'win' : 'loss') : undefined}
           data-point-winner={ordinarySignalClarity && !hud.set?.winner && hud.set?.fault !== 'fault' ? hud.result.winner : undefined}
+          data-point-outcome={enhancedCourt && !hud.set?.winner ? (hud.set?.fault === 'fault' || hud.set?.fault === 'double' || hud.result.reason === 'service_fault' ? 'fault'
+            : hud.result.reason === 'second_bounce' && hud.terminal?.kind === 'winner' && hud.terminal.team === hud.result.winner ? 'winner' : 'error') : undefined}
           data-point-fault={premiumHud && !hud.set?.winner ? hud.set?.fault : undefined}
           data-game-beat={clubhouseHud && hud.phase === 'ended' ? hud.gameBeat : undefined} role={announceSettledScore ? undefined : 'status'}>
           {enhancedCourt && courtCall?.speaker === 'umpire' && <small className="living-court-umpire" data-testid="court-call" data-speaker="umpire">Umpire · {courtCall.text}</small>}
