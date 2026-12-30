@@ -193,7 +193,13 @@ async function seekPractice(page,stage){
   const rival=(await sel(page,'wx-selected-rival-name').innerText()).trim(),play=sel(page,'wx-play-now');
   assert(rival==='Camila & Diego'&&await play.isEnabled()&&/title/i.test(await play.innerText()),'Practice route is not the same eligible signed title setup');
   state={rival,phase:'opening'};practiceProgress.set(page,state);
-  await sel(page,'cw-practice-open').tap();await sel(page,'wx-own-warmup-dialog').waitFor();await sel(page,'cw-practice-hint').waitFor();state.phase='active';
+  await sel(page,'cw-practice-open').tap();
+  // Current Matchday opens a Practice hub; older layouts start Free rally directly.
+  // Select only the actual General/Free rally action, not a skill or friendly set.
+  const general=sel(page,'ph-general'),warmup=sel(page,'wx-own-warmup-dialog');
+  await general.or(warmup).first().waitFor();
+  if(await general.isVisible())await general.tap();
+  await warmup.waitFor();await sel(page,'cw-practice-hint').waitFor();state.phase='active';
  }
  if(stage==='active')assert(state.phase==='active','Actual Practice already ended');
  else{
