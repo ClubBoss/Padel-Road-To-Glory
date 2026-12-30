@@ -342,8 +342,11 @@
  * ========================================================= */
 
 /* S28 Compare: both items, delta, and Equip on ONE screen at 320x568 */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .x2-card[data-open] {
+  scroll-margin-top: 60px;
+}
 .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .em2-compare {
-  scroll-margin-top: 8px;
+  scroll-margin-top: 60px;
   gap: 7px;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .em2-compare .equipped-compare-stage {

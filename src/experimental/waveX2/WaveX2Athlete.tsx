@@ -385,7 +385,7 @@ export function WaveX2Athlete({
     const strip = comparePanel.current?.closest<HTMLElement>('.cw-gear'), card = comparePanel.current?.closest<HTMLElement>('.x2-card');
     if (strip && card) strip.scrollLeft += card.getBoundingClientRect().left - strip.getBoundingClientRect().left;
     if (courtNoir && !ru) {
-      comparePanel.current?.scrollIntoView({block:'start', behavior:'instant'});
+      (card ?? comparePanel.current)?.scrollIntoView({block:'start', behavior:'instant'});
     } else if (premiumAthlete || directReview) {
       comparePanel.current?.scrollIntoView({block:courtNoir ? 'nearest' : 'center', behavior:'instant'});
     }
