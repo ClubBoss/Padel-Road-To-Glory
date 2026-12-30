@@ -6,7 +6,7 @@
 .ph-body button:focus-visible { outline: 2px solid #f1cf7a; outline-offset: 2px; }
 .ph-shots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ph-shots > button { position: relative; display: grid; gap: 2px; padding: 8px 10px; text-align: left; border: 0; border-radius: 12px; background: linear-gradient(180deg, #17414a, #102b33); }
-.ph-shots svg:first-child { width: 100%; height: 54px; }
+.ph-shots > button > svg:not(:last-child) { width: 100%; height: 54px; }
 .ph-shots .ph-court { fill: none; stroke: #6fb0b4; stroke-width: 1.4; opacity: .7; }
 .ph-shots .ph-ball { fill: none; stroke: #f1cf7a; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 4 3.4; }
 .ph-shots circle { fill: #e6f26b; }
@@ -19,3 +19,6 @@
 .ph-pairs > button { display: grid; justify-items: start; gap: 1px; min-width: 0; padding: 8px 10px; text-align: left; border: 0; border-radius: 12px; background: #14323a; }
 .ph-pairs > button > span { display: flex; } .ph-pairs img { border-radius: 10px; } .ph-pairs img + img { margin-left: -8px; }
 .ph-pairs strong { font-size: 14px; } .ph-pairs small { font-size: 12px; color: #a9c1bd; }
+
+.ph-shots > button[data-recommended] { outline: 1px solid #d6b96e; outline-offset: -1px; }
+.ph-recommended { position: absolute; top: 4px; left: 8px; color: #f1cf7a; font-size: 10px; line-height: 12px; }

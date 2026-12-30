@@ -63,3 +63,10 @@
 .cw-active-days > b { font-size:13px; color:var(--x2-gold,#f1d477); }
 .cw-next-time { display:flex; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:3px 8px; padding: 7px 10px; border-radius: 11px; border: 1px solid #455e61; border-inline-start: 3px solid var(--x2-gold, #f1d477); background: linear-gradient(145deg, #21373c, #16292f); color:var(--cn-muted,#abbbb9); font-size:12px; line-height:1.35; }
 .cw-next-time > strong { color:var(--cn-text,#f2ede0); font-size:13px; }
+
+/* A single actionable task connection, not another set of buttons per row. */
+.x2 .cw-task-action { min-height: 52px; display:flex; align-items:center; justify-content:space-between; text-align:left; padding:7px 12px; }
+.cw-task-action > span { display:grid; gap:2px; min-width:0; }
+.cw-task-action > span > strong { font:700 15px/1.2 var(--x2-body, inherit); }
+.cw-task-action > span > small { font:500 12px/1.2 var(--x2-body, inherit); text-transform:none; }
+.cw-week-next { color: var(--cn-muted,#abbbb9); font-size:12px; text-align:center; }

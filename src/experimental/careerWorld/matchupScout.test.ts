@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PLAN_EDGE_SKILL, planFit, LAW_STYLES } from '../livePractice/courtLaw';
 import { createDelta } from '../w19/deltaEngine';
 import { freshArchive } from '../bplus/archive';
-import { partnerFitNote, planMatchupRead, rivalRecordSummary, rivalTendency, seasonEventReadiness } from './matchupScout';
+import { counterPracticeFor, partnerFitNote, planMatchupRead, rivalRecordSummary, rivalTendency, seasonEventReadiness } from './matchupScout';
 import type { RivalMemory } from './model';
 
 describe('authentic doubles and rival matchup scouting', () => {
@@ -69,4 +69,11 @@ describe('authentic doubles and rival matchup scouting', () => {
     expect(strong.gap).toBeGreaterThan(weak.gap);
     expect(strong.detail).toContain('Reference build only');
   });
+});
+
+it('recommends an existing counter drill only for known opposing court styles', () => {
+  expect(counterPracticeFor(rivalTendency('Camila & Diego'))).toBe('lob');
+  expect(counterPracticeFor(rivalTendency('Nora & Sam'))).toBe('volley');
+  expect(counterPracticeFor(rivalTendency('Mia & Leo'))).toBeUndefined();
+  expect(counterPracticeFor(rivalTendency('unknown'))).toBeUndefined();
 });

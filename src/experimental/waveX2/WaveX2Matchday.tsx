@@ -13,11 +13,11 @@ import { isGuestId } from '../longTerm/callPair';
 import { practiceRally } from '../careerWorld/practiceRally';
 import { PracticeHub, type FriendlyPair } from '../careerWorld/PracticeHub';
 import { addShotStar, readShotStars } from '../careerWorld/shotStars';
-import type { ShotDrill } from '../livePractice/ShotDrillResult';
+import { SHOT_NAME, type ShotDrill } from '../livePractice/ShotDrillResult';
 import { shotDrillSetup } from '../livePractice/shotDrillSetup';
 import type { LoadedSetup } from '../livePractice/careerSetup';
 import { starsOf, STARS } from '../careerWorld/rivalStars';
-import { planMatchupRead, rivalTendency } from '../careerWorld/matchupScout';
+import { counterPracticeFor, planMatchupRead, rivalTendency } from '../careerWorld/matchupScout';
 import type { RivalMemory } from '../careerWorld/model';
 import { useControl } from '../careerWorld/controlMode';
 import { SideCourt } from '../careerWorld/MiniCourt';
@@ -1015,6 +1015,8 @@ export function WaveX2Matchday({
   const howToBeat = recommendedPlan === 'patient_defense' ? 'Lob deep to push them off the net.'
     : recommendedPlan === 'net_pressure' ? 'Move forward early and take the net.'
       : recommendedPlan === 'balanced' ? 'Hold the middle and mix your shots.' : undefined;
+  const mayPractice = practiceOpen && careerWorldPage() && !quickRunning && !finished && Boolean(livePairRpg), hub = Boolean(noirPlan && mayPractice);
+  const counterDrill = hub && !draft && !selectedVeteran && !arenaEvent && !tour ? counterPracticeFor(scoutRead?.tendency) : undefined;
   const scoutTechnical = noirPlan && scouting && scoutRead?.tendency ? <div className="cn-scout-technical cn-scout-hero" data-testid="cn-scout-hero">
     <div className="cn-scout-faces">
       <X3PairArt name={rivalName} variant="faceoff" eager />
@@ -1033,13 +1035,13 @@ export function WaveX2Matchday({
       <span>{scoutRead.fit > 0 ? 'Style edge' : scoutRead.fit < 0 ? 'Style pressure' : 'Even style'}</span>
     </div>}
     {scoutRead.historyNote && <small className="cn-scout-h2h">{scoutRead.historyNote}</small>}
+      {counterDrill && <button type="button" data-testid="cn-scout-practice" className="cn-scout-practice" disabled={disabled || pending} onClick={() => { rivalSheet.current?.close(); onPracticeLook?.(); openShot(counterDrill); }}><Target size={16} aria-hidden="true" />Practice {SHOT_NAME[counterDrill].toLowerCase()}</button>}
   </div> : undefined;
   const compactQualificationTools = Boolean(noirPlan && titleQualification && !draft);
   const scoutButton = calm && scouting && <button type="button" data-testid="cw-rival-open" aria-haspopup="dialog" onClick={() => openSheet(rivalSheet.current)} aria-label={compactQualificationTools ? "Scout rivals" : undefined}>
     <BarChart3 size={18} aria-hidden="true" />{compactQualificationTools ? 'Scout' : noirPlan ? 'Scout rivals' : 'You and them'}</button>;
   const prepareButton = calm && prepared && <button type="button" data-testid="cw-prepare-open" aria-haspopup="dialog" onClick={() => openSheet(prepareSheet.current)} aria-label={compactQualificationTools ? "Match preparation" : undefined}>
     <Users size={18} aria-hidden="true" />{compactQualificationTools ? 'Prepare' : 'Match preparation'}</button>;
-  const mayPractice = practiceOpen && careerWorldPage() && !quickRunning && !finished && Boolean(livePairRpg), hub = Boolean(noirPlan && mayPractice);
   const practiceAction = mayPractice && <button type="button" className="cw-practice-open" data-testid="cw-practice-open" ref={practiceButton} disabled={disabled || pending}
     aria-haspopup={hub ? 'dialog' : undefined} onClick={() => { onPracticeLook?.(); if (hub) openSheet(practiceHub.current); else openPractice(); }}>
     <Target size={18} aria-hidden="true" />{hub || ru ? 'Practice' : 'General practice'} {!compactQualificationTools && <small>{hub ? friendly?.pairs.length ? 'Shots · friendly set' : 'Shots · free rally' : '30 s · no score'}</small>}</button>;
@@ -1713,7 +1715,7 @@ export function WaveX2Matchday({
       {frozenReview && <div className="cn-frozen-notes" data-testid="cn-frozen-notes">{matchupScoutLine}{!prepared && preparationDetails}</div>}
       {careerWorldPage() && !draft && clubRevisitPicker}
       {!noirPlan && practiceAction}
-      {hub && <PracticeHub ref={practiceHub} general={openPractice} stars={shotStars} onShot={openShot} pairs={friendly?.pairs ?? []} onPair={friendly?.start} />}
+      {hub && <PracticeHub ref={practiceHub} general={openPractice} stars={shotStars} recommended={counterDrill} onShot={openShot} pairs={friendly?.pairs ?? []} onPair={friendly?.start} />}
       {shotDrill && <OwnWarmupDialog loaded={shotDrill.loaded} locale={lang} contactDrill={shotDrill.drill} notice="" shotStar={shotStars.includes(shotDrill.drill)}
         onShotStar={() => setShotStars(stars => addShotStar(state.athlete.createdAtMs, stars, shotDrill.drill))} close={() => { setShotDrill(undefined); requestAnimationFrame(() => practiceButton.current?.focus({ preventScroll: true })); }} />}
       {practice && <OwnWarmupDialog loaded={practice} locale={lang} notice="" close={() => { setPractice(undefined); requestAnimationFrame(() => practiceButton.current?.focus({ preventScroll: true })); }} />}

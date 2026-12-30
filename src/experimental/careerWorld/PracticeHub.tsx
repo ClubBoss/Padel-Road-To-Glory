@@ -19,8 +19,9 @@ export function ShotDrawing({ drill }: { drill: ShotDrill }) {
 }
 export type FriendlyPair = Readonly<{ club: number; rival: string; style: string }>;
 /** Everything that is played for nothing but the game itself: one sheet, one tap to the court. */
-export function PracticeHub({ ref, general, stars, pairs, onShot, onPair }: {
+export function PracticeHub({ ref, general, stars, pairs, recommended, onShot, onPair }: {
   ref?: Ref<HTMLDialogElement>; /** The free rally of half a minute. */ general?: () => void; stars: readonly ShotDrill[]; pairs: readonly FriendlyPair[];
+  recommended?: ShotDrill;
   onShot: (drill: ShotDrill) => void; onPair?: (pair: FriendlyPair, opener: HTMLButtonElement, keyboard: boolean) => void;
 }) {
   const close = (act: () => void) => (e: { currentTarget: HTMLElement }) => { e.currentTarget.closest('dialog')?.close(); act(); };
@@ -33,8 +34,8 @@ export function PracticeHub({ ref, general, stars, pairs, onShot, onPair }: {
   return <Sheet id="cw-practice-hub" title="Practice" ref={ref}>
     <div className="ph-body">
       <section aria-label="Shots"><h3>Shots<small>{stars.length ? `${stars.length} of ${SHOT_DRILLS.length} learned` : 'Show it once for a star'}</small></h3>
-        <div className="ph-shots">{SHOT_DRILLS.map(drill => { const has = stars.includes(drill); return <button type="button" key={drill} data-testid={`ph-shot-${drill}`} data-star={has || undefined}
-          aria-label={`${SHOT_NAME[drill]}${has ? ', learned' : ''}`} onClick={close(() => onShot(drill))}><ShotDrawing drill={drill} /><strong>{SHOT_NAME[drill]}</strong><Star size={16} aria-hidden="true" /></button>; })}</div></section>
+        <div className="ph-shots">{SHOT_DRILLS.map(drill => { const has = stars.includes(drill); return <button type="button" key={drill} data-testid={`ph-shot-${drill}`} data-star={has || undefined} data-recommended={drill === recommended || undefined}
+          aria-label={`${SHOT_NAME[drill]}${has ? ', learned' : ''}${drill === recommended ? ', suggested for this pair' : ''}`} onClick={close(() => onShot(drill))}>{drill === recommended && <small className="ph-recommended">For this pair</small>}<ShotDrawing drill={drill} /><strong>{SHOT_NAME[drill]}</strong><Star size={16} aria-hidden="true" /></button>; })}</div></section>
       {general && <button type="button" className="ph-general" data-testid="ph-general" onClick={close(general)}><Timer size={18} aria-hidden="true" /><strong>Free rally</strong><small>30 s</small></button>}
       {rows}
     </div>
