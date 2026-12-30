@@ -147,9 +147,9 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
   const choiceArt = (drill: HomeDrill) => { const id = paintedExercise(drill.id);
     return <span className="cn-lh-choice-art" aria-hidden="true">{id && drill.id !== 'ladder' ? <img src={`/assets/career-art/home/${id}.webp`} alt="" width={1280} height={320} loading="lazy" decoding="async" draggable={false}/> : drill.axes.map(a => gear(a))}</span>; };
   const workout = <>
-    <div className="cn-lh-selected" data-testid="cn-lh-selected" data-drill={selected.id}>
+    <div className="cn-lh-selected" data-testid="cn-lh-selected" data-drill={selected.id} data-running={stopping || undefined}>
       <div className="cn-lh-art" data-art={artId ? 'exercise-preview' : 'trainer-equipment'}>
-        {artId ? <><div className="cn-lh-frame"><img src={`/assets/career-art/home/${artId}.webp`} alt="" width={1280} height={320} loading="lazy" decoding="async" draggable={false}/></div>
+        {artId ? <><div className="cn-lh-frame" data-exercise={artId}><img src={`/assets/career-art/home/${artId}.webp`} alt="" width={1280} height={320} loading="lazy" decoding="async" draggable={false}/></div>
           {selected.id === 'rope' && <span className="cn-lh-art-accessory">{gear('endurance')}</span>}</>
           : <div className="cn-lh-equipment">{selected.axes.map(a=>gear(a))}</div>}
       </div>
