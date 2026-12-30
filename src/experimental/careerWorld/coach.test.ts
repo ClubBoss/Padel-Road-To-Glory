@@ -3,7 +3,7 @@ import { playCareer } from '../../../scripts/economy-pilot/playable';
 import { BASE_SEED } from '../../../scripts/economy-pilot/trace';
 import type { IncSave } from '../incrementalV02/extension';
 import { cancelHomeProgram, startHomeProgram } from '../v10c/development';
-import { lessonNeeds, lessonStart, lessonWaits, otherPair, planToTry, readLoss, slipped, weakestFact, type Setup } from './coach';
+import { lessonNeeds, lessonStart, lessonWaits, otherPair, ordinaryHomeRecovery, planToTry, readLoss, slipped, weakestFact, type Setup } from './coach';
 import { LESSONS, type LessonId } from './lessons';
 import type { FormRow, SetFact, WorldBlock } from './model';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
@@ -75,6 +75,12 @@ describe('A lost set', () => {
     const w = (runs: readonly number[]): WorldBlock => ({ ...world, rivals: Object.fromEntries(runs.flatMap((run, i) => run ? [[names[i]!, met(run)]] : [])) });
     expect(otherPair(d, w([-1]), names[0])).toBeUndefined();
     expect(otherPair(d, w([-2]), names[0])).toMatchObject({ rival: names[1], choice: { kind: 'ordinary', name: names[1] } });
+    const ordinary={champion:false,live:true,rivalName:names[0]!,ordinaryName:names[0]!}, closed={...d,localWins:0};
+    expect(ordinaryHomeRecovery(closed,w([-2]),ordinary)?.rival).toBe(names[1]);
+    expect(ordinaryHomeRecovery(closed,w([-1]),ordinary)).toBeUndefined();
+    expect(ordinaryHomeRecovery(closed,w([-2]),{...ordinary,champion:true})).toBeUndefined();
+    expect(ordinaryHomeRecovery(closed,w([-2]),{...ordinary,live:false})).toBeUndefined();
+    expect(ordinaryHomeRecovery(closed,w([-2]),{...ordinary,ordinaryName:undefined})).toBeUndefined();
     // Nobody better to offer, a title pair, no memory: silent.
     expect(otherPair(d, w(names.map(() => -3)), names[0])).toBeUndefined();
     expect([otherPair(d, w([-2]), FRONTIERS[d.cleared]!.champion.name), otherPair(d, undefined, names[0])]).toEqual([undefined, undefined]);

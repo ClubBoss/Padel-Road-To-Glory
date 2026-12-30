@@ -20,10 +20,21 @@ const Bar = ({ have, n }: { have: number; n: number }) => <span className="cw-ta
 const Progress = ({ row }: { row: DailyRow }) => row.n > 1 ? <><Bar have={row.have} n={row.n} /><em className="x2-num">{row.have}/{row.n}</em></> : <em className="cw-task-status">Not yet</em>;
 
 /** Optional route to existing activity; inspecting tasks never settles one. */
-export type DailyAction = Readonly<{ kind: DailyKind; label: string; detail: string; open: (keyboard: boolean) => void }>;
+export type DailyAction = Readonly<{ kind: DailyKind; label: string; detail: string; nearCompletion?: boolean; open: (keyboard: boolean) => void }>;
 export function chooseDailyAction(board: DailyBlock, actionFor: (row: DailyRow) => DailyAction | undefined) {
   const choice = board.open.filter(row => ['drills', 'plan', 'revenge', 'newpair', 'partners', 'courts'].includes(row.k));
-  return [...choice, ...board.open.filter(row => !choice.includes(row))].map(actionFor).find(Boolean);
+  const available=[...choice,...board.open.filter(row=>!choice.includes(row))].flatMap(row=>{
+    const action=actionFor(row);return action?[{row,action}]:[];
+  });
+  const near=available.filter(({row,action})=>action.nearCompletion&&nearDailyCourtTask(row))
+    .sort((a,b)=>b.row.have/b.row.n-a.row.have/a.row.n)[0];
+  return near?.action??available[0]?.action;
+}
+
+/** Accumulated court work only. A best-ever rally/feat does not need just its apparent remaining shots. */
+export function nearDailyCourtTask(row: DailyRow) {
+  return row.have>0 && row.have<row.n && (row.k==='sets' ? row.n-row.have===1 :
+    ['strokes','points','games'].includes(row.k) && row.have/row.n>=.75);
 }
 
 /** The room's way to today's tasks, and the sheet it opens. Tasks come from daily.ts; nothing is paid for them yet. */

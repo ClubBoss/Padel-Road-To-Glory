@@ -120,7 +120,7 @@ export function WaveX2Home({
   clubGoalLine,
   crownSeriesResume,
   displayName, athleteKitColor, onEditPlayer,
-  returnPanel, returnEntry = false, returnCue, returnInviteReady = false, activeCompetition, competitionEntry, onChooseOpponent,
+  returnPanel, returnEntry = false, returnCue, returnInviteReady = false, recoveryCue, activeCompetition, competitionEntry, onChooseOpponent,
 }: {
   /** Opens Matchday with this lawful opponent preselected; it never starts the match. */
   onChooseOpponent?: (choice: MatchChoice, keyboard: boolean) => void;
@@ -129,6 +129,8 @@ export function WaveX2Home({
   /** Isolated return TEST: inside the existing household sheet only. */
   returnCue?: ReactNode;
   returnInviteReady?: boolean;
+  /** Existing lawful alternate club pair, shown only after repeated ordinary losses. */
+  recoveryCue?: ReactNode;
   /** EN room-first return has a voluntary entry rather than a nested recent-activity card. */ returnEntry?: boolean;
   /** The existing active event card replaces the otherwise misleading ordinary ticket. */
   activeCompetition?: ReactNode;
@@ -794,14 +796,15 @@ export function WaveX2Home({
       {noir && !compactCase && world?.reward}
       {roomFirst ? <div className="cn-home-secondary">
         {returnEntry&&returnPanel}
-        <button type="button" className="cn-home-actions" data-testid="cn-home-actions" data-attention={firstDoors || noirSpReady || returnInviteReady || undefined} aria-haspopup="dialog" onClick={() => openSheet(householdSheet.current)}>
-          <House size={19} aria-hidden="true"/><strong>Home activities{returnInviteReady && <em className="cw-return-activity-indicator" data-testid="cw-return-activity-indicator">Rematch ready</em>}</strong>
+        <button type="button" className="cn-home-actions" data-testid="cn-home-actions" data-attention={firstDoors || noirSpReady || returnInviteReady || Boolean(recoveryCue) || undefined} aria-haspopup="dialog" onClick={() => openSheet(householdSheet.current)}>
+          <House size={19} aria-hidden="true"/><strong>Home activities{recoveryCue ? <em className="cw-return-activity-indicator" data-testid="cw-home-recovery-indicator">Try another pair</em> : returnInviteReady && <em className="cw-return-activity-indicator" data-testid="cw-return-activity-indicator">Rematch ready</em>}</strong>
           {noirCollect && world ? <small>Work · {formatCashCents(world.bankCents)} ready</small>
             : firstDoors ? <small>{doorsLabel}</small>
             : noirSpReady ? <small>Skill point ready</small> : world?.living?.hint ? <small>{world.living.hint}</small> : null}
           <span aria-hidden="true">›</span>
         </button>
         <Sheet ref={householdSheet} id="cn-home-activities-sheet" title="Home activities">
+          {recoveryCue}
           {returnCue}
           {/* A step that leads elsewhere leaves this sheet too, so the room is there when the player comes back. */}
           {world?.ready && <div onClick={e => { if ((e.target as Element).closest('.lh-goal,#lh-ready-sheet [data-testid^="lh-"]')) leaveHousehold(); }}>{world.ready}</div>}

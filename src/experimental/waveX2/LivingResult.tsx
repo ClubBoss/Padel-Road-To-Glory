@@ -93,7 +93,7 @@ import './livingResult.css';
 import { ResultHistoryLine } from '../livingCareer8/CareerLife';
 import { careerLifeEnabled, REACTION_ALIASES } from '../livingCareer8/lifeModel';
 import { RivalVoice, rivalAccent } from '../careerWorld/RivalVoice';
-import { rivalSetReaction } from '../careerWorld/rivalPresentation';
+import { rivalBreakthrough, rivalSetReaction } from '../careerWorld/rivalPresentation';
 import { recordedSets } from '../livingWorld7/worldModel';
 import { openSheet, Sheet } from '../careerWorld/Sheet';
 import '../careerWorld/calm.css';
@@ -1047,6 +1047,10 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
   // Career World: one screen, no scrolling. Score, reward, one piece of news and one button; everything else waits in Details.
   const calm = worldResult && premiumVisualResult;
   const noirScene = courtNoir && calm && !ru;
+  // One authoritative current set is also the source of the rivalry acknowledgement.
+  const roadWorld = noirScene && !problemText && !importedLeg && !rankedEvent ? careerInc?.world : undefined;
+  const roadFact = roadWorld && settledFact({ delta: state, result: liveRecord ? { source: 'live', record: liveRecord } : null });
+  const brokenLossRun = rivalBreakthrough(roadWorld, roadFact);
   const rivalRecord = recordedSets(state, reward.rival);
   const rivalVoice = noirScene && playedSetup && recordedScore && !reward.arenaEvent &&
     !state.tour?.active && !rankedEvent && !playedSetup.clubRevisitV1
@@ -1056,6 +1060,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
       titleDecided: Boolean(titleArt || (!reward.won && reward.champion && playedSetup.champion && !playedSetup.bo3Leg)),
       tieBreak: Boolean(terminalTie),
       firstRecordedWin: reward.won && rivalRecord?.won === 1 && rivalRecord.lost > 0,
+      brokenLossRun: playedSetup.champion || reward.champion ? undefined : brokenLossRun,
     }) : undefined;
   const resultRivalAccent = noirScene ? rivalAccent(reward.rival) : undefined;
   // The Details sheet begins with the same signed sporting review, not the
@@ -1073,8 +1078,6 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
   const readyContract=resultContract?.status==='ready' && onReviewContract ? resultContract : undefined;
   const visibleReaction = !readyContract && noirScene && reward.won && careerReaction?.kind !== 'rival' ? careerReaction : undefined;
   // One look at the career after this set: the road to this club's title, or the club that a title has just opened.
-  const roadWorld = noirScene && !problemText && !importedLeg && !rankedEvent ? careerInc?.world : undefined;
-  const roadFact = roadWorld && settledFact({ delta: state, result: liveRecord ? { source: 'live', record: liveRecord } : null });
   const clubWay = roadWorld && clubRoad(state, roadWorld, roadFact), opened = roadWorld && nextClub(state, roadFact);
   // On Court Noir defeat, fold any recommended counter-plan rematch directly into the single Rematch button so players never see two competing Rematch buttons.
   const mergedPlanRematch = noirScene && !reward.won && Boolean(immediateAction) && Boolean(onWorldFix) &&
@@ -1090,6 +1093,17 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
   const pointWaits = (newPoint || waitingPoints > 0) && unifiedAlphaVisualWorldEnabled();
   const itemNews = Boolean(firstGearId) || Boolean(spotlightDraw && (!spotlightDraw.duplicate || spotlightMerge?.kind === 'promoted'));
   const news = !calm ? undefined : sealed ? 'case' : itemNews ? 'item' : pointWaits ? 'point' : undefined;
+  // A visible ordinary earned gear reward is already behind its reveal. Show
+  // the existing cash/XP/PP strip first, before the optional wear/review action.
+  // First career win, sealed cases, titles, events and losses keep their order.
+  const earnedGearPayoffFirst = Boolean(noirScene && exactSource && playedSetup && !playedSetup.champion &&
+    !playedSetup.bo3Leg && !playedSetup.clubRevisitV1 && !reward.champion && !reward.arenaEvent && !rankedEvent &&
+    reward.won && !state.tour?.active && !prioritizeFirstWinGear && !sealed && spotlightId && news === 'item');
+  // An ordinary defeat can also earn PP. Give its three existing values the
+  // same readable strip without reordering coaching, points or the receipt.
+  const ordinaryLossPayoffStrip = Boolean(noirScene && exactSource && playedSetup && !playedSetup.champion &&
+    !playedSetup.bo3Leg && !playedSetup.clubRevisitV1 && !reward.champion && !reward.arenaEvent &&
+    !rankedEvent && !reward.won && !state.tour?.active);
   const athleteCadence = earnedXp !== undefined && nextXp !== undefined && <div className="club-result-athlete-cadence">
         <AthleteCadenceMeter xp={levelCadence?.xp ?? earnedXp} target={levelCadence?.target ?? nextXp}
           earned={levelCadence?.earned ?? rpgGain}
@@ -1434,7 +1448,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
   return (
     <div ref={dialog} onKeyDown={keyboardSafe ? keepFocus : undefined} className="x2-sheet-backdrop" role="dialog" aria-modal="true" aria-labelledby="x2-result-title">
       <section ref={adaptiveReceipt ? receiptSheet : undefined} className={`x2-sheet is-${tone} x6 beta-result living-result`} data-testid="unified-result" data-premium2={premium2 || undefined} data-wave1-art={wave1Art || undefined} data-source={reward.source} data-outcome={tone} data-result-recognition={arenaRecognition?.kind ?? (firstCareerWin ? 'first-win' : titleArt ? 'club-title' : undefined)} data-club-result={clubhouse || undefined} data-alpha-art={typeof location !== 'undefined' &&
-        unifiedAlphaEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)) || undefined} data-payoff-first={showPayoffBeforeReview || undefined} data-receipt-adaptive={adaptiveReceipt || undefined} data-first-win-gear={prioritizeFirstWinGear || undefined} data-premium-result-pilot={premiumVisualResult || undefined} data-calm={calm || undefined} data-court-noir-result={noirScene || undefined} data-news={news}>
+        unifiedAlphaEnabled(location.pathname,location.hostname,new URLSearchParams(location.search)) || undefined} data-payoff-first={showPayoffBeforeReview || undefined} data-receipt-adaptive={adaptiveReceipt || undefined} data-first-win-gear={prioritizeFirstWinGear || undefined} data-premium-result-pilot={premiumVisualResult || undefined} data-calm={calm || undefined} data-court-noir-result={noirScene || undefined} data-news={news} data-earned-gear-payoff={earnedGearPayoffFirst || undefined} data-ordinary-three-rewards={earnedGearPayoffFirst || ordinaryLossPayoffStrip || undefined} data-rival-breakthrough={brokenLossRun || undefined}>
         {resultVenueSrc && <img className="cn-result-venue-art" src={resultVenueSrc} alt="" aria-hidden="true" decoding="async" />}
         <div className="living-result-main" ref={adaptiveReceipt ? receiptBody : undefined} {...(adaptiveReceipt && !accessibleSummary ? { tabIndex: -1 } : undefined)} {...(accessibleSummary && {
           'data-testid': 'next-result-summary',
@@ -1513,10 +1527,11 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
             {clubWay && <ResultRoad road={clubWay} back={rematchPrize} />}
             {opened && <NextClubCard next={opened}>{titleDoorsCopy && <p className="cn-result-reaction living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind="title" data-first-champion-doors>{titleDoorsCopy}</p>}</NextClubCard>}
             {!clubWay && !opened && visibleReaction && <p className="cn-result-reaction living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind={visibleReaction.kind} data-first-champion-doors={Boolean(titleDoorsCopy)||undefined}>{titleDoorsCopy??visibleReaction.text}</p>}
+            {earnedGearPayoffFirst && earnedPayoff}
             {(!calm || news === 'item') && spotlight}
             {noirCasePayoff && earnedPayoff}
             {sealed && caseRow}
-            {premiumVisualResult && !unifiedRewardSpotlight && !noirCasePayoff && earnedPayoff}
+            {premiumVisualResult && !unifiedRewardSpotlight && !noirCasePayoff && !earnedGearPayoffFirst && earnedPayoff}
             {firstGearId && <button type="button" className={`x2-btn is-quiet${worldFirstReward ? " wf-first-gear" : ""}`} style={{minHeight:44,maxWidth:'100%',whiteSpace:'normal'}}
               data-testid="result-first-reward-jump" onClick={()=>{
                 const target=firstEarnedGear.current;
@@ -1533,7 +1548,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
               </> : <>{t('View earned gear','К полученной вещи')} · {archiveModelName(t,firstGearId,true)}</>}
             </button>}
             {wearPrize}
-            {premiumVisualResult && unifiedRewardSpotlight && !noirCasePayoff && earnedPayoff}
+            {premiumVisualResult && unifiedRewardSpotlight && !noirCasePayoff && !earnedGearPayoffFirst && earnedPayoff}
             {!premiumVisualResult && showPayoffBeforeReview && earnedPayoff}
             {calm ? <ResultWorld part="advice" planInCta={Boolean(mergedPlanRematch)} {...worldFacts} /> : setStory}
             {recoveryBeforePoint && pointCard}

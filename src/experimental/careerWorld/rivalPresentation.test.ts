@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { initializeFunctionalWorld, recordCareerWorld } from '../v10d/career';
-import { rivalEncounter, rivalIdentity, rivalSetReaction } from './rivalPresentation';
+import { rivalBreakthrough, rivalEncounter, rivalIdentity, rivalSetReaction } from './rivalPresentation';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { THREE_PAIR_CARDS } from '../liveSettlement/threePairRoster';
 
@@ -82,4 +82,21 @@ it('the newly voiced pairs also congratulate an actual first recorded win withou
   expect(new Set(lines).size).toBe(10);
   for (const line of lines) expect(line.length).toBeLessThanOrEqual(48);
   expect(rivalSetReaction('Unknown & Pair', facts)[1]).toBe('Well played. You got us this time.');
+});
+
+
+it('acknowledges only this exact ordinary live streak break and preserves title reactions', () => {
+  const facts = { won:true, games:[2,0] as const, titleDecided:false, firstRecordedWin:true, tieBreak:false };
+  const fact = {seq:8,live:true,rival:'Rafa & Bea',won:true,gamesFor:2,gamesAgainst:0,champion:false,ranked:false,veteran:false};
+  const memory={first:[4,0,1,2] as const,last:[8,1,2,0] as const,run:1,plans:{balanced:[1,2] as const},broke:[8,2] as const};
+  const world={seq:8,rivals:{'Rafa & Bea':memory}};
+  expect(rivalBreakthrough(world,fact)).toBe(2);
+  for(const wrong of [{...fact,seq:9},{...fact,rival:'Mia & Leo'},{...fact,won:false},{...fact,live:false},{...fact,champion:true},{...fact,ranked:true},{...fact,veteran:true},{...fact,gamesAgainst:1}])
+    expect(rivalBreakthrough(world,wrong)).toBeUndefined();
+  expect(rivalBreakthrough({...world,seq:9},fact)).toBeUndefined();
+  expect(rivalBreakthrough({seq:8,rivals:{'Rafa & Bea':{...memory,broke:[7,2]}}},fact)).toBeUndefined();
+  expect(rivalSetReaction(fact.rival,{...facts,brokenLossRun:2})).toEqual([0,'We won two straight. You swept us.']);
+  expect(rivalSetReaction(fact.rival,{...facts,games:[2,1],brokenLossRun:2})[1]).toBe('We won two straight. You came back.');
+  expect(rivalSetReaction('Inez & Dani',{...facts,titleDecided:true,brokenLossRun:2})).toEqual(rivalIdentity('Inez & Dani')?.title?.won);
+  expect(rivalSetReaction(fact.rival,{...facts,won:false,firstRecordedWin:false,brokenLossRun:2,games:[0,2]})).toEqual(rivalIdentity(fact.rival)?.playerLost);
 });

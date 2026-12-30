@@ -36,7 +36,7 @@ import { planMatchupRead, seasonEventReadiness } from '../careerWorld/matchupSco
 import { bringTool } from '../careerWorld/Tool';
 import { useSealedCases, veiled } from '../careerWorld/sealedCases';
 import { keepOwnSide, readOwnSide } from '../careerWorld/ownSide';
-import { DailyTasks, type DailyAction } from '../careerWorld/TaskViews';
+import { DailyTasks, nearDailyCourtTask, type DailyAction } from '../careerWorld/TaskViews';
 import { dailyName, type DailyRow } from '../careerWorld/daily';
 import { dailyDay,dailyContext,dailyOpen,rollDaily,tomorrowPreview } from '../careerWorld/daily';
 import { nextDayLoss,visibleReturnStreak } from '../careerWorld/returnStreak';
@@ -55,7 +55,7 @@ import { drillResult } from './trainingChoiceModel';
 import { keepCareer } from '../careerWorld/phoneCourt';
 import { TitleArt, CareerWorldPanel, OtherPairRow, personalOf, MoreFold, PairStory, RivalMemoryCard } from '../careerWorld/CareerWorld';
 import { careerGoals, chosen } from '../careerWorld/ambition';
-import { otherPair, type Fix } from '../careerWorld/coach';
+import { otherPair, ordinaryHomeRecovery, type Fix } from '../careerWorld/coach';
 import { ordinaryCoachStatus, unfold } from '../careerWorld/HomeRoom';
 import { GIVEN_AWAY, PEEL_CHAPTER, peelAfter } from '../careerWorld/Keepsake';
 import { careerPartnerEligible, usesTitleSeries } from '../v10d/career';
@@ -1947,7 +1947,13 @@ export function WaveX2CareerView({
   // Home says one new thing at a time: a closed case, else a new section unless the story step below asks for the same, else the line for next time.
   const freshSection = worldOpening.fresh[0]?.id, storyAsks = { gear: 'gear', lesson: 'mentors', partner: 'partner' }[worldChapter?.now?.kind as string];
   const beaten = !ru && !state.draft && !state.tour?.active ? otherPair(state, incremental?.inc.world, next?.rivalName) : undefined;
-  const homePair = beaten && <div className="cw-loss cw-other"><OtherPairRow pair={beaten} disabled={worldBlocked} onFix={prepareWorldSet} /></div>;
+  const homePrimary=homeIntent??next;
+  const homeRecovery=!ru&&!state.livingV1&&!worldBlocked&&!modal&&!competitionActive&&!crownSeries?.book?.active
+    ? ordinaryHomeRecovery(state,incremental?.inc.world,homePrimary):undefined;
+  const recoveryCue=homeRecovery?<div className="cw-loss cw-other" data-testid="cw-home-recovery">
+    <OtherPairRow pair={homeRecovery} compact disabled={worldBlocked} onFix={(fixes,keyboard)=>{closeSheets();prepareWorldSet(fixes,keyboard);}} />
+  </div>:undefined;
+  const homePair = !homeRecovery && beaten && <div className="cw-loss cw-other"><OtherPairRow pair={beaten} disabled={worldBlocked} onFix={prepareWorldSet} /></div>;
   // After a few sets in one sitting the line about tomorrow may lead: a home the bank finishes, or a set lost by one game, is worth more than a new section,
   // and any line is worth more than a section that has been standing here for sets.
   const nextLine = !ru && !state.draft && !returning.summary && incremental?.inc.world ? nextTimeOf({ state, rpg: convergence?.rpg, inc: incremental.inc, rival: homeRival, focus: chosen(incremental.inc) }) : undefined;
@@ -2906,7 +2912,8 @@ export function WaveX2CareerView({
       return;
     }
     if (['plan','revenge','newpair'].includes(row.k)) return;
-    return action('Match setup', keyboard => goFromControl('matchday',keyboard));
+    const near=nearDailyCourtTask(row)&&Boolean(matchdayIntent&&(row.k==='sets'||row.k==='games'||matchdayIntent.live||matchdayIntent.postCrownOrdinaryLive||matchdayIntent.lateLive));
+    return {...action('Match setup', keyboard => goFromControl('matchday',keyboard)),...(near?{nearCompletion:true,detail:`${detail} · ${row.have}/${row.n}`}:{})};
   }
   useEffect(() => {
     if (onReopen || tab !== 'home') setDrillOpen(false);
@@ -3207,7 +3214,8 @@ export function WaveX2CareerView({
             onEditPlayer={displayNameScope && incremental?.inc.world && !disabled && !pendingPlay && !onReopen && !problemText && !state.draft ? () => setHeroEdit(true) : undefined}
             activeCompetition={eventNow?<EventTicket event={eventNow} disabled={competitionDisabled} onGo={rankedOpen}/>:competitionActive?competitionCards():undefined}
             returnCue={returnCue}
-            returnInviteReady={Boolean(returnCue && returnEligible)}
+            returnInviteReady={Boolean(returnCue && returnEligible && returnLoss?.rival!==homePrimary?.rivalName)}
+            recoveryCue={recoveryCue}
             returnEntry={courtNoir&&!ru&&!living2&&Boolean(incremental?.inc.world)}
             returnPanel={homeLife && incremental && !state.draft && !tourShut ? <HomeReturnSummary courtNoir={courtNoir} roomEntry={courtNoir&&!ru&&!living2&&Boolean(incremental.inc.world)} rival={homeRival} cups={reputationCups} state={state} rpg={convergence?.rpg}
               inc={incremental.inc} act={incremental.act} returning={returning} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} t={t} ru={ru}

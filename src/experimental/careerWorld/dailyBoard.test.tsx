@@ -1,6 +1,6 @@
 import { renderToStaticMarkup as markup } from 'react-dom/server';
 import { expect, it } from 'vitest';
-import { DailyList } from './TaskViews';
+import { DailyList, chooseDailyAction, type DailyAction } from './TaskViews';
 import { weekOf, type DailyBlock, type DailyRow } from './daily';
 
 const day = 20_000;
@@ -67,4 +67,20 @@ it('keeps the next actual weekly threshold visible and does not promise more tas
   expect(text(html)).toContain('3 to next mark');
   expect(text(html)).toContain('6 tasks waiting');
   expect(text(html)).not.toContain('new tasks tomorrow');
+});
+
+
+it('suggests a nearly complete cumulative court task over a stale partner choice; never promises a new event', () => {
+  const b=board([task('partners',2,1),task('strokes',90,85),task('rally',20,19),task('drills',2,0)]);
+  const actionFor=(row:DailyRow):DailyAction=>({kind:row.k,label:row.k==='strokes'?'Match setup':'Existing route',detail:'Real task',nearCompletion:true,open:()=>{}});
+  const before=JSON.stringify(b);
+  expect(chooseDailyAction(b,actionFor)?.kind).toBe('strokes');
+  expect(chooseDailyAction(b,row=>row.k==='strokes'?undefined:actionFor(row))?.kind).toBe('partners');
+  expect(JSON.stringify(b)).toBe(before);
+});
+
+it('retains drill path when there is no near-complete cumulative task; partial single-set feats are not cumulative',()=>{
+  const b=board([task('points',40,5),task('rally',20,19),task('drills',2,0)]);
+  const actionFor=(row:DailyRow):DailyAction=>({kind:row.k,label:'Existing route',detail:'Real task',nearCompletion:true,open:()=>{}});
+  expect(chooseDailyAction(b,actionFor)?.kind).toBe('drills');
 });
