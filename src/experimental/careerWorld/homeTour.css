@@ -14,9 +14,10 @@
 .cn-homes figcaption strong { font: 650 24px/1.15 var(--cn-display, inherit); color: #f4f7f8; }
 .x2 .cn-homes-rail { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .x2 .cn-homes-rail > button { display: grid; place-items: center; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; color: #a9bfc0; cursor: pointer; }
-.cn-homes-rail span { display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid #3c5559; border-radius: 50%; font: 650 12px/1 var(--cn-body, inherit); }
+.cn-homes-rail span { position: relative; display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid #3c5559; border-radius: 50%; font: 650 12px/1 var(--cn-body, inherit); }
 .cn-homes-rail [data-reached] span { border-color: #8fe0c8; color: #8fe0c8; }
 .cn-homes-rail [aria-current] span { background: #f1d477; border-color: #f1d477; color: #14252b; }
+.cn-homes-rail .cn-homes-owned { position: absolute; top: -5px; right: -5px; box-sizing: content-box; padding: 2px; border: 1px solid #16252b; border-radius: 50%; background: #8fe0c8; color: #14252b; }
 .cn-homes-rail button:focus-visible span { outline: 3px solid #fff4d6; outline-offset: 2px; }
 .x2 .cn-homes-next { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; }
 /* Decor is tried on in the real room before any money is spent. */
