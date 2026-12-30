@@ -25,6 +25,7 @@ import { settleDeal, validDeals, validThings, type Deals, type Things } from './
 import { closedGap } from './moments';
 import { lostLead, remember, slumpAfter, validSaid, voiceFor, type Said } from './voices';
 import { LESSONS, lessonById, lessonOpen, type LessonId } from './lessons';
+import { validReturnStreak, type ReturnStreak } from './returnStreak';
 import { dailyDay, dailyOpen, readCourtFacts, rollDaily, settleDaily, validDaily, validWeeklyReturn, type WeeklyReturn, type CourtFacts, type DailyBlock } from './daily';
 
 /**
@@ -105,6 +106,8 @@ export type WorldBlock = {
   daily?: DailyBlock;
   /** Ordinary career activity, starting only from verified future sets. Old saves may omit it. */
   weeklyActivityV1?: WeeklyReturn;
+  /** Never present outside isolated return-streak TEST. */
+  returnStreakV1?: ReturnStreak;
 };
 /** A set worth remembering with one partner. */
 export type PairSet = readonly [seq: number, rival: string, won: 0 | 1, gamesFor: number, gamesAgainst: number];
@@ -345,6 +348,7 @@ export function validWorld(raw: unknown, matchSeq = Number.MAX_SAFE_INTEGER): ra
     new Set(w.titles.map(t => t[0])).size !== w.titles.length || !rising(w.titles, 1, false)) return false;
   if (!w.lessons.every(l => Array.isArray(l) && l.length === 2 && lessonById(l[0]) && seqOk(l[1])) || new Set(w.lessons.map(l => l[0])).size !== w.lessons.length || !rising(w.lessons, 1, true)) return false;
   if (w.daily !== undefined && !validDaily(w.daily, w.seq)) return false;
+  if (w.returnStreakV1 !== undefined && !validReturnStreak(w.returnStreakV1, w.seq)) return false;
   if (w.weeklyActivityV1 !== undefined && !validWeeklyReturn(w.weeklyActivityV1, w.seq)) return false;
   if (w.ambition !== undefined && (typeof w.ambition !== 'string' || w.ambition.length > 80)) return false;
   if (!validMoments(w) || w.crown !== undefined && !validCrown(w.crown, w.seq) || w.guests !== undefined && !validGuests(w.guests, w.crown?.n ?? 0)) return false;

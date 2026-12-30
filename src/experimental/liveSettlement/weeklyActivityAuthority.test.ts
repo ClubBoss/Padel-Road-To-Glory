@@ -9,8 +9,8 @@ import { CANDIDATE_SLOT, encodeCandidate } from './candidateSave';
 import { careerFiles } from './careerFile';
 import { preparedLiveSetup } from './deltaAdapter';
 import { LiveMatchRecorder } from './record';
-const make = (a: MemoryAuthority, weekly: boolean, living=false) => new CandidateCareer(a,true,true,
-  incExtension('phase2-200',2,'rpg3',true,true,true,living,weekly),true,false,{
+const make = (a: MemoryAuthority, weekly: boolean, living=false, streak=false) => new CandidateCareer(a,true,true,
+  incExtension('phase2-200',2,'rpg3',true,true,true,living,weekly,streak),true,false,{
     ...careerOptions,economyPilot:true,incremental3:true,upgradeTarget:2,
     a633Career:2,clubRevisit:true,premiumJourney:3,controlJourney:true,visionLongTerm:7,rankedRosterPolicy:2,partnerGrowthV1:1,
     unifiedPremiumTestV1:1,unifiedCareerWorldV1:1,club4ChangeoverV1:1,racketRolesV1:1,rarityOverlapV1:1,worldDrawV1:1,regionalRotationV1:1,manualServiceCareer:6,
@@ -95,4 +95,31 @@ it('restores actual old/new ordinary files both ways without changing identity o
  expect(back).not.toHaveProperty('problem');if('problem' in back)throw Error(back.problem);
  expect(await oldFiles.restore(back)).toBe(true);
  expect((await old.open()).save).toEqual(next.save);
+});
+
+it('isolates the fresh return-streak TEST, credits actual completed sets and never changes sports or economy',async()=>{
+ const a=new MemoryAuthority(),b=new MemoryAuthority(),test=make(a,true,false,true),normal=make(b,true);
+ const opened=await test.open(start);await normal.open(start);
+ expect(world(opened.save).returnStreakV1).toEqual({v:1,lastSeq:0,streak:0,best:0});
+ const x=await play(test,start),y=await play(normal,start);
+ expect(x.save.delta).toEqual(y.save.delta);expect(x.save.rpg).toEqual(y.save.rpg);expect(x.save.result).toEqual(y.save.result);
+ const {returnStreakV1,...rest}=world(x.save);
+ expect(returnStreakV1).toMatchObject({lastSeq:1,streak:1,best:1});
+ expect({...(x.save as IncSave).inc,world:rest}).toEqual((y.save as IncSave).inc);
+ const xRow=await a.read(CANDIDATE_SLOT),yRow=await b.read(CANDIDATE_SLOT);
+ expect(normal.readForeign(xRow!.payload)).toBeNull();
+ expect(test.readForeign(yRow!.payload)).toBeNull();
+ const testFiles=careerFiles(test,'isolated_return_streak_test_v1','test',()=>{},empty),normalFiles=careerFiles(normal,'normal','test',()=>{},empty);
+ const testCopy=await testFiles.save(),normalCopy=await normalFiles.save();
+ expect(testCopy.name).toMatch(/^padel-return-test-/);
+ expect(JSON.parse(testCopy.text).kind).toBe('padel-return-test-career');
+ expect(JSON.parse(normalCopy.text).kind).toBe('padel-career');
+ expect(normalFiles.read(testCopy.text)).toHaveProperty('problem');expect(testFiles.read(normalCopy.text)).toHaveProperty('problem');
+ expect(testFiles.read(testCopy.text)).not.toHaveProperty('problem');
+ const sameDay=await play(test,start);expect(world(sameDay.save).returnStreakV1).toMatchObject({streak:1,best:1,lastSeq:2});
+ const oneMiss=await play(test,start+2*d);expect(world(oneMiss.save).returnStreakV1).toMatchObject({streak:2,best:2,lastSeq:3});
+ const twoMiss=await play(test,start+5*d);expect(world(twoMiss.save).returnStreakV1).toMatchObject({streak:1,best:2,lastSeq:4});
+ expect(world(twoMiss.save).weeklyActivityV1?.days).toHaveLength(3);
+ const advanced=await test.writeSnapshot(twoMiss,{type:'advance',now:start+6*d});
+ expect(advanced.status).toBe('applied');if(advanced.status==='applied')expect(world(advanced.snapshot.save).returnStreakV1).toEqual(world(twoMiss.save).returnStreakV1);
 });

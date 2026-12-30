@@ -62,3 +62,14 @@ test('the packaged local court chooses the observed stroke and bounded held aim,
     expect([q.get('flightRead'),q.get('aimRead'),q.get('guide')]).toEqual(['comet','range','off']);
   }
 });
+test('return streak TEST is explicit loopback only and cannot displace remembered ordinary or Living profile',()=>{
+ const marked = it => new URLSearchParams(it.page.search).get('returnStreakTest');
+ const local=open('http://127.0.0.1:8999/?returnStreakTest=1',{career:'living'});
+ expect(marked(local)).toBe('1');
+ expect(local.shown).toBe('/?returnStreakTest=1&lang=en');
+ expect(new URLSearchParams(local.page.search).has('livingHomeV1')).toBe(false);
+ for(const path of ['https://game.example/?returnStreakTest=1','http://127.0.0.1/?returnStreakTest=1&returnStreakTest=1','http://127.0.0.1/?career=living&returnStreakTest=1','http://127.0.0.1/']){
+  expect(marked(open(path))).toBeNull();
+ }
+ expect(new URLSearchParams(open('http://127.0.0.1/',{career:'living'}).page.search).get('livingHomeV1')).toBe('1');
+});

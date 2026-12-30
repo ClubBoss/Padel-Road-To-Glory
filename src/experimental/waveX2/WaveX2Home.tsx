@@ -120,12 +120,14 @@ export function WaveX2Home({
   clubGoalLine,
   crownSeriesResume,
   displayName, athleteKitColor, onEditPlayer,
-  returnPanel, returnEntry = false, activeCompetition, competitionEntry, onChooseOpponent,
+  returnPanel, returnEntry = false, returnCue, activeCompetition, competitionEntry, onChooseOpponent,
 }: {
   /** Opens Matchday with this lawful opponent preselected; it never starts the match. */
   onChooseOpponent?: (choice: MatchChoice, keyboard: boolean) => void;
   /** Unified Closed Alpha: the optional return summary, shown above the next match. */
   returnPanel?: ReactNode;
+  /** Isolated return TEST: one optional next-day invitation or factual preview. */
+  returnCue?: ReactNode;
   /** EN room-first return has a voluntary entry rather than a nested recent-activity card. */ returnEntry?: boolean;
   /** The existing active event card replaces the otherwise misleading ordinary ticket. */
   activeCompetition?: ReactNode;
@@ -790,6 +792,7 @@ export function WaveX2Home({
         <div className="pv-home-reward-action" data-testid="pv-home-reward-action">{rewardActions}</div>}
       {noir && !compactCase && world?.reward}
       {roomFirst ? <div className="cn-home-secondary">
+        {returnCue}
         {returnEntry&&returnPanel}
         <button type="button" className="cn-home-actions" data-testid="cn-home-actions" data-attention={firstDoors || noirSpReady || undefined} aria-haspopup="dialog" onClick={() => openSheet(householdSheet.current)}>
           <House size={19} aria-hidden="true"/><strong>Home activities</strong>

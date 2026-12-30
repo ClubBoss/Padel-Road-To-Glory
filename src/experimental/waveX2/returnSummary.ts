@@ -1,3 +1,4 @@
+import { returnStreakTest } from '../careerWorld/returnStreak';
 import { formatCashCents } from '../../core/economy/ledger';
 import { AXES } from '../v10c/development';
 import { ATHLETE_RANKS, PARTNER_RANK_NAMES, partnerFirstName } from './careerLegacy';
@@ -39,7 +40,7 @@ const RANK_AXES = ['power', 'agility', 'control', 'endurance'] as const;
 export const RETURN_AWAY_MS = 15 * 60_000;
 export type ReturnSlot = 'seen' | 'session';
 /** 'seen' follows every saved change; 'session' is the career as it stood when the current session began. */
-export const returnSnapshotKey = (id: string, slot: ReturnSlot = 'seen') => `padel:return-summary-v1:${slot}:${id}`;
+export const returnSnapshotKey = (id: string, slot: ReturnSlot = 'seen') => `padel:return-summary-v1:${returnStreakTest()?'return-test:':''}${slot}:${id}`;
 
 export function returnSnapshot(id: string, at: number, state: DeltaState, rpg: RpgState | undefined, inc: IncState | undefined): ReturnSnapshot {
   const peak = peakMastery(state, inc);
