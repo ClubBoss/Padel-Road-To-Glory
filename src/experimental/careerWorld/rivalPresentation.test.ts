@@ -2,6 +2,8 @@ import { expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { initializeFunctionalWorld, recordCareerWorld } from '../v10d/career';
 import { rivalEncounter, rivalIdentity, rivalSetReaction } from './rivalPresentation';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
+import { THREE_PAIR_CARDS } from '../liveSettlement/threePairRoster';
 
 it('tells a fresh meeting from a rematch and avoids guessing history on imported careers', () => {
   const fresh = initializeFunctionalWorld(createArchiveCareer(1000, 'sport-stable'));
@@ -30,4 +32,54 @@ it('distinguishes decisive titles, tight sets and a first recorded win after def
   expect(rivalSetReaction(rival, { ...facts, firstRecordedWin: true })[1]).toContain('this time');
   expect(rivalSetReaction('Inez & Dani', { ...facts, titleDecided: true, games: [3, 2] })).toEqual(rivalIdentity('Inez & Dani')?.title?.won);
   expect(rivalSetReaction('Unknown & Pair', facts)[1]).toBe('Good set. Thanks for playing.');
+});
+
+it('voices every actual fixed club pair, including later clubs and the four marked roster extras', () => {
+  const canonical = FRONTIERS.flatMap(f => [...f.ordinaryRivals.map(r => r.name), f.champion.name]);
+  const names = [...canonical, ...THREE_PAIR_CARDS.map(card => card.name)];
+  expect(new Set(names).size).toBe(16);
+  const facts = { won: true, games: [3, 0] as const, titleDecided: false, firstRecordedWin: false, tieBreak: false };
+  const fresh = initializeFunctionalWorld(createArchiveCareer(1000, 'sport-stable'));
+  const variants = names.map(name => {
+    const identity = rivalIdentity(name);
+    expect(identity, name).toBeDefined();
+    expect(identity!.accent).toMatch(/^#[0-9a-f]{6}$/i);
+    const imported = { ...fresh, matchSeq: 20 };
+    const recorded = { ...imported, matchSeq: 21, world: recordCareerWorld(imported, name, false, false) };
+    const recordedBefore = JSON.stringify(recorded);
+    expect(rivalEncounter(imported, name)).toEqual({ history: undefined, speech: identity!.opening });
+    expect(rivalEncounter(recorded, name, [21, 0, 1, 2])).toEqual({
+      history: 'They lead 1–0 · last set lost 1–2', speech: identity!.rematch,
+    });
+    expect(JSON.stringify(recorded)).toBe(recordedBefore);
+    expect(rivalSetReaction(name, facts)).toEqual(identity!.playerWon);
+    expect(rivalSetReaction(name, { ...facts, won: false, games: [0, 3] })).toEqual(identity!.playerLost);
+    expect(rivalSetReaction(name, { ...facts, games: [3, 2] })).toEqual(identity!.close);
+    expect(rivalSetReaction(name, { ...facts, won: false, games: [2, 3] })).toEqual(identity!.close);
+    for (const speech of [identity!.opening, identity!.rematch, identity!.playerWon, identity!.playerLost, identity!.close]) {
+      expect(speech[1].length, name).toBeLessThanOrEqual(48);
+      expect(name.split(' & ')[speech[0]]).toBeTruthy();
+    }
+    return identity!;
+  });
+  for (const key of ['opening', 'rematch', 'playerWon', 'playerLost', 'close'] as const) {
+    expect(new Set(variants.map(identity => identity[key][1])).size, key).toBe(16);
+  }
+  for (const { champion } of FRONTIERS) {
+    expect(rivalSetReaction(champion.name, { ...facts, titleDecided: true })).toEqual(rivalIdentity(champion.name)?.title?.won);
+    expect(rivalSetReaction(champion.name, { ...facts, titleDecided: true, won: false })).toEqual(rivalIdentity(champion.name)?.title?.lost);
+  }
+  // A truly unknown/generated pair must not be assigned an invented character or history.
+  expect(rivalIdentity('Unknown & Pair')).toBeUndefined();
+  expect(rivalEncounter({ ...fresh, matchSeq: 12 }, 'Unknown & Pair')).toEqual({ history: undefined, speech: undefined });
+});
+
+it('the newly voiced pairs also congratulate an actual first recorded win without a generic repeat', () => {
+  const names = [...FRONTIERS.slice(2).flatMap(f => [...f.ordinaryRivals.map(r => r.name), f.champion.name]), ...THREE_PAIR_CARDS.map(card => card.name)];
+  const facts = { won: true, games: [3, 2] as const, titleDecided: false, firstRecordedWin: true, tieBreak: false };
+  for (const name of names) expect(rivalIdentity(name)!.rematch[1].length).toBeLessThanOrEqual(25);
+  const lines = names.map(name => rivalSetReaction(name, facts)[1]);
+  expect(new Set(lines).size).toBe(10);
+  for (const line of lines) expect(line.length).toBeLessThanOrEqual(48);
+  expect(rivalSetReaction('Unknown & Pair', facts)[1]).toBe('Well played. You got us this time.');
 });

@@ -264,12 +264,12 @@ function FirstGlassPractice({ next, t, ru }: {next:NonNullable<LivingResultProps
   </section>;
 }
 
-function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo, onCounterPreparation, counterPractice, ranked, lessonEnabled, preciseWallLesson, onLessonTraining, rankedFollowup }: {
+function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo, onCounterPreparation, counterPractice, ranked, lessonEnabled, preciseWallLesson, onLessonTraining, rankedFollowup, openInitially = false }: {
   live: LiveMatchRecord; t: T; ru:boolean; lateTactical?: PostCrownTacticalActions; sameMateo?: boolean; onCounterPreparation?: LivingResultProps['onCounterPreparation']; counterPractice?:CounterPracticeProjection;
-  ranked?:{ordinal:number;cup:boolean}; lessonEnabled?:boolean; preciseWallLesson?:boolean; onLessonTraining?:()=>void; rankedFollowup?:RankedCupPreparation;
+  ranked?:{ordinal:number;cup:boolean}; lessonEnabled?:boolean; preciseWallLesson?:boolean; onLessonTraining?:()=>void; rankedFollowup?:RankedCupPreparation; openInitially?:boolean;
 }) {
-  const [open, setOpen] = useState(false);
-  const [review, setReview] = useState<ReturnType<typeof reviewClubLiveSet> | null>();
+  const [open, setOpen] = useState(openInitially);
+  const [review, setReview] = useState<ReturnType<typeof reviewClubLiveSet> | null>(()=>openInitially ? reviewClubLiveSet(live,t,Boolean(lateTactical),ranked) ?? null : undefined);
   const id = useId();
   const changed = live.setup.unifiedAlphaV1===1 ? live.changeover?.plan : undefined;
   type Drill = {contactDrill:'glass'|'volley';partnerRole?:never} | {partnerRole:PartnerWarmupRole;contactDrill?:never};
@@ -293,9 +293,10 @@ function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo, onCounte
       data-testid="result-review-final-point" aria-expanded={open} aria-controls={open ? id : undefined}
       onClick={toggle}>
       {open ? (lateTactical ? t('Hide tactical review','Скрыть разбор') : t('Hide final point', 'Скрыть последнее очко'))
-        : (ranked ? t('Review set and final point','Разобрать сет и последнее очко') : lateTactical || changed || onCounterPreparation ? t('Review final point and tactics','Разбор последнего очка и тактики') : t('Review final point', 'Разобрать последнее очко'))}
+        : (ranked ? t('Review set and final point','Разобрать сет и последнее очко') : !ru && counterPractice && onCounterPreparation ? 'Review tactics and rehearse' : lateTactical || changed || onCounterPreparation ? t('Review final point and tactics','Разбор последнего очка и тактики') : t('Review final point', 'Разобрать последнее очко'))}
     </button>
     {open && <div id={id} className="living-result-note" data-testid="result-final-point-details" aria-live="polite">
+      {review && onCounterPreparation && <ResultCounterPreparation live={live} review={review} open={onCounterPreparation} practice={counterPractice?{project:counterPractice,start:(offer,keyboard)=>setCounterDrill({offer,keyboard})}:undefined} t={t}/>}
       {review?.final ? <><strong>{review.final.title}</strong>{review.final.detail && <div>{review.final.detail}</div>}</>
         : t('Point details unavailable for this set.', 'Разбор очка для этого сета недоступен.')}
       {rankedFollowup && review?.final && <button type="button" className="x2-btn is-quiet" style={{minHeight:44}}
@@ -332,7 +333,6 @@ function ResultFinalPointReview({ live, t, ru, lateTactical, sameMateo, onCounte
             `Контакты на приёме: ${role.returns} · Удары после стекла: ${role.glass}`)}</dd>
         </Fragment>)}</dl>
       </section>}
-      {review && onCounterPreparation && <ResultCounterPreparation live={live} review={review} open={onCounterPreparation} practice={counterPractice?{project:counterPractice,start:(offer,keyboard)=>setCounterDrill({offer,keyboard})}:undefined} t={t}/>}
       {!lateTactical && review && (() => {
         const debrief = setSportingDebriefLines(review.readout, live.setup.rivalName, t);
         return debrief ? <section data-testid="result-sporting-breakdown">
@@ -824,7 +824,10 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
   const showPayoffBeforeReview = Boolean(exactSource && playedSetup?.unifiedAlphaV1===1 && !reward.champion && !reward.arenaEvent);
   const glassReview = firstGlassPractice && inspectFinal && playedVenue?.index===0 && state.matchSeq===1 &&
     <FirstGlassPractice key={inspectFinal.matchId} next={firstGlassPractice} t={t} ru={ru} />;
-  const pointReview = inspectFinal && <ResultFinalPointReview key={`${inspectFinal.matchId}:${ru}`} live={inspectFinal} t={t} ru={ru} lateTactical={lateTactical}
+  const [detailsSeen, setDetailsSeen] = useState(false);
+  const directCounterReview = Boolean(detailsSeen && courtNoir && worldResult && premiumVisualResult && !ru && !reward.won &&
+    !reward.champion && !reward.arenaEvent && inspectFinal?.setup.unifiedAlphaV1===1 && onCounterPreparation && counterPractice);
+  const pointReview = inspectFinal && <ResultFinalPointReview key={`${inspectFinal.matchId}:${ru}:${directCounterReview}`} openInitially={directCounterReview} live={inspectFinal} t={t} ru={ru} lateTactical={lateTactical}
       ranked={rankedReview||undefined} rankedFollowup={rankedReview&&!rankedEvent?.active&&!busy&&!problemText?rankedEvent?.followup:undefined} lessonEnabled={lessonEnabled} preciseWallLesson={premiumVisualResult} onLessonTraining={rankedReview&&!rankedEvent?.active&&!busy&&!problemText?onTrain:undefined}
       onCounterPreparation={inspectFinal.setup.unifiedAlphaV1===1 && !reward.champion && !reward.arenaEvent ? onCounterPreparation : undefined}
       counterPractice={inspectFinal.setup.unifiedAlphaV1===1 && !reward.champion && !reward.arenaEvent ? counterPractice : undefined}
@@ -1002,7 +1005,6 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
     </div>
   );
   const isNoirResult = Boolean(courtNoir && worldResult && premiumVisualResult && !ru);
-  const [detailsSeen, setDetailsSeen] = useState(false);
   const sportFacts = useMemo(() => {
     return detailsSeen && isNoirResult && setSummaryFacts && liveRecord ? setSportFacts(liveRecord) : undefined;
   }, [detailsSeen, isNoirResult, setSummaryFacts, liveRecord]);
@@ -1608,9 +1610,10 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
         {calm && <Sheet id="cw-result-details" title="Set details" ref={details}>
           {noirScene ? <>
             {focusedDebrief && <section className="road12-result-review" data-testid="road12-result-review" aria-label="Match review">
+              {directCounterReview && pointReview}
               {openingSetupNote}
               {setSummary}
-              {pointReview}
+              {!directCounterReview && pointReview}
             </section>}
             <MatchDisclosure title={inspectFinal ? 'Set story & replay' : 'Set story'} id="road8-rally-report">{setStory}</MatchDisclosure>
             <MatchDisclosure title="Rewards &amp; progress" id="road8-receipts">

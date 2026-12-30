@@ -10,6 +10,7 @@ type RivalIdentity = {
   playerWon: PairSpeech;
   playerLost: PairSpeech;
   close: PairSpeech;
+  firstWin?: PairSpeech;
   title?: { won: PairSpeech; lost: PairSpeech };
 };
 
@@ -66,6 +67,98 @@ const identities: Readonly<Record<string, RivalIdentity>> = {
     close: [1, 'Give me a second. That was tight.'],
     title: { won: [0, 'Congratulations. The title’s yours.'], lost: [0, 'That’s ours. Thank you for the set.'] },
   },
+  'Marcos & Elena': {
+    accent: '#a6d9c0',
+    opening: [1, 'Marcos, less talk. More padel.'],
+    rematch: [0, 'Elena, no speeches.'],
+    playerWon: [0, 'Fair enough. That was good padel.'],
+    playerLost: [1, 'Marcos, save the victory speech.'],
+    close: [0, 'Now can we talk?'],
+    firstWin: [1, 'No excuses, Marcos. They got us.'],
+  },
+  'Nadia & Victor': {
+    accent: '#a5c9f2',
+    opening: [0, 'Hello! Victor, your turn to smile.'],
+    rematch: [1, 'Back through the glass.'],
+    playerWon: [1, 'Well played. We owe you a handshake.'],
+    playerLost: [0, 'Victor, now you can smile.'],
+    close: [1, 'A minute to catch my breath, please.'],
+    firstWin: [0, 'Smile, Victor. They earned that one.'],
+  },
+  'Valeria & Tomas': {
+    accent: '#efadb9',
+    opening: [0, 'Tomas, let the score do the talking.'],
+    rematch: [1, 'Back. No predictions.'],
+    playerWon: [0, 'And that’s your set. Nice one.'],
+    playerLost: [1, 'That’s it. No commentary needed.'],
+    close: [0, 'Can we take a short break now?'],
+    firstWin: [1, 'That’s a score worth talking about.'],
+    title: { won: [0, 'New champion. That says it all.'], lost: [1, 'Title stays here. Good set.'] },
+  },
+  'Bruno & Alba': {
+    accent: '#f0bb9b',
+    opening: [0, 'Alba, ready? I can’t stand still.'],
+    rematch: [1, 'Bruno, let’s play.'],
+    playerWon: [0, 'All right! You had the better set.'],
+    playerLost: [1, 'Good set. Still got some energy?'],
+    close: [0, 'Okay, now I can stand still.'],
+    firstWin: [1, 'That’s more like it! Well played.'],
+  },
+  'Santi & Clara': {
+    accent: '#bfc4fc',
+    opening: [0, 'Clara, one point at a time.'],
+    rematch: [1, 'One point at a time.'],
+    playerWon: [1, 'Well done. We have work to do.'],
+    playerLost: [0, 'Good set. Nothing more to say.'],
+    close: [1, 'There wasn’t much in that.'],
+    firstWin: [0, 'You took it point by point. Well done.'],
+  },
+  'Helena & Marco': {
+    accent: '#e8c28e',
+    opening: [0, 'Marco, rackets? Balls? Right. Ready.'],
+    rematch: [1, 'Skip the checklist.'],
+    playerWon: [0, 'I’ll put that down as a good set.'],
+    playerLost: [1, 'Good set. Now we can pack up.'],
+    close: [0, 'Well, that wasn’t a tidy ending.'],
+    firstWin: [1, 'Put that one on the list, Helena.'],
+    title: { won: [0, 'Your name belongs on that trophy.'], lost: [0, 'Marco, leave room for the trophy.'] },
+  },
+  'Gala & Ivo': {
+    accent: '#f4bd8c',
+    opening: [0, 'Ivo, ready? Let’s not keep them.'],
+    rematch: [1, 'Back for more? Come on.'],
+    playerWon: [0, 'You got us. Good stuff!'],
+    playerLost: [1, 'That was fun. See you at the net.'],
+    close: [1, 'I could do with a chair.'],
+    firstWin: [0, 'There it is! That’s your set.'],
+  },
+  'Eva & Pablo': {
+    accent: '#c5dda4',
+    opening: [0, 'Pablo, say hello. We’ve got time.'],
+    rematch: [1, 'Hello again. Shall we?'],
+    playerWon: [1, 'Nicely done. Thanks for the set.'],
+    playerLost: [0, 'Good set. Water, Pablo?'],
+    close: [0, 'My water can wait. Handshake first.'],
+    firstWin: [1, 'You earned that. Enjoy it.'],
+  },
+  'Lara & Teo': {
+    accent: '#f8aaaa',
+    opening: [1, 'Lara, I’m ready if you are.'],
+    rematch: [0, 'Court’s calling, Teo.'],
+    playerWon: [0, 'All yours today. Good fight.'],
+    playerLost: [1, 'Nice set. That deserves a fist bump.'],
+    close: [0, 'My heart’s still on court.'],
+    firstWin: [1, 'You made it count this time. Respect.'],
+  },
+  'Irene & Omar': {
+    accent: '#9bded4',
+    opening: [1, 'Irene, you say hello. I’ll stretch.'],
+    rematch: [0, 'Same glass. Fresh balls.'],
+    playerWon: [1, 'You got through us. Well played.'],
+    playerLost: [0, 'Good set. Still friends, Omar?'],
+    close: [1, 'Irene, remind me to stretch again.'],
+    firstWin: [0, 'That one’s yours. No getting it back.'],
+  },
 };
 
 export function rivalIdentity(name: string): RivalIdentity | undefined {
@@ -102,7 +195,7 @@ export function rivalSetReaction(name: string, facts: {
   const close = facts.tieBreak || (Math.min(near, far) >= 1 && Math.abs(near - far) === 1);
   if (facts.titleDecided) return (facts.won ? identity?.title?.won : identity?.title?.lost)
     ?? (facts.won ? [0, 'Congratulations. You earned the title.'] : [0, 'Good set. Thanks for playing.']);
-  if (facts.firstRecordedWin) return [0, 'Well played. You got us this time.'];
+  if (facts.firstRecordedWin) return identity?.firstWin ?? [0, 'Well played. You got us this time.'];
   if (close) return identity?.close ?? [1, 'That was close. Good set.'];
   return (facts.won ? identity?.playerWon : identity?.playerLost) ?? [0, 'Good set. Thanks for playing.'];
 }

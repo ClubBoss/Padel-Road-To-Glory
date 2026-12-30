@@ -35,7 +35,7 @@ import { isCombinedRpgMark } from './heroMasteryV1';
 import { d23RivalProfileBrief } from './d23RivalAdapter';
 import { gameOneChangeoverSummary, summarizeLivePoints, type LiveSetReadout } from './liveMatchReadout';
 import { readHighContrastCourt, writeHighContrastCourt } from './courtContrastPref';
-import { MOVE_FRACTION, movementZone, readAimOnLeft, writeAimOnLeft } from './touchLayout';
+import { MOVE_FRACTION, movementZone, practiceUsesAimPreference, readAimOnLeft, writeAimOnLeft } from './touchLayout';
 import { courtPreferenceNotice } from './courtPreferenceContinuity';
 import { sportingWarmupPoint, sportingWarmupRally, sportingWarmupSummary, servedSportingWarmup, MAX_PRACTICE_RALLY_ORDINAL, type SportingWarmupFeed } from './sportingWarmup';
 import { a633CareerRiskVisible, a633HoldingSlowsMovement, heldPreparationAim, isA633CareerFeedback, heldPreparationVisible, preparationTenth, preparedOverheadContact, reachPrepCue, reachPrepFeedbackEnabled, visibleReachPrepCue, type ReachPrepCue } from './reachPrepFeedback';
@@ -514,7 +514,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const partnerRole = personalWarmup ? disposable.partnerRole : undefined;
   const contactDrill = personalWarmup ? disposable.contactDrill : undefined;
   const shotDrill = personalWarmup && disposable.onShotStar ? contactDrill : undefined, academyShot = shotDrill === 'lob' || shotDrill === 'smash' ? shotDrill : undefined;
-  const [shotStar, setShotStar] = useState(Boolean(personalWarmup && disposable.shotStar)), giveShotStar = useRef<(() => void) | undefined>(undefined);
+  const learnedShot = useRef(Boolean(personalWarmup && disposable.shotStar));
+  const [shotAttempt, setShotAttempt] = useState({ earned: false, previouslyLearned: learnedShot.current });
+  const giveShotStar = useRef<(() => void) | undefined>(undefined);
   giveShotStar.current = personalWarmup ? disposable.onShotStar : undefined;
   const clubExhibition = disposable?.kind === 'club-exhibition';
   const quickMatch=clubExhibition&&disposable?.loaded.quickMatchV1===1;
@@ -749,7 +751,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     ['1','2','3','4','5','6'].includes(params().get('manualServiceCareer1') ?? ''));
   // A V5 rehearsal reads the same handedness preference, but exposes no
   // settings write or match authority. Its directional input stays familiar.
-  const samePracticeLayout = sportingPractice && (disposable?.loaded.setup.manualServiceCareerV1===5 || disposable?.loaded.setup.manualServiceCareerV1===6);
+  const samePracticeLayout = practiceUsesAimPreference(sportingPractice, disposable?.loaded.setup.manualServiceCareerV1, shotDrill);
   const [prefersAimOnLeft,setPrefersAimOnLeft] = useState(() => (touchLayoutEnabled || localCourtPreferences || samePracticeLayout) && readAimOnLeft());
   const aimOnLeft = (touchLayoutEnabled || samePracticeLayout) && prefersAimOnLeft;
   const aimOnLeftRef = useRef(aimOnLeft);
@@ -1268,6 +1270,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     function begin(scenario: SportingWarmupFeed, opts: { match: boolean; keepScore: boolean; set?: boolean; academyRun?: AcademyMode }) {
       {
         if (!pack) return;
+        if (shotDrill) setShotAttempt({ earned: false, previouslyLearned: learnedShot.current });
         netTimer.end(); // An unfinished rally is played again from its serve.
         const same = opts.keepScore;
         assist.resetRally();delete court.dataset.handoffPulse;
@@ -1737,7 +1740,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           } else {
             const run = display.academyRun;
             let academyResult: PracticeHud['academyResult'];
-            if (shotDrill && (shotDrill === 'glass' ? advanceGlassMastery(0, point) : shotDrill === 'volley' ? advanceVolleyMastery(0, point) : advanceAcademyShot(shotDrill, 0, point))) { setShotStar(true); giveShotStar.current?.(); }
+            if (shotDrill) {
+              const earned = Boolean(shotDrill === 'glass' ? advanceGlassMastery(0, point) : shotDrill === 'volley' ? advanceVolleyMastery(0, point) : advanceAcademyShot(shotDrill, 0, point));
+              setShotAttempt({ earned, previouslyLearned: learnedShot.current });
+              if (earned) { learnedShot.current = true; giveShotStar.current?.(); }
+            }
             if (academy && run) {
               const evidence = assessBackGlass(point.events);
               if (!evidence) academyResult = 'missed';
@@ -2048,7 +2055,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     'High ball: move into position, then hold your aim. The incoming ball decides the shot.',
     'Высокий мяч: займите позицию и удерживайте прицел. Тип удара зависит от мяча.',
   ) : undefined;
-  const rehearsalHelp = shotDrill ? 'Aim on the right side of the screen. The first hit counts.' : a633OverheadHelp ?? (pairPlan ? translated('Watch where Mateo covers when the opponents hit back. Try both team plans on the same feed.',
+  const rehearsalHelp = shotDrill ? `Aim on the ${aimOnLeft ? 'left' : 'right'} side. The first hit counts.` : a633OverheadHelp ?? (pairPlan ? translated('Watch where Mateo covers when the opponents hit back. Try both team plans on the same feed.',
     'Посмотрите, где страхует Матео при ответе соперников. Сравните оба плана на одном мяче.') : skill && skill.goal + ' ' + translated('First contact counts. Aim on the right or watch Auto.', 'Считается первый удар. Прицельтесь справа или наблюдайте за автоигрой.'));
   const courtName = (name: string) => enhancedCourt ? firstCourtName(name) : name;
   const courtPair = (name: string) => enhancedCourt ? courtPairNames(name) : name;
@@ -2556,7 +2563,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               {translated(`Same feed: ${pairPlanName[otherPlan]}`, `Тот же мяч: ${pairPlanName[otherPlan]}`)}
             </a>
           </> : shotDrill && skill && hud.rehearsalContact ? <ShotDrillResult drill={shotDrill}
-            star={shotStar} contact={hud.rehearsalContact} made={skill.made}
+            star={shotAttempt.earned} previouslyLearned={shotAttempt.previouslyLearned} contact={hud.rehearsalContact} made={skill.made}
             won={hud.result.winner==='near'} reason={hud.result.reason} /> : skill && hud.rehearsalContact ? <>
             <strong data-testid="rehearsal-contact">
               {hud.rehearsalContact === 'no-contact' ? translated('Alex did not hit the ball', 'Алекс не коснулся мяча')
