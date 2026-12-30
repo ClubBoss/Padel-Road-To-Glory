@@ -160,7 +160,7 @@ export function revealGearCollection(surface: HTMLElement | null, keyboard: bool
   if (keyboard) summary.focus({preventScroll:true});
 }
 
-export function CollectionPanel({ openedCases, reveal = false, living = false, courtNoir = false, state, ru, t, disabled, onEquip, onSeeCases, onReviewOwned, onUpgradeTarget, openPastSeriesCase, onCommission, onFitCollection, reviewSlot, initialOpen = false, initialView, initialPicked, recordedHistory = false, receiptTarget, onReceiptTargetApplied, seriesTarget, onSeriesTargetApplied, onClaimManualMerge }: {
+export function CollectionPanel({ openedCases, reveal = false, living = false, courtNoir = false, state, ru, t, disabled, onEquip, onSeeCases, onReviewOwned, onUpgradeTarget, openPastSeriesCase, onCommission, onFitCollection, reviewSlot, initialOpen = false, initialView, initialPicked, recordedHistory = false, receiptTarget, onReceiptTargetApplied, seriesTarget, onSeriesTargetApplied, onClaimManualMerge, readyRequest = 0, onReadyRequestApplied }: {
   reveal?: boolean; living?: boolean; courtNoir?: boolean; state: DeltaState; ru: boolean; t: T; disabled: boolean; onEquip: (id: ModelId) => void; onSeeCases?: () => void;
   openPastSeriesCase?: OpenPastSeriesCase;
   /** RPG & Incremental 3.0 TEST: buy a chosen missing model for Cash after the Crown. */
@@ -174,6 +174,9 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
   initialOpen?: boolean; initialView?: 'slot' | 'set'; initialPicked?: ModelId; recordedHistory?: boolean; receiptTarget?: CollectionReceiptTarget; onReceiptTargetApplied?: ()=>void;
   /** Career World: open the shelf on this series' set, where its Sport case is reviewed. */
   seriesTarget?: ArchiveTier | {tier:ArchiveTier; grade:Grade; keyboard:boolean}; onSeriesTargetApplied?: ()=>void; onClaimManualMerge?:ClaimManualMerge;
+  /** Grows each time the player asks for the items ready to upgrade, so the shelf leaves whatever item it was showing. */
+  readyRequest?: number;
+  onReadyRequestApplied?: ()=>void;
 }) {
   const lang = ru ? 'ru' : 'en';
   const [open, setOpen] = useState(initialOpen);
@@ -203,6 +206,15 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
   const [picked, setPicked] = useState<ModelId | undefined>(initialPicked);
   const inspection = useRef<HTMLDivElement>(null);
   const backNav = useRef<HTMLButtonElement>(null);
+  const readyAsked = useRef(false);
+  useEffect(() => { if (readyRequest) { readyAsked.current = true; setOpen(true); setPicked(undefined); setCaseHandoff(undefined); } }, [readyRequest]);
+  // The sheet keeps where it was scrolled to; once the list is back on screen, the items asked for stand at its top.
+  useEffect(() => {
+    if (!readyAsked.current || picked) return;
+    readyAsked.current = false;
+    shelf.current?.querySelector('[data-testid="mm-ready-list"]')?.scrollIntoView({block:'start',behavior:'instant'});
+    onReadyRequestApplied?.();
+  }, [readyRequest, picked, onReadyRequestApplied]);
   const receiptFocus=useRef<CollectionReceiptTarget|undefined>(undefined);
   function inspectReceiptTarget(target:CollectionReceiptTarget){
     const model=archiveModel(target.model);
