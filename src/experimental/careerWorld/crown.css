@@ -19,3 +19,14 @@
 .cw-entry > b { font-size: 30px; line-height: 1; color: #ffd447; } .cw-entry > div { display: grid; min-width: 0; } .cw-entry > div strong { font-size: 17px; } .cw-entry > div span { font-size: 14px; }
 .x2 .cw-entry > p { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin: 0; font-size: 15px; } .cw-entry p img { flex: none; width: 36px; height: 36px; object-fit: contain; } .cw-entry p b { color: #ffd447; }
 .x2 .cw-event-way { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; width: 100%; margin: 0; font-size: 15px; text-align: left; } .cw-event-way .cw-bar { grid-column: 1 / -1; width: 100%; }
+/* The list of pairs: how far it has come, who is next, and the whole of it by tens. */
+.cw-club-board .cw-list, .cw-list { display: grid; gap: 6px; padding: 8px 10px; border: 1px solid rgba(120, 200, 255, .4); border-radius: 12px; background: rgba(120, 200, 255, .07); text-align: left; }
+.x2 .cw-list p { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0; font-size: 15px; } .cw-list p small { font-size: 14px; }
+.cw-list-bar { display: block; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .14); overflow: hidden; } .cw-list-bar i { display: block; height: 100%; background: #ffd447; }
+.cw-club-board .cw-list ul, .cw-list ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.cw-list li { display: grid; grid-template-columns: 30px minmax(0, 1fr) 20px; align-items: center; gap: 8px; min-height: 36px; font-size: 14px; }
+.cw-list li > b { text-align: right; color: #9fc4d8; } .cw-list li > span:nth-child(2) { display: grid; min-width: 0; line-height: 1.25; } .cw-list li small { font-size: 12px; color: #d5e4ea; }
+.cw-list li[data-next] > b, .cw-list li[data-next] strong { color: #ffd447; } .cw-list li[data-beaten] > svg { color: #7fe0a0; }
+.cw-list-mark { font-size: 13px; color: #d5e4ea; }
+.cw-list summary { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; cursor: pointer; } .cw-list summary > b { margin-left: auto; }
+.cw-result .cw-crown-line[data-mark] strong { color: #ffd447; font-size: 17px; }

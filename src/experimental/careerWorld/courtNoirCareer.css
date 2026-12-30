@@ -195,6 +195,12 @@
   height: 72px;
 }
 
+/* The pair's picture stays inside its column, or it covers the first letters of the goal. */
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world][data-alpha-art][data-premium-visual-pilot] [data-testid='wx-career-hub'] [data-testid='wx-career-now'] .cw-goal-now .x2-pair {
+  width: 76px;
+  height: 66px;
+}
+
 .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world][data-alpha-art][data-premium-visual-pilot] [data-testid='wx-career-hub'] [data-testid='wx-career-now'] .cw-goal-now strong {
   color: var(--cnc-text);
   font: 700 18px/1.18 var(--cnc-body);
@@ -1086,6 +1092,11 @@
   .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world][data-alpha-art][data-premium-visual-pilot] [data-testid='wx-career-hub'] [data-testid='wx-career-now'] .cw-goal-art > :not(em) {
     width: 56px;
     height: 56px;
+  }
+
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world][data-alpha-art][data-premium-visual-pilot] [data-testid='wx-career-hub'] [data-testid='wx-career-now'] .cw-goal-now .x2-pair {
+    width: 58px;
+    height: 52px;
   }
 
   .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world][data-alpha-art][data-premium-visual-pilot] [data-testid='wx-career-hub'] [data-testid='wx-career-now'] .cw-goal-now strong {
@@ -2075,3 +2086,4 @@
 .cn-mastery-glance[data-both]{grid-template-columns:100px minmax(0,1fr)}
 .cn-mastery-glance[data-both] .cn-mastery-art{display:flex;width:100px;gap:8px;background:none}
 @media(max-height:600px) and (orientation:portrait){.cn-crown-scene{min-height:166px}.cn-crown-pair>img{width:76px;height:76px;margin-bottom:46px}}
+@media(max-width:340px){.cn-crown-pair>img{width:64px;height:64px;margin-bottom:58px}}

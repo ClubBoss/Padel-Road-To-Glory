@@ -2,6 +2,7 @@ import { ordinaryRoster } from '../liveSettlement/threePairRoster';
 import { careerWorldPage } from '../careerWorld/flag';
 import type { CrownCall } from '../careerWorld/crown';
 import type { CallPairV1 } from '../longTerm/callPair';
+import { cupBeforeList, type ListRow } from '../careerWorld/ladder';
 import type { NpcStyle } from '../longTerm/npcWorld';
 import type { PrimaryAxisId } from '../../core/types';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
@@ -77,6 +78,7 @@ export interface NextMatch extends MatchSelection {
   readonly lateLive?: true;
   /** Career World TEST: the pair that came for the Crown. Played on court only. */
   readonly call?: CallPairV1;
+  /** The pair is the next of the list, not one that came for the Crown: its place in it. */ readonly list?: number;
   /** The caller is an old friend, and the Crown is not at stake. */ readonly guest?: true;
   /** They hold the Crown now. */
   readonly crownTaken?: true;
@@ -124,6 +126,14 @@ export function callIntent(state: DeltaState, call: CrownCall | undefined, postC
   const tour = Boolean(state.tour?.active), regular = FRONTIERS.at(-1)!.ordinaryRivals[0]!.name;
   if (!call || call.wait > 0 || !postCrownLive || state.draft || !postCrownOrdinaryLivePair(tour ? besideTour(state) : state, regular)) return undefined;
   return { champion: false, rivalName: call.pair.name, rivalStyle: CALL_STYLE_NAME[call.pair.style], ordinaryName: call.pair.name, live: false, call: call.pair, ...(call.guest ? { guest: true as const } : {}), ...(call.taken ? { crownTaken: true as const } : {}), ...(tour ? { lateLive: true as const } : { postCrownOrdinaryLive: true as const }) };
+}
+
+/** The next pair of the list (ladder.ts), offered as the ordinary set after the Crown while no pair has come for it. */
+export function listIntent(state: DeltaState, row: ListRow | undefined, postCrownLive: boolean): NextMatch | undefined {
+  const base = row && matchIntent(state, undefined, postCrownLive);
+  if (!row || !base || state.draft || base.champion && cupBeforeList(state)) return undefined;
+  const next = callIntent(state, { pair: row.pair, wait: 0 } as CrownCall, postCrownLive);
+  return next && { ...next, list: row.no };
 }
 
 /** A read-only playtest projection. Never silently substitutes an invalid explicit choice. */

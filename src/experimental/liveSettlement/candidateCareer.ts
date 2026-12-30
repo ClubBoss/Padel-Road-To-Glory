@@ -4,12 +4,13 @@ import { isEventSet } from '../livePractice/wholeCourt';
 import {exchangeKnownTechnique} from '../athleteMastery9/techniqueExchange';
 import { eligiblePartnerGrowthDraft, veteranPartnerGrowth, validPartnerMatchHistoryAdvance } from '../longTerm/partnerVeteranGrowth';
 import {worldCourtPolicy} from '../longTerm/worldCourtProfile';
-import { crownCall, defended } from '../careerWorld/crown';
+import { defended } from '../careerWorld/crown';
 import type { WorldBlock } from '../careerWorld/model';
 import {admittedWorldCourtPair} from '../longTerm/worldCourtAdmission';
 import {rankedCupAccess,rankedRegionalCupAccess,rankedNationalCupAccess,rankedWorldCupAccess,startRankedCup,type CupRoad,type RankedCupTier,cancelRankedCup,rankedCupBinding} from '../longTerm/rankedCup';
 import {hasRankedCupMark,rankedCupMatchesBinding} from '../longTerm/rankedCupMark';
 import type {CallPairV1} from '../longTerm/callPair';
+import { courtPair } from '../careerWorld/ladder';
 import {startRankedEvent,cancelRankedEvent,rankedEventBinding,leagueRoad} from '../longTerm/rankedWorld';
 import {hasRankedEventMark,rankedEventMatchesBinding} from '../longTerm/rankedEventMark';
 import {worldEvidence} from '../longTerm/worldLedger';
@@ -349,8 +350,9 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
         const delta = {...cup, draft: {...cup.draft, lateLiveV1: 1 as const}};
         return preparedLiveSetup(delta, save.rpg) ? {...save, delta, reservation: nextRevision} : null;
       }
-      const call = drawn ? { pair: drawn, wait: 0 } : action.crownCall ? crownCall(s, (save as { inc?: { world?: WorldBlock } }).inc?.world) : undefined;
-      if (!drawn && action.crownCall && (!action.postCrownLive || revisit !== undefined || !call || call.wait > 0 || action.args[4] !== call.pair.name)) return null;
+      // A pair of the world: the one that has come for the Crown, or the next of the list.
+      const pair = drawn ?? (action.crownCall ? courtPair(s, (save as { inc?: { world?: WorldBlock } }).inc?.world, action.args[4]) : undefined), call = pair && { pair };
+      if (!drawn && action.crownCall && (!action.postCrownLive || revisit !== undefined || !call)) return null;
       const late = action.lateLive === true, asked = late ? besideTour(s) : s;
       if (action.postCrownLive && (!integratedRpg || !save.rpg || save.crownSeries?.active || save.interrupted ||
           action.args[0] !== false || action.args[2] !== undefined || action.args[3] ||

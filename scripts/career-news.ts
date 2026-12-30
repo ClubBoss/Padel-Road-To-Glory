@@ -4,12 +4,14 @@
  * partner, so a person meets more than it does. With `--road` it enters the cups and the World League as soon as they open and plays tours
  * in between, and a pair that has come is played before the next event; without it, tours only. `--keep=<folder>` goes on from the careers that career-road saved at the Crown.
  * New is: a chapter, a deed, an award, a star, an item, a home step, a scene of a person, a kept contract or a thing for the home;
- * a pair met for the first time, a return with another game, the Crown lost or won back, an episode of an old rival.
- * A plain defence against a known pair and a lost rematch are not new.
+ * a pair met for the first time, a return with another game, the Crown lost or won back, an episode of an old rival,
+ * a pair of the list beaten. A plain defence against a known pair and a lost rematch are not new.
+ * `--no-list` plays the two regulars between calls, as before the list; `--no-tours` never starts an optional Arena tour; `--season` starts a career with daily cases.
  */
 import { playFeats } from '../src/experimental/careerWorld/feats';
 import { rivalBook, starTally } from '../src/experimental/careerWorld/rivalStars';
 import { peopleOf, storyCount } from '../src/experimental/careerWorld/storyline';
+import { pairList } from '../src/experimental/careerWorld/ladder';
 import { readFileSync } from 'node:fs';
 import { divisionWins } from '../src/experimental/longTerm/rankedWorld';
 import type { IncSave } from '../src/experimental/incrementalV02/extension';
@@ -25,7 +27,7 @@ function counts(s: IncSave) {
     chapter: storyCount(s.delta), deed: inc.career?.log.length ?? 0, award: playFeats(s.delta, world).filter(f => f.have >= f.need).length,
     star: starTally(rivalBook(s.delta, world)).have, item: s.delta.archive?.owned.length ?? 0, home: inc.tier + (inc.legacyWings ?? 0) + (inc.career?.projects ?? 0),
     scene: sum(peopleOf(s.delta, world).map(p => p.open)), contract: sum(Object.values(world.deals?.kept ?? {})), thing: world.things?.own.length ?? 0, title: world.titles.length,
-    evening: sum(Object.values(world.guests ?? {}).map(g => g[0])),
+    list: pairList(s.delta, world)?.total ?? 0, evening: sum(Object.values(world.guests ?? {}).map(g => g[0])),
     // The first set in every event of the road, each new round reached there, and a set won on the way through a division.
     round: sum((['open', 'regional', 'national', 'world'] as const).map(tier => Math.max(0, ...(s.rankedCupV1 ? [...s.rankedCupV1.completed, ...(s.rankedCupV1.active ? [s.rankedCupV1.active] : [])] : []).filter(e => (e.tier ?? 'open') === tier).map(e => e.legs.length)))),
     division: sum(([3, 2, 1] as const).map(div => divisionWins(s.rankedWorldV1, div))),
@@ -50,12 +52,12 @@ async function career(i: number) {
       if (!before) news.push('new pair'); else if (before[3] !== row[3]) news.push('new game');
       if (Boolean(crown!.holder) !== Boolean(was?.holder)) news.push('crown');
     }
-    rows.push({ seq: n, won: s.delta.wins > (last?.delta.wins ?? 0), kind: called ? 'call' : last?.delta.tour?.active ? 'tour' : 'plain', news });
+    rows.push({ seq: n, won: s.delta.wins > (last?.delta.wins ?? 0), kind: called ? 'call' : counts(s).list > (old?.list ?? 0) ? 'list' : last?.delta.tour?.active ? 'tour' : 'plain', news });
     earned.push(s.delta.athlete.economy.lifetimeEarnedCents);
     last = s;
   };
   await playCareer(BASE_SEED + i, 'returning', 'rpg3', sets, 'mixed', note, Array.from({ length: sets }, (_, k) => k + 1), .9, 'collector', undefined, false, 2, true, false,
-    { reputation: true, projects: true, clips: true, world: true, unified: true, life: true, court: true, crown: true, road, tours: road, callsFirst: road, start: kept?.payload });
+    { reputation: true, projects: true, clips: true, world: true, unified: true, life: true, court: true, crown: true, road, tours: road && !process.argv.includes('--no-tours'), callsFirst: road, start: kept?.payload, list: !process.argv.includes('--no-list'), ...(process.argv.includes('--season') ? { season: 12 } : {}) });
   for (let a = 0; a < sets; a += 100) {
     const part = rows.filter(r => r.seq > a && r.seq <= a + 100); if (part.length < 2) continue;
     const empty = part.filter(r => !r.news.length), cash = Math.round((earned[rows.indexOf(part.at(-1)!)]! - (earned[rows.indexOf(part[0]!) - 1] ?? earned[0]!)) / 100);

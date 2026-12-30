@@ -6,6 +6,7 @@ import { BRANDS, GIFT_AFTER, ownedThings } from './life';
 import type { RivalMemory, WorldBlock } from './model';
 import { WON_FROM } from './moments';
 import { rivalBook, starTally } from './rivalStars';
+import { LIST_MARK, pairList } from './ladder';
 
 /**
  * Awards for how the career was played, not for how much: a comeback, a settled score, one pair beaten in three different
@@ -60,6 +61,15 @@ export function playFeats(state: DeltaState, world: WorldBlock): readonly PlayFe
   steps('team', 'titles', [2, 3], kinds, n => [`Win titles with ${n} partners`, `Титулы с разными партнёрами: ${n}`], 'partner');
   steps('team', 'each-win', [5, 25, 75], least, n => [`${n} wins with each partner`, `С каждым партнёром по ${n} побед`], 'partner');
   steps('team', 'one-mate', [5, 9], Math.max(0, ...who.map(p => mates.filter(m => m === p).length)), n => [`${n} titles with one partner`, `Титулы с одним партнёром: ${n}`], 'match');
+
+  // The list (ladder.ts): a mark at every tenth pair of the world beaten, one for all of them and one for each further round. After the Crown only.
+  const list = pairList(state, world);
+  if (list) {
+    const mark = (id: string, text: string, round: number, need: number) => out.push({ id, shelf: 'tactics', title: [text, text], have: Math.min(list.rows.filter(r => r.level >= round).length, need), need, go: 'match' });
+    for (let need = LIST_MARK; need < list.of; need += LIST_MARK) mark(`list-${need}`, `Beat ${need} pairs on your list`, 1, need);
+    mark(`list-${list.of}`, 'Beat every pair on your list', 1, list.of);
+    mark('list-round-2', 'Beat every pair a second way', 2, list.of); mark('list-round-3', 'Beat every pair all three ways', 3, list.of);
+  }
 
   // Off court: sponsors who came back and a home that is lived in. English only for now.
   const both = (text: string): Pair => [text, text], kept = Object.values(world.deals?.kept ?? {}), total = kept.reduce((a, b) => a + b, 0), own = ownedThings(world.things, world.deals);
