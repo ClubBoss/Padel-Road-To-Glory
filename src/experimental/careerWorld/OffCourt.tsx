@@ -14,6 +14,7 @@ import { speak, VOICES } from './voices';
 import './life.css';
 import './homeTour.css';
 import { homeEvolution, HomeEvolutionDetails } from '../waveX2/HomeEvolution';
+import { rivalShown } from './rivalIdentity';
 
 /** Sponsor contracts, things for the home and one spoken line after a set. New text is English only for now. */
 type Act = (op: IncOp) => unknown;
@@ -211,7 +212,7 @@ export function ResultDeal({ world }: { world: WorldBlock }) {
 export function ResultVoice({ state, world, partner = state.athlete.selectedPartnerId }: { state: DeltaState; world: WorldBlock; partner?: string }) {
   const said = world.said;
   if (!said || said[0] !== world.seq) return null;
-  const by = VOICES[said[1]].by, rival = Object.entries(world.rivals).find(([, r]) => r.last[0] === world.seq)?.[0] ?? '', second = said[0] % 2 === 1, mentor = by === 'mentor' ? clubMentor(Math.min(3, state.cleared), false) : undefined;
+  const by = VOICES[said[1]].by, rival = rivalShown(Object.entries(world.rivals).find(([, r]) => r.last[0] === world.seq)?.[0] ?? ''), second = said[0] % 2 === 1, mentor = by === 'mentor' ? clubMentor(Math.min(3, state.cleared), false) : undefined;
   const name = by === 'rival' ? rival.split(' & ')[second ? 1 : 0] ?? rival : by === 'partner' ? PARTNERS_CATALOG[partner]?.name.split(' ')[0] : mentor?.face.name;
   const face = by === 'rival' ? pairFace(rival, second) : by === 'partner' ? partnerPortrait(partner, true) : mentor?.face.src;
   return <figure className="cw-voice" data-testid="cw-result-voice" data-by={by}>{face ? <img className="cw-face" src={face} alt="" width={52} height={52} decoding="async" /> : <span className="cw-face"><Swords size={22} aria-hidden="true" /></span>}

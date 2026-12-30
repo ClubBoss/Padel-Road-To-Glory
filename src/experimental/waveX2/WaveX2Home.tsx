@@ -67,6 +67,7 @@ import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
 import { PairArt } from './PairArt';
 import { HOUSING_TITLES, resolveX2RoomPlate } from './waveX2Assets';
 import { cupNeedsCourt, ARENA_NAMES, AXIS, activePartner, currentObjective, firstWinCaseGoal, matchIntent, nextMatch, pairStyle, sportingGoal, styleTail, titleProgress, trainingClock, venueName, type NextMatch, type T } from './waveX2Model';
+import { rivalKey, seenState, seenWorld, worldIdOf } from '../careerWorld/rivalIdentity';
 
 /**
  * Home is the living room itself (no framed card) plus one match ticket that carries
@@ -238,6 +239,9 @@ export function WaveX2Home({
     return ()=>{image.removeEventListener('load',warm);stop?.();};
   },[prewarmHome,plate.src]);
   const rival = state.draft?.rivalName ?? next?.rivalName;
+  // Records of exactly the pair on the ticket, when a namesake exists (rivalIdentity.ts).
+  const rivalMemoryKey = rival ? rivalKey(state, rival, state.draft ? worldIdOf(state.draft) : next?.call?.id) : undefined;
+  const rivalSeen = rival && rivalMemoryKey ? seenState(state, rival, rivalMemoryKey) : state;
   const progress = titleProgress(state);
   const partner = activePartner(state, intent?.champion);
   const frontier = deltaFrontier(state);
@@ -258,7 +262,7 @@ export function WaveX2Home({
   const quickOnly = !activeTour && eventChoice && !next?.postCrownOrdinaryLive && (explicitChoice || preparedArenaRival) && Boolean(next);
   // The saved head-to-head with the shown pair, so the next set carries its history.
   const ticketLine = visualPilot && clubhouse && rival && !hideLineup && !activeTour && (!eventChoice || quickOnly) && !tourGoal && !arenaWinGoal
-    ? ticketRecord(state, rival, ru) : undefined;
+    ? ticketRecord(rivalSeen, rival, ru) : undefined;
   // After two unanswered title losses, a winnable club set stays one tap away (choice only).
   const buildUp = ticketLine && onChooseOpponent && !disabled && !busyPlay ? buildUpPair(state, next, ru) : undefined;
   const ticketVenue = arenaWinGoal ? livingDestination(state, ru, t, next).title : road.venue;
@@ -403,8 +407,8 @@ export function WaveX2Home({
   const titleReturn = titleOption?.live && titleOption.champion ? titleOption : undefined;
   const compactReturn = !ru && Boolean(world) && state.matchSeq > 0 && state.matchSeq <= 30;
   /** Room-first Home: the place beside a pair already met tells what they have been to this career so far. */
-  const ticketPair = noir && !ru && roomFirst && world && rival && world.memory && ticketLine ? { ...pairSoFar(state, world.memory, rival), stars: [], holder: Boolean(next?.champion) } : undefined;
-  const ticketSets = world ? recordedSets(state, rival) : undefined, buildSets = world ? recordedSets(state, buildUp?.name) : undefined;
+  const ticketPair = noir && !ru && roomFirst && world && rival && world.memory && ticketLine ? { ...pairSoFar(rivalSeen, seenWorld(world.memory, rival, rivalMemoryKey!), rival), stars: [], holder: Boolean(next?.champion) } : undefined;
+  const ticketSets = world ? recordedSets(rivalSeen, rival) : undefined, buildSets = world ? recordedSets(state, buildUp?.name) : undefined;
   const plateImage = <img src={plate.src} ref={roomImage} width={tier===0?768:900} height={tier===0?768:900} alt={roomName} className="x2-room-plate" data-testid="wx-room-plate"
     style={evolution && !evolution.authored ? {filter:homePlateFinish(evolution.tier)} : undefined} draggable={false} decoding="async"
     {...(isX3 ? ({ fetchPriority: 'high' } as Record<string, string>) : {})} />;

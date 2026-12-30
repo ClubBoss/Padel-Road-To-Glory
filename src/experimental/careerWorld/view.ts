@@ -21,6 +21,7 @@ import { venueName } from '../waveX2/waveX2Model';
 import { lessonById, type Pair } from './lessons';
 import { cashPerSet, setDay, type RivalMemory, type SetScore, type TitleMemory, type WorldBlock } from './model';
 import { nextQueueHome, queueSlots } from './queue';
+import { rivalShown } from './rivalIdentity';
 
 export const PLAN_NAME: Readonly<Record<MatchPlan, Pair>> = WORLD_PLAN;
 export const rankOf = (inc: IncState | undefined) => inc?.career ? rankFor(renown(inc.career)) : 0;
@@ -77,7 +78,7 @@ export function chronicle(world: WorldBlock, deeds: readonly (readonly [title: P
   const rows: Entry[] = [
     ...world.titles.map((t): Entry => ({ id: `title-${t[0]}`, seq: t[1], kind: 'title', title: titleName(t[0]), score: score(t) })),
     ...world.lessons.map(([id, seq]): Entry => { const lesson = lessonById(id)!; return { id: `lesson-${id}`, seq, kind: 'lesson', title: lesson.title }; }),
-    ...Object.entries(world.rivals).flatMap(([name, m]): Entry[] => m.broke ? [{ id: `rival-${name}`, seq: m.broke[0], kind: 'rival', title: [`${name}: beaten after ${m.broke[1]} losses`, `${name}: победа после ${ruCount(m.broke[1], 'поражения', 'поражений', 'поражений')}`] }] : []),
+    ...Object.entries(world.rivals).flatMap(([name, m]): Entry[] => m.broke ? [{ id: `rival-${name}`, seq: m.broke[0], kind: 'rival', title: [`${rivalShown(name)}: beaten after ${m.broke[1]} losses`, `${rivalShown(name)}: победа после ${ruCount(m.broke[1], 'поражения', 'поражений', 'поражений')}`] }] : []),
     ...momentsOf(world).map((m): Entry => ({ id: `moment-${m.id}`, seq: m.seq, kind: 'moment', title: m.title, moment: m })),
     // A deed about a title is already told by the title itself, with its score.
     ...deeds.filter(d => !d[2] || !world.titles.some(x => x[1] === d[1])).map(([title, seq, , deed], i): Entry => ({ id: `deed-${i}`, seq, kind: 'deed', title, ...(deed ? { deed } : {}) })),
