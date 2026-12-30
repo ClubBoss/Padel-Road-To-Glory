@@ -119,6 +119,7 @@ import '../careerWorld/screensPolish.css';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { premiumSport4Enabled } from '../longTerm/flag';
 import { activePartner, cupNeedsCourt, ARENA_NAMES, firstWinCaseGoal, livingArenaAvailable, CALL_STYLE_NAME, pairStyle, titleProgress, styleTail, venueName, type MatchChoice, type MatchSelection, type NextMatch, type T } from './waveX2Model';
+import { rivalKey, seenState, worldIdOf } from '../careerWorld/rivalIdentity';
 
 const PLAN_HINT: Record<'en' | 'ru', Record<MatchPlan, string>> = {
   en: { balanced: 'Steady rallies, no big risks.', net_pressure: 'Take the net early and finish volleys.', patient_defense: 'Use the glass, wait for the error.' },
@@ -427,6 +428,8 @@ export function WaveX2Matchday({
     !tour && !state.trialPartner && !selection.elite &&
     intent.ordinaryName === rivalName && (Boolean(intent.call) || ordinary.some(pair => pair.name === rivalName));
   const call = !selectedVeteran && !draft ? intent?.call : undefined, calledDraft = draft?.callV1;
+  // Records of exactly the pair on screen, when a namesake exists (rivalIdentity.ts).
+  const rivalSeen = rivalName ? seenState(state, rivalName, rivalKey(state, rivalName, selectedVeteran ? undefined : draft ? worldIdOf(draft) : call?.id)) : state;
   /** Career World TEST: an Arena cup, or a set during a tour, can be played on court as well as settled by Quick. */
   const lateLive = Boolean(intent?.lateLive && !live && !draft && !invalid && !selectedVeteran && intent.rivalName === rivalName);
   const premiumOrdinary = premiumVisual && clubhouse && matchProgram && !draft && !invalid &&
@@ -701,8 +704,8 @@ export function WaveX2Matchday({
   const frozenLivePreparation = clubhouse && matchProgram && draft && canPlayLive;
   const frozenKitCount = draft?.archiveLoadout
     ? Object.values(draft.archiveLoadout).filter(Boolean).length : 0;
-  const matchdayH2h = clubhouse && living && !arenaEvent && !invalid && rivalName && recordedSets(state, rivalName)
-    ? meeting(state, rivalName, ru) : undefined;
+  const matchdayH2h = clubhouse && living && !arenaEvent && !invalid && rivalName && recordedSets(rivalSeen, rivalName)
+    ? meeting(rivalSeen, rivalName, ru) : undefined;
   const ordinaryRivalHistory = Boolean(clubhouse && matchProgram && state.world?.functional &&
     live && !draft && !invalid && !isTitle && !arenaEvent && !allCleared && !tour && !selection.elite &&
     !state.trialPartner);
@@ -917,7 +920,7 @@ export function WaveX2Matchday({
   const presentRival = courtNoir && !ru && showMatch && !invalid && !arenaEvent && !tour && Boolean(rivalName);
   const pairAccent = presentRival ? rivalAccent(rivalName) : undefined;
   const encounter = presentRival && !draft
-    ? rivalEncounter(state, rivalName, rivalHistory?.(rivalName)?.last) : undefined;
+    ? rivalEncounter(rivalSeen, rivalName, rivalHistory?.(rivalName)?.last) : undefined;
   const matchupProgram = <>
       <header className={`x2-split${matchProgram ? " match-program" : ""}${firstLiveGuide && !premiumOrdinary ? " has-first-live-help" : ""}`} data-testid={matchProgram ? "wx-match-program" : undefined}>
         <div>
@@ -931,7 +934,7 @@ export function WaveX2Matchday({
           <h2 className="x2-title" data-testid="wx-format-title">{formatTitle}</h2>
           {(worldFormat || prize || arenaTag) && <div className="cw-match-tags">{arenaTag && <p className="cw-format" data-testid="cw-arena-step">{arenaTag}</p>}{worldFormat && <p className="cw-format" data-testid="cw-match-format" data-format={worldFormat}>{FORMAT_NAME[worldFormat][ru ? 1 : 0]}</p>}<WinPrize prize={prize} /></div>}
           {premiumOrdinary && compactClubStakes && <p className="pv-match-purpose" data-testid="pv-match-purpose">{compactClubStakes}</p>}
-          {!encounter?.history && premiumScene && !arenaEvent && !invalid && !selectedVeteran && (() => { const line = ticketRecord(state, intent?.rivalName ?? draft?.rivalName, ru);
+          {!encounter?.history && premiumScene && !arenaEvent && !invalid && !selectedVeteran && (() => { const line = ticketRecord(rivalSeen, intent?.rivalName ?? draft?.rivalName, ru);
             return line && <p className="pv-match-record" data-testid="pv-match-record" data-tone={line.tone}>{line.text}</p>; })()}
           {!premiumOrdinary && !firstLiveGuide && programStakes}
         </div>

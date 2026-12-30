@@ -106,11 +106,11 @@ function ListResult({ state, world, fact }: { state: DeltaState; world: WorldBlo
   const list = pairList(state, world), row = list?.rows.find(r => r.pair.name === fact.rival);
   if (!list || !row) return null;
   // A win counts when its plan beats them for the first time; a set whose plan changed counts only as the first win over them.
-  const counted = fact.won && (fact.plan ? world.rivals[fact.rival]?.plans[fact.plan]?.[0] === 1 : row.won.length === 0);
+  const counted = fact.won && (fact.plan ? world.rivals[fact.key ?? fact.rival]?.plans[fact.plan]?.[0] === 1 : row.won.length === 0);
   const done = list.rows.filter(r => r.level >= row.level).length, ended = counted && done === list.of, mark = counted && (ended || done % LIST_MARK === 0);
   const call = crownCall(state, world), came = call && call.wait === 0 ? `${call.pair.name} ${call.guest ? 'have come to see you' : 'came for your Crown'}` : undefined;
   // The nearest set against a pair that still stands was this one: its games are now on the list.
-  const closer = !fact.won && row.round === 1 && world.rivals[fact.rival]?.near?.[0] === fact.seq && row.games > 0 ? `${row.games} of ${PAIR_GAMES} games taken off them` : undefined;
+  const closer = !fact.won && row.round === 1 && world.rivals[fact.key ?? fact.rival]?.near?.[0] === fact.seq && row.games > 0 ? `${row.games} of ${PAIR_GAMES} games taken off them` : undefined;
   const after = list.next, waits = after?.pair.name === fact.rival;
   const title = !counted ? fact.won ? 'Won, but not a new way' : closer ?? (waits ? `${fact.rival} stay next` : `${fact.rival} will wait`) : ended ? row.level === LIST_ROUNDS ? 'The whole list is beaten' : `Round ${row.level} complete`
     : mark ? `${done} pairs beaten` : `${done} of ${list.of} pairs beaten`;

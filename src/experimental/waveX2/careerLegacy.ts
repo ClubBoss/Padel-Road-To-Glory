@@ -12,6 +12,7 @@ import {
 } from '../../lib/legacies/progression';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { DELTA_ARENA_EVENTS, DELTA_TOUR_FORMATS, deltaEliteUnlocked, deltaFrontier, deltaTourUnlocked, type DeltaState } from '../w19/deltaEngine';
+import { rivalShown } from '../careerWorld/rivalIdentity';
 
 /**
  * Career legacy: phases, athlete ranks and legacy records for long careers (200–1000 sets).
@@ -171,8 +172,8 @@ export function careerStory(state: DeltaState) {
   const best = [...rivals].sort((a, b) => b[1].won / b[1].played - a[1].won / a[1].played || b[1].played - a[1].played)[0];
   return {
     partner: partner.played > 0 ? { name: PARTNERS_CATALOG[partnerId]?.name.split(' ')[0] ?? partnerId, ...partner } : undefined,
-    toughest: toughest && toughest[1].won * 2 < toughest[1].played ? { name: toughest[0], ...toughest[1] } : undefined,
-    best: best && best[1].won * 2 > best[1].played && best[0] !== toughest?.[0] ? { name: best[0], ...best[1] } : undefined,
+    toughest: toughest && toughest[1].won * 2 < toughest[1].played ? { name: rivalShown(toughest[0]), ...toughest[1] } : undefined,
+    best: best && best[1].won * 2 > best[1].played && best[0] !== toughest?.[0] ? { name: rivalShown(best[0]), ...best[1] } : undefined,
   };
 }
 

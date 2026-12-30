@@ -74,6 +74,7 @@ import './rarity.css';
 import './portraitUx.css';
 import './homeResultUx.css';
 import './courtNoirCareer.css';
+import { rivalShown } from './rivalIdentity';
 
 type T = (en: string, ru: string) => string;
 type Act = (op: IncOp) => unknown;
@@ -527,7 +528,7 @@ function MomentArt({ moment: { kind, count, rival, axis, partner } }: { moment: 
 }
 function EntryArt({ row, ru }: { row: Entry; ru: boolean }) {
   if (row.kind === 'title') return <TitleArt id={row.id.slice(6)} />;
-  if (row.kind === 'rival') return <X3PairArt name={row.id.slice(6)} />;
+  if (row.kind === 'rival') return <X3PairArt name={rivalShown(row.id.slice(6))} />;
   if (row.deed) return <DeedArt id={row.deed} />;
   if (row.moment) return <MomentArt moment={row.moment} />;
   const lesson = row.kind === 'lesson' ? lessonById(row.id.slice(7)) : undefined, face = lesson && clubMentor(lesson.mentor, ru)?.face.src;
@@ -607,10 +608,10 @@ export function Chronicle({ notebook=false, inc, album, t, ru }: { notebook?:boo
 }
 
 /** Matchday, right above the plan: the balance with this pair, the current run and the plan that works. */
-export function RivalMemoryCard({ state, inc, rival, setup, record, onFix, disabled, t, ru }: { state: DeltaState; inc: IncState | undefined; rival: string | undefined;
+export function RivalMemoryCard({ state, inc, rival, known = rival, setup, record, onFix, disabled, t, ru }: { state: DeltaState; inc: IncState | undefined; rival: string | undefined; /** Memory key of the pair on screen (rivalIdentity.ts). */ known?: string;
   setup?: Setup; /** The last settled Live set, for the lesson of a defeat. */ record?: LiveMatchRecord; onFix?: (fix: Fix, keyboard: boolean) => void; disabled?: boolean; t: T; ru: boolean }) {
-  const world = inc?.world, memory = world && rival && Object.hasOwn(world.rivals, rival) ? world.rivals[rival] : undefined;
-  const sets = recordedSets(state, rival), story = rival ? rivalStory(rival, memory, sets?.played ?? 0) : undefined, plan = bestPlan(memory);
+  const world = inc?.world, memory = world && known && Object.hasOwn(world.rivals, known) ? world.rivals[known] : undefined;
+  const sets = recordedSets(state, known), story = rival ? rivalStory(rival, memory, sets?.played ?? 0) : undefined, plan = bestPlan(memory);
   const running = world?.active && lessonById(world.active.id), active = running && !lessonWaits(running.id, state, setup) ? running : undefined, l = (p: Pair) => p[ru ? 1 : 0];
   const loss = world && setup && lossOf(state, inc, record), again = loss && loss.rival === rival ? loss.read : undefined, change = again?.advice.find(a => a.id === 'plan');
   if (!world || (!story && !active && !change)) return null;
@@ -728,10 +729,10 @@ export function ResultWorld({ part: piece, road, state, inc, record, direction, 
   const live = record?.setup.seed === `${state.athlete.createdAtMs}:delta:${seq}`, wonNow = live ? record!.outcome.winner === 'near' : state.last?.match.winner === 'player_pair';
   const signed = state.wins === 1 && !state.cleared && wonNow ? sponsorCentsH(state) : 0;
   const moments = (world.moments ?? []).filter(row => row[1] === seq).map(momentOf);
-  const fact = settledFact({ delta: state, result: live ? { source: 'live', record: record! } : null }), stars = freshStars(world, fact);
-  const here = fact?.won && fact.ground !== undefined && Object.hasOwn(world.rivals, fact.rival) && world.rivals[fact.rival]!.last[0] === fact.seq && world.rivals[fact.rival]!.at?.[fact.ground] === 1 ? fact.ground : undefined;
-  const lost = fact && !fact.won && Object.hasOwn(world.rivals, fact.rival) ? world.rivals[fact.rival] : undefined;
-  const net = live ? netTimeOf(record?.matchId) : undefined, plans = fact && Object.hasOwn(world.rivals, fact.rival) ? world.rivals[fact.rival]!.plans : undefined, tried = Object.keys(plans ?? {}).length > 1;
+  const fact = settledFact({ delta: state, result: live ? { source: 'live', record: record! } : null }), stars = freshStars(world, fact), known = fact?.key ?? fact?.rival ?? '';
+  const here = fact?.won && fact.ground !== undefined && Object.hasOwn(world.rivals, known) && world.rivals[known]!.last[0] === fact.seq && world.rivals[known]!.at?.[fact.ground] === 1 ? fact.ground : undefined;
+  const lost = fact && !fact.won && Object.hasOwn(world.rivals, known) ? world.rivals[known] : undefined;
+  const net = live ? netTimeOf(record?.matchId) : undefined, plans = fact && Object.hasOwn(world.rivals, known) ? world.rivals[known]!.plans : undefined, tried = Object.keys(plans ?? {}).length > 1;
   const grew = live ? growthOfSet(record, world.grown) : undefined;
   const diagnosis = live && !wonNow ? diagnosisOf(record) : undefined;
   // The base-axis benchmark is not a measured cause of a set loss. Reuse
@@ -759,7 +760,7 @@ export function ResultWorld({ part: piece, road, state, inc, record, direction, 
   const deal = world.deals?.now && world.deals.now.from < seq, voice = world.said?.[0] === seq;
   if (!stars.length && !world.crown && here === undefined && !deal && !voice && !path && !lost && !moments.length && !lesson && !counted && !turned && !shown && !loss && !diagnosis && !club && !signed && !net && !tried && !grew) return null;
   // The first screen of the result holds one line: what to do after a defeat, the Crown, the club where this pair was beaten for the first time, or what growth has won.
-  const clubLine = fact && here !== undefined && <p data-testid="cw-result-ground"><strong>First win over them at {GROUND_NAME[here]}</strong><ClubsWon rival={fact.rival} memory={world.rivals[fact.rival]} here={here} /></p>;
+  const clubLine = fact && here !== undefined && <p data-testid="cw-result-ground"><strong>First win over them at {GROUND_NAME[here]}</strong><ClubsWon rival={fact.rival} memory={world.rivals[known]} here={here} /></p>;
   const crownLine = CrownResult({ state, world, fact, road }), entry = club && state.cleared === FRONTIERS.length && <WorldEntry state={state} inc={inc} />;
   // A learner should see their earned lesson without opening Details. Only the
   // exact winning settled ordinary set may take the first-screen feedback line;
@@ -782,7 +783,7 @@ export function ResultWorld({ part: piece, road, state, inc, record, direction, 
     {lost && <ClosestSet memory={lost} fresh={lost.near?.[0] === seq} />}
     {grew && (piece !== 'rest' || Boolean(loss?.advice.length || crownLine || clubLine || lessonRecognition)) && <GrowthLine growth={grew} />}
     {(net || tried) && <PlanRead net={net} plan={fact?.plan} plans={tried ? plans : undefined} ru={ru} />}
-    {fact && stars.length > 0 && <p data-testid="cw-result-stars"><strong>{fact.rival}</strong><RivalStars memory={world.rivals[fact.rival]} fresh={stars} /></p>}
+    {fact && stars.length > 0 && <p data-testid="cw-result-stars"><strong>{fact.rival}</strong><RivalStars memory={world.rivals[known]} fresh={stars} /></p>}
     {piece !== 'rest' && crownLine}
     {(piece !== 'rest' || crownLine || lessonRecognition) && clubLine}
     {voice && <ResultVoice state={state} world={world} partner={live ? record!.setup.partnerId : undefined} />}

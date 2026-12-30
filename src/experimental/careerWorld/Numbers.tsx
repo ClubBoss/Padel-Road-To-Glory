@@ -13,11 +13,12 @@ import { Versus } from './Visual';
 import { titleArt } from './titleStake';
 import { visualWorldClubStage } from '../visualWorld/visualWorldAssets';
 import { venueName } from '../waveX2/waveX2Model';
+import { rivalShown } from './rivalIdentity';
 
 export const NUMBERS_FROM = 5;
 /** The pair beaten most and the pair that has won most against us, each only when it is true. */
 export function rivalExtremes(state: DeltaState) {
-  const rows = Object.keys(state.world?.rivals ?? {}).flatMap(name => { const sets = recordedSets(state, name); return sets ? [{ name, ...sets }] : []; });
+  const rows = Object.keys(state.world?.rivals ?? {}).flatMap(name => { const sets = recordedSets(state, name); return sets ? [{ name: rivalShown(name), ...sets }] : []; });
   const lead = (r: typeof rows[number]) => r.won - r.lost;
   const best = rows.filter(r => lead(r) > 0).sort((a, b) => lead(b) - lead(a))[0], hard = rows.filter(r => lead(r) < 0).sort((a, b) => lead(a) - lead(b))[0];
   return { ...(best ? { best } : {}), ...(hard ? { hard } : {}), met: rows.length, beaten: rows.filter(r => r.won > 0).length };

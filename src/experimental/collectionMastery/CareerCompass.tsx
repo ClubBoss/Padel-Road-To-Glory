@@ -4,6 +4,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { resolvePartnerPortrait } from '../waveX/waveXAssets';
 import { useCollectionMastery } from './context';
+import { rivalShown } from '../careerWorld/rivalIdentity';
 
 type T = (en: string, ru: string) => string;
 export type RivalryTone = 'bogey' | 'owned' | 'even' | 'first-win' | 'rivals';
@@ -15,7 +16,7 @@ export function rivalries(state: Pick<DeltaState, 'world'>, limit = 4) {
     .map(([name, r]) => {
       const lost = r.played - r.won, diff = r.won - lost;
       const tone: RivalryTone = r.won === 0 && r.played >= 2 ? 'first-win' : diff <= -3 ? 'bogey' : diff >= 3 ? 'owned' : r.played >= 4 && Math.abs(diff) <= 1 ? 'even' : 'rivals';
-      return { name, won: r.won, lost, played: r.played, tone };
+      return { name: rivalShown(name), won: r.won, lost, played: r.played, tone };
     })
     .sort((a, b) => b.played - a.played || a.name.localeCompare(b.name))
     .slice(0, limit);

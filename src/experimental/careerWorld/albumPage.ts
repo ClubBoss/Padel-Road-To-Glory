@@ -6,6 +6,7 @@ import { rivalStep } from './ambition';
 import { lessonById, type Pair } from './lessons';
 import { PLAN_NAME, titleName, type Entry } from './view';
 import type { PairSet, WorldBlock } from './model';
+import { rivalShown } from './rivalIdentity';
 
 /** One set on an album page. `won` is from the player's side. */
 export type PageSet = Readonly<{ label?: Pair; rival: string; score: string; won: boolean }>;
@@ -34,17 +35,17 @@ export function titlePage(id: string, { state, world, cups, cupOpen }: AlbumSour
   const kind = id.split('-')[0]!, row = world.titles.find(t => t[0] === id), stakes = STAKES[kind], base = { id: `title-${id}`, kind: 'title' as const, title: titleName(id), ...(stakes ? { stakes } : {}) };
   const own = kind === 'cup' && cupOpen ? cupAgain(id) : undefined;
   if (!row) return { ...base, sets: [], unknown: ['match'], ...(own ? { next: own } : {}) };
-  const [, seq, rival, a, b] = row, event = kind === 'cup' ? cups?.find(e => e.legs[1]?.seq === seq) : undefined, partner = partnerOf(world.mates?.[id]);
+  const [, seq, known, a, b] = row, rival = rivalShown(known), event = kind === 'cup' ? cups?.find(e => e.legs[1]?.seq === seq) : undefined, partner = partnerOf(world.mates?.[id]);
   const sets: PageSet[] = event ? event.legs.map((leg, i) => ({ label: LEG[i]!, rival: event.roster.find(p => p.id === leg.rivalId)?.name ?? rival, score: `${leg.gamesFor}:${leg.gamesAgainst}`, won: leg.won })) : [{ rival, score: `${a}:${b}`, won: true }];
-  const next = own ?? rematch(state, rival);
+  const next = own ?? rematch(state, known);
   const { stakes: _seen, ...rest } = base; // A cup page already shows its semi-final and final.
-  return { ...(event ? rest : base), seq, rival, sets, ...(partner ? { partner } : {}), unknown: partner ? [] : ['partner'], ...(next ? { next } : {}) };
+  return { ...(event ? rest : base), seq, rival: known, sets, ...(partner ? { partner } : {}), unknown: partner ? [] : ['partner'], ...(next ? { next } : {}) };
 }
 /** What the player and one partner have been through together, only from saved sets. */
 export function pairPage(id: string, { state, world }: AlbumSources): Page | undefined {
   const who = partnerOf(id), h = state.athlete.story.pairHistory?.[id], m = world.pairs?.[id];
   if (!who || !h?.played) return undefined;
-  const set = (label: Pair, s: PairSet): PageSet => ({ label, rival: s[1], score: `${s[3]}:${s[4]}`, won: s[2] === 1 });
+  const set = (label: Pair, s: PairSet): PageSet => ({ label, rival: rivalShown(s[1]), score: `${s[3]}:${s[4]}`, won: s[2] === 1 });
   const titles = world.titles.map(t => t[0]).filter(t => world.mates?.[t] === id);
   return { id: `pair-${id}`, kind: 'pair', title: [who, who], tally: [h.wins, h.played - h.wins], titles, unknown: [],
     sets: [...(m?.first ? [set(['First set together', 'Первый сет вместе'], m.first)] : []), ...(m?.close && m.close[0] !== m.first?.[0] ? [set(['Closest win', 'Самая трудная победа'], m.close)] : [])] };
@@ -56,7 +57,7 @@ export function albumPage(row: Entry, x: AlbumSources): Page {
   if (row.kind === 'lesson') { const lesson = lessonById(row.id.slice(7)); return { ...base, sets: [], ...(lesson ? { stakes: lesson.task, mentor: lesson.mentor } : {}) }; }
   if (row.kind !== 'rival') return { ...base, sets: [] };
   const rival = row.id.slice(6), m = x.world.rivals[rival], next = rematch(x.state, rival);
-  const set = (label: Pair, s: readonly [number, 0 | 1, number, number]): PageSet => ({ label, rival, score: `${s[2]}:${s[3]}`, won: s[1] === 1 });
+  const set = (label: Pair, s: readonly [number, 0 | 1, number, number]): PageSet => ({ label, rival: rivalShown(rival), score: `${s[2]}:${s[3]}`, won: s[1] === 1 });
   const best = m && Object.entries(m.plans).sort((p, q) => q[1][0] - p[1][0])[0];
   return { ...base, rival, sets: m ? [set(['First set', 'Первый сет'], m.first), ...(m.worst ? [set(['Hardest loss', 'Тяжёлое поражение'], m.worst)] : []), ...(m.best ? [set(['Best win', 'Лучшая победа'], m.best)] : [])] : [],
     ...(best && best[1][0] ? { stakes: [`Most wins with: ${PLAN_NAME[best[0] as keyof typeof PLAN_NAME][0]}`, `Больше всего побед с планом «${PLAN_NAME[best[0] as keyof typeof PLAN_NAME][1]}»`] as Pair } : {}), ...(next ? { next } : {}) };

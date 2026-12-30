@@ -39,6 +39,7 @@ import { validRecordedMatch } from '../../core/match/recordedMatchValidation';
 import { hasLateLiveMark, isArenaLiveDraft, tourBlocksLive, DELTA_ARENA_EVENTS, deltaArenaRival, DELTA_AXES, DELTA_EDITIONS, DELTA_PERKS, DELTA_PLANS, DELTA_TIER_MAX, DELTA_REVIEW_BATCH, DELTA_TOUR_FORMATS, canPlayChampion, deltaChapterCount, deltaCupObjective, deltaEliteUnlocked, deltaFrontier, deltaRival, effectiveAxes, deltaTourFeatured, deltaTourUnlocked, isPostCrownOrdinaryLiveDraft, postCrownOrdinaryLivePair, prepareDeltaMatch, gearCost, gearLimit, incomeCapacity, type DeltaState } from './deltaEngine';
 import { readTourJournal } from './tourJournal';
 import { validLiving } from '../livingHome/rules';
+import { rivalKey } from '../careerWorld/rivalIdentity';
 export const DELTA_SAVE_KEY = 'padel_road_to_glory_experiment_delta_v1';
 export function serializeDelta(state: DeltaState): string {
   let payload = JSON.stringify(state);
@@ -278,6 +279,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     if(s.draft&&(!validKitSnapshot(s,s.draft.kitLoadout,s.matchSeq+1,true)||s.athleteKit&&DELTA_AXES.some(a=>s.draft!.athleteAxes[a]!==withPrimeQuick(effectiveAxes(s),s.draft!.primeQuickV1)[a])))return null;
     if (s.eliteCalibration !== undefined && (s.eliteCalibration !== 'sport-first-v1' || !s.world?.functional || s.equipment?.architecture?.kind !== 'fixed')) return null;
     if (s.livingV1 !== undefined && !validLiving(s.livingV1)) return null;
+    if (s.rivalIdentityV1 !== undefined && (s.rivalIdentityV1 !== 1 || !s.world?.functional)) return null;
     if (s.sportResearch !== undefined && (s.sportResearch !== 'durable-arena' || !s.world?.functional)) return null;
     if(!validRpg(s))return null;
     if(s.sportingEngine!==undefined&&((s.sportingEngine!=='causal_v1'&&s.sportingEngine!=='causal_v2'&&s.sportingEngine!=='causal_p0'&&s.sportingEngine!=='causal_v3'&&s.sportingEngine!=='causal_v4')||!s.athleteKit))return null;
@@ -286,7 +288,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     if(s.draft&&DELTA_PLANS.some(plan=>s.draft!.choices[plan].sportingEngine!==s.sportingEngine))return null;
     if(Object.hasOwn(s,'worldCourtHistoryV1')&&(!allowD23Live||!validWorldCourtHistory(s.worldCourtHistoryV1,String(s.athlete.createdAtMs))||s.cleared!==FRONTIERS.length))return null;
     const generated=s.worldCourtHistoryV1?Object.values(s.worldCourtHistoryV1).reduce((total,row)=>({played:total.played+row.played,won:total.won+row.won}),{played:0,won:0}):undefined;
-    if (!validCareerWorld(s, [...FRONTIERS.flatMap(f => [f.champion.name, ...ordinaryRoster(f.index, hasThirdPairs(s)).map(r => r.name)]), ...DELTA_ARENA_EVENTS.map(e => deltaArenaRival(e).name), ...(allowD23Live && s.cleared === FRONTIERS.length ? worldPairs(String(s.athlete.createdAtMs)).map(p => p.name) : [])],generated)) return null;
+    if (!validCareerWorld(s, [...FRONTIERS.flatMap(f => [f.champion.name, ...ordinaryRoster(f.index, hasThirdPairs(s)).map(r => r.name)]), ...DELTA_ARENA_EVENTS.map(e => deltaArenaRival(e).name), ...(allowD23Live && s.cleared === FRONTIERS.length ? worldPairs(String(s.athlete.createdAtMs)).flatMap(p => [p.name, rivalKey(s, p.name, p.id)]) : [])],generated)) return null;
     if (!validDevelopment(s) || (s.development && !s.equipment)) return null;
     if (!validArchive(s)) return null;
     for (const record of [s.last, s.draft]) {

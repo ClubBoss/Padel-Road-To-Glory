@@ -27,6 +27,7 @@ import { lostLead, remember, slumpAfter, validSaid, voiceFor, type Said } from '
 import { LESSONS, lessonById, lessonOpen, type LessonId } from './lessons';
 import { validReturnStreak, type ReturnStreak } from './returnStreak';
 import { dailyDay, dailyOpen, readCourtFacts, rollDaily, settleDaily, validDaily, validWeeklyReturn, type WeeklyReturn, type CourtFacts, type DailyBlock } from './daily';
+import { rivalKey, worldIdOf } from './rivalIdentity';
 
 /**
  * Career World TEST. One isolated block (`inc.world`) that remembers what the career used to forget: how each set
@@ -123,7 +124,7 @@ export const freshWorldBlock = (d?: DeltaState): WorldBlock =>
 
 export type SetFact = Readonly<{
   seq: number; live: boolean; rival: string; won: boolean; gamesFor: number; gamesAgainst: number;
-  champion: boolean; event?: DeltaArenaEvent; ranked: boolean; veteran: boolean;
+  champion: boolean; event?: DeltaArenaEvent; ranked: boolean; veteran: boolean; /** Memory key, only when it is not the shown name (rivalIdentity.ts). */ key?: string;
   plan?: MatchPlan; side?: 'left' | 'right'; partner?: string; /** The club court of the set, after the Crown. */ ground?: Ground; /** A pair of the world that came for the Crown. */ call?: CallPairV1;
 }>;
 export type SettledResult = { source: string; record?: LiveMatchRecord };
@@ -138,7 +139,8 @@ export function settledFact(h: Host): SetFact | undefined {
   if (record && record.setup.seq === delta.matchSeq && record.setup.seed === slot) {
     const { setup, outcome } = record, cup = DELTA_ARENA_EVENTS.find(e => DELTA_ARENA_RIVALS[e].name === setup.rivalName), won = outcome.winner === 'near', a = outcome.finalScore.gamesPlayer, b = outcome.finalScore.gamesOpponent;
     if (!games(a, b, won)) return undefined;
-    return { seq: setup.seq, live: true, rival: setup.rivalName, won, gamesFor: a, gamesAgainst: b, champion: setup.champion,
+    const key = rivalKey(delta, setup.rivalName, worldIdOf(setup));
+    return { seq: setup.seq, live: true, rival: setup.rivalName, ...(key === setup.rivalName ? {} : { key }), won, gamesFor: a, gamesAgainst: b, champion: setup.champion,
       ranked: hasRankedCupMark(setup) || hasRankedEventMark(setup), veteran: Boolean(setup.clubRevisitV1), partner: setup.partnerId,
       ...(cup && setup.champion && setup.frontierIndex === 3 ? { event: cup } : {}),
       ...(record.changeover ? {} : { plan: PLAN_OF[setup.styles.near] }), ...(setup.courtSideV1 ? { side: setup.courtSideV1 } : {}), ...(isGround(setup.groundV1) ? { ground: setup.groundV1 } : {}), ...(setup.callV1 && !setup.rankedEventV1 ? { call: setup.callV1 } : {}) };
@@ -245,23 +247,25 @@ export function settleWorld(h: Host, world: WorldBlock, renownRank: number, prio
   const { path: _old, said, ...kept } = world, fact = settledFact(h), path = fact && setPath(h, fact), deals = settleDeal(world.deals, d.matchSeq, fact);
   let next: WorldBlock = { ...kept, seq: d.matchSeq, days, earned, drilled: [], ...(path ? { path } : {}), ...(deals ? { deals } : {}) };
   if (!fact) return next;
-  const before = Object.hasOwn(world.rivals, fact.rival) ? world.rivals[fact.rival] : undefined;
-  next = { ...next, rivals: { ...world.rivals, [fact.rival]: rememberRival(before, fact) } };
+  // Everything the career remembers about this opponent goes under its key; the Crown and old friends already go by id.
+  const known: SetFact = fact.key === undefined ? fact : { ...fact, rival: fact.key };
+  const before = Object.hasOwn(world.rivals, known.rival) ? world.rivals[known.rival] : undefined;
+  next = { ...next, rivals: { ...world.rivals, [known.rival]: rememberRival(before, known) } };
   const crown = settleCrown(world, fact, String(d.athlete.createdAtMs));
   if (crown) next = { ...next, crown };
   const guests = settleGuest(world, fact);
   if (guests) next = { ...next, guests };
   const form = h.result?.record ? forms.get(h.result.record) : undefined;
-  next = { ...next, ...rememberMoments(world, fact, d, path?.[1], form) };
-  const met = d.world?.rivals && Object.hasOwn(d.world.rivals, fact.rival) ? d.world.rivals[fact.rival]!.played : 0;
+  next = { ...next, ...rememberMoments(world, known, d, path?.[1], form) };
+  const met = d.world?.rivals && Object.hasOwn(d.world.rivals, known.rival) ? d.world.rivals[known.rival]!.played : 0;
   const title = firstTitleHere(h, fact, prior);
   // An old friend has the last word of the evening.
-  const voice = fact.call && isGuestId(fact.call.id) ? undefined : voiceFor(fact, { rival: before, slump: world.slump ?? 0, run: world.streak?.[0] ?? 0, ...(said ? { said } : {}) }, { met, gap: path && fact.won ? closedGap(path[1]) : 0, lead: path && !fact.won ? lostLead(path[1]) : 0,
+  const voice = fact.call && isGuestId(fact.call.id) ? undefined : voiceFor(known, { rival: before, slump: world.slump ?? 0, run: world.streak?.[0] ?? 0, ...(said ? { said } : {}) }, { met, gap: path && fact.won ? closedGap(path[1]) : 0, lead: path && !fact.won ? lostLead(path[1]) : 0,
     crown: Boolean(title && !world.titles.some(t => t[0] === title) && fact.partner), together: fact.partner ? d.athlete.story.pairHistory?.[fact.partner]?.played ?? 0 : 0 });
   next = { ...next, slump: slumpAfter(world, fact.won), ...(voice ? { said: remember(fact.seq, voice) } : {}) };
   if (title && !world.titles.some(t => t[0] === title))
-    next = { ...next, titles: [...world.titles, [title, fact.seq, fact.rival, fact.gamesFor, fact.gamesAgainst]], ...(fact.partner ? { mates: { ...world.mates, [title]: fact.partner } } : {}) };
-  if (fact.partner) next = { ...next, pairs: rememberPair(world.pairs, fact, d.athlete.story.pairHistory?.[fact.partner]?.played === 1) };
+    next = { ...next, titles: [...world.titles, [title, fact.seq, known.rival, fact.gamesFor, fact.gamesAgainst]], ...(fact.partner ? { mates: { ...world.mates, [title]: fact.partner } } : {}) };
+  if (fact.partner) next = { ...next, pairs: rememberPair(world.pairs, known, d.athlete.story.pairHistory?.[fact.partner]?.played === 1) };
   if (fact.ranked && fact.partner) next = { ...next, duos: rememberDuo(world.duos, d.athlete.story.pairHistory, fact.seq, fact.partner) };
   if (fact.live && form) {
     const a = d.athlete.axes;
@@ -271,11 +275,11 @@ export function settleWorld(h: Host, world: WorldBlock, renownRank: number, prio
   if (grown) next = { ...next, grown };
   // Today's tasks count the set as the career stood before it (daily.ts), so the tasks shown are the tasks counted.
   const identity = String(d.athlete.createdAtMs), tasks = { identity, seq: d.matchSeq - 1, cleared: prior?.cleared ?? d.cleared, rivals: world.rivals }, today = dailyDay(d.clockMs);
-  if (dailyOpen(tasks)) next = { ...next, daily: settleDaily(world.daily, tasks, today, { fact, ...(fact.live && form ? { form, court: courts.get(h.result!.record!)! } : {}), ...(path ? { path: path[1] } : {}) }) };
+  if (dailyOpen(tasks)) next = { ...next, daily: settleDaily(world.daily, tasks, today, { fact: known, ...(fact.live && form ? { form, court: courts.get(h.result!.record!)! } : {}), ...(path ? { path: path[1] } : {}) }) };
   else if (dailyOpen({ seq: d.matchSeq, cleared: d.cleared })) next = { ...next, daily: rollDaily(world.daily, { identity, seq: d.matchSeq, cleared: d.cleared, rivals: next.rivals }, today) };
   const active = world.active, lesson = active && lessonById(active.id);
   if (active && lesson && lessonOpen(lesson, d, world, renownRank)) {
-    const marks = lesson.mark({ fact, before, drilled: world.drilled, form: fact.live ? form : undefined, marks: active.marks });
+    const marks = lesson.mark({ fact: known, before, drilled: world.drilled, form: fact.live ? form : undefined, marks: active.marks });
     if (marks.length >= lesson.need) { const { active: _done, ...rest } = next; next = { ...rest, lessons: [...world.lessons, [lesson.id, fact.seq] as const] }; }
     else if (marks !== active.marks) next = { ...next, active: { id: active.id, marks: [...marks] } };
   }

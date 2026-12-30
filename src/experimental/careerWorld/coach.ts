@@ -165,7 +165,7 @@ export function ordinaryHomeRecovery(d: DeltaState, world: WorldBlock|undefined,
 /** A lost set, read from its own record: up to two facts, up to two things to change, and where the chosen lesson stands. */
 export function readLoss(d: DeltaState, world: WorldBlock, fact: SetFact, direction: readonly PrimaryAxisId[] = []): LossRead | undefined {
   if (fact.won || world.seq !== fact.seq) return undefined;
-  const facts: Pair[] = [], advice: Advice[] = [], memory = Object.hasOwn(world.rivals, fact.rival) ? world.rivals[fact.rival] : undefined;
+  const facts: Pair[] = [], advice: Advice[] = [], known = fact.key ?? fact.rival, memory = Object.hasOwn(world.rivals, known) ? world.rivals[known] : undefined;
   const slip = slipped(world.path?.[0] === fact.seq ? world.path[1] : undefined), weak = weakestFact(world, fact.seq);
   if (slip) facts.push(slip);
   if (weak) { const now = factText(weak.axis, weak.now), was = factText(weak.axis, weak.usual); facts.push([`${cap(now[0])} (your usual: ${number(was[0])})`, `${cap(now[1])} (обычно ${number(was[1])})`]); }
