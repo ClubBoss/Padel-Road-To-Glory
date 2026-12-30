@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildApplause } from '../../adapters/audio/crowdSound';
-import { computeCourtStageRect } from '../integratedMatch/courtProjection';
+import { computeCourtStageRect, getCourtCalibration } from '../integratedMatch/courtProjection';
 import type { PracticeEvent } from '../livePractice/simulation';
 import { CourtSpectacle, CROWD_ART, crowdReaction, endZoom, frameOn, type PointEnd } from './courtSpectacle';
 
@@ -56,6 +56,21 @@ describe('court spectacle', () => {
     s.begin();
     for (let i = 0; i < 40; i++) { s.advance(16); s.view(frame, stage, W, H, false); }
     expect(s.view(frame, stage, W, H, false)).toEqual({ zoom: 1, x: 0, y: 0 });
+  });
+
+  it('does not pan the stands up behind the HUD during a near-side celebration', () => {
+    const { crop } = getCourtCalibration('Cplus');
+    for (const [width, height] of [[320, 568], [390, 664]] as const) {
+      const stage = computeCourtStageRect(width, height, 'Cplus');
+      const top = stage.y + (381 / 1200 - crop.top) * stage.height / crop.height;
+      const spectacle = new CourtSpectacle(0, undefined, true);
+      spectacle.end({ ...point, set: true }, false);
+      for (let tick = 0; tick < 60; tick++) {
+        spectacle.advance(16);
+        const camera = spectacle.view(frame, stage, width, height, false);
+        expect(top * camera.zoom + camera.y).toBeGreaterThanOrEqual(top - .00001);
+      }
+    }
   });
 
   it('leans in before a point that decides, and only then', () => {

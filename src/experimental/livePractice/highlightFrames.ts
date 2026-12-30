@@ -1,11 +1,12 @@
 import type { MatchRenderFrame } from '../integratedMatch/PadelMatchRenderer';
+import { replayFinish } from './courtLife';
 import type { PracticeEvent } from './simulation';
 
 const CLIP_TICKS = 180;
 const SAMPLE_TICKS = 3;
 
 export type HighlightFrame = Readonly<{ tick: number; frame: MatchRenderFrame }>;
-export type Highlight = Readonly<{ frames: readonly HighlightFrame[]; label: string }>;
+export type Highlight = Readonly<{ frames: readonly HighlightFrame[]; label: string; finish?: string }>;
 
 /** Only completed rallies qualify. A fault should never displace a real exchange. */
 export function highlightMerit(events: readonly PracticeEvent[], hits: number, decisive: boolean) {
@@ -37,6 +38,6 @@ export class CourtHighlights {
     const merit = highlightMerit(events, hits, decisive);
     if (!merit || merit.score <= this.best || this.frames.length < 4) return;
     this.best = merit.score;
-    return { frames: this.frames.slice(), label: merit.label };
+    return { frames: this.frames.slice(), label: merit.label, finish: replayFinish(events) };
   }
 }
