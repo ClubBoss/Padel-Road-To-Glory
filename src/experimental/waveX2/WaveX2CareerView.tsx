@@ -1977,7 +1977,7 @@ export function WaveX2CareerView({
   // The title waits only for this: name the one number that is short, not the whole list.
   const livingHint = !livingReady || livingReady.ready || livingBusy || livingWins && livingWins.have < livingWins.need ? undefined
     : livingReady.body < livingReady.ask.body ? `${AXIS_WORD[livingReady.weakest]} ${livingReady.body}/${livingReady.ask.body}` : `Gear ${livingReady.gear}/${livingReady.ask.gear}`;
-  const readyCard = livingReady && !livingReady.ready && !livingBusy ? <ReadyCard compactHome={Boolean(tab==='home' && world && unifiedLife && visualPilot && !ru)} title={livingStage ? STAGE_NAME(livingStage) : `Title of ${FRONTIERS[state.cleared]!.name.split(' · ').pop()}`} ready={livingReady} {...(livingWins ? { wins: livingWins } : {})} onTrain={openLivingTraining}
+  const readyCard = livingReady && !livingReady.ready && !livingBusy ? <ReadyCard compactMatchday={Boolean(tab==='matchday' && world && unifiedLife && visualPilot && !ru && !openArena && !competitionActive)} compactHome={Boolean(tab==='home' && world && unifiedLife && visualPilot && !ru)} title={livingStage ? STAGE_NAME(livingStage) : `Title of ${FRONTIERS[state.cleared]!.name.split(' · ').pop()}`} ready={livingReady} {...(livingWins ? { wins: livingWins } : {})} onTrain={openLivingTraining}
     bodyHelp={bodyHint} gearHelp={gearHint} earn={livingEarn}
     onGear={keyboard => { if(livingGear?.kind==='waiting' && sealed[0]) { if (!worldBlocked) openOne(sealed[0]); return; } if(livingGear?.kind==='compare')setFocusSlot(livingGear.slot); goFromControl('athlete', keyboard, 'equipment'); }} {...(tab === 'home' && sectionOpen('goals') ? { onGoals: () => { openDeck('cw-home-deck', 'goals'); } } : {})} {...(tab === 'matchday' ? {} : { onPlay: (keyboard: boolean) => goFromControl('matchday', keyboard) })} /> : undefined;
   const livingBody: Body | undefined = state.livingV1 && { level: bodyOf(state)!, train: openLivingTraining };
@@ -1985,6 +1985,7 @@ export function WaveX2CareerView({
     ? { axis: livingReady.weakest, target: livingReady.ask.body, title: livingReadyTitle } : undefined;
   const livingGearReq = livingReady && livingReadyTitle ? { title: livingReadyTitle, need: livingReady.ask.gear } : undefined;
   const courtNoir = world && unifiedLife && visualPilot;
+  const matchdayQualification = courtNoir && !ru && !openArena && !competitionActive ? readyCard : undefined;
   const livingSheet = living2 && <TrainingSheet courtNoir={courtNoir} onFreshStart={keyboard => goFromControl('home', keyboard)} state={state} inc={living2} act={incremental?.act} disabled={disabled || pendingPlay || Boolean(onReopen || problemText)} needed={livingNeeded} suggested={livingSuggestedAxis} />;
   // Replace the generic news slot with one actionable early development choice.
   // Read only the visible archive; a sealed case retains the existing CaseRow.
@@ -3587,9 +3588,9 @@ export function WaveX2CareerView({
           </section>}
           {competitionCards()}
         </>}
-        {(tab === 'matchday' && !openArena || tab === 'career') && readyCard}
+        {(tab === 'matchday' && !openArena && !matchdayQualification || tab === 'career') && readyCard}
         {tab === 'matchday' && !competitionActive && (
-          <WaveX2Matchday practiceOpen={!incremental?.inc.world || sectionOpen('practice')} onPracticeLook={() => noteSection('practice')} skillPoints={matchSkillPoints} friendly={friendlyPairs.length && convergence ? { pairs: friendlyPairs, start: (pair, opener, keyboard) => {
+          <WaveX2Matchday titleQualification={matchdayQualification} practiceOpen={!incremental?.inc.world || sectionOpen('practice')} onPracticeLook={() => noteSection('practice')} skillPoints={matchSkillPoints} friendly={friendlyPairs.length && convergence ? { pairs: friendlyPairs, start: (pair, opener, keyboard) => {
               if (quickBusy.current || matchdayKitWrite.current || worldBlocked || clubExhibition) return;
               const loaded = quickMatchSetup(state, convergence.rpg, pair, plan, courtSideEnabled ? courtSide : undefined, crypto.randomUUID());
               if (loaded) setClubExhibition({ loaded, plan, rivalChoices: false, career: state.athlete.createdAtMs, seq: state.matchSeq, opener, keyboard });

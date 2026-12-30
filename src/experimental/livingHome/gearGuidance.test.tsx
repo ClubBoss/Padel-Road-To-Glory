@@ -55,3 +55,15 @@ describe('Living Home readiness guidance, no authority writes',()=>{
     expect(html).toContain('Endurance 20/21 (+1)');expect(html).toContain('need 44.');expect(html).toContain('data-testid="lh-earn-gear"');expect(html).not.toContain('Sets bring cases');
   });
 });
+
+it('keeps exact completed requirements and the owned comparison directly reachable in a compact Matchday card',()=>{
+ const open=()=>undefined,ready={ask:{body:5,gear:1},body:5,weakest:'power' as const,gear:0,ready:false};
+ const hint='Compare Shorts · Common · Tier 1 (+0.9 kit points; strength 0).';
+ const html=renderToStaticMarkup(<ReadyCard compactMatchday title="Title of Municipal Club" ready={ready} wins={{have:2,need:2}} onTrain={open} onGear={open} gearHelp={hint}/>);
+ expect(html).toContain('data-testid="lh-match-ready"');
+ expect(html).toContain('Wins 2/2');expect(html).toContain('Power 5/5');
+ expect(html).toContain(hint);
+ expect(html).toContain('data-testid="lh-ready-gear"');
+ expect(html).not.toMatch(/data-testid="lh-ready-gear"[^>]*disabled/);
+ expect(renderToStaticMarkup(<ReadyCard compactMatchday title="Title" ready={{...ready,body:4}} wins={{have:2,need:2}} onTrain={open} onGear={open} gearHelp={hint}/>)).not.toContain('data-testid="lh-match-ready"');
+});

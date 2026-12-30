@@ -1454,3 +1454,24 @@ it('shows the selected sponsor challenge in the current ordinary Matchday plan w
    expect(render({...props,ru:true,t:tRu})).not.toContain('wx-matchday-sponsor');
  }finally{visualPilot.on=false;vi.unstubAllGlobals();}
 });
+
+it('puts Living title requirements after the existing direct Play, and keeps practice before optional or destructive controls on compound Matchday', async()=>{
+ const {fresh}=await createCareer(),state=fresh.save.delta;
+ const props={state,intent:matchIntent(state),clubhouse:true,premiumProgram:true,courtNoir:true,rivalMemory:()=> <div>Scout</div>};
+ try{
+   visualPilot.on=true;
+   vi.stubGlobal('window',{location:{pathname:'/playtest',hostname:'127.0.0.1',search:'?manualServiceCareer1=6&collectionMastery1=2&visualPilot1=1&unifiedPremiumTestV1=1&careerReputation1=1&authoredKitMotion1=1&racketRolesV1=1&rarityOverlapV1=1&regionalRotation1=1&worldDraw1=1&careerWorld1=1&unifiedCareerWorldV1=1&club4ChangeoverV1=1'}});
+   const html=render({...props,titleQualification:<div data-testid="test-title-requirements">Gear 0/1 · Compare owned shorts</div>},control);
+   const play=html.indexOf('data-testid="wx-play-now"'),req=html.indexOf('data-testid="test-title-requirements"'),plan=html.indexOf('data-testid="wx-plan-balanced"');
+   expect(play).toBeGreaterThan(-1);expect(req).toBeGreaterThan(play);expect(req).toBeLessThan(plan);
+   expect(html.match(/data-testid="test-title-requirements"/g)).toHaveLength(1);
+   expect(html.match(/data-testid="cw-practice-open"/g)).toHaveLength(1);
+   const draft=prepareDeltaMatch(state,false,'balanced',undefined,false,'Mia & Leo');
+   const saved=render({...props,state:draft,safeDraftExit:true},control);
+   const resume=saved.indexOf('data-testid="wx-play-live"'),practice=saved.indexOf('data-testid="cw-practice-open"'),discard=saved.indexOf('data-testid="wx-cancel-prep"');
+   expect(resume).toBeGreaterThan(-1);expect(practice).toBeGreaterThan(resume);expect(practice).toBeLessThan(discard);
+   expect(saved.match(/data-testid="cw-practice-open"/g)).toHaveLength(1);
+   expect(saved.indexOf('data-testid="cn-frozen-notes"')).toBeGreaterThan(discard);
+   expect(saved).toContain('data-testid="wx-frozen-live-preparation"');
+ }finally{visualPilot.on=false;vi.unstubAllGlobals();}
+});

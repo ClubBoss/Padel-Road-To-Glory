@@ -1,4 +1,4 @@
-import { Check, ListChecks, RefreshCw } from 'lucide-react';
+import { Check, ChevronDown, ListChecks, RefreshCw } from 'lucide-react';
 import { useRef } from 'react';
 import type { DeltaState } from '../w19/deltaEngine';
 import { DAILY_MAX, WEEK_MARKS, dailyContext, dailyDay, dailyName, rankOfTask, rollDaily, swapDaily, weekName, type DailyBlock, type DailyKind, type DailyRow } from './daily';
@@ -7,9 +7,16 @@ import { openSheet, Sheet } from './Sheet';
 import './daily.css';
 
 const RANK = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
+// Existing career illustrations; these are task cues, not rewards or new items.
+const TASK_ART: Readonly<Record<DailyKind, string>> = {
+  sets: 'rivals', strokes: 'rivals', points: 'rivals', games: 'rivals', smash: 'team', glass: 'defence', lob: 'team',
+  streak: 'team', rally: 'team', winners: 'team', clean: 'defence', comeback: 'team',
+  plan: 'tactics', partners: 'partners', courts: 'arena', revenge: 'rivals', newpair: 'rivals', drills: 'lessons',
+};
+const BoardArt = ({ name, className }: { name: string; className: string }) => <img className={className} src={`/assets/career-art/awards/${name}.webp`} width={34} height={34} alt="" aria-hidden="true" decoding="async" />;
 const Bar = ({ have, n }: { have: number; n: number }) => <span className="cw-task-bar" aria-hidden="true"><b style={{ width: `${Math.round(100 * have / n)}%` }} /></span>;
 /** A task done in one go shows no bar. */
-const Progress = ({ row }: { row: DailyRow }) => row.n > 1 ? <><Bar have={row.have} n={row.n} /><em className="x2-num">{row.have}/{row.n}</em></> : <em>Not yet</em>;
+const Progress = ({ row }: { row: DailyRow }) => row.n > 1 ? <><Bar have={row.have} n={row.n} /><em className="x2-num">{row.have}/{row.n}</em></> : <em className="cw-task-status">Not yet</em>;
 
 /** The room's way to today's tasks, and the sheet it opens. Tasks come from daily.ts; nothing is paid for them yet. */
 export function DailyTasks({ state, world, disabled, onSwap, onLook }: { state: DeltaState; world: WorldBlock; disabled?: boolean; onSwap: (kind: DailyKind) => void; onLook?: () => void }) {
@@ -26,22 +33,28 @@ export function DailyTasks({ state, world, disabled, onSwap, onLook }: { state: 
 
 export function DailyList({ board, canSwap, onSwap }: { board: DailyBlock; canSwap: (kind: DailyKind) => boolean; onSwap: (kind: DailyKind) => void }) {
   const { week } = board, big = week.have >= week.n;
+  const rows = board.open.map(row => ({ row, change: canSwap(row.k) }));
+  const available = rows.some(r => r.change);
+  const used = board.swapped !== undefined && board.swapped >= board.day;
   return <div className="cw-tasks">
-    {board.open.length ? <ul>{board.open.map(row => { const times = board.done[row.k] ?? 0, rank = rankOfTask(times); return <li key={row.k} data-testid="cw-task" data-kind={row.k}>
+    {rows.length > 0 && <div className="cw-task-intro"><strong>Daily <span>{rows.length} open</span></strong>
+      <small data-testid="cw-task-change-note"><RefreshCw size={13} aria-hidden="true" />{available ? '1 change available' : used ? 'Change used today' : 'One change a day'}</small></div>}
+    {rows.length > 3 && <p className="cw-task-scroll-note"><ChevronDown size={14} aria-hidden="true" /> Week below</p>}
+    {rows.length ? <ul>{rows.map(({ row, change }) => { const times = board.done[row.k] ?? 0, rank = rankOfTask(times); return <li key={row.k} data-testid="cw-task" data-kind={row.k} data-can-swap={change || undefined}>
+      <BoardArt name={TASK_ART[row.k]} className="cw-task-art" />
       <span className="cw-task-name">{dailyName(row)}{rank > 0 && <small title={`Done ${times} times`}>{RANK[rank]}</small>}</span>
       <Progress row={row} />
-      {canSwap(row.k) && <button type="button" data-testid="cw-task-swap" aria-label={`Change “${dailyName(row)}” for another`} onClick={() => onSwap(row.k)}><RefreshCw size={16} aria-hidden="true" /></button>}
+      {change && <button type="button" data-testid="cw-task-swap" aria-label={`Change “${dailyName(row)}” for another`} onClick={() => onSwap(row.k)}><RefreshCw size={17} aria-hidden="true" /></button>}
     </li>; })}</ul> : <p className="cw-tasks-clear"><Check size={18} strokeWidth={3} aria-hidden="true" /> All done. New tasks tomorrow.</p>}
-    <p className="cw-tasks-note">Lost sets count too. Unfinished tasks stay, up to {DAILY_MAX}. One change a day.</p>
-    <section aria-label="This week">
-      <h3>This week<small>{week.done} done</small></h3>
-      <ol className="cw-week-marks" aria-label={`${week.done} tasks done this week`}>{WEEK_MARKS.map(mark => <li key={mark} data-done={week.done >= mark || undefined}>{week.done >= mark ? <Check size={18} strokeWidth={4} aria-hidden="true" /> : <b className="x2-num">{mark}</b>}<small>{mark} tasks</small></li>)}</ol>
+    <section className="cw-task-week" aria-label="This week">
+      <div className="cw-week-head"><BoardArt name="clubs" className="cw-week-art" /><h3>This week<small>{week.done} done</small></h3><small className="cw-week-calendar">Mon–Sun</small></div>
+      <ol className="cw-week-marks" aria-label={`${week.done} tasks done this week`}>{WEEK_MARKS.map(mark => <li key={mark} data-done={week.done >= mark || undefined}><b className="x2-num">{week.done >= mark && <Check size={14} strokeWidth={3} aria-hidden="true" />}{mark}</b><small>tasks</small></li>)}</ol>
       <div className="cw-week-big" data-testid="cw-week-big" data-done={big || undefined}>
         <span className="cw-task-name">{weekName(week)}<small>Week task</small></span>
         <Bar have={week.have} n={week.n} /><em className="x2-num">{big ? 'Done' : `${week.have}/${week.n}`}</em>
       </div>
-      <p className="cw-tasks-note">A new week starts on Monday.</p>
     </section>
+    <p className="cw-tasks-note">Lost sets count too. Unfinished tasks stay, up to {DAILY_MAX}.</p>
   </div>;
 }
 

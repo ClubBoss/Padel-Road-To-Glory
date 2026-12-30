@@ -138,6 +138,7 @@ export { livingArenaAvailable } from './waveX2Model';
 
 export function WaveX2Matchday({
   courtNoir = false,
+  titleQualification,
   friendly,
   practiceOpen = true, onPracticeLook,
   sponsorChallenge,
@@ -210,6 +211,7 @@ export function WaveX2Matchday({
   skillPoints,
 }: {
   courtNoir?: boolean;
+  /** Existing Living title requirements, with their original action and eligibility. */ titleQualification?: ReactNode;
   /** A new career meets the practice hall after its first sets. */ practiceOpen?: boolean; onPracticeLook?: () => void;
   /** Friendly sets without rewards or risk, in the Practice sheet. */ friendly?: Readonly<{ pairs: readonly FriendlyPair[]; start: (pair: FriendlyPair, opener: HTMLButtonElement, keyboard: boolean) => void }>;
   /** Earned skill points not spent yet, and the way to where they are spent. Optional: play never waits for it. */
@@ -1022,14 +1024,25 @@ export function WaveX2Matchday({
     {howToBeat && <p className="cn-scout-beat" data-testid="cn-scout-beat">{howToBeat}</p>}
     {scoutNote && <small className="road11-scout-fit">{scoutNote}{scoutRead.tendency.stats ? ` · ${scoutRead.tendency.stats}` : ''}</small>}
   </div> : undefined;
-  const scoutButton = calm && scouting && <button type="button" data-testid="cw-rival-open" aria-haspopup="dialog" onClick={() => openSheet(rivalSheet.current)}>
-    <BarChart3 size={18} aria-hidden="true" />{noirPlan ? 'Scout rivals' : 'You and them'}</button>;
-  const prepareButton = calm && prepared && <button type="button" data-testid="cw-prepare-open" aria-haspopup="dialog" onClick={() => openSheet(prepareSheet.current)}>
-    <Users size={18} aria-hidden="true" />Match preparation</button>;
+  const compactQualificationTools = Boolean(noirPlan && titleQualification && !draft);
+  const scoutButton = calm && scouting && <button type="button" data-testid="cw-rival-open" aria-haspopup="dialog" onClick={() => openSheet(rivalSheet.current)} aria-label={compactQualificationTools ? "Scout rivals" : undefined}>
+    <BarChart3 size={18} aria-hidden="true" />{compactQualificationTools ? 'Scout' : noirPlan ? 'Scout rivals' : 'You and them'}</button>;
+  const prepareButton = calm && prepared && <button type="button" data-testid="cw-prepare-open" aria-haspopup="dialog" onClick={() => openSheet(prepareSheet.current)} aria-label={compactQualificationTools ? "Match preparation" : undefined}>
+    <Users size={18} aria-hidden="true" />{compactQualificationTools ? 'Prepare' : 'Match preparation'}</button>;
   const mayPractice = practiceOpen && careerWorldPage() && !quickRunning && !finished && Boolean(livePairRpg), hub = Boolean(noirPlan && mayPractice);
   const practiceAction = mayPractice && <button type="button" className="cw-practice-open" data-testid="cw-practice-open" ref={practiceButton} disabled={disabled || pending}
     aria-haspopup={hub ? 'dialog' : undefined} onClick={() => { onPracticeLook?.(); if (hub) openSheet(practiceHub.current); else openPractice(); }}>
-    <Target size={18} aria-hidden="true" />{hub || ru ? 'Practice' : 'General practice'} <small>{hub ? friendly?.pairs.length ? 'Shots · friendly set' : 'Shots · free rally' : '30 s · no score'}</small></button>;
+    <Target size={18} aria-hidden="true" />{hub || ru ? 'Practice' : 'General practice'} {!compactQualificationTools && <small>{hub ? friendly?.pairs.length ? 'Shots · friendly set' : 'Shots · free rally' : '30 s · no score'}</small>}</button>;
+  const scoutInTools = Boolean(noirPlan && titleQualification && !draft && !skillPoints?.count && scoutButton && (practiceAction || prepareButton));
+  const matchTools = noirPlan && (practiceAction || prepareButton) && <div className="cn-match-tools">{practiceAction}{prepareButton}{scoutInTools && scoutButton}</div>;
+  const earlyTools = noirPlan && Boolean(titleQualification || draft || groundVenue !== undefined);
+  const frozenReview = Boolean(noirPlan && frozenLivePreparation);
+  const matchupScoutLine = scoutRead && <p className="cw-matchup-scout" data-testid="cw-matchup-scout" data-fit={scoutRead.fit} aria-live="polite">
+    {!noirPlan && !scoutTechnical && scoutRead.tendency && <strong>{scoutRead.tendency.label}</strong>}
+    {!noirPlan && !scoutTechnical && scoutRead.tendency?.stats && <span>{scoutRead.tendency.stats}</span>}
+    {scoutNote && <em>{scoutNote}</em>}
+  </p>;
+  const qualification = titleQualification && <div className="cn-match-qualification" data-testid="cn-match-qualification">{titleQualification}</div>;
   const tacticAction = (premiumOrdinary || premiumTitlePrep && careerWorldPage()) && <p className="pv-tactic-action" aria-live="polite" data-testid="pv-tactic-action">
     {careerWorldPage() ? WORLD_PLAN_HINT[lang][displayPlan] : displayPlan === 'net_pressure' ? t('Look to move up and take the net.', 'Старайтесь занять позицию у сетки.')
       : displayPlan === 'patient_defense' ? t('Stay deeper and work the rally.', 'Оставайтесь глубже и держите мяч в игре.')
@@ -1256,6 +1269,7 @@ export function WaveX2Matchday({
       <button type="button" className="x2-btn is-quiet" style={{minHeight:44}} data-testid="road8-back-to-arena"
         disabled={blocked} onClick={selectedVeteran.onBack}>{t('Back to Arena','Назад на Арену')}</button>
       <div className="club-matchday-venue" data-testid="wx-venue-program">{matchupProgram}</div>
+      {qualification}
       <section className="x2-card is-flat matchday-game-plan" style={{padding:0,border:0}}>
         {rivalMemory?.(selectedVeteran.rival)}
         <span className="x2-eyebrow">{t('Game plan','План на игру')}</span>
@@ -1379,6 +1393,7 @@ export function WaveX2Matchday({
         !selection.elite && !tour && !state.trialPartner && state.cleared < FRONTIERS.length &&
         (draft ? draft.frontierIndex === state.cleared : live) ? true : undefined}
       data-venue-program={venueProgram || undefined}
+      data-match-qualification={Boolean(titleQualification) || undefined}
       onFocus={event => {
         // Keep keyboard preparation visible above the existing action and Career rails.
         const control = event.target;
@@ -1400,6 +1415,7 @@ export function WaveX2Matchday({
       </div> : matchupProgram}
 
       {leadingPrimary && <div className="x2-dock-action cn-leading-play" data-testid={draft ? "wx-draft-actions" : "wx-play-actions"}>{leadingPrimary}</div>}
+      {qualification}
       {!showMatch && <p role="status" className="x2-small">{t('That match is no longer available. Choose another opponent.', 'Этот матч больше недоступен. Выберите другого соперника.')}</p>}
       {!premiumOrdinary && !premiumTitlePrep && !called && opponentPreparation}
 
@@ -1409,7 +1425,7 @@ export function WaveX2Matchday({
         {noirPlan ? <div className="cn-plan-heading"><span className="cn-kicker">{frozenLivePreparation ? t('Saved for this set', 'План закреплён на этот сет') : t('Game plan', 'План на игру')}</span>
           {skillPoints && skillPoints.count > 0 && !ru && !draft && !quickRunning && <button type="button" className="cn-plan-points" data-testid="cn-match-skill-points"
             onClick={event => skillPoints.open(event.detail === 0)}><Award size={15} aria-hidden="true" />{skillPoints.count} skill {skillPoints.count === 1 ? 'point' : 'points'}</button>}
-          {scoutButton}</div>
+          {!scoutInTools && scoutButton}</div>
           : <span className={premiumOrdinary ? "x2-eyebrow pv-match-plan-label" : "x2-eyebrow"}>{frozenLivePreparation ? t('Saved for this set', 'План закреплён на этот сет') : t('Game plan', 'План на игру')}</span>}
         {frozenLivePreparation ? <div className="matchday-frozen-card" data-testid="wx-frozen-live-preparation">
           <strong>{PLAN_LABELS[lang][displayPlan]}</strong>
@@ -1439,11 +1455,7 @@ export function WaveX2Matchday({
             const previous=titleRematchScoutingRecord(state,rivalName,lastTitleScouting,latestSetCredit);
             return previous?<TitleRematchScouting key={previous.matchId} record={previous} plan={displayPlan} select={onSelectPlan} t={t} ru={ru}/>:null;
           })()}
-        {scoutRead && <p className="cw-matchup-scout" data-testid="cw-matchup-scout" data-fit={scoutRead.fit} aria-live="polite">
-          {!noirPlan && !scoutTechnical && scoutRead.tendency && <strong>{scoutRead.tendency.label}</strong>}
-          {!noirPlan && !scoutTechnical && scoutRead.tendency?.stats && <span>{scoutRead.tendency.stats}</span>}
-          {scoutNote && <em>{scoutNote}</em>}
-        </p>}
+        {!compactQualificationTools && !frozenReview && matchupScoutLine}
         {courtNoir && !ru && sponsorChallenge?.status==='active' && !draft && !invalid && !disabled && !pending && live && !arenaEvent && !tour && !selectedVeteran && <p className="x2-small cw-matchup-scout" data-testid="wx-matchday-sponsor" aria-live="polite">{contractMatchHint(sponsorChallenge,displayPlan)}</p>}
         {!(noirPlan && scoutNote && prepared) && tacticAction}
         {planFirst && !calm && <>{!premiumOrdinary && receiveSetup}{scouting}</>}
@@ -1503,11 +1515,13 @@ export function WaveX2Matchday({
           <div className="pv-match-prepare-body">
             {opponentPreparation}{preparationDetails}
           </div>
-        </details> : preparationDetails}
+        </details> : frozenReview ? null : preparationDetails}
       </section>
 
       {!planFirst && !premiumOrdinary && receiveSetup}
       {!frozenLivePreparation && frozenReceiving}
+      {earlyTools && matchTools}
+      {compactQualificationTools && matchupScoutLine}
 
       {!draft && (!living || arenaAvailable) && (
         <details ref={arenaRef} className="x2-details" data-testid="wx-arena-drawer">
@@ -1677,7 +1691,8 @@ export function WaveX2Matchday({
         )}
       </div>
       {/* The rest of the ways to play stand under the main button, so that it stays on the first screen. */}
-      {noirPlan && (practiceAction || prepareButton) && <div className="cn-match-tools">{practiceAction}{prepareButton}</div>}
+      {!earlyTools && matchTools}
+      {frozenReview && <div className="cn-frozen-notes" data-testid="cn-frozen-notes">{matchupScoutLine}{!prepared && preparationDetails}</div>}
       {careerWorldPage() && !draft && clubRevisitPicker}
       {!noirPlan && practiceAction}
       {hub && <PracticeHub ref={practiceHub} general={openPractice} stars={shotStars} onShot={openShot} pairs={friendly?.pairs ?? []} onPair={friendly?.start} />}
