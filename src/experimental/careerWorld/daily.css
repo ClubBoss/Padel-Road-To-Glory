@@ -71,7 +71,7 @@
 .cw-task-action > span > small { font:500 12px/1.2 var(--x2-body, inherit); text-transform:none; }
 .cw-week-next { color: var(--cn-muted,#abbbb9); font-size:12px; text-align:center; }
 
-/* Return experiment uses one small optional row under Play, not a second action bar. */
+/* Return experiment is contained in the existing household sheet. */
 .cw-return-streak-home {display:flex; justify-content:space-between; gap:4px 8px; flex-wrap:wrap; padding:4px 8px; font-size:13px; color:var(--cn-muted,#abbbb9);}
 .cw-return-streak-home > span {color:var(--x2-gold,#f1d477); font-weight:650;}
 .cw-return-streak-home > small {font-size:12px;}
@@ -83,3 +83,8 @@
 .cw-return-invite-copy {line-height:1.15;}
 .cw-return-invite-art {width:34px;flex:none;}
 @media(max-width:359px){.cw-return-invite-art{display:none}.cw-return-test-tag > span{display:none}}
+
+.cw-return-activity-indicator {display:block;font-style:normal;font-size:10px;line-height:1.1;color:var(--cn-gold,#f1d477);font-weight:750;}
+/* Keep the original 44px household target when a large Work amount and invite coexist. */
+.x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary:not(:has(.cn-return-entry)) .cn-home-actions:has(.cw-return-activity-indicator) {gap:5px;padding-inline:8px;}
+.x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary:not(:has(.cn-return-entry)) .cn-home-actions:has(.cw-return-activity-indicator) > strong {white-space:nowrap;}

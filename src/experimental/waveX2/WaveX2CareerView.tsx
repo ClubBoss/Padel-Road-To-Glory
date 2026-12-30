@@ -1969,7 +1969,7 @@ export function WaveX2CareerView({
   const returnCue=streak&&streak.lastSeq>0&&!ru&&!state.draft&&!state.tour?.active&&!competitionActive&&(!worldBlocked)&&
     (returnEligible&&returnLoss ? <div className="cw-return-invite" data-testid="cw-return-invite">
       <span className="cw-return-invite-art"><X3PairArt name={returnLoss.rival} /></span><span className="cw-return-invite-copy"><strong>{returnLoss.rival}</strong><small>Yesterday · Rematch?</small></span>
-      <button type="button" className="x2-btn is-quiet" data-testid="cw-return-invite-accept" onClick={event=>{if(!returnEligible)return;dismissInvite();if(returnPick&&!returnCurrent)chooseMatchday(returnPick);goFromControl('matchday',event.detail===0);}}>Prepare</button>
+      <button type="button" className="x2-btn is-quiet" data-testid="cw-return-invite-accept" onClick={event=>{if(!returnEligible)return;closeSheets();dismissInvite();if(returnPick&&!returnCurrent)chooseMatchday(returnPick);goFromControl('matchday',event.detail===0);}}>Prepare</button>
       <button type="button" className="x2-icon-btn" aria-label="Dismiss rematch invitation" data-testid="cw-return-invite-dismiss" onClick={dismissInvite}>×</button>
     </div> : <div className="cw-return-streak-home" data-testid="cw-return-streak-home"><span>{visibleReturnStreak(streak,day) ? `${visibleReturnStreak(streak,day)} day streak` : 'New run'} · Best {streak.best}</span>
       {returnTomorrow && <small>{returnTomorrow.newWeek?'Tomorrow: new week':returnTomorrow.newTasks>0?`Tomorrow: ${returnTomorrow.newTasks} new task${returnTomorrow.newTasks===1?'':'s'}`:returnTomorrow.waiting?`Tomorrow: ${returnTomorrow.waiting} tasks waiting`:'Tomorrow: no new tasks yet'}</small>}
@@ -3207,6 +3207,7 @@ export function WaveX2CareerView({
             onEditPlayer={displayNameScope && incremental?.inc.world && !disabled && !pendingPlay && !onReopen && !problemText && !state.draft ? () => setHeroEdit(true) : undefined}
             activeCompetition={eventNow?<EventTicket event={eventNow} disabled={competitionDisabled} onGo={rankedOpen}/>:competitionActive?competitionCards():undefined}
             returnCue={returnCue}
+            returnInviteReady={Boolean(returnCue && returnEligible)}
             returnEntry={courtNoir&&!ru&&!living2&&Boolean(incremental?.inc.world)}
             returnPanel={homeLife && incremental && !state.draft && !tourShut ? <HomeReturnSummary courtNoir={courtNoir} roomEntry={courtNoir&&!ru&&!living2&&Boolean(incremental.inc.world)} rival={homeRival} cups={reputationCups} state={state} rpg={convergence?.rpg}
               inc={incremental.inc} act={incremental.act} returning={returning} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} t={t} ru={ru}
