@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { ARCHIVE_MODELS, equipArchiveModel } from '../bplus/archive';
+import { ARCHIVE_MODELS, equipArchiveModel, type ModelId } from '../bplus/archive';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { prepareDeltaMatch } from '../w19/deltaEngine';
 import { applyPastSeriesCase, pastSeriesCaseQuote, readPastSeriesReceipt } from './pastSeriesCase';
@@ -379,5 +379,31 @@ it('keeps an English Court Noir earlier case quote short and truthful: same cost
 
   expect(html).not.toContain('One random item, guaranteed Cash and a chance of bonus PP. Exact duplicates');
   expect(html).not.toContain('Balance after full price');
+  expect(open).not.toHaveBeenCalled();
+});
+
+it('puts the exact older-series target artwork beside its honest chance, before the optional base-odds drawer and purchase',()=>{
+  const state={...fresh,cleared:2,archive:{...fresh.archive!,ppHalf:196,revision:14,equipmentMastery:1 as const,outfitPacing:2 as const,eligibleSets:30}};
+  const quote=pastSeriesCaseQuote(state,1)!;
+  const open=vi.fn(async()=>undefined);
+  const render=(target: ModelId)=>
+    renderToStaticMarkup(<PastSeriesCasePanel state={state} tier={1} disabled={false} ru={false} courtNoir t={en=>en}
+      openCase={open} initialHandoff={{quote,keyboard:true,target}}/>);
+  const html=render('1:wristband:common');
+  const target=html.indexOf('data-testid="wx-past-series-target"'), odds=html.indexOf('data-testid="cn-case-odds-drawer"'), buy=html.indexOf('data-testid="wx-past-series-buy"');
+  expect(target).toBeGreaterThan(-1);
+  expect(html.slice(target,odds)).toContain('alpha-item-frame');
+  expect(html.slice(target,odds)).toContain('Backyard Rally Wristband');
+  expect(html.slice(target,odds)).toContain('Common');
+  expect(html.slice(target,odds)).toContain('Tier 1');
+  expect(html.slice(target,odds)).toContain('Wardrobe priority in the next case');
+  expect(html.slice(target,odds)).toContain('Any new item:');
+  expect(html.slice(target,odds)).toContain('at least ');
+  expect(html.indexOf('Specific item not guaranteed')).toBeLessThan(target);
+  expect(odds).toBeLessThan(buy);
+  expect(html).toContain('Have 98 PP · 86 PP left');
+  expect(html).toContain('Buy and open · 12 PP');
+  expect(html).toContain('Keep 98 PP');
+  expect(render('1:racket:common')).toContain('Not in the next case: another clothing piece has priority');
   expect(open).not.toHaveBeenCalled();
 });

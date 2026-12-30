@@ -1,4 +1,5 @@
 import './itemPick.css';
+import type { ReactNode } from 'react';
 import { archiveModel, archiveModelsFor, type ArchiveProgress, type ArchiveTier } from '../bplus/archive';
 import { drawShare } from '../collectionMastery/rules';
 import { masteryChestCash } from '../bplus/equipmentMastery';
@@ -12,7 +13,7 @@ export function seriesOwned(archive: ArchiveProgress, tier: ArchiveTier): readon
   return [archive.owned.filter(id => archiveModel(id).tier === tier).length, archiveModelsFor(archive).filter(m => m.tier === tier).length];
 }
 /** What the case of today holds, before it is bought. The odds are the ones the draw itself uses. English only for now. */
-export function CaseInside({ archive, tier, series, courtNoir = false, casual=false, contentsId }: { archive: ArchiveProgress; tier: ArchiveTier; series: string; courtNoir?: boolean; casual?:boolean; contentsId?:string }) {
+export function CaseInside({ archive, tier, series, courtNoir = false, casual=false, contentsId, beforeOdds }: { archive: ArchiveProgress; tier: ArchiveTier; series: string; courtNoir?: boolean; casual?:boolean; contentsId?:string; beforeOdds?:ReactNode }) {
   const [have, all] = seriesOwned(archive, tier);
   const odds = <><ul aria-label="Base rarity odds">{drawShare(tier).map(([grade, percent]) => <li key={grade} data-grade={grade}><small>{GRADE[grade]}</small><b className="x2-num">{percent}%</b></li>)}</ul>
     <small className="cn-case-disclaimer">Discovery and guarantees can change the next draw.</small></>;
@@ -25,6 +26,7 @@ export function CaseInside({ archive, tier, series, courtNoir = false, casual=fa
       </div>
       <small className="cn-case-condition">Exact copies can level up gear. Specific item not guaranteed.</small>
     </div>
+    {beforeOdds}
     <details className="cn-case-odds-drawer" data-testid="cn-case-odds-drawer">
       <summary><strong>Base rarity odds</strong><small>{have}/{all} owned</small><ChevronDown size={16} aria-hidden="true"/></summary>
       <div className="cn-case-odds-detail">{odds}</div>

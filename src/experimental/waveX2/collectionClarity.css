@@ -20,11 +20,12 @@
   padding: 8px;
 }
 .x2.x2[data-court-noir] [data-court-noir-athlete] [data-casual-quote] .cn-shop-hero[data-compact-case] {
-  grid-template-columns: 80px minmax(0,1fr);
+  grid-template-columns: 64px minmax(0,1fr);
+  padding: 4px 7px;
 }
 .x2.x2[data-court-noir] [data-court-noir-athlete] [data-casual-quote] .cn-shop-hero img {
-  width: 80px;
-  height: 80px;
+  width: 64px;
+  height: 64px;
   object-fit: contain;
 }
 .x2.x2[data-court-noir] [data-court-noir-athlete] [data-casual-quote] .cn-case-yields > span {
@@ -35,8 +36,37 @@
   border: 0;
 }
 .x2[data-court-noir] [data-casual-quote] [data-testid='wx-past-series-target'] {
-  color: var(--cn-muted);
+  display: grid;
+  grid-template-columns: 52px minmax(0,1fr);
+  align-items: start;
+  column-gap: 9px;
+  padding: 6px 0 4px;
+  border-top: 1px solid var(--cn-line);
+  color: var(--cn-text);
+  text-align: left;
+  font-size: 12px;
   line-height: 1.25;
+}
+.x2[data-court-noir] [data-casual-quote] .cn-past-target > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.x2[data-court-noir] [data-casual-quote] .cn-past-target > div > strong {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.x2[data-court-noir] [data-casual-quote] .cn-past-target [data-testid='wx-col-desired-chance'] {
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--cn-muted);
+}
+.x2[data-court-noir] [data-casual-quote] .cn-past-target [data-testid='wx-col-desired-chance'] b {
+  color: var(--cn-teal);
+}
+.x2.x2[data-court-noir] [data-court-noir-athlete] [data-casual-quote] .cn-case-contents .cn-case-condition {
+  font-size: 12px;
+  color: var(--cn-text);
 }
 .x2[data-court-noir] [data-casual-quote] .cn-past-actions {
   display: grid;
@@ -56,4 +86,8 @@
   height: 100%;
   inline-size: 100%;
   block-size: 100%;
+}
+/* The nested odds disclosure is still an actual touch action. */
+.x2[data-court-noir] [data-casual-quote] .cn-case-odds-drawer > summary {
+  min-height: 44px !important;
 }
