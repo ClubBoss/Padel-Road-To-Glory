@@ -53,7 +53,7 @@ import { keepCareer } from '../careerWorld/phoneCourt';
 import { TitleArt, CareerWorldPanel, OtherPairRow, personalOf, MoreFold, PairStory, RivalMemoryCard } from '../careerWorld/CareerWorld';
 import { careerGoals, chosen } from '../careerWorld/ambition';
 import { otherPair, type Fix } from '../careerWorld/coach';
-import { unfold } from '../careerWorld/HomeRoom';
+import { ordinaryCoachStatus, unfold } from '../careerWorld/HomeRoom';
 import { GIVEN_AWAY, PEEL_CHAPTER, peelAfter } from '../careerWorld/Keepsake';
 import { careerPartnerEligible, usesTitleSeries } from '../v10d/career';
 import { bringTitles } from '../careerWorld/titleStake';
@@ -3243,6 +3243,7 @@ export function WaveX2CareerView({
                   else if (saving.short > 0 || saving.kind === 'project') homeLifeRoutes.panel?.('spend', keyboard); else homeLifeRoutes.buy?.(saving.kind as 'home' | 'wing', undefined, keyboard); }} />,
                 titles: cabinetTitleIds(state,reputationCups?.titles,incremental.inc.world.titles), firstChampion:homeChampionDoors, memory:incremental.inc.world,
                 sponsorRateCents:sponsorCentsH(state),audienceRateCents:audienceCentsH(incremental.inc), bankCents: collectable(incremental.inc, state), hourCents: sponsorCentsH(state) + audienceCentsH(incremental.inc), full: { cents: passiveCapacity(incremental.inc, state), hours: bankHours(incremental.inc) }, onCollect: () => { void incremental.act({ op: 'collect' }); },
+                ...(courtNoir && !ru && !living2 ? { coach: ordinaryCoachStatus(state) } : {}),
                 ...(state.development?.home ? { drill: { axis: state.development.home.axis, part: 1 - state.development.home.remainingMs / state.development.home.durationMs, leftMs: state.development.home.remainingMs, running: !state.development.home.paused && !state.development.coach && !state.draft && !state.training && state.development.home.remainingMs > 0 } } : {}),
                 more: <>{homeLife && !state.draft && (courtNoir && !ru ? <HomeArchiveFold id="cn-home-record" label="Trophies & milestones" detail={`${state.cleared} club title${state.cleared === 1 ? '' : 's'}`} art={state.cleared > 0 ? <TitleArt id={`club-${state.cleared - 1}`} /> : <Trophy size={20} aria-hidden="true" />}>
                   <TrophyShelf mantel state={state} rpg={convergence?.rpg} inc={incremental.inc} veteranWins={clubRevisitWins} t={t} ru={ru} /></HomeArchiveFold> :

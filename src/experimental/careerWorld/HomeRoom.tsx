@@ -4,10 +4,11 @@ import { ExerciseSprite, paintedExercise } from '../livingHome/ExerciseSprite';
 import type { ArchiveLoadout } from '../bplus/archive';
 import { paintedArt } from './paintedArt';
 import { showDeckCard } from './Deck';
-import { Coins, Crosshair, Dumbbell, Footprints, Handshake, Moon, Shirt, Trophy, Video } from 'lucide-react';
+import { Coins, Crosshair, Dumbbell, Footprints, GraduationCap, Handshake, Moon, Shirt, Trophy, Video } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
 import type { PrimaryAxisId } from '../../core/types';
+import type { DeltaState } from '../w19/deltaEngine';
 import type { T } from '../waveX2/waveX2Model';
 import { TitleArt } from './CareerWorld';
 import { dayLight } from './morning';
@@ -19,6 +20,8 @@ import { DuckRacket, RaffleTicket, type Peel } from './Keepsake';
 export type HomeRoomLife = Readonly<{
   /** Title ids in the order they were won. */ titles: readonly string[];
   drill?: Readonly<{ axis: PrimaryAxisId; part: number; leftMs: number; running?: boolean }>;
+  /** Existing ordinary coach appointment; not a home program or an exercise sprite. */
+  coach?: Readonly<{ axis: PrimaryAxisId; leftMs: number; running: boolean }>;
   /** Money waiting in the home bank. */ bankCents: number; onCollect?: () => void;
   /** What the career earns by itself in an hour; shown while there is nothing to collect yet. */ hourCents?: number;
   /** Existing hourly sponsor and audience components of the passive rate. */
@@ -95,6 +98,13 @@ export function ordinaryRoomExercise(drill: HomeRoomLife['drill']) {
     : drill.axis === 'control' ? 'wall' as const : undefined;
 }
 
+/** The ordinary room only projects the saved appointment and its actual pause state. */
+export function ordinaryCoachStatus(state: Pick<DeltaState, 'development' | 'draft' | 'training' | 'livingV1'>): HomeRoomLife['coach'] {
+  const coach = state.development?.coach;
+  if (state.livingV1 || !coach || coach.remainingMs <= 0) return undefined;
+  return { axis: coach.axis, leftMs: coach.remainingMs, running: !coach.paused && !state.draft && !state.training };
+}
+
 const clock = (ms: number) => `${Math.floor(Math.ceil(ms / 1000) / 60)}:${String(Math.ceil(ms / 1000) % 60).padStart(2, '0')}`;
 
 /** Opens every fold around a card, so a control elsewhere can bring the player to it. */
@@ -157,13 +167,19 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, equipped,
       // Court Noir puts the named actions below the artwork. Preserve the real
       // room equipment and placement without a second visible hotspot button.
       if (noir && ordinaryTraining && does === 'train') {
-        const label = life.drill ? life.drill.running ? clock(life.drill.leftMs) : t('Paused','Пауза') : t('Train','Тренировка');
-        const title = life.drill ? life.drill.running
+        const coach = !living ? life.coach : undefined;
+        const active = coach ?? life.drill;
+        const label = coach ? coach.running ? `Coach ${clock(coach.leftMs)}` : 'Coach paused'
+          : life.drill ? life.drill.running ? clock(life.drill.leftMs) : t('Paused','Пауза') : t('Train','Тренировка');
+        const axis = coach ? coach.axis[0]!.toUpperCase() + coach.axis.slice(1) : '';
+        const title = coach ? coach.running ? `Coach training, ${axis}, ${clock(coach.leftMs)} left. Open training` : `Coach training, ${axis}, paused. Open training`
+          : life.drill ? life.drill.running
           ? t(`Training, ${clock(life.drill.leftMs)} left. Open training`,`Тренировка, осталось ${clock(life.drill.leftMs)}`)
           : t('Paused. Open training','Пауза. Открыть тренировку') : t('Train at home','Тренировка дома');
+        const Icon = coach ? GraduationCap : Dumbbell;
         return <Fragment key={does}><span className="cw-thing cn-room-object" data-art={art} style={style} aria-hidden="true">{object}</span>
-          <button type="button" className="cw-thing cn-room-train-direct" data-testid="cw-room-train-direct" data-running={life.drill?.running || undefined} disabled={disabled || trainingBlocked} aria-label={title}
-            style={{ left: `${Math.max(8, Math.min(92, x + (x >= MATS[plateTier]![0] ? 10 : -10)))}%`, top: `${y + h/2 + 5}%` }} onClick={onTrain}><Dumbbell size={18} aria-hidden="true"/><span>{label}</span></button></Fragment>;
+          <button type="button" className="cw-thing cn-room-train-direct" data-testid="cw-room-train-direct" data-running={active?.running || undefined} disabled={disabled || trainingBlocked} aria-label={title}
+            style={{ left: `${Math.max(8, Math.min(92, x + (x >= MATS[plateTier]![0] ? 10 : -10)))}%`, top: `${y + h/2 + 5}%` }} onClick={onTrain}><Icon size={18} aria-hidden="true"/><span>{label}</span></button></Fragment>;
       }
       return noir ? <span key={does} className="cw-thing cn-room-object" data-art={art} style={style} aria-hidden="true">{object}</span>
         : <button key={does} type="button" className="cw-thing" data-testid={`cw-room-${does}`} data-art={art} disabled={disabled} aria-label={t(en, ru)}

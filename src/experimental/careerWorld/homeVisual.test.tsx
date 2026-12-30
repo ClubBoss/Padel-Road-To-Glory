@@ -194,3 +194,35 @@ it('shows representative original room movement only for a genuinely running ord
   expect(show()).not.toContain('data-exercise="pushups"');
   expect(show()).toContain('data-testid="cw-room-train-direct"');
 });
+
+it('shows a real coach appointment on the ordinary room hotspot, not an invented home exercise, until earned effort is credited', async () => {
+  const { ordinaryCoachStatus } = await import('./HomeRoom');
+  const { initializeDevelopment, startCoach, advanceDevelopment, startHomeProgram, toggleHomeProgram } = await import('../v10c/development');
+  const fresh = initializeDevelopment(state);
+  const parked = toggleHomeProgram(startHomeProgram(fresh, 'agility', true));
+  const active = startCoach(parked, 'power');
+  const show = (s: DeltaState, ordinaryTraining = true) => renderToStaticMarkup(<HomeRoom tier={0} plate={null} hero={<b>athlete</b>}
+    life={{titles:[],bankCents:0,coach:ordinaryCoachStatus(s),drill:s.development?.home ? {
+      axis:s.development.home.axis,part:0,leftMs:s.development.home.remainingMs,running:false
+    } : undefined}} disabled={false} ordinaryTraining={ordinaryTraining} onGear={()=>{}} onTrain={()=>{}} t={t} noir />);
+  expect(show(active)).toContain('aria-label="Coach training, Power, 0:30 left. Open training"');
+  expect(show(active)).toContain('data-running="true"');
+  expect(show(active)).not.toContain('data-exercise="pushups"');
+  expect(show(active)).not.toContain('data-exercise="footwork"');
+  expect(show(advanceDevelopment(active, 12_000, false))).toContain('Coach 0:18');
+  const { prepareDeltaMatch } = await import('../w19/deltaEngine');
+  const pending = prepareDeltaMatch(active, false, 'balanced');
+  expect(pending.draft).not.toBeNull();
+  expect(ordinaryCoachStatus(pending)).toMatchObject({running:false,leftMs:30_000});
+  expect(show(pending)).toContain('Coach paused');
+  expect(show(pending)).not.toContain('data-running="true"');
+  expect(ordinaryCoachStatus(advanceDevelopment(pending, 12_000, true))).toMatchObject({running:false,leftMs:30_000});
+  const finished = advanceDevelopment(active, 30_000, false);
+  expect(finished.development?.effort.power).toBe(24);
+  expect(finished.development?.home?.paused).toBe(true);
+  expect(show(finished)).not.toContain('Coach 0:');
+  expect(show(finished)).toContain('Paused');
+  expect(ordinaryCoachStatus(fresh)).toBeUndefined();
+  expect(ordinaryCoachStatus({...active, livingV1:freshLiving()})).toBeUndefined();
+  expect(show(active, false)).not.toContain('Coach 0:');
+});
