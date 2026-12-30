@@ -79,7 +79,9 @@ export const weekOf = (day: number): number => Math.floor((day + 3) / 7);
 
 /** A small stable hash (FNV-1a), so the same career meets the same tasks on the same day, on every device. */
 const hash = (text: string): number => { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return h >>> 0; };
-const eligible = (x: DailyContext, group: DailyGroup, taken: readonly DailyRow[]) => DAILY_KINDS.filter(k => DAILY[k].group === group && DAILY[k].n[dailyStage(x)] > 0 && (DAILY[k].can?.(x) ?? true) && !taken.some(r => r.k === k));
+// Already-issued comeback rows and their historical receipts remain valid and settle normally.
+// Only future deals and voluntary swaps exclude the deficit-based task.
+const eligible = (x: DailyContext, group: DailyGroup, taken: readonly DailyRow[]) => DAILY_KINDS.filter(k => k !== 'comeback' && DAILY[k].group === group && DAILY[k].n[dailyStage(x)] > 0 && (DAILY[k].can?.(x) ?? true) && !taken.some(r => r.k === k));
 function dealt(x: DailyContext, k: DailyKind, day: number): DailyRow {
   const stage = dailyStage(x), p = k === 'plan' ? PLANS[hash(`${x.identity}:${day}:plan-of-the-day`) % PLANS.length]! : k === 'clean' ? String(stage ? 2 : 1) : undefined;
   return { k, n: DAILY[k].n[stage], have: 0, day, ...(p === undefined ? {} : { p }) };
