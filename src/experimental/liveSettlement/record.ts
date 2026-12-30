@@ -210,8 +210,11 @@ export const LEGACY_ATTEMPT_TICK_LIMIT = 60 * 90;
  * the longest unbounded rally measured in 3,500+ attacking-pair sets was 11,596 ticks (193 s), and every measured
  * point terminated. The set-level worst-case budgets (attempts, total ticks, total inputs) are unchanged, so the
  * worst-case replay/CPU cost of a record does not grow. A record without a `limits` field is live-limits-2.
+ * live-limits-4 raises the same two ceilings to 15 minutes. Every stroke may be missed (at least 1%), so a rally of two strong pairs always
+ * ends but has no upper length: on the clay court about 1 point in 60,000 passed 240 s, and each further minute is about 15 times rarer.
+ * The seed of a point is fixed, so under the old ceiling Auto met the same rally on every retry and the career could not go on.
  */
-export type LimitsVersion = 'live-limits-2' | 'live-limits-3';
+export type LimitsVersion = 'live-limits-2' | 'live-limits-3' | 'live-limits-4';
 export const LIMITS = {
   /** A short set is at most ~25 scored points plus faults; the kernel test harness itself caps at 400 attempts. */
   maxAttempts: 400,
@@ -224,8 +227,9 @@ export const LIMITS = {
 export interface ResourceLimits { readonly maxAttempts: number; readonly maxTicksPerAttempt: number; readonly maxTicksTotal: number; readonly maxInputsPerAttempt: number; readonly maxInputsTotal: number }
 export const LIMITS_V2: ResourceLimits = LIMITS;
 export const LIMITS_V3: ResourceLimits = { ...LIMITS, maxTicksPerAttempt: 60 * 240, maxInputsPerAttempt: 60 * 240 };
-export const DEFAULT_LIMITS_VERSION: LimitsVersion = 'live-limits-3';
-const LIMIT_TABLE: Readonly<Record<LimitsVersion, ResourceLimits>> = { 'live-limits-2': LIMITS_V2, 'live-limits-3': LIMITS_V3 };
+export const LIMITS_V4: ResourceLimits = { ...LIMITS, maxTicksPerAttempt: 60 * 900, maxInputsPerAttempt: 60 * 900 };
+export const DEFAULT_LIMITS_VERSION: LimitsVersion = 'live-limits-4';
+const LIMIT_TABLE: Readonly<Record<LimitsVersion, ResourceLimits>> = { 'live-limits-2': LIMITS_V2, 'live-limits-3': LIMITS_V3, 'live-limits-4': LIMITS_V4 };
 export const limitsOf = (version: unknown): ResourceLimits | undefined => typeof version === 'string' && Object.prototype.hasOwnProperty.call(LIMIT_TABLE, version) ? LIMIT_TABLE[version as LimitsVersion] : undefined;
 
 export interface AttemptRecord { readonly spec: ServeSpec; readonly ticks: number; readonly inputs: readonly TickInput[] }
@@ -364,7 +368,12 @@ export class LiveMatchRecorder {
       scale: this.scale, setup: this.setup, setupDigest, slot: this.slot, matchId: matchIdOf(setupDigest, this.attempts, outcome, this.chosen),
       attempts: this.attempts, outcome, outcomeDigest: digestOf(outcome),
       // live-limits-2 records stay byte-identical to what shipped before: the field is only written for a later policy.
-      ...(this.limitsVersion === 'live-limits-2' ? {} : { limits: this.limitsVersion }) };
+      ...(this.limitsVersion === 'live-limits-2' ? {} : { limits: this.recordLimits() }) };
+  }
+
+  /** A set inside live-limits-3 is still recorded as such, so ordinary records do not change and an earlier build reads them. */
+  private recordLimits(): LimitsVersion {
+    return this.limitsVersion === 'live-limits-4' && attemptsWithinBudget(this.attempts, true, LIMITS_V3) ? 'live-limits-3' : this.limitsVersion;
   }
 }
 

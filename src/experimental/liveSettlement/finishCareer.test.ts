@@ -139,11 +139,11 @@ describe('opt-in career Finish transfer', () => {
     expect(verifyLiveRecord(resume.build()).ok).toBe(true);
   });
 
-  it('preserves legacy scale across checkpoint restore, with explicit v3 resource policy', () => {
+  it('preserves legacy scale across checkpoint restore, with the explicit current resource policy', () => {
     for (const scale of [...PHYSICAL_SCALES, 'pair-relative' as const]) {
       const prefix = new LiveMatchRecorder(setup, scale, 'live-limits-2').checkpoint();
       expect(checkpointScale(setup, prefix)).toBe(scale);
-      expect(restoreCheckpoint(prefix, setup, scale)?.limitsVersion).toBe('live-limits-3');
+      expect(restoreCheckpoint(prefix, setup, scale)?.limitsVersion).toBe('live-limits-4');
       expect(checkpointScale(setup, { ...prefix, setupDigest: 'unknown' })).toBeUndefined();
     }
   });

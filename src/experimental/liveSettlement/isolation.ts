@@ -4,7 +4,7 @@ import { hasOpponentPolicyMark, matchesOpponentPolicyMark, readOpponentPolicyV1 
 import { validChangeover } from './liveChangeover';
 import { canonicalJson } from './digest';
 import type { RecorderCheckpoint, LiveMatchRecord } from './record';
-import { DEFAULT_SCALE, LIMITS_V3, attemptsWithinBudget, LiveMatchRecorder, setupDigestOf } from './record';
+import { DEFAULT_SCALE, LIMITS_V4, attemptsWithinBudget, LiveMatchRecorder, setupDigestOf } from './record';
 import {phaseContactEvidence} from '../livePractice/sportingAgency';
 import type { PracticePoint } from '../livePractice/simulation';
 import { isPhysicalScale, validHeroMasterySetup, validStaminaCareerSetup, validLiveRacketVariantSetup, validOpponentPolicySetup, type ScaleId, type SportingSetup } from '../livePractice/sportingSetup';
@@ -87,7 +87,7 @@ export function extendCheckpoint(cp: RecorderCheckpoint, rec: LiveMatchRecorder,
   observation?: RestoreObservation): LiveMatchRecorder | null {
   try {
     const { setup, scale } = rec;
-    if (!matchesEconomyPilotMark(setup,cp) || !matchesOpponentPolicyMark(setup,cp) || (!isCombinedRpgMark(setup.heroMasteryV1) && hasOpponentPolicyMark(setup) && Object.hasOwn(cp,'changeover')) || !matchesHeroMasteryMark(setup,cp) || cp.slot !== setup.seed || cp.setupDigest !== setupDigestOf(setup, scale) || !Array.isArray(cp.attempts) || !attemptsWithinBudget(cp.attempts, isPhysicalScale(scale), LIMITS_V3)) return null;
+    if (!matchesEconomyPilotMark(setup,cp) || !matchesOpponentPolicyMark(setup,cp) || (!isCombinedRpgMark(setup.heroMasteryV1) && hasOpponentPolicyMark(setup) && Object.hasOwn(cp,'changeover')) || !matchesHeroMasteryMark(setup,cp) || cp.slot !== setup.seed || cp.setupDigest !== setupDigestOf(setup, scale) || !Array.isArray(cp.attempts) || !attemptsWithinBudget(cp.attempts, isPhysicalScale(scale), LIMITS_V4)) return null;
     const chosen = rec.checkpoint().changeover;
     if (Object.hasOwn(cp,'changeover') && !validChangeover(cp.changeover,setup,scale,cp.attempts.length)) return null;
     if (chosen && (!cp.changeover || canonicalJson(cp.changeover) !== canonicalJson(chosen))) return null;
