@@ -31,7 +31,8 @@ dialog[data-match-moments] [data-testid="recorded-rally-court"] {
   height:min(55dvh,29rem)!important; max-height:none!important; margin-top:2px!important;
 }
 dialog[data-match-moments] .recorded-rally-transport { gap:4px!important; flex-wrap:wrap!important; }
-dialog[data-match-moments] .recorded-rally-transport button { min-height:44px!important; padding-inline:7px; }
+dialog[data-match-moments] .recorded-rally-transport button { min-height:44px!important; min-width:44px; padding-inline:7px; }
+dialog[data-match-moments] [data-testid="recorded-rally-play"] { background:linear-gradient(180deg,#ffe5a0,#edba51); border-color:#ffecba; color:#14202c; box-shadow:inset 0 -3px #ad813b,inset 0 1px #fff3cd; }
 dialog[data-match-moments] .recorded-rally-transport > span { flex-basis:100%; text-align:right; font-variant-numeric:tabular-nums; }
 @media (max-width:350px) {
   dialog[data-match-moments] > header strong { max-width:125px; }
