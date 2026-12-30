@@ -3,7 +3,7 @@ import { Crown as CrownIcon } from 'lucide-react';
 import type { CupProgress } from '../careerReputation/model';
 import { duetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
 import { CUP_GATE } from '../longTerm/rankedCup';
-import { crownCall, defended, type CrownCall } from './crown';
+import { crownCall, defended, wasCall, type CrownCall } from './crown';
 import { CUP_TITLE } from './worldPlace';
 import { pairFace } from './pairFace';
 import { BounceMark, GROUND_PLAY } from './GroundStrip';
@@ -13,6 +13,8 @@ import { GUESTS, worldPairs } from '../longTerm/callPair';
 import { guestWords } from './guests';
 import { EVENINGS } from './guestStories';
 import type { DeltaState } from '../w19/deltaEngine';
+import { LIST_MARK, LIST_ROUNDS, pairList, type ListRow } from './ladder';
+import { WORLD_PLAN } from './planNames';
 import type { SetFact, WorldBlock } from './model';
 
 /** Two round faces of one pair, as in the rivals' book. */
@@ -42,12 +44,18 @@ export function CrownBand({ call }: { call: CrownCall }) {
     <img className="cw-crown-emblem" src={emblem} alt="" width={30} height={30} decoding="async" /><span className="cw-crown-text"><strong>{title}</strong><small>{note}</small></span>
     {run > 0 && <span className="cw-crown-run" role="img" aria-label={`Crown defended ${run} in a row`}><b className="x2-num">{run}</b><small>in a row</small></span>}</section>;
 }
+const listTitle = (row: ListRow) => row.round > 1 ? `Round ${row.round} · pair ${row.no} of ${row.of}` : `Pair ${row.no} of ${row.of} on your list`;
+/** Match: the next pair of the list, who they are and how far the list has come. */
+export function ListBand({ row }: { row: ListRow }) {
+  return <section className="cw-crown cw-list-band" data-testid="cw-list-band"><img className="cw-crown-emblem" src="/assets/career-art/awards/match.webp" alt="" width={30} height={30} decoding="async" />
+    <span className="cw-crown-text"><strong>{listTitle(row)}</strong><small>{newWay(row) ?? `From ${row.home}`}</small></span></section>;
+}
 /** Match after the Crown: why the pair came and how this court plays, one quiet caption under the scene. */
-export function MatchStakes({ ground, call, children }: { ground: Ground; call?: CrownCall; children?: ReactNode }) {
-  const guest = call?.guest, [title, note] = !call ? [GROUND_PLAY[ground], undefined] : guest ? ['Old friends', guest.come] : crownWords(call), run = call && !guest ? call.crown.run : 0;
+export function MatchStakes({ ground, call, list, children }: { ground: Ground; call?: CrownCall; list?: ListRow; children?: ReactNode }) {
+  const guest = call?.guest, [title, note] = !call ? list ? [listTitle(list), newWay(list) ?? `From ${list.home}`] : [GROUND_PLAY[ground], undefined] : guest ? ['Old friends', guest.come] : crownWords(call), run = call && !guest ? call.crown.run : 0;
   return <div className="cn-stakes" data-testid="cn-match-stakes" data-taken={call?.taken || undefined}>
     {call ? <img src={`/assets/career-art/awards/${guest ? 'team' : call.taken ? 'defence' : 'arena'}.webp`} alt="" width={34} height={34} decoding="async" /> : <BounceMark ground={ground} />}
-    <span><strong>{title}</strong>{note && <small>{note}{run > 0 && ` · ${run} in a row`}</small>}{guest && <Evenings have={guest.evening - 1} />}{call && <small>{GROUND_PLAY[ground]}</small>}</span>{children}</div>;
+    <span><strong>{title}</strong>{note && <small>{note}{run > 0 && ` · ${run} in a row`}</small>}{guest && <Evenings have={guest.evening - 1} />}{(call || list) && <small>{GROUND_PLAY[ground]}</small>}</span>{children}</div>;
 }
 /** What the wins for the Crown open: how many are left to the next cup, or that it has just opened. */
 function roadWords(world: WorldBlock, road: Pick<CupProgress, 'gate' | 'open'> | undefined): string | undefined {
@@ -55,7 +63,7 @@ function roadWords(world: WorldBlock, road: Pick<CupProgress, 'gate' | 'open'> |
   return opened ? `The ${CUP_TITLE[opened]} is open` : left && left > 0 ? `${left} more win${left === 1 ? '' : 's'} open${left === 1 ? 's' : ''} the ${CUP_TITLE[road!.gate!.tier]}` : undefined;
 }
 /** Pairs after the Crown: who stands on the other side of the net, on the court of that set, and how far the next cup is. */
-export function CrownLead({ call, world, ground, children }: { call: CrownCall; world: WorldBlock; ground: Ground | undefined; children?: ReactNode }) {
+export function CrownLead({ call, world, ground, list, children }: { call: CrownCall; world: WorldBlock; ground: Ground | undefined; /** The next pair of the list, while no pair has come. */ list?: ListRow; children?: ReactNode }) {
   const here = call.wait === 0, won = defended(world), next = (['open', 'regional', 'national', 'world'] as const).find(tier => CUP_GATE[tier] > won);
   const [title, note] = call.guest ? ['Old friends', call.guest.come] : crownWords(call), venue = ground === undefined ? undefined : duetMatchdayBackdrop(ground, true), faces = [pairFace(call.pair.name, false), pairFace(call.pair.name, true)];
   return <header className="cn-crown-lead" data-testid="cn-career-circuit-line" data-taken={call.taken || undefined}>
@@ -63,6 +71,8 @@ export function CrownLead({ call, world, ground, children }: { call: CrownCall; 
       <span className="cn-crown-over"><CrownIcon size={16} aria-hidden="true" />{here ? title : call.taken ? 'They hold your Crown' : 'The Crown is yours'}</span>
       {here ? <><div className="cn-crown-pair" aria-hidden="true">{faces.map((f, i) => f && <img key={i} src={f} alt="" decoding="async" />)}</div>
         <div className="cn-crown-name" data-testid="cn-circuit-caller"><strong>{call.pair.name}</strong><small>{note}</small></div></>
+        : list ? <><div className="cn-crown-pair" aria-hidden="true">{[pairFace(list.pair.name, false), pairFace(list.pair.name, true)].map((f, i) => f && <img key={i} src={f} alt="" decoding="async" />)}</div>
+          <div className="cn-crown-name" data-testid="cn-circuit-list"><strong>{list.pair.name}</strong><small>{`${listTitle(list)} · Crown challenger in ${call.wait} set${call.wait === 1 ? '' : 's'}`}</small></div></>
         : <div className="cn-crown-name"><strong>{`Crown challenger arrives in ${call.wait} set${call.wait === 1 ? '' : 's'}`}</strong></div>}
     </div>
     {next && <div className="cn-crown-road" data-testid="cn-crown-road"><img src="/assets/career-art/awards/cups.webp" alt="" width={34} height={34} decoding="async" />
@@ -74,6 +84,7 @@ export function CrownLead({ call, world, ground, children }: { call: CrownCall; 
 export function CrownResult({ state, world, fact, road }: { state: DeltaState; world: WorldBlock; fact: SetFact | undefined; road?: Pick<CupProgress, 'gate' | 'open'> }) {
   const crown = world.crown, evening = guestWords(world, fact);
   if (evening) return <p className="cw-crown-line" data-testid="cw-result-guest"><PairFaces name={evening.pair.name} /><span><strong>{evening.pair.name}</strong><small>{evening.text}</small><Evenings have={evening.evening} /></span></p>;
+  if (fact?.call && !(crown && wasCall(crown, fact))) return <ListResult state={state} world={world} fact={fact} />;
   if (fact?.call && crown) {
     const back = crown.run === 1 && crown.n > 1, moved = crown.holder && crown.holder.id !== fact.call.id ? crown.holder.name : undefined;
     const [title, note] = !fact.won ? moved ? ['The Crown has moved on', `${moved} took it from them`] : ['They have your Crown', 'Beat them to take it back'] : back ? ['The Crown is yours again', undefined] : ['Crown defended', crown.run > 1 ? `${crown.run} in a row${crown.run === crown.best && crown.n > crown.run ? ', your best' : ''}` : undefined];
@@ -84,6 +95,21 @@ export function CrownResult({ state, world, fact, road }: { state: DeltaState; w
   const next = crownCall(state, world);
   return next && next.wait === 0 && !next.taken && (next.guest || next.crown.from === state.matchSeq)
     ? <p className="cw-crown-line" data-testid="cw-result-caller"><PairFaces name={next.pair.name} /><span><strong>{next.pair.name}</strong><small>{next.guest ? 'They have come to see you' : crownWords(next)[0]}</small></span></p> : null;
+}
+/** What the next set of a later round asks for: a plan that has not beaten them yet. */
+const newWay = (row: ListRow): string | undefined => row.round > 1 ? `Win with ${(['balanced', 'net_pressure', 'patient_defense'] as const).filter(p => !row.won.includes(p)).map(p => WORLD_PLAN[p][0]).join(' or ')}` : undefined;
+/** Result of a set of the list: how far the round has come and who is next. */
+function ListResult({ state, world, fact }: { state: DeltaState; world: WorldBlock; fact: SetFact }) {
+  const list = pairList(state, world), row = list?.rows.find(r => r.pair.name === fact.rival);
+  if (!list || !row) return null;
+  // A win counts when its plan beats them for the first time; a set whose plan changed counts only as the first win over them.
+  const counted = fact.won && (fact.plan ? world.rivals[fact.rival]?.plans[fact.plan]?.[0] === 1 : row.won.length === 0);
+  const done = list.rows.filter(r => r.level >= row.level).length, ended = counted && done === list.of, mark = counted && (ended || done % LIST_MARK === 0);
+  const call = crownCall(state, world), came = call && call.wait === 0 ? `${call.pair.name} ${call.guest ? 'have come to see you' : 'came for your Crown'}` : undefined;
+  const title = !counted ? fact.won ? 'Won, but not a new way' : `${fact.rival} stay next` : ended ? row.level === LIST_ROUNDS ? 'The whole list is beaten' : `Round ${row.level} complete`
+    : mark ? `${done} pairs beaten` : `${done} of ${list.of} pairs beaten`;
+  const after = list.next, note = came ?? (!counted ? (fact.won ? newWay(row) : `${list.beaten} of ${list.of} pairs beaten`) : after && `Next: ${after.pair.name}`);
+  return <p className="cw-crown-line" data-testid="cw-result-list" data-mark={mark || undefined} data-lost={!fact.won || undefined}><PairFaces name={counted && after ? after.pair.name : fact.rival} /><span><strong>{title}</strong>{note && <small>{note}</small>}</span></p>;
 }
 /** Rivals' book: the Crown and the last pairs that came for it. */
 export function CrownShelf({ state, world }: { state: DeltaState; world: WorldBlock }) {

@@ -54,8 +54,12 @@ export function crownCall(d: DeltaState, world: WorldBlock | undefined): CrownCa
   if (guest) return { pair: { v: 1, ...guest.pair }, wait: 0, taken: false, back: false, changed: false, home: '', crown, guest };
   return { pair, wait: Math.max(0, crown.from - d.matchSeq), taken: Boolean(crown.holder), back: Boolean(met) && !crown.holder, changed: Boolean(met && met[3] !== pair.style), home: worldPairs(id).find(p => p.id === pair.id)!.home, crown };
 }
+/** A set played before the pair was due is a set of the list (ladder.ts): the Crown was not at stake. */
+const atStake = (was: Crown, seq: number) => Boolean(was.holder) || seq > was.from;
+/** After the set was settled: whether it was this pair's call for the Crown. */
+export const wasCall = (crown: Crown, f: SetFact): boolean => Boolean(f.call && crown.met[f.call.id]?.[2] === crown.n - 1 && (crown.from === f.seq || crown.from === f.seq + CALL_REST));
 export function settleCrown(world: WorldBlock, f: SetFact, identity: string): Crown | undefined {
-  if (!f.call || isGuestId(f.call.id)) return world.crown;
+  if (!f.call || isGuestId(f.call.id) || !atStake(crownOf(world)!, f.seq)) return world.crown;
   const was = crownOf(world)!, pair = f.call, old = Object.hasOwn(was.met, pair.id) ? was.met[pair.id] : undefined;
   const met = { ...was.met, [pair.id]: [(old?.[0] ?? 0) + Number(f.won), (old?.[1] ?? 0) + Number(!f.won), was.n, pair.style, f.won ? f.plan ?? '' : old?.[4] ?? ''] as const };
   const run = f.won ? was.run + 1 : 0, lost = f.won ? 0 : (was.holder ? was.lost ?? 0 : 0) + 1, on = f.won || lost >= HOLD_TRIES;

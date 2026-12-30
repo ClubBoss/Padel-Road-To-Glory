@@ -6,7 +6,8 @@ import { careerWorldPage } from '../careerWorld/flag';
 import { groundOf } from '../careerWorld/grounds';
 import { GROUND_NAME } from '../careerWorld/GroundStrip';
 import type { Ground } from '../livePractice/ground';
-import { CrownBand, MatchStakes } from '../careerWorld/CrownCard';
+import { CrownBand, ListBand, MatchStakes } from '../careerWorld/CrownCard';
+import type { ListRow } from '../careerWorld/ladder';
 import type { CrownCall } from '../careerWorld/crown';
 import { isGuestId } from '../longTerm/callPair';
 import { practiceRally } from '../careerWorld/practiceRally';
@@ -143,6 +144,7 @@ export function WaveX2Matchday({
   rivalHistory,
   clubRevisitSelection,
   crownDue,
+  listRow,
   combinedSportingWarmup = false,
   manualServiceCareerV1,
   mirroredServiceCareer = false,
@@ -215,6 +217,7 @@ export function WaveX2Matchday({
   /** Career World: persisted head-to-head memory for truthful Matchday scouting. */ rivalHistory?: (rival: string) => RivalMemory | undefined;
   /** Career World TEST: the pair that came for the Crown and can be played now. */
   crownDue?: CrownCall;
+  /** The next pair of the list, when no pair has come for the Crown. */ listRow?: ListRow;
   clubRevisitSelection?: {club:number;rival:string;fixedReview?:LiveMatchRecord;plan:MatchPlan;side?:'left'|'right';
     onPlan:(plan:MatchPlan)=>void;onSide:(side:'left'|'right'|undefined)=>void;onBack:()=>void;onPlay:()=>void;
     onReviewGear?:(keyboard:boolean)=>void;onReviewTechniques?:(keyboard:boolean)=>void};
@@ -726,7 +729,7 @@ export function WaveX2Matchday({
   /** What this set is for after the last club: the way to the next cup, or the tour it belongs to. */
   const step = careerWorldPage() && showMatch && !selectedVeteran ? arenaStep(state) : undefined;
   const arenaTag = matchdayArenaContext({ step, called: Boolean(call || calledDraft), tourActive: Boolean(tour), cupSelected: Boolean(arenaEvent) });
-  const formatTitle = selectedVeteran ? t('Veteran club Live','Ветеранский сет Live') : !showMatch ? t('No match selected', 'Матч не выбран') : call || calledDraft ? isGuestId((call ?? calledDraft)!.id) ? 'Old friends' : 'Crown set' : arenaEvent
+  const formatTitle = selectedVeteran ? t('Veteran club Live','Ветеранский сет Live') : !showMatch ? t('No match selected', 'Матч не выбран') : call || calledDraft ? isGuestId((call ?? calledDraft)!.id) ? 'Old friends' : listRow?.pair.id === (call ?? calledDraft)!.id ? 'Your list' : 'Crown set' : arenaEvent
     ? ARENA_NAMES[lang][arenaEvent]
     : isTitle ? titleLabel : arenaTag && step?.tour ? step.tour.name : living ? t('Club set', 'Клубный сет') : t('Club doubles', 'Клубная пара');
 
@@ -841,6 +844,12 @@ export function WaveX2Matchday({
             <span className="wf-rival-name">{crownDue.pair.name}</span>
             <small className="wf-rival-style">{crownDue.guest ? 'Old friends' : <><Crown size={12} aria-hidden="true" /> Crown set</>}</small>
             <WinPrize prize={prizeOf(false, crownDue.pair.name)} />
+          </button>}
+          {listRow && <button type="button" data-testid="wx-rival-list" aria-pressed={Boolean(call)} disabled={livePreparationBusy} onClick={() => choose({ kind: 'call' })}>
+            <span className="wf-rival-art" aria-hidden="true"><X3PairArt name={listRow.pair.name} variant="chip" eager /></span>
+            <span className="wf-rival-name">{listRow.pair.name}</span>
+            <small className="wf-rival-style">{`List · ${listRow.no}`}</small>
+            <WinPrize prize={prizeOf(false, listRow.pair.name)} />
           </button>}
           {(playtest || !allCleared) && ordinary.map(r => {
             const record = ordinaryRivalHistory ? recordedSets(state, r.name) : undefined;
@@ -963,8 +972,9 @@ export function WaveX2Matchday({
         </div>
         {!premiumOrdinary && partnerReview}
       </section>}
-      {groundVenue !== undefined ? <MatchStakes ground={groundVenue} call={call ? crownDue : undefined}>{premiumOrdinary ? titlePick : crownDue && !call && !draft && !tour && <button type="button" className="x2-btn is-quiet pv-title-choice" data-testid="cn-stakes-crown" disabled={livePreparationBusy} onClick={() => choose({ kind: 'call' })}><Crown size={13} aria-hidden="true" />Crown set</button>}</MatchStakes> : <>
+      {groundVenue !== undefined ? <MatchStakes ground={groundVenue} call={call ? crownDue : undefined} list={call && listRow?.pair.id === call.id ? listRow : undefined}>{premiumOrdinary ? titlePick : crownDue && !call && !draft && !tour && <button type="button" className="x2-btn is-quiet pv-title-choice" data-testid="cn-stakes-crown" disabled={livePreparationBusy} onClick={() => choose({ kind: 'call' })}><Crown size={13} aria-hidden="true" />Crown set</button>}</MatchStakes> : <>
         {call && crownDue && <CrownBand call={crownDue} />}
+        {call && listRow?.pair.id === call.id && <ListBand row={listRow} />}
         {ground !== undefined && groundCard?.(rivalName, ground)}</>}
   </>;
   // Career World: the one choice of this screen comes first, what is known about the rivals right under it.

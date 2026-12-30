@@ -39,6 +39,7 @@ import { keepOwnSide, readOwnSide } from '../careerWorld/ownSide';
 import { OpeningStrip, QuestCard, ResultSteps, stage as worldStage, StoryScene } from '../careerWorld/Story';
 import { RivalStars } from '../careerWorld/RivalBook';
 import { crownCall, defended } from '../careerWorld/crown';
+import { listDue } from '../careerWorld/ladder';
 import { GroundStrip } from '../careerWorld/GroundStrip';
 import type { Ground } from '../livePractice/ground';
 import { StoryBoard, type BoardTab } from '../careerWorld/StoryBoard';
@@ -214,7 +215,7 @@ import { WaveX2Career } from './WaveX2Career';
 import { blockedRecordedSet, blockedRecordedSetCopy, savedSetPhase } from './savedSetPresentation';
 import { WaveX2Home } from './WaveX2Home';
 import { livingArenaAvailable, WaveX2Matchday } from './WaveX2Matchday';
-import { titleProgress, cupNeedsCourt, earnedCaseForLastSet, callIntent, matchIntent, nextMatch, rematchSelection, venueName, type MatchChoice, type MatchSelection, type T } from './waveX2Model';
+import { titleProgress, cupNeedsCourt, earnedCaseForLastSet, callIntent, listIntent, matchIntent, nextMatch, rematchSelection, venueName, type MatchChoice, type MatchSelection, type T } from './waveX2Model';
 import { confirmReceiptPreparation, equipFromReceipt, receiptAction } from './resultReceipt';
 import './waveX2.css';
 import './betaResult.css';
@@ -643,7 +644,11 @@ export function WaveX2CareerView({
   /** The pair that came for the Crown is offered first; the player can still choose anybody else. */
   const crownDue = incremental?.inc.world ? crownCall(state, incremental.inc.world) : undefined;
   const calledIntent = integrity && !crownSeries?.book?.active ? callIntent(state, crownDue, Boolean(postCrownLive)) : undefined;
-  const intent = !integrity ? undefined : calledIntent && (!choice || choice.kind === 'call') ? calledIntent : matchIntent(state, choice?.kind === 'call' ? undefined : choice, postCrownLive);
+  // Between two calls the ordinary set is the next pair of the list.
+  const listRow = !calledIntent && integrity && !crownSeries?.book?.active && incremental?.inc.world ? listDue(state, incremental.inc.world) : undefined;
+  const listOffer = listIntent(state, listRow, Boolean(postCrownLive));
+  const listedIntent = !choice || choice.kind === 'call' ? listOffer : undefined;
+  const intent = !integrity ? undefined : calledIntent && (!choice || choice.kind === 'call') ? calledIntent : listedIntent ?? matchIntent(state, choice?.kind === 'call' ? undefined : choice, postCrownLive);
   // Carry is only a default for Matchday and the explicitly relabeled Home action.
   // Explicit opponent choices always win; no other entry changes its behavior.
   const preparedIntent = !choice && preparedChoice ? matchIntent(state, preparedChoice, postCrownLive) : undefined;
@@ -1220,6 +1225,8 @@ export function WaveX2CareerView({
   const rematch = rewardInfo && rematchSelection(state, rewardInfo, playtest);
   /** The Crown was just lost to this pair: the next match with them is ready. */
   const crownLost = Boolean(rewardInfo && !rewardInfo.won && calledIntent && crownDue?.taken && crownDue.pair.name === rewardInfo.rival);
+  /** A pair of the list stays next after a defeat: Match opens on it again. */
+  const listLost = Boolean(rewardInfo && !rewardInfo.won && listOffer && listRow?.pair.name === rewardInfo.rival);
   // An ordinary Live loss must never make the next explicitly dual-mode set a
   // hidden Quick settlement. An unverifiable old/modal state fails closed.
   const crownLiveLoss = state.cleared === FRONTIERS.length && rewardInfo?.source === 'live' &&
@@ -1770,7 +1777,7 @@ export function WaveX2CareerView({
     gearSlot:(slot,keyboard)=>{setFocusSlot(slot);goFromControl('athlete',keyboard,'equipment');},
     // Same as the Career cup cards: preselect a lawful opponent or cup on Matchday; the match starts only from there.
     choose: (pick, keyboard) => {
-      if(pick.kind==='call' && calledIntent && !state.draft){chooseMatchday(pick);goFromControl('matchday',keyboard);return;}
+      if(pick.kind==='call' && (calledIntent || listOffer) && !state.draft){chooseMatchday(pick);goFromControl('matchday',keyboard);return;}
       if (state.tour?.active && !tourShut) { openMatchday(keyboard); return; }
       if (state.draft || state.tour?.active || !matchIntent(state, pick)) return;
       chooseMatchday(pick);
@@ -3578,7 +3585,7 @@ export function WaveX2CareerView({
               if (quickBusy.current || matchdayKitWrite.current || worldBlocked || clubExhibition) return;
               const loaded = quickMatchSetup(state, convergence.rpg, pair, plan, courtSideEnabled ? courtSide : undefined, crypto.randomUUID());
               if (loaded) setClubExhibition({ loaded, plan, rivalChoices: false, career: state.athlete.createdAtMs, seq: state.matchSeq, opener, keyboard });
-            } } : undefined} sponsorChallenge={sponsorChallenge} courtNoir={courtNoir} crownDue={calledIntent && crownDue} quickRunning={quickRunning} liveBuild={incremental?.inc.world ? liveBuild : undefined}
+            } } : undefined} sponsorChallenge={sponsorChallenge} courtNoir={courtNoir} crownDue={calledIntent && crownDue} listRow={listOffer || state.draft ? listRow : undefined} quickRunning={quickRunning} liveBuild={incremental?.inc.world ? liveBuild : undefined}
             planRecords={incremental?.inc.world ? rival => planRecord(incremental.inc.world!, rival) : undefined}
             rivalHistory={incremental?.inc.world ? rival => Object.hasOwn(incremental.inc.world!.rivals, rival) ? incremental.inc.world!.rivals[rival] : undefined : undefined}
             rivalStars={rivalStars}
@@ -4173,7 +4180,7 @@ export function WaveX2CareerView({
             rememberPreparation(titleRematchReview);
             onDismissReward();
             goFromControl('matchday',keyboard);
-          } : crownLost ? keyboard => { setChoice({ kind: 'call' }); onDismissReward(); goFromControl('matchday', keyboard); } : crownLiveLoss ? crownLiveRematch ? reviewCrownLiveRematch : undefined : rematch ? () => {
+          } : crownLost || listLost ? keyboard => { setChoice({ kind: 'call' }); onDismissReward(); goFromControl('matchday', keyboard); } : crownLiveLoss ? crownLiveRematch ? reviewCrownLiveRematch : undefined : rematch ? () => {
             if (!clubhouse) onDismissReward();
             void (!(matchIntent(state)?.live) ? quick(rematch, clubhouse) : play(rematch, clubhouse));
           } : undefined}

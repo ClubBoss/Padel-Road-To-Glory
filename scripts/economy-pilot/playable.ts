@@ -5,6 +5,7 @@
  * feed back into the next matched-policy sporting encounter.
  */
 import { crownCall } from '../../src/experimental/careerWorld/crown';
+import { cupBeforeList, listDue } from '../../src/experimental/careerWorld/ladder';
 import { bestCollectionTier } from '../../src/experimental/bplus/collectionPlan';
 import { wingQuote } from '../../src/experimental/incrementalV02/state';
 import { peakMastery } from '../../src/experimental/peakMastery/peakMastery';
@@ -75,6 +76,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
   /** The fresh single-drill Unified Premium Career World; needs `premiumB`, `reputation` and `world`. */ unified?:boolean;
   /** Quick as Career World plays it: the prepared court set by Auto, settled and paid by the Live path. */ court?:boolean;/** Plays a call for the Crown as soon as the pair is here; needs `court`. */ crown?:boolean;
   /** Walks the road after the Crown as fast as it opens: medals, ranked cups and the World League, without tours; needs `court` and `crown`. */ road?:boolean;/** With `road`: plays Arena tours while no event of the road is open, as a person does. */ tours?:boolean;/** With `road`: a pair that has come is played before the next event is entered, as the button on Home has it. */ callsFirst?:boolean;
+  /** After the Crown the ordinary set is the next pair of the list, as Match has it; needs `court` and `crown`. */ list?:boolean;
   /** Living Home TEST; needs `unified`. A person trains the weakest attribute, wears the strongest kit and buys cases unless told not to. */ living?:Readonly<{train?:false;gear?:false}>;
   /** A new career with daily cases and the club rating; the number is how many sets are played in a day. */ season?:number;/** Leaves every upgrade by hand untaken. */ hoard?:boolean;
   /** A saved career to go on from instead of a new one. */ start?:string}={}){
@@ -192,10 +194,15 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
      if(active&&event)plan=active.format==='mastery'?(event==='glass'?'patient_defense':event==='overhead'?'net_pressure':'balanced'):deltaTourAllowedPlans(d.tour!,event)[0]??plan;
    }
    const visitor=life.crown&&(life.callsFirst&&!entered||!life.road||!roadEvent({...save,delta:d,rpg}))?crownCall(d,save.inc!.world):undefined,due=visitor?.wait===0?visitor.pair.name:undefined;
-   const road=life.road&&!due&&d.cleared===FRONTIERS.length?roadEvent({...save,delta:d,rpg}):undefined;
+   let road=life.road&&!due&&d.cleared===FRONTIERS.length?roadEvent({...save,delta:d,rpg}):undefined;
+   // Winning Division I is the end of the road: a measured career (`list` given either way) does not go on entering the League.
+   if(road==='league'&&life.list!==undefined&&!save.rankedWorldV1?.active&&save.inc!.world!.titles.some(t=>t[0]==='league-1'))road=undefined;
    if(due||road)event=undefined;
+   const row=life.list&&!due&&!road&&!(champion&&cupBeforeList(d))?listDue(d,save.inc!.world):undefined,listed=row?.pair.name;
+   // A later round counts only a plan that has not beaten them yet, so the player takes one.
+   if(row){event=undefined;if(row.round>1)plan=PLANS.find(p=>!row.won.includes(p))??plan;}
    let settled:typeof d;
-   if(life.court){save=await onCourt({...save,delta:d,rpg},champion&&!due&&!road,plan,event,due,road);settled=save.delta;rpg=save.rpg!;}else{
+   if(life.court){save=await onCourt({...save,delta:d,rpg},champion&&!due&&!road&&!listed,plan,event,due??listed,road);settled=save.delta;rpg=save.rpg!;}else{
    const prep=lockDeltaTactic(prepareDeltaMatch(d,champion,plan,event,Boolean(event&&d.tour?.active?.elite)),plan);
    assert(prep.draft);
    settled=settleDeltaMatch(prep,plan,true);

@@ -53,6 +53,8 @@ import { crownSeriesCareerObjective, type ObjectiveCandidate } from '../livingWo
 import type { DeckCard } from '../careerWorld/Deck';
 import { titleArt } from '../careerWorld/titleStake';
 import { crownCall } from '../careerWorld/crown';
+import { listDue } from '../careerWorld/ladder';
+import { ListShelf } from '../careerWorld/ListShelf';
 import { groundOf } from '../careerWorld/grounds';
 import { CrownLead } from '../careerWorld/CrownCard';
 import { titleName, setLabel } from '../careerWorld/view';
@@ -606,7 +608,7 @@ export function WaveX2Career({
   </header>;
   const venueArt = notebook && current ? duetMatchdayBackdrop(current.index, true) : null, crown = !current&&world?crownCall(state,world):undefined;
   const circuitAction = goalFirst && current && progress.ready && !disabled && onPrepareWorldPair ? <button type="button" className="cn-circuit-primary" data-testid="cn-circuit-prepare-title" onClick={e => onPrepareWorldPair({kind:'title'}, e.detail === 0)}>Prepare title set</button>:!tour&&goalFirst&&!disabled&&onOpenMatchday?<button type="button" className="cn-circuit-primary" data-testid="cn-circuit-matchday" onClick={e=>onOpenMatchday(e.detail===0)}>Open Matchday</button>:null;
-  const pairFront = !tour && !current && crown && world ? <CrownLead call={crown} world={world} ground={crown.wait ? undefined : groundOf(state,{call:crown.pair.id})}>{circuitAction}</CrownLead> : <header className="cn-folio-lead" data-testid="cn-career-circuit-line" style={venueArt ? {
+  const pairFront = !tour && !current && crown && world ? <CrownLead call={crown} world={world} ground={crown.wait ? undefined : groundOf(state,{call:crown.pair.id})} list={crown.wait ? listDue(state,world!) : undefined}>{circuitAction}</CrownLead> : <header className="cn-folio-lead" data-testid="cn-career-circuit-line" style={venueArt ? {
     backgroundImage: `linear-gradient(90deg,#11241ef2 0%,#11241ed6 54%,#11241e80),url("${venueArt}")`,
     backgroundPosition: 'center', backgroundSize: 'cover' } : undefined}>
     <small>{tour ? 'Tour in progress' : current ? 'Club circuit' : 'After the Crown'}</small>
@@ -626,6 +628,7 @@ export function WaveX2Career({
           ...(ranked ? [{ id: 'ranked', label: t('Ranked', 'Рейтинг'), icon: Trophy, panel: <div className="cw-rows" data-testid="pv-career-competitions">{ranked}</div> }] : []),
           ...(pairsOpen ? [{ id: 'pairs', label: t('Pairs', 'Пары'), icon: Swords, panel: <div className="cw-rows" data-testid="cw-career-pairs"> {notebook ? <div className="cn-folio cn-folio-circuit">
           {pairFront}
+          {world&&<ListShelf state={state} world={world}/>}
           {masteryFocus&&<section className="cn-mastery-focus" data-testid="cn-crown-mastery-focus">
             <small>Optional · Live challenge</small>
             <div className="cn-mastery-glance" data-both={masteryStart||undefined}><span className="cn-mastery-art" aria-hidden="true">{masteryPair?<X3PairArt name={masteryPair}/>:CROWN_SERIES_RIVALS.map(name=><X3PairArt key={name} name={name}/>)}</span><span><strong>{masteryFocus.title}</strong><small>{masteryFocus.detail}</small></span></div>

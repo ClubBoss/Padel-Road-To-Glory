@@ -22,6 +22,18 @@ The World League was the entrance: one won set in it opened all four cups, and t
 
 An ordinary set pays what it paid. The pairs of an event are drawn from the career and the number of the event (`divisionPairs`), so leaving and coming back does not change them. They play their own game through the same mark as a call (`callV1`), together with `rankedEventV1.div`.
 
+## The list of pairs (30 Dec 2026)
+
+Elmar asked whether the road could be long because of a long list of pairs to beat rather than harder sets. It now is, after the Crown.
+
+- The list is every pair of the career's world that has no story of its own (about 80), weakest first by the starting strength the world gives it. The order is the same for a career opened again (`careerWorld/ladder.ts`).
+- While no pair has come for the Crown, the ordinary set is the next pair of the list. It is played on court, through the same mark as a call (`callV1`): strength, pay and length of any Arena set. Only the pair's name, home and way of playing differ. The two regulars and any other pair can still be chosen, with Quick as before.
+- The list goes three rounds (about 240 wins). In the second and third the pair comes back with another game, and only a win with a plan that has not beaten it yet counts (the rivals' memory already keeps wins per plan). One round alone was over by about set 220.
+- A set of the list leaves the Crown, its count of wins and the cups as they were. A call is told from a set of the list by `seq > crown.from` (the pair was due).
+- Nothing new is saved. A pair is beaten when the rivals' memory holds a win over it, however it was met.
+- A lost set leaves the pair next. A later round that is not finished stays. Every tenth pair is marked on the result and by an award; awards pay nothing.
+- Screens: Home and Match name the pair and its place, Result counts, Career > Pairs and the rivals' book hold the whole list by tens.
+
 ## Careers that were already there
 
 - A career that has won a League set keeps every cup open as before.
