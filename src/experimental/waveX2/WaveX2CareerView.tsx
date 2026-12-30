@@ -1953,7 +1953,7 @@ export function WaveX2CareerView({
   const nextLine = !ru && !state.draft && !returning.summary && incremental?.inc.world ? nextTimeOf({ state, rpg: convergence?.rpg, inc: incremental.inc, rival: homeRival, focus: chosen(incremental.inc) }) : undefined;
   const returnWorld=incremental?.inc.world, streak=returnWorld?.returnStreakV1, day=dailyDay(state.clockMs);
   const returnLoss=streak&&nextDayLoss(streak,day), returnMemory=returnLoss&&returnWorld&&Object.hasOwn(returnWorld.rivals,returnLoss.rival)?returnWorld.rivals[returnLoss.rival]:undefined;
-  const invitationKey=returnLoss?`padel:return-streak-test:invite:${state.athlete.createdAtMs}:${returnLoss.seq}:${day}`:undefined;
+  const invitationKey=returnLoss?`padel:return-streak${returnWorld?.returnStreakEnrolledV1===1?'':'-test'}:invite:${state.athlete.createdAtMs}:${returnLoss.seq}:${day}`:undefined;
   let inviteDismissed=dismissedReturn===invitationKey;
   if(invitationKey) {try{inviteDismissed ||= localStorage.getItem(invitationKey)==='1';}catch{/* Presentation only */}}
   const returnCurrent = returnLoss && matchdayIntent?.rivalName===returnLoss.rival;
@@ -3111,7 +3111,7 @@ export function WaveX2CareerView({
           <span className="x2-coin x2-coin-pp" data-testid="wx-pp" aria-label={`Padel Points ${pp % 1 === 0 ? pp : pp.toFixed(1)}`}><PadelBallIcon size={15} /><b>{pp % 1 === 0 ? pp : pp.toFixed(1)}</b></span>
           {!incremental?.inc.world && <span className="x2-coin x2-coin-xp"><b>{convergence ? t('Career XP', 'XP карьеры') : 'XP'}</b>{state.xp}</span>}
         </div>
-        {streak && <span className="cw-trial-tag cw-return-test-tag" data-testid="cw-return-test-tag" aria-label="Return streak TEST"><span>Return </span>TEST</span>}
+        {streak && returnWorld?.returnStreakEnrolledV1!==1 && <span className="cw-trial-tag cw-return-test-tag" data-testid="cw-return-test-tag" aria-label="Return streak TEST"><span>Return </span>TEST</span>}
         {living2 && <span className="cw-trial-tag" data-testid="cw-trial-tag"><span className="sr-only">Living home </span>Trial</span>}
         <div className="x2-top-actions">
           {/* Career World keeps the sound in Settings. */}

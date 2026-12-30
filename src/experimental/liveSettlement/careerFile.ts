@@ -34,7 +34,13 @@ function weeklyTestCopy(career: string): boolean {
 }
 const isReturnStreak = (db:string)=>db.endsWith(RETURN_STREAK_DB_SUFFIX);
 function matchesReturnStreak(db:string,career:string) {
-  try {const payload=JSON.parse(JSON.parse(career).payload);return Boolean(record(payload.inc?.world)&&Object.hasOwn(payload.inc.world,'returnStreakV1'))===isReturnStreak(db);}
+  try {
+    const payload=JSON.parse(JSON.parse(career).payload), world=payload.inc?.world;
+    const hasStreak=record(world)&&Object.hasOwn(world,'returnStreakV1'), enrolled=record(world)&&world.returnStreakEnrolledV1===1;
+    // Only an actual enrolled ordinary career may use the ordinary file kind with
+    // streak data; separate TEST copies still require the distinct TEST file kind.
+    return isReturnStreak(db) ? hasStreak&&!enrolled : (!hasStreak&&!enrolled)||(hasStreak&&enrolled);
+  }
   catch {return false;}
 }
 const isTrial = (db: string) => db.endsWith(LIVING_HOME_DB_SUFFIX);
