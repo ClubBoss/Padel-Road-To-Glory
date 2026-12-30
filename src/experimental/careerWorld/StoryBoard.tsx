@@ -143,6 +143,7 @@ const LIFE_ART: Readonly<Record<string, string>> = { deals: 'coffee', brands: 'o
 function FeatArt({ id, shelf }: { id: string; shelf: ShelfId }) {
   const who = shelf === 'lessons' ? MENTOR[lessonById(id)?.mentor ?? 0] : undefined;
   if (who) return <img className="cw-face" src={FACE[who]()} alt="" loading="lazy" decoding="async" />;
+  if (shelf === 'life' && id.startsWith('first-drill')) return <img src={awardArt('character')} alt="" decoding="async" />;
   if (shelf === 'life') return <ThingArt id={LIFE_ART[id.split('-')[0]!] ?? 'dog'} />;
   return shelf === 'character' || shelf === 'tactics' || shelf === 'team' ? <img src={awardArt(shelf)} alt="" decoding="async" /> : <DeedArt id={id} count={false} />;
 }
@@ -168,23 +169,24 @@ function Feats({ whole = true, courtNoir = false, shelves, inc, onGo, ru }: { wh
       {shown.earned[0]&&<><h3>Earned</h3><ul className="cw-feat-list">{pickFeat(shown.earned[0],shown.id)}</ul></>}
       {shown.next[0]&&<><h3>Up next</h3><ul className="cw-feat-list">{pickFeat(shown.next[0],shown.id)}</ul></>}
       {shown.earned.length>1&&<details className="cn-book-fold" data-testid="cn-award-history"><summary>Other earned awards · {shown.earned.length-1}</summary><ul className="cw-feat-list">{shown.earned.slice(1).map(f=>pickFeat(f,shown.id))}</ul></details>}
+      {shown.memories.length>0&&<><h3>Sporting memories</h3><ul className="cw-feat-list" data-testid="cn-sporting-memories">{shown.memories.map(f=>pickFeat(f,shown.id))}</ul></>}
       {shown.next.length>1&&<details className="cn-book-fold"><summary>More milestones</summary><ul className="cw-feat-list">{shown.next.slice(1).map(f=>pickFeat(f,shown.id))}</ul></details>}
-    </div>:<ul className="cw-feat-list">{[...shown.next,...shown.latest].map(f=>pickFeat(f,shown.id))}</ul>}</div>;
-  const started = shelves.filter(s => s.done > 0), untouched = shelves.filter(s => s.done === 0);
+    </div>:<ul className="cw-feat-list">{[...shown.next,...shown.latest,...shown.memories].map(f=>pickFeat(f,shown.id))}</ul>}</div>;
+  const started = shelves.filter(s => s.done > 0 || s.memories.length > 0), untouched = shelves.filter(s => s.done === 0 && !s.memories.length);
   const renderShelf = (s: Shelf) => <li key={s.id}><button type="button" data-testid={`cw-shelf-${s.id}`} data-metal={s.metal} style={part(s.done / s.total) as CSSProperties} onClick={() => { if (!s.done && !(s.id==='clubs'&&!started.length)) setMoreOpen(true); pick(s.id); }}>
     <i>{s.id === 'life' ? <ThingArt id="dog" /> : <img src={awardArt(s.id)} alt="" width={42} height={42} decoding="async" />}</i><strong>{l(s.name)}</strong><span className="x2-num">{s.done}/{s.total}</span></button></li>;
   // A current-total milestone without a recorded set number is earned, but cannot honestly be called the latest.
-  const dated=started.flatMap(s=>s.latest.filter(f=>f.seq!==undefined).map(f=>({s,f}))).sort((a,b)=>b.f.seq!-a.f.seq!)[0];
+  const dated=started.flatMap(s=>[...s.latest,...s.memories].filter(f=>f.seq!==undefined).map(f=>({s,f,memory:s.memories.includes(f)}))).sort((a,b)=>b.f.seq!-a.f.seq!)[0];
   const firstClub=!started.length?shelves.find(s=>s.id==='clubs'):undefined;
-  const summary=tally(shelves), nextAward=[...shelves.filter(s=>s.id==='clubs'),...shelves.filter(s=>s.id!=='clubs')].flatMap(s=>s.next.map(f=>({s,f}))).find(x=>x.f.goal);
-  const ordered=[...started].sort((a,b)=>(b.latest[0]?.seq??0)-(a.latest[0]?.seq??0));
+  const summary=tally(shelves), memoryCount=shelves.reduce((n,s)=>n+s.memories.length,0), nextAward=[...shelves.filter(s=>s.id==='clubs'),...shelves.filter(s=>s.id!=='clubs')].flatMap(s=>s.next.map(f=>({s,f}))).find(x=>x.f.goal);
+  const ordered=[...started].sort((a,b)=>(Math.max(b.latest[0]?.seq??0,b.memories[0]?.seq??0))-(Math.max(a.latest[0]?.seq??0,a.memories[0]?.seq??0)));
   const visible=ordered.slice(0,3), otherStarted=ordered.slice(3);
   const more=[...otherStarted,...untouched.filter(s=>s!==firstClub)];
   if (!notebook) return <ul ref={e => { grid.current = e; }} className="cw-medals">{shelves.map(renderShelf)}</ul>;
   return <div className="cn-awards-board" ref={e => { grid.current = e; }}>
-    <div className="cn-awards-total" data-testid="cn-awards-total"><Trophy size={26} aria-hidden="true"/><span><strong>{summary.done} earned</strong><small>{whole ? `${summary.total-summary.done} to discover` : 'More as you play'}</small></span>{whole&&<span data-testid="cn-awards-progress"><b>{summary.done}/{summary.total}</b><progress value={summary.done} max={Math.max(1,summary.total)} aria-label="Achievements earned"/></span>}</div>
+    <div className="cn-awards-total" data-testid="cn-awards-total"><Trophy size={26} aria-hidden="true"/><span><strong>{summary.done} earned</strong><small>{memoryCount ? `${memoryCount} sporting ${memoryCount===1?'memory':'memories'}` : whole ? `${summary.total-summary.done} to discover` : 'More as you play'}</small></span>{whole&&<span data-testid="cn-awards-progress"><b>{summary.done}/{summary.total}</b><progress value={summary.done} max={Math.max(1,summary.total)} aria-label="Achievements earned"/></span>}</div>
     {nextAward&&<section className="cn-awards-next" data-testid="cn-awards-next"><small>Next milestone</small><div><i><FeatArt id={nextAward.f.id} shelf={nextAward.s.id}/></i><span><strong>{featName(nextAward.f)}</strong><span className="cn-chapter-progress"><progress value={Math.min(nextAward.f.have,nextAward.f.need)} max={nextAward.f.need} aria-label={featName(nextAward.f)}/>{nextAward.f.have}/{nextAward.f.need}{nextAward.s.id==='clubs'?' titles':''}</span></span></div>{onGo&&<button className="x2-cta is-block" type="button" onClick={e=>onGo(nextAward.f.goal!,e.detail===0)} data-testid="cn-awards-go">Go to milestone <ChevronRight size={16} aria-hidden="true"/></button>}</section>}
-    {dated&&<button type="button" className="cn-award-lead" data-testid="cn-earned-highlight" onClick={()=>{leadLink.current=true;pick(dated.s.id);}}><i><FeatArt id={dated.f.id} shelf={dated.s.id}/></i><span><small>Latest recorded award</small><strong>{featName(dated.f)}</strong><small>{setLabel(inc.world!,dated.f.seq!,false)}</small></span><ChevronRight size={18} aria-hidden="true"/></button>}
+    {dated&&<button type="button" className="cn-award-lead" data-testid="cn-earned-highlight" onClick={()=>{leadLink.current=true;pick(dated.s.id);}}><i><FeatArt id={dated.f.id} shelf={dated.s.id}/></i><span><small>{dated.memory?'Latest sporting memory':'Latest recorded award'}</small><strong>{featName(dated.f)}</strong><small>{setLabel(inc.world!,dated.f.seq!,false)}</small></span><ChevronRight size={18} aria-hidden="true"/></button>}
     {firstClub&&<div className="cn-booklet"><h3>First club title</h3><ul className="cw-medals">{renderShelf(firstClub)}</ul></div>}
     {visible.length>0&&<ul className="cw-medals">{visible.map(renderShelf)}</ul>}
     {more.length>0&&<details className="cw-medals-more" data-testid="cw-shelves-unstarted" open={moreOpen} onToggle={e => setMoreOpen(e.currentTarget.open)}>

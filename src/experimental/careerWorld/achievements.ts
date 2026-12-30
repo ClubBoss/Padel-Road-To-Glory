@@ -5,7 +5,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
 import { rivalStep } from './ambition';
 import { LESSONS, type Pair } from './lessons';
-import { playFeats, type FeatShelf } from './feats';
+import { isMemoryFeat, playFeats, type FeatShelf } from './feats';
 
 /**
  * Everything a career can be proud of, on one shelf: the reputation deeds that were only seen one at a time, the lessons, and
@@ -13,19 +13,21 @@ import { playFeats, type FeatShelf } from './feats';
  */
 export type ShelfId = DeedFamily | 'lessons' | FeatShelf;
 export type Feat = Readonly<{ id: string; title: Pair; have: number; need: number; done: boolean; /** The set it happened in, when the save knows it. */ seq?: number; goal?: HorizonGoal }>;
-export type Shelf = Readonly<{ id: ShelfId; name: Pair; done: number; total: number; /** 0 to 4: nothing yet, bronze, silver, gold, complete. */ metal: 0 | 1 | 2 | 3 | 4; next: readonly Feat[]; latest: readonly Feat[]; earned: readonly Feat[] }>;
+export type Shelf = Readonly<{ id: ShelfId; name: Pair; done: number; total: number; /** 0 to 4: nothing yet, bronze, silver, gold, complete. */ metal: 0 | 1 | 2 | 3 | 4; next: readonly Feat[]; latest: readonly Feat[]; earned: readonly Feat[]; /** Earned only; excluded from completion counts. */ memories: readonly Feat[] }>;
 export const SHELF_NAME: Readonly<Record<ShelfId, Pair>> = {
   character: ['Character', 'Характер'], tactics: ['Tactics', 'Тактика'], team: ['Team', 'Команда'], life: ['Off court', 'Off court'], clubs: ['Clubs', 'Клубы'], rivals: ['Rivals', 'Соперники'], lessons: ['Lessons', 'Уроки'], partners: ['Partners', 'Напарники'],
   defence: ['Defences', 'Защиты'], arena: ['Arena', 'Арена'], tours: ['Tours', 'Туры'], cups: ['Cups', 'Кубки'], collection: ['Collection', 'Коллекция'], home: ['Home', 'Дом'], projects: ['Projects', 'Проекты'], clips: ['Clips', 'Клипы'] };
 const ORDER = Object.keys(SHELF_NAME) as ShelfId[];
 const SHOWN = 3;
 
-function shelf(id: ShelfId, feats: readonly Feat[]): Shelf {
+function shelf(id: ShelfId, all: readonly Feat[]): Shelf {
+  const memories=all.filter(f=>isMemoryFeat(f.id)&&f.done).sort((a,b)=>(b.seq??0)-(a.seq??0));
+  const feats=all.filter(f=>!isMemoryFeat(f.id));
   const done = feats.filter(f => f.done), part = done.length / Math.max(1, feats.length);
   const open = feats.filter(f => !f.done).map((f, i) => ({ f, i })).sort((a, b) => Number(Boolean(b.f.goal)) - Number(Boolean(a.f.goal)) || b.f.have / b.f.need - a.f.have / a.f.need || a.i - b.i).map(x => x.f);
   const earned=done.map((f,i)=>({f,i})).sort((a,b)=>(b.f.seq??0)-(a.f.seq??0)||b.i-a.i).map(x=>x.f);
   return { id, name: SHELF_NAME[id], done: done.length, total: feats.length, metal: part >= 1 ? 4 : part >= .6 ? 3 : part >= .3 ? 2 : part > 0 ? 1 : 0,
-    next: open.slice(0, SHOWN), latest: earned.slice(0,SHOWN), earned };
+    next: open.slice(0, SHOWN), latest: earned.slice(0,SHOWN), earned, memories };
 }
 export function achievements(state: DeltaState, inc: IncState, cups: CupProgress | undefined): readonly Shelf[] {
   const world = inc.world, view = careerView(state, inc);
