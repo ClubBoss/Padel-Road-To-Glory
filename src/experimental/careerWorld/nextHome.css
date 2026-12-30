@@ -18,19 +18,23 @@
 .x2 .cw-next-left { display: flex; gap: 8px; margin: 0; font-size: 13px; line-height: 1.4; color: #b9c9d1; }
 .cw-next-left svg { flex: none; margin-top: 2px; }
 
-.cw-next-home[data-noir] .cw-next-milestone { display:flex; justify-content:space-between; gap:8px; color:var(--cn-text); font-weight:650; }
-.cw-next-home[data-noir] .cw-next-milestone span + span { color:var(--cn-muted); font-variant-numeric:tabular-nums; }
-.cw-next-home[data-noir] progress { display:block; width:100%; margin-top:6px; height:7px; border:0; border-radius:4px; overflow:hidden; accent-color:var(--cn-teal); }
-.cw-next-home[data-noir] progress::-webkit-progress-bar { background:var(--cn-line); }
-.cw-next-home[data-noir] progress::-webkit-progress-value { background:var(--cn-teal); }
-.cw-next-home[data-noir] .cw-next-breakdown summary { display:list-item; padding:12px 2px; min-height:44px; font-size:14px; color:var(--cn-muted); cursor:pointer; }
+.cw-next-home[data-noir] { gap: 9px; }
+.cw-next-home[data-noir] .cw-next-milestone { display:flex; justify-content:space-between; align-items:baseline; gap:8px; color:var(--cn-text); font-weight:650; font-size:14px; }
+.cw-next-home[data-noir] .cw-next-milestone small { font-weight:500; font-size:11.5px; color:var(--cn-muted); }
+.cw-next-home[data-noir] .cw-next-track { position:relative; height:9px; margin-top:6px; border-radius:999px; background:#102228; border:1px solid rgba(255,255,255,.08); box-shadow:inset 0 1px 2px rgba(0,0,0,.45); overflow:hidden; }
+.cw-next-home[data-noir] .cw-next-track-done { position:absolute; inset:0 auto 0 0; border-radius:999px; background:linear-gradient(90deg,#52b89a,#7ae5c4); }
+.cw-next-home[data-noir] .cw-next-track-step { position:absolute; top:0; bottom:0; border-radius:0 999px 999px 0; background:repeating-linear-gradient(135deg,rgba(241,212,119,.56) 0 5px,rgba(213,166,66,.25) 5px 10px); }
+.cw-next-home[data-noir] .cw-next-breakdown summary { display:list-item; padding:10px 2px; min-height:44px; font-size:14px; color:var(--cn-muted); cursor:pointer; }
 .cw-next-home[data-noir] .cw-next-breakdown ul { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; padding:0; margin:0; list-style:none; }
 .cw-next-home[data-noir] .cw-next-breakdown li { display:grid; place-items:center; gap:4px; min-width:0; background:var(--cn-surface); border-radius:8px; padding:6px 0; }
 
-.cw-next-home[data-noir] figure img { height:clamp(126px,29svh,248px); }
-.cw-next-home[data-noir] .cw-next-progress-detail { margin:5px 0 0; display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:13px; color:var(--cn-text); }
-.cw-next-home[data-noir] .cw-next-progress-detail small { color:var(--cn-muted); font-size:12px; }
-.cw-next-home[data-noir] .cw-next-after { margin:-4px 0 0; color:var(--cn-muted); font:550 12px/1.35 var(--cn-body); }
+.cw-next-home[data-noir] figure img { height:clamp(120px,24svh,210px); }
+.cw-next-home[data-noir] .cw-next-progress-detail { margin:6px 0 0; display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:12.5px; color:var(--cn-text); }
+.cw-next-home[data-noir] .cw-next-progress-detail small { color:var(--cn-muted); font-size:12px; white-space:nowrap; }
+.cw-next-home[data-noir] .cw-next-receipt { display:grid; gap:3px; padding:0 2px; }
+.cw-next-home[data-noir] .cw-next-after { margin:0; color:var(--cn-text); font:550 12.5px/1.35 var(--cn-body); }
+.cw-next-home[data-noir] .cw-next-after b { color:var(--cn-gold,#f1d477); }
+.cw-next-home[data-noir] .cw-next-choice { margin:0; color:var(--cn-muted); font:500 12px/1.3 var(--cn-body); }
 .cw-next-home[data-noir] .cw-next-budget { display:grid; gap:4px; padding:8px 11px; border-radius:10px; background:var(--cn-surface,#1a292e); border:1px solid var(--cn-line,#35474b); color:var(--cn-muted); font:600 13px/1.3 var(--cn-body); }
 .cw-next-home[data-noir] .cw-next-budget > span { display:flex; justify-content:space-between; gap:10px; align-items:baseline; }
 .cw-next-home[data-noir] .cw-next-budget b { color:var(--cn-gold,#f1d477); font-variant-numeric:tabular-nums; }

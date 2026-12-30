@@ -18,3 +18,34 @@ it('keeps earlier mastery distinct from the current unsuccessful repetition', ()
   expect(repeated).toContain('Lob repeated');
   expect(repeated).not.toContain('Aim down');
 });
+
+it('teaches the demonstrated gesture rather than leaving glass and volley direction unspecified', async () => {
+  const { SHOT_HOW } = await import('./ShotDrillResult');
+  expect(SHOT_HOW.glass).toMatch(/down.*hold/i);
+  expect(SHOT_HOW.volley).toMatch(/up.right.*hold/i);
+  expect(SHOT_HOW.lob).toMatch(/down.*hold/i);
+  expect(SHOT_HOW.smash).toMatch(/up.right.*hold/i);
+});
+
+it('clearly explains why a correct-looking Auto shot did not earn a star', () => {
+  const auto = renderToStaticMarkup(<ShotDrillResult drill="volley" star={false} contact="contact" made="Alex played a volley" won />);
+  expect(auto).toContain('Auto earns no star');
+  expect(auto).toContain('Point won');
+  expect(auto).not.toContain('★');
+});
+
+it('distinguishes a legitimate manual star from losing the rest of the point', () => {
+  const success = renderToStaticMarkup(<ShotDrillResult drill="glass" star contact="aimed" made="Alex returned off the glass" won={false} reason="second_bounce" />);
+  expect(success).toContain('★ Back glass learned');
+  expect(success).toContain('Correct first shot');
+  expect(success).toContain('Point lost · Second bounce');
+});
+
+it.each([true, false])('offers Matchday and Again without a new screen, with one primary action (star=%s)', star => {
+  const html = renderToStaticMarkup(<ShotDrillResult drill="lob" star={star} contact={star ? 'aimed' : 'contact'} made="Alex played a lob" won={false}
+    onAgain={() => {}} onBack={() => {}} />);
+  expect(html).toContain('data-testid="academy-skill-repeat"');
+  expect(html).toContain('data-testid="shot-drill-back"');
+  expect(html).toContain('aria-label="Back to Matchday"');
+  expect(html).toContain(star ? 'data-primary="back"' : 'data-primary="again"');
+});

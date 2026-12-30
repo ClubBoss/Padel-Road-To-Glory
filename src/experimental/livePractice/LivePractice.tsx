@@ -2055,7 +2055,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     'High ball: move into position, then hold your aim. The incoming ball decides the shot.',
     'Высокий мяч: займите позицию и удерживайте прицел. Тип удара зависит от мяча.',
   ) : undefined;
-  const rehearsalHelp = shotDrill ? `Aim on the ${aimOnLeft ? 'left' : 'right'} side. The first hit counts.` : a633OverheadHelp ?? (pairPlan ? translated('Watch where Mateo covers when the opponents hit back. Try both team plans on the same feed.',
+  const rehearsalHelp = shotDrill ? `Aim on the ${aimOnLeft ? 'left' : 'right'}. Hold through the first hit.` : a633OverheadHelp ?? (pairPlan ? translated('Watch where Mateo covers when the opponents hit back. Try both team plans on the same feed.',
     'Посмотрите, где страхует Матео при ответе соперников. Сравните оба плана на одном мяче.') : skill && skill.goal + ' ' + translated('First contact counts. Aim on the right or watch Auto.', 'Считается первый удар. Прицельтесь справа или наблюдайте за автоигрой.'));
   const courtName = (name: string) => enhancedCourt ? firstCourtName(name) : name;
   const courtPair = (name: string) => enhancedCourt ? courtPairNames(name) : name;
@@ -2567,7 +2567,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             </a>
           </> : shotDrill && skill && hud.rehearsalContact ? <ShotDrillResult drill={shotDrill}
             star={shotAttempt.earned} previouslyLearned={shotAttempt.previouslyLearned} contact={hud.rehearsalContact} made={skill.made}
-            won={hud.result.winner==='near'} reason={hud.result.reason} /> : skill && hud.rehearsalContact ? <>
+            won={hud.result.winner==='near'} reason={hud.result.reason} onAgain={() => controls.current?.start(hud.scenario)} onBack={() => controls.current?.back()} /> : skill && hud.rehearsalContact ? <>
             <strong data-testid="rehearsal-contact">
               {hud.rehearsalContact === 'no-contact' ? translated('Alex did not hit the ball', 'Алекс не коснулся мяча')
                 : hud.rehearsalContact === 'missed' ? translated('Alex’s first shot missed the drill objective', 'Первый удар Алекса не соответствовал заданию')
@@ -2659,8 +2659,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           </a>}
           {sportingPractice && !freeRally && hud.phase==='ended' && hud.result && (hud.sportingPracticeRally?.ordinal??0)<MAX_PRACTICE_RALLY_ORDINAL && <button type="button" data-testid="sporting-practice-next-rally"
             onClick={()=>controls.current?.nextPractice()}>{translated('Next rally','Следующий розыгрыш')}</button>}
-          {!freeRally && (!disposable || personalWarmup) && (mode === 'scenario' || hud.matchWinner || hud.set?.winner) && <button type="button"
-            data-testid={shotDrill?'academy-skill-repeat':sportingPractice?'sporting-practice-repeat-rally':undefined} onClick={() => mode === 'set' ? controls.current?.startSet() : mode === 'match' ? controls.current?.startMatch() : controls.current?.start(hud.scenario)}><RotateCcw size={16} aria-hidden="true" />{mode === 'set' ? t.newSet : mode === 'match' ? t.newMatch : sportingPractice ? translated('Repeat this rally','Повторить этот розыгрыш') : shotDrill ? 'Again' : rehearsal || partnerRole ? translated('Repeat feed', 'Повторить мяч') : t.playAgain}</button>}
+          {!shotDrill && !freeRally && (!disposable || personalWarmup) && (mode === 'scenario' || hud.matchWinner || hud.set?.winner) && <button type="button"
+            data-testid={sportingPractice?'sporting-practice-repeat-rally':undefined} onClick={() => mode === 'set' ? controls.current?.startSet() : mode === 'match' ? controls.current?.startMatch() : controls.current?.start(hud.scenario)}><RotateCcw size={16} aria-hidden="true" />{mode === 'set' ? t.newSet : mode === 'match' ? t.newMatch : sportingPractice ? translated('Repeat this rally','Повторить этот розыгрыш') : rehearsal || partnerRole ? translated('Repeat feed', 'Повторить мяч') : t.playAgain}</button>}
         </div>}
         {hud.changeover && !menuOpen && hud.phase !== 'paused' && (
           <section className="live-practice-result live-changeover" data-testid="live-changeover" data-premium-break={premiumVisualStamina || undefined}>
