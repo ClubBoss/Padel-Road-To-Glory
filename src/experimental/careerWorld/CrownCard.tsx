@@ -5,6 +5,7 @@ import { duetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
 import { CUP_GATE } from '../longTerm/rankedCup';
 import { crownCall, defended, wasCall, type CrownCall } from './crown';
 import { CUP_TITLE } from './worldPlace';
+import { titleArt } from './titleStake';
 import { pairFace } from './pairFace';
 import { BounceMark, GROUND_PLAY } from './GroundStrip';
 import type { ReactNode } from 'react';
@@ -75,7 +76,7 @@ export function CrownLead({ call, world, ground, list, children }: { call: Crown
           <div className="cn-crown-name" data-testid="cn-circuit-list"><strong>{list.pair.name}</strong><small>{`${listTitle(list)} · Crown challenger arrives in ${call.wait} set${call.wait === 1 ? '' : 's'}`}</small></div></>
         : <div className="cn-crown-name"><strong>{`Crown challenger arrives in ${call.wait} set${call.wait === 1 ? '' : 's'}`}</strong></div>}
     </div>
-    {next && <div className="cn-crown-road" data-testid="cn-crown-road"><img src="/assets/career-art/awards/cups.webp" alt="" width={34} height={34} decoding="async" />
+    {next && <div className="cn-crown-road" data-testid="cn-crown-road"><img src={titleArt(`cup-${next}`) ?? '/assets/career-art/awards/cups.webp'} alt="" width={34} height={34} decoding="async" />
       <span><small>{CUP_TITLE[next]} opens</small><b className="x2-num" aria-label={`${won} of ${CUP_GATE[next]} Crown wins`}>{won}/{CUP_GATE[next]}</b><i aria-hidden="true"><u style={{ width: `${won / CUP_GATE[next] * 100}%` }} /></i></span></div>}
     {children}
   </header>;
