@@ -873,7 +873,7 @@ export function WaveX2Athlete({
   const caseDescription=[casualCase?'cn-case-contents-note':curve?'inc2-case-note':undefined,caseReserve?'inc2-case-reserve':undefined].filter(Boolean).join(' ')||undefined;
   const casesPanel = <section className="x2-card" data-court-noir-shop={courtNoir || undefined} data-testid="wx-cases" ref={casesRef} tabIndex={-1}
             aria-label={t('Equipment cases', 'Кейсы снаряжения')}>
-            {courtNoir ? <CaseShopHero tier={tier} series={archiveSeriesName(t,tier)} pp={pp} price={sportCost} casual={casualCase}/> : <>
+            {courtNoir ? <CaseShopHero tier={tier} series={archiveSeriesName(t,tier)} pp={pp} price={sportCost} casual={casualCase} showPrice/> : <>
             <div className="x2-split">
               <div>
                 <span className="x2-eyebrow">{t('Equipment cases', 'Кейсы снаряжения')}</span>
