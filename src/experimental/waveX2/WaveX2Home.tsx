@@ -689,7 +689,7 @@ export function WaveX2Home({
   const titlePlanAction = titlePlanAdvice && !disabled && !busyPlay && !draftOpen && !preparedDevelopment ?
     <button type="button" className="x2-btn is-quiet" style={{minHeight:44,paddingInline:8,fontSize:12}}
       data-testid="cw-home-title-plan" aria-label={`Review ${PLAN_NAME[titlePlanAdvice.plan][0]} plan`} onClick={event=>onOpenMatchday(event.detail===0)}>
-      Plan: {PLAN_NAME[titlePlanAdvice.plan][0]}
+      Try {PLAN_NAME[titlePlanAdvice.plan][0]}
     </button> : undefined;
   const homeActions = compactCase ? <div className="cn-home-play-row">{actions}{world?.reward}</div> :
     titlePlanAction ? <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(0,120px)",gap:8,gridColumn:"1/-1"}}>{actions}{titlePlanAction}</div> : actions;
