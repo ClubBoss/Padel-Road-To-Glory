@@ -112,3 +112,39 @@ The six Living recipes create an actual fresh browser-only Living Home trial at 
 Actual Practice starts from the signed prior title-loss carrier's eligible Matchday; it uses the real General practice button and waits at most 50 seconds for the app's own completion (30 seconds active play, possibly finishes the current point), no fast-forward or fake completion. Its own Back to Matchday action must restore the exact same unstarted title rival and enabled Play, with no score, reward, draft, claim, or other protected change. U15 and S69 are PARTIAL because they witness one specific native route.
 
 For two independent viewport runners, use the durable launcher and merge helper: clean exact source/tree, runtime package/entry, register, runner/recipe, fixture, viewport and JPEG hashes must match. Where native signed state files are present, copy and verify those hashes as well. No merge of missing/failed captures.
+
+## Optional supplemental native states (not part of the default refresh)
+
+The main registered-screen capture stays unchanged. For a targeted inspection of
+the existing four shot drills or a genuine Work bank, run the separate sidecar
+against an already-built source and its exact native manifest. It never adds
+Atlas IDs, changes coverage counts or writes to HQ. An optional manifest has its
+own PARTIAL entries (the drill evidence relates to U15/S69; Work is an
+unregistered supplemental view). No new build is invoked by the sidecar.
+
+    PADEL_BROWSER_ROOT=/path/with/playwright \
+    node scripts/qa/atlas-optional-evidence.mjs \
+      --source /path/to/clean/candidate \
+      --index /path/to/durable/qa/index.json \
+      --runtime-manifest /path/to/native/manifest.json \
+      --out /path/to/durable/qa/optional-NEW-SHA \
+      --families shots,work
+
+Select only `work` or `shots` as needed. The pinned early13 carrier is used for
+the four actual drill journeys and the signed later60 carrier for positive Work
+bank; both are already in the native index. On each viewport, Auto earns no
+star; a native touch drag must earn the real manual star and return directly
+to the same title setup, with no authority or claims change. Four learned stars
+are witnessed in the actual hub after reload. Work opens the real Home
+Activities → Work panel, verifies the positive signed bank/capacity and true Collect availability
+(the current later60 bank is below $1), but never collects. The ready-bank
+variant remains unproved without an actual compatible carrier. No elapsed-time fraud or fake state.
+
+Add `--previous /path/to/optional-OLD/optional-manifest.json` to reuse the
+complete requested family/viewport only when the exact source/tree, fixture,
+recipe, package and entry pins match and every prior image byte is verified.
+Reused evidence needs no browser or rebuild. Any other source is conservatively
+recaptured only for the explicitly selected families; do not claim its previous
+visual evidence current. Default 90/91 screenshot refresh does not call this
+sidecar. A real-time drill batch may take several minutes; use it only after
+relevant changes or for explicit evidence. No human or physical device score.
