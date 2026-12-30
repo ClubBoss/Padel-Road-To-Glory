@@ -140,7 +140,7 @@ export { livingArenaAvailable } from './waveX2Model';
 
 export function WaveX2Matchday({
   courtNoir = false,
-  titleQualification,
+  titleQualification, titlePlanAdvice,
   friendly,
   practiceOpen = true, onPracticeLook,
   sponsorChallenge,
@@ -222,6 +222,7 @@ export function WaveX2Matchday({
   sponsorChallenge?: ContractChallenge;
   clubRevisitPicker?: ReactNode;
   /** Career World TEST: what the shown pair means to the career. */ rivalMemory?: (rival: string) => ReactNode; /** How that pair has been beaten so far. */ rivalStars?: (rival: string) => ReactNode; /** The club court of a set after the Crown. */ groundCard?: (rival: string, ground: Ground) => ReactNode;
+  titlePlanAdvice?: Extract<import('../careerWorld/coach').Advice,{id:'plan'}>;
   /** Career World: own sets on each plan against the shown pair. */ planRecords?: (rival: string) => Parameters<typeof LivingPlans>[0]['records'];
   /** Career World: persisted head-to-head memory for truthful Matchday scouting. */ rivalHistory?: (rival: string) => RivalMemory | undefined;
   /** Career World TEST: the pair that came for the Crown and can be played now. */
@@ -1055,7 +1056,7 @@ export function WaveX2Matchday({
   const matchupScoutLine = scoutRead && <p className="cw-matchup-scout" data-testid="cw-matchup-scout" data-fit={scoutRead.fit} aria-live="polite">
     {!noirPlan && !scoutTechnical && scoutRead.tendency && <strong>{scoutRead.tendency.label}</strong>}
     {!noirPlan && !scoutTechnical && scoutRead.tendency?.stats && <span>{scoutRead.tendency.stats}</span>}
-    {scoutNote && <em>{scoutNote}</em>}
+    {titlePlanAdvice && !draft && !disabled && !pending && isTitle ? <em data-testid="cw-title-plan-suggestion">Try {PLAN_LABELS.en[titlePlanAdvice.plan]} · {titlePlanAdvice.why[0]}</em> : scoutNote && <em>{scoutNote}</em>}
   </p>;
   const qualification = titleQualification && <div className="cn-match-qualification" data-testid="cn-match-qualification">{titleQualification}</div>;
   const tacticAction = (premiumOrdinary || premiumTitlePrep && careerWorldPage()) && <p className="pv-tactic-action" aria-live="polite" data-testid="pv-tactic-action">

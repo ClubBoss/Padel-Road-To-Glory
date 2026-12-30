@@ -190,5 +190,18 @@ export function readLoss(d: DeltaState, world: WorldBlock, fact: SetFact, direct
     : ['Lesson still open: it needs a win. Nothing is lost.', 'Урок открыт: для него нужна победа. Ничего не потеряно.'];
   return facts.length || advice.length || note ? { facts, advice, ...(active && note ? { lesson: { lesson: active, note } } : {}) } : undefined;
 }
+/** Continue the same optional Result counter suggestion on Home and Matchday.
+ * Only a settled, repeated loss to the current eligible title pair qualifies. */
+export function titlePlanContinuity(d: DeltaState, world: WorldBlock | undefined, fact: SetFact | undefined, target: NextMatch | null | undefined, selected: MatchPlan) {
+  if (!world || !fact?.live || fact.won || !fact.champion || fact.ranked || fact.veteran || fact.event || fact.call ||
+      d.draft || d.tour?.active || d.trialPartner || d.sportResearch || d.cleared >= FRONTIERS.length ||
+      fact.seq !== d.matchSeq || world.seq !== fact.seq || !target?.live || !target.champion || target.arenaEvent || target.call ||
+      target.rivalName !== fact.rival || FRONTIERS[d.cleared]?.champion.name !== fact.rival) return;
+  const memory = Object.hasOwn(world.rivals, fact.key ?? fact.rival) ? world.rivals[fact.key ?? fact.rival] : undefined;
+  if (!memory || memory.run > -2 || memory.last[0] !== fact.seq || memory.last[1] !== 0 ||
+      memory.last[2] !== fact.gamesFor || memory.last[3] !== fact.gamesAgainst) return;
+  const advice = readLoss(d, world, fact)?.advice.find((a): a is Extract<Advice,{id:'plan'}> => a.id === 'plan');
+  return advice?.choice?.kind === 'title' && advice.plan !== selected ? advice : undefined;
+}
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 const number = (x: string) => x.match(/\d+(%| km\/h| км\/ч)?/)?.[0] ?? x;
