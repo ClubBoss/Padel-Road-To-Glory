@@ -88,9 +88,9 @@ export function DealCard({ noir = false, state, inc, act, disabled = false }: { 
           <BrandLogo id={o.brand.id} />
           <span className="cn-deal-offer-brand"><strong>{o.brand.name}</strong>{k > 0 && <Bond kept={k} labelled />}</span>
           <b className="x2-num cn-deal-offer-cash">{dollars(o.cents)}</b>
-          <strong className="cn-deal-offer-task">{TASKS[o.task].say(o.need)}</strong>
+          <span className="cn-deal-offer-task"><strong>{TASKS[o.task].say(o.need)}</strong><small className="cn-deal-offer-limit">Within {sets(o.sets)}</small></span>
           {g && <em className="cn-deal-offer-gift"><ThingArt id={g.id}/><span>{g.name}{(earned || k > 0) && <small>{earned ? 'Unlocked' : `${k}/${GIFT_AFTER} kept`}</small>}</span></em>}
-          <span className="cw-deal-terms"><span role="img" aria-label={`within ${sets(o.sets)}`}><CalendarDays size={13} aria-hidden="true" />{sets(o.sets)}</span><span className="cn-deal-accept">Accept</span></span>
+          <span className="cw-deal-terms"><span className="cn-deal-accept">Accept</span></span>
         </button></li>;
       })}</ul>}
       {now && !now.end && state.matchSeq > now.from && <div className="cw-sponsor-end">

@@ -32,7 +32,7 @@ export type HomeRoomLife = Readonly<{
   /** Today's tasks, at the corner of the room. */ tasks?: ReactNode;
   /** Existing Decor callback, surfaced outside the ordinary room artwork. */ roomShop?: () => void;
   /** The raffle racket of the story, or the ticket that stays when the racket is given away. Opens the chapter it belongs to. */ keepsake?: Readonly<{ peel: Peel; given: boolean; onOpen?: () => void }>;
-  /** Living Home TEST: what the athlete is doing, the equipment as its trainers' levels draw it, and the sponsors behind the income. */ living?: Readonly<{ /** One short word beside Home activities. */ hint?: string; pose: 'idle' | 'rest' | DrillId; part: number; badge?: ReactNode; says: string; kit: ReactNode; /** A box with new equipment, given the middle and the foot of the training corner. */ box?: (corner: readonly [x: number, foot: number]) => ReactNode; /** The box stands on the mat, so the athlete trains behind it. */ boxed?: boolean; onDeals?: () => void }>;
+  /** Living Home TEST: what the athlete is doing, the equipment as its trainers' levels draw it, and the sponsors behind the income. */ living?: Readonly<{ /** One short word beside Home activities. */ hint?: string; pose: 'idle' | 'rest' | DrillId; part: number; badge?: ReactNode; says: string; kit: ReactNode; /** A box with new equipment, given the middle and the foot of the training corner. */ box?: (corner: readonly [x: number, foot: number]) => ReactNode; /** The box stands on the mat, so the athlete trains behind it. */ boxed?: boolean; onDeals?: () => void; /** Concise outcome of the last completed workout once rested and awake. */ rested?: string }>;
   /** Living Home TEST: the line over Play while the title set waits for more than wins. */ objective?: string;
   /** What the career is saving for, under the name of the home. */ saving?: ReactNode;
   /** Court Noir: existing earned case access, placed directly under Play. */
@@ -137,14 +137,17 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, equipped,
   const isExercise = exercise !== undefined && drawn === exercise;
   if (!exercise && drawn) setDrawn(undefined);
   // Living Home: footwork goes over the cones or the ladder in front of the mat, everything else stays on the mat.
-  const exerciseFeet = living?.boxed ? spot.feet : living && exercise === 'footwork' ? [MATS[plateTier]![0] - 10, MATS[plateTier]![1] - 1] as const
+  // When an unopened box occupies the mat, keep push-ups centered in the open rug space clear of both the bed and box.
+  const boxedPushups = Boolean(living?.boxed && exercise === 'pushups');
+  const exerciseFeet = boxedPushups ? [spot.feet[0] + 4, spot.feet[1] - 2] as const
+    : living?.boxed ? spot.feet : living && exercise === 'footwork' ? [MATS[plateTier]![0] - 10, MATS[plateTier]![1] - 1] as const
     : [MATS[plateTier]![0] - (exercise === 'pushups' ? 6 : 2), MATS[plateTier]![1] - 4] as const;
-  const feet = isExercise ? exerciseFeet : spot.feet, tall = isExercise ? spot.tall * 1.1 : spot.tall;
+  const feet = isExercise ? exerciseFeet : spot.feet, tall = isExercise ? spot.tall * (boxedPushups ? 0.92 : 1.1) : spot.tall;
   const exerciseTop = feet[1] - tall * (exercise === 'pushups' && isExercise ? .68 : 1);
 
   const things: readonly Thing[] = living ? [...THINGS[plateTier]!.filter(x => x.does !== 'train'), { does: 'train', x: MATS[plateTier]![0], y: MATS[plateTier]![1] - 9, w: 34, h: 18 }] : THINGS[plateTier]!;
   const nail = NAIL[Math.max(0, Math.min(NAIL.length - 1, tier))]!;
-  return <div className="cw-room" data-tier={tier} data-light={dayLight(new Date().getHours())}>
+  return <div className="cw-room" data-tier={tier} data-light={dayLight(new Date().getHours())} data-resting={lying || undefined}>
     {plate}{details}
     {life.keepsake && <button type="button" className="cw-nail" data-testid="cw-room-keepsake" disabled={disabled || !life.keepsake.onOpen} aria-label={life.keepsake.given ? 'The raffle ticket' : 'The racket with a duck'}
       style={{ left: `${nail[0]}%`, top: `${nail[1]}%` }} onClick={life.keepsake.onOpen}>{life.keepsake.given ? <RaffleTicket /> : <DuckRacket peel={life.keepsake.peel} />}</button>}
@@ -168,6 +171,9 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, equipped,
         {object}<i><Icon size={13} aria-hidden="true" /></i></button>; })}
     {noir && living?.pose === 'idle' && <button type="button" className="cw-thing cn-room-train-direct" data-testid="cw-room-train-direct" disabled={disabled} aria-label={t('Train at home','Тренировка дома')}
       style={{ left: `${Math.min(92, MATS[plateTier]![0] + 24)}%`, top: `${MATS[plateTier]![1] + 5}%` }} onClick={onTrain}><Dumbbell size={18} aria-hidden="true"/><span>{t('Train','Тренировка')}</span></button>}
+    {noir && living?.pose === 'idle' && living.rested && <button type="button" className="cn-room-woke" data-testid="cn-room-woke" disabled={disabled} aria-label={`Rested and ready. ${living.rested}. Open training`} onClick={onTrain}>
+      <small>Rested · Ready</small><span>{living.rested}</span>
+    </button>}
     {life.lived}
     {noir && life.tasks}
     {shown.length > 0 && !externalTrophies && <button type="button" className={noir ? "cw-ledge cn-room-trophy" : "cw-ledge"} data-testid="cw-room-trophies" onClick={e => openCabinet(e.currentTarget, e.detail === 0)}
@@ -181,6 +187,7 @@ export function HomeRoom({ tier, plate, details, hero, kitColor, life, equipped,
     <div className="x2-room-athlete cw-room-hero" data-athlete-kit-color={kitColor} aria-hidden="true" data-busy={(ordinaryTraining ? life.drill?.running : life.drill) ? '' : undefined} data-pose={living?.pose} data-exercise-painted={isExercise || undefined}
       style={lying ? { left: `${bedX}%`, top: `${bedY}%`, zIndex: 3, '--head': head } as CSSProperties : { left: `${feet[0]}%`, bottom: `${100 - feet[1]}%`, height: `${tall}%`, zIndex: isExercise ? Math.round(MATS[plateTier]![1])+1 : Math.round(feet[1]) }}>{lying ? <Tucked tier={plateTier}>{hero}</Tucked> : exercise ? <ExerciseSprite key={exercise} exercise={exercise} equipped={equipped} fallback={hero} onReady={ready => setDrawn(ready ? exercise : undefined)} /> : hero}</div>
     {lying && <BedCover tier={plateTier} />}
+    {lying && noir && <span className="cw-room-rest-zzz" aria-hidden="true" style={{ left: `${bedX + (head < 0 ? -2 : 4)}%`, top: `${bedY - 12}%` }}><span>z</span><span>Z</span><span>z</span></span>}
     {life.drill && Drill && !ordinaryTraining && <span className="cw-room-drill" data-testid="cw-room-drill" role="img" aria-label={t(`Training, ${clock(life.drill.leftMs)} left`, `Тренировка, осталось ${clock(life.drill.leftMs)}`)}
       style={{ left: `${spot.feet[0]}%`, top: `${spot.feet[1] - spot.tall - 2}%`, '--part': `${Math.round(life.drill.part * 100)}%` } as CSSProperties}>
       <span className="cw-ring"><Drill size={16} aria-hidden="true" /></span><b className="x2-num">{clock(life.drill.leftMs)}</b></span>}

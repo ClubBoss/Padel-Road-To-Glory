@@ -16,7 +16,7 @@
 .x2.x2.x2[data-career-world] .lh-came { position: absolute; z-index: 113; left: 50%; top: 52px; translate: -50% 0; display: flex; align-items: center; gap: 6px; width: max-content; max-width: calc(100% - 16px); min-height: 48px; padding: 4px 14px 4px 10px; border: 1px solid #47626a; border-radius: 16px; background: #1d3238; box-shadow: 0 6px 20px rgba(0, 0, 0, .6); color: #fff; font: inherit; text-align: left; cursor: pointer; }
 .lh-came img { flex: none; width: 34px; height: 34px; object-fit: contain; } .lh-came img[data-many] { width: 28px; height: 28px; } .lh-came .is-old { opacity: .5; } .lh-came svg { flex: none; color: #ffd447; }
 .lh-came span { display: grid; min-width: 0; } .lh-came strong { font-size: 15px; line-height: 1.2; } .lh-came small { font-size: 13px; line-height: 1.3; color: #a9e5b9; }
-@media (max-width: 350px) { .x2.x2.x2[data-career-world] .lh-open { bottom: max(12px, calc(101% - var(--foot) - 40px)); } .x2 .lh-open b { padding: 3px 12px; font-size: 14px; } .lh-box:not([data-open]) { scale: 1.4; translate: 0 -45%; } .lh-came img[data-many] { width: 22px; height: 22px; } }
+@media (max-width: 350px) { .x2.x2.x2[data-career-world] .lh-open { bottom: max(12px, calc(101% - var(--foot) - 40px)); } .x2 .lh-open b { padding: 3px 12px; font-size: 14px; } .lh-box:not([data-open]) { scale: 1.04; translate: 0 -4%; } .lh-came img[data-many] { width: 22px; height: 22px; } }
 /* While an exercise runs, the things that make it stronger are lit. */
 .lh-kit [data-use='lit'] { filter: drop-shadow(0 0 1px #ffe27a) drop-shadow(0 0 4px #ffd447) brightness(1.12); } .lh-kit [data-use='held'] { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
