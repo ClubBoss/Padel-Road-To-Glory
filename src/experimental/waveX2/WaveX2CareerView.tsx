@@ -1951,7 +1951,7 @@ export function WaveX2CareerView({
   const homeRecovery=!ru&&!state.livingV1&&!worldBlocked&&!modal&&!competitionActive&&!crownSeries?.book?.active
     ? ordinaryHomeRecovery(state,incremental?.inc.world,homePrimary):undefined;
   const recoveryCue=homeRecovery?<div className="cw-loss cw-other" data-testid="cw-home-recovery">
-    <OtherPairRow pair={homeRecovery} disabled={worldBlocked} onFix={(fixes,keyboard)=>{closeSheets();prepareWorldSet(fixes,keyboard);}} />
+    <OtherPairRow pair={homeRecovery} compact disabled={worldBlocked} onFix={(fixes,keyboard)=>{closeSheets();prepareWorldSet(fixes,keyboard);}} />
   </div>:undefined;
   const homePair = !homeRecovery && beaten && <div className="cw-loss cw-other"><OtherPairRow pair={beaten} disabled={worldBlocked} onFix={prepareWorldSet} /></div>;
   // After a few sets in one sitting the line about tomorrow may lead: a home the bank finishes, or a set lost by one game, is worth more than a new section,

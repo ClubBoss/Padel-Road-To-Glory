@@ -663,9 +663,9 @@ export function ClosestSet({ memory, fresh = false }: { memory: RivalMemory | un
     <span role="img" aria-label={`${won} games of ${need}`}>{Array.from({ length: need }, (_, i) => <i key={i} data-on={i < won || undefined} />)}</span><b className="x2-num">{won}:{need}</b></p>;
 }
 /** Beside the rematch after several losses to one pair: another pair of the club, whose win counts just as much. */
-export function OtherPairRow({ pair, disabled, onFix }: { pair: Extract<LossRead['advice'][number], { id: 'pair' }>; disabled?: boolean; onFix: (fix: readonly Fix[], keyboard: boolean) => void }) {
+export function OtherPairRow({ pair, disabled, onFix, compact = false }: { pair: Extract<LossRead['advice'][number], { id: 'pair' }>; disabled?: boolean; compact?: boolean; onFix: (fix: readonly Fix[], keyboard: boolean) => void }) {
   return <button type="button" data-testid="cw-other-pair" disabled={disabled} onClick={e => onFix([{ do: 'choose', choice: pair.choice }], e.detail === 0)}><Users size={22} aria-hidden="true" />
-    <span><strong>Play {pair.rival}</strong><small>{pair.why[0]}</small></span><Play size={16} aria-hidden="true" /></button>;
+    <span><strong>Play {pair.rival}</strong>{!compact && <small>{pair.why[0]}</small>}</span><Play size={16} aria-hidden="true" /></button>;
 }
 /** Result after a defeat: what happened by the numbers, and one or two things to change. The lesson is never marked as done here. */
 function LossCoach({ read, part, onFix, busy, ru, living = false, diagnosis, observation, practiceAllowed = true, canTrainDiagnosis = false, planInCta = false }: { planInCta?: boolean; read: LossRead; /** Result shows the first advice; its details show the rest. */ part?: 'advice' | 'rest'; onFix?: (fix: readonly Fix[], keyboard: boolean) => void; busy?: boolean; ru: boolean; living?: boolean; diagnosis?: MatchDiagnosis; observation?:Readonly<{label:string;detail:string}>; practiceAllowed?: boolean; canTrainDiagnosis?: boolean }) {

@@ -1901,3 +1901,19 @@
     50% { transform: translateY(-4px); opacity: 1; }
   }
 }
+
+/* Recovery occupies one compact action in the existing household sheet.
+ * Preserve the full daily/growth/keepsake shelf, including the recent link. */
+.x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cn-home-activities-sheet"]:has([data-testid="cw-home-recovery"]) {
+  max-height: min(96dvh, 820px);
+}
+.x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cn-home-activities-sheet"]:has([data-testid="cw-home-recovery"]) > .cw-sheet-box > .cw-sheet-body {
+  gap: 6px;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+}
+.x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cw-home-recovery"] { margin: 0; }
+.x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cw-home-recovery"] > button {
+  min-height: 46px;
+  padding: 6px 10px;
+  gap: 8px;
+}
