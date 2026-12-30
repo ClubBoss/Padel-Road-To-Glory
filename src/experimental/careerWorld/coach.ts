@@ -9,9 +9,9 @@ import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { previouslyMetVeterans } from '../road8/clubRevisit';
 import { careerPartnerEligible } from '../v10d/career';
 import { AXES } from '../v10c/development';
-import { DELTA_ARENA_EVENTS, deltaTourAllowedPlans, type DeltaState } from '../w19/deltaEngine';
+import { DELTA_ARENA_EVENTS, deltaTourAllowedPlans, canPlayChampion, type DeltaState } from '../w19/deltaEngine';
 import { selectable } from '../waveX2/careerLegacy';
-import { matchIntent, type MatchChoice } from '../waveX2/waveX2Model';
+import { matchIntent, type MatchChoice, type NextMatch } from '../waveX2/waveX2Model';
 import { lessonById, type Lesson, type LessonId, type Pair } from './lessons';
 import { isGuestId } from '../longTerm/callPair';
 import { bestPlan, formValue, pathGames, type FormRow, type SetFact, type WorldBlock } from './model';
@@ -150,6 +150,17 @@ export function otherPair(d: DeltaState, world: WorldBlock | undefined, rival: s
   if (!rival || !pairs.includes(rival) || runOf(rival) > -OTHER_PAIR_RUN) return undefined;
   const name = pairs.filter(p => p !== rival && runOf(p) > runOf(rival) && selectable(d, { kind: 'ordinary', name: p })).sort((a, b) => runOf(b) - runOf(a))[0];
   return name ? { id: 'pair', rival: name, choice: { kind: 'ordinary', name }, why: ['A win here counts for the title set too', 'Победа здесь тоже засчитывается'] } : undefined;
+}
+/** Promote the existing club-pair advice only for the ordinary set actually queued on Home.
+ * A title, active tournament or partner trial keeps its own existing preparation. */
+export function ordinaryHomeRecovery(d: DeltaState, world: WorldBlock|undefined, primary: NextMatch|null|undefined) {
+  if (!primary?.live || primary.champion || primary.arenaEvent || primary.call || primary.list !== undefined ||
+      primary.ordinaryName !== primary.rivalName || d.draft || d.tour?.active || d.trialPartner ||
+      d.cleared >= FRONTIERS.length || canPlayChampion(d)) return;
+  const pair=otherPair(d,world,primary.rivalName);
+  if (!pair) return;
+  const intent=matchIntent(d,pair.choice);
+  return intent?.live && !intent.champion && intent.ordinaryName===pair.rival ? pair : undefined;
 }
 /** A lost set, read from its own record: up to two facts, up to two things to change, and where the chosen lesson stands. */
 export function readLoss(d: DeltaState, world: WorldBlock, fact: SetFact, direction: readonly PrimaryAxisId[] = []): LossRead | undefined {
