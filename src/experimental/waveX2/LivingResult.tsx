@@ -91,6 +91,9 @@ import { livingDestination } from './livingCareerProgress';
 import './livingResult.css';
 import { ResultHistoryLine } from '../livingCareer8/CareerLife';
 import { careerLifeEnabled, REACTION_ALIASES } from '../livingCareer8/lifeModel';
+import { RivalVoice, rivalAccent } from '../careerWorld/RivalVoice';
+import { rivalSetReaction } from '../careerWorld/rivalPresentation';
+import { recordedSets } from '../livingWorld7/worldModel';
 import { openSheet, Sheet } from '../careerWorld/Sheet';
 import '../careerWorld/calm.css';
 import '../careerWorld/courtNoirResult.css';
@@ -1039,6 +1042,17 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
   // Career World: one screen, no scrolling. Score, reward, one piece of news and one button; everything else waits in Details.
   const calm = worldResult && premiumVisualResult;
   const noirScene = courtNoir && calm && !ru;
+  const rivalRecord = recordedSets(state, reward.rival);
+  const rivalVoice = noirScene && playedSetup && recordedScore && !reward.arenaEvent &&
+    !state.tour?.active && !rankedEvent && !playedSetup.clubRevisitV1
+    ? rivalSetReaction(reward.rival, {
+      won: reward.won,
+      games: [recordedScore.gamesPlayer, recordedScore.gamesOpponent],
+      titleDecided: Boolean(titleArt || (!reward.won && reward.champion && playedSetup.champion && !playedSetup.bo3Leg)),
+      tieBreak: Boolean(terminalTie),
+      firstRecordedWin: reward.won && rivalRecord?.won === 1 && rivalRecord.lost > 0,
+    }) : undefined;
+  const resultRivalAccent = noirScene ? rivalAccent(reward.rival) : undefined;
   // The Details sheet begins with the same signed sporting review, not the
   // career news or a closed 'Set story' accordion. Review stays on-demand.
   const focusedDebrief = noirScene && Boolean(inspectFinal);
@@ -1156,7 +1170,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
                 {t('Your profile:', 'Ваш профиль:')} <strong data-testid="wx-result-athlete-name">{athleteDisplayName ?? state.athlete.athleteName}</strong>{' '}
                 <AthleteKitAccent color={athleteKitColor} t={t} />
               </p>}
-            {(!visibleReaction || clubWay) && careerReaction && !(careerReaction.kind === 'rival' && careerInc?.world?.said?.[0] === state.matchSeq) && (
+            {(!visibleReaction || clubWay) && careerReaction && !(rivalVoice && careerReaction.kind === 'rival') && !(careerReaction.kind === 'rival' && careerInc?.world?.said?.[0] === state.matchSeq) && (
               <p
                 className="living-result-career-reaction"
                 data-testid="wx-result-career-reaction"
@@ -1457,7 +1471,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
             }}>{t('Skip effect', 'Пропустить эффект')}</button>}
             {scorePair ? <div className={`living-result-board living-result-paired-board${clubhouse ? " club-result-faceoff" : ""}`} data-side-win={reward.won ? 'near' : 'far'}>
               <div className="x2-small living-result-own-label">{athleteArt}<span>{pairLabel}</span></div>
-              <div className="living-result-rival">
+              <div className="living-result-rival" data-rival-identity={resultRivalAccent ? reward.rival : undefined} style={resultRivalAccent}>
                 {clubhouse ? <div className="club-result-rival-art">
                   <X3PairArt name={reward.rival} variant="faceoff" eager testId="wx-result-pair-art" />
                 </div> : <X3PairArt name={reward.rival} eager testId="wx-result-pair-art" />}
@@ -1472,11 +1486,12 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
                 <span className="x2-small club-result-single-label">{athleteArt}{pairLabel}</span>
                 <div className="x2-score" data-testid="wx-result-score">{reward.scoreLabel}</div>
               </div>
-              <div className="living-result-rival">
+              <div className="living-result-rival" data-rival-identity={resultRivalAccent ? reward.rival : undefined} style={resultRivalAccent}>
                 <X3PairArt name={reward.rival} eager testId="wx-result-pair-art" />
                 <strong>{reward.rival}</strong>
               </div>
             </div>}
+            {rivalVoice && <RivalVoice name={reward.rival} speech={rivalVoice} gesture={reward.won ? 'nod' : 'lift'} testId="wx-result-rival-voice" />}
             {readyContract && <button type="button" className="cn-result-reaction cn-result-contract living-result-career-reaction" data-testid="wx-result-contract-ready" onClick={event=>onReviewContract?.(event.detail===0)}>Sponsor reward ready · {readyContract.badge.replace(/ ready$/,'')} <span aria-hidden="true">›</span></button>}
             {clubWay && <ResultRoad road={clubWay} back={rematchPrize} />}
             {opened && <NextClubCard next={opened}>{titleDoorsCopy && <p className="cn-result-reaction living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind="title" data-first-champion-doors>{titleDoorsCopy}</p>}</NextClubCard>}

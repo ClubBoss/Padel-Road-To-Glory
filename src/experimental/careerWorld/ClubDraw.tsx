@@ -6,6 +6,7 @@ import type { MatchChoice } from '../waveX2/waveX2Model';
 import { PairStyle, RoadPips } from './ClubRoad';
 import type { ClubDraw as Draw, DrawPair, SinceTry } from './clubPairs';
 import { pairFace } from './pairFace';
+import { rivalAccent } from './RivalVoice';
 import { RivalStars } from './RivalBook';
 import { AXIS_NAME } from './view';
 import { mult } from '../incrementalV02/IncHomePanel';
@@ -33,12 +34,13 @@ export function ClubDraw({ draw, up, since, onPick, onClub }: { draw: Draw; /** 
         {c.state === 'won' ? <i><Check size={10} strokeWidth={4} aria-hidden="true" /></i> : c.state === 'ahead' ? <i><Lock size={10} strokeWidth={3} aria-hidden="true" /></i> : null}</button></li>)}</ol>
     <header><h3>{draw.name}</h3><RoadPips club={draw.club} wins={draw.wins} needed={draw.needed} rating={draw.rating} /></header>
     <ul className="cd-pairs">{draw.pairs.map(p => {
+      const accent = rivalAccent(p.name);
       const first = p.name === up && Boolean(p.choice && onPick);
       const face = <><span className="cr-faces" aria-hidden="true">{[false, true].map(b => { const src = pairFace(p.name, b); return src ? <img key={String(b)} src={src} alt="" width={36} height={36} decoding="async" /> : null; })}</span>
         <span className="cd-who"><strong>{p.name}</strong>{p.holder && since && p.choice ? <SinceLine since={since} /> : p.holder && !p.choice ? <small className="cd-hold">Title holders</small> : <PairStyle pair={p.name} />}</span>
         <PairRecord pair={p} />
         <span className="cd-end" aria-hidden="true">{p.choice ? first ? <Play size={20} /> : <ChevronRight size={18} /> : <Lock size={15} />}</span></>;
-      return <li key={p.name} data-holder={p.holder || undefined} data-up={first || undefined} data-locked={!p.choice || undefined}>{p.choice && onPick
+      return <li key={p.name} data-rival-identity={accent ? p.name : undefined} style={accent} data-holder={p.holder || undefined} data-up={first || undefined} data-locked={!p.choice || undefined}>{p.choice && onPick
         ? <button type="button" data-testid={first ? 'cw-draw-go' : `cd-pick-${p.holder ? 'title' : 'pair'}`} onClick={e => onPick(p.choice!, e.detail === 0)}>{face}<span className="cw-sr">{first ? 'Next set' : p.holder ? 'Title set' : 'Choose this pair'}</span></button>
         : <div>{face}</div>}</li>;
     })}</ul>
