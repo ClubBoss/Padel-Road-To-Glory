@@ -47,3 +47,26 @@
 @keyframes cw-cup-won { from { opacity: 0; transform: translateY(18px) scale(.6); } }
 @media (prefers-reduced-motion: reduce) { .cw-cup-won img { animation: none; } }
 .x2.x2.x2.x2.x2.x2[data-career-world] [data-cup-won] > strong { text-align: center; }
+
+/* A cup receipt lives in the fixed action footer. Keep the earned cup and
+   rank gain visible without pushing the score and set payout out of sight. */
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result-actions [data-cup-won] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 12px;
+}
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result-actions [data-cup-won] > .cw-cup-won {
+  width: 84px;
+  margin: 0;
+  padding: 4px;
+}
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result-actions [data-cup-won] > .cw-cup-won img {
+  height: 72px;
+}
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result-actions [data-cup-won] > strong {
+  text-align: left;
+}
+.x2.x2.x2.x2.x2.x2[data-career-world] .living-result-actions [data-cup-won] > :not(.cw-cup-won, strong) {
+  grid-column: 1 / -1;
+}
