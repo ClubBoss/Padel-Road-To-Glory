@@ -674,7 +674,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const dismissMenu = (resume = false) => {
     setMenuOpen(false);
     requestAnimationFrame(() => {
-      (resume ? menuTrigger.current : pauseResume.current ?? menuTrigger.current)?.focus({ preventScroll: true });
+      (resume ? pauseToolbar.current ?? menuTrigger.current
+        : pauseResume.current ?? menuTrigger.current ?? pauseToolbar.current)?.focus({ preventScroll: true });
     });
   };
   useEffect(() => {
@@ -2010,6 +2011,20 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const score = disposable?.playtest || hud.set?.winner === 'near' ? `${hud.near}–${hud.far}` : `${hud.far}–${hud.near}`;
   const available = hud.phase !== 'loading' && hud.phase !== 'error';
   const live = hud.phase === 'live' || hud.phase === 'ready';
+  // One header button. Settings live in the pause menu; where nothing can be paused
+  // (loading, set over) the same place opens them directly.
+  const canPause = available && !(hud.phase === 'ended' && (!disposable?.onFinish || Boolean(hud.set?.winner)));
+  const toggleMenu = () => {
+    if (!menuOpen) {
+      if (holdOrdinarySettingsLoad) {
+        if (controls.current) controls.current.pauseForSettings();
+        else if (hud.phase === 'loading') settingsBeforeCourtControls.current = true;
+      } else if (pauseForCourtSettings(hud.phase, Boolean(clubhouseHud && disposable?.onFinish && !hud.set?.winner))) {
+        controls.current?.togglePause();
+      }
+    }
+    setMenuOpen(o => !o);
+  };
   const goldenPoint = clubhouseHud && Boolean(hud.set?.golden) &&
     (live || hud.phase === 'paused') && !finishing;
   const criticalStake = (showPointStakes || enhancedCourt) && (live || hud.phase==='paused') && !finishing ? criticalPointStake(hud.set) : undefined;
@@ -2256,23 +2271,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             {pacing.key && !menuOpen && hud.phase !== 'paused' && !hud.set?.winner && <button type="button" className="cw-key-points" data-testid="cw-key-points" data-now={pacing.speed === 1 || undefined}
               onPointerDown={() => controls.current?.takeControl()} onClick={() => controls.current?.takeControl()}>
               <span>{pacing.speed === 1 ? translated('Take control', 'Берите игру') : translated('Key points · play all', 'Важные очки')}</span></button>}
-            <button type="button" ref={pauseToolbar} disabled={!available || (hud.phase === 'ended' && (!disposable?.onFinish || Boolean(hud.set?.winner)))} aria-label={hud.phase === 'paused' ? t.resume : t.pause}
+            {canPause ? <button type="button" ref={pauseToolbar} aria-label={hud.phase === 'paused' ? t.resume : t.pause}
               onClick={() => controls.current?.togglePause(true)}>
               {hud.phase === 'paused' ? <Play size={17} aria-hidden="true" /> : <Pause size={17} aria-hidden="true" />}
-            </button>
-            <button type="button" ref={menuTrigger} aria-label={t.menu} aria-expanded={menuOpen} onClick={() => {
-                if (!menuOpen) {
-                  if (holdOrdinarySettingsLoad) {
-                    if (controls.current) controls.current.pauseForSettings();
-                    else if (hud.phase === 'loading') settingsBeforeCourtControls.current = true;
-                  } else if (pauseForCourtSettings(hud.phase, Boolean(clubhouseHud && disposable?.onFinish && !hud.set?.winner))) {
-                    controls.current?.togglePause();
-                  }
-                }
-                setMenuOpen(o => !o);
-              }}>
+            </button> : <button type="button" ref={menuTrigger} data-testid="court-settings-open" aria-label={t.menu} aria-expanded={menuOpen} onClick={toggleMenu}>
               <Settings size={17} aria-hidden="true" />
-            </button>
+            </button>}
           </div>
         </header>
         {playtest && hud.set && !hud.set.winner && (live || hud.phase === 'paused') && (
@@ -2428,6 +2432,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         {!playtest && !rehearsal && hud.phase === 'ready' && <span className="live-practice-aim-hint" aria-hidden="true">{manualServiceTest && hud.set?.server === 'alex' ? translated('Right: left/right place · up faster · down safer', 'Справа: влево/вправо цель · вверх быстрее · вниз надёжнее') : physicalCandidate ? (isPreparation(racketVersion) ? translated('Right: tap or hold · up direct · down lob', 'Справа: взмах или удержание · вверх удар · вниз свеча') : racketVersion === RACKET_HELD_V1 ? translated('Right: tap to swing · hold aim for contact', 'Справа: взмах · удерживать прицел для удара') : translated('Right: tap to swing · drag and release to aim', 'Справа: нажать для взмаха · направить и отпустить')) : t.aimHint}</span>}
         {hud.phase === 'paused' && !menuOpen && !disposable?.onFinish && <button type="button" className="live-practice-float live-practice-float-button"
           onClick={() => controls.current?.togglePause()}><Play size={15} aria-hidden="true" />{t.resume}</button>}
+        {hud.phase === 'paused' && !menuOpen && !disposable?.onFinish && <button type="button" ref={menuTrigger} data-testid="court-settings-open"
+          className="live-practice-float live-practice-float-button live-practice-float-settings" onClick={toggleMenu}><Settings size={15} aria-hidden="true" />Settings</button>}
         {hud.phase === 'error' && <button type="button" className="live-practice-float live-practice-float-button"
           onClick={() => location.reload()}>{t.reload}</button>}
         {!playtest && hud.cue && (hud.phase === 'live' || (hud.phase === 'ended' && hud.cueTier)) && <span className="live-practice-cue" data-tier={hud.cueTier ?? 'normal'}>{t[hud.cue]}</span>}
@@ -2734,6 +2740,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               <Play size={16} aria-hidden="true"/>{t.resume}
             </button>
               {englishCareerCourt && activeVenue && experience && !compareAudio && disposable?.onExplicitFeedback && <ClubhouseSoundSwitch compact enabled={feedback} ru={false} onToggle={toggleCourtSound} testId="pause-quick-sound" />}
+              {/* Beside Resume on the career court, so the pause card gets no taller on a small phone. */}
+              <button type="button" ref={menuTrigger} className="live-finish-settings" data-testid="court-settings-open" aria-label="Settings" onClick={toggleMenu}>
+                <Settings size={18} aria-hidden="true"/>{!englishCareerCourt && 'Settings'}
+              </button>
             </div>
             {/* A cup is an event: Auto may play it, but it is seen to the end. */}
             {!hud.changeover && !(phoneCourt && disposable.loaded.setup.courtLawV1 === 2) && <>

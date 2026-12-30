@@ -214,7 +214,7 @@ async function routeCapture(page,variant) {
    const pause=page.getByRole('button',{name:'Pause',exact:true});if(await pause.isVisible().catch(()=>false))await pause.tap();
    await sel(page,'pause-matchup-cast').waitFor();
   }
-  if(variant.courtStage==='menu')await page.getByRole('button',{name:'Menu',exact:true}).tap();
+  if(variant.courtStage==='menu')await sel(page,'court-settings-open').tap();
  }else if(variant.mode==='case-flow'){
   await seekCase(page,variant.casePage??'summary');
   if(variant.reload)await realTap(page,'cw-case-done');
