@@ -1093,9 +1093,9 @@ export class PadelMatchRenderer {
       ? frame.actors.find(other => other.team === actor.team && other.id !== actor.id) : undefined;
     const turnToPartner = partner?.position.mode === 'world-3d' && actor.position.mode === 'world-3d'
       ? Math.sign(partner.position.x - actor.position.x) : 0;
-    // The side-on stance already has a painted profile. Use it for a shared
-    // near-side salute while keeping the rival faces in their authored pose.
-    const pairSalute = turnToPartner && actor.team === 'near' && !regionalBank
+    // A painted celebration always wins. Without one, the near pair turns to
+    // each other in the side-on stance, which already has a painted profile.
+    const pairSalute = !registeredReaction && turnToPartner && actor.team === 'near' && !regionalBank
       ? turnedForStroke(bank.glass_watch.frames[0]!, turnToPartner < 0 ? -1 : 1) : undefined;
     const painted: ProcessedSprite = pairSalute || won || (pose === 'turned' && !regionalBank ? turnedForStroke(swing?.sprite ?? bank.glass_watch.frames[0]!, side)
       : pose === 'contact' && meeting ? meeting.sprite : pose === 'rest' ? bank.ready.frames[0]!

@@ -2444,7 +2444,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           </button>
         )}
         </div>
-        {rivalHabit && !menuOpen && !finishing && live && <div className="living-court-rail">
+        {/* The first-touch tip owns the bottom of the court while it is up. */}
+        {rivalHabit && !touchVisible && !menuOpen && !finishing && live && <div className="living-court-rail">
           {courtCall ? <span data-testid="court-call" data-speaker={courtCall.speaker}><b>{courtCall.speaker === 'partner' ? playerLabel('mateo') : 'Umpire'}</b> {courtCall.text}</span>
             : <span data-testid="court-rival-habit"><b>{courtPair(farName)}</b> {rivalCue ?? rivalHabit.label}</span>}
         </div>}
