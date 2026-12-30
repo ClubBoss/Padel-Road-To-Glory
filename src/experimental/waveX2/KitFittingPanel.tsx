@@ -196,7 +196,7 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
     <Frame ref={outerDetails} className="x2-card" data-testid="wx-kit-fitting">
       {!embedded && <summary style={{ minHeight: 44 }}>{singleOwnedRacket ? t('Compare owned rackets', 'Сравнить свои ракетки')
         : singleMatchdaySlot ? t('Fit owned gear', 'Подобрать свою экипировку') : t('Fit a match kit', 'Подобрать комплект')}</summary>}
-      <p className="x2-small">{embedded ? 'Preview only until you apply.' : singleOwnedRacket ? t('Compare with the worn racket without leaving Matchday.',
+      <p className="x2-small">{embedded ? 'Preview gear. Apply to equip.' : singleOwnedRacket ? t('Compare with the worn racket without leaving Matchday.',
         'Сравните с надетой ракеткой, не выходя из подготовки к матчу.') : singleMatchdaySlot ? singleWorn
         ? t('Compare owned gear with the worn item. Apply it only if you want to use it.',
           'Сравните свою вещь с надетой. Применяйте только если хотите её использовать.')
@@ -213,7 +213,8 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
             const slotItems = [...(equipped ? [{ id: equipped, note: 'Worn' }] : []), ...models.filter(id => id !== equipped).map(id => ({ id, note:courtNoir?(!saved&&request?.kit.changes[slot]===id?'Previewed':'Owned'):undefined }))];
             return <div key={slot} className="cw-fit-slot">{!embedded && <h3>{SLOT[lang][slot]}</h3>}
               {slotItems.length > 0 ? <ItemPick label={SLOT[lang][slot]} testId={`wx-kit-fit-${slot}`} t={t} picked={(saved ? undefined : request?.kit.changes[slot]) ?? equipped} onPick={id => change(slot, id === equipped ? undefined : id)}
-                disabled={disabled || waiting || Boolean(request && !preview && !saved) || !sameTarget || models.length === 0} showStatus={courtNoir} items={slotItems} />
+                disabled={disabled || waiting || Boolean(request && !preview && !saved) || !sameTarget || models.length === 0} showStatus={courtNoir} items={slotItems}
+                first={embedded&&courtNoir&&!ru&&!equipped&&<div className="cn-fit-current" data-testid="cn-fit-starter-worn"><span className="cn-slot-icon"><KitIcon slot={slot}/></span><strong>Starter {SLOT[lang][slot].toLowerCase()}</strong><small>Worn</small></div>} />
               : <p className="x2-small cn-fit-empty-slot">Starter {SLOT[lang][slot].toLowerCase()} worn · no owned spare yet.</p>}
               {courtNoir && slotItems.length > 0 && models.length === 0 && <p className="x2-small cn-fit-empty-slot">No other owned {SLOT[lang][slot].toLowerCase()} to swap in yet.</p>}
             </div>;
@@ -325,7 +326,7 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
             data-testid="wx-kit-fit-confirm" disabled>
             Apply this kit
           </button>
-          <small className="x2-small">Select an owned item in any slot to preview changes.</small>
+          <small className="x2-small">Select an owned spare to compare before applying.</small>
         </div>
       )}
       {embedded && focusRow && <details className="cn-library-more"><summary>Auto-fill by goal</summary>{focusRow}</details>}

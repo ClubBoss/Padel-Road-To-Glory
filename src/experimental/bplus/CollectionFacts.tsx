@@ -24,7 +24,7 @@ export function CollectionFacts({ state, tier, t }: { state: DeltaState; tier: A
 
 /** Quote for the selected model, next ordinary Sport case only. Neither a
  * guaranteed delivery promise nor a description of a targeted Merge purchase. */
-export function CollectionDesiredChance({state,id,t,ru}: {state: DeltaState;id:ModelId;t:Translate;ru:boolean}) {
+export function CollectionDesiredChance({state,id,t,ru,quoteCompact=false}: {state: DeltaState;id:ModelId;t:Translate;ru:boolean;quoteCompact?:boolean}) {
   const archive=state.archive, model=archiveModel(id);
   if(!archive||!model||model.tier>archiveTier(state.cleared)||archive.owned.includes(id))return null;
   const chance=desiredSportCaseChance(archive,id), plan=collectionPlan(state).find(p=>p.tier===model.tier);
@@ -46,8 +46,8 @@ export function CollectionDesiredChance({state,id,t,ru}: {state: DeltaState;id:M
   }
   const shapes=racketRoleOf(id)&&chance.kind==='nominal' ? desiredSportCaseChance(archive,archiveFamilyId(id)) : undefined;
   return <div className="x2-small" data-testid="wx-col-desired-chance" data-chance-kind={chance.kind}>
-    <span style={{display:'block'}}>{t('Next regular Sport case','Следующий обычный спорт-кейс')}</span>
+    {!quoteCompact&&<span style={{display:'block'}}>{t('Next regular Sport case','Следующий обычный спорт-кейс')}</span>}
     <strong>{specific}</strong>{shapes?.kind==='nominal'&&<span> · {t(`Either shape: about ${percent(shapes.percent)}`,`Любая форма: около ${percent(shapes.percent)}`)}</span>}
-    <span style={{display:'block'}}>{t('Any new item:','Любая новая вещь:')} {plan.newChanceUnderOne?t('under 1%','меньше 1%'):plan.newChance===0?'0%':t(`at least ${plan.newChance}%`,`не менее ${plan.newChance}%`)} · {plan.price} PP</span>
+    <span style={{display:'block'}}>{t('Any new item:','Любая новая вещь:')} {plan.newChanceUnderOne?t('under 1%','меньше 1%'):plan.newChance===0?'0%':t(`at least ${plan.newChance}%`,`не менее ${plan.newChance}%`)}{!quoteCompact&&` · ${plan.price} PP`}</span>
   </div>;
 }

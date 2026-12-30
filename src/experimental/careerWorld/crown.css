@@ -31,3 +31,22 @@
 .cw-list-games { display: inline-flex; gap: 2px; margin-left: 8px; vertical-align: 1px; } .cw-list-games i { width: 7px; height: 7px; border-radius: 2px; background: rgba(255, 255, 255, .22); } .cw-list-games i[data-on] { background: #ffd447; }
 .cw-list summary { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; cursor: pointer; } .cw-list summary > b { margin-left: auto; }
 .cw-result .cw-crown-line[data-mark] strong { color: #ffd447; font-size: 17px; }
+
+/* Career's road: actual progress and a nearby mark before the longer list.
+   This is an informational shelf, not another route or admission control. */
+.cw-list .cw-list-head { display:grid; grid-template-columns:34px minmax(0,1fr) auto; align-items:center; gap:8px; }
+.cw-list .cw-list-head > img { width:34px; height:34px; object-fit:contain; }
+.cw-list .cw-list-head > span { display:grid; gap:1px; }
+.cw-list .cw-list-head strong { font-size:16px; line-height:1.15; }
+.cw-list .cw-list-head small { font-size:13px; line-height:1.15; color:#d5e4ea; }
+.cw-list .cw-list-total { justify-items:end; }
+.cw-list .cw-list-total > b { font-size:19px; line-height:1.1; color:#f1d477; }
+.cw-list .cw-list-milestone { display:flex; align-items:center; gap:6px; font-size:13px; line-height:1.2; color:#d5e4ea; }
+.cw-list .cw-list-milestone > img { object-fit:contain; width:24px; height:24px; flex:none; }
+.cw-list .cw-list-milestone > b { margin-left:auto; color:#f1d477; white-space:nowrap; }
+.cw-list [data-testid='cw-list-ahead'] li[data-next] { padding:4px 6px 4px 0; border-radius:8px; background:linear-gradient(90deg,#ebc77126,#ebc7710b); box-shadow:inset 2px 0 #edc863; }
+.cw-list summary { list-style:none; }
+.cw-list summary::-webkit-details-marker { display:none; }
+.cw-list summary > svg:last-child { margin-left:auto; flex:none; color:#a9c0ca; }
+.cw-list summary > b + svg:last-child { margin-left:0; }
+.cw-list details[open] > summary > svg:last-child { transform:rotate(90deg); }

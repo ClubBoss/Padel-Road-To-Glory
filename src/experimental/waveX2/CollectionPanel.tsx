@@ -26,6 +26,7 @@ import { AlphaRarityOutfits } from './AlphaRarityOutfits';
 import type { KitFitting } from './kitFitting';
 import './livingCareerProgress.css';
 import './collectionShelf.css';
+import './collectionClarity.css';
 import './courtNoirGearLibrary.css';
 import { CollectionItemArt, CollectionItemIdentity, CollectionItemMastery } from './CollectionItemIdentity';
 import type { CollectionReceiptTarget } from './ReceiptCollectionPath';
@@ -296,10 +297,11 @@ export function CollectionPanel({ openedCases, reveal = false, living = false, c
         }}>
         {gallery ? <>
           <span className="cn-col-card-top" aria-hidden="true">
+            {st === 'owned' && <span className="cn-col-status-pill is-owned">Owned</span>}
             {st === 'equipped' && <span className="cn-col-status-pill is-equipped">Worn</span>}
             {!hideGrade && <small className="cn-model-grade" data-grade={m.grade}>{archiveRarityName(t, m.grade)}</small>}
           </span>
-          <span className="collection-shelf-art">{(st === 'missing' || st === 'past' || st === 'locked') && m.slot === 'racket' && role ? <span className="cn-col-racket-silhouette" data-role={role} aria-hidden="true"><RacketRoleIcon role={role} /></span> : st === 'locked' ? <KitIcon slot={m.slot} id={m.id} /> : <CollectionItemArt id={m.id} compact />}</span>
+          <span className="collection-shelf-art">{st === 'locked' && m.slot === 'racket' && role ? <span className="cn-col-racket-silhouette" data-role={role} aria-hidden="true"><RacketRoleIcon role={role} /></span> : st === 'locked' ? <KitIcon slot={m.slot} id={m.id} /> : <CollectionItemArt id={m.id} compact />}</span>
           <span className="cn-col-card-ident">
             <strong>{label}</strong>
             {roleWord && <em className="cn-col-role-tag">{roleWord}</em>}

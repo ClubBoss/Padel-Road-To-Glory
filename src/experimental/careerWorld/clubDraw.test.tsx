@@ -68,3 +68,13 @@ it('preserves the actual sponsor and clip-reach consequences of the unique title
  expect(html).toContain(`Sponsor income: $${draw.sponsor![0]/100} to $${draw.sponsor![1]/100} an hour`);
  expect(html.match(/data-testid="cw-draw-go"/g)).toHaveLength(1);
 });
+
+it('explains the visible title gate in words without changing the chosen pair', () => {
+ const normal = show(at({localWins: 1}));
+ expect(normal).toContain('<small>Title set</small><b>1/2 wins</b>');
+ expect(normal).toContain('Play');
+ expect(normal.match(/data-testid="cw-draw-go"/g)).toHaveLength(1);
+ const title = show(at({localWins: 2}));
+ expect(title).toContain('Title set open');
+ expect(title).toContain('cd-pick-pair');
+});

@@ -79,6 +79,9 @@ describe('the list of pairs', () => {
     const shelf = renderToStaticMarkup(<ListShelf state={waiting.delta} world={three} />);
     expect(shelf).toContain('2 of 4 games taken');
     expect(shelf).toContain('games taken off them. A lost set counts too.');
+    expect(shelf).toContain('Next milestone');
+    expect(shelf).toContain('Next on list');
+    expect(shelf).toContain('Round 1 of 3');
   });
   it('gives an award at every tenth pair and none before the Crown', () => {
     const world = beat(waiting.inc!.world!, listOrder(String(waiting.delta.athlete.createdAtMs)).slice(0, 20).map(p => p.name));

@@ -648,3 +648,71 @@
     gap: 3px !important;
   }
 }
+
+/* S17/S18 only. Keep the real pair, law and selections intact; show the
+   tactical meaning before percentages and optional technical details. */
+.x2[data-court-noir] [data-testid="cw-rival-sheet"] .cn-scout-habits {
+  font-size: 12px;
+  color: #c1d3d7;
+}
+.x2[data-court-noir] [data-testid="cw-rival-sheet"] .cn-scout-strategy {
+  display: grid;
+  gap: 3px;
+  border-left: 3px solid var(--cn-gold);
+  padding: 4px 0 4px 10px;
+}
+.x2[data-court-noir] [data-testid="cw-rival-sheet"] .cn-scout-strategy > small {
+  color: #e9d4a0;
+  font-size: 12px;
+}
+.x2[data-court-noir] [data-testid="cw-rival-sheet"] .cn-scout-strategy > strong {
+  color: var(--cn-gold);
+  font-size: 19px;
+  line-height: 1.1;
+}
+.x2[data-court-noir] :is([data-testid="cw-rival-sheet"] .cn-scout-current, [data-testid="pv-match-prepare"] .cn-prep-plan, [data-testid="pv-title-prepare"] .cn-prep-plan) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  color: #d7e4e7;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.x2[data-court-noir] [data-testid="cw-rival-sheet"] .cn-scout-current {
+  border-top: 1px solid var(--cn-line);
+  padding-top: 8px;
+}
+.x2[data-court-noir] :is([data-testid="cw-rival-sheet"] .cn-scout-current, [data-testid="pv-match-prepare"] .cn-prep-plan, [data-testid="pv-title-prepare"] .cn-prep-plan)[data-fit='1'] > :last-child { color: #79e5c6; }
+.x2[data-court-noir] :is([data-testid="cw-rival-sheet"] .cn-scout-current, [data-testid="pv-match-prepare"] .cn-prep-plan, [data-testid="pv-title-prepare"] .cn-prep-plan)[data-fit='-1'] > :last-child { color: #ffbca8; }
+.x2.x2.x2[data-court-noir] :is([data-testid="pv-match-prepare"],[data-testid="pv-title-prepare"]) .wf-rival-style[data-sheet-rival-style] {
+  display: block;
+  font-size: 12px;
+  line-height: 1.2;
+  color: #c1d3d7;
+}
+.x2[data-court-noir] :is([data-testid="pv-match-prepare"],[data-testid="pv-title-prepare"]) .cn-prep-quick-tile {
+  background: linear-gradient(180deg, #263f47, #152a32);
+  box-shadow: inset 0 1px 0 rgba(207,229,235,.10), 0 2px 0 #0c1a21;
+}
+.x2[data-court-noir] :is([data-testid="pv-match-prepare"],[data-testid="pv-title-prepare"]) .cn-prep-quick-tile > small {
+  font-size: 12px;
+  color: #b9ccd1;
+}
+/* The saved last-match coach is more specific than a style-only suggestion.
+   Keep its actual Try action and the observed history, not two competing tips. */
+.x2[data-court-noir] [data-testid="cw-rival-sheet"]:has([data-testid="cw-match-change"]) .cn-scout-strategy {
+  display: none;
+}
+@media (max-width: 480px) {
+  .x2.x2.x2[data-court-noir] [data-testid="pv-title-prepare"] .wf-rival-selector:has(> button.is-title:nth-child(4):last-child) > button.is-title {
+    grid-column: auto;
+    min-height: 78px;
+    min-width: 0;
+    white-space: normal;
+    text-align: center;
+    flex-wrap: wrap;
+    align-content: center;
+  }
+}

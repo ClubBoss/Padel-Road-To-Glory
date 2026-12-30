@@ -7,6 +7,7 @@ import {UpgradeTargetPanel, selectUpgradeTargetModel} from '../collectionMastery
 import {MergeShelf} from '../careerWorld/MergeShelf';
 import {KitFittingPanel} from './KitFittingPanel';
 import {createKitFitting} from './kitFitting';
+import {KitCourtReadout} from './KitCourtReadout';
 import {KitEffect} from '../careerWorld/CourtEffect';
 import {CollectionItemMastery} from './CollectionItemIdentity';
 import {ReceiptDraws} from './GearDecision';
@@ -250,8 +251,14 @@ it('renders S30 collectible cards with real copy progress without changing prior
   const catHtml=renderToStaticMarkup(<CollectionPanel courtNoir initialOpen living initialView="slot" state={fixture} ru={false} t={en=>en} disabled={false} onEquip={()=>{}}/>);
   expect(catHtml).toContain('cn-col-card');
   expect(catHtml).toContain('cn-col-status-pill is-equipped');
-  // An owned piece shows its level, a missing one is a quiet drawing: neither carries a word of its state, the button name does.
-  expect(catHtml).not.toMatch(/cn-col-status-pill is-(?:owned|missing)|In current cases/);
+  // Owned spares have an explicit badge; missing pieces show their actual art and source, not an ownership badge.
+  const spareCard = catHtml.match(/data-testid="wx-col-model-1:jersey:rare"[^>]*>[\s\S]*?<\/button>/)?.[0];
+  const missingCard = catHtml.match(/data-testid="wx-col-model-1:jersey:epic"[^>]*>[\s\S]*?<\/button>/)?.[0];
+  expect(spareCard).toContain('cn-col-status-pill is-owned');
+  expect(missingCard).toContain('In T1 cases');
+  expect(missingCard).toContain('alpha-item-frame');
+  expect(missingCard).not.toMatch(/cn-col-status-pill is-(?:owned|equipped|missing)/);
+  expect(catHtml).not.toContain('In current cases');
   expect(catHtml).toMatch(/data-testid="cn-col-copy-1:jersey:common"[^>]*>[\s\S]*?Lv 2[\s\S]*?1\/3/);
 
   const legacyHtml=renderToStaticMarkup(<CollectionPanel courtNoir initialOpen living initialView="slot" state={{...fixture, archive:{...fixture.archive,equipmentMastery:undefined}}} ru={false} t={en=>en} disabled={false} onEquip={()=>{}}/>);
@@ -262,6 +269,24 @@ it('renders S30 collectible cards with real copy progress without changing prior
   const confirm=vi.fn(async()=>true);
   const initialFit=renderToStaticMarkup(<KitFittingPanel courtNoir embedded state={fixture} ru={false} t={en=>en} disabled={false} confirm={confirm}/>);
   expect(initialFit).not.toContain('cn-grid-picks');
-  expect(initialFit).toContain('Preview only until you apply.');
+  expect(initialFit).toContain('Preview gear. Apply to equip.');
   expect(confirm).not.toHaveBeenCalled();
+});
+
+it('uses a single opponent heading, attributed actual court values and retains gear contribution on demand',()=>{
+  const html=renderToStaticMarkup(<KitCourtReadout state={state} mode="versus"/>);
+  expect(html).toContain('Court reference comparison');expect(html).toContain('Rivals');
+  expect(html.match(/data-side="you"/g)).toHaveLength(3);
+  expect(html.match(/data-side="them"/g)).toHaveLength(3);
+  expect(html).toContain('Gear contribution &amp; stat guide');expect(html).toContain('Without gear');
+  expect(html).not.toContain('Behind ');
+});
+it('shows starter as worn only when the selected slot actually has no recorded equipped item',()=>{
+  vi.stubGlobal('window',{location:careerWorldUrl()});
+  const a:ModelId='1:racket:common', b:ModelId='1:shorts:common';
+  const fixture={...state,archive:{...archive,owned:[a,b],equipped:{}}};
+  const confirm=vi.fn(async()=>true);
+  const html=renderToStaticMarkup(<KitFittingPanel state={fixture} courtNoir embedded disabled={false} ru={false} t={en=>en} confirm={confirm}/>);
+  expect(html).toContain('cn-fit-starter-worn');expect(html).toContain('Starter racket');
+  expect(html).toContain('data-status="Owned"');expect(confirm).not.toHaveBeenCalled();
 });

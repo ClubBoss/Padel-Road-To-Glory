@@ -333,7 +333,9 @@ export function InteractiveTalentTree({
             </small>
           </header>
           {info.admitted ? <>
-            {courtScenes ? <div className="cw-technique-row"><TechniqueCourt id={info.id} /><p>{sportingChoiceContactHint(info.id,ru) ?? info.copy.contact}</p></div>
+            {courtScenes ? <div className="cw-technique-row"><TechniqueCourt id={info.id} /><p>{noirDeck && sportingChoice && info.id === 'net_rush'
+              ? <>Auto: attacks a deep open corner when rivals leave the net. Manual: you aim.</>
+              : sportingChoiceContactHint(info.id,ru) ?? info.copy.contact}</p></div>
             : <p>{sportingChoice ? sportingChoiceContactHint(info.id,ru) ?? info.copy.contact : info.copy.contact}</p>}
             <div className="am9-pv-requirements" aria-label={t('Requirements','Условия')}>
               {info.requirements.map(([axis, rank], index) => <span key={axis} data-met={permanentRank(rpg, axis) >= rank || undefined}>
@@ -365,6 +367,8 @@ export function InteractiveTalentTree({
             {pointAt !== undefined && <progress aria-label="XP to the next point" value={rpg.xp} max={pointAt} />}</div>}
           {info.held && <div className="lh-held" data-testid="living-held"><strong>Level {info.held.tier} waits for the body</strong>
             {info.held.needs.map(n => <button key={n.axis} type="button" disabled={!body?.train} onClick={() => body?.train?.(n.axis)}><AxisIcon axis={n.axis} size={16} /><span>{AXIS_WORD[n.axis]} <b className="x2-num">{n.have}</b> of {n.need}</span><em>Train</em></button>)}</div>}
+          {noirDeck && info.status === 'ready-to-learn' && <small className="cn-technique-learning">Learn once for free. Equip for 1 refundable SP.</small>}
+          {noirDeck && info.status === 'ready-to-equip' && <small className="cn-technique-learning">Learned for good. Remove from court to get your point back.</small>}
           {renderAction(info, true)}
         </article> : <TalentNodeCard
           family={info.family}
@@ -586,10 +590,13 @@ export function InteractiveTalentTree({
     <div className="cn-guide-mode is-auto"><header><Zap size={14} aria-hidden="true"/><strong>Auto</strong></header><p>May play a technique when the ball fits.</p></div>
     <div className="cn-guide-mode is-manual"><header><Crosshair size={14} aria-hidden="true"/><strong>Manual</strong></header><p>You choose every shot. Techniques never override your input.</p></div>
   </div></div>;
+  // Do not show the same gold investment button twice on the first screen.
+  const spotlightOffersPoints = noirDeck && spotlight.status === 'locked' && witness && pointsEntry &&
+    free > 0 && !locked && spotlight.requirements.some(([axis, rank]) => permanentRank(rpg, axis) < rank);
   const statusStrip = noirDeck && <div className="cn-talent-status-bar" data-testid="cn-talent-status-bar">
     <div className="cn-talent-status-head">
       <span className="cn-talent-slots-label">On court {used}/{TECHNIQUE_ACTIVE_CAP_V1} <em className="cn-talent-xp-tag">{rpg.xp} XP</em></span>
-      {free > 0 && pointsEntry && !locked ? (
+      {free > 0 && pointsEntry && !locked && !spotlightOffersPoints ? (
         <button type="button" className="cn-talent-sp-pill is-ready is-action" data-testid="cn-talent-sp-pill" onClick={event => openAttributesSheet(event.currentTarget)}>
           <strong>Spend {free} SP</strong> ›
         </button>
@@ -604,7 +611,7 @@ export function InteractiveTalentTree({
         const id = equippedIds[idx];
         if (!id) {
           return <button key={idx} type="button" className="cn-talent-slot is-empty" aria-label={`Open slot ${idx + 1}: browse techniques`} onClick={openCollection}>
-            <Plus size={11} aria-hidden="true" /><span>Slot {idx + 1}</span>
+            <Plus size={11} aria-hidden="true" /><span>Open {idx + 1}</span>
           </button>;
         }
         const info = byId.get(id)!;
@@ -650,41 +657,8 @@ export function InteractiveTalentTree({
     </div>
   );
 
-  return (
-    <section
-      className={`t3-live-choice am9-tree-shell${visualPilot ? ' am9-pv-tree pv-panel' : ''}`}
-      aria-labelledby={heading}
-      data-testid="ordinary-technique-tree-v1"
-      data-noir-tree={noirDeck || undefined}
-    >
-      {!visualPilot && !sportingChoice && <small className="x2-small">{t('Techniques are Auto-only in this pilot. Manual shot choices stay yours.',
-        'В этом тесте приёмы работают только в Авто. В ручном режиме удар выбираете вы.')}</small>}
-      {/* 1. Wrap-safe Interactive Header + 3-Slot Active Loadout Dock */}
-      <header className="am9-tree-head">
-        <div className="am9-tree-title-row">
-          <div className="am9-tree-title">
-            <Sparkles size={15} aria-hidden="true" />
-            <h3 id={heading}>{visualPilot ? t('Techniques', 'Приёмы') : t('Athlete technique tree', 'Дерево приёмов спортсмена')}</h3>
-            {visualPilot && <small className="am9-pv-xp">{rpg.xp} XP</small>}
-          </div>
-          <span
-            className={`am9-sp-chip${free > 0 ? ' is-ready' : ''}`}
-            data-testid="rx-talent-sp-pill"
-            role="status"
-          >
-            <strong>{free}</strong>
-            <small>{t('SP free', 'ОЧК своб.')}</small>
-          </span>
-        </div>
-
-        {!visualPilot && loadout}
-      </header>
-
-      {statusStrip}
-      {visualPilot && spotlightCard}
-
-      {/* 2. Original Interactive Visual Tree Canvas (Roots -> Core -> Hybrid) */}
-      <div className="am9-constellation" data-testid="am9-talent-constellation" aria-label={t('Interactive skill tree map', 'Интерактивная карта приёмов')}>
+  const constellation = (
+    <div className="am9-constellation" data-testid="am9-talent-constellation" aria-label={t('Interactive skill tree map', 'Интерактивная карта приёмов')}>
         {/* Row 1: 4 Permanent Element Roots */}
         <div className={`am9-tree-row am9-roots-row${visualPilot && showcase ? ' am9-pv-athlete-stage' : ''}`}>
           {visualPilot && showcase && <div className="am9-pv-athlete-art" aria-hidden="true">{showcase}</div>}
@@ -822,6 +796,47 @@ export function InteractiveTalentTree({
           })}
         </div>
       </div>
+  );
+
+  return (
+    <section
+      className={`t3-live-choice am9-tree-shell${visualPilot ? ' am9-pv-tree pv-panel' : ''}`}
+      aria-labelledby={heading}
+      data-testid="ordinary-technique-tree-v1"
+      data-noir-tree={noirDeck || undefined}
+    >
+      {!visualPilot && !sportingChoice && <small className="x2-small">{t('Techniques are Auto-only in this pilot. Manual shot choices stay yours.',
+        'В этом тесте приёмы работают только в Авто. В ручном режиме удар выбираете вы.')}</small>}
+      {/* 1. Wrap-safe Interactive Header + 3-Slot Active Loadout Dock */}
+      <header className="am9-tree-head">
+        <div className="am9-tree-title-row">
+          <div className="am9-tree-title">
+            <Sparkles size={15} aria-hidden="true" />
+            <h3 id={heading}>{visualPilot ? t('Techniques', 'Приёмы') : t('Athlete technique tree', 'Дерево приёмов спортсмена')}</h3>
+            {visualPilot && <small className="am9-pv-xp">{rpg.xp} XP</small>}
+          </div>
+          <span
+            className={`am9-sp-chip${free > 0 ? ' is-ready' : ''}`}
+            data-testid="rx-talent-sp-pill"
+            role="status"
+          >
+            <strong>{free}</strong>
+            <small>{t('SP free', 'ОЧК своб.')}</small>
+          </span>
+        </div>
+
+        {!visualPilot && loadout}
+      </header>
+
+      {statusStrip}
+      {visualPilot && spotlightCard}
+
+      {noirDeck
+        ? <details className="cn-technique-paths" data-testid="cn-technique-paths">
+            <summary data-testid="cn-technique-paths-open"><span><strong>Technique paths</strong><small>Permanent ranks &amp; unlocks</small></span><ChevronDown size={20} aria-hidden="true"/></summary>
+            {constellation}
+          </details>
+        : constellation}
 
       {locked && !lockedUntil && (
         <p className="am9-locked-note">
@@ -831,7 +846,7 @@ export function InteractiveTalentTree({
 
       {courtScenes ? <div className={`cw-launch-row cw-tool-row${noirDeck ? ' cn-talent-tools' : ''}`}>
         <Tool id="cw-tool-loadout" label="Equipped" title="Equipped techniques" icon={BookOpenCheck} badge={`${used}/${TECHNIQUE_ACTIVE_CAP_V1}`} hint={`${used} of ${TECHNIQUE_ACTIVE_CAP_V1}`}>{noirDeck ? fieldKit : loadout}</Tool>
-        <Tool id="cw-tool-all" label="All" title="All techniques" icon={LayoutGrid} badge={noirDeck && readyCount > 0 ? `+${readyCount}` : undefined}>{noirDeck ? library : <>{filterStrip}<div className="cw-technique-list" data-testid="ad-talent-all-list">{others.map(info => renderNodeCard(info, false))}</div></>}</Tool>
+        <Tool id="cw-tool-all" label={noirDeck ? 'Moves' : 'All'} title="All techniques" icon={LayoutGrid} badge={noirDeck && readyCount > 0 ? `+${readyCount}` : undefined}>{noirDeck ? library : <>{filterStrip}<div className="cw-technique-list" data-testid="ad-talent-all-list">{others.map(info => renderNodeCard(info, false))}</div></>}</Tool>
         {noirDeck && pointsEntry}
         <Tool id="cw-tool-how" label="Guide" title={noirDeck?"Technique guide":"How techniques and points work"} icon={CircleHelp}>{noirDeck ? fieldGuide : rules}{courtNoir && <div className="cn-athlete-workshop">{moreTools}</div>}</Tool>
         {!courtNoir && moreTools}

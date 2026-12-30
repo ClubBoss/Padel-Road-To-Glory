@@ -1,5 +1,5 @@
 import './crown.css';
-import { Check } from 'lucide-react';
+import { Check, ChevronRight } from 'lucide-react';
 import type { DeltaState } from '../w19/deltaEngine';
 import { LIST_MARK, LIST_ROUNDS, pairList, PAIR_GAMES, type ListRow } from './ladder';
 import type { WorldBlock } from './model';
@@ -9,7 +9,7 @@ const Faces = ({ name }: { name: string }) => <span className="cw-crown-faces" a
 /** Four small marks: the games taken off a pair that still stands. */
 export const Games = ({ have }: { have: number }) => <span className="cw-list-games" role="img" aria-label={`${have} of ${PAIR_GAMES} games taken`}>{Array.from({ length: PAIR_GAMES }, (_, i) => <i key={i} data-on={i < have || undefined} />)}</span>;
 const Row = ({ row, next }: { row: ListRow; next: boolean }) => <li data-beaten={row.beaten || undefined} data-next={next || undefined}>
-  <b className="x2-num">{row.no}</b><span><strong>{row.pair.name}</strong><small>{next ? `Next · ${row.home}` : row.home}{row.round === 1 && !row.beaten && row.games > 0 && <Games have={row.games} />}</small></span>
+  <b className="x2-num">{row.no}</b><span><strong>{row.pair.name}</strong><small>{next ? `Next on list · ${row.home}` : row.home}{row.round === 1 && !row.beaten && row.games > 0 && <Games have={row.games} />}</small></span>
   {row.beaten ? <Check size={18} strokeWidth={3} role="img" aria-label="Beaten" /> : <span />}</li>;
 
 /** Rivals' book: the whole list of pairs of this world, how far it has come and who is next. */
@@ -20,14 +20,16 @@ export function ListShelf({ state, world }: { state: DeltaState; world: WorldBlo
   // Ten pairs to a fold: eighty rows at once would be a wall on a phone.
   const tens = Array.from({ length: Math.ceil(of / LIST_MARK) }, (_, i) => rows.slice(i * LIST_MARK, (i + 1) * LIST_MARK));
   return <section className="cw-list" data-testid="cw-list">
-    <p><strong>{`Your list · round ${round} of ${LIST_ROUNDS}`}</strong><small><b className="x2-num">{beaten}</b> of {of} beaten</small></p>
+    <header className="cw-list-head"><img src="/assets/career-art/awards/rivals.webp" alt="" width={34} height={34} decoding="async" /><span><strong>World rivals</strong><small>{`Round ${round} of ${LIST_ROUNDS}`}</small></span>
+      <span className="cw-list-total"><b className="x2-num">{`${beaten}/${of}`}</b><small>pairs beaten</small></span></header>
     {round > 1 && <small className="cw-list-mark">They are back with a new game. A win counts with a plan that has not beaten them yet.</small>}
-    <span className="cw-list-bar" aria-hidden="true"><i style={{ width: `${beaten / of * 100}%` }} /></span>
-    {round === 1 && <small className="cw-list-mark" data-testid="cw-list-taken"><b className="x2-num">{games}</b> of {of * PAIR_GAMES} games taken off them. A lost set counts too.</small>}
+    <span className="cw-list-bar" role="img" aria-label={`${beaten} of ${of} pairs beaten`}><i style={{ width: `${beaten / of * 100}%` }} /></span>
+    {next && <div className="cw-list-milestone" data-testid="cw-list-milestone"><img src="/assets/career-art/awards/arena.webp" alt="" width={24} height={24} decoding="async" /><span>{`Next milestone: ${mark === of ? 'finish round' : `${mark} pairs`}`}</span><b>{`${mark - beaten} left`}</b></div>}
     {next ? <><ul data-testid="cw-list-ahead">{ahead.map(r => <Row key={r.pair.id} row={r} next={r.pair.id === next.pair.id} />)}</ul>
       <small className="cw-list-mark">After a set that does not beat them, another of the three comes first.</small>
-      <small className="cw-list-mark">{mark - beaten} more to the {mark === of ? 'end of the round' : `mark of ${mark}`}</small></> : <small className="cw-list-mark">Every pair is beaten</small>}
-    <details><summary>Whole list</summary>{tens.map((group, i) => <details key={i}><summary><Faces name={group[0]!.pair.name} /><span>{`Pairs ${group[0]!.no}–${group.at(-1)!.no}`}</span><b className="x2-num">{group.filter(r => r.beaten).length}/{group.length}</b></summary>
+</> : <small className="cw-list-mark">Every pair is beaten</small>}
+    {round === 1 && <small className="cw-list-mark" data-testid="cw-list-taken"><b className="x2-num">{games}</b> of {of * PAIR_GAMES} games taken off them. A lost set counts too.</small>}
+    <details><summary>Whole list <ChevronRight size={18} aria-hidden="true" /></summary>{tens.map((group, i) => <details key={i}><summary><Faces name={group[0]!.pair.name} /><span>{`Pairs ${group[0]!.no}–${group.at(-1)!.no}`}</span><b className="x2-num">{group.filter(r => r.beaten).length}/{group.length}</b><ChevronRight size={16} aria-hidden="true" /></summary>
       <ul>{group.map(r => <Row key={r.pair.id} row={r} next={r.pair.id === next?.pair.id} />)}</ul></details>)}</details>
   </section>;
 }

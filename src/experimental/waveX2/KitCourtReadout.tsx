@@ -1,7 +1,8 @@
 import { Footprints, Target, Zap } from 'lucide-react';
 import type { ArchiveLoadout } from '../bplus/archive';
 import { courtDuel, formOf, ordinaryAthlete, type CourtForm } from '../careerWorld/courtNumbers';
-import { courtValue } from '../careerWorld/CourtEffect';
+import './kitClarity.css';
+import { courtValue, duelBarValues } from '../careerWorld/CourtEffect';
 import { canPlayChampion, deltaRival, type DeltaState } from '../w19/deltaEngine';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { RpgState } from '../../lib/legacies/progression';
@@ -33,22 +34,6 @@ function RowIcon({ axis }: { axis: 'power' | 'agility' | 'control' }) {
   if (axis === 'power') return <Zap size={14} aria-hidden="true" />;
   if (axis === 'agility') return <Footprints size={14} aria-hidden="true" />;
   return <Target size={14} aria-hidden="true" />;
-}
-
-function versusSummary(row: typeof ROWS[number], mine: number, theirs: number, rival: string) {
-  const diff = row.lowerBetter ? (theirs - mine) * 100 : mine - theirs;
-  const threshold = row.row === 'spread' ? 0.8 : 0.08;
-  const rivalVal = courtValue(row.row, theirs, false, mine);
-  const unit = row.unit;
-  if (Math.abs(diff) <= threshold) return `Even vs ${rival} (${rivalVal} ${unit})`;
-  if (diff > 0) {
-    return row.lowerBetter
-      ? `Tighter than ${rival} (${rivalVal} ${unit})`
-      : `Ahead of ${rival} (${rivalVal} ${unit})`;
-  }
-  return row.lowerBetter
-    ? `Wider than ${rival} (${rivalVal} ${unit})`
-    : `Behind ${rival} (${rivalVal} ${unit})`;
 }
 
 /**
@@ -91,7 +76,7 @@ export function KitCourtReadout({
                 <div className="cn-cr-top">
                   <span className="cn-cr-label"><RowIcon axis={r.axis} />{r.label}</span>
                   <span className="cn-cr-val x2-num">
-                    {changed ? <><small>{a}</small> <span aria-hidden="true">→</span> <b>{b}</b></> : <b>{a}</b>}
+                    {changed ? <><small>{a}</small> <span aria-hidden="true">→</span> <b>{b}{better ? <span className="cn-cr-arrow" aria-label="better"> ▲</span> : <span className="cn-cr-arrow" aria-label="worse"> ▼</span>}</b></> : <b>{a}</b>}
                     <small> {r.unit}</small>
                   </span>
                 </div>
@@ -100,7 +85,7 @@ export function KitCourtReadout({
                   {changed && (
                     <span
                       className={`cn-cr-delta ${better ? 'is-up' : 'is-down'}`}
-                      style={{ left: `${Math.min(pBefore, pAfter)}%`, width: `${Math.max(3, Math.abs(pAfter - pBefore))}%` }}
+                      style={{ left: `${Math.min(pBefore, pAfter)}%`, width: `${Math.abs(pAfter - pBefore)}%` }}
                     />
                   )}
                 </div>
@@ -125,47 +110,35 @@ export function KitCourtReadout({
   return (
     <section className="cn-court-readout is-versus" data-testid="cw-kit-effect" aria-label="Court stats">
       <div className="cn-cr-head" data-testid="cn-kit-glance">
-        <strong>{nextRival ? `You vs ${nextRival}` : 'You on court'}</strong>
-        {nextRival && <small>{isTitle ? 'Title pair' : 'Next club pair'}</small>}
+        <strong>{nextRival ? (isTitle ? 'Title pair' : 'Next club pair') : 'You on court'}</strong>
+        {nextRival && <small>{nextRival}</small>}
       </div>
-      <div className="cn-cr-rows">
-        {ROWS.map(r => {
-          const mine = me[r.row];
-          const base = bare[r.row];
-          const val = courtValue(r.row, mine, false, base);
-          const baseVal = courtValue(r.row, base, false, mine);
-          const gearAdded = val !== baseVal;
-          const pMine = pct(r, mine, base, them?.[r.row] ?? mine);
-          const pBase = pct(r, base, mine, them?.[r.row] ?? mine);
-          const pRival = them ? pct(r, them[r.row], mine, base) : undefined;
-          const vsText = them && nextRival ? versusSummary(r, mine, them[r.row], nextRival) : r.plain;
-          const betterThanRival = them
-            ? (r.lowerBetter ? them[r.row] - mine > 0.008 : mine - them[r.row] > 0.08)
-            : undefined;
-          const behindRival = them
-            ? (r.lowerBetter ? mine - them[r.row] > 0.008 : them[r.row] - mine > 0.08)
-            : undefined;
-          return (
-            <div key={r.row} className="cn-cr-row cn-kit-glance-bar" data-axis={r.axis} data-vs={betterThanRival ? 'ahead' : behindRival ? 'behind' : 'even'}>
-              <div className="cn-cr-top">
-                <span className="cn-cr-label"><RowIcon axis={r.axis} />{r.label}</span>
-                <span className="cn-cr-val x2-num"><b>{val}</b><small> {r.unit}</small></span>
-              </div>
-              <div className="cn-cr-bar" aria-hidden="true">
-                <span className="cn-cr-fill" style={{ width: `${Math.min(pBase, pMine)}%` }} />
-                {gearAdded && (
-                  <span className="cn-cr-delta is-up" style={{ left: `${Math.min(pBase, pMine)}%`, width: `${Math.max(3, Math.abs(pMine - pBase))}%` }} />
-                )}
-                {pRival !== undefined && <i className="cn-cr-rival-mark" style={{ left: `${pRival}%` }} />}
-              </div>
-              <p className="cn-cr-note">
-                <span>{vsText}</span>
-                {gearAdded && <em className="cn-cr-gear-chip">from gear</em>}
-              </p>
-            </div>
-          );
-        })}
-      </div>
+      {them ? <table className="cn-kit-duel" aria-label="Court reference comparison">
+        <thead><tr><th scope="col">You</th><th scope="col">On court</th><th scope="col">Rivals</th></tr></thead>
+        <tbody>{ROWS.map(r => {
+          const [a,b] = duelBarValues(r.row,me,them);
+          const diff = r.lowerBetter ? (them[r.row]-me[r.row])*100 : me[r.row]-them[r.row];
+          const threshold = r.row==='spread' ? 0.8 : 0.08;
+          const edge = Math.abs(diff)<=threshold?'even':diff>0?'ahead':'behind';
+          const mine = courtValue(r.row,me[r.row],false,them[r.row]);
+          const rivalValue = courtValue(r.row,them[r.row],false,me[r.row]);
+          return <tr key={r.row} data-axis={r.axis} data-vs={edge}>
+            <td data-side="you"><strong>{mine}</strong><i aria-hidden="true"><em style={{width:`${a*100}%`}}/></i></td>
+            <th scope="row"><span><RowIcon axis={r.axis}/>{r.label}</span><small>{r.unit} · {edge==='ahead'?'Ahead':edge==='behind'?'Behind':'Even'}</small></th>
+            <td data-side="them"><strong>{rivalValue}</strong><i aria-hidden="true"><em style={{width:`${b*100}%`}}/></i></td>
+          </tr>;
+        })}</tbody>
+      </table> : <div className="cn-cr-rows">
+        {ROWS.map(r=><div key={r.row} className="cn-cr-row" data-axis={r.axis}>
+          <div className="cn-cr-top"><span className="cn-cr-label"><RowIcon axis={r.axis}/>{r.label}</span><span className="cn-cr-val x2-num"><b>{courtValue(r.row,me[r.row],false)}</b><small> {r.unit}</small></span></div>
+          <div className="cn-cr-bar" aria-hidden="true"><span className="cn-cr-fill" style={{width:`${pct(r,me[r.row],bare[r.row])}%`}}/></div>
+        </div>)}
+      </div>}
+      <details className="cn-library-more cn-kit-reference">
+        <summary>Gear contribution &amp; stat guide</summary>
+        <dl>{ROWS.map(r=><div key={r.row}><dt>{r.label} · {r.plain}</dt><dd>Without gear {courtValue(r.row,bare[r.row],false,now[r.row])} → worn {courtValue(r.row,now[r.row],false,bare[r.row])} {r.unit}</dd></div>)}</dl>
+        <p>Longer bars mean stronger reference values. Smaller accuracy spread is better. These are not match odds.</p>
+      </details>
     </section>
   );
 }
