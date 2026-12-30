@@ -1,6 +1,6 @@
 import { lastMeeting, recordedSets } from '../livingWorld7/worldModel';
 import type { DeltaState } from '../w19/deltaEngine';
-import type { SetScore } from './model';
+import type { SetFact, SetScore, WorldBlock } from './model';
 
 type PairSpeech = readonly [speaker: 0 | 1, line: string];
 type RivalIdentity = {
@@ -183,18 +183,32 @@ export function rivalEncounter(state: DeltaState, name: string, savedLast?: SetS
   return { history, speech: record ? identity?.rematch : identity?.opening };
 }
 
+/** A saved rivalry milestone belongs only to the same, verified ordinary Live receipt.
+ * Older runs, mixed events and mismatched scores cannot embellish current dialogue. */
+export function rivalBreakthrough(world: Pick<WorldBlock,'seq'|'rivals'> | undefined, fact: SetFact | undefined): number | undefined {
+  if (!world || !fact || world.seq !== fact.seq || !fact.live || !fact.won || fact.champion || fact.event || fact.ranked || fact.veteran) return;
+  const memory = Object.hasOwn(world.rivals,fact.rival) ? world.rivals[fact.rival] : undefined;
+  const run=memory?.broke, last=memory?.last;
+  if(run?.[0]===fact.seq && Number.isSafeInteger(run[1]) && run[1]>=2 && last?.[0]===fact.seq && last[1]===1
+    && last[2]===fact.gamesFor && last[3]===fact.gamesAgainst) return run[1];
+}
 export function rivalSetReaction(name: string, facts: {
   won: boolean;
   games: readonly [number, number];
   titleDecided: boolean;
   tieBreak: boolean;
   firstRecordedWin: boolean;
+  brokenLossRun?: number;
 }): PairSpeech {
   const identity = rivalIdentity(name);
   const [near, far] = facts.games;
   const close = facts.tieBreak || (Math.min(near, far) >= 1 && Math.abs(near - far) === 1);
   if (facts.titleDecided) return (facts.won ? identity?.title?.won : identity?.title?.lost)
     ?? (facts.won ? [0, 'Congratulations. You earned the title.'] : [0, 'Good set. Thanks for playing.']);
+  if (facts.won && Number.isSafeInteger(facts.brokenLossRun) && facts.brokenLossRun!>=2) {
+    const count=facts.brokenLossRun===2?'two':String(facts.brokenLossRun);
+    return [identity?.firstWin?.[0] ?? identity?.playerWon[0] ?? 0, `We won ${count} straight. ${far===0?'You swept us.':'You came back.'}`];
+  }
   if (facts.firstRecordedWin) return identity?.firstWin ?? [0, 'Well played. You got us this time.'];
   if (close) return identity?.close ?? [1, 'That was close. Good set.'];
   return (facts.won ? identity?.playerWon : identity?.playerLost) ?? [0, 'Good set. Thanks for playing.'];
