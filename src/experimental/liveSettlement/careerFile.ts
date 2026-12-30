@@ -84,9 +84,9 @@ export function readCareerFile(db: string, text: string, decode: (career: string
   if (!record(file) || file.kind !== (isReturnStreak(db)?RETURN_KIND:KIND)) return { problem: 'foreign' };
   if (file.v !== 1) return { problem: 'version' };
   if (typeof file.career !== 'string' || !whole(file.career)) return { problem: 'damaged' };
-  // Only a trial career carries this block, and it is readable through every layer of the save.
+  // A trial career carries the home block without the mark of a new ordinary one; both are readable through every layer of the save.
   if (weeklyTestCopy(file.career) || !matchesReturnStreak(db,file.career)) return { problem: 'version' };
-  const living = file.career.includes('livingV1');
+  const living = file.career.includes('livingV1') && !file.career.includes('livingEnrolledV1');
   if (living !== isTrial(db)) return { problem: living ? 'living' : 'main' };
   const save = decode(file.career);
   if (!save) return { problem: 'version' };

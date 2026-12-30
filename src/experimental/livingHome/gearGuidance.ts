@@ -1,6 +1,5 @@
-import { claimedMasteryCopies } from '../bplus/manualMerge';
+import { claimedMasteryCopies,manualMergeProgress } from '../bplus/manualMerge';
 import { archiveModel,archivePrice,archiveTier,racketRoleOf,type ArchiveSlot,type ArchiveTier,type ModelId } from '../bplus/archive';
-import { } from '../bplus/equipmentMastery';
 import { kitItems,kitPoints } from '../bplus/kitPoints';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
@@ -10,6 +9,8 @@ const total = (kit: Parameters<typeof kitPoints>[0]) => Object.values(kitPoints(
 export type RewardRoute = { kind:'ordinary'; name:string; caseOnWin:boolean } | { kind:'medal'; event:DeltaArenaEvent } | { kind:'tour' };
 export type GearGuidance =
   | {kind:'compare'; slot:ArchiveSlot; model:ModelId; gain:number; after:number}
+  /** A new ordinary career upgrades by hand: the next level of a worn item is ready. */
+  | {kind:'upgrade'; slot:ArchiveSlot; model:ModelId; gain:number; after:number}
   | {kind:'waiting'; count:number}
   | {kind:'case';tier:ArchiveTier;price:number;balance:number;route?:RewardRoute};
 
@@ -45,6 +46,14 @@ export function gearGuidance(d:DeltaState,needed:number,plan:MatchPlan,waitingCa
     const after=total(kitItems(archive,{...archive.equipped,[slot]:model},copies)),gain=Math.round((after-before)*100)/100;
     return gain>0?[{kind:'compare' as const,slot,model,gain,after:Math.floor(after)}]:[];
   }).sort((a,b)=>b.gain-a.gain||a.model.localeCompare(b.model));
+  const upgrades=Object.values(archive.equipped).flatMap(model=>{
+    if(!model||!archive.manualMergeV1)return [];
+    const next=manualMergeProgress(archive,model);
+    if(!next.ready)return [];
+    const after=total(kitItems(archive,archive.equipped,new Map(copies).set(model,next.target))),gain=Math.round((after-before)*100)/100;
+    return gain>0?[{kind:'upgrade' as const,slot:archiveModel(model).slot,model,gain,after:Math.floor(after)}]:[];
+  }).sort((a,b)=>b.gain-a.gain||a.model.localeCompare(b.model));
+  if(upgrades[0]&&upgrades[0].gain>(improvements[0]?.gain??0))return upgrades[0];
   if(improvements[0])return improvements[0];
   const tier=archiveTier(d.cleared),price=archivePrice(tier,{kind:'sport'}),balance=archive.ppHalf/2;
   const route=balance<price?earnedGearRoute(d,plan):undefined;

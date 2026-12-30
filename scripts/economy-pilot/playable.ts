@@ -94,7 +94,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
  };
  const onCourt=async(s:IncSave,champion:boolean,plan:MatchPlan,event?:DeltaArenaEvent,call?:string,road?:ReturnType<typeof roadEvent>):Promise<IncSave>=>{
    const d=s.delta,authority=new MemoryAuthority();await authority.adopt(CANDIDATE_SLOT,encodeCandidate(s));
-   const career=newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified,false,Boolean(life.season),rivalIdentity);let start=await career.open(seed);
+   const career=newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified,Boolean(living),Boolean(life.season),rivalIdentity);let start=await career.open(seed);
    const go=async(action:Parameters<typeof career.writeSnapshot>[1])=>{const x=await career.writeSnapshot(start,action);assert(x.status==='applied',`${JSON.stringify(action)}: ${x.status}`);start=x.snapshot;};
    if(road&&!s.rankedCupV1?.active&&!s.rankedWorldV1?.active)await go(road==='league'?{type:'ranked-world-start'}:{type:'ranked-cup-start',tier:road});
    const bound=road?rankedEventBinding(start.save.rankedWorldV1)??rankedCupBinding(start.save.rankedCupV1):undefined;

@@ -1,3 +1,4 @@
+import { dailyContext, dailyDay, drillDaily } from '../careerWorld/daily';
 import { incCurve, configOf, trackYield, type IncHost, type IncState } from '../incrementalV02/state';
 import { advanceLiving, creditSets, drillOf, enduranceEffort, HOME_DRILLS, startLiving, stopLiving, type DrillId, type LivingAxis } from './rules';
 
@@ -17,15 +18,17 @@ function withEndurance<H extends IncHost>(h: H): H {
   return h.rpg && level !== undefined && effort > h.rpg.effort.endurance ? { ...h, rpg: { ...h.rpg, effort: { ...h.rpg.effort, endurance: effort } } } : h;
 }
 const MINUTE = 60_000, COUNTED = ['power', 'agility', 'control'] as const;
-/** Lessons and chapters ask for "a drill": the first full minute of a training is one, for each attribute it works on. */
+/** Lessons, chapters and daily tasks ask for "a drill": the first full minute of a training is one, for each attribute it works on. */
 function countMinute<H extends IncHost>(before: H, after: H): H {
   const from = before.delta.livingV1?.now, to = after.delta.livingV1, world = after.inc?.world;
   if (!from || !world || from.ms >= MINUTE) return after;
   const ms = to?.now ? to.now.ms : to?.last?.ms ?? 0, axes = COUNTED.filter(a => drillOf(from.drill)!.axes.includes(a));
-  if (ms < MINUTE || !axes.length) return after;
+  if (ms < MINUTE) return after;
   const drills = { ...world.drills };
   for (const a of axes) drills[a]++;
-  return { ...after, inc: { ...after.inc!, world: { ...world, drills, drilled: COUNTED.filter(a => axes.includes(a) || world.drilled.includes(a)) } } };
+  // Skipping rope is a drill for the daily task too, though no attribute counter knows it.
+  const daily = drillDaily(world.daily, dailyContext(after.delta, world.rivals), dailyDay(after.delta.clockMs));
+  return { ...after, inc: { ...after.inc!, world: { ...world, drills, drilled: COUNTED.filter(a => axes.includes(a) || world.drilled.includes(a)), ...(daily ? { daily } : {}) } } };
 }
 /** Runs the home after the authority moved the clock. During a match the training waits. */
 export function livingAdvanced<H extends IncHost>(before: H, after: H): H {

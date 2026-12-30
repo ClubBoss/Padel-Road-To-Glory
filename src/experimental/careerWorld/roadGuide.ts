@@ -111,6 +111,7 @@ export function roadGuide(d:DeltaState,world:WorldBlock|undefined,ctx:RoadGuideC
       const advice=gearGuidance(d,r.ask.gear,plan,ctx.waitingCases),base=goal(`${prefix}-gear`,`${label}: kit strength ${r.gear}/${r.ask.gear}`,'gear',r.gear,r.ask.gear);
       if(advice?.kind==='waiting')return {...base,brings:line(`Open ${advice.count} earned case${advice.count===1?'':'s'} first`)};
       if(advice?.kind==='compare')return {...base,gearSlot:advice.slot,brings:line(`Compare your owned ${advice.slot} · +${advice.gain} kit points`)};
+      if(advice?.kind==='upgrade')return {...base,gearSlot:advice.slot,brings:line(`Upgrade your ${advice.slot} · +${advice.gain} kit points`)};
       if(advice?.kind==='case'){
         if(advice.route)return awardRoute(advice.route,{...base,brings:line(`Case: ${advice.balance}/${advice.price} PP`)});
         return {...base,brings:line(`Current series case: ${advice.balance}/${advice.price} PP`)};

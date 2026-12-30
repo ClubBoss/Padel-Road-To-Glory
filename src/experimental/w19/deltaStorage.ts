@@ -279,6 +279,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     if(s.draft&&(!validKitSnapshot(s,s.draft.kitLoadout,s.matchSeq+1,true)||s.athleteKit&&DELTA_AXES.some(a=>s.draft!.athleteAxes[a]!==withPrimeQuick(effectiveAxes(s),s.draft!.primeQuickV1)[a])))return null;
     if (s.eliteCalibration !== undefined && (s.eliteCalibration !== 'sport-first-v1' || !s.world?.functional || s.equipment?.architecture?.kind !== 'fixed')) return null;
     if (s.livingV1 !== undefined && !validLiving(s.livingV1)) return null;
+    if (s.livingEnrolledV1 !== undefined && (s.livingEnrolledV1 !== 1 || s.livingV1 === undefined)) return null;
     if (s.rivalIdentityV1 !== undefined && (s.rivalIdentityV1 !== 1 || !s.world?.functional)) return null;
     if (s.rivalIdentityEnrolledV1 !== undefined && (s.rivalIdentityEnrolledV1 !== 1 || s.rivalIdentityV1 !== 1)) return null;
     if (s.sportResearch !== undefined && (s.sportResearch !== 'durable-arena' || !s.world?.functional)) return null;

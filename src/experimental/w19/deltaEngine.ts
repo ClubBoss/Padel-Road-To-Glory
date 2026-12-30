@@ -329,8 +329,9 @@ export interface DeltaState {
   rpg?: RpgProgress;
   sportingEngine?: import('../../core/match/causalRally').SportingEngine;
   sportResearch?: 'durable-arena';
-  /** Living Home TEST only, created with a new career. See livingHome/rules.ts. */
+  /** Home rules, created with a new career: a new ordinary one, or the separate trial. See livingHome/rules.ts. */
   livingV1?: LivingState;
+  /** A new ordinary career with the home rules; the trial has the block without this mark. */ readonly livingEnrolledV1?: 1;
   /** Stable rival identity law, written with a new career. See careerWorld/rivalIdentity.ts. */ readonly rivalIdentityV1?: 1;
   /** Fresh ordinary enrollment only; distinguishes adopted careers from the isolated TEST. */ readonly rivalIdentityEnrolledV1?: 1;
   eliteCalibration?: EliteCalibration;
