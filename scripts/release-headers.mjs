@@ -18,14 +18,14 @@ export const contentSecurityPolicy = html => [
   "frame-ancestors 'none'",
 ].join('; ');
 
-/** One path step under /assets holds only files named by their content. */
+/** No Cross-Origin-Opener-Policy: with it, Playwright's Firefox lost page loads in six CI runs of six, and the game
+ * opens no other window it could protect. One path step under /assets holds only files named by their content. */
 export const releaseHeaders = html => `/*
   Content-Security-Policy: ${contentSecurityPolicy(html)}
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
-  Cross-Origin-Opener-Policy: same-origin
 /assets/:file
   Cache-Control: public, max-age=31536000, immutable
 /sw.js

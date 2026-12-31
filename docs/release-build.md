@@ -27,10 +27,12 @@
   by its hash, computed from the built page; inline styles are allowed (first picture, mantel animation). No `eval`,
   no other sites, no plugins, no framing.
 - **Also:** `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, camera, microphone, location, payment
-  and USB switched off, `Cross-Origin-Opener-Policy: same-origin`. Vibration, screen wake, sharing and the clipboard stay.
+  and USB switched off. Vibration, screen wake, sharing and the clipboard stay.
 - **One `/*` block.** Cloudflare Pages keeps only the last block of a repeated path, so a second `/*` would drop every
   security header. Add new lines to the existing block.
 - **Kept copy.** The page's mark in `sw.js` includes these headers, so a phone replaces its kept page when only they change.
+- **Not set:** `Cross-Origin-Opener-Policy`. With it, the signed-career check in Playwright's Firefox lost page loads in
+  six CI runs of six, and without it in none of six. The game opens no other window for it to protect.
 - **Not set:** `Strict-Transport-Security`. A browser remembers it for months, so turn it on only once the final address
   is chosen.
 - **Host features that add code** (Cloudflare Web Analytics, Rocket Loader, email obfuscation) are blocked by the

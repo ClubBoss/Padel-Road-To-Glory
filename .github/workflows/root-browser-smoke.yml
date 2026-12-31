@@ -105,12 +105,7 @@ jobs:
       - name: Install isolated browser tooling
         run: |
           npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.63.0
-          cli="$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js"
-          # The three browsers download while apt installs their system libraries: this job is the longest of the gate.
-          node "$cli" install chromium firefox webkit &
-          download=$!
-          node "$cli" install-deps chromium firefox webkit
-          wait "$download"
+          node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium firefox webkit
       - name: Signed careers across Chromium, Firefox and WebKit
         run: |
           node scripts/qa/signed-career-cross-engine.mjs --driver playwright \
