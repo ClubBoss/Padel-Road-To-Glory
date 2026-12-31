@@ -58,3 +58,14 @@ it('shows the actual first shot and clean aim-to-bounce gap even when the drill 
   expect(html).toContain('0.5 m from aim');
   expect(html).not.toContain('Alex played a smash');
 });
+
+it('maps an aim separately from an observed rival reply and never calls it a bounce', () => {
+  const html = renderToStaticMarkup(<ShotDrillResult drill="lob" star contact="aimed" made="Alex played a lob" won={false}
+    placement={{ target: { x: 2, z: -7 }, observed: { kind: 'reply', point: { x: 1, z: -4 } } }}
+    firstContact={{ shot: 'Lob', kph: 44 }} />);
+  expect(html).toContain('data-testid="practice-placement"');
+  expect(html).toContain('Rival contact');
+  expect(html).not.toContain('First bounce');
+  expect(html).toContain('data-testid="practice-aim-mark"');
+  expect(html).toContain('data-testid="practice-observed-mark"');
+});

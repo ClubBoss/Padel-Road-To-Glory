@@ -1,6 +1,7 @@
 import { RotateCcw } from 'lucide-react';
-import { practiceContactText, type firstPracticeContact } from './courtContactReadout';
+import { practiceContactText, type firstPracticeContact, type PracticePlacement } from './courtContactReadout';
 import type { Finish } from './ball';
+import { COURT_WORLD } from '../integratedMatch/courtProjection';
 import type { RehearsalContact } from './practiceRehearsal';
 
 export type ShotDrill = 'glass' | 'volley' | 'lob' | 'smash';
@@ -9,12 +10,36 @@ export const SHOT_NAME: Readonly<Record<ShotDrill, string>> = { glass: 'Back gla
 export const SHOT_HOW: Readonly<Record<ShotDrill, string>> = { glass: 'Off the glass · drag down and hold', volley: 'Before bounce · drag up-right and hold', lob: 'After bounce · drag down and hold', smash: 'High ball · drag up-right and hold' };
 const HINT: Readonly<Record<ShotDrill, string>> = { glass: 'Aim down for the glass return.', volley: 'Aim up-right for a volley.', lob: 'Aim down for a lob.', smash: 'Aim up-right for a smash.' };
 const REASON: Readonly<Record<Finish, string>> = { second_bounce: 'Second bounce', own_floor: 'Own-side bounce', direct_wall: 'Direct wall', own_mesh: 'Own-side mesh', net: 'Net', out: 'Out', service_fault: 'Serve fault' };
+/** Half court, seen from the player: target ring and recorded bounce/reply.
+ * Solid marker is always from the actual first contact's uninterrupted flight. */
+function PlacementReceipt({ placement }: { placement: PracticePlacement }) {
+  const xy = ({ x, z }: PracticePlacement['target']) => [4 + (x + COURT_WORLD.HALF_W) * 6.4, 4 + (z + COURT_WORLD.HALF_L) * 6.4] as const;
+  const [tx, ty] = xy(placement.target);
+  const [ox, oy] = xy(placement.observed.point);
+  const observed = placement.observed.kind === 'bounce' ? 'First bounce' : 'Rival contact';
+  return <div className="practice-placement" data-testid="practice-placement" data-observed={placement.observed.kind}>
+    <svg viewBox="0 0 72 76" role="img" aria-label={placement.observed.kind === 'bounce' ? 'Rival half of court: recorded aim and actual first bounce' : 'Rival half of court: recorded aim and rival contact before bounce'}>
+      <rect x="4" y="4" width="64" height="64" rx="3" fill="#17434a" stroke="#b4d6ce" strokeWidth="1"/>
+      <path d={`M4 ${4 + (COURT_WORLD.HALF_L - COURT_WORLD.SERVICE_LINE_Z) * 6.4}H68 M36 ${4 + (COURT_WORLD.HALF_L - COURT_WORLD.SERVICE_LINE_Z) * 6.4}V68 M4 68H68`} stroke="#9cbfb9" strokeWidth="1" fill="none"/>
+      <line x1={tx} y1={ty} x2={ox} y2={oy} stroke="#ede2ab" strokeDasharray="2 2" strokeWidth="1.3" />
+      <circle data-testid="practice-observed-mark" cx={ox} cy={oy} r="3.5" stroke="#102429" strokeWidth="1.2" fill="#ffdc7b" />
+      <circle data-testid="practice-aim-mark" cx={tx} cy={ty} r="5" stroke="#a5fff0" strokeWidth="1.5" fill="none"/>
+      <path d="M4 69H68" stroke="#d1e4e0" strokeWidth="2" strokeDasharray="2 1"/>
+    </svg>
+    <div className="practice-placement-key">
+      <span><i data-marker="aim" aria-hidden="true" />Your aim</span>
+      <span><i data-marker="recorded" aria-hidden="true" />{observed}</span>
+      {placement.observed.kind === 'reply' && <small>Before the bounce</small>}
+    </div>
+  </div>;
+}
 /** What the drill just showed. A view of the finished rally and of the star given by its own rule: it awards nothing. */
-export function ShotDrillResult({ drill, star, previouslyLearned, contact, made, firstContact, won, reason, onAgain, onBack }: { drill: ShotDrill; star: boolean; previouslyLearned?: boolean; contact: RehearsalContact; made: string; firstContact?: ReturnType<typeof firstPracticeContact>; won: boolean; reason?: Finish; onAgain?: () => void; onBack?: () => void }) {
+export function ShotDrillResult({ drill, star, previouslyLearned, contact, made, firstContact, placement, won, reason, onAgain, onBack }: { drill: ShotDrill; star: boolean; previouslyLearned?: boolean; contact: RehearsalContact; made: string; firstContact?: ReturnType<typeof firstPracticeContact>; placement?: PracticePlacement; won: boolean; reason?: Finish; onAgain?: () => void; onBack?: () => void }) {
   return <>
     {star && <strong data-testid={`shot-star-${drill}`} aria-live="polite">★ {SHOT_NAME[drill]} {previouslyLearned ? "repeated" : "learned"}</strong>}
     <strong data-testid="rehearsal-contact">{star ? 'Correct first shot' : firstContact ? practiceContactText(firstContact) : contact === 'no-contact' ? 'No contact' : contact === 'missed' ? 'Another shot came out' : made}{contact === 'aimed' ? ' · Aim applied' : ''}</strong>
     {star && firstContact && <span>{practiceContactText(firstContact)}</span>}
+    {placement && <PlacementReceipt placement={placement} />}
     {!star && <span>{contact === 'aimed' ? 'First shot did not qualify. Try again.' : <>{HINT[drill]}{contact === 'contact' && ' Auto earns no star.'}</>}{previouslyLearned && " · Previously learned"}</span>}
     <span data-testid="rehearsal-point-outcome">{won ? 'Point won' : 'Point lost'}{reason ? ` · ${REASON[reason]}` : ''}</span>
     {onAgain && onBack && <div className="shot-drill-actions" data-primary={star ? 'back' : 'again'}>

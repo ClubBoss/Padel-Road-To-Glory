@@ -95,3 +95,68 @@ it('reads the finished drill from actual play without changing its event record 
   expect(JSON.stringify(point.events)).toBe(events);
   expect(advanceAcademyShot('smash', 0, point)).toBe(1);
 });
+
+describe('Recorded placement and tactical examples', () => {
+  it('maps aim and actual first bounce only when the recorded manual intent was executed', async () => {
+    const { firstPracticePlacement } = await import('./courtContactReadout');
+    expect(firstPracticePlacement([aimedShot, bounce])).toEqual({
+      target: aimedShot.target, observed: { kind: 'bounce', point: { x: bounce.x, z: bounce.z } },
+    });
+    expect(firstPracticePlacement([shot, bounce])).toBeUndefined();
+    expect(firstPracticePlacement([{ ...aimedShot, requested: undefined }, bounce])).toBeUndefined();
+    expect(firstPracticePlacement([aimedShot, net, bounce])).toBeUndefined();
+    expect(firstPracticePlacement([aimedShot, { ...bounce, team: 'near', z: 3 }])).toBeUndefined();
+  });
+
+  it('never labels a rival interception as a landing or attributes another stroke to the first own aim', async () => {
+    const { firstPracticePlacement } = await import('./courtContactReadout');
+    expect(firstPracticePlacement([aimedShot, reply, bounce])).toEqual({
+      target: aimedShot.target, observed: { kind: 'reply', point: { x: reply.x, z: reply.z } },
+    });
+    expect(firstPracticePlacement([aimedShot, { ...shot, actor: 'mateo' }, bounce])).toBeUndefined();
+    expect(firstPracticePlacement([miss, reply, bounce])).toBeUndefined();
+  });
+
+  it('reads rival tactical variants from executed policy events rather than inferring a move from the broad style', async () => {
+    const { observedProfileAction } = await import('./courtContactReadout');
+    expect(observedProfileAction({ ...reply, rivalDecision: 'front_corner' })).toBe('Short corner · Guard the front');
+    expect(observedProfileAction({ ...reply, action: 'lob', rivalDecision: 'pressure_lob' })).toBe('Pressure lob · Watch your depth');
+    expect(observedProfileAction({ ...reply, rivalDecision: 'deep_corner' })).toBe('Deep corner · Use the glass');
+    expect(observedProfileAction({ ...reply, action: 'bandeja', rivalDecision: 'bandeja' })).toBe('Bandeja · Recover your position');
+    expect(observedProfileAction({ ...reply, action: 'smash', rivalDecision: 'smash' })).toBe('Smash · Cover the next ball');
+    expect(observedProfileAction(reply)).toBeUndefined();
+    expect(observedProfileAction({ ...reply, rivalDecision: 'ordinary' })).toBeUndefined();
+    expect(observedProfileAction({ ...reply, actor: 'mateo', rivalDecision: 'front_corner' })).toBeUndefined();
+    expect(observedProfileAction({ ...reply, incoming: 0, rivalDecision: 'front_corner' })).toBeUndefined();
+  });
+});
+
+it('same legal feed, opposite aim: measures different landing and point result without mutating the record', async () => {
+  const { firstPracticePlacement } = await import('./courtContactReadout');
+  const { setup, builds } = shotDrillSetup();
+  const run = (x:number) => {
+    const point = new PracticePoint(academyShotFeed('smash'), undefined, setup.styles, builds, 'near', undefined, RACKET_COORDINATION_V1);
+    while (!point.result && point.tick < 1800) {
+      if (point.tick < 240) point.step(null, { x, y: -.8 }, { held: true });
+      else point.step(null);
+    }
+    const own = point.events.find((event): event is Extract<PracticeEvent,{ kind:'stroke' }> => event.kind === 'stroke' && event.actor === 'alex')!;
+    const before = JSON.stringify(point.replayData());
+    const placement = firstPracticePlacement(point.events)!;
+    expect(placement.observed.kind).toBe('bounce');
+    expect(advanceAcademyShot('smash', 0, point)).toBe(1);
+    expect(JSON.stringify(point.replayData())).toBe(before);
+    expect(replayPoint(point.replayData()).events).toEqual(point.events);
+    return { own, placement, result: point.result, seed: point.seed };
+  };
+  const left = run(-.6), right = run(.6);
+  expect(left.seed).toBe(right.seed);
+  expect([left.own.tick, left.own.x, left.own.y, left.own.z, left.own.incoming])
+    .toEqual([right.own.tick, right.own.x, right.own.y, right.own.z, right.own.incoming]);
+  expect(left.placement.target.x).toBeLessThan(0);
+  expect(left.placement.observed.point.x).toBeLessThan(-2);
+  expect(right.placement.target.x).toBeGreaterThan(0);
+  expect(right.placement.observed.point.x).toBeGreaterThan(1);
+  expect(left.result?.winner).toBe('far');
+  expect(right.result?.winner).toBe('near');
+});
