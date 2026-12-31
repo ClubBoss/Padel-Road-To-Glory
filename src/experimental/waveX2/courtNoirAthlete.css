@@ -2439,3 +2439,14 @@
 .x2[data-court-noir] [data-court-noir-athlete] .cn-club-profile > .mega-playing-bar {background:none;border:0; padding:0;margin:0;}
 .x2[data-court-noir] [data-court-noir-athlete] .cn-profile-extra-details {display:grid;gap:8px;min-width:0;padding-top:10px;border-top:1px solid #39534e;}
 .x2[data-court-noir] [data-court-noir-athlete] .cn-profile-extra-details > button {min-height:44px;}
+
+/* The V7 stat explanation is a direct Profile disclosure, not a card nested
+   within another card. Keep old compact playing bars intact. */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] .cw-sheet .cn-club-profile > .mega-playing-bar:has([data-profile-v7]) {
+  border:0;background:transparent;padding:0;display:block;
+}
+.x2.x2.x2[data-career-world] .cn-club-profile [data-profile-v7][open] {
+  border-color:transparent;background:transparent;padding:0;
+}
+.x2.x2.x2[data-career-world] .cn-club-profile [data-profile-v7][open] > :not(summary) {margin-inline:0;}
+.x2.x2.x2[data-career-world] .cn-club-profile [data-profile-v7] > summary {font-size:14px;}

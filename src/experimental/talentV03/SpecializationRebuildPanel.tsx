@@ -1,3 +1,4 @@
+import type {TaskPPLedger} from '../careerWorld/taskPPTest';
 import {useState} from 'react';
 import {techniqueCatalogue} from '../athleteMastery9/techniqueRegistryV1';
 import {axes,availableSp,permanentRank,techniqueAccessV1,techniqueEquippedV1,type AxisRanks,type RpgState} from '../../lib/legacies/progression';
@@ -8,13 +9,13 @@ import {MovePoints} from './MovePoints';
 import type {CandidateAction} from '../liveSettlement/candidateCareer';
 const labels={power:['Power','Сила'],agility:['Agility','Ловкость'],control:['Control','Контроль'],endurance:['Endurance','Выносливость']};
 const names={flat_drive:['Flat Drive','Плоский удар'],glass_counter:['Glass Counter','Контратака от стекла'],net_rush:['Net Rush','Атака у сетки'],overhead_finish:['Overhead Finish','Завершение сверху'],soft_angle:['Soft Angle','Мягкий угол'],patient_bandeja:['Patient Bandeja','Терпеливая бандеха'],reset_lob:['Reset Lob','Свеча для восстановления']};
-export function SpecializationRebuildPanel({rpg,delta,blocked,ru,act}:{rpg:RpgState;delta:DeltaState;blocked:boolean;ru:boolean;act:(a:CandidateAction)=>void}){
+export function SpecializationRebuildPanel({rpg,delta,blocked,ru,act,dailyTest}:{rpg:RpgState;delta:DeltaState;blocked:boolean;ru:boolean;act:(a:CandidateAction)=>void;dailyTest?:TaskPPLedger}){
  const t=(en:string,r:string)=>ru?r:en;
  const [selection,setSelection]=useState<AxisRanks>();
  const [review,setReview]=useState<string>();
  const longTerm=useLongTerm();
  const next=selection?rebuildRanks(rpg,selection):undefined;
- if(longTerm)return <MovePoints rpg={rpg} delta={delta} blocked={blocked} ru={ru} act={act}/>;
+ if(longTerm||dailyTest)return <MovePoints dailyTest={dailyTest} rpg={rpg} delta={delta} blocked={blocked} ru={ru} act={act}/>;
  if(rpg.rebuildReceiptV1)return <p className="x2-small" data-testid="specialization-rebuild-used">{t('Crown rebuild used. Your remaining points can still be invested normally.','Перестройка после Короны использована. Свободные очки можно вложить обычным способом.')}</p>;
  return <details className="x2-panel" data-testid="specialization-rebuild">
  <summary>{t('Rebuild your specialization (once)','Перестроить специализацию (один раз)')}</summary>

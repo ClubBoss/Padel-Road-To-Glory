@@ -1,5 +1,6 @@
 import { rarityTargetReceipt, validRarityTargetHistory, rarityTargetAtCase, type RarityTargetState, type RarityTargetReceipt } from './rarityTarget';
 import { RARITY_POOL_PRICE, rarityPoolDraw, rarityPoolModel, rarityPoolModels, rarityPoolModelsFor, rarityPoolPaidBonus, rarityPoolScale, type RarityPoolId } from './rarityPool';
+import { taskPPAmount,validateTaskPP,type TaskPPLedger } from '../careerWorld/taskPPTest';
 import { validManualMerge, type ManualMergeState } from './manualMerge';
 import {withPrimeQuick} from '../longTerm/primeQuick';
 import { appendPilotHistory, freshEconomyPilotHistory, pilotEarnedPP, readEconomyPilotCredits, type EconomyPilotHistory } from '../economyPilot/rewards';
@@ -124,6 +125,9 @@ export interface ArchiveProgress {
   cashCommissionV1?: 1;
   equipmentJourneyV1?: 1;
   economyPilotHistory?: EconomyPilotHistory;
+  /** Fresh isolated earned task-PP TEST; never encoded in ordinary careers. */
+  taskPPV1?: TaskPPLedger;
+  freeRespecAtV1?: number;
   ppHalf: number;
   carryHalf: number;
   // Stable candidate only: one compact eligibility bit per actually settled set.
@@ -605,11 +609,15 @@ export function validArchive(s: DeltaState): boolean {
   if((p.economyPilotV1===1)!==(p.economyPilotHistory!==undefined))return false;
   const pilotCredits=p.economyPilotV1===1?readEconomyPilotCredits(s):undefined;
   if(p.economyPilotV1===1&&!pilotCredits)return false;
+  const taskPP=p.taskPPV1;
+  if(Object.hasOwn(p,'taskPPV1')&&(p.rarityPoolV1!==7||p.incremental3V1!==1||!validateTaskPP(taskPP,s.matchSeq,p.eligibility)))return false;
+  if(Object.hasOwn(p,"freeRespecAtV1")&&(!taskPP||!Number.isSafeInteger(p.freeRespecAtV1)||p.freeRespecAtV1!<s.athlete.createdAtMs||p.freeRespecAtV1!>s.clockMs))return false;
+  const taskCredits=new Map(taskPP?.receipts.map(r=>[r.seq,taskPPAmount(r)])??[]);
   let creditSeq=0;
   const applyPilotThrough=(to:number)=>{
-    if(!pilotCredits)return;
+    if(!pilotCredits&&!taskPP)return;
     let pp=0;
-    for(let i=creditSeq+1;i<=to;i++){const c=pilotCredits.get(i);if(c)pp+=c.elitePP+c.latePP;}
+    for(let i=creditSeq+1;i<=to;i++){const c=pilotCredits?.get(i);if(c)pp+=c.elitePP+c.latePP;pp+=taskCredits.get(i)??0;}
     creditSeq=to;replay={...replay,ppHalf:replay.ppHalf+2*pp};
   };
   let seq = 0;

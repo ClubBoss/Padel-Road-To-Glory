@@ -30,6 +30,23 @@ export function respecRanks(rpg:RpgState,after:AxisRanks,paidCents=0):RpgState|u
  if(!next)return;
  return paidCents?{...next,rebuildReceiptV1:{...next.rebuildReceiptV1!,paidCents}}:next;
 }
+/** Early isolated daily TEST: preview only the invested permanent-point budget, retaining learned knowledge. */
+export function previewDailyRespec(rpg:RpgState,want:AxisRanks):{after:AxisRanks;next:RpgState;moved:number}|undefined{
+ if(!want||Object.keys(want).length!==axes.length||!axes.every(a=>Number.isSafeInteger(want[a])&&want[a]>=0)||
+   axes.reduce((n,a)=>n+want[a],0)>axes.reduce((n,a)=>n+rpg.ranks[a],0)||!validRebuildReceipt(rpg,true))return;
+ const after=Object.fromEntries(axes.map(a=>[a,Math.min(rpg.ranks[a],want[a])])) as unknown as AxisRanks;
+ const returned=rebuild(rpg,after,true);
+ let next=returned&&placeRanks(returned,want);
+ if(!next)return;
+ // Temporary preview removal must not deactivate a technique that remains eligible in the final build.
+ for(const id of techniqueCatalogue(rpg))if(techniqueEquippedV1(rpg,id)&&!techniqueEquippedV1(next,id)&&techniqueAccessV1(next,id))next=toggleTechniqueV1(next,id);
+ return {after,next,moved:axes.reduce((n,a)=>n+rpg.ranks[a]-after[a],0)};
+}
+export function freeDailyRespec(rpg:RpgState,want:AxisRanks):RpgState|undefined{
+ const preview=previewDailyRespec(rpg,want);
+ return preview&&axes.reduce((n,a)=>n+want[a],0)===axes.reduce((n,a)=>n+rpg.ranks[a],0)?preview.next:undefined;
+}
+
 /** Returned points put back in the same step, one ordinary allocation each. `place` holds the final ranks. */
 export function placeRanks(rpg:RpgState,place:AxisRanks):RpgState|undefined{
  if(!place||Object.keys(place).length!==axes.length||!axes.every(a=>Number.isSafeInteger(place[a])&&place[a]>=rpg.ranks[a]&&place[a]<=11))return;

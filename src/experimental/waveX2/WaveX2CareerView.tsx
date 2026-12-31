@@ -3481,7 +3481,7 @@ export function WaveX2CareerView({
               <>
               {schoolPrepCue}
               <Suspense fallback={<section className="x2-card" role="status">{t('Opening techniques…','Открываем приёмы…')}</section>}>
-              {specializationRebuild&&state.cleared>=FRONTIERS.length&&<SpecializationRebuildPanel rpg={convergence.rpg} delta={state} blocked={specializationRebuild.blocked||disabled} ru={ru} act={convergence.act}/> }
+              {specializationRebuild&&state.cleared>=(state.archive?.taskPPV1?1:FRONTIERS.length)&&<SpecializationRebuildPanel dailyTest={state.archive?.taskPPV1} rpg={convergence.rpg} delta={state} blocked={specializationRebuild.blocked||disabled} ru={ru} act={convergence.act}/> }
               <TalentWorkbench
                 careerMastery={careerEvolution}
                 flatDrivePilot={flatDrivePilot}

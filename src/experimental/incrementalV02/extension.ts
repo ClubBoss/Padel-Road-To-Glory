@@ -1,3 +1,4 @@
+import { creditTaskPP,deferHomeTaskPP } from "../careerWorld/taskPPTest";
 import { freshCareerBlock } from '../careerReputation/model';
 import { freshWorldBlock, isDrillChoice, isDrillQueue, isGuideNote, rememberSetForm, settledFact } from '../careerWorld/model';
 import { freshReturnStreak, recordReturnDay, validReturnStreak } from '../careerWorld/returnStreak';
@@ -97,7 +98,7 @@ export function incExtension(ladder: IncLadder, version: IncVersion = INC_VERSIO
       const live = inc && validInc(inc, save.delta, version, economyPilot) ? inc : undefined;
       return incProgression(live ? configOf(live) : config, live);
     },
-    advanced: (before, after) => livingAdvanced(before as IncHost & CandidateSave, afterAdvance(before as IncHost & CandidateSave, after as IncHost & CandidateSave, EARTH_EFFORT)),
+    advanced: (before, after) => deferHomeTaskPP(before as IncSave,livingAdvanced(before as IncHost & CandidateSave, afterAdvance(before as IncHost & CandidateSave, after as IncHost & CandidateSave, EARTH_EFFORT))),
     ...(world ? { verified: (record, points) => { rememberSetForm(record, points); if (weeklyActivity) verifiedActivity.add(record); } } : {}),
     reconcile: save => {
       const previous = (save as IncSave).inc?.world;
@@ -109,7 +110,8 @@ export function incExtension(ladder: IncLadder, version: IncVersion = INC_VERSIO
       if (!previous || !fact?.live || fact.seq !== previous.seq + 1 || ready.inc?.world?.seq !== fact.seq) return ready;
       const activity = recordWeeklyDay(previous.weeklyActivityV1 ?? freshWeeklyReturn(), dailyDay(ready.delta.clockMs), fact.seq);
       const streak=(returnStreak || (adoptReturnStreak && previous.returnStreakEnrolledV1===1))&&previous.returnStreakV1?recordReturnDay(previous.returnStreakV1,dailyDay(ready.delta.clockMs),fact.seq,{rival:fact.key??fact.rival,won:fact.won}):undefined;
-      return { ...ready, inc: { ...ready.inc, world: { ...ready.inc.world, weeklyActivityV1: activity, ...(streak?{returnStreakV1:streak}:{}) } } };
+      const withDays={ ...ready, inc: { ...ready.inc, world: { ...ready.inc.world, weeklyActivityV1: activity, ...(streak?{returnStreakV1:streak}:{}) } } };
+      return creditTaskPP(previous,withDays,fact);
     },
     act: (save, op) => (isIncOp(op) && !(singleDrillOnly && op.op === 'world-queue') ? act(save as IncHost & CandidateSave, op, version, economyPilot) : null),
   };

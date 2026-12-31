@@ -112,3 +112,9 @@
   background:linear-gradient(175deg,#4b4a32,#333d33); box-shadow:inset 0 1px 0 #f1d47735,0 2px 0 #101f24;
 }
 .x2 .cw-tasks ul > li > .cw-task-action:active { transform:translateY(1px); box-shadow:inset 0 1px 2px #0b171d; }
+
+/* Existing compact reward rhythm; no added claim button or new pane. */
+.cw-task-pp { display:flex; align-items:center; gap:6px; color:var(--x2-gold,#efcf74); font-size:13px; font-weight:700; line-height:1.24; padding:3px 2px; }
+.cw-task-pp svg,.cw-pp-receipt strong { flex:none; }
+.x2 p.cw-task-chip.cw-pp-receipt { color:var(--x2-gold,#efcf74); font-weight:650; }
+.cw-pp-receipt span { flex:0 1 auto; min-width:0; white-space:normal; overflow-wrap:anywhere; }

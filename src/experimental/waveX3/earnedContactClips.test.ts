@@ -60,6 +60,22 @@ it.each([
   expect(courtContactClips([point([{...shot,requested:'pressure'},floor])],undefined,true,setup,false)).toEqual([]);
 });
 
+it.each([
+  ['reset_lob','reset','lob'],['patient_bandeja','patient','bandeja'],
+] as const)('keeps a witnessed %s in the admitted second catalogue review', (id,kind,action)=>{
+  const setup={...versionedSetup(id),techniqueLoadoutV1:{profile:'ordinary-techniques-v2' as const,active:[{id,tier:1 as const}]}};
+  const shot={...versioned(id),action};
+  const events=[shot,floor,reply];
+  const clips=courtContactClips([point(events)],undefined,true,setup,false);
+  expect(clips).toEqual([{kind,technique:id,point:1,steps:events,focus:0,terminal:undefined}]);
+  // A historically closed catalogue or unequipped id cannot authorize the cue.
+  expect(courtContactClips([point(events)],undefined,true,versionedSetup(id),false)).toEqual([]);
+  expect(courtContactClips([point(events)],undefined,true,{...setup,techniqueLoadoutV1:{...setup.techniqueLoadoutV1,active:[]}},false)).toEqual([]);
+  expect(courtContactClips([point([{...shot,actor:'mateo'},floor,reply])],undefined,true,setup,false)).toEqual([]);
+  expect(courtContactClips([point([{...shot,incoming:0},floor,reply])],undefined,true,setup,false)).toEqual([]);
+  expect(courtContactClips([point([shot])],undefined,true,setup,false)).toEqual([]);
+});
+
 it('finds the two legacy-emitted contacts in a versioned review without fabricating a generic technique event',()=>{
   const setup={...versionedSetup('net_rush','soft_angle'),
     progression:{endurance:0,angle:true,tendency:'net_attacker' as const}};

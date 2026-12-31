@@ -1,3 +1,4 @@
+import { taskPPForSet } from '../careerWorld/taskPPTest';
 import { PadelBallIcon } from '../careerWorld/PadelBallIcon';
 import '../careerWorld/screensPolish.css';
 import { contractChallenge } from './careerChallenge';
@@ -644,7 +645,9 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
   // Exact transient archive delta already includes pilot PP. A reopened result
   // uses the validated persisted sequence award, never adds it twice.
   const sealed = Boolean(caseRow && earned);
-  const pp = resultPpGain(resultPP, earned?.ppHalf, outcome)+(resultPP===undefined?pilotPP:0);
+  const taskPP=exactSource&&reward.source==='live'?taskPPForSet(state,state.matchSeq):0;
+  const taskReceipt=taskPP?state.archive?.taskPPV1?.receipts.at(-1):undefined;
+  const pp = resultPpGain(resultPP, earned?.ppHalf, outcome)+(resultPP===undefined?pilotPP+taskPP:0);
   const duplicateCash = earned?.cashCents ?? 0;
   const setCash = reward.source === 'canonical' ? reward.cashCents : reward.cashCents - duplicateCash;
   const showPurse = exactSource && !caseShadowed && Number.isSafeInteger(setCash) && setCash >= 0 &&
@@ -1185,7 +1188,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
             {reward.won && premiumVisualResult && inspectFinal && <WatchRally record={inspectFinal} locale={ru ? 'ru' : 'en'} />}
             {compactAnalysis && seriesOutcome}
             <ResultWorld part={calm ? 'rest' : undefined} {...worldFacts} />
-            {taskWorld && <ResultTasks world={taskWorld} seq={state.matchSeq} />}
+            {taskWorld && <ResultTasks world={taskWorld} seq={state.matchSeq} bonus={taskReceipt} />}
             {/* After a defeat, what to do next comes before the replay and the course of the set. */}
             {!reward.won && premiumVisualResult && inspectFinal && <WatchRally record={inspectFinal} locale={ru ? 'ru' : 'en'} />}
             {worldSteps}
@@ -1523,7 +1526,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
               </div>
             </div>}
             {rivalVoice && <RivalVoice name={reward.rival} speech={rivalVoice} gesture={reward.won ? 'nod' : 'lift'} testId="wx-result-rival-voice" />}
-            {calm && taskWorld && <TaskChip world={taskWorld} seq={state.matchSeq} />}
+            {calm && taskWorld && <TaskChip world={taskWorld} seq={state.matchSeq} bonus={taskReceipt} />}
             {readyContract && <button type="button" className="cn-result-reaction cn-result-contract living-result-career-reaction" data-testid="wx-result-contract-ready" onClick={event=>onReviewContract?.(event.detail===0)}>Sponsor reward ready · {readyContract.badge.replace(/ ready$/,'')} <span aria-hidden="true">›</span></button>}
             {clubWay && <ResultRoad road={clubWay} back={rematchPrize} />}
             {opened && <NextClubCard next={opened}>{titleDoorsCopy && <p className="cn-result-reaction living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind="title" data-first-champion-doors>{titleDoorsCopy}</p>}</NextClubCard>}
