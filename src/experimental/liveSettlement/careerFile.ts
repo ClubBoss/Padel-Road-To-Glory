@@ -139,12 +139,16 @@ export interface CareerFiles {
 
 /** Its place in the career's own database, so one transaction both keeps the old career and writes the new one. */
 export const KEPT_CAREER = 'before-restore';
+/** A save this version cannot read, set aside by a restore: one place per distinct save, so nothing is written over it. */
+export const UNREADABLE_CAREER = 'unreadable-career';
 type Career = Pick<CandidateCareer, 'readStored' | 'readForeign' | 'restore'>;
 export function careerFiles(career: Career, db: string, build: string, onRestored: (known: KnownCareer, apply: () => void) => void, storage: () => Store = () => localStorage): CareerFiles {
   const read = (text: string) => readCareerFile(db, text, payload => career.readForeign(payload));
   const store = (): Store | undefined => { try { return storage(); } catch { return undefined; } };
   /** An unreadable save is copied too: a later version of the game may be able to read it. */
   const pack = (row: CareerRow, at: number) => {
+    // Unreadable bytes cannot authenticate an athlete identity. Preserve their
+    // exact payload without exporting another career's local notes.
     const id = career.readForeign(row.payload)?.delta.athlete.createdAtMs, notes = store();
     return fileText({ career: row.payload, notes: id !== undefined && notes ? readNotes(db, id, notes) : {}, savedAt: at, build },isReturnStreak(db),isRarity(db));
   };
@@ -164,8 +168,13 @@ export function careerFiles(career: Career, db: string, build: string, onRestore
         // Another tab may write between the read and the replacement; nothing is lost, the newer row is read and kept instead.
         for (let i = 0; i < 3; i += 1) {
           const row = await career.readStored(), text = row && pack(row, Date.now());
-          // A career without a single set is not worth the place of the one kept before it.
-          const keep = text !== undefined && found(text)?.glance.sets !== 0 ? { careerId: KEPT_CAREER, payload: text } : undefined;
+          // An unreadable save never takes the undo place. Its active revision is
+          // fenced by the same atomic restore and advances on every replacement,
+          // so even distinct strings with the same 32-bit checksum keep separate rows.
+          // A career without a single set is not worth the undo place either.
+          const keep = !row || text === undefined ? undefined
+            : !career.readForeign(row.payload) ? { careerId: `${UNREADABLE_CAREER}-${row.rev}-${computeChecksum(row.payload)}`, payload: text }
+              : found(text)?.glance.sets !== 0 ? { careerId: KEPT_CAREER, payload: text } : undefined;
           const result = await career.restore(row?.rev ?? null, copy.career, keep);
           if (!result.ok) continue;
           const known = { row: { careerId: CANDIDATE_SLOT, rev: result.rev, payload: copy.career }, save: { identity: String(id) } };

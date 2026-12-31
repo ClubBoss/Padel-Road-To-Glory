@@ -1,113 +1,308 @@
-// Optional, read-only browser QA for externally supplied signed career fixtures.
-// Example: PLAYWRIGHT_BROWSERS_PATH=/tmp/browsers node scripts/qa/signed-career-cross-engine.mjs
-//   --engine firefox --fixtures /path/to/A01 --dist /path/to/exact-built-release
-//   --source <commit> --index-sha <sha256> --out /tmp/fresh-proof --playwright-root /path/with/node_modules
-// No user profile, no restore UI, no match or claim; every fixture gets a new browser context.
+// Do signed careers open in every browser engine? Runs the built release in Chromium, Firefox and WebKit:
+//   open     all 27 fixtures (careers signed by Node's V8) open in each engine; nothing stored changes;
+//   write    each engine plays one Quick set through the game's own buttons, and all three open what it wrote;
+//   refuse   edited saves stay closed and untouched; "Save a copy" hands out their exact bytes, and two
+//            later restores still leave the unreadable career in storage.
+//
+//   bun run build:release
+//   node scripts/qa/signed-career-cross-engine.mjs --playwright-root <dir that has playwright installed>
+// Options: --dist dist-release  --engines chromium,firefox,webkit  --phases open,write,refuse
+//   --driver auto|playwright|webdriver  --sessions 3  --out <dir for report.json and screenshots>
+// Without Playwright's Firefox/WebKit builds the system browsers are driven over WebDriver (see browser-drivers.mjs).
+// Temporary browser storage and a local server only: no player save is read or written.
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
-import {createRequire} from 'node:module';
-import {createServer} from 'node:http';
-import {readFileSync,existsSync,statSync,mkdirSync,writeFileSync} from 'node:fs';
-import {resolve,extname} from 'node:path';
-import {parseArgs} from 'node:util';
+import { createHash } from 'node:crypto';
+import { createServer } from 'node:http';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, extname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { gunzipSync } from 'node:zlib';
+import { ENGINES, launch } from './browser-drivers.mjs';
 
-const {values:a}=parseArgs({options:{
-  engine:{type:'string'},fixtures:{type:'string'},dist:{type:'string'},source:{type:'string'},
-  'index-sha':{type:'string'},out:{type:'string'},'playwright-root':{type:'string',default:'.'},
-  only:{type:'string',default:'0-1.json,0-8.json,1-20.json,1-90.json,2-60.json,2-130.json'},
-}});
-assert(['firefox','webkit','chromium'].includes(a.engine),'Specify a supported engine explicitly');
-for(const k of ['fixtures','dist','out'])assert(a[k],`Missing --${k}`);
-assert(/^[a-f0-9]{40}$/.test(a.source??''),'Supply exact source commit');
-assert(/^[a-f0-9]{64}$/.test(a['index-sha']??''),'Supply exact release index SHA256');
-const root=resolve(a.dist),fixtures=resolve(a.fixtures),out=resolve(a.out);
-assert(!existsSync(out),'Evidence directory must be fresh');
-const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
-const indexHash=()=>sha(readFileSync(resolve(root,'index.html')));
-assert.equal(indexHash(),a['index-sha'],'Wrong release index');
-const table=JSON.parse(readFileSync(resolve(fixtures,'fixture-table.json'),'utf8'));
-assert(Array.isArray(table)&&table.length,'Missing/empty fixture table');
-const original=JSON.parse(readFileSync(resolve(fixtures,'evidence/before-1b2fc060/results.json'),'utf8'));
-const names=[...new Set(original.results.map(r=>r.database))];
-assert.equal(names.length,1,'Original ledger database not unambiguous');
-const db=names[0];
-assert(typeof db==='string'&&db.startsWith('padel_')&&db.includes('_ledger_'),'Unexpected ledger name');
-const selected=a.only.split(',');
-assert(selected.length&&new Set(selected).size===selected.length,'Empty or repeated fixture');
-const inputs=selected.map(file=>{
-  assert(/^\d-\d+\.json$/.test(file),'Invalid fixture filename');
-  const entry=table.find(e=>e.fixture===file);
-  assert(entry&&['OPENED','NOT_OPENED'].includes(entry.expectedBefore),'Fixture absent from manifest');
-  const raw=readFileSync(resolve(fixtures,'fixtures',file));
-  assert.equal(sha(raw),entry.sha256,'Fixture digest mismatch');
-  assert.equal(raw.length,entry.bytes,'Fixture size mismatch');
-  const row=JSON.parse(raw),career=JSON.parse(JSON.parse(row.payload).payload);
-  const delta=JSON.parse(JSON.parse(career.delta).payload);
-  assert.equal(delta.matchSeq,entry.sets,'Wrong recorded set');
-  assert.equal(career.result?.record?.matchId,entry.matchId,'Wrong original match ID');
-  assert(Number.isFinite(delta.clockMs)&&typeof row.careerId==='string'&&typeof row.rev==='number','Invalid signed carrier row');
-  return {entry,row,delta};
-});
-mkdirSync(out,{recursive:true});
-const pw=createRequire(resolve(a['playwright-root'],'package.json'))('playwright');
-const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.woff2':'font/woff2','.mp3':'audio/mpeg','.wav':'audio/wav'};
-const server=createServer((q,r)=>{
-  const p=new URL(q.url,'http://x').pathname;
-  if(p==='/__blank'){r.setHeader('Content-Type','text/html');return r.end('<!doctype html>');}
-  let f=resolve(root,'.'+decodeURIComponent(p));
-  if(!f.startsWith(root+'/')||!existsSync(f)||!statSync(f).isFile())f=resolve(root,'index.html');
-  r.setHeader('Content-Type',mime[extname(f)]??'application/octet-stream');r.setHeader('Cache-Control','no-store');
-  r.end(readFileSync(f));
-});
-const results=[];let browser,launchError;
-try{
-  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
-  const url='http://127.0.0.1:'+server.address().port;
-  browser=await pw[a.engine].launch({headless:true});
-  const queue=[...inputs];
-  async function one({entry,row,delta}){
-    let ctx;
-    const errors=[];const m={fixture:entry.fixture,sha256:entry.sha256,seq:delta.matchSeq,matchId:entry.matchId,
-      careerId:row.careerId,expectedBefore:entry.expectedBefore,originalRevision:row.rev,errors};
-    try{
-      ctx=await browser.newContext({viewport:{width:390,height:664},deviceScaleFactor:1,
-        isMobile:a.engine!=='firefox',hasTouch:a.engine!=='firefox',locale:'en-US',serviceWorkers:'block'});
-      const page=await ctx.newPage();page.on('pageerror',e=>errors.push(String(e)));page.setDefaultTimeout(60000);
-      // Freeze to recorded save clock: open the real release directly into a fresh origin with the original schema.
-      await page.addInitScript(n=>{Date.now=()=>n;},delta.clockMs);
-      await page.goto(url+'/__blank');
-      await page.evaluate(({db,row})=>new Promise((ok,fail)=>{
-        const q=indexedDB.open(db,1);q.onupgradeneeded=()=>{q.result.createObjectStore('career',{keyPath:'careerId'});q.result.createObjectStore('claims',{keyPath:'slot'});};
-        q.onerror=()=>fail(q.error);q.onsuccess=()=>{const d=q.result,tx=d.transaction('career','readwrite');
-          tx.objectStore('career').add(row);tx.oncomplete=()=>{d.close();ok();};tx.onerror=()=>fail(tx.error);};
-      }),{db,row});
-      await page.goto(url+'/?lang=en',{waitUntil:'domcontentloaded'});
-      await page.waitForFunction(()=>document.querySelector('[data-testid="wx-tab-home"]')||document.body.innerText.includes('Career not opened'),null,{timeout:60000});
-      m.open=await page.getByTestId('wx-tab-home').count()>0;
-      const stored=await page.evaluate(db=>new Promise((ok,fail)=>{
-        const q=indexedDB.open(db);q.onerror=()=>fail(q.error);q.onsuccess=()=>{const d=q.result,tx=d.transaction(['career','claims'],'readonly');
-          const rows=tx.objectStore('career').getAll(),claims=tx.objectStore('claims').count();
-          tx.oncomplete=()=>{d.close();ok({rows:rows.result,claims:claims.result});};tx.onerror=()=>fail(tx.error);};
-      }),db);
-      m.storedRevision=stored.rows[0]?.rev;m.claims=stored.claims;
-      m.rawUnchanged=stored.rows.length===1&&stored.rows[0].payload===row.payload;
-      try{assert.deepEqual(stored.rows,[row]);m.fullRowUnchanged=true;}catch{m.fullRowUnchanged=false;}
-      m.result=m.open&&m.fullRowUnchanged&&m.claims===0&&!errors.length?'PASS':'FAIL';
-      if(entry.fixture===selected[0]||entry.fixture===selected[1]||m.result!=='PASS'){
-        m.screenText=(await page.locator('body').innerText()).replace(/\s+/g,' ').slice(0,220);
-        try{await page.screenshot({path:resolve(out,entry.fixture.replace('.json','.png')),timeout:15000});}catch(e){m.screenshotError=String(e);}
-      }
-    }catch(e){m.result='HARNESS_ERROR';m.error=String(e);}
-    finally{if(ctx)await ctx.close();results.push(m);console.log(JSON.stringify(m));}
-  }
-  await Promise.all(Array.from({length:Math.min(2,queue.length)},async()=>{while(queue.length)await one(queue.shift());}));
-}catch(e){launchError=String(e);console.error(launchError);}
-finally{
-  const browserVersion=browser?.version();
-  await browser?.close();server.close();
-  const finalIndexHash=indexHash(),pass=results.length===inputs.length&&results.every(r=>r.result==='PASS')&&!launchError&&finalIndexHash===a['index-sha'];
-  results.sort((x,y)=>x.fixture.localeCompare(y.fixture,'en',{numeric:true}));
-  writeFileSync(resolve(out,'results.json'),JSON.stringify({engine:a.engine,browserVersion,source:a.source,
-    indexSha256:a['index-sha'],finalIndexHash,node:process.version,launchError,pass,results},null,2));
-  process.exitCode=pass?0:1;
+const started = Date.now();
+const here = dirname(fileURLToPath(import.meta.url));
+const { values: options } = parseArgs({ options: {
+  dist: { type: 'string', default: 'dist-release' },
+  engines: { type: 'string', default: ENGINES.join(',') },
+  phases: { type: 'string', default: 'open,write,refuse' },
+  driver: { type: 'string', default: 'auto' },
+  sessions: { type: 'string', default: '3' },
+  out: { type: 'string' },
+  'playwright-root': { type: 'string', default: process.env.PADEL_BROWSER_ROOT || '.' },
+} });
+const engines = options.engines.split(','), phases = new Set(options.phases.split(','));
+assert(engines.length && engines.every(engine => ENGINES.includes(engine)), `--engines takes ${ENGINES.join(',')}`);
+assert(phases.size && [...phases].every(phase => ['open', 'write', 'refuse'].includes(phase)), '--phases takes open,write,refuse');
+assert(['auto', 'playwright', 'webdriver'].includes(options.driver), '--driver takes auto, playwright or webdriver');
+const out = options.out && resolve(options.out);
+if (out) mkdirSync(out, { recursive: true });
+
+// ---- fixtures: the audit's 27 careers, byte for byte -------------------------------------------------------
+const fixtureDir = join(here, 'fixtures/v7-signed-careers');
+const manifest = JSON.parse(readFileSync(join(fixtureDir, 'manifest.json'), 'utf8'));
+const DB = manifest.database;
+const careers = new Map(manifest.fixtures.map(entry => {
+  const bytes = gunzipSync(readFileSync(join(fixtureDir, `${entry.file}.gz`)));
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), entry.sha256, `${entry.file}: fixture bytes changed`);
+  const row = JSON.parse(bytes);
+  return [entry.file, { name: entry.file, row, ...read(row) }];
+}));
+assert.equal(careers.size, 27, 'The audit set is 27 careers');
+const career = name => { const found = careers.get(name); assert(found, `no fixture ${name}`); return found; };
+function read(row) {
+  const save = JSON.parse(JSON.parse(row.payload).payload), delta = JSON.parse(JSON.parse(save.delta).payload);
+  return { sets: delta.matchSeq, clockMs: delta.clockMs, matchId: save.result?.record?.matchId };
 }
+
+// ---- the release, served as it is built, with a QA hook in front of the page -----------------------------------
+// The hook freezes the clock at the save's own time, collects page errors and keeps the bytes of any file the
+// game hands to the browser. It does not touch the game's code or storage.
+const HOOK = `<script>(()=>{const at=document.cookie.match(/qaNow=(\\d+)/);if(at)Date.now=()=>+at[1];
+window.__qaErrors=[];addEventListener('error',e=>__qaErrors.push(String(e.message)));addEventListener('unhandledrejection',e=>__qaErrors.push(String(e.reason)));
+window.__qaFiles=[];const make=URL.createObjectURL.bind(URL);URL.createObjectURL=b=>{if(b.type==='application/json')__qaFiles.push({name:b.name,text:b.text()});return make(b)};
+const click=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(!this.download)click.call(this)};
+if(navigator.serviceWorker)navigator.serviceWorker.register=()=>new Promise(()=>{});})()</script>`;
+const dist = resolve(options.dist);
+assert(existsSync(join(dist, 'index.html')), `No release build in ${dist}: run "bun run build:release"`);
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
+const server = createServer((request, response) => {
+  const path = new URL(request.url, 'http://x').pathname;
+  if (path === '/__blank') { response.setHeader('content-type', 'text/html'); return response.end('<!doctype html><title>blank</title>'); }
+  let file = resolve(dist, `.${decodeURIComponent(path)}`);
+  if (!file.startsWith(`${dist}/`) || !existsSync(file) || !statSync(file).isFile()) file = join(dist, 'index.html');
+  response.setHeader('content-type', MIME[extname(file)] ?? 'application/octet-stream');
+  response.setHeader('cache-control', extname(file) === '.html' ? 'no-store' : 'max-age=600');
+  response.end(extname(file) === '.html' ? readFileSync(file, 'utf8').replace('<head>', `<head>${HOOK}`) : readFileSync(file));
+});
+await new Promise(ok => server.listen(0, '127.0.0.1', ok));
+const base = `http://127.0.0.1:${server.address().port}`;
+
+// ---- page steps (each function runs inside the browser) --------------------------------------------------------
+const seed = async ({ db, row, clockMs }) => {
+  const done = request => new Promise((ok, fail) => { request.onsuccess = () => ok(request.result); request.onerror = () => fail(request.error); request.onblocked = () => fail(new Error('storage still open')); });
+  for (const { name } of await indexedDB.databases()) await done(indexedDB.deleteDatabase(name));
+  localStorage.clear(); sessionStorage.clear();
+  document.cookie = `qaNow=${clockMs};path=/`;
+  const open = indexedDB.open(db, 1);
+  open.onupgradeneeded = () => { open.result.createObjectStore('career', { keyPath: 'careerId' }); open.result.createObjectStore('claims', { keyPath: 'slot' }); };
+  const handle = await done(open), tx = handle.transaction('career', 'readwrite');
+  tx.objectStore('career').add(row);
+  await new Promise((ok, fail) => { tx.oncomplete = ok; tx.onerror = () => fail(tx.error); });
+  handle.close();
+};
+const stored = async db => {
+  const done = request => new Promise((ok, fail) => { request.onsuccess = () => ok(request.result); request.onerror = () => fail(request.error); });
+  const handle = await done(indexedDB.open(db)), tx = handle.transaction(['career', 'claims']);
+  const [rows, claims] = await Promise.all([done(tx.objectStore('career').getAll()), done(tx.objectStore('claims').count())]);
+  handle.close();
+  return { rows, claims };
+};
+const screen = () => ({
+  open: Boolean(document.querySelector('[data-testid="wx-tab-home"]')),
+  refused: document.body.innerText.includes('Career not opened'),
+  text: document.body.innerText.replace(/\s+/g, ' ').slice(0, 300),
+  errors: window.__qaErrors ?? [],
+});
+/** Clicks the first shown, enabled element of these test ids. */
+const tap = ids => {
+  for (const id of ids) {
+    const element = document.querySelector(`[data-testid="${id}"]`);
+    if (element && !element.disabled && element.getClientRects().length) { element.click(); return id; }
+  }
+  return null;
+};
+const copies = async () => Promise.all((window.__qaFiles ?? []).map(async file => ({ name: file.name, text: await file.text })));
+const choose = ({ text }) => {
+  const input = document.querySelector('[data-testid="cw-file-input"]'), transfer = new DataTransfer();
+  transfer.items.add(new File([text], 'padel-career.json', { type: 'application/json' }));
+  input.files = transfer.files;
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+};
+
+async function until(session, what, fn, arg, timeout = 45_000) {
+  const end = Date.now() + timeout;
+  for (;;) {
+    // A restore reloads the page; a step caught in between is simply asked again.
+    const value = await session.eval(fn, arg).catch(error => {
+      if (/context was destroyed|unload|no such frame|navigation/i.test(error.message) && Date.now() <= end) return null;
+      throw error;
+    });
+    if (value) return value;
+    if (Date.now() > end) throw new Error(`timed out waiting for ${what}: ${(await session.eval(screen)).text}`);
+    await new Promise(ok => setTimeout(ok, 60));
+  }
+}
+const settled = `() => { const s = (${screen})(); return (s.open || s.refused) ? s : null; }`;
+async function load(session, row, clockMs) {
+  await session.goto(`${base}/__blank`);
+  await session.eval(seed, { db: DB, row, clockMs });
+  await session.goto(`${base}/?lang=en`);
+  return until(session, 'the career screen', settled);
+}
+/** The career opens, the page raises no error and storage is exactly what was put there. */
+async function opens(session, row, clockMs) {
+  const shown = await load(session, row, clockMs);
+  assert(shown.open, `not opened: ${shown.text}`);
+  const after = await session.eval(stored, DB);
+  assert.deepEqual(after, { rows: [row], claims: 0 }, 'opening changed what is stored');
+  assert.deepEqual((await session.eval(screen)).errors, [], 'page errors');
+}
+
+/** One Quick set through the game's own buttons; returns the row the engine wrote. */
+async function writeSet(session, source) {
+  await opens(session, source.row, source.clockMs);
+  await until(session, 'the Match tab', tap, ['wx-tab-matchday']);
+  await until(session, 'a way to play the set', tap, ['wx-play-now', 'wx-late-live', 'wx-quick-result', 'wx-play-event']);
+  // On court, the pause menu's "Finish automatically" plays the rest of the set; a Quick button settles by itself.
+  const wrote = await until(session, 'the settled set', `async db => { const { rows } = await (${stored})(db);
+    const row = rows.find(r => r.careerId === ${JSON.stringify(source.row.careerId)});
+    const delta = JSON.parse(JSON.parse(JSON.parse(JSON.parse(row.payload).payload).delta).payload);
+    if (delta.matchSeq > ${source.sets}) return row;
+    if (!(${tap})(['finish-auto'])) document.querySelector('button[aria-label*="Pause" i]')?.click();
+    return null; }`, DB, 120_000);
+  assert.deepEqual((await session.eval(screen)).errors, [], 'page errors');
+  const written = read(wrote);
+  assert.equal(written.sets, source.sets + 1, 'exactly one set settled');
+  assert.notEqual(written.matchId, source.matchId, 'a new signed set record');
+  return wrote;
+}
+
+// ---- edits that must be refused -------------------------------------------------------------------------------------
+const checksum = text => { let hash = 5381; for (let i = 0; i < text.length; i += 1) hash = ((hash << 5) + hash + text.charCodeAt(i)) >>> 0; return hash.toString(16); };
+const sealed = value => { const payload = JSON.stringify(value); return JSON.stringify({ payload, checksum: checksum(payload) }); };
+/** Rewrites the save inside its envelope and re-computes the public checksum, as a person editing it would. */
+function edited(row, change) {
+  const envelope = JSON.parse(row.payload), save = JSON.parse(envelope.payload);
+  change(save);
+  return { ...row, payload: JSON.stringify({ ...envelope, payload: JSON.stringify(save), checksum: checksum(JSON.stringify(save)) }) };
+}
+const EDITS = {
+  'cut file': row => ({ ...row, payload: row.payload.slice(0, -40) }),
+  'gear points moved by 0.000000001': row => edited(row, save => { save.result.record.setup.kitLawV1.points.power += 1e-9; }),
+  'one more cent in the wallet': row => edited(row, save => {
+    const delta = JSON.parse(JSON.parse(save.delta).payload);
+    delta.athlete.economy.cashCents += 1;
+    save.delta = sealed(delta);
+  }),
+};
+
+async function refused(session, row, clockMs) {
+  const shown = await load(session, row, clockMs);
+  assert(shown.refused && !shown.open, `an edited save opened: ${shown.text}`);
+  assert.deepEqual(await session.eval(stored, DB), { rows: [row], claims: 0 }, 'refusing changed what is stored');
+}
+async function exportedCopy(session, row) {
+  await until(session, '"Save a copy" on the unopened career', tap, ['cw-file-save']);
+  const [copy] = await until(session, 'the copy', `async () => { const files = await (${copies})(); return files.length ? files : null; }`);
+  assert.equal(JSON.parse(copy.text).career, row.payload, 'the copy is not the stored bytes');
+  assert.deepEqual(await session.eval(stored, DB), { rows: [row], claims: 0 }, 'saving a copy changed what is stored');
+  return copy.text;
+}
+/** An unreadable career, then two restores on top of it: its bytes must still be in storage. */
+async function keptThroughRestores(session, bad, copyText, first, second) {
+  const copyOf = source => JSON.stringify({ ...JSON.parse(copyText), career: source.row.payload, notes: {} });
+  for (const [from, source] of [['recovery', first], ['settings', second]]) {
+    if (from === 'settings') {
+      await until(session, 'Settings', tap, ['cw-settings-open']);
+    }
+    await until(session, 'the file picker', () => Boolean(document.querySelector('[data-testid="cw-file-input"]')));
+    await session.eval(choose, { text: copyOf(source) });
+    await until(session, 'the restore question', tap, ['cw-file-confirm']);
+    await until(session, `set ${source.sets} restored`, `async db => { const { rows } = await (${stored})(db);
+      return rows.some(r => r.payload === ${JSON.stringify(source.row.payload)} && r.careerId === ${JSON.stringify(bad.careerId)}); }`, DB);
+    await until(session, 'the restored career', `() => (${screen})().open`);
+  }
+  const { rows } = await session.eval(stored, DB);
+  assert(rows.some(r => r.payload.includes(bad.payload) || holds(r.payload, bad.payload)), 'the unreadable career is gone from storage');
+  function holds(text, wanted) { try { return JSON.parse(text).career === wanted; } catch { return false; } }
+}
+
+// ---- the run ------------------------------------------------------------------------------------------------------
+const results = [];
+let failed = false;
+async function check(engine, phase, name, work) {
+  const at = Date.now();
+  try {
+    await work();
+    results.push({ engine, phase, name, result: 'PASS', ms: Date.now() - at });
+  } catch (error) {
+    failed = true;
+    const detail = String(error?.message ?? error).slice(0, 500);
+    results.push({ engine, phase, name, result: 'FAIL', ms: Date.now() - at, error: detail });
+    console.log(`FAIL ${engine} ${phase} ${name}: ${detail}`);
+  }
+}
+/** Runs the jobs over a few browser sessions of one engine; each job starts from emptied storage. */
+async function pool(driver, jobs) {
+  const queue = [...jobs];
+  const workers = await Promise.allSettled(Array.from({ length: Math.min(Number(options.sessions), queue.length) }, async () => {
+    const session = await driver.session();
+    try { while (queue.length) await queue.shift()(session); } finally { await session.close(); }
+  }));
+  // A lost browser session fails the run; the other sessions finish the queue where they can.
+  for (const worker of workers) if (worker.status === 'rejected') { failed = true; console.log(`FAIL browser session: ${worker.reason}`); }
+}
+
+// Three careers, each at a different point, with gear whose points are not whole numbers.
+const WRITE_FROM = ['0-8.json', '1-90.json', '2-130.json'];
+const written = [];
+const drivers = new Map();
+const timings = {};
+const phase = async (name, work) => {
+  if (!phases.has(name)) return;
+  const at = Date.now();
+  await Promise.all(engines.map(async engine => { const driver = drivers.get(engine); if (driver) await work(engine, driver); }));
+  timings[name] = Math.round((Date.now() - at) / 1000);
+};
+try {
+  for (const engine of engines) await check(engine, 'start', 'browser', async () => {
+    const driver = await launch(engine, options.driver, options['playwright-root']);
+    const session = await driver.session();
+    await session.close();
+    drivers.set(engine, driver);
+  });
+  await phase('open', (engine, driver) => pool(driver, [...careers.values()].map(source => session =>
+    check(engine, 'open', source.name, () => opens(session, source.row, source.clockMs)))));
+  await phase('write', (engine, driver) => pool(driver, WRITE_FROM.map(name => session =>
+    check(engine, 'write', name, async () => { written.push({ writer: engine, name, row: await writeSet(session, career(name)) }); }))));
+  if (phases.has('write')) {
+    written.sort((a, b) => `${a.writer} ${a.name}`.localeCompare(`${b.writer} ${b.name}`));
+    const at = Date.now();
+    await phase('write', (engine, driver) => pool(driver, written.map(made => session =>
+      check(engine, 'read', `${made.name} written by ${made.writer}`, () => opens(session, made.row, career(made.name).clockMs)))));
+    timings.read = Math.round((Date.now() - at) / 1000);
+    delete timings.write;
+  }
+  await phase('refuse', (engine, driver) => pool(driver, [
+    ...Object.entries(EDITS).map(([name, edit]) => session => check(engine, 'refuse', name, async () => {
+      const source = career('0-60.json'), bad = edit(source.row);
+      await refused(session, bad, source.clockMs);
+      const copy = await exportedCopy(session, bad);
+      if (out && name === 'cut file') for (const [w, h] of [[320, 568], [390, 664]]) await session.screenshot(join(out, `recovery-${engine}-${w}x${h}.png`), w, h);
+      if (name === 'cut file') await keptThroughRestores(session, bad, copy, career('0-12.json'), career('0-20.json'));
+    })),
+  ]));
+} finally {
+  for (const driver of drivers.values()) await driver.close();
+  server.close();
+}
+
+const summary = engines.map(engine => {
+  const mine = results.filter(r => r.engine === engine && r.phase !== 'start');
+  const count = name => { const all = mine.filter(r => r.phase === name); return all.length ? `${name} ${all.filter(r => r.result === 'PASS').length}/${all.length}` : ''; };
+  return `${drivers.get(engine)?.label ?? `${engine} (did not start)`}: ${['open', 'write', 'read', 'refuse'].map(count).filter(Boolean).join(', ')}`;
+});
+const expected = engines.reduce((total) => total + (phases.has('open') ? 27 : 0) + (phases.has('write') ? WRITE_FROM.length * (1 + engines.length) : 0) + (phases.has('refuse') ? Object.keys(EDITS).length : 0), 0);
+const ran = results.filter(r => r.phase !== 'start').length;
+if (ran !== expected) failed = true;
+const seconds = Math.round((Date.now() - started) / 1000);
+for (const line of summary) console.log(process.env.GITHUB_ACTIONS ? `::notice title=signed careers::${line}` : line);
+const verdict = `${failed ? 'FAIL' : 'PASS'}: ${results.filter(r => r.result === 'PASS' && r.phase !== 'start').length}/${expected} checks in ${seconds} s`;
+console.log(process.env.GITHUB_ACTIONS ? `::${failed ? 'error' : 'notice'} title=signed careers::${verdict}` : verdict);
+if (out) writeFileSync(join(out, 'report.json'), JSON.stringify({
+  verdict, seconds, dist, indexSha256: createHash('sha256').update(readFileSync(join(dist, 'index.html'))).digest('hex'),
+  written: written.map(made => ({ writer: made.writer, from: made.name, sets: read(made.row).sets, matchId: read(made.row).matchId })),
+  engines: summary, node: process.version, results,
+}, null, 1));
+process.exitCode = failed ? 1 : 0;

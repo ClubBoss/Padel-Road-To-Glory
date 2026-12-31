@@ -36,7 +36,7 @@ export async function deliver({ name, text }: { name: string; text: string }, sh
 const SENT: Record<Sent, string> = { shared: 'Copy made. Keep it where you will find it.', downloaded: 'Copy saved. Look in Downloads.', cancelled: '', again: 'The copy is ready. Tap Save a copy once more.' };
 
 /** Save the career to a file and bring it back. English only for now, like all new text. */
-export function CareerFile({ files, recovery = false }: { files: CareerFiles; /** The career on this phone does not open: only the way back is offered. */ recovery?: boolean }) {
+export function CareerFile({ files, recovery = false }: { files: CareerFiles; /** The career on this phone does not open: a copy of it as stored, or the way back from an earlier one. */ recovery?: boolean }) {
   const [busy, setBusy] = useState(false), [note, setNote] = useState<{ text: string; bad?: true }>();
   const [asked, setAsked] = useState<{ found: FoundCareer; now?: CareerGlance }>(), [before, setBefore] = useState<FoundCareer>();
   const [current, setCurrent] = useState<CareerGlance>();
@@ -83,14 +83,14 @@ export function CareerFile({ files, recovery = false }: { files: CareerFiles; /*
       <h3 tabIndex={-1}><ShieldCheck size={16} aria-hidden="true" />{files.trial ? 'Living home trial copy' : 'Career copy'}</h3>
       <span className="cw-file-scope">{files.trial ? 'Living trial' : 'Main career'}</span>
     </div>
-    <p className="cw-file-lead">{recovery ? 'Have a copy of your career in a file? Bring it back here.' : files.trial ? 'The trial is stored separately. Save a copy before changing phones or clearing browser data.' : 'Your career is stored on this device. Save a copy before changing phones or clearing browser data.'}</p>
+    <p className="cw-file-lead">{recovery ? 'Save a copy of the career stored here first. Have an earlier copy? Restore brings it back.' : files.trial ? 'The trial is stored separately. Save a copy before changing phones or clearing browser data.' : 'Your career is stored on this device. Save a copy before changing phones or clearing browser data.'}</p>
     {!recovery && current && <div className="cw-file-current" data-testid="cw-file-current">
       <small>On this device</small>
       <strong>{current.name}</strong>
       <span>{glanceLine(current)}</span>
     </div>}
     <div className="cw-file-row">
-      {!recovery && <button type="button" className="cw-file-save-btn" data-testid="cw-file-save" disabled={busy} onClick={() => void save()}><Download size={18} aria-hidden="true" />Save a copy</button>}
+      <button type="button" className="cw-file-save-btn" data-testid="cw-file-save" disabled={busy} onClick={() => void save()}><Download size={18} aria-hidden="true" />Save a copy</button>
       <button type="button" className="cw-file-open-btn" data-testid="cw-file-open" ref={open} disabled={busy} onClick={() => { origin.current = 'open'; picker.current?.click(); }}><FolderOpen size={18} aria-hidden="true" />Restore</button>
     </div>
     <p className="cw-file-compat" data-testid="cw-file-compat">
@@ -107,6 +107,7 @@ export function CareerFile({ files, recovery = false }: { files: CareerFiles; /*
         <div data-side="copy"><dt>From the copy</dt><dd><b>{asked.found.glance.name}</b><span>{glanceLine(asked.found.glance)}</span>{day(asked.found.glance.savedAt) && <small>Saved {day(asked.found.glance.savedAt)}</small>}</dd></div>
         {replaces && <div data-side="phone"><dt>On this phone</dt><dd><b>{replaces.name}</b><span>{glanceLine(replaces)}</span><small>{replaces.sets > 0 ? 'You can bring it back here later.' : 'No undo for a career with no sets. Save a copy first to keep it.'}</small></dd></div>}
       </dl>
+      {recovery && <p data-testid="cw-file-kept">The career that did not open stays stored in this browser.</p>}
       <div className="cw-file-row">
         <button type="button" data-testid="cw-file-cancel" disabled={busy} onClick={cancel}>Cancel</button>
         <button type="button" className="is-main" data-testid="cw-file-confirm" disabled={busy} onClick={() => void restore(asked.found)}>{replaces ? 'Replace' : 'Restore'}</button>

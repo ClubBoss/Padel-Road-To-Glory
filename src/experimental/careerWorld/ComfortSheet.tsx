@@ -26,6 +26,10 @@ export function ComfortSheet({ muted, files, trial, onSound, language, onMore, o
     node.querySelector<HTMLElement>('.cw-shop-close')?.focus({ preventScroll: true });
     return () => { node.close(); if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true }); };
   }, []);
+  function toCopy() {
+    const target = sheet.current?.querySelector<HTMLElement>('.cw-file h3');
+    target?.scrollIntoView({ block: 'start' }); target?.focus({ preventScroll: true });
+  }
   const flip = (what: Comfort) => { const next = { ...now, [what]: !now[what] }; setNow(next); writeComfort(next); applyComfort(next); if (what === 'buzz' && next.buzz) try { navigator.vibrate(18); } catch { /* Only a taste of it. */ } };
   const build = typeof __PADEL_BUILD_ID__ === 'string' ? __PADEL_BUILD_ID__.slice(0, 8) : '';
   return <dialog ref={dialog} className="x2-sheet-backdrop cw-settings-dialog" aria-modal="true" aria-labelledby="cw-comfort-title" onCancel={e => {
@@ -35,10 +39,7 @@ export function ComfortSheet({ muted, files, trial, onSound, language, onMore, o
     }} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
     <section className="x2-sheet cw-comfort" data-testid="cw-comfort" ref={sheet}>
       <header><h2 id="cw-comfort-title">Settings</h2>
-        {files && <button type="button" className="cw-backup-jump" data-testid="cw-comfort-backup" onClick={() => {
-          const target = sheet.current?.querySelector<HTMLElement>('.cw-file h3');
-          target?.scrollIntoView({ block: 'start' }); target?.focus({ preventScroll: true });
-        }}><Archive size={16} aria-hidden="true" />Backup</button>}
+        {files && <button type="button" className="cw-backup-jump" data-testid="cw-comfort-backup" onClick={toCopy}><Archive size={16} aria-hidden="true" />Backup</button>}
         <button type="button" className="cw-shop-close" aria-label="Close" onClick={onClose}><X size={22} aria-hidden="true" /></button></header>
       <h3 className="cw-settings-kicker">Display &amp; audio</h3>
       <div className="cw-settings-group">
