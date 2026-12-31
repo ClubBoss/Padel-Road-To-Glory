@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect,it } from 'vitest';
 import { freshArchive,type ArchiveCase,type ArchiveProgress,type ModelId } from '../bplus/archive';
-import { RarityKitRoom } from './RarityKitRoom';
+import { RarityKitRoom, rarityCollectionGoal, rarityDiscoveryText } from './RarityKitRoom';
+import { rarityPoolOdds } from '../bplus/rarityPool';
 import { RarityTargetReceipt, targetProgressHasGap } from './RarityTargetPresentation';
 
 // Unit-only visual fixtures; actual signed state is tested separately by the native authority.
@@ -59,4 +60,35 @@ it('explains an actual V7 shortfall without pretending every disabled case is a 
  expect(render({...v7,ppHalf:36},false)).not.toContain('Need ');
  expect(render({...v7,ppHalf:36},true)).toMatch(/data-testid="rk-buy-case">Open case · 18 PP/);
  expect(render({...v7,rarityPoolV1:6},false)).not.toContain('Need ');
+});
+
+it('uses the closest existing series of six visible slots, not a hidden sealed item or new reward',()=>{
+ const v7={...archive,rarityPoolV1:7 as const,owned:[favorite,other]};
+ const goal=rarityCollectionGoal(v7,[favorite]);
+ expect(goal?.series).toMatchObject({rarity:'common',complete:0,have:1});
+ expect(goal?.model).toMatchObject({slot:'shoes',rarity:'common'});
+ expect(rarityCollectionGoal({...v7,rarityPoolV1:6},[favorite])).toBeUndefined();
+ const collection=renderToStaticMarkup(<RarityKitRoom archive={v7} visibleCases={[owned]} disabled={false}
+  canBuy onBuyCase={()=>undefined} onEquip={()=>undefined} focusSlot="racket"/>);
+ expect(collection).toContain('data-testid="rk-next-series"');
+ expect(collection).toContain('Find Sprint Shoes');
+ expect(collection).toContain('aria-label="Series slots collected"');
+ expect(collection).not.toContain('1/108 collected');
+ expect(collection.indexOf('data-testid="rk-next-series"')).toBeLessThan(collection.indexOf('data-testid="rk-target-open"'));
+ expect(collection.indexOf('data-testid="rk-target-open"')).toBeLessThan(collection.indexOf('class="rk-grid"'));
+ expect(collection).toContain('Browse all models');
+ expect(collection).toContain('Choose slot');
+ const legacy=renderToStaticMarkup(<RarityKitRoom archive={archive} visibleCases={[owned]} disabled={false}
+  canBuy onBuyCase={()=>undefined} onEquip={()=>undefined} focusSlot="racket"/>);
+ expect(legacy).toContain('1/108 collected');
+ expect(legacy).not.toContain('data-testid="rk-next-series"');
+});
+
+it('describes exact natural rarity odds without promising a model, including the guaranteed next-case exclusion',()=>{
+ const v7={...archive,rarityPoolV1:7 as const};
+ const natural=rarityPoolOdds({cases:[]});
+ expect(rarityDiscoveryText('ultra',natural.ultra)).toEqual({label:'0.05% Ultra chance',note:'Next-case rarity chance, not this exact model.'});
+ const pity=rarityPoolOdds({...v7,cases:Array.from({length:29},()=>owned)});
+ expect(rarityDiscoveryText('common',pity.common)).toEqual({label:'0% Common chance',note:'Not available in the next case: the Legendary+ guarantee is active.'});
+ expect(rarityDiscoveryText('legendary',pity.legendary).label).toBe('99.95% Legendary chance');
 });
