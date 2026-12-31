@@ -28,6 +28,7 @@ import { LESSONS, lessonById, lessonOpen, type LessonId } from './lessons';
 import { validReturnStreak, type ReturnStreak } from './returnStreak';
 import { dailyDay, dailyOpen, readCourtFacts, rollDaily, settleDaily, validDaily, validWeeklyReturn, type WeeklyReturn, type CourtFacts, type DailyBlock } from './daily';
 import { rivalKey, worldIdOf } from './rivalIdentity';
+import { advanceSportMastery, markKinds, sportMasteryEnrolled, validSportMastery, type SportMastery, type MasteryKind } from './sportMastery';
 
 /**
  * Career World TEST. One isolated block (`inc.world`) that remembers what the career used to forget: how each set
@@ -111,6 +112,8 @@ export type WorldBlock = {
   returnStreakV1?: ReturnStreak;
   /** New ordinary enrollment only, written at creation, never inferred on reload/import. */
   returnStreakEnrolledV1?: 1;
+  /** Recognition-only D02 track; only a verified settled set may write marks. */
+  sportMasteryV1?: SportMastery;
 };
 /** A set worth remembering with one partner. */
 export type PairSet = readonly [seq: number, rival: string, won: 0 | 1, gamesFor: number, gamesAgainst: number];
@@ -185,9 +188,11 @@ function setPath(h: Host, fact: SetFact): SetPath | undefined {
 }
 /** Point events exist only inside the settlement that verified them, so they are handed over by record identity. */
 const forms = new WeakMap<LiveMatchRecord, SetForm>(), courts = new WeakMap<LiveMatchRecord, CourtFacts>();
+const masteryProof = new WeakMap<LiveMatchRecord, readonly MasteryKind[]>();
 export const rememberSetForm = (record: LiveMatchRecord, points: readonly LivePoint[]) => {
   forms.set(record, readSetForm(points));
   courts.set(record, readCourtFacts(points));
+  masteryProof.set(record, markKinds(points));
   rememberNetTime(record.matchId, points as readonly (LivePoint & { net?: NetTime })[]);
   rememberDiagnosis(record, points as readonly (LivePoint & { net?: NetTime })[]);
   rememberLuck(record.matchId, (points as readonly (LivePoint & { luck?: readonly OwnLuck[] })[]).flatMap(p => p.luck ?? []));
@@ -256,6 +261,14 @@ export function settleWorld(h: Host, world: WorldBlock, renownRank: number, prio
   const guests = settleGuest(world, fact);
   if (guests) next = { ...next, guests };
   const form = h.result?.record ? forms.get(h.result.record) : undefined;
+  // Mark only the exact current verified competitive Live set, not a replay, a
+  // reconstructed history or a career not enrolled at creation. Each BO3 leg settles as its
+  // own sequence; there is no separate final-completion increment.
+  if (sportMasteryEnrolled(d) && fact.live && !fact.veteran && world.seq === fact.seq - 1 && h.result?.record && !d.sportResearch && !d.trialPartner) {
+    const proof = masteryProof.get(h.result.record);
+    const mastery = proof && advanceSportMastery(world.sportMasteryV1, fact.seq, proof);
+    if (mastery) next = { ...next, sportMasteryV1: mastery };
+  }
   next = { ...next, ...rememberMoments(world, known, d, path?.[1], form) };
   const met = d.world?.rivals && Object.hasOwn(d.world.rivals, known.rival) ? d.world.rivals[known.rival]!.played : 0;
   const title = firstTitleHere(h, fact, prior);
@@ -357,6 +370,7 @@ export function validWorld(raw: unknown, matchSeq = Number.MAX_SAFE_INTEGER): ra
   if (w.returnStreakEnrolledV1 !== undefined && (w.returnStreakEnrolledV1 !== 1 || w.returnStreakV1 === undefined)) return false;
   if (w.returnStreakV1 !== undefined && !validReturnStreak(w.returnStreakV1, w.seq)) return false;
   if (w.weeklyActivityV1 !== undefined && !validWeeklyReturn(w.weeklyActivityV1, w.seq)) return false;
+  if (w.sportMasteryV1 !== undefined && !validSportMastery(w.sportMasteryV1, w.seq)) return false;
   if (w.ambition !== undefined && (typeof w.ambition !== 'string' || w.ambition.length > 80)) return false;
   if (!validMoments(w) || w.crown !== undefined && !validCrown(w.crown, w.seq) || w.guests !== undefined && !validGuests(w.guests, w.crown?.n ?? 0)) return false;
   if ((w.deals !== undefined && !validDeals(w.deals, w.seq)) || (w.things !== undefined && !validThings(w.things, w.deals))) return false;

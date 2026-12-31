@@ -1,0 +1,15 @@
+.cw-mastery-gain {
+ display:flex;align-items:center;gap:7px;min-width:0;padding:4px 8px;
+ border-radius:8px;background:#173b36;color:#c9f6df;line-height:1.2;
+}
+.cw-mastery-gain>svg {flex:0 0 17px;color:#a9e5c5}
+.cw-mastery-gain>span{display:flex;align-items:baseline;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;flex:1;min-width:0}
+.cw-mastery-gain strong{font:750 13px/1.15 var(--cn-body,system-ui,sans-serif)}
+.cw-mastery-gain small{font:600 11px/1.1 var(--cn-body,system-ui,sans-serif);color:#c4e2d8}
+.cw-mastery-track{display:grid;grid-template-columns:24px minmax(0,1fr);gap:9px;align-items:start;margin-block:5px 8px;padding:12px;border:1px solid #6b9d8c80;border-radius:10px;background:#183531;color:#e6f2e8}
+.cw-mastery-track>svg {color:#a9e5c5}
+.cw-mastery-track header{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px}
+.cw-mastery-track header b{font-size:12px;color:#a9e5c5}
+.cw-mastery-track progress{display:block;width:100%;height:7px;margin-block:8px 4px;accent-color:#8dd8b1}
+.cw-mastery-track small{font-size:12px;color:#c7e3da}
+.cw-mastery-track p{margin:6px 0 0;font-size:12px;color:#c7e3da;line-height:1.35}

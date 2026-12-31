@@ -1,7 +1,10 @@
 import { expect,it } from 'vitest';
 import { createDelta } from '../w19/deltaEngine';
 import { freshWorldBlock, rememberRival, type SetFact } from './model';
-import { resultRecognition } from './resultRecognition';
+import { firstSetContribution, resultRecognition } from './resultRecognition';
+import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
+import type { LiveMatchRecord } from '../liveSettlement/record';
+import type { TickInput } from '../livePractice/simulation';
 import type { DeltaState } from '../w19/deltaEngine';
 const fact:SetFact={seq:7,live:true,rival:'Nora & Sam',won:true,gamesFor:3,gamesAgainst:1,champion:false,ranked:false,veteran:false,partner:'partner_mateo',plan:'balanced'};
 function fixture(f=fact){
@@ -42,4 +45,21 @@ it('acknowledges actual positive diversity and earned turnaround/skill; never as
  expect(resultRecognition(s,memoryWorld,fact)).toEqual({kind:'turnaround',title:'What a turnaround',detail:'Nora & Sam · 3–1'});
  expect(resultRecognition(s,{...world,moments:[['run-5',fact.seq]]},fact)?.kind).toBe('record-run');
  expect(resultRecognition(s,{...world,moments:[['skill-clean',fact.seq]]},fact)?.kind).toBe('clean-play');
+});
+
+it('reports only recorded player input in the exact credited first live encounter',()=>{
+  // Predicate fixture, not a signed result: native settled records are checked separately.
+  const state={...createDelta(1000),matchSeq:1,wins:1};
+  const slot=`${state.athlete.createdAtMs}:delta:1`,rival='Mia & Leo',credit='settled-first';
+  const record=(inputs:TickInput[])=>({matchId:credit,scale:CONVERGENCE_SCALE,slot,setup:{seq:1,seed:slot,rivalName:rival,frontierIndex:0,champion:false,unifiedAlphaV1:1},attempts:[{inputs}]} as unknown as LiveMatchRecord);
+  const show=(inputs:TickInput[])=>firstSetContribution(state,rival,record(inputs),credit);
+  expect(show([])).toBeUndefined();
+  expect(show([{tick:1,move:null,racket:{held:false}}])).toBeUndefined();
+  expect(show([{tick:1,move:{x:0,z:0}}])).toBeUndefined();
+  expect(show([{tick:1,move:{x:0.5,z:0}}])).toBe('You took over movement.');
+  expect(show([{tick:1,move:null,racket:{held:true}}])).toBe('You tried manual racket control.');
+  expect(show([{tick:1,move:null,racket:{held:true},aim:{x:0.5,y:-0.5}}])).toBe('You tried your own aim.');
+  expect(firstSetContribution(state,rival,record([{tick:1,move:{x:0.5,z:0}}]),'wrong')).toBeUndefined();
+  expect(firstSetContribution({...state,matchSeq:2},rival,record([{tick:1,move:{x:0.5,z:0}}]),credit)).toBeUndefined();
+  expect(firstSetContribution(state,'Inez & Dani',record([{tick:1,move:{x:0.5,z:0}}]),credit)).toBeUndefined();
 });
