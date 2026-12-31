@@ -9,6 +9,7 @@ import { gearGuidance,earnedGearRoute,type RewardRoute } from '../livingHome/gea
 import { readiness,stageAsk } from '../livingHome/demands';
 import { crownCall } from './crown';
 import { LIST_MARK,listDue,pairList } from './ladder';
+import { worldMastery } from './worldRivalReadout';
 import { arenaStep } from './arenaStep';
 import { CUP_CHAIN,seasonEvents,type SeasonSources,type SeasonEventId } from './season';
 import type { WorldBlock } from './model';
@@ -81,10 +82,11 @@ function listStep(d:DeltaState,world:WorldBlock|undefined,waiting:HorizonGoal,wa
   // The Match projection owns eligibility, including profile, active events and current title priority.
   if(!row || offer?.list!==row.no || offer.rivalName!==row.pair.name)return;
   // A set of the list does not count for the Crown, so the bar is the list's own next mark of ten.
-  const from=row?Math.floor(pairList(d,world)!.beaten/LIST_MARK)*LIST_MARK:0;
+  const list=pairList(d,world)!;
+  const from=Math.floor(list.beaten/LIST_MARK)*LIST_MARK;
   return row&&{...waiting,id:`list-${waiting.id}`,title:line(`Next on your list: ${row.pair.name}`),choice:{kind:'call'},pair:row.pair.name,
-    from,have:pairList(d,world)!.beaten,need:Math.min(row.of,from+LIST_MARK),
-    brings:line(`Pair ${row.no} of ${row.of} · Crown challenger in ${wait} set${wait===1?'':'s'}`)};
+    from,have:list.beaten,need:Math.min(row.of,from+LIST_MARK),
+    brings:line(`${d.archive?.rarityPoolV1===7 ? worldMastery(row)??'World rivals' : `Pair ${row.no} of ${row.of}`} · Crown challenger in ${wait} set${wait===1?'':'s'}`)};
 }
 
 /** Another lawful set while the list leads: a rivalry to answer or a book still open. Only offered beside a list step. */
@@ -142,7 +144,7 @@ export function roadGuide(d:DeltaState,world:WorldBlock|undefined,ctx:RoadGuideC
       if(advice?.kind==='upgrade')return {...base,gearSlot:advice.slot,brings:line(`Upgrade your ${advice.slot} · +${advice.gain} kit points`)};
       if(advice?.kind==='case'){
         if(advice.route)return awardRoute(advice.route,{...base,brings:line(`Case: ${advice.balance}/${advice.price} PP`)});
-        return {...base,brings:line(`Current series case: ${advice.balance}/${advice.price} PP`)};
+        return {...base,brings:line(`${d.archive?.rarityPoolV1===7?'Sport':'Current series'} case: ${advice.balance}/${advice.price} PP`)};
       }
       return base;
     }

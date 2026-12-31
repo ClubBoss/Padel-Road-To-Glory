@@ -78,3 +78,14 @@ it('makes actual title rivals visible in history without inflating the ordinary 
   expect(html.match(/data-testid="cn-title-rival-\d"/g)).toHaveLength(2);
   expect(rivalBook(c.state,c.world).some(p=>p.name==='Inez & Dani')).toBe(false);
 });
+
+it('gives recorded outcomes and dates room in the English rival timeline without repeating the pair art', () => {
+  const c = career({}, { rivals: { 'Mia & Leo': memory() } });
+  const page = rivalPage('Mia & Leo', c)!;
+  expect(page.sets.map(s => s.moment)).toEqual([{ caption: 'First meeting · Hardest loss', when: 'Set 2' }, { caption: 'Best win · Last set', when: 'Set 9' }]);
+  const html = renderToStaticMarkup(<AlbumPage page={page} art={null} state={c.state} world={c.world} onClose={()=>{}} ru={false} />);
+  expect(html).toContain('data-rival-timeline="true"');
+  expect(html).toContain('Lost</small>');
+  expect(html).toContain('Won</small>');
+  expect(html.match(/Mia &amp; Leo/g)).toHaveLength(1);
+});

@@ -27,13 +27,16 @@ export function AlbumPage({ page, art, state, world, record, titleArt, onClose, 
   useEffect(() => { if (state.matchSeq !== at.current) onClose(); });
   const all = page.rival ? recordedSets(state, page.rival) : undefined, mentor = page.mentor === undefined ? undefined : clubMentor(page.mentor, ru);
   const replay = record && page.sets.length > 0 && page.seq !== undefined && record.setup.seq === page.seq ? record : undefined, next = page.next;
+  const timeline = !ru && page.kind === 'rival' && page.sets.length > 0 && page.sets.every(s => s.moment);
   return <dialog ref={dialog} className="x2 cw-page" data-career-world data-testid="cw-album-page" data-kind={page.kind} aria-labelledby={title} onCancel={e => { if (e.target === e.currentTarget) { e.preventDefault(); onClose(); } }} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
     <div className="cw-page-in">
       <button type="button" className="cw-page-x" ref={closeButton} aria-label={t('Close', 'Закрыть')} onClick={onClose}><X size={20} aria-hidden="true" /></button>
       <div className="cw-page-art">{art}</div>
       <h2 id={title}>{l(page.title).split(': титул')[0]!.split(': club title')[0]}</h2>
-      {page.seq !== undefined && <small>{setLabel(world, page.seq, ru)}</small>}
-      {page.sets.length > 0 && <ol className="cw-page-sets">{page.sets.map((s, i) => <li key={i} data-won={s.won || undefined}><X3PairArt name={s.rival} /><span>{s.label && <small>{l(s.label)}</small>}<strong>{s.rival}</strong></span><b className="x2-num">{s.score}</b></li>)}</ol>}
+      {timeline ? <small>Rival history</small> : page.seq !== undefined && <small>{setLabel(world, page.seq, ru)}</small>}
+      {page.sets.length > 0 && <ol className="cw-page-sets" data-rival-timeline={timeline || undefined}>{page.sets.map((s, i) => <li key={i} data-won={s.won || undefined}>{timeline && s.moment
+        ? <><span><strong>{s.moment.caption}</strong><small>{s.moment.when}</small></span><span className="cw-rival-set-result"><b className="x2-num">{s.score}</b><small>{s.won ? 'Won' : 'Lost'}</small></span></>
+        : <><X3PairArt name={s.rival} /><span>{s.label && <small>{l(s.label)}</small>}<strong>{s.rival}</strong></span><b className="x2-num">{s.score}</b></>}</li>)}</ol>}
       {mentor?.face.src && <p className="cw-page-fact"><img className="cw-face" src={mentor.face.src} alt="" width={40} height={40} /><strong>{mentor.face.name}</strong></p>}
       {page.tally && <div className="cw-page-fact" data-testid="cw-pair-tally"><Versus won={page.tally[0]} lost={page.tally[1]} label={t(`Together: ${page.tally[0]}–${page.tally[1]}`, `Вместе: ${page.tally[0]}–${page.tally[1]}`)} /></div>}
       {page.titles && page.titles.length > 0 && titleArt && <div className="cw-page-titles" data-testid="cw-pair-titles">{page.titles.map(id => <span key={id} role="img" aria-label={l(titleName(id))}>{titleArt(id)}</span>)}</div>}

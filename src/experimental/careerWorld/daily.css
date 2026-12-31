@@ -118,3 +118,14 @@
 .cw-task-pp svg,.cw-pp-receipt strong { flex:none; }
 .x2 p.cw-task-chip.cw-pp-receipt { color:var(--x2-gold,#efcf74); font-weight:650; }
 .cw-pp-receipt span { flex:0 1 auto; min-width:0; white-space:normal; overflow-wrap:anywhere; }
+
+/* V7 weekly checkpoints: align the task target and the coin reward vertically.
+   Do not let "PP" orphan on a third line on narrow phones. */
+.cw-week-marks[data-pp] li {
+  display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center;
+  align-content: center; min-width: 0; gap: 2px; padding: 5px 2px;
+}
+.cw-week-marks[data-pp] li b { white-space: nowrap; gap: 3px; }
+.cw-week-marks[data-pp] li b small { font-size: 12px; font-weight: 500; }
+.cw-week-mark-reward { display: inline-flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; }
+.cw-week-mark-reward:has(svg) { color: var(--x2-gold, #f1d477); font-weight: 700; }

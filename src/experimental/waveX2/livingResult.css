@@ -499,12 +499,28 @@
 .x2-contact-review { display: grid; gap: 8px; margin-block: 12px; }
 .x2-contact-review-controls { display: flex; flex-wrap: wrap; gap: 6px; }
 .x2-contact-review-controls button { min-height: 44px; }
-.x2-contact-review-controls button[aria-pressed="true"] { outline: 1px solid currentColor; outline-offset: -2px; }
-.x2-contact-review-figure { display: flex; align-items: center; gap: 10px; }
-.x2-contact-review-court { flex: 0 1 100px; display: block; min-width: 0; width: 100px; max-width: 37%; height: auto; }
-.x2-contact-review-pair { list-style: none; padding: 0; margin: 5px 0 0; font-size: .85em; }
+.x2-contact-review .x2-contact-review-controls .x2-btn.is-quiet[aria-pressed="true"] {
+  color: #f9df83; background: #17303b; border-color: #f9df83;
+  box-shadow: 0 2px 0 #997137; outline: 2px solid #f9df83; outline-offset: -2px;
+}
+.x2-contact-review-figure {
+  display: grid; grid-template-columns: minmax(84px, 34%) minmax(0, 1fr);
+  align-items: start; gap: 8px 10px;
+}
+.x2-contact-review-court { display: block; min-width: 0; width: 100%; height: auto; }
+.x2-contact-review-pair { list-style: none; padding: 0; margin: 8px 0 0; font-size: .9em; }
+.x2-contact-review-pair li { display: flex; align-items: center; gap: 6px; margin-top: 4px; line-height: 1.25; }
+.x2-contact-review-key {
+  display: inline-grid; place-content: center; flex: none; width: 18px; height: 18px;
+  border-radius: 50%; border: 1px solid currentColor; font-weight: 700;
+}
 .x2-contact-review-caption { min-width: 0; overflow-wrap: anywhere; }
 .x2-contact-review-caption p { margin: 6px 0 0; }
+.x2-contact-review-caption .x2-contact-review-event { margin-top: 0; }
+.x2-contact-review-technique { line-height: 1.35; }
+.x2-contact-review-technique strong { color: #f9df83; }
+.x2-contact-review-speed { display: block; margin-top: 4px; }
+.x2-contact-review-note { grid-column: 1 / -1; }
 
 /* Selective Antigravity reward atmosphere: the signed receipt remains the authority. */
 .living-result-top[data-reward-accent] {

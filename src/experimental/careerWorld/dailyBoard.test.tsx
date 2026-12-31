@@ -86,3 +86,19 @@ it('retains drill path when there is no near-complete cumulative task; partial s
   const actionFor=(row:DailyRow):DailyAction=>({kind:row.k,label:'Existing route',detail:'Real task',nearCompletion:true,open:()=>{}});
   expect(chooseDailyAction(b,actionFor)?.kind).toBe('drills');
 });
+
+it('puts V7 weekly task targets and actual PP availability in separate readable labels', () => {
+  const b = board([]);
+  const html = markup(<DailyList board={b} canSwap={() => false} onSwap={() => {}} bonus={{
+    daily:true, marks:0, big:false, streaks:1, pendingDaily:false, pendingPP:0,
+  }}/>);
+  expect(html).toContain('data-pp="true"');
+  expect(text(html)).toContain('4 tasksDone');
+  expect(text(html)).toContain('8 tasks+1 PP');
+  expect(text(html)).toContain('12 tasks+1 PP');
+  expect(html).not.toContain('tasks · +1 PP');
+  const paid = markup(<DailyList board={b} canSwap={() => false} onSwap={() => {}} bonus={{
+    daily:true, marks:1, big:false, streaks:1, pendingDaily:false, pendingPP:0,
+  }}/>);
+  expect(text(paid)).toContain('4 tasks+1 PP');
+});
