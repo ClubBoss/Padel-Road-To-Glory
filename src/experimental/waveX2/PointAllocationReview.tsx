@@ -154,9 +154,9 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTec
     </div>
     <div className="legacy-point-actions">
       <button type="button" data-testid="allocate-confirm" aria-describedby={detailId} onClick={onInvest}>Invest 1 point in {name}</button>
+      <button type="button" data-testid="allocate-keep" onClick={onKeep}>Keep point</button>
       {sportingChoice && reviewRush && <button type="button" data-testid="allocate-review-net-rush" onClick={event=>reviewRush(event.currentTarget)}>Review Net Rush for Live</button>}
       {sportingChoice && techniqueAlternative && <button type="button" data-testid="allocate-review-technique" onClick={onReviewTechnique}>Review Soft Angle for Live</button>}
-      <button type="button" data-testid="allocate-keep" onClick={onKeep}>Keep point</button>
     </div>
     {(choice.comparison || (!sportingChoice && (reviewRush || techniqueAlternative)) || rushTierGain) && <details className="r9-sp-breakdown">
       <summary>Base, rank &amp; gear</summary>

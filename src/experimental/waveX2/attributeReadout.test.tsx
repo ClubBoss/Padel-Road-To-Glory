@@ -11,7 +11,9 @@ import { nextLevelCourt, TrainingReward } from '../livingHome/TrainingGains';
 import type { DeltaState } from '../w19/deltaEngine';
 import { AthleteStrip } from './AthleteStrip';
 import { attributeReadout, courtShift, courtShifts, shiftLine } from './attributeReadout';
-import { pointAllocationPreview } from './PointAllocationReview';
+import { PointAllocationReview, pointAllocationPreview } from './PointAllocationReview';
+import { LegacyAthlete } from './LegacyAthlete';
+import { NoirDevelopment } from '../athleteMastery9/noirDevelopmentContext';
 
 /** Signed careers of the audit set: four sets in, and late after the Crown. Read only. */
 const signed = (name: string): { state: DeltaState; rpg: RpgState } => {
@@ -60,6 +62,25 @@ describe('a point and a level say only what the court shows', () => {
     // Points lean the athlete toward the chosen quality: a visible loss elsewhere is marked as a loss.
     for (const s of preview.shifts.slice(1)) expect(s.better).toBe(false);
   });
+  it('puts the choice to keep the point before secondary technique reviews', () => {
+    const choice = pointAllocationPreview(early.rpg, early.state, 'agility', true)!;
+    const noop = () => undefined;
+    const html = renderToStaticMarkup(<PointAllocationReview choice={choice} compact sportingChoice netRush t={en=>en}
+      onInvest={noop} onKeep={noop} onReviewNetRush={noop} onReviewTechnique={noop}/>);
+    expect(html).toContain('allocate-review-net-rush');
+    expect(html).toContain('allocate-review-technique');
+    expect(html.indexOf('allocate-confirm')).toBeLessThan(html.indexOf('allocate-keep'));
+    expect(html.indexOf('allocate-keep')).toBeLessThan(html.indexOf('allocate-review-net-rush'));
+    expect(html.indexOf('allocate-keep')).toBeLessThan(html.indexOf('allocate-review-technique'));
+  });
+  it('explains how XP, Living Endurance and gear differ without hiding the reference', () => {
+    const html = renderToStaticMarkup(<NoirDevelopment.Provider value={true}><LegacyAthlete rpg={late.rpg} delta={late.state}
+      ru={false} disabled={false} directEarthTraining act={()=>undefined}/></NoirDevelopment.Provider>);
+    expect(html).toContain('data-testid="cn-attr-readout-help">Home drills raise base Power, Agility and Control. Athlete XP earns skill points.');
+    expect(html).toContain('Endurance Lv 12 and 18 also grant ★.');
+    expect(html).toContain('Gear never adds ★.');
+    expect(html).toContain('Court numbers are a reference shot.');
+  });
   it('claims no court change where nothing is visible', () => {
     const me = ordinaryAthlete(early.state, early.rpg);
     expect(courtShift('control', me, me)).toBeUndefined();
@@ -89,7 +110,7 @@ describe('a finished training', () => {
     const rpg = early.rpg, html = sheet({ rpg, match: { rival: 'Inez & Dani', open: () => undefined } });
     const shift = courtShift('power', ordinaryAthlete({ ...state, athlete: { ...state.athlete, axes: { ...state.athlete.axes, power: 4 } } }, rpg), ordinaryAthlete(state, rpg))!;
     expect(html).toContain(`Power 4 → ${state.athlete.axes.power}`);
-    expect(html).toContain(shiftLine(shift));
+    expect(html).toContain('Today’s setup: '+shiftLine(shift));
     expect(html).toContain('Match setup · Inez &amp; Dani');
   });
   it('keeps to levels where the court numbers are not known, as in the Home sheet', () => {

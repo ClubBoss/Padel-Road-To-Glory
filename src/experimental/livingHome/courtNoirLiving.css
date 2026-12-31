@@ -181,3 +181,14 @@
 .x2[data-court-noir] [data-cn-living-training] .cn-lh-reward .cn-lh-try { border:1px solid var(--cn-line); border-radius:10px; background:none; color:var(--cn-text); font:700 14px/1.2 var(--cn-body); }
 @keyframes cn-lh-earned { from { transform:translateY(6px) scale(.97); opacity:.35; } to { transform:none; opacity:1; } }
 @media (prefers-reduced-motion: reduce) { .x2[data-court-noir] [data-cn-living-training] .cn-lh-reward { animation:none; } }
+
+/* A one-attribute receipt fits the narrow Training fold without shrinking the Match setup hit target. */
+@media (max-width: 350px) {
+  .x2[data-court-noir] [data-cn-living-training] .cn-lh-reward[data-single] { grid-template-columns: minmax(0,1fr) auto; align-items:center; padding:7px 9px; gap:4px; }
+  .x2[data-court-noir] [data-cn-living-training] .cn-lh-reward[data-single] > p { grid-column:2; grid-row:1; font-size:11px; gap:4px; }
+  .x2[data-court-noir] [data-cn-living-training] .cn-lh-reward[data-single] .cn-lh-gain { display:contents; }
+  .x2[data-court-noir] [data-cn-living-training] .cn-lh-reward[data-single] .cn-lh-gain strong { grid-column:1; grid-row:1; font-size:18px; gap:4px; }
+  .x2[data-court-noir] [data-cn-living-training] .cn-lh-reward[data-single] .cn-lh-gain :is(span,small),
+  .x2[data-court-noir] [data-cn-living-training] .cn-lh-reward[data-single] > button { grid-column:1/-1; }
+  .x2[data-court-noir] [data-cn-living-training] .cn-lh-reward[data-single] .cn-lh-gain span { font-size:12.5px; }
+}

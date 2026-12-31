@@ -32,20 +32,20 @@ export function nextLevelCourt(state: DeltaState, rpg: RpgState, axis: LivingAxi
   return shift ? shiftLine(shift) : 'Next level: no visible court change';
 }
 
-/** The last training that raised something, as the reward it was: the levels, what they move on court, and where to use it. */
+/** The last training levels and their reference court effect with the current athlete setup, not a historic court measurement. */
 export function TrainingReward({ state, note, court, needed, line, primary = false }: {
   state: DeltaState; note: TrainingNote; court?: TrainingCourt; needed?: Readonly<{ axis: LivingAxis; target: number }>;
   /** "Push-ups, 12 min" */ line: string;
   /** Resting: nothing to train, so the next set is the one thing to do. */ primary?: boolean;
 }) {
   const drill = drillOf(note.drill)!, gains = drill.axes.flatMap((axis, i) => note.to[i]! > note.from[i]! ? [{ axis, from: note.from[i]!, to: note.to[i]! }] : []);
-  return <div className="cn-lh-reward" data-testid="cn-lh-reward">
+  return <div className="cn-lh-reward" data-testid="cn-lh-reward" data-single={gains.length === 1 || undefined}>
     <p data-testid="lh-last"><Check size={15} aria-hidden="true" />{line}</p>
     {gains.map(({ axis, from, to }) => {
       const shift = court && levelShift(state, court.rpg, axis, from, to);
       return <div key={axis} className="cn-lh-gain" data-axis={axis}>
         <strong className="x2-num"><TrendingUp size={17} aria-hidden="true" />{`${AXIS_WORD[axis]} ${from} → ${to}`}</strong>
-        {shift && <span className="x2-num" data-testid={`reward-court-${axis}`}>{shiftLine(shift)}</span>}
+        {shift && <span className="x2-num" data-testid={`reward-court-${axis}`}>Today’s setup: {shiftLine(shift)}</span>}
         {needed?.axis === axis && <small>{`Title goal: Lv ${needed.target}`}</small>}
       </div>;
     })}

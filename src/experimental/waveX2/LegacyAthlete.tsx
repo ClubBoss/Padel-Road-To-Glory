@@ -100,6 +100,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
   const savedShifts = savedPoint && pendingPoint
     ? courtShifts(savedPoint.axis, ordinaryAthlete(delta, pendingPoint.before), ordinaryAthlete(delta, rpg)) : [];
   const court = noir ? attributeReadout(delta, rpg) : undefined;
+  const permanentHelp = 'Athlete XP earns skill points. Points and Mastery add ★ ranks to unlock techniques. ' + (delta.livingV1 ? 'Endurance Lv 12 and 18 also grant ★. ' : '') + 'Gear never adds ★. Court numbers are a reference shot.';
   const backToMatch = savedPoint && matchReturn ? preparedReturn ?? matchReturn : undefined;
   // Passive clock ticks are deliberately not part of the key: the reviewed rank,
   // point budget, technique and worn kit stay valid only while these inputs match.
@@ -279,11 +280,11 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
       </button>
       {canReturnToPractice && <small data-testid="road15-focus-practice-route">Match preparation → Tactics &amp; match notes → {practiceNames.map(name=>'Focus on '+name).join(' / ')} when offered. No match starts here.</small>}
     </div>}
-    <small className={noir ? 'cn-attr-footnote' : undefined}>{noir ? '★ ranks unlock techniques. Levels and gear never add ★. Numbers above are one reference shot.' : <>{!showQuickPrep && t('Base + kit. ', 'База + экипировка. ')}{t('Athlete XP earns points; Career XP is separate. Drills cost no points.', 'Очки даёт XP атлета, не XP карьеры. Тренировки очков не тратят.')}</>}</small>
+    <small className={noir ? 'cn-attr-footnote' : undefined}>{noir ? permanentHelp : <>{!showQuickPrep && t('Base + kit. ', 'База + экипировка. ')}{t('Athlete XP earns points; Career XP is separate. Drills cost no points.', 'Очки даёт XP атлета, не XP карьеры. Тренировки очков не тратят.')}</>}</small>
     <div className="legacy-athlete-help">
     {directEarthTraining && <details>
       <summary>{noir ? 'How stats & gear work' : t('What changes on court?', 'Что меняется на корте?')}</summary>
-      {noir && <p>Home drills raise base Power, Agility and Control. Skill points and mastery training add permanent development ranks. Development ranks qualify techniques and affect ordinary Live; gear adds court benefits, not technique ranks.</p>}
+      {noir && <p data-testid="cn-attr-readout-help">Home drills raise base Power, Agility and Control. {permanentHelp}</p>}
       <dl className="max-legacy-effects">
         <div><dt>{t('Power','Сила')}</dt><dd>{t('Pace on harder shots.','Скорость сильных ударов.')}</dd></div>
         <div><dt>{t('Agility','Ловкость')}</dt><dd>{t('Movement and reach.','Движение и радиус.')}</dd></div>
