@@ -92,11 +92,7 @@ jobs:
   # in each engine reads in the others, edited saves stay closed and untouched.
   signed-careers:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        coop: [with, without]
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -115,20 +111,13 @@ jobs:
           download=$!
           node "$cli" install-deps chromium firefox webkit
           wait "$download"
-      - name: TEMPORARY diagnosis, six runs with and without Cross-Origin-Opener-Policy
+      - name: Signed careers across Chromium, Firefox and WebKit
         run: |
-          if [ "${{ matrix.coop }}" = without ]; then sed -i '/Cross-Origin-Opener-Policy/d' dist-release/_headers; fi
-          grep -c Cross-Origin dist-release/_headers || true
-          failed=0
-          for i in 1 2 3 4 5 6; do
-            node scripts/qa/signed-career-cross-engine.mjs --driver playwright \
-              --playwright-root "$RUNNER_TEMP/padel-browser" --out artifacts/signed-careers || failed=$((failed+1))
-          done
-          echo "::notice title=diagnosis::coop=${{ matrix.coop }} failed runs $failed of 6"
-          test "$failed" = 0
+          node scripts/qa/signed-career-cross-engine.mjs --driver playwright \
+            --playwright-root "$RUNNER_TEMP/padel-browser" --out artifacts/signed-careers
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: signed-careers-evidence-${{ matrix.coop }}
+          name: signed-careers-evidence
           path: artifacts/signed-careers
           if-no-files-found: error
