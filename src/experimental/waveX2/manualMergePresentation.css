@@ -47,3 +47,19 @@
 .cw-merge-prize>.mm-claim {border:0;padding:0;background:none;width:100%}
 .cw-merge-prize .mm-celebrate-art,.cw-merge-prize [data-testid=mm-upgrade-skip] {display:none}
 .cw-merge-prize .mm-celebrate>strong {font-size:21px}
+
+/* Preview uses the same real kit points as the saved upgrade receipt. */
+.mm-preview {display:flex;align-items:center;gap:5px 8px;flex-wrap:wrap;padding:5px 0;border-top:1px solid #72928655}
+.mm-preview>strong{display:inline-flex;align-items:center;gap:4px;color:#f6d88c;font-size:13px;white-space:nowrap}
+.mm-preview>span{margin-inline-start:auto;color:#c5d5cb;font-size:11px}
+.mm-preview-gains{flex-basis:100%;display:flex;flex-wrap:wrap;gap:5px}
+.mm-preview-gains>span{display:inline-flex;align-items:center;gap:4px;border-radius:6px;background:#203e39;color:#bce5cd;padding:4px 6px;font-size:12px;white-space:nowrap}
+.mm-preview-gains>span[data-axis=power]{color:#ffab8e}
+.mm-preview-gains>span[data-axis=agility]{color:#8ee2ce}
+.mm-preview-gains>span[data-axis=control]{color:#94d9ff}
+
+/* The preview replaces the redundant readiness banner and 'every copy' filler;
+ * it does not push the item title or actual upgrade below the fold. */
+.mm-claim[data-preview=true] .mm-meter[data-ready]>small{display:none}
+.mm-claim[data-preview=true] .mm-preview{border-top:0;padding:0;gap:4px}
+.mm-claim[data-preview=true] .mm-preview-gains{gap:4px}

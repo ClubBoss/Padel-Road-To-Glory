@@ -812,9 +812,10 @@ export function WaveX2Home({
         {returnEntry&&returnPanel}
         <button type="button" className="cn-home-actions" data-testid="cn-home-actions" data-attention={firstDoors || noirSpReady || returnInviteReady || Boolean(recoveryCue) || undefined} aria-haspopup="dialog" onClick={() => openSheet(householdSheet.current)}>
           <House size={19} aria-hidden="true"/><strong>Home activities{recoveryCue ? <em className="cw-return-activity-indicator" data-testid="cw-home-recovery-indicator">Try another pair</em> : returnInviteReady && <em className="cw-return-activity-indicator" data-testid="cw-return-activity-indicator">Rematch ready</em>}</strong>
-          {noirCollect && world ? <small>Work · {formatCashCents(world.bankCents)} ready</small>
+          {noirCollect && world ? <small className="cn-home-work-context">Work · {formatCashCents(world.bankCents)} ready</small>
             : firstDoors ? <small>{doorsLabel}</small>
             : noirSpReady ? <small>Skill point ready</small> : world?.living?.hint ? <small>{world.living.hint}</small> : null}
+          {returnEntry && !recoveryCue && !returnInviteReady && (firstDoors || noirSpReady) && <small className="cn-return-home-context">{firstDoors ? doorsLabel : 'Skill point ready'}</small>}
           <span aria-hidden="true">›</span>
         </button>
         <Sheet ref={householdSheet} id="cn-home-activities-sheet" title="Home activities">
@@ -833,15 +834,19 @@ export function WaveX2Home({
       {noir && (buildUp || titleReturn) && <div className="cn-home-alternates">{alternateTicket}</div>}
       {noir && world && noirWork && <Sheet ref={workSheet} id="cn-home-work-sheet" title="Work">
         <div className="cn-work-body">
-          {Boolean(world.hourCents) && <div className="cn-work-income"><Coins size={20} aria-hidden="true" /><div><small>Passive income</small><strong>{formatCashCents(world.hourCents!)}/h</strong>
-            {world.sponsorRateCents !== undefined && world.audienceRateCents !== undefined && <span className="cn-work-sources">Sponsor {formatCashCents(world.sponsorRateCents)}/h · Audience {formatCashCents(world.audienceRateCents)}/h</span>}
-          </div></div>}
-          {world.full && <div className="cn-work-bank" data-full={world.bankCents >= world.full.cents || undefined}>
-            <div className="cn-work-bank-head"><span>Home bank</span><b className="x2-num">{formatCashCents(world.bankCents)} / {formatCashCents(world.full.cents)}</b></div>
-            <span className="cn-work-bank-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.round(world.bankCents / Math.max(1, world.full.cents) * 100))}%` }} /></span>
-            <small>{world.full.hours} h capacity{world.bankCents >= world.full.cents ? ' · Full, collect to keep earning' : ' · Fills while you play or rest'}</small>
-          </div>}
-          {noirCollect && world.onCollect && <button type="button" className={`x2-btn${world.bankCents > 0 ? ' cn-work-collect' : ''}`} data-testid="cw-room-bank" disabled={disabled || busyPlay} onClick={world.onCollect}><Coins size={18} aria-hidden="true" />Collect {formatCashCents(world.bankCents)}</button>}
+          <section className="cn-work-ledger" aria-label="Home earnings">
+            <div className="cn-work-payoff">
+              <img src={paintedArt("/assets/visual-world/home/camera.webp")} alt="" width={68} height={68} />
+              <span><small>{noirCollect ? 'Ready to collect' : 'Saved so far'}</small><strong className="x2-num">{formatCashCents(world.bankCents)}</strong>{Boolean(world.hourCents) && <small className="cn-work-rate">+{formatCashCents(world.hourCents!)}/h passive</small>}</span>
+            </div>
+            {world.full && <div className="cn-work-bank" data-full={world.bankCents >= world.full.cents || undefined}>
+              <div className="cn-work-bank-head"><span>Home bank</span><b className="x2-num">{formatCashCents(world.bankCents)} / {formatCashCents(world.full.cents)}</b></div>
+              <span className="cn-work-bank-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.round(world.bankCents / Math.max(1, world.full.cents) * 100))}%` }} /></span>
+              <small>{world.full.hours} h capacity{world.bankCents >= world.full.cents ? ' · Collect to keep earning' : ' · Fills while you play or rest'}</small>
+            </div>}
+            {noirCollect && world.onCollect && <button type="button" className="x2-cta is-block cn-work-collect" data-testid="cw-room-bank" disabled={disabled || busyPlay} onClick={world.onCollect}><Coins size={18} aria-hidden="true" />Collect {formatCashCents(world.bankCents)}</button>}
+            {world.sponsorRateCents !== undefined && world.audienceRateCents !== undefined && <p className="cn-work-sources">Sponsor {formatCashCents(world.sponsorRateCents)}/h · Audience {formatCashCents(world.audienceRateCents)}/h</p>}
+          </section>
           {worldCan('clips') && <button type="button" className="x2-btn is-quiet" data-testid="cw-room-clips" disabled={disabled || busyPlay} onClick={e => { workSheet.current?.close(); openClips(e.currentTarget,e.detail === 0); }}><Video size={18} aria-hidden="true" />Record clips</button>}
           {noirDeals && <button type="button" className="x2-btn is-quiet" data-testid="lh-deals" disabled={disabled || busyPlay} onClick={() => { workSheet.current?.close(); if (world.living?.onDeals) world.living.onDeals(); else openDeck('cw-home-deck', 'deals'); }}><Handshake size={18} aria-hidden="true" />{doors?.challenge?.status==='ready' ? doors.challenge.badge+' · Sponsor' : 'Sponsors'}</button>}
         </div>

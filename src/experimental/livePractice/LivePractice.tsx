@@ -1,6 +1,6 @@
 import { CourtHighlight } from './CourtHighlight';
 import { CourtHighlights, type Highlight } from './highlightFrames';
-import { firstPracticeContact, heldAimLane, manualContactReadout, observedCourtRival, partnerLandingReadout, practiceContactText, practiceTechniqueContact } from './courtContactReadout';
+import { firstPracticeContact, firstPracticePlacement, heldAimLane, manualContactReadout, observedCourtRival, observedProfileAction, partnerLandingReadout, practiceContactText, practiceTechniqueContact } from './courtContactReadout';
 import { aimNameplateClip, courtPairNames, courtRivalHabit, firstCourtName, seenRivalHabit, servingSide, umpireCall, partnerCall, type CourtCall } from './courtLife';
 import { thirdPairCast } from '../liveSettlement/threePairRoster';
 import { ControlChoice } from '../careerWorld/ControlChoice';
@@ -241,6 +241,7 @@ interface PracticeHud {
   appliedTechnique?: TechniqueIdV1;
   contactCue?: string;
   firstPracticeContact?: ReturnType<typeof firstPracticeContact>;
+  firstPracticePlacement?: ReturnType<typeof firstPracticePlacement>;
   practiceTechniqueKph?: number;
   glassActor?: ActorId;
   shotActor?: ActorId;
@@ -609,7 +610,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const contactReadoutCourt = enhancedCourt && ownSet && Boolean(disposable?.unified && !disposable.kind &&
     disposable.loaded.source === 'career' && disposable.returnSurface !== 'cup');
   const englishShotDrill = Boolean(shotDrill && locale === 'en');
-  const [rallyReadout, setRallyReadout] = useState<{ actor: 'rival' | 'partner'; text: string }>();
+  const [rallyReadout, setRallyReadout] = useState<{ actor: 'rival' | 'partner'; text: string; namedRival?: ActorId }>();
   const rivalHabit = enhancedCourt && disposable ? courtRivalHabit(disposable.loaded.setup.rivalName, disposable.loaded.setup.styles.far, contactReadoutCourt) : undefined;
   const [highlight, setHighlight] = useState<{ clip: Highlight; pack: PadelSpritePack; hallArt?: HTMLImageElement; stands: CourtSpectacle }>();
   const [showHighlight, setShowHighlight] = useState(false);
@@ -903,7 +904,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     // A new title is celebrated in full at any pace, unless the phone asks for less motion.
     const calm = () => reduced.matches || (playback.speed !== 1 && !spectacle?.grand);
     const highlights = enhancedCourt ? new CourtHighlights() : undefined;
-    let nextPartnerCall = 0, partnerCalled = false, callUntil = 0, rallyReadoutUntil = 0, rivalSeen = false, partnerLandingSeen = false;
+    let nextPartnerCall = 0, partnerCalled = false, callUntil = 0, rallyReadoutUntil = 0, rivalSeen = false, rivalProfileSeen = false, partnerLandingSeen = false;
     function sayOnCourt(call: CourtCall, now: number, visibleFor: number) {
       callUntil = now + visibleFor;
       setCourtCall(call);
@@ -1312,6 +1313,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         highlights?.begin();
         partnerCalled = false;
         rivalSeen = false;
+        rivalProfileSeen = false;
         partnerLandingSeen = false;
         if (rallyReadoutUntil) { rallyReadoutUntil = 0; setRallyReadout(undefined); }
         feet.reset();
@@ -1332,7 +1334,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         const serveHandoff = clubhouseHud && spec && liveSet
           ? liveServeHandoff(liveSet.history.at(-1), spec, liveSet.winner) : undefined;
         // The first rendered score must use the same restored set as the points and server.
-        update({ ...INITIAL_HUD, cue: undefined, ...(freeRally ? { practiceOver: false, practiceMade: undefined } : {}), ...(reachPrepTest ? { reachPrep: undefined, reachHeld: false, reachAim: undefined, reachLevel: undefined, a633MoveSlowed: false, a633Cancelled:false, preparedOverhead: undefined, rehearsalAimRisk: undefined } : {}), result: undefined, decisiveContact:undefined,errorContact:undefined, matchWinner: undefined, phase: 'ready', scenario, changeover:undefined, changeoverOffer:false, changeoverPlan:recorder?.changeover?.plan, academyRun: opts.academyRun, academyResult: undefined, serveHandoff, gameBeat: undefined, criticalBeat: undefined, rehearsalContact: undefined, sportingPracticeSummary:undefined, sportingPracticeRally:sportingPractice && loaded.current ? sportingWarmupRally(loaded.current,scenario,practiceOrdinal) : undefined, wornRacketResult: undefined, rushPracticeApplied: undefined, pairReply: undefined, practiceBuildResult: undefined, firstPracticeContact: undefined, practiceTechniqueKph: undefined,
+        update({ ...INITIAL_HUD, cue: undefined, ...(freeRally ? { practiceOver: false, practiceMade: undefined } : {}), ...(reachPrepTest ? { reachPrep: undefined, reachHeld: false, reachAim: undefined, reachLevel: undefined, a633MoveSlowed: false, a633Cancelled:false, preparedOverhead: undefined, rehearsalAimRisk: undefined } : {}), result: undefined, decisiveContact:undefined,errorContact:undefined, matchWinner: undefined, phase: 'ready', scenario, changeover:undefined, changeoverOffer:false, changeoverPlan:recorder?.changeover?.plan, academyRun: opts.academyRun, academyResult: undefined, serveHandoff, gameBeat: undefined, criticalBeat: undefined, rehearsalContact: undefined, sportingPracticeSummary:undefined, sportingPracticeRally:sportingPractice && loaded.current ? sportingWarmupRally(loaded.current,scenario,practiceOrdinal) : undefined, wornRacketResult: undefined, rushPracticeApplied: undefined, pairReply: undefined, practiceBuildResult: undefined, firstPracticeContact: undefined, firstPracticePlacement: undefined, practiceTechniqueKph: undefined,
           ...readyHudScore(display, same, set?.games),
           ...(set && liveSet ? { set, firstPoint: !liveSet.history.length, manualServeWindow: manualServiceCareer && careerManualServiceWindow(point), manualShot: false, aimLabel: undefined, ...(activeVenue ? { aimHolding: false } : {}) } : {}) });
         audio?.playHush(0);
@@ -1509,14 +1511,16 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           if (event) spectacle?.event(event, calm());
           if (enhancedCourt && !pointEndedInDrain && display.phase === 'live') {
             if (event.kind === 'surface' && event.surface === 'glass' && event.z > 0) nearGlass = true;
-            if (rivalHabit && !rivalSeen && event.kind === 'stroke') {
-              const text = contactReadoutCourt
+            if (rivalHabit && (!rivalSeen || !rivalProfileSeen && contactReadoutCourt) && event.kind === 'stroke') {
+              const profile = contactReadoutCourt && !rivalProfileSeen ? observedProfileAction(event) : undefined;
+              const text = profile ?? (!rivalSeen ? (contactReadoutCourt
                 ? observedCourtRival(event, point.styles.far)
-                : seenRivalHabit(event, rivalHabit.type);
+                : seenRivalHabit(event, rivalHabit.type)) : undefined);
               if (text) {
                 rivalSeen = true;
+                if (profile) rivalProfileSeen = true;
                 rallyReadoutUntil = now + 1500;
-                setRallyReadout({ actor: 'rival', text });
+                setRallyReadout({ actor: 'rival', text, ...(profile ? { namedRival: event.actor } : {}) });
               }
             }
             if (contactReadoutCourt && !partnerLandingSeen && event.kind === 'surface' &&
@@ -1612,7 +1616,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             const contactCue = contactReadoutCourt || englishShotDrill ? manualContactReadout(event, Boolean(returnCue)) : undefined;
             const served = manualServeContactCue(manualServiceCareer && presentationCourt && !point.result, point.events[eventIndex-1], event);
             if (served) showCue(served,70);
-            else if (applied) showCue('appliedTechnique', 85, undefined, undefined, undefined, { appliedTechnique: applied.id });
+            else if (applied) showCue('appliedTechnique', 85, undefined, undefined, undefined, { appliedTechnique: applied.id, ...(contactReadoutCourt ? { contactCue: `${Math.round(event.speed * 3.6)} km/h` } : {}) });
             else if (event.actor === 'alex' && event.requested === 'pressure' && event.resolved !== 'pressure') showCue('downgrade', 95, undefined, undefined, undefined, { contactCue });
             else if (!newTechniqueExecution && (clubhouseHud || angleLabActive) && appliedSoftAngle(event)) showCue('softAngle', 85);
             else if (!newTechniqueExecution && (courtVenue || rushPractice) && appliedNetRush(event)) {
@@ -1783,6 +1787,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               matchWinner: over ? (near > far ? 'near' : 'far') : undefined,
               rehearsalContact: academyShot ? academyShotContact(academyShot,point.events) : shotRehearsal && rehearsalContact(shotRehearsal, point.events),
               firstPracticeContact: rendererLocale.current === 'en' && (shotDrill || sportingPractice && !freeRally) ? firstPracticeContact(point.events) : undefined,
+              firstPracticePlacement: englishShotDrill ? firstPracticePlacement(point.events) : undefined,
               practiceTechniqueKph: practiceFocus ? practiceTechniqueContact(point.events, practiceFocus) : undefined,
               wornRacketResult: wornRacketContact(wornRacketModel,point.events),
               ...(reachPrepTest && rehearsal === 'overhead' ? { preparedOverhead:preparedOverheadContact(point.events) } : {}),
@@ -2415,7 +2420,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                     ? translated(`${courtName(exhibition.names.mateo)} kept it in play`, `${exhibition.names.mateo}: мяч в игре`)
                     : hud.cue === 'appliedTechnique' && hud.appliedTechnique
                       ? <>{ordinaryTechniqueName(hud.appliedTechnique, locale === 'ru')}
-                          {appliedTechniqueMeta && <span> · {locale === 'ru' ? appliedTechniqueMeta.ruHint : appliedTechniqueMeta.enHint}</span>}
+                          {hud.contactCue ? <span> · {hud.contactCue}</span> : appliedTechniqueMeta && <span> · {locale === 'ru' ? appliedTechniqueMeta.ruHint : appliedTechniqueMeta.enHint}</span>}
                         </> : hud.contactCue ?? ((phoneCourt && locale !== 'ru' && COURT_CUES[hud.cue]) || t[hud.cue])}</span>
             )}
             {showRallyCounter && <span className="live-rally-pill" data-testid="live-rally-counter">
@@ -2484,7 +2489,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           {courtCall ? <span data-testid="court-call" data-speaker={courtCall.speaker}><b>{courtCall.speaker === 'partner' ? playerLabel('mateo') : 'Umpire'}</b> {courtCall.text}</span>
             : rallyReadout?.actor === 'partner'
               ? <span data-testid="court-partner-landing" data-speaker="partner"><b>{returnName('mateo')}</b> {rallyReadout.text}</span>
-              : <span data-testid="court-rival-habit"><b>{courtPair(farName)}</b> {rallyReadout?.text ?? rivalHabit.label}</span>}
+              : <span data-testid="court-rival-habit"><b>{rallyReadout?.namedRival ? returnName(rallyReadout.namedRival) : courtPair(farName)}</b> {rallyReadout?.text ?? rivalHabit.label}</span>}
         </div>}
         <div className="live-bottom-annotations">
           {hud.changeoverPlan && !(careerWorldPage() && (hud.phase === 'ended' || hud.phase === 'paused')) && <small className="live-changeover-current" data-testid="live-changeover-current" data-plan={hud.changeoverPlan}>
@@ -2597,7 +2602,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               {translated(`Same feed: ${pairPlanName[otherPlan]}`, `Тот же мяч: ${pairPlanName[otherPlan]}`)}
             </a>
           </> : shotDrill && skill && hud.rehearsalContact ? <ShotDrillResult drill={shotDrill}
-            star={shotAttempt.earned} previouslyLearned={shotAttempt.previouslyLearned} contact={hud.rehearsalContact} made={skill.made} firstContact={hud.firstPracticeContact}
+            star={shotAttempt.earned} previouslyLearned={shotAttempt.previouslyLearned} contact={hud.rehearsalContact} made={skill.made} firstContact={hud.firstPracticeContact} placement={hud.firstPracticePlacement}
             won={hud.result.winner==='near'} reason={hud.result.reason} onAgain={() => controls.current?.start(hud.scenario)} onBack={() => controls.current?.back()} /> : skill && hud.rehearsalContact ? <>
             <strong data-testid="rehearsal-contact">
               {hud.rehearsalContact === 'no-contact' ? translated('Alex did not hit the ball', 'Алекс не коснулся мяча')

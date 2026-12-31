@@ -2004,3 +2004,36 @@
   min-width: 44px;
   min-height: 44px;
 }
+
+/* A returning player's bank remains visible on the return shortcut. If the
+   bank is not shown there, never hide the normal Work-ready context. */
+.x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-actions > .cn-return-home-context {display:none;}
+.x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary:has(.cn-return-entry) .cn-home-actions:has(.cn-return-home-context) ,
+.x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary:has(.cn-return-entry:not([data-bank-ready])) .cn-home-actions:has(.cn-home-work-context) {
+  display:grid; grid-template-columns:18px minmax(0,1fr) 10px; gap:2px 5px; min-height:48px;
+}
+.x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary:has(.cn-return-entry) .cn-home-actions:has(.cn-return-home-context) > svg ,
+.x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary:has(.cn-return-entry:not([data-bank-ready])) .cn-home-actions:has(.cn-home-work-context) > svg {grid-row:1/3;}
+.x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary:has(.cn-return-entry) .cn-home-actions:has(.cn-return-home-context) > span:last-child ,
+.x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary:has(.cn-return-entry:not([data-bank-ready])) .cn-home-actions:has(.cn-home-work-context) > span:last-child {grid-column:3;grid-row:1/3;}
+.x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary:has(.cn-return-entry:not([data-bank-ready])) .cn-home-actions > .cn-home-work-context,
+.x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary:has(.cn-return-entry[data-bank-ready]) .cn-home-actions > .cn-return-home-context,
+.x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary:has(.cn-return-entry) .cn-home-actions:not(:has(.cn-home-work-context)) > .cn-return-home-context {
+  display:block; grid-row:2; grid-column:2; text-align:left; font-size:11px; line-height:1.15;
+}
+
+/* The working money is a single illustrated bank payoff, not two accounting
+   cards with a separate action. The underlying income and collection stay as-is. */
+.x2[data-court-noir] #court-noir-home .cn-work-ledger {
+  display:grid; gap:9px; padding:12px; border-radius:13px;
+  background:radial-gradient(ellipse at 20% 12%,#435a46,#243c3e 58%,#192e34);
+  border:1px solid #64735b; box-shadow:inset 0 1px 0 #f2d99528;
+}
+.x2[data-court-noir] #court-noir-home .cn-work-payoff {display:flex; align-items:center; gap:12px;}
+.x2[data-court-noir] #court-noir-home .cn-work-payoff img {object-fit:contain; filter:drop-shadow(0 4px 3px #0a1c20aa);}
+.x2[data-court-noir] #court-noir-home .cn-work-payoff > span {display:grid; gap:3px; min-width:0;}
+.x2[data-court-noir] #court-noir-home .cn-work-payoff strong {font-size:clamp(24px,7vw,32px); line-height:1.1; color:#ffe1a0;}
+.x2[data-court-noir] #court-noir-home .cn-work-payoff small {font-size:13px; line-height:1.2; color:#d1ded7;}
+.x2[data-court-noir] #court-noir-home .cn-work-ledger .cn-work-bank {background:transparent;border:0;border-radius:0;padding:4px 0;}
+.x2[data-court-noir] #court-noir-home .cn-work-ledger .cn-work-collect {min-height:48px; width:100%; justify-content:center;}
+.x2[data-court-noir] #court-noir-home .cn-work-ledger .cn-work-sources {font-size:12px; margin:0; text-align:center;color:#d1ded7;}

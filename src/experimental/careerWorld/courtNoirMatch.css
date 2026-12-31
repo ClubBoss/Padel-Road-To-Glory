@@ -762,3 +762,37 @@
   }
   .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match]:has(> .cn-match-qualification[data-follow-tools] .lh-ready [data-testid='lh-ready-body']:enabled):has(.living-plans .cw-plan-own) .lh-ready > small:first-of-type { margin-block-start: 10px; }
 }
+
+/* Apply the existing game-plan choice from the same scouting sheet. The
+   player needn't close, look up and tap the named plan on Matchday. */
+.x2[data-court-noir] [data-testid="cw-rival-sheet"] .cn-scout-apply {
+  display:flex; align-items:center; justify-content:center; gap:6px;
+  width:100%; min-height:44px; margin-top:5px; padding:5px 8px;
+  border:1px solid #f1d477; border-radius:10px;
+  color:#19261e; background:linear-gradient(180deg,#f6dfa0,#e4b85a);
+  box-shadow:inset 0 1px #fff0c6,0 2px 0 #957235;
+  font:700 14px/1.15 var(--cn-body,system-ui,sans-serif);
+  cursor:pointer; touch-action:manipulation;
+}
+.x2[data-court-noir] [data-testid="cw-rival-sheet"] .cn-scout-apply:focus-visible {
+  outline:2px solid #fff4d6; outline-offset:3px;
+}
+/* On a short post-Crown Matchday the saved list stake and optional Open Cup
+   qualification must coexist with all three direct tools above the dock.
+   Recover decoration/gap space only; no facts, route, target or art removed. */
+@media (max-height:600px) and (orientation:portrait) {
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match][data-match-qualification]:has(.cn-stakes):has(> .cn-match-qualification:not([data-follow-tools])) {
+    gap:2px;
+  }
+  .x2[data-court-noir] [data-court-noir-match][data-match-qualification]:has(> .cn-match-qualification:not([data-follow-tools])) .cn-stakes {
+    margin-top:2px; padding-top:2px;
+  }
+  .x2[data-court-noir] [data-court-noir-match]:has(.cn-stakes) > .cn-match-qualification:not([data-follow-tools]) .lh-ready {
+    gap:2px; padding-block:3px;
+  }
+}
+@media (max-height:600px) and (orientation:portrait) {
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match][data-match-qualification]:has(.cn-stakes):has(> .cn-match-qualification:not([data-follow-tools])) > .cw-matchup-scout {
+    margin-block-start:10px;
+  }
+}

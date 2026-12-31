@@ -52,7 +52,7 @@ export function DealCard({ noir = false, state, inc, act, disabled = false }: { 
       <header className="cn-deal-head">
         <h2><Handshake size={19} aria-hidden="true" />{now ? activeBrand?.name ?? 'Active contract' : 'Choose a sponsor'}</h2>
         {now ? <span className="cn-deal-badge" data-state={now.end ?? 'open'}>{statusLabel}</span>
-          : <small className="cn-deal-sub cn-deal-offer-rules">One at a time<span>Gift: {GIFT_AFTER} kept each</span></small>}
+          : <small className="cn-deal-sub cn-deal-offer-rules">One at a time<span>Gift: {GIFT_AFTER} kept per brand</span></small>}
       </header>
       {now ? <div className="cw-deal-now cn-deal-active">
         <div className="cn-deal-top">
@@ -139,7 +139,8 @@ function TryOn({ tier, thing, show }: { tier: number; thing: Thing; show: Partia
   const home = homeEvolution(tier, 8, false, true), at = ROOM[Math.max(0, Math.min(ROOM.length - 1, tier))]!, [x, foot] = at[thing.place];
   if (!home) return null;
   const mid = (value: number, slack: number) => Math.max(-slack, Math.min(slack, 50 - value));
-  return <div className="cn-try" data-testid="cn-decor-try" role="img" aria-label={`${thing.name} in your room`}>
+  return <div className="cn-try" data-testid="cn-decor-try" role="img" aria-label={`${thing.name} preview in your room`}>
+    <span className="cn-try-label" aria-hidden="true">Room preview</span>
     <div className="cn-try-room" style={{ left: `${50 + mid(x, 8)}%`, translate: `0 ${mid(foot - 7, 28)}%` }}><img src={home.plate.src} alt="" decoding="async" /><HomeEvolutionDetails tier={tier} authored={home.authored} />
       {(['wall', 'floor', 'pet'] as const).map(place => { const it = place === thing.place ? thing : thingById(show[place]); return it && <span key={it.id} className="cw-lived" data-place={place} data-try={place === thing.place || undefined} style={standing(at[place], place !== 'wall')}><ThingArt id={it.id} /></span>; })}
     </div></div>;
@@ -190,7 +191,7 @@ export function HomeShop({ noir = false, state, inc, act, disabled = false, onCl
       {noir && <nav className="cn-decor-categories" aria-label="Room decor categories">{SHELF.map(([place,name])=><button type="button" key={place} data-testid={`cn-decor-${place}`} aria-pressed={thing.place===place} onClick={()=>category(place)}>{name}</button>)}</nav>}
       <div className="cw-shop-shelves">{SHELF.map(([place, name]) => <div key={place} hidden={noir&&thing.place!==place||undefined}>{!noir&&<h3>{name}</h3>}<ul>{HOME_THINGS.filter(t => t.place === place).map(t => { const has = own(t), shown = things?.show[place] === t.id;
         return <li key={t.id}><button type="button" data-testid={`cw-shop-${t.id}`} aria-pressed={picked === t.id} aria-label={`${t.name}${shown ? ', in the room' : has ? ', yours' : t.from ? ', a sponsor gift' : `, ${dollars(t.cents)}`}`} data-own={has || undefined} data-dear={!has && !t.from && t.cents > cash || undefined} onClick={() => pick(t.id)}>
-          <ThingArt id={t.id} /><small className="x2-num">{shown ? <House size={14} /> : has ? <Check size={14} strokeWidth={3} /> : t.from ? <Gift size={14} /> : dollars(t.cents)}</small></button></li>; })}</ul></div>)}</div>
+          {noir ? <span className="cn-decor-tile-art"><ThingArt id={t.id} /></span> : <ThingArt id={t.id} />}<small className="x2-num">{shown ? <House size={14} /> : has ? <Check size={14} strokeWidth={3} /> : t.from ? <Gift size={14} /> : dollars(t.cents)}</small></button></li>; })}</ul></div>)}</div>
       <footer data-testid="cw-shop-pick">{!noir && <span className="cw-shop-art"><ThingArt id={thing.id} /></span>}<div><strong>{thing.name}</strong><p>{thing.line}</p>{noir&&unaffordable&&<small className="cn-decor-price">Price {price(thing.cents)}</small>}</div>
         {sponsor && !mine ? <span className="cw-shop-gift"><BrandLogo id={sponsor.id} /><span><Marks have={GIFT_AFTER - left} need={GIFT_AFTER} /><small>A gift after {GIFT_AFTER} kept contracts</small></span></span>
           : <button type="button" className={mine ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="cw-shop-do" disabled={busy || (!mine && thing.cents > cash)} onClick={() => run({ op: 'world-thing', id: thing.id }, out ? undefined : () => { onClose(); window.setTimeout(() => document.querySelector('.cw-room')?.scrollIntoView({ block: 'center' }), 0); })}>{mine ? out ? 'Put away' : 'Put in the room' : noir&&unaffordable ? <>Save {price(thing.cents-cash)} more</> : <>Bring home · {price(thing.cents)}</>}</button>}

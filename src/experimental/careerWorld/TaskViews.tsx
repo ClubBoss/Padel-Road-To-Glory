@@ -55,26 +55,29 @@ export function DailyTasks({ state, world, disabled, onSwap, onLook, actionFor }
 
 type NextTime = ReturnType<typeof tomorrowPreview> & { active: number; best: number };
 export function DailyList({ board, canSwap, onSwap, nextTime, action, streak }: { action?: DailyAction; streak?: {current:number;best:number}; board: DailyBlock; nextTime?: NextTime; canSwap: (kind: DailyKind) => boolean; onSwap: (kind: DailyKind) => void }) {
+  const weekSection = useRef<HTMLElement>(null);
   const { week } = board, big = week.have >= week.n;
   const rows = board.open.map(row => ({ row, change: canSwap(row.k) }));
+  // Keep one recommended action attached to its real task; no repeated card.
+  const shownRows = action ? [...rows.filter(({row}) => row.k === action.kind), ...rows.filter(({row}) => row.k !== action.kind)] : rows;
   const available = rows.some(r => r.change);
   const nextMark = WEEK_MARKS.find(mark => mark > week.done);
   const used = board.swapped !== undefined && board.swapped >= board.day;
   return <div className="cw-tasks">
     {rows.length > 0 && <div className="cw-task-intro"><strong>Daily <span>{rows.length} open</span></strong>
       <small data-testid="cw-task-change-note"><RefreshCw size={13} aria-hidden="true" />{available ? '1 change available' : used ? 'Change used today' : 'One change a day'}</small></div>}
-    {action && rows.some(({row}) => row.k === action.kind) && <button type="button" className="x2-btn cw-task-action" data-testid="cw-task-action" data-kind={action.kind} onClick={event => action.open(event.detail === 0)}>
-      <span><strong>{action.label}</strong><small>{action.detail}</small></span><ChevronRight size={20} aria-hidden="true" />
-    </button>}
-    {(rows.length > 3 || action && rows.length === 3) && <p className="cw-task-scroll-note"><ChevronDown size={14} aria-hidden="true" /> Week below</p>}
-    {rows.length ? <ul>{rows.map(({ row, change }) => { const times = board.done[row.k] ?? 0, rank = rankOfTask(times); return <li key={row.k} data-testid="cw-task" data-kind={row.k} data-can-swap={change || undefined}>
+    {(rows.length > 3 || action && rows.length === 3) && <button type="button" className="cw-task-week-jump" onClick={() => weekSection.current?.scrollIntoView({block:'start', behavior:'instant'})} data-testid="cw-task-week-jump"><span>Week below · {week.done} done</span><ChevronDown size={16} aria-hidden="true" /></button>}
+    {rows.length ? <ul>{shownRows.map(({ row, change }) => { const times = board.done[row.k] ?? 0, rank = rankOfTask(times), focus = action?.kind === row.k ? action : undefined; return <li key={row.k} data-testid="cw-task" data-kind={row.k} data-can-swap={change || undefined} data-recommended={Boolean(focus) || undefined}>
       <BoardArt name={TASK_ART[row.k]} className="cw-task-art" />
       <span className="cw-task-name">{dailyName(row)}{rank > 0 && <small title={`Done ${times} times`}>{RANK[rank]}</small>}</span>
       <Progress row={row} />
       {change && <button type="button" data-testid="cw-task-swap" aria-label={`Change “${dailyName(row)}” for another`} onClick={() => onSwap(row.k)}><RefreshCw size={17} aria-hidden="true" /></button>}
+      {focus && <button type="button" className="x2-btn cw-task-action" data-testid="cw-task-action" data-kind={focus.kind} aria-label={`${focus.label}: ${focus.detail}`} onClick={event => focus.open(event.detail === 0)}>
+        <span><strong>{focus.label}</strong></span><ChevronRight size={18} aria-hidden="true" />
+      </button>}
     </li>; })}</ul> : <p className="cw-tasks-clear"><Check size={18} strokeWidth={3} aria-hidden="true" /> {nextTime ? 'All done for now.' : 'All done. New tasks tomorrow.'}</p>}
     {!rows.length && nextTime && <TomorrowLine nextTime={nextTime} />}
-    <section className="cw-task-week" aria-label="This week">
+    <section ref={weekSection} className="cw-task-week" aria-label="This week">
       <div className="cw-week-head"><BoardArt name="clubs" className="cw-week-art" /><h3>This week<small>{week.done} done</small></h3><small className="cw-week-calendar">{streak ? <span className="cw-active-days" data-testid="cw-return-streak"><b>{streak.current} day streak</b><span>Best {streak.best}</span></span> : nextTime ? <span className="cw-active-days" data-testid="cw-active-days"><b>{nextTime.active}/7 active days</b><span>Mon–Sun · best {nextTime.best}</span></span> : 'Mon–Sun'}</small></div>
       <ol className="cw-week-marks" aria-label={`${week.done} tasks done this week`}>{WEEK_MARKS.map(mark => <li key={mark} data-done={week.done >= mark || undefined}><b className="x2-num">{week.done >= mark && <Check size={14} strokeWidth={3} aria-hidden="true" />}{mark}</b><small>tasks</small></li>)}</ol>
       {nextMark !== undefined && <small className="cw-week-next">{nextMark-week.done} to next mark</small>}

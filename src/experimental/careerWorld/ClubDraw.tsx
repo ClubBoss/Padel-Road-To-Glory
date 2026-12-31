@@ -27,21 +27,23 @@ export function SinceLine({ since }: { since: SinceTry }) {
     {since.gear !== 0 && <b data-down={since.gear < 0 || undefined}><Shirt size={12} aria-hidden="true" />Gear {signed(since.gear)}</b>}</small>;
 }
 /** Career, before the Crown: the club as a small tournament. The gold row is the set Match opens, any other open row can be taken instead. */
-export function ClubDraw({ draw, up, since, onPick, onClub }: { draw: Draw; /** The pair Match would open now. */ up?: string; since?: SinceTry; onPick?: (choice: MatchChoice, keyboard: boolean) => void; onClub?: (club: number, keyboard: boolean) => void }) {
+export function ClubDraw({ draw, up, since, onPick, onClub, school }: { draw: Draw; school?: string; /** The pair Match would open now. */ up?: string; since?: SinceTry; onPick?: (choice: MatchChoice, keyboard: boolean) => void; onClub?: (club: number, keyboard: boolean) => void }) {
+  const lead=draw.pairs.find(p=>p.name===up);
   return <div className="cd-draw" data-testid="cw-club-draw">
     <ol className="cd-clubs" aria-label={`Club titles: ${draw.club} of ${draw.clubs.length}`}>{draw.clubs.map(c => <li key={c.club} data-state={c.state}>
       <button type="button" disabled={c.state === 'ahead' || !onClub} aria-label={`${c.name}${c.state === 'won' ? `, title won${c.score ? ` ${c.score.join(':')}` : ''}` : c.state === 'ahead' ? ', ahead' : ''}`} onClick={e => onClub?.(c.club, e.detail === 0)}>
         <img src={DUET_CLUB_EMBLEMS[c.club]} alt="" width={34} height={34} decoding="async" />
         {c.state === 'won' ? <i><Check size={10} strokeWidth={4} aria-hidden="true" /></i> : c.state === 'ahead' ? <i><Lock size={10} strokeWidth={3} aria-hidden="true" /></i> : null}</button></li>)}</ol>
-    <header><h3>{draw.name}</h3><span className="cd-admission" data-testid="cd-title-gate" data-open={draw.open || undefined}>
+    <header><h3>{draw.name}{school&&<small className="cd-school" data-testid="cd-school">{school}</small>}</h3><span className="cd-admission" data-testid="cd-title-gate" data-open={draw.open || undefined}>
       <img src={titleArt(`club-${draw.club}`)} alt="" width={28} height={28} decoding="async" />
       <span>{draw.open ? 'Title set open' : <><small>Title set</small><b>{draw.rating ? `${draw.rating.points}/${draw.rating.of} pts` : `${Math.min(draw.wins, draw.needed)}/${draw.needed} wins`}</b></>}</span></span></header>
     <ul className="cd-pairs">{draw.pairs.map(p => {
       const accent = rivalAccent(p.name);
       const first = p.name === up && Boolean(p.choice && onPick);
+      const fresh = !first && !p.holder && !p.met && lead?.met && Boolean(p.choice && onPick);
       const face = <><span className="cr-faces" aria-hidden="true">{[false, true].map(b => { const src = pairFace(p.name, b); return src ? <img key={String(b)} src={src} alt="" width={36} height={36} decoding="async" /> : null; })}</span>
         <span className="cd-who"><strong>{p.name}</strong>{p.holder && since && p.choice ? <SinceLine since={since} /> : p.holder && !p.choice ? <small className="cd-hold">Title holders</small> : <PairStyle pair={p.name} />}</span>
-        <PairRecord pair={p} />
+        {fresh?<span className="cd-record cd-fresh" data-testid="cd-fresh-option"><b>New rival</b></span>:<PairRecord pair={p} />}
         <span className="cd-end" aria-hidden="true">{p.choice ? first ? <><Play size={17} /><small>Play</small></> : <ChevronRight size={18} /> : <Lock size={15} />}</span></>;
       return <li key={p.name} data-rival-identity={accent ? p.name : undefined} style={accent} data-holder={p.holder || undefined} data-up={first || undefined} data-locked={!p.choice || undefined}>{p.choice && onPick
         ? <button type="button" data-testid={first ? 'cw-draw-go' : `cd-pick-${p.holder ? 'title' : 'pair'}`} onClick={e => onPick(p.choice!, e.detail === 0)}>{face}<span className="cw-sr">{first ? 'Next set' : p.holder ? 'Title set' : 'Choose this pair'}</span></button>

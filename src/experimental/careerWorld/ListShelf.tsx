@@ -24,21 +24,30 @@ export function ListShelf({ state, world, onGo }: { state: DeltaState; world: Wo
   const opens = (row: ListRow) => { const key = rivalKey(state, row.pair.name, row.pair.id); return Object.hasOwn(world.rivals, key) ? (opener: HTMLButtonElement) => history.open(key, opener) : undefined; };
   // How far across the map the list has reached: the home towns of the pairs already beaten this round.
   const towns = new Set(list.rows.map(r => r.home)), reached = new Set(list.rows.filter(r => r.beaten).map(r => r.home));
-  const { rows, round, beaten, of, next, open: ahead, games } = list, mark = Math.min(of, (Math.floor(beaten / LIST_MARK) + 1) * LIST_MARK);
+  const { rows, round, beaten, of, next, open: ahead, games, total } = list, mark = Math.min(of, (Math.floor(beaten / LIST_MARK) + 1) * LIST_MARK);
   // Ten pairs to a fold: eighty rows at once would be a wall on a phone.
   const tens = Array.from({ length: Math.ceil(of / LIST_MARK) }, (_, i) => rows.slice(i * LIST_MARK, (i + 1) * LIST_MARK));
   return <section className="cw-list" data-testid="cw-list">
     <header className="cw-list-head"><img src="/assets/career-art/awards/rivals.webp" alt="" width={34} height={34} decoding="async" /><span><strong>World rivals</strong><small>{`Round ${round} of ${LIST_ROUNDS}`}</small></span>
       <span className="cw-list-total"><b className="x2-num">{`${beaten}/${of}`}</b><small>pairs beaten</small></span></header>
     {round > 1 && <small className="cw-list-mark">They are back with a new game. A win counts with a plan that has not beaten them yet.</small>}
-    <span className="cw-list-bar" role="img" aria-label={`${beaten} of ${of} pairs beaten`}><i style={{ width: `${beaten / of * 100}%` }} /></span>
+    <div className="cw-list-rounds" data-testid="cw-list-rounds" aria-label="Progress through all three rounds">
+      {Array.from({ length: LIST_ROUNDS }, (_, i) => { const n=i+1, done=rows.filter(r=>r.level>=n).length;
+        return <span key={n} data-current={n===round||undefined} data-finished={done===of||undefined} role="img" aria-label={`Round ${n}: ${done} of ${of} pairs beaten`}>
+          <small>Round {n}{done===of&&<Check size={12} strokeWidth={3} aria-hidden="true" />}</small>
+          <span className="cw-list-bar"><i style={{ width: `${done / of * 100}%` }} /></span>
+        </span>;
+      })}
+    </div>
+    <small className="cw-list-mark cw-list-total-mastery"><b className="x2-num">{total}/{of * LIST_ROUNDS}</b> challenges complete</small>
     {next && <div className="cw-list-milestone" data-testid="cw-list-milestone"><img src="/assets/career-art/awards/arena.webp" alt="" width={24} height={24} decoding="async" /><span>{`Next milestone: ${mark === of ? 'finish round' : `${mark} pairs`}`}</span><b>{`${mark - beaten} left`}</b></div>}
     {reached.size > 0 && <small className="cw-list-mark" data-testid="cw-list-towns">Pairs beaten from <b className="x2-num">{reached.size}</b> of {towns.size} towns this round.</small>}
     {next ? <><ul data-testid="cw-list-ahead">{ahead.map(r => <Row key={r.pair.id} row={r} next={r.pair.id === next.pair.id} onHistory={opens(r)} />)}</ul>
-      <small className="cw-list-mark">After a set that does not beat them, another of the three comes first.</small>
+      <small className="cw-list-mark">Not beaten? Another pair rotates in.</small>
 </> : <small className="cw-list-mark">Every pair is beaten</small>}
-    {round === 1 && <small className="cw-list-mark" data-testid="cw-list-taken"><b className="x2-num">{games}</b> of {of * PAIR_GAMES} games taken off them. A lost set counts too.</small>}
-    <details><summary>Whole list <ChevronRight size={18} aria-hidden="true" /></summary>{tens.map((group, i) => <details key={i}><summary><Faces name={group[0]!.pair.name} /><span>{`Pairs ${group[0]!.no}–${group.at(-1)!.no}`}</span><b className="x2-num">{group.filter(r => r.beaten).length}/{group.length}</b><ChevronRight size={16} aria-hidden="true" /></summary>
+    <details data-testid="cw-list-whole"><summary>Whole list <ChevronRight size={18} aria-hidden="true" /></summary>
+      {round === 1 && <small className="cw-list-mark cw-list-detail" data-testid="cw-list-taken"><b className="x2-num">{games}</b> of {of * PAIR_GAMES} games taken off them. A lost set counts too.</small>}
+      {tens.map((group, i) => <details key={i}><summary><Faces name={group[0]!.pair.name} /><span>{`Pairs ${group[0]!.no}–${group.at(-1)!.no}`}</span><b className="x2-num">{group.filter(r => r.beaten).length}/{group.length}</b><ChevronRight size={16} aria-hidden="true" /></summary>
       <ul>{group.map(r => <Row key={r.pair.id} row={r} next={r.pair.id === next?.pair.id} onHistory={opens(r)} />)}</ul></details>)}</details>
     {history.page}
   </section>;

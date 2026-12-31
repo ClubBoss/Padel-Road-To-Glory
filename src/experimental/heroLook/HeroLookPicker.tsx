@@ -12,9 +12,9 @@ const SKINS = Object.keys(HERO_SKIN) as HeroSkin[], HAIRS = Object.keys(HERO_HAI
 export function LookSwatches({ look, onPick }: { look: HeroLook; onPick: (look: HeroLook) => void }) {
   return <div className="hl-rows">
     <div className="hl-row" role="radiogroup" aria-label="Skin colour">{SKINS.map(id => <button key={id} type="button" role="radio" aria-checked={look.skin === id} aria-label={id} data-testid={`hl-skin-${id}`}
-      style={paint(HERO_SKIN[id] ?? PAINTED_SWATCH.skin)} onClick={() => onPick({ ...look, skin: id })} />)}</div>
+      style={paint(HERO_SKIN[id] ?? PAINTED_SWATCH.skin)} onClick={() => onPick({ ...look, skin: id })}>{look.skin === id && <Check strokeWidth={3} size={15} aria-hidden="true" />}</button>)}</div>
     <div className="hl-row" data-hair="" role="radiogroup" aria-label="Hair colour">{HAIRS.map(id => <button key={id} type="button" role="radio" aria-checked={look.hair === id} aria-label={id} data-testid={`hl-hair-${id}`}
-      style={paint(HERO_HAIR[id] ?? PAINTED_SWATCH.hair)} onClick={() => onPick({ ...look, hair: id })} />)}</div>
+      style={paint(HERO_HAIR[id] ?? PAINTED_SWATCH.hair)} onClick={() => onPick({ ...look, hair: id })}>{look.hair === id && <Check strokeWidth={3} size={15} aria-hidden="true" />}</button>)}</div>
   </div>;
 }
 

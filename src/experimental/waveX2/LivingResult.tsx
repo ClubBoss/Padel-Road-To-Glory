@@ -1155,7 +1155,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
   // Once the verified last set has a coaching cue, keep its action next to the
   // score. The earned point is still spendable here; it simply follows coaching.
   const recoveryBeforePoint = noirScene && !reward.won && news === 'point' && Boolean(diagnosisOf(liveRecord));
-  const earnedPayoff = <>{gains}{(!calm || news === 'point' && !recoveryBeforePoint) && pointCard}</>;
+  const earnedPayoff = <>{gains}{(!calm || news === 'point' && !recoveryBeforePoint && !reviewTitleDevelopment) && pointCard}</>;
   const worldFacts = { practiceAllowed: !rankedEvent?.active && !state.tour?.active, you: athleteDisplayName, state, inc: careerInc, record: liveRecord, direction: worldDirection, onFix: onWorldFix, busy, ru, road: worldCareer?.sources?.cups };
   const spotlight = spotlightId && <button type="button" className="x2-btn is-quiet living-result-item-spotlight"
               data-testid="result-earned-spotlight" data-model={spotlightId}
@@ -1552,7 +1552,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
             {premiumVisualResult && unifiedRewardSpotlight && !noirCasePayoff && !earnedGearPayoffFirst && earnedPayoff}
             {!premiumVisualResult && showPayoffBeforeReview && earnedPayoff}
             {calm ? <ResultWorld part="advice" planInCta={Boolean(mergedPlanRematch)} {...worldFacts} /> : setStory}
-            {recoveryBeforePoint && pointCard}
+            {recoveryBeforePoint && !reviewTitleDevelopment && pointCard}
             {!compactAnalysis && seriesOutcome}
             {!compactAnalysis && !firstGearId && !showPayoffBeforeReview && courtReview}
 
@@ -1604,6 +1604,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
               onGear={keyboard=>rankedEvent.followup?.prepare('equipment',keyboard)}
               onSection={(section,keyboard)=>rankedEvent.followup?.prepare(section,keyboard)}/>
           </section>}
+          {reviewTitleDevelopment && pointCard}
           {immediateAction && <button type="button" autoFocus={!reviewTitleDevelopment && !adaptiveReceipt && !prioritizeFirstWinGear}
             ref={!reviewTitleDevelopment && !adaptiveReceipt && prioritizeFirstWinGear ? focusFirstWinAction : undefined} className={`x2-cta is-block${mergedPlanRematch ? ' cn-rematch-plan-cta' : ''}`}
             data-title-recovery-secondary={reviewTitleDevelopment || undefined}

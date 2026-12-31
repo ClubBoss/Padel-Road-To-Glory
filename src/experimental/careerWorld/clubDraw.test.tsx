@@ -78,3 +78,13 @@ it('explains the visible title gate in words without changing the chosen pair', 
  expect(title).toContain('Title set open');
  expect(title).toContain('cd-pick-pair');
 });
+
+it('offers an unplayed, legal alternative without replacing the already selected match', () => {
+  const row: RivalMemory = {first:[1,0,1,2],last:[3,0,0,2],run:-2,plans:{}};
+  const c = at({localWins:1},{rivals:{'Mia & Leo':row}});
+  const html=renderToStaticMarkup(<ClubDraw draw={clubDraw(c.state,c.world)!} up="Mia & Leo" school="Tide" onPick={()=>{}}/>);
+  expect(html).toContain('data-testid="cd-school">Tide');
+  expect(html).toContain('data-testid="cd-fresh-option"');
+  expect(html.match(/data-testid="cw-draw-go"/g)).toHaveLength(1);
+  expect(html).toContain('cd-pick-pair');
+});

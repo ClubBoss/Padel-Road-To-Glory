@@ -294,3 +294,12 @@ it('keeps the selected move, action and touch-friendly optional technique paths 
   expect(tree(learnTechniqueV1(ordinary,'net_rush'))).toContain('Learned for good. Remove from court to get your point back.');
   expect(tree(ordinary,false)).not.toContain('cn-technique-paths');
 });
+
+it('does not tell players to equip an unlearned technique; distinguishes learning from taking a slot',()=>{
+ const before=tree(ordinary);
+ expect(before).toContain('Learn a technique free');
+ expect(before).not.toContain('Tap to equip a technique');
+ expect(before).toContain('Ready to learn');
+ const after=tree(learnTechniqueV1(ordinary,'net_rush'));
+ expect(after).toContain('Equip a learned technique');
+});

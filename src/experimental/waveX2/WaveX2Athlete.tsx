@@ -756,6 +756,7 @@ export function WaveX2Athlete({
   const locker = kit && gearTiles && courtNoir && !ru && !gearReturn && !gearMatch;
   const lockerItem = locker && (() => {
     const model=equippedId?archiveModel(equippedId):undefined;
+    const singleAlternative=alternatives===1?slotItems.find(item=>item.id!==equippedId):undefined;
     const count=equippedId&&copies?copies.get(equippedId)??0:undefined;
     const level=count===undefined?undefined:masteryLevel(count);
     const next=level===undefined||level===5?undefined:EQUIPMENT_MASTERY_THRESHOLDS[level];
@@ -771,7 +772,9 @@ export function WaveX2Athlete({
         {next!==undefined&&<progress className="cn-merge-progress" data-testid="cn-merge-progress" aria-label="Copies toward the next item level" value={Math.min(count??0,next)} max={next}/>}
       </div>}
       <div className="cn-locker-actions">
-        {manualQuote?.ready ? null : alternatives>0 ? <button type="button" className="x2-cta is-block" data-testid="cn-compare-owned" aria-label={`Compare ${alternatives} owned ${alternatives===1?'option':'options'} for ${SLOT.en[slot]}`} onClick={e=>compareOwnedFromCard(e.detail===0)}>Compare {alternatives} owned</button>
+        {manualQuote?.ready ? null : alternatives>0 ? <button type="button" className="x2-cta is-block" data-testid="cn-compare-owned" aria-label={`Compare ${alternatives} owned ${alternatives===1?'option':'options'} for ${SLOT.en[slot]}`} onClick={e=>compareOwnedFromCard(e.detail===0)}>{singleAlternative?<span className="cn-locker-one-option" data-testid="cn-locker-one-option">
+            <CollectionItemArt id={singleAlternative.id} compact/><span><strong>Compare</strong><small>{archiveShortName(t,singleAlternative.id).join(' ')}</small></span>
+          </span>:<>Compare {alternatives} owned</>}</button>
           : equippedId&&copiesAction?<button type="button" className="x2-cta is-block" data-testid="wx-gear-upgrade-target" data-model={equippedId} onClick={()=>openUpgradeTarget(equippedId)}>Find copies</button>
           : !model?<button type="button" className="x2-cta is-block" data-testid="cn-starter-open-cases" onClick={()=>{bringTool(casesRef.current);casesRef.current?.focus({preventScroll:true});}}>Find gear</button>
           : <span className="cn-locker-status">{level===5?'Maximum level':'Equipped'}</span>}

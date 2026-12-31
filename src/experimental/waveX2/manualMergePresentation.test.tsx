@@ -2,9 +2,10 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {expect,it,vi,afterEach} from 'vitest';
 import {careerWorldUrl} from '../../../scripts/career-world-profile.mjs';
 import {freshArchive,type ArchiveCase,type ArchiveProgress,type ModelId} from '../bplus/archive';
-import {visibleManualMergeCount} from '../bplus/manualMerge';
+import {visibleManualMergeCount,claimManualMerge} from '../bplus/manualMerge';
+import {kitItems,kitPoints} from '../bplus/kitPoints';
 import {masteryChest} from '../bplus/equipmentMastery';
-import {ManualMergeMeter,ManualMergeClaimPanel} from './ManualMergePresentation';
+import {ManualMergeMeter,ManualMergeClaimPanel,manualUpgradePreview} from './ManualMergePresentation';
 import {CollectionPanel} from './CollectionPanel';
 import {WaveX2Athlete} from './WaveX2Athlete';
 import {createArchiveCareer} from '../v10g/sportFirst';
@@ -67,4 +68,19 @@ it('points from another Athlete tab back to Gear only while a seen upgrade can b
   expect(render('training',copies.slice(0,2),true)).not.toContain('wx-subtab-cue-equipment');
   expect(render('training',copies,false)).not.toContain('wx-subtab-cue-equipment');
   expect(render('training',copies,true,true)).not.toMatch(/data-testid="wx-subtab-cue-equipment"[^>]*aria-label="1 gear upgrade ready"/);
+});
+
+it('quotes the next real kit level before taking it and exactly matches the claim, without predicting from hidden duplicates',()=>{
+ const state={...createArchiveCareer(1000,'sport-stable'),archive};
+ const peek=manualUpgradePreview(archive,drive,copies)!;
+ expect(peek.from).toBe(2);expect(peek.to).toBe(3);
+ expect(peek.after.power).toBeGreaterThan(peek.before.power);
+ expect(manualUpgradePreview(archive,drive,copies.slice(0,2))).toBeUndefined();
+ expect(manualUpgradePreview(archive,round,copies)).toBeUndefined();
+ const next=claimManualMerge(state,drive,2,archive.revision);
+ expect(kitPoints(kitItems(next.archive!,{racket:drive}))).toEqual(peek.after);
+ expect(archive.manualMergeV1!.claims).toHaveLength(1);
+ const html=renderToStaticMarkup(<ManualMergeClaimPanel archive={archive} id={drive} visibleCases={copies} disabled={false} claim={async()=>true}/>);
+ expect(html).toContain('data-testid="mm-upgrade-preview"');expect(html).toContain('Gain if worn');
+ expect(html).not.toContain('Upgrade complete');
 });

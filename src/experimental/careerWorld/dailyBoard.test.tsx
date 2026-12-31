@@ -57,6 +57,8 @@ it('offers one actual choice task before generic match work and never claims pro
   const html = markup(<DailyList board={b} canSwap={() => false} onSwap={() => {}} action={action} />);
   expect(html.match(/data-testid="cw-task-action"/g)).toHaveLength(1);
   expect(text(html)).toContain('Train at home');
+  expect(html).toMatch(/data-kind="drills"[^>]*data-recommended="true"[\s\S]*?data-testid="cw-task-action"/);
+  expect(html).toContain('data-testid="cw-task-week-jump"');
   expect(text(html)).toContain('0/2');
   expect(html).not.toContain('data-done="true" data-kind="drills"');
 });

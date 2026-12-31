@@ -2680,3 +2680,68 @@ dialog.court-highlight {
   border-color: rgba(226, 152, 126, 0.48);
   color: #f4d6ca;
 }
+
+/* Compact court receipt: compare measured aim/contact without another screen or
+   obstructing the next active rally. The two marker shapes also work without color. */
+.live-practice[data-shot-drill] .practice-placement {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  padding-block: 3px;
+}
+.live-practice[data-shot-drill] .practice-placement svg {
+  width: 78px;
+  height: 79px;
+  flex: none;
+}
+.live-practice[data-shot-drill] .practice-placement-key {
+  display: grid;
+  text-align: start;
+  gap: 5px;
+}
+.live-practice[data-shot-drill] .practice-placement-key span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 650;
+  font-size: 13px;
+}
+.live-practice[data-shot-drill] .practice-placement-key small { color: #aebfbd; font-size: 11px; }
+.live-practice[data-shot-drill] .practice-placement-key i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid #a5fff0;
+  flex: none;
+}
+.live-practice[data-shot-drill] .practice-placement-key i[data-marker="recorded"] {
+  border-color: #ffdc7b;
+  background: #ffdc7b;
+  width: 8px;
+  height: 8px;
+  margin-inline: 1px;
+}
+
+.live-practice[data-shot-drill] .live-practice-result:has(.practice-placement) {
+  background: #13232df8;
+}
+.live-practice[data-shot-drill] .practice-placement {
+  gap: 10px;
+}
+.live-practice[data-shot-drill] .practice-placement svg {
+  width: 72px;
+  height: 76px;
+}
+.live-practice[data-shot-drill] .practice-placement-key {
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+}
+.live-practice[data-shot-drill] .practice-placement-key b {
+  font-size: 13px;
+  line-height: 1.18;
+  color: #f1ead5;
+  font-weight: 660;
+}

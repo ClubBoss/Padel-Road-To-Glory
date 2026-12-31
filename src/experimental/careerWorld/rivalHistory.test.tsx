@@ -6,7 +6,7 @@ import { AlbumPage } from './Album';
 import { ClubDraw } from './ClubDraw';
 import { clubDraw } from './clubPairs';
 import { freshWorldBlock, type RivalMemory, type WorldBlock } from './model';
-import { clubGroups, featuredRival } from './RivalBook';
+import { clubGroups, featuredRival, TitleRivals } from './RivalBook';
 import { clubChapter, rivalHistory } from './rivalHistory';
 import { rivalBook } from './rivalStars';
 
@@ -61,4 +61,20 @@ it('says in the club draw how long a pair has not been played, and keeps the clo
   const draw = clubDraw(c.state, c.world)!;
   expect(draw.pairs.map(p => p.waited)).toEqual([undefined, 3, undefined]);
   expect(renderToStaticMarkup(<ClubDraw draw={draw} />)).toContain('3 sets ago');
+});
+
+it('puts a genuinely unplayed legal ordinary pair ahead of another immediate repeat', () => {
+  const c = career({}, { rivals: { 'Mia & Leo': memory({ last: [12, 0, 0, 3], run: -3 }) } });
+  expect(featuredRival(c.world, rivalBook(c.state, c.world))?.name).toBe('Nora & Sam');
+});
+
+
+it('makes actual title rivals visible in history without inflating the ordinary rival book', () => {
+  const c = career({ cleared: 2 }, { titles: [['club-0', 7, 'Inez & Dani', 3, 2]], rivals: { 'Inez & Dani': memory() } });
+  const html = renderToStaticMarkup(<TitleRivals {...c} />);
+  expect(html).toContain('Title won 3:2');
+  expect(html).toContain('Title earned · score not recorded');
+  expect(html).not.toContain('Coastal Masters');
+  expect(html.match(/data-testid="cn-title-rival-\d"/g)).toHaveLength(2);
+  expect(rivalBook(c.state,c.world).some(p=>p.name==='Inez & Dani')).toBe(false);
 });
