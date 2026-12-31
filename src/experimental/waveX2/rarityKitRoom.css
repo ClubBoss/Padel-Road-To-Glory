@@ -113,3 +113,67 @@
 
 .rk-stat-help{margin:6px 0;padding-left:18px;font-size:13px;line-height:1.5;color:#e9efeb}
 .rk-target-rules summary{min-height:44px;display:list-item;padding:13px 4px;cursor:pointer;font-size:13px;color:#e9efeb}
+
+/* V7 gear: equipment is a prize, not a ledger. Keep the legacy sheet untouched. */
+.rk-dialog[data-premium]{background:linear-gradient(155deg,#203a40 0%,#12252c 45%,#0d2027 100%);border-top:2px solid #638388;box-shadow:0 -10px 40px #020b0e99}
+.rk-dialog[data-premium] .rk-sheet{padding:12px 14px 14px;gap:9px}
+.rk-dialog[data-premium] .rk-heading h2{font-size:25px;letter-spacing:.01em}
+.rk-dialog[data-premium] .rk-hero{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:188px;border:0!important;border-radius:12px 12px 7px 7px;background:radial-gradient(ellipse at 50% 43%,color-mix(in srgb,var(--rk-accent) calc(var(--rk-fill) + 7%),#294149) 0%,#1b3037 56%,#14272e 100%)!important;isolation:isolate;padding:12px 16px 9px;box-shadow:inset 0 -2px color-mix(in srgb,var(--rk-accent) 65%,#1b3037),inset 0 0 0 1px #70938d22}
+.rk-dialog[data-premium] .rk-hero::before{content:"";position:absolute;width:66%;height:66%;border:1px solid #d4e3e01e;border-radius:50%;left:17%;top:12%;transform:rotate(-16deg) scaleY(.62);z-index:-1;box-shadow:0 0 0 14px #d4e3e00a,0 0 0 30px #d4e3e006}
+.rk-dialog[data-premium] .rk-hero img{height:158px;width:84%;margin:0;filter:drop-shadow(0 12px 9px #050d11b5)}
+.rk-dialog[data-premium] .rk-rarity-badge{position:absolute;top:10px;left:10px;z-index:1;color:var(--rk-accent);font-size:12px;text-transform:uppercase;letter-spacing:.07em;padding:4px 7px;background:#10242bd9;border-left:3px solid var(--rk-accent);border-radius:3px}
+.rk-dialog[data-premium] .rk-hero .rk-roman{right:10px;top:9px;min-width:37px;padding:6px 8px;font-size:27px;background:#112329b8;box-shadow:0 3px #07191e}
+.rk-dialog[data-premium] .rk-hero-status{display:inline-flex;align-items:center;gap:5px;color:#cbded8;font-size:13px;font-weight:750;margin-top:4px;text-align:center}
+.rk-dialog[data-premium] .rk-hero-status svg{color:#bde3a1}
+.rk-dialog[data-premium] .rk-stats{gap:5px 4px;padding:0 0 6px;border-bottom:1px solid #49697074}
+.rk-dialog[data-premium] .rk-stat-unit{font-size:12px;line-height:15px;color:#c9d7d3;font-weight:700;margin:0 0 2px}
+.rk-dialog[data-premium] [data-stat=power]{--stat-color:#f5d67a}
+.rk-dialog[data-premium] [data-stat=agility]{--stat-color:#a6d9f8}
+.rk-dialog[data-premium] [data-stat=control]{--stat-color:#96dfcb}
+.rk-dialog[data-premium] [data-stat=endurance]{--stat-color:#c0dc96}
+.rk-dialog[data-premium] .rk-stats>div{border:0;background:transparent;border-radius:5px;gap:1px;grid-template-rows:auto auto auto;min-height:62px;padding:3px 1px 1px;justify-content:center}
+.rk-dialog[data-premium] .rk-stats>div[data-active]{background:linear-gradient(180deg,color-mix(in srgb,var(--stat-color) 13%,#14272e),transparent);box-shadow:inset 0 1px color-mix(in srgb,var(--stat-color) 40%,#14272e)}
+.rk-dialog[data-premium] .rk-stats>div svg{color:var(--stat-color)}
+.rk-dialog[data-premium] .rk-stats>div:not([data-active]) svg{color:#9cb5b8}
+.rk-dialog[data-premium] .rk-stats>div>span{font-size:11px;line-height:14px;color:#d0dedb;font-weight:650}
+.rk-dialog[data-premium] .rk-stats>div>b{font-size:25px;line-height:1.05;color:var(--stat-color);font-weight:900;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #0008}
+.rk-dialog[data-premium] .rk-stats>div:not([data-active])>b{color:#9cb5b8}
+.rk-dialog[data-premium] .rk-stats>div>small{font-weight:800;font-size:12px;line-height:15px}
+.rk-dialog[data-premium] .rk-copy{padding:3px 0 5px;background:transparent;border-radius:0;gap:5px;font-size:12px}
+.rk-dialog[data-premium] .rk-copy>span{display:flex;align-items:center;gap:5px;font-weight:700}.rk-dialog[data-premium] .rk-copy>span svg{color:#eed38c}
+.rk-dialog[data-premium] .rk-copy progress{height:8px;border-radius:9px;overflow:hidden}
+.rk-dialog[data-premium] .rk-copy[data-ready] b{color:#c9eca8}
+.rk-next-gains{grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:#bdd0cd;font-size:12px;padding:3px 0 0}
+.rk-next-gains strong{display:inline-flex;align-items:center;gap:3px;color:#d5efb8;font-size:12px;font-weight:800}.rk-next-gains strong[data-gain="-1"]{color:#ff9b95}
+.rk-dialog[data-premium] .rk-success{display:flex;align-items:center;gap:7px;background:linear-gradient(100deg,#244434,#1c3434);border:0;border-left:3px solid #a7d98d;padding:8px 10px;color:#d5f2c2}
+.rk-dialog[data-premium] .rk-meaning{border:0;padding:0}
+.rk-dialog[data-premium] .rk-meaning summary{display:flex;align-items:center;gap:7px;list-style:none;padding:6px 0;min-height:44px;color:#dce7df;border-top:1px solid #49697074;font-size:13px}
+.rk-dialog[data-premium] .rk-meaning summary::-webkit-details-marker{display:none}
+.rk-dialog[data-premium] .rk-meaning summary::before{display:none}
+.rk-dialog[data-premium] .rk-meaning summary svg{color:#d2c18a;flex:none}
+.rk-dialog[data-premium] .rk-stat-help{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin:2px 0 9px;padding:0}
+.rk-dialog[data-premium] .rk-stat-help>div{display:flex;align-items:center;gap:7px;min-width:0}
+.rk-dialog[data-premium] .rk-stat-help svg{color:var(--stat-color);flex:none}
+.rk-dialog[data-premium] .rk-stat-help span{display:grid;gap:1px;min-width:0}
+.rk-dialog[data-premium] .rk-stat-help strong{font-size:12px;line-height:15px;color:var(--stat-color)}
+.rk-dialog[data-premium] .rk-stat-help small{font-size:11px;line-height:14px;color:#dbe5e0}
+.rk-dialog[data-premium] .rk-meaning .rk-note{color:#c3d2cf;font-size:12px;margin:0;padding:4px 0 0}
+@media(min-width:380px){.rk-dialog[data-premium] .rk-hero{min-height:204px}.rk-dialog[data-premium] .rk-hero img{height:176px}}
+@media(max-width:379px) and (max-height:600px){.rk-dialog[data-premium] .rk-sheet{padding:10px 12px 12px;gap:7px}.rk-dialog[data-premium] .rk-hero{min-height:168px;padding:8px 12px}.rk-dialog[data-premium] .rk-hero img{height:139px}.rk-dialog[data-premium] .rk-heading h2{font-size:23px}.rk-dialog[data-premium] .rk-stat-help{gap:8px 8px}}
+
+/* Expanded help is an explainer rather than a second tall content card.
+   Keep the item and level in context, but make room for the four meanings. */
+.rk-dialog[data-premium]:has(.rk-meaning[open]) .rk-sheet{gap:6px}
+.rk-dialog[data-premium]:has(.rk-meaning[open]) .rk-hero{min-height:116px;padding:5px 10px}
+.rk-dialog[data-premium]:has(.rk-meaning[open]) .rk-hero img{height:83px;width:64%}
+.rk-dialog[data-premium]:has(.rk-meaning[open]) .rk-hero-status{margin-top:1px}
+@media(max-width:379px) and (max-height:600px){
+ .rk-dialog[data-premium]:has(.rk-meaning[open]) .rk-sheet{gap:4px}
+ .rk-dialog[data-premium]:has(.rk-meaning[open]) .rk-hero{min-height:85px;padding:3px 8px}
+ .rk-dialog[data-premium]:has(.rk-meaning[open]) .rk-hero img{height:60px;width:58%}
+ .rk-dialog[data-premium] .rk-sheet:has(>[data-testid=rk-target-from-detail]):has(>.rk-meaning:not([open])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rk-dialog[data-premium] .rk-sheet:has(>[data-testid=rk-target-from-detail]):has(>.rk-meaning:not([open]))>*{grid-column:1/-1}
+ .rk-dialog[data-premium] .rk-sheet:has(>[data-testid=rk-target-from-detail]):has(>.rk-meaning:not([open]))>[data-testid=rk-target-from-detail]{grid-column:1}
+ .rk-dialog[data-premium] .rk-sheet:has(>[data-testid=rk-target-from-detail]):has(>.rk-meaning:not([open]))>.rk-meaning{grid-column:2;min-width:0}
+ .rk-dialog[data-premium] .rk-sheet:has(>[data-testid=rk-target-from-detail]):has(>.rk-meaning:not([open]))>.rk-meaning summary{font-size:12px;line-height:15px;padding:4px 2px;border:0}
+}
