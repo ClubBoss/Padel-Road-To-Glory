@@ -2,14 +2,17 @@ import './rivalBook.css';
 import './careerNotebook.css';
 import { recordedSets } from '../livingWorld7/worldModel';
 import { useState } from 'react';
-import { ChevronRight, ChevronsUp, Equal, Lock, Shield, Sparkles, type LucideIcon } from 'lucide-react';
+import { ChevronRight, ChevronsUp, Equal, History, Lock, Shield, Sparkles, type LucideIcon } from 'lucide-react';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
 import { CrownShelf } from './CrownCard';
 import { ListShelf } from './ListShelf';
 import { pairFace } from './pairFace';
 import { RivalVoice, rivalAccent } from './RivalVoice';
-import { rivalIdentity } from './rivalPresentation';
+import { rivalEncounter, rivalIdentity } from './rivalPresentation';
+import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
+import { clubChapter, pairClub } from './rivalHistory';
+import { useRivalPage } from './RivalHistoryPage';
 import { WORLD_PLAN } from './planNames';
 import { rivalBook, STARS, starsOf, type StarId, type BookPair } from './rivalStars';
 import { rivalRecordSummary, rivalTendency } from './matchupScout';
@@ -27,16 +30,33 @@ const goalFor = (p: BookPair): HorizonGoal | undefined => p.go && ({id:`book-${p
 function Faces({name}:{name:string}) {
   return <span className="cw-book-faces" aria-hidden="true">{[false,true].map(second=>{const url=pairFace(name,second);return url?<img key={String(second)} src={url} alt="" decoding="async" />:null;})}</span>;
 }
-/** Choose only between already legal invitations. Prefer an unfinished rivalry and a real recent meeting over a stranger. */
+/**
+ * Choose only between already legal invitations. A run of defeats comes first, then the unfinished rivalry that has waited longest,
+ * so the book does not keep proposing the pair that was just played.
+ */
+export function featuredRival(world: WorldBlock, book: readonly BookPair[]): BookPair | undefined {
+  const get = (name:string) => Object.hasOwn(world.rivals,name)?world.rivals[name]:undefined;
+  const priority=(p:BookPair)=>p.stars.length===STARS.length?3:(get(p.name)?.run??0)<=-2?0:p.met?1:2;
+  // A pair known only from the older head-to-head has no set number here, so it counts as the longest wait.
+  const lead=book.filter(p=>p.go).sort((a,b)=>priority(a)-priority(b)||(get(a.name)?.last[0]??0)-(get(b.name)?.last[0]??0))[0];
+  return lead??[...book].filter(p=>get(p.name)).sort((a,b)=>get(b.name)!.last[0]-get(a.name)!.last[0])[0];
+}
+/** Book pairs by where they play: the current club first, then the clubs behind it, then the Arena regulars. */
+export function clubGroups(state: DeltaState, book: readonly BookPair[]): readonly Readonly<{ club?: number; pairs: readonly BookPair[] }>[] {
+  const groups = new Map<number | undefined, BookPair[]>();
+  for (const pair of book) { const club = pairClub(state, pair.name); groups.set(club, [...(groups.get(club) ?? []), pair]); }
+  return [...groups].sort((a, b) => (b[0] ?? -1) - (a[0] ?? -1)).map(([club, pairs]) => ({ ...(club === undefined ? {} : { club }), pairs }));
+}
 function MatchNotebook({state,world,onGo,book}:BookProps & {book:readonly BookPair[]}) {
   const get = (name:string) => Object.hasOwn(world.rivals,name)?world.rivals[name]:undefined;
-  const available=book.filter(p=>p.go), priority=(p:BookPair)=>p.stars.length===STARS.length?2:p.met?0:1;
-  const lead=[...available].sort((a,b)=>priority(a)-priority(b)||(get(b.name)?.last[0]??0)-(get(a.name)?.last[0]??0))[0];
-  const featured=lead??[...book].filter(p=>get(p.name)).sort((a,b)=>get(b.name)!.last[0]-get(a.name)!.last[0])[0];
+  const history = useRivalPage(state, world, onGo);
+  const featured=featuredRival(world,book), lead=featured?.go?featured:undefined;
   const rest=book.filter(p=>p!==featured), featuredRecord=featured&&recordedSets(state,featured.name), featuredMemory=featured&&get(featured.name);
   const featuredAccent = featured ? rivalAccent(featured.name) : undefined;
   const introduction = featured && !featured.met && !featuredRecord ? rivalIdentity(featured.name)?.opening : undefined;
+  const speech = introduction ?? (featured && featuredMemory ? rivalEncounter(state, featured.name, featuredMemory.last).speech : undefined);
   const featuredTendency = featured ? rivalTendency(featured.name) : undefined;
+  const waited = featuredMemory ? state.matchSeq - featuredMemory.last[0] : 0;
   const winShare = featuredRecord && featuredRecord.played > 0 ? Math.round((featuredRecord.won / featuredRecord.played) * 100) : 50;
   const score=(p:BookPair)=>{const m=get(p.name), total=recordedSets(state,p.name);return m?`Last set · ${m.last[1]?'Won':'Lost'} ${m.last[2]}:${m.last[3]}`:total?`${total.won} won · ${total.lost} lost`:p.met?'Met before':state.matchSeq===0?'First meeting':'On the draw';};
   const pick=(p:BookPair,k:boolean)=>{const g=goalFor(p);if(g)onGo?.(g,k);};
@@ -45,7 +65,7 @@ function MatchNotebook({state,world,onGo,book}:BookProps & {book:readonly BookPa
   return <div className="cn-booklet" data-testid="cw-rival-book">
     {featured&&<article className="cn-matchup" data-testid={`cw-book-${featured.name}`} data-rival-identity={featuredAccent ? featured.name : undefined} style={featuredAccent}>
       <div className="cn-matchup-kicker">
-        <small>{!lead?'Latest in this book':featuredRecord || lead.met ? 'Meet again' : 'On the draw'}</small>
+        <small>{!lead?'Latest in this book':featuredRecord || lead.met ? waited>1 ? `Meet again · ${waited} sets ago` : 'Meet again' : 'On the draw'}</small>
         {featuredTendency&&<span className="cn-rival-style-pill" data-testid="cn-rival-style">{featuredTendency.label}</span>}
       </div>
       <div className="cn-matchup-title"><Faces name={featured.name}/><strong>{featured.name}</strong></div>
@@ -55,21 +75,30 @@ function MatchNotebook({state,world,onGo,book}:BookProps & {book:readonly BookPa
         <span><b>{featuredRecord.lost}</b><small>Lost</small></span>
         <span className="cn-h2h-bar" aria-hidden="true"><i style={{width:`${winShare}%`}}/></span>
       </div>}
-      {introduction ? <RivalVoice name={featured.name} speech={introduction} testId="cn-rival-voice" />
-        : <span className="cn-matchup-last">{score(featured)}{featuredMemory?.run!==undefined&&featuredMemory.run<=-2? ` · ${-featuredMemory.run} losses in a row`:''}</span>}
+      {speech && <RivalVoice name={featured.name} speech={speech} testId="cn-rival-voice" />}
+      {!introduction && <span className="cn-matchup-last">{score(featured)}{featuredMemory?.run!==undefined&&featuredMemory.run<=-2? ` · ${-featuredMemory.run} losses in a row`:''}</span>}
       <div className="cn-rival-progress" data-testid="cn-rival-progress" role="group" aria-label={`Ways to beat them: ${featured.stars.length} of ${STARS.length} done`}>
         <small>Beat them <b>{featured.stars.length}/{STARS.length} ways</b></small>
         <ul>{STARS.map(s=>{const [Icon,name]=MARK[s],won=featured.stars.includes(s);return <li key={s} data-won={won||undefined} aria-label={`${name}: ${won?'done':'not yet'}`}><Icon size={17} strokeWidth={2.6} aria-hidden="true"/><span>{name}</span></li>;})}</ul>
       </div>
-      {lead&&onGo&&<button type="button" className="x2-cta is-block" data-name={lead.name} data-testid="cn-rival-prepare" onClick={e=>pick(lead,e.detail===0)}>Prepare set <ChevronRight size={16} aria-hidden="true"/></button>}</article>}
+      {lead&&onGo&&<button type="button" className="x2-cta is-block" data-name={lead.name} data-testid="cn-rival-prepare" onClick={e=>pick(lead,e.detail===0)}>Prepare set <ChevronRight size={16} aria-hidden="true"/></button>}
+      {featuredMemory && <button type="button" className="cn-history" aria-haspopup="dialog" data-testid="cn-rival-history" onClick={e=>history.open(featured.name,e.currentTarget)}><History size={16} aria-hidden="true" />Your history with them</button>}</article>}
     {state.tour?.active?<p>New matches after the Arena tour</p>:state.draft?<p>Finish your current set first</p>:null}
-    {rest.length>0&&<details className="cn-book-fold" open={!featured||undefined}><summary>{featured?'Other pairs':'Pairs'} · {rest.length}</summary><ul className="cn-contacts">{rest.map(p=>{
-      const child=<><Faces name={p.name}/><span><strong>{p.name}</strong><small>{score(p)}</small><RivalStars stars={p.stars}/></span></>;
-      return <li key={p.name} data-testid={`cw-book-${p.name}`} data-full={p.stars.length===STARS.length||undefined}>{p.go&&onGo?<button type="button" aria-label={`Prepare against ${p.name}`} onClick={e=>pick(p,e.detail===0)}>{child}<ChevronRight size={16} aria-hidden="true"/></button>:<div>{child}</div>}</li>;
-    })}</ul></details>}
+    {rest.length>0&&<details className="cn-book-fold" open={!featured||undefined}><summary>{featured?'Other pairs':'Pairs'} · {rest.length}</summary>{clubGroups(state,rest).map(group=>{
+      const chapter=group.club===undefined?undefined:clubChapter(state,world,group.club);
+      return <section key={group.club??'arena'} className="cn-club" data-testid={`cn-club-${group.club??'arena'}`} data-state={chapter?.state}>
+        <header>{chapter&&<img src={DUET_CLUB_EMBLEMS[chapter.club]} alt="" width={30} height={30} loading="lazy" decoding="async" />}<span><strong>{chapter?.name??'Arena cups'}</strong><small>{chapter?.line??'Cup regulars'}</small></span></header>
+        <ul className="cn-contacts">{group.pairs.map(p=>{
+          const style=rivalTendency(p.name)?.label;
+          const child=<><Faces name={p.name}/><span><strong>{p.name}</strong><small>{[style,score(p)].filter(Boolean).join(' · ')}</small><RivalStars stars={p.stars}/></span></>;
+          return <li key={p.name} data-testid={`cw-book-${p.name}`} data-full={p.stars.length===STARS.length||undefined} data-history={get(p.name)?true:undefined}>{p.go&&onGo?<button type="button" aria-label={`Prepare against ${p.name}`} onClick={e=>pick(p,e.detail===0)}>{child}<ChevronRight size={16} aria-hidden="true"/></button>:<div>{child}</div>}
+            {get(p.name)&&<button type="button" className="cn-history-mark" aria-haspopup="dialog" aria-label={`Your history with ${p.name}`} data-testid={`cn-history-${p.name}`} onClick={e=>history.open(p.name,e.currentTarget)}><History size={18} aria-hidden="true" /></button>}</li>;
+        })}</ul></section>;
+    })}</details>}
     {book.length>0&&<details className="cn-book-fold" data-testid="cn-rival-scouting"><summary>Scouting &amp; stars</summary><ul className="cw-book-key">{STARS.map(s=>{const [Icon,name]=MARK[s];return <li key={s}><Icon size={14} aria-hidden="true"/>{name}</li>;})}</ul><ul className="cn-scout-list">{book.map(detail)}</ul></details>}
     <CrownShelf state={state} world={world}/>
-    <ListShelf state={state} world={world}/>
+    <ListShelf state={state} world={world} onGo={onGo}/>
+    {history.page}
   </div>;
 }
 /** Every pair that can still be met, with the ways it has been beaten. A tap arranges the next set with them. */
@@ -80,7 +109,7 @@ export function RivalBook({ state, world, onGo, notebook=false }: BookProps & {n
   const sorted = book.map((p, i) => ({ p, i })).sort((a, b) => Number(a.p.stars.length === STARS.length) - Number(b.p.stars.length === STARS.length) || Number(!a.p.go) - Number(!b.p.go) || a.i - b.i).map(x => x.p), shown = open ? sorted : sorted.slice(0, 6);
   return <div className="cw-book" data-testid="cw-rival-book">
     <CrownShelf state={state} world={world} />
-    <ListShelf state={state} world={world} />
+    <ListShelf state={state} world={world} onGo={onGo} />
     <ul className="cw-book-key">{STARS.map(s => { const [Icon, name] = MARK[s]; return <li key={s}><Icon size={15} strokeWidth={3} aria-hidden="true" />{name}</li>; })}</ul>
     {tour && <p className="cw-book-wait"><Lock size={14} aria-hidden="true" />New matches after the Arena tour</p>}
     <ul className="cw-book-pairs">{shown.map(({ name, met, stars, go }) => {

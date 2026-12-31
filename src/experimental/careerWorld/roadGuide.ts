@@ -8,12 +8,13 @@ import { previouslyMetVeterans, canPrepareClubRevisit } from '../road8/clubRevis
 import { gearGuidance,earnedGearRoute,type RewardRoute } from '../livingHome/gearGuidance';
 import { readiness,stageAsk } from '../livingHome/demands';
 import { crownCall } from './crown';
+import { LIST_MARK,listDue,pairList } from './ladder';
 import { arenaStep } from './arenaStep';
 import { CUP_CHAIN,seasonEvents,type SeasonSources,type SeasonEventId } from './season';
 import type { WorldBlock } from './model';
 import { DIVISION_ROMAN } from './view';
 
-type GuideContext=Readonly<{ season:SeasonSources; plan:MatchPlan; waitingCases?:number; allowVeteran?:boolean }>;
+type GuideContext=Readonly<{ season:SeasonSources; plan:MatchPlan; waitingCases?:number; allowVeteran?:boolean; listOffer?:Readonly<{rivalName:string; list?:number}> }>;
 export type RoadGuideContext=GuideContext;
 const NAME={open:'Open Cup',regional:'Regional Cup',national:'National Cup',world:'World Cup',league:'World League'} as const;
 const line=(text:string)=>[text,text] as const;
@@ -74,6 +75,29 @@ export function resumableRoad(state:DeltaState,ctx:RoadGuideContext):HorizonGoal
   if(step?.tour)return goal(`resume-arena-${step.event}`,step.winsLeft?`${step.line}`:`Continue ${step.tour.name}`,'match',step.tour.won,step.tour.of,{arena:'resume',brings:line(step.winsLeft?'Qualify for the next round':step.cup)});
 }
 
+/** The next pair of the list while no pair has come for the Crown: the same set Home and Match open. */
+function listStep(d:DeltaState,world:WorldBlock|undefined,waiting:HorizonGoal,wait:number,offer:RoadGuideContext['listOffer']):HorizonGoal|undefined{
+  const row=listDue(d,world);
+  // The Match projection owns eligibility, including profile, active events and current title priority.
+  if(!row || offer?.list!==row.no || offer.rivalName!==row.pair.name)return;
+  // A set of the list does not count for the Crown, so the bar is the list's own next mark of ten.
+  const from=row?Math.floor(pairList(d,world)!.beaten/LIST_MARK)*LIST_MARK:0;
+  return row&&{...waiting,id:`list-${waiting.id}`,title:line(`Next on your list: ${row.pair.name}`),choice:{kind:'call'},pair:row.pair.name,
+    from,have:pairList(d,world)!.beaten,need:Math.min(row.of,from+LIST_MARK),
+    brings:line(`Pair ${row.no} of ${row.of} · Crown challenger in ${wait} set${wait===1?'':'s'}`)};
+}
+
+/** Another lawful set while the list leads: a rivalry to answer or a book still open. Only offered beside a list step. */
+export function sideRoad(d:DeltaState,world:WorldBlock|undefined,ctx:RoadGuideContext,main:HorizonGoal|undefined):HorizonGoal|undefined{
+  if(!main?.id.startsWith('list-'))return;
+  const base={...main,id:'side-road',pair:undefined,choice:undefined};
+  const reward=earnedGearRoute(d,ctx.plan);
+  const other=reward?.kind==='ordinary'&&reward.caseOnWin&&reward.name!==main.pair
+    ? awardRoute(reward,base) : waitingAlternative(d,world,base,0,ctx.allowVeteran);
+  const name=other.veteran?.rival??(other.choice&&'name' in other.choice?other.choice.name:undefined);
+  return name&&name!==main.pair?other:undefined;
+}
+
 /** The next lawful step toward a chosen title or the World League. Reads the real access flags,
  * readiness requirements and already-earned reward opportunities. An optional Arena visit is
  * recommended only for a useful medal/eligible PP or an explicitly entered tour. */
@@ -100,6 +124,10 @@ export function roadGuide(d:DeltaState,world:WorldBlock|undefined,ctx:RoadGuideC
     const richReward=useful&&(useful.kind!=='ordinary'||useful.caseOnWin)?useful:undefined;
     const wait=call?.wait??0,crown=wait?`Next challenger in ${wait} set${wait===1?'':'s'}`:'Advance toward the next Crown challenge';
     const waiting={...base,title:line(crown)};
+    // Match already resolves priority between the official list, title and Arena.
+    // Optional gear/reward work must not silently redirect Career's primary match.
+    const listed=wait?listStep(d,world,waiting,wait,ctx.listOffer):undefined;
+    if(listed)return listed;
     if(richReward)return awardRoute(richReward,waiting);
     if(call?.guest)return {...waiting,title:line(`A returning pair: ${call.pair.name}`),choice:{kind:'call'},brings:line('An optional visit while the next Crown challenger arrives; no Crown win or new case promised')};
     return waitingAlternative(d,world,waiting,ctx.waitingCases,ctx.allowVeteran);

@@ -37,6 +37,7 @@ it('credits a winning shot only when its hitter wins with an unanswered ball', (
 it('describes recorded rival contacts and leaves the player’s own shot out of the scouting line', () => {
   expect(courtRivalHabit('Rafa & Bea', 'defensive').label).toBe('Deep lobbers');
   expect(courtRivalHabit('Generated pair', 'attacking').label).toBe('Net rushers');
+  expect(courtRivalHabit('Rafa & Bea', 'attacking', true)).toEqual({ type: 'attacking', label: 'Net rushers' });
   expect(seenRivalHabit(glass, 'balanced')).toBeUndefined();
   expect(seenRivalHabit({ ...glass, actor: 'mia', z: -2, offGlass: false, action: 'volley_fh' }, 'attacking')).toBe('At the net · Volley');
   expect(seenRivalHabit({ ...glass, actor: 'mia', z: -6, offGlass: false, action: 'lob' }, 'defensive')).toBe('Lob from the rivals');

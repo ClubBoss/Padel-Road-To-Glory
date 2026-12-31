@@ -4,7 +4,8 @@ import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { freshArchive } from '../bplus/archive';
 import { freshLiving } from '../livingHome/rules';
 import { freshWorldBlock } from './model';
-import { roadGuide,resumableRoad,type RoadGuideContext } from './roadGuide';
+import { roadGuide,resumableRoad,sideRoad,type RoadGuideContext } from './roadGuide';
+import { listDue } from './ladder';
 import { seasonEvents,type SeasonSources } from './season';
 import { followGoal } from '../waveX2/CareerHorizonCard';
 
@@ -28,6 +29,18 @@ describe('one lawful post-Crown road',()=>{
    expect(wait?.choice).toEqual({kind:'cup',event:DELTA_ARENA_EVENTS[0]});
    const all={...d,arenaMedals:[...DELTA_ARENA_EVENTS]};
    expect(roadGuide(all,{...w,crown:{...w.crown,from:d.matchSeq+2}},c,'world')).toMatchObject({arena:'choose'});
+ });
+ it('keeps the offered official list pair primary even with optional rewards and sealed cases waiting',()=>{
+   const d=d0(), w={...freshWorldBlock(d),crown:{n:0,from:d.matchSeq+2,run:0,best:0,met:{}}};
+   const c=ctx({access:{open:{ready:false,reason:'defences-required'}},road:{defended:1}});
+   const offer=listDue(d,w)!;
+   expect(roadGuide(d,w,c,'world')?.choice).toEqual({kind:'cup',event:DELTA_ARENA_EVENTS[0]});
+   const projected={rivalName:offer.pair.name,list:offer.no};
+   expect(roadGuide(d,w,{...c,listOffer:projected},'world')).toMatchObject({route:'match',pair:offer.pair.name,choice:{kind:'call'}});
+   expect(roadGuide(d,w,{...c,listOffer:projected,waitingCases:2},'world')).toMatchObject({route:'match',pair:offer.pair.name,choice:{kind:'call'}});
+   const noMedal={...d,arenaMedals:[...DELTA_ARENA_EVENTS],localWins:0};
+   const noMedalRow=listDue(noMedal,w)!;
+   expect(roadGuide(noMedal,w,{...c,listOffer:{rivalName:noMedalRow.pair.name,list:noMedalRow.no},waitingCases:2},'world')).toMatchObject({route:'match',pair:noMedalRow.pair.name,choice:{kind:'call'}});
  });
  it('points to actual body or gear gates, never names hidden unopened rewards',()=>{
    const titles={open:1,regional:1,national:1},d={...d0(),livingV1:freshLiving()},c=ctx({titles,access:{world:{ready:true,roster:[]}}});
@@ -82,13 +95,26 @@ describe('one lawful post-Crown road',()=>{
      ...wBase,
      rivals: { [ord]: { won: 0, lost: 2, run: -2, first: [d.matchSeq - 1, 0, 3, 6] as const, last: [d.matchSeq, 0, 2, 6] as const, plans: {} } },
    };
-   const grudge = roadGuide(d, grudgeWorld, c, 'world');
+   // The list leads, exactly as on Home and Match; the rivalry is offered beside it.
+   const list = listDue(d, grudgeWorld)!;
+   expect(roadGuide(d, grudgeWorld, c, 'world')?.id).not.toMatch(/^list-/);
+   expect(roadGuide(d, grudgeWorld, {...c,listOffer:{rivalName:'Wrong pair',list:list.no}}, 'world')?.id).not.toMatch(/^list-/);
+   expect(roadGuide(d, grudgeWorld, {...c,listOffer:{rivalName:list.pair.name,list:list.no+1}}, 'world')?.id).not.toMatch(/^list-/);
+   const eligible = {...c,listOffer:{rivalName:list.pair.name,list:list.no}};
+   const main = roadGuide(d, grudgeWorld, eligible, 'world');
+   expect(main).toMatchObject({ choice: { kind: 'call' }, pair: listDue(d, grudgeWorld)!.pair.name });
+   expect(main?.title[0]).toBe(`Next on your list: ${listDue(d, grudgeWorld)!.pair.name}`);
+   const grudge = sideRoad(d, grudgeWorld, eligible, main);
    expect(grudge).toMatchObject({ choice: { kind: 'ordinary', name: ord } });
    expect(grudge?.brings?.[0]).toContain('2 losses in a row');
    expect(grudge?.brings?.[0]).toContain('no new case promised');
    // Without a grudge, offers an unfinished earlier-club veteran rivalry for Rival Book variety.
-   expect(roadGuide(d, wBase, c, 'world')?.veteran).toBeUndefined();
-   const vetGoal = roadGuide(d, wBase, {...c,allowVeteran:true}, 'world');
+   const blankRow=listDue(d,wBase)!;
+   const blankEligible={...c,listOffer:{rivalName:blankRow.pair.name,list:blankRow.no}};
+   expect(sideRoad(d, wBase, blankEligible, roadGuide(d, wBase, blankEligible, 'world'))?.veteran).toBeUndefined();
+   const vetGoal = sideRoad(d, wBase, {...blankEligible,allowVeteran:true}, roadGuide(d, wBase, {...blankEligible,allowVeteran:true}, 'world'));
+   // Without a list step there is nothing to stand beside.
+   expect(sideRoad(d, wBase, c, sealed)).toBeUndefined();
    expect(vetGoal).toMatchObject({ veteran: { club: 0, rival: vet.name } });
    expect(vetGoal?.brings?.[0]).toContain('Veteran rivalry');
    expect(vetGoal?.brings?.[0]).toContain('no new case promised');

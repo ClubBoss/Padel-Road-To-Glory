@@ -55,6 +55,7 @@ import { pointFeedback, isDecisiveGlassReturn } from '../waveX3/playtestFeedback
 import { rivalTendency, seasonEventReadiness } from './matchupScout';
 import { albumPage, pairPage } from './albumPage';
 import { ambitionChoices, chosen, type Ambition, type CareerGoals } from './ambition';
+import { sideRoad } from './roadGuide';
 import { lessonNeeds, lessonStart, lessonWaits, runLost, tourHoldsLesson, readLoss, type Fix, type LossRead, type Need, type Setup } from './coach';
 import { lessonById, LESSONS, nextLessons, type LessonLock, type Pair } from './lessons';
 import { GrowthLine } from './GrowthNote';
@@ -339,7 +340,7 @@ function goalActionLabel(next: HorizonGoal): string {
 }
 /** The road to the club title: the draw shows the same step with the pairs in it. */
 export const clubStep = (g: HorizonGoal) => !g.mine && (g.id === 'club-title' || g.id === 'first-win');
-export function CareerGoal({ draw, courtNoir = false, onResume, state, inc, act, career, disabled = false, next, onNext, t, ru }: { /** The club draw. It stands for the club goal and its button; a goal the player has chosen keeps its own card above it. */ draw?: ReactNode; courtNoir?: boolean; onResume?: (keyboard: boolean) => void; state: DeltaState; inc?: IncState; act?: Act; career?: CareerGoals; disabled?: boolean; next?: HorizonGoal; onNext?: (keyboard: boolean) => void; t: T; ru: boolean }) {
+export function CareerGoal({ side, onSide, draw, courtNoir = false, onResume, state, inc, act, career, disabled = false, next, onNext, t, ru }: { /** A second lawful set beside the next one. */ side?: HorizonGoal; onSide?: (goal: HorizonGoal, keyboard: boolean) => void; /** The club draw. It stands for the club goal and its button; a goal the player has chosen keeps its own card above it. */ draw?: ReactNode; courtNoir?: boolean; onResume?: (keyboard: boolean) => void; state: DeltaState; inc?: IncState; act?: Act; career?: CareerGoals; disabled?: boolean; next?: HorizonGoal; onNext?: (keyboard: boolean) => void; t: T; ru: boolean }) {
   const sheet=useRef<HTMLDialogElement>(null), notebook=courtNoir && !ru;
   const [open, setOpen] = useState(false), mine = career?.mine, may = Boolean(inc?.world && act && state.matchSeq >= FIRST_SETS);
   useEffect(() => {
@@ -348,8 +349,10 @@ export function CareerGoal({ draw, courtNoir = false, onResume, state, inc, act,
     dialog?.addEventListener('close',closed);
     return ()=>dialog?.removeEventListener('close',closed);
   },[notebook,open]);
-  const l = (p: Pair) => p[ru ? 1 : 0], from = next?.from ?? 0, rival = next && (next.veteran?.rival ?? (next.choice && 'name' in next.choice ? next.choice.name : undefined));
+  const l = (p: Pair) => p[ru ? 1 : 0], from = next?.from ?? 0, rival = next && (next.pair ?? next.veteran?.rival ?? (next.choice && 'name' in next.choice ? next.choice.name : undefined));
   const club = Math.min(state.cleared, FRONTIERS.length - 1), cups = state.cleared >= FRONTIERS.length ? career?.sources?.cups : undefined, drawn = Boolean(draw && next && clubStep(next));
+  const otherName = side?.veteran?.rival ?? (side?.choice && 'name' in side.choice ? side.choice.name : undefined);
+  const other = Boolean(otherName) && !drawn && !state.draft && !state.tour?.active;
   return <section className="x2-card cw-goal" data-testid="wx-career-now" style={{ '--stage': clubLayers(club, inc?.career?.projects ?? 0) } as CSSProperties} aria-label={t('Career goal', 'Цель карьеры')}>
 {cups ? <WorldRoad cups={cups} t={t} ru={ru} /> : <ol className="cw-road" aria-label={t(`Club titles: ${state.cleared}/${FRONTIERS.length}`, `Титулы клубов: ${state.cleared}/${FRONTIERS.length}`)}>{FRONTIERS.map((f, i) => <li key={f.id} data-state={i < state.cleared ? 'won' : i === state.cleared ? 'now' : undefined}>
       <button type="button" disabled={i > state.cleared} title={venueName(f.name, ru)} aria-label={`${venueName(f.name, ru)}${i < state.cleared ? t(', title won', ', титул взят') : ''}`} onClick={e => openClubRivals(i, e.detail === 0)}>
@@ -366,6 +369,8 @@ export function CareerGoal({ draw, courtNoir = false, onResume, state, inc, act,
     {draw && !drawn && draw}
     {onResume && (state.draft || !next || next.route === 'cup' && !next.id.startsWith('resume-')) && <button type="button" className="x2-cta is-block lc-play" data-testid="cw-goal-resume" disabled={disabled} onClick={e => onResume(e.detail === 0)}><Play size={18} aria-hidden="true" />{t('To the match', 'К матчу')}</button>}
     {mine && !mine.goal && <p className="cw-ambition-line" data-testid="cw-ambition-done" data-done><Check size={20} strokeWidth={3} aria-hidden="true" /><strong>{l(mine.name)}</strong><span>{t('Goal reached', 'Цель достигнута')}</span></p>}
+    {other && <button type="button" className="cw-side-road" data-testid="cw-side-road" aria-label={`Or play ${otherName}. ${side!.brings?.[0] ?? ''}`} disabled={disabled || !onSide} onClick={e => onSide?.(side!, e.detail === 0)}>
+      <span><small>Or play</small><strong>{otherName}</strong></span><ArrowRight size={16} aria-hidden="true" /></button>}
     {may && <button type="button" className="x2-btn is-quiet cw-wide" data-testid="cw-ambition-open" aria-expanded={notebook?undefined:open} aria-haspopup={notebook?'dialog':undefined} disabled={disabled} onClick={() => {if(notebook){setOpen(true);openSheet(sheet.current);}else setOpen(!open);}}>{mine?.goal ? t('Change my goal', 'Сменить цель') : t('Choose my goal', 'Выбрать свою цель')}<ChevronDown size={16} aria-hidden="true" /></button>}
     {notebook && may && inc && career && <Sheet id="cn-personal-goals" ref={sheet} title="My goal">{open&&<AmbitionPicker notebook next={next} career={career} state={state} inc={inc} act={act} onDone={()=>sheet.current?.close()} disabled={disabled} t={t} ru={ru}/>}</Sheet>}
     {!notebook && open && may && inc && career && <AmbitionPicker career={career} state={state} inc={inc} act={act} onDone={() => setOpen(false)} disabled={disabled} t={t} ru={ru} />}
@@ -565,7 +570,7 @@ function useAlbum(album: AlbumProps | undefined, world: WorldBlock | undefined, 
   const row = selected?.row;
   if (!album || !world) return {};
   const close = () => select(undefined);
-  const page = row && albumPage(row, { state: album.state, world, cups: album.season?.history, cupOpen: row.kind === 'title' && album.season?.can.includes(row.id.slice(10) as SeasonEventId) });
+  const page = row && albumPage(row, { state: album.state, world, ru, cups: album.season?.history, cupOpen: row.kind === 'title' && album.season?.can.includes(row.id.slice(10) as SeasonEventId) });
   return { open: (row: Entry, opener: HTMLButtonElement) => select({ row, opener }), page: page && <AlbumPage key={page.id} page={page} art={<EntryArt row={row} ru={ru} />} state={album.state} world={world} record={album.record} returnFocus={selected?.opener} onClose={close} onNext={album.onNext} ru={ru} /> };
 }
 const MANNER: Readonly<Record<string, readonly [LucideIcon, string, string]>> = {
@@ -893,7 +898,8 @@ export function CareerWorldPanel({ up, courtNoir = false, extra = [], onResume, 
   const club = courtNoir && !ru && !disabled ? clubDraw(state, inc.world, inc) : undefined;
   const draw = club && <ClubDraw draw={club} up={next && clubStep(next) ? up : undefined} since={sinceLastTry(state, inc.world, rpg)} onClub={openClubRivals}
     onPick={onAlbum && ((choice, keyboard) => onAlbum({ id: 'club-draw', term: 'season', route: 'match', choice, have: club.wins, need: club.needed, title: [club.name, club.name] }, keyboard))} />;
-  return <>{life && <CareerRoad {...life} state={state} inc={inc} ru={ru} courtNoir={courtNoir} drawn={Boolean(draw)} />}<div className={life && 'cw-road-goal'}><CareerGoal draw={draw} courtNoir={courtNoir} onResume={onResume} state={state} inc={inc} act={act} career={career} disabled={disabled} next={next} onNext={disabled ? undefined : onNext} t={t} ru={ru} /></div>
+  const side = courtNoir && !ru && career?.sources?.road ? sideRoad(state, inc.world, career.sources.road, next) : undefined;
+  return <>{life && <CareerRoad {...life} state={state} inc={inc} ru={ru} courtNoir={courtNoir} drawn={Boolean(draw)} />}<div className={life && 'cw-road-goal'}><CareerGoal side={side} onSide={disabled ? undefined : onAlbum} draw={draw} courtNoir={courtNoir} onResume={onResume} state={state} inc={inc} act={act} career={career} disabled={disabled} next={next} onNext={disabled ? undefined : onNext} t={t} ru={ru} /></div>
     {strip}
     <Deck sheet id="cw-career-deck" label={t('Career', 'Карьера')} cards={[
       { id: 'story', label: t('Story', 'Сюжет'), icon: BookOpen, off: !story, mark: life?.unwatched, panel: story },

@@ -20,7 +20,7 @@ import { starsOf, type StarId } from './rivalStars';
 export type DrawPair = Readonly<{
   name: string; holder: boolean; met: boolean; won: number; lost: number;
   /** Games of the closest lost set of the losing run that is still open. */ closest?: readonly [number, number];
-  stars: readonly StarId[]; /** Absent while the set cannot be played now. */ choice?: MatchChoice;
+  stars: readonly StarId[]; /** Sets played since the last one with them, from three on. */ waited?: number; /** Absent while the set cannot be played now. */ choice?: MatchChoice;
 }>;
 export type DrawClub = Readonly<{ club: number; name: string; state: 'won' | 'now' | 'ahead'; /** Games of the title set, when it was recorded. */ score?: readonly [number, number] }>;
 export type ClubDraw = Readonly<{
@@ -40,7 +40,8 @@ export function clubDraw(state: DeltaState, world: WorldBlock, inc?: IncState): 
   const here = FRONTIERS[state.cleared];
   if (!here || state.draft || state.tour?.active || state.matchSeq < 1) return undefined;
   const row = (name: string, choice: MatchChoice, holder = false): DrawPair => {
-    return { name, holder, ...pairSoFar(state, world, name), stars: starsOf(own(world, name)), ...(selectable(state, choice) ? { choice } : {}) };
+    const memory = own(world, name), waited = memory ? state.matchSeq - memory.last[0] : 0;
+    return { name, holder, ...pairSoFar(state, world, name), stars: starsOf(memory), ...(!holder && waited >= 3 ? { waited } : {}), ...(selectable(state, choice) ? { choice } : {}) };
   };
   const { wins, needed, ready, rating } = titleProgress(state), was = sponsorCentsH(state), now = sponsorCentsH({ ...state, cleared: state.cleared + 1 });
   const config = inc && configOf(inc), milestones = uniqueMilestones(state);

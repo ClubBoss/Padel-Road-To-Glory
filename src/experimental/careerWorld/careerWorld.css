@@ -404,3 +404,9 @@ img[src*='/career-art/'], [style*='/career-art/'] { image-rendering: auto !impor
 /* Two unanswered defeats: optional existing same-club set, not a competing primary CTA. */
 .cw-ticket-other > span[aria-hidden="true"] { display: grid; gap: 1px; min-width: 0; }
 .cw-ticket-other > span[aria-hidden="true"] small { font-size: 11px; color: var(--x2-muted); }
+.cw-page-notes { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 6px; } .cw-page-notes li { display: flex; align-items: flex-start; gap: 10px; font-size: 15px; line-height: 1.3; text-align: left; } .cw-page-notes svg { flex: none; margin-top: 2px; color: #e8b84a; }
+.x2 .cw-goal .cw-side-road { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 44px; padding: 4px 10px; border: 1px solid rgba(143, 200, 190, .4); border-radius: 12px; background: rgba(255, 255, 255, .04); color: inherit; font: inherit; text-align: left; text-transform: none; letter-spacing: normal; cursor: pointer; }
+/* The side road shares its row with the goal picker, so the card grows by no extra line. */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-goal.cw-goal > .cw-side-road { flex: 1 1 44%; width: auto; margin: 0; }
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-career-world] .cw-goal.cw-goal:has(> .cw-side-road) > .cw-wide { flex: 1 1 44%; width: auto; min-height: 44px; margin-block: 0; line-height: 1.15; white-space: normal; }
+.cw-side-road > span { display: grid; min-width: 0; line-height: 1.15; } .cw-side-road small { font-size: 12px; color: #bed1cf; } .cw-side-road strong { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; } .cw-side-road > svg { flex: none; }

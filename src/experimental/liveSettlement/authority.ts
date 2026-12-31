@@ -77,7 +77,8 @@ export interface CareerAuthority {
   settle(args: SettleArgs): Promise<AtomicResult>;
   claim(slot: string): Promise<ClaimRow | undefined>;
   /** The player's own replacement of the whole career, in one transaction. The settlement ledger belongs to the replaced career
-   * (the restored one plays the same set numbers again), so it is cleared with it. `keep` holds what was replaced. */
+   * (the restored one plays the same set numbers again), so it is cleared with it. `keep` holds what was replaced.
+   * An identical payload is not a replacement: retain ledger and earlier undo while fencing stale tabs. */
   restore(args: RestoreArgs): Promise<CommitResult>;
 }
 export interface RestoreArgs { careerId: string; /** null: there was no row. */ expectedRev: number | null; payload: string; keep?: { careerId: string; payload: string } }
@@ -93,10 +94,13 @@ function resetDecision(old: StoredCareer | undefined, target: StoredCareer | und
   return { result: 'reset', rows: [{ ...old, retired: true }, { careerId: nextId, rev: 1, payload }] };
 }
 
-function restoreDecision(cur: StoredCareer | undefined, a: RestoreArgs): { rows?: CareerRow[]; result: CommitResult } {
+function restoreDecision(cur: StoredCareer | undefined, a: RestoreArgs): { rows?: CareerRow[]; clearClaims?: boolean; result: CommitResult } {
   if ((cur?.rev ?? null) !== a.expectedRev) return { result: { ok: false, reason: 'stale', currentRev: cur?.rev ?? null } };
   const rev = (cur?.rev ?? 0) + 1;
-  return { rows: [{ careerId: a.careerId, rev, payload: a.payload }, ...(a.keep ? [{ careerId: a.keep.careerId, rev: 1, payload: a.keep.payload }] : [])], result: { ok: true, rev } };
+  // Re-importing exactly the current save is not a replacement. Keep the player's
+  // earlier undo copy and settlement ledger, but still fence stale tabs by revision.
+  const replacing = cur?.payload !== a.payload;
+  return { rows: [{ careerId: a.careerId, rev, payload: a.payload }, ...(replacing && a.keep ? [{ careerId: a.keep.careerId, rev: 1, payload: a.keep.payload }] : [])], clearClaims: replacing, result: { ok: true, rev } };
 }
 
 export class MemoryAuthority implements CareerAuthority {
@@ -123,8 +127,8 @@ export class MemoryAuthority implements CareerAuthority {
   }
   async claim(slot: string) { return this.claims.get(slot); }
   async restore(a: RestoreArgs) {
-    const { rows, result } = restoreDecision(this.careers.get(a.careerId), a);
-    if (rows) { this.claims.clear(); for (const row of rows) this.careers.set(row.careerId, row); }
+    const { rows, result, clearClaims } = restoreDecision(this.careers.get(a.careerId), a);
+    if (rows) { if (clearClaims) this.claims.clear(); for (const row of rows) this.careers.set(row.careerId, row); }
     return result;
   }
   async resetCareer(id: string, rev: number, nextId: string, payload: string): Promise<ResetResult> {
@@ -238,8 +242,8 @@ export class IdbAuthority implements CareerAuthority {
   }
   restore(a: RestoreArgs) {
     return this.txn<CommitResult>(['career', 'claims'], (s, done) => this.get<StoredCareer>(s.career, a.careerId, cur => {
-      const { rows, result } = restoreDecision(cur, a);
-      if (rows) { s.claims.clear(); for (const row of rows) s.career.put(row); }
+      const { rows, result, clearClaims } = restoreDecision(cur, a);
+      if (rows) { if (clearClaims) s.claims.clear(); for (const row of rows) s.career.put(row); }
       done(result);
     }));
   }

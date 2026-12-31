@@ -1312,14 +1312,20 @@
   min-height: 132px;
   padding: 7px 5px 8px;
 }
-[data-cn-library] .cn-col-card-top { justify-content: center; }
+[data-cn-library] .cn-col-card-top {
+  justify-content: center;
+  min-height: 18px;
+  flex-wrap: wrap;
+}
 [data-cn-library] .cn-col-card-top:empty { display: none; }
+/* Keep OWNED/WORN pill cleanly inside the card top bar so it never collides
+   with the row above it on S30 3-column album grids. */
 [data-cn-library] .cn-col-card-top > .cn-col-status-pill {
-  position: absolute;
-  top: -8px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: #1f4a44;
+  position: static;
+  transform: none;
+  padding: 2px 7px;
+  font-size: 9.5px;
+  line-height: 1.1;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .x2-col-cell.cn-col-card:is(.is-missing, .is-past) .collection-shelf-art {
   opacity: .6;

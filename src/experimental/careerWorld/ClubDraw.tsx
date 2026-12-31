@@ -14,11 +14,11 @@ import { mult } from '../incrementalV02/IncHomePanel';
 
 const signed = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
 /** Sets with this pair in one number, and under it the closest lost set or the plans they were beaten with. */
-export function PairRecord({ pair }: { pair: Pick<DrawPair, 'met' | 'won' | 'lost' | 'closest' | 'stars' | 'holder'> }) {
+export function PairRecord({ pair }: { pair: Pick<DrawPair, 'met' | 'won' | 'lost' | 'closest' | 'stars' | 'holder' | 'waited'> }) {
   if (!pair.met) return <span className="cd-record" data-testid="cd-record" data-tone="first"><b>New</b></span>;
   return <span className="cd-record" data-testid="cd-record" data-tone={pair.won > pair.lost ? 'lead' : pair.won < pair.lost ? 'trail' : 'level'}>
     <b aria-label={`Sets with them: ${pair.won} won, ${pair.lost} lost`}>{pair.won}–{pair.lost}</b>
-    {pair.closest ? <small>Closest {pair.closest.join(':')}</small> : pair.stars.length > 0 && !pair.holder ? <RivalStars stars={pair.stars} /> : null}</span>;
+    {pair.closest ? <small>Closest {pair.closest.join(':')}</small> : pair.waited ? <small data-testid="cd-waited">{pair.waited} sets ago</small> : pair.stars.length > 0 && !pair.holder ? <RivalStars stars={pair.stars} /> : null}</span>;
 }
 /** The athlete of today beside the one who lost the last title set. A fact, not a promise and not a condition. */
 export function SinceLine({ since }: { since: SinceTry }) {
