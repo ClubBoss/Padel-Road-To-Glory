@@ -4,6 +4,8 @@ import './eventBoard.css';
 import './mentorResultRecognition.css';
 import './resultRecognition.css';
 import { resultRecognition } from './resultRecognition';
+import { sportMasteryEnrolled } from './sportMastery';
+import { MasteryGain, MasteryTrack } from './SportMasteryView';
 import { NextHome } from './NextHome';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ArrowRight, BarChart3, BookOpen, CalendarDays, Check, ChevronDown, Coins, Crosshair, Dumbbell, Flame, Footprints, GraduationCap, HeartHandshake, House, Images, Lock, Medal, Play, Plus, RotateCcw, Shield, Shirt, Square, Star, Swords, Trophy, Users, Video, X, Zap, type LucideIcon } from 'lucide-react';
@@ -599,16 +601,17 @@ export function Chronicle({ notebook=false, inc, album, t, ru }: { notebook?:boo
   const deeds = (inc.career?.log ?? []).map(([id, seq]) => { const deed = deedById(id)!; return [deed.title, seq, deed.family === 'clubs' || /^(medal|cup)-/.test(id), id] as const; });
   const rows = chronicle(world, deeds);
   const shown = all ? rows : rows.slice(0, SHELF_FIRST);
-  if (!rows.length) return null; // An empty shelf says nothing on day one.
+  const mastery = album && !ru && sportMasteryEnrolled(album.state) ? <MasteryTrack state={album.state} world={world}/> : undefined;
+  if (!rows.length) return mastery ?? null; // An empty shelf says nothing on day one.
   if (notebook&&!ru) {
     const lead=rows.find(row=>row.kind==='title')??rows[0]!, other=rows.filter(row=>row!==lead);
     const item=(row:Entry,feature=false)=><li key={row.id} data-kind={row.kind} data-memory-type={memoryType(row)} data-memory-portrait={memoryHasPortrait(row)||undefined} data-testid={feature?'cn-album-feature':undefined}><AlbumButton onOpen={open&&(opener=>open(row,opener))}>
       <span className="cw-art"><MemoryEmblem row={row}/></span><span className="cn-album-copy"><small className="cn-memory-type">{feature?(row.kind==='title'?'Latest title':'Latest moment · '+memoryType(row)):memoryType(row)}</small><strong>{l(row.title).split(': club title')[0]}</strong>{row.score&&<b>{row.score}</b>}<small>{setLabel(world,row.seq,false)}</small></span>{open&&<span className="cn-album-open">{feature?'Open memory':<ArrowRight size={16} aria-hidden="true"/>}</span>}
     </AlbumButton></li>;
-    return <section className="cn-album-list" data-testid="cw-chronicle"><ol aria-label="Featured earned memory">{item(lead,true)}</ol>{other.length>0&&<><h3>Career memories · {other.length}</h3><ol className="cn-album-memories" aria-label="Earned memories">{(all?other:other.slice(0,6)).map(row=>item(row))}</ol>{!all&&other.length>6&&<button type="button" className="x2-btn is-quiet" data-testid="cw-chronicle-all" onClick={()=>setAll(true)}>All {other.length} memories</button>}</>}{page}</section>;
+    return <section className="cn-album-list" data-testid="cw-chronicle">{mastery}<ol aria-label="Featured earned memory">{item(lead,true)}</ol>{other.length>0&&<><h3>Career memories · {other.length}</h3><ol className="cn-album-memories" aria-label="Earned memories">{(all?other:other.slice(0,6)).map(row=>item(row))}</ol>{!all&&other.length>6&&<button type="button" className="x2-btn is-quiet" data-testid="cw-chronicle-all" onClick={()=>setAll(true)}>All {other.length} memories</button>}</>}{page}</section>;
   }
   return <Fold id="cw-chronicle" open icon={<BookOpen size={20} aria-hidden="true" />} title={t('Album', 'Летопись')} aside={rows.length || undefined}>
-    <ol className="cw-shelf" tabIndex={0} aria-label={t('Career moments, newest first', 'Моменты карьеры, сначала новые')}>
+    {mastery}<ol className="cw-shelf" tabIndex={0} aria-label={t('Career moments, newest first', 'Моменты карьеры, сначала новые')}>
       {shown.map(row => <li key={row.id} data-kind={row.kind}><AlbumButton onOpen={open && (opener => open(row, opener))}><span className="cw-art"><EntryArt row={row} ru={ru} /></span>{row.score && <b className="x2-num">{row.score}</b>}<strong>{l(row.title)}</strong><small>{setDate(world, row.seq, ru)}</small></AlbumButton></li>)}
     </ol>{shown.length < rows.length && <button type="button" className="x2-btn is-small is-quiet" data-testid="cw-chronicle-all" onClick={() => setAll(true)}>{t('Whole story', 'Вся история')}</button>}{page}
   </Fold>;
@@ -738,6 +741,7 @@ export function ResultWorld({ part: piece, road, state, inc, record, direction, 
   const moments = (world.moments ?? []).filter(row => row[1] === seq).map(momentOf);
   const fact = settledFact({ delta: state, result: live ? { source: 'live', record: record! } : null }), stars = freshStars(world, fact), known = fact?.key ?? fact?.rival ?? '';
   const recognition=!ru?resultRecognition(state,world,fact):undefined;
+  const masteryGain=!ru && fact?.live && sportMasteryEnrolled(state) && world.sportMasteryV1?.last[0]===seq ? <MasteryGain state={state} world={world}/> : undefined;
   const here = fact?.won && fact.ground !== undefined && Object.hasOwn(world.rivals, known) && world.rivals[known]!.last[0] === fact.seq && world.rivals[known]!.at?.[fact.ground] === 1 ? fact.ground : undefined;
   const lost = fact && !fact.won && Object.hasOwn(world.rivals, known) ? world.rivals[known] : undefined;
   const net = live ? netTimeOf(record?.matchId) : undefined, plans = fact && Object.hasOwn(world.rivals, known) ? world.rivals[known]!.plans : undefined, tried = Object.keys(plans ?? {}).length > 1;
@@ -766,7 +770,7 @@ export function ResultWorld({ part: piece, road, state, inc, record, direction, 
   const canTrainDiagnosis = diagnosis?.action.kind === 'drill' && state.athlete.axes[diagnosis.action.axis] < 30 &&
     (living || Boolean(loss?.advice.some(a => a.id === 'drill') && startHomeProgram(state, diagnosis.action.axis) !== state));
   const deal = world.deals?.now && world.deals.now.from < seq, voice = world.said?.[0] === seq;
-  if (!stars.length && !world.crown && here === undefined && !deal && !voice && !path && !lost && !moments.length && !lesson && !counted && !turned && !shown && !loss && !diagnosis && !club && !signed && !net && !tried && !grew && !recognition) return null;
+  if (!stars.length && !world.crown && here === undefined && !deal && !voice && !path && !lost && !moments.length && !lesson && !counted && !turned && !shown && !loss && !diagnosis && !club && !signed && !net && !tried && !grew && !recognition && !masteryGain) return null;
   // The first screen of the result holds one line: what to do after a defeat, the Crown, the club where this pair was beaten for the first time, or what growth has won.
   const clubLine = fact && here !== undefined && <p data-testid="cw-result-ground"><strong>First win over them at {GROUND_NAME[here]}</strong><ClubsWon rival={fact.rival} memory={world.rivals[known]} here={here} /></p>;
   const crownLine = CrownResult({ state, world, fact, road }), entry = club && state.cleared === FRONTIERS.length && <WorldEntry state={state} inc={inc} />;
@@ -784,12 +788,13 @@ export function ResultWorld({ part: piece, road, state, inc, record, direction, 
     <Medal size={21} aria-hidden="true"/><span><strong>{recognition.title}</strong><small>{recognition.detail}</small></span>
   </div>;
   if (piece === 'advice' && entry) return entry;
-  if (piece === 'advice') { const first = loss && (loss.advice.length || diagnosis) ? <LossCoach read={loss} part="advice" planInCta={planInCta} onFix={onFix} busy={busy} ru={ru} living={living} diagnosis={diagnosis} observation={observation} practiceAllowed={practiceAllowed} canTrainDiagnosis={canTrainDiagnosis} /> : crownLine ? null : lessonRecognition || earnedRecognition || clubLine || (grew && <GrowthLine growth={grew} />); return crownLine || first ? <div className="cw-result">{crownLine}{first}</div> : null; }
+  if (piece === 'advice') { const first = loss && (loss.advice.length || diagnosis) ? <LossCoach read={loss} part="advice" planInCta={planInCta} onFix={onFix} busy={busy} ru={ru} living={living} diagnosis={diagnosis} observation={observation} practiceAllowed={practiceAllowed} canTrainDiagnosis={canTrainDiagnosis} /> : crownLine ? null : lessonRecognition || earnedRecognition || clubLine || (grew && <GrowthLine growth={grew} />); return crownLine || first || (!wonNow && masteryGain) ? <div className="cw-result">{crownLine}{first}{!wonNow && masteryGain}</div> : null; }
   const top = shown ? Math.max(shown.before, shown.after) * 1.15 : 1;
   return <div className="cw-result" data-testid="cw-result">
     {!piece && entry}
     {/* A defeat asks "what now": the advice first, the course of the set after it. */}
     {loss && <LossCoach read={loss} part={piece} onFix={onFix} busy={busy} ru={ru} living={living} diagnosis={diagnosis} observation={observation} practiceAllowed={practiceAllowed} canTrainDiagnosis={canTrainDiagnosis} />}
+    {(!piece || wonNow) && masteryGain}
     {path && <SetFlow path={path} ru={ru} />}
     {lost && <ClosestSet memory={lost} fresh={lost.near?.[0] === seq} />}
     {grew && (piece !== 'rest' || Boolean(loss?.advice.length || crownLine || clubLine || lessonRecognition || earnedRecognition)) && <GrowthLine growth={grew} />}
@@ -917,7 +922,7 @@ export function CareerWorldPanel({ up, courtNoir = false, extra = [], onResume, 
         panel: <TourBoard courtNoir={courtNoir} state={state} inc={inc} rpg={rpg} act={act} season={season} disabled={disabled} t={t} ru={ru} onCompete={onCompete} onGear={onEventGear} onLeaveTour={onLeaveTour} onTraining={onTraining} /> },
       { id: 'stats', label: t('Stats', 'Цифры'), icon: BarChart3, off: state.matchSeq < NUMBERS_FROM,
         panel: <Fold id="cw-numbers" open icon={<Medal size={20} aria-hidden="true" />} title={t('Career in numbers', 'Карьера в цифрах')}><CareerNumbers notebook={courtNoir && !ru} state={state} rpg={rpg} t={t} ru={ru} /></Fold> },
-      { id: 'album', label: t('Album', 'Летопись'), icon: Images, off: !inc.career?.log.length && !chronicle(inc.world, []).length,
+      { id: 'album', label: !ru && sportMasteryEnrolled(state) && inc.world?.sportMasteryV1 && !inc.career?.log.length && !chronicle(inc.world, []).length ? 'Mastery' : t('Album', 'Летопись'), icon: Images, off: !(sportMasteryEnrolled(state) && inc.world?.sportMasteryV1) && !inc.career?.log.length && !chronicle(inc.world, []).length,
         panel: <Chronicle notebook={courtNoir&&!ru} inc={inc} album={{ state, season, record, onNext: disabled ? undefined : onAlbum }} t={t} ru={ru} /> },
       ...panels,
     ]} /></>;
