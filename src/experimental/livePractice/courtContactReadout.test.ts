@@ -3,7 +3,7 @@ import { firstPracticeContact, heldAimLane, manualContactReadout, observedCourtR
 import { flatDriveContact, playAuthoredContact } from './ordinaryTechniqueContactFixture';
 import { academyShotFeed, advanceAcademyShot } from './academyShotMastery';
 import { shotDrillSetup } from './shotDrillSetup';
-import { PracticePoint, RACKET_COORDINATION_V1, RACKET_D23_STAMINA_A633_TECHNIQUES, type PracticeEvent } from './simulation';
+import { PracticePoint, replayPoint, RACKET_COORDINATION_V1, RACKET_D23_STAMINA_A633_TECHNIQUES, type PracticeEvent } from './simulation';
 
 const shot = {
   kind: 'stroke', actor: 'alex', tick: 10, action: 'volley_fh', x: 0, y: 1, z: 2,
