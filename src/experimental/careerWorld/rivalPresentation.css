@@ -14,6 +14,9 @@
   margin-inline-end: 3px;
 }
 
+.rival-voice .rival-partner-reply { display:inline-block; white-space:nowrap; }
+.rival-voice .rival-partner-reply strong { color:var(--cn-teal,#92dfcf); }
+
 .rival-voice img {
   flex: none;
   border: 1px solid var(--rival-accent, #e9d4ad);

@@ -32,6 +32,13 @@ it('credits a winning shot only when its hitter wins with an unanswered ball', (
   expect(replayFinish([glass, end])).toBe('Winning shot · Glass return');
   const missed = { ...glass, actor: 'leo', action: 'smash', offGlass: false } as const;
   expect(replayFinish([glass, missed, { ...end, reason: 'out' }])).toBe('Last shot · Smash');
+  const cast = [{id:'alex', displayName:'Elena Ruiz', team:'near' as const}, {id:'leo', displayName:'Victor Vale', team:'far' as const}];
+  const confirmed = {...end, terminal:{kind:'winner' as const, actor:'alex' as const, team:'near' as const, action:glass.action}};
+  expect(replayFinish([glass, confirmed],cast)).toBe('Winning shot · Elena · Glass return');
+  expect(replayFinish([glass, end],cast)).toBe('Winning shot · Glass return');
+  expect(replayFinish([glass, {...confirmed,terminal:{...confirmed.terminal,actor:'mateo'}}],cast)).toBe('Winning shot · Glass return');
+  expect(replayFinish([glass, confirmed],[{...cast[0]!,team:'far'}])).toBe('Winning shot · Glass return');
+  expect(replayFinish([glass, missed, {...end,reason:'out',terminal:{kind:'unforced_error', actor:'leo', team:'far',action:'smash'}}],cast)).toBe('Last shot · Smash');
 });
 
 it('describes recorded rival contacts and leaves the player’s own shot out of the scouting line', () => {

@@ -115,12 +115,13 @@ import './livingMatchday.css';
 import './premiumPilotMatchday.css';
 import '../careerWorld/courtNoirMatch.css';
 import { RivalVoice, rivalAccent } from '../careerWorld/RivalVoice';
+import { preMatchReply } from '../careerWorld/preMatchTalk';
 import { rivalEncounter } from '../careerWorld/rivalPresentation';
 import '../careerWorld/screensPolish.css';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { premiumSport4Enabled } from '../longTerm/flag';
 import { activePartner, cupNeedsCourt, ARENA_NAMES, firstWinCaseGoal, livingArenaAvailable, CALL_STYLE_NAME, pairStyle, titleProgress, styleTail, venueName, type MatchChoice, type MatchSelection, type NextMatch, type T } from './waveX2Model';
-import { rivalKey, seenState, worldIdOf } from '../careerWorld/rivalIdentity';
+import { isGeneratedRivalId, rivalKey, seenState, worldIdOf } from '../careerWorld/rivalIdentity';
 
 const PLAN_HINT: Record<'en' | 'ru', Record<MatchPlan, string>> = {
   en: { balanced: 'Steady rallies, no big risks.', net_pressure: 'Take the net early and finish volleys.', patient_defense: 'Use the glass, wait for the error.' },
@@ -921,9 +922,13 @@ export function WaveX2Matchday({
             earthRemainingMs={clubhouse && !disabled ? earthRemainingMs : undefined} />}
   </>;
   const presentRival = courtNoir && !ru && showMatch && !invalid && !arenaEvent && !tour && Boolean(rivalName);
-  const pairAccent = presentRival ? rivalAccent(rivalName) : undefined;
+  const generatedEncounter = isGeneratedRivalId(call?.id ?? worldIdOf(draft));
+  const pairAccent = presentRival && !generatedEncounter ? rivalAccent(rivalName) : undefined;
   const encounter = presentRival && !draft
-    ? rivalEncounter(rivalSeen, rivalName, rivalHistory?.(rivalName)?.last) : undefined;
+    ? rivalEncounter(rivalSeen, rivalName, rivalHistory?.(rivalName)?.last, generatedEncounter) : undefined;
+  const reply = encounter?.speech && encounter.history && !generatedEncounter
+    ? preMatchReply(partner.id, state.athlete.story.pairHistory?.[partner.id]?.played ?? (state.matchSeq===0?0:undefined),
+      rivalName, encounter.speech) : undefined;
   const matchupProgram = <>
       <header className={`x2-split${matchProgram ? " match-program" : ""}${firstLiveGuide && !premiumOrdinary ? " has-first-live-help" : ""}`} data-testid={matchProgram ? "wx-match-program" : undefined}>
         <div>
@@ -992,7 +997,7 @@ export function WaveX2Matchday({
         {!premiumOrdinary && partnerReview}
       </section>}
       {encounter && (encounter.speech || encounter.history) && <div className="rival-matchday-voice" style={pairAccent}>
-        {encounter.speech && <RivalVoice name={rivalName} speech={encounter.speech} testId="wx-rival-opening" />}
+        {encounter.speech && <RivalVoice name={rivalName} speech={encounter.speech} anonymous={generatedEncounter} reply={reply} testId="wx-rival-opening" />}
         {encounter.history && <span data-testid="wx-rival-encounter">{encounter.history}</span>}
       </div>}
       {groundVenue !== undefined ? <MatchStakes ground={groundVenue} call={call ? crownDue : undefined} list={call && listRow?.pair.id === call.id ? listRow : undefined}>{premiumOrdinary ? titlePick : crownDue && !call && !draft && !tour && <button type="button" className="x2-btn is-quiet pv-title-choice" data-testid="cn-stakes-crown" disabled={livePreparationBusy} onClick={() => choose({ kind: 'call' })}><Crown size={13} aria-hidden="true" />Crown set</button>}</MatchStakes> : <>

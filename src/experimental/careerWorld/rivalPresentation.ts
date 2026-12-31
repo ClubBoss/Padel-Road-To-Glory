@@ -1,6 +1,10 @@
 import { lastMeeting, recordedSets } from '../livingWorld7/worldModel';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { SetFact, SetScore, WorldBlock } from './model';
+import type { LiveMatchRecord } from '../liveSettlement/record';
+import { isGeneratedRivalId, rivalKey, worldIdOf } from './rivalIdentity';
+import { rivalVariants } from './rivalVoiceVariants';
+import { voiceSlot } from './voiceRotation';
 
 type PairSpeech = readonly [speaker: 0 | 1, line: string];
 type RivalIdentity = {
@@ -165,7 +169,7 @@ export function rivalIdentity(name: string): RivalIdentity | undefined {
   return Object.hasOwn(identities, name) ? identities[name] : undefined;
 }
 
-export function rivalEncounter(state: DeltaState, name: string, savedLast?: SetScore) {
+export function rivalEncounter(state: DeltaState, name: string, savedLast?: SetScore, generated = false) {
   const record = recordedSets(state, name);
   const current = lastMeeting(state, name);
   // The notebook history can predate the latest overall set. Treat it as the
@@ -173,14 +177,32 @@ export function rivalEncounter(state: DeltaState, name: string, savedLast?: SetS
   const latest = current ?? (savedLast && savedLast[0] === state.matchSeq && savedLast[0] > 0
     ? { won: savedLast[1] === 1, score: `${savedLast[2]}–${savedLast[3]}` } : undefined);
   const prior = record && latest && (latest.won ? record.won : record.lost) > 0 ? latest : undefined;
-  const identity = rivalIdentity(name);
+  const identity = generated ? undefined : rivalIdentity(name);
   const tally = record && (record.won === record.lost ? `Level at ${record.won}–${record.lost}`
     : record.won > record.lost ? `You lead ${record.won}–${record.lost}` : `They lead ${record.lost}–${record.won}`);
   // The last set joins the head-to-head instead of replacing it.
   const history = prior ? [tally, `last set ${prior.won ? 'won' : 'lost'} ${prior.score}`].filter(Boolean).join(' · ')
     : tally ? `Rematch · ${tally}`
     : state.matchSeq === 0 ? 'First meeting' : undefined;
-  return { history, speech: record ? identity?.rematch : identity?.opening };
+  const variants = generated ? undefined : rivalVariants(name);
+  const rematch: readonly PairSpeech[] = identity && variants ? [identity.rematch,...variants.R]
+    : [[0,'Ready for another set?'],[1,'Fresh score. Good luck.'],[0,'See you on court.']];
+  const unboundNamesake = generated && rivalIdentity(name) && state.rivalIdentityV1!==1;
+  return { history, speech: unboundNamesake ? undefined : record ? voiceSlot(rematch,record.played) : identity?.opening };
+}
+
+/** Bind the encounter ordinal to the same credited current Live result.
+ * Missing imported history stays silent rather than using the global set
+ * number, which would repeat lines when the player alternates opponents. */
+export function creditedRivalOrdinal(state: DeltaState, rival: string, record: LiveMatchRecord | undefined, credit: string | undefined): number | undefined {
+  const slot = `${state.athlete.createdAtMs}:delta:${state.matchSeq}`;
+  if (!record || !credit || record.matchId !== credit || state.draft || record.setup.seq !== state.matchSeq ||
+      record.slot !== slot || record.setup.seed !== slot || record.setup.rivalName !== rival) return;
+  const worldId=worldIdOf(record.setup);
+  if (isGeneratedRivalId(worldId) && rivalIdentity(rival) && state.rivalIdentityV1!==1) return;
+  const known = recordedSets(state,rivalKey(state,rival,worldId));
+  if (!known || known.played > state.matchSeq || (record.outcome.winner === 'near' ? known.won : known.lost) < 1) return;
+  return known.played;
 }
 
 /** A saved rivalry milestone belongs only to the same, verified ordinary Live receipt.
@@ -199,19 +221,37 @@ export function rivalSetReaction(name: string, facts: {
   tieBreak: boolean;
   firstRecordedWin: boolean;
   brokenLossRun?: number;
-}): PairSpeech {
-  const identity = rivalIdentity(name);
+  encounterOrdinal?: number;
+  generated?: boolean;
+}): PairSpeech | undefined {
+  const identity = facts.generated ? undefined : rivalIdentity(name);
   const [near, far] = facts.games;
   const close = facts.tieBreak || (Math.min(near, far) >= 1 && Math.abs(near - far) === 1);
-  if (facts.titleDecided) return (facts.won ? identity?.title?.won : identity?.title?.lost)
-    ?? (facts.won ? [0, 'Congratulations. You earned the title.'] : [0, 'Good set. Thanks for playing.']);
+  const variant = facts.generated ? undefined : rivalVariants(name), ordinal = facts.encounterOrdinal;
+  // Congratulate actual one-time title / first-win milestones without rate
+  // limiting them; repeated failed finals obey the encounter window.
+  if (facts.titleDecided) return facts.won
+    ? identity?.title?.won ?? [0,'Congratulations. You earned the title.']
+    : voiceSlot(identity?.title?.lost ? [identity.title.lost] : [[0,'Thanks for the final.']],ordinal);
   if (facts.won && Number.isSafeInteger(facts.brokenLossRun) && facts.brokenLossRun!>=2) {
     const count=facts.brokenLossRun===2?'two':String(facts.brokenLossRun);
-    return [identity?.firstWin?.[0] ?? identity?.playerWon[0] ?? 0, `We won ${count} straight. ${far===0?'You swept us.':'You came back.'}`];
+    const side=identity?.firstWin?.[0] ?? identity?.playerWon[0] ?? 0;
+    return voiceSlot<PairSpeech>([
+      [side,`We won ${count} straight. ${far===0?'You swept us.':'Not today.'}`],
+      [side,`Our run of ${count} ends here.`],
+      [side,`${count[0]!.toUpperCase()+count.slice(1)} straight, then you stopped us.`],
+      [side,`You ended our ${count}-set run. Nice set.`],
+      [side,`${count[0]!.toUpperCase()+count.slice(1)} wins for us. This one's yours.`],
+      [side,`You broke our run of ${count}. Well played.`],
+    ],ordinal);
   }
-  if (facts.firstRecordedWin) return identity?.firstWin ?? [0, 'Well played. You got us this time.'];
-  if (close) return identity?.close ?? [1, 'That was close. Good set.'];
-  return (facts.won ? identity?.playerWon : identity?.playerLost) ?? [0, 'Good set. Thanks for playing.'];
+  if (facts.firstRecordedWin && facts.won) return identity?.firstWin ?? [0, 'Well played. You got us this time.'];
+  if (close) return voiceSlot<PairSpeech>(identity && variant ? [identity.close,variant.C]
+    : [[1,'That was close. Good set.'],[0,'Not much between us.'],[1,'A narrow finish.']],ordinal);
+  return voiceSlot<PairSpeech>(identity && variant
+    ? facts.won ? [identity.playerWon,variant.W] : [identity.playerLost,variant.L]
+    : facts.won ? [[0,'Well played. That set is yours.'],[1,'Nice set. Congratulations.'],[0,'Fair win. Thanks for playing.']]
+      : [[0,'Good set. Thanks for playing.'],[1,'Handshake. Good set.'],[0,'Thanks for the game.']],ordinal);
 }
 
 export type { PairSpeech };

@@ -2660,6 +2660,8 @@ dialog.court-highlight {
   border-radius: 999px;
 }
 .court-highlight-finish {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: inline-flex;
   align-items: center;
   padding: 4px 9px;

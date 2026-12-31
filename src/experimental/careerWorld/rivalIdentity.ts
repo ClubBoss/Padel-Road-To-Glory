@@ -22,9 +22,10 @@ export const worldIdOf = (set: WorldSet | null | undefined): string | undefined 
 /** Names that belong to a club pair as well as to a generated one. The world never repeats a name of the frontier or Arena pairs. */
 const SHARED: ReadonlySet<string> = new Set(THREE_PAIR_CARDS.map(card => card.name));
 const GENERATED = /^n\d{1,3}$/;
+export const isGeneratedRivalId = (id: string | undefined): boolean => id !== undefined && GENERATED.test(id);
 /** The key of a pair in the career's memory. */
 export const rivalKey = (career: RivalIdentityMark, name: string, worldId?: string): string =>
-  career.rivalIdentityV1 === 1 && worldId !== undefined && GENERATED.test(worldId) && SHARED.has(name) ? `${name}#${worldId}` : name;
+  career.rivalIdentityV1 === 1 && worldId !== undefined && isGeneratedRivalId(worldId) && SHARED.has(name) ? `${name}#${worldId}` : name;
 /** The name a key is shown under. */
 export const rivalShown = (key: string): string => key.replace(/#n\d{1,3}$/, '');
 

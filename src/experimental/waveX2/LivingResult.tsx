@@ -95,12 +95,12 @@ import './livingResult.css';
 import { ResultHistoryLine } from '../livingCareer8/CareerLife';
 import { careerLifeEnabled, REACTION_ALIASES } from '../livingCareer8/lifeModel';
 import { RivalVoice, rivalAccent } from '../careerWorld/RivalVoice';
-import { rivalBreakthrough, rivalSetReaction } from '../careerWorld/rivalPresentation';
+import { creditedRivalOrdinal, rivalBreakthrough, rivalSetReaction } from '../careerWorld/rivalPresentation';
 import { recordedSets } from '../livingWorld7/worldModel';
 import { openSheet, Sheet } from '../careerWorld/Sheet';
 import '../careerWorld/calm.css';
 import '../careerWorld/courtNoirResult.css';
-import { rivalKey, worldIdOf } from '../careerWorld/rivalIdentity';
+import { isGeneratedRivalId, rivalKey, worldIdOf } from '../careerWorld/rivalIdentity';
 
 type ModelId = ArchiveCase['draws'][number]['id'];
 
@@ -1059,6 +1059,8 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
   const roadFact = roadWorld && settledFact({ delta: state, result: liveRecord ? { source: 'live', record: liveRecord } : null });
   const brokenLossRun = rivalBreakthrough(roadWorld, roadFact);
   const rivalRecord = recordedSets(state, rivalKey(state, reward.rival, liveRecord?.setup.rivalName === reward.rival ? worldIdOf(liveRecord.setup) : undefined));
+  const generatedResultRival = isGeneratedRivalId(worldIdOf(playedSetup));
+  const voiceOrdinal = creditedRivalOrdinal(state,reward.rival,liveRecord,athleteRpg?.earnedSets.at(-1));
   const rivalVoice = noirScene && playedSetup && recordedScore && !reward.arenaEvent &&
     !state.tour?.active && !rankedEvent && !playedSetup.clubRevisitV1
     ? rivalSetReaction(reward.rival, {
@@ -1066,10 +1068,11 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
       games: [recordedScore.gamesPlayer, recordedScore.gamesOpponent],
       titleDecided: Boolean(titleArt || (!reward.won && reward.champion && playedSetup.champion && !playedSetup.bo3Leg)),
       tieBreak: Boolean(terminalTie),
-      firstRecordedWin: reward.won && rivalRecord?.won === 1 && rivalRecord.lost > 0,
-      brokenLossRun: playedSetup.champion || reward.champion ? undefined : brokenLossRun,
+      encounterOrdinal: voiceOrdinal, generated:generatedResultRival,
+      firstRecordedWin: Boolean(voiceOrdinal && reward.won && rivalRecord?.won === 1 && rivalRecord.lost > 0),
+      brokenLossRun: playedSetup.champion || reward.champion || !voiceOrdinal ? undefined : brokenLossRun,
     }) : undefined;
-  const resultRivalAccent = noirScene ? rivalAccent(reward.rival) : undefined;
+  const resultRivalAccent = noirScene && !generatedResultRival ? rivalAccent(reward.rival) : undefined;
   // The Details sheet begins with the same signed sporting review, not the
   // career news or a closed 'Set story' accordion. Review stays on-demand.
   const focusedDebrief = noirScene && Boolean(inspectFinal);
@@ -1529,7 +1532,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
               </div>
             </div>}
             {firstContribution && <p className="cn-result-reaction living-result-career-reaction" data-testid="cw-first-set-contribution">{firstContribution}</p>}
-            {rivalVoice && <RivalVoice name={reward.rival} speech={rivalVoice} gesture={reward.won ? 'nod' : 'lift'} testId="wx-result-rival-voice" />}
+            {rivalVoice && <RivalVoice name={reward.rival} speech={rivalVoice} anonymous={generatedResultRival} gesture={reward.won ? 'nod' : 'lift'} testId="wx-result-rival-voice" />}
             {calm && taskWorld && <TaskChip world={taskWorld} seq={state.matchSeq} bonus={taskReceipt} />}
             {readyContract && <button type="button" className="cn-result-reaction cn-result-contract living-result-career-reaction" data-testid="wx-result-contract-ready" onClick={event=>onReviewContract?.(event.detail===0)}>Sponsor reward ready · {readyContract.badge.replace(/ ready$/,'')} <span aria-hidden="true">›</span></button>}
             {clubWay && <ResultRoad road={clubWay} back={rematchPrize} />}
