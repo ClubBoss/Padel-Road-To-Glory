@@ -101,6 +101,23 @@
   height: auto;
   box-shadow: none;
 }
+/* The compact title-open badge is wider than the old rating padding.
+   Put it back in the subtitle's own row; its actual intrinsic width reserves
+   space even when the UI font scales, without moving a match action. */
+@media (max-width: 350px), (max-height: 660px) and (orientation: portrait) {
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] #court-noir-home .pv-home-rival + .pv-home-objective:has(> .cr-pips.cr-plain[data-open]) {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding-inline-start: 0;
+  }
+  #court-noir-home .pv-home-objective > .cr-pips.cr-plain[data-open] {
+    position: static;
+    order: -1;
+    translate: none;
+    max-width: none;
+  }
+}
 #court-noir-home .pv-home-objective > .cr-pips.cr-plain[data-open] > span {
   background: rgba(241, 212, 119, .14);
   border-color: rgba(241, 212, 119, .45);
