@@ -123,7 +123,7 @@ export function WaveX2Home({
   clubGoalLine,
   crownSeriesResume,
   displayName, athleteKitColor, onEditPlayer,
-  returnPanel, returnEntry = false, returnWorkoutReady = false, returnCue, returnInviteReady = false, recoveryCue, titlePlanAdvice, activeCompetition, competitionEntry, onChooseOpponent,
+  backupNudge, returnPanel, returnEntry = false, returnWorkoutReady = false, returnCue, returnInviteReady = false, recoveryCue, titlePlanAdvice, activeCompetition, competitionEntry, onChooseOpponent,
 }: {
   /** Opens Matchday with this lawful opponent preselected; it never starts the match. */
   onChooseOpponent?: (choice: MatchChoice, keyboard: boolean) => void;
@@ -136,6 +136,7 @@ export function WaveX2Home({
   /** Existing lawful alternate club pair, shown only after repeated ordinary losses. */
   recoveryCue?: ReactNode;
   titlePlanAdvice?: Extract<Advice,{id:'plan'}>;
+  /** The one quiet line about saving a copy; only at its few moments. */ backupNudge?: ReactNode;
   /** EN room-first return has a voluntary entry rather than a nested recent-activity card. */ returnEntry?: boolean;
   /** The existing active event card replaces the otherwise misleading ordinary ticket. */
   activeCompetition?: ReactNode;
@@ -832,6 +833,7 @@ export function WaveX2Home({
           </details>
         </Sheet>
       </div> : householdRail}
+      {backupNudge}
       {noir && world && !roomFirst && returnPanel}
       {noir && (buildUp || titleReturn) && <div className="cn-home-alternates">{alternateTicket}</div>}
       {noir && world && noirWork && <Sheet ref={workSheet} id="cn-home-work-sheet" title="Work">

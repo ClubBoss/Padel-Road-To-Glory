@@ -274,6 +274,7 @@ import { TrophyShelf } from './TrophyShelf';
 import { followGoal } from './CareerHorizonCard';
 import { readControl } from '../careerWorld/controlMode';
 import { ComfortSheet } from '../careerWorld/ComfortSheet';
+import { BackupNudge, useBackupNudge } from '../careerWorld/BackupNudge';
 import { HomeShop, RoomThings } from '../careerWorld/OffCourt';
 import { thingsOpen } from '../careerWorld/life';
 import { NextTimeLine, nextTimeOf } from '../careerWorld/nextTime';
@@ -544,7 +545,8 @@ export function WaveX2CareerView({
   const [visitedSections, setVisitedSections] = useState<readonly Feature[]>([]);
   const athleteSection = (page: X2AthleteTab): Feature | undefined => page === 'equipment' ? 'gear' : page === 'training' ? undefined : page;
   const visitSection = (id: Feature) => setVisitedSections(was => was.includes(id) ? was : [...was, id]);
-  const [homeShop, setHomeShop] = useState(false), [comfort, setComfort] = useState(false);
+  const [homeShop, setHomeShop] = useState(false), [comfort, setComfort] = useState<boolean | 'copy'>(false);
+  const copyNudge = useBackupNudge(state);
   const [worldScene, setWorldScene] = useState<SceneId>(), [boardTab, setBoardTab] = useState<BoardTab>('chapters');
   // The Athlete page opens on Gear, or on Training while a new career has no gear to show.
   const athleteTab = athletePage === 'equipment' && !visitedSections.includes('gear') && !opening(state, incremental?.inc, convergence?.rpg).has('gear') ? 'training' : athletePage;
@@ -3226,7 +3228,7 @@ export function WaveX2CareerView({
         <HomeStorySheet {...(clubhouse ? earnedJournal : {})} currentOrdinaryRival={careerLifeEnabled(location) ? journalOrdinaryRival : undefined} honestGoal={honestJournalGoal} preciseRead={preciseJournalRead} premiumStory={premium2} state={state} ru={ru} seen={storySeen} onSeen={rememberStory} onDismiss={() => setHomeStory(false)} />
       )}
       {livingSheet && <Sheet id="living-training" title="Training">{livingSheet}</Sheet>}
-      {comfort && !modal && <ComfortSheet muted={muted} files={careerFiles} trial={trial} onSound={toggleMute} onClose={() => setComfort(false)}
+      {comfort && !modal && <ComfortSheet muted={muted} files={careerFiles} atCopy={comfort === 'copy'} onCopied={copyNudge.done} trial={trial} onSound={toggleMute} onClose={() => setComfort(false)}
         {...(living2 ? { onMore: () => { setComfort(false); go('home'); window.setTimeout(() => openDeck('cw-home-deck', 'more'), 80); } } : {})}
         language={<a href={languageHref} lang={ru ? 'en' : 'ru'} data-testid="cw-comfort-language" onClick={changeLanguage}>{ru ? 'English' : 'Русский (unfinished)'}</a>} />}
       {unboxedReceipt && <CaseOpening {...(state.archive?.manualMergeV1 ? { revealed: state.archive.cases.filter(c => !sealed.includes(c)), onUpgrade: upgradeItem } : {})} courtNoir={courtNoir} key={unboxedReceipt.seq} receipt={unboxedReceipt} state={state} disabled={worldBlocked} onClose={() => setUnboxed(current => current?.seq === unboxedReceipt.seq ? undefined : current)}
@@ -3250,6 +3252,7 @@ export function WaveX2CareerView({
         {!visualPilot && rankedHomeEntry}
         {tab === 'home' && (
           <WaveX2Home courtNoir={courtNoir}
+            backupNudge={careerFiles && copyNudge.due && !state.draft && !onReopen && !problemText ? <BackupNudge onSave={() => setComfort('copy')} onClose={copyNudge.done} /> : undefined}
             competitionEntry={visualPilot ? rankedHomeEntry : undefined}
             onChooseOpponent={visualPilot ? homeLifeRoutes.choose : undefined}
             displayName={athleteName.value} athleteKitColor={athleteKit.value}

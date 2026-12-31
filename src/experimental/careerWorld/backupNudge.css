@@ -1,0 +1,7 @@
+/* A reminder, not an action of the set: no fill, one line, 44 px targets. */
+.cw-backup-nudge { display: flex; align-items: center; justify-content: center; gap: 2px; margin: 0; min-width: 0; }
+.cw-backup-nudge.cw-backup-nudge button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 8px; border: 0; background: none; box-shadow: none; color: #b6c9ce; font: inherit; font-size: 12.5px; cursor: pointer; }
+.cw-backup-nudge.cw-backup-nudge button:last-child { min-width: 44px; }
+.cw-backup-nudge b { color: #d8faf2; text-decoration: underline; text-underline-offset: 2px; }
+.cw-backup-nudge svg { flex: none; }
+.cw-backup-nudge button:focus-visible { outline: 3px solid #fff4d6; outline-offset: 2px; }

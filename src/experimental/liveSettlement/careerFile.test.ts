@@ -3,7 +3,8 @@ import { newGame } from '../../../scripts/economy-pilot/playable';
 import { LIVING_HOME_DB_SUFFIX } from '../livingHome/flag';
 import { athleteDisplayNameKey } from '../waveX2/athleteDisplayName';
 import { MemoryAuthority } from './authority';
-import { careerFiles, fileName, KEPT_CAREER, type FoundCareer } from './careerFile';
+import { computeChecksum } from '../../adapters/storage/saveStorage';
+import { careerFiles, fileName, KEPT_CAREER, UNREADABLE_CAREER, type FoundCareer } from './careerFile';
 import { CANDIDATE_SLOT } from './candidateSave';
 import { openTabCareer, rememberRestored, rememberTabCareer } from './reopenKnownCareer';
 
@@ -105,7 +106,7 @@ it('opens over a career that is gone or cannot be read, and keeps the unreadable
   const over = careerFiles(game(broken), DB, '', apply, () => box());
   expect(await over.now()).toBeUndefined();
   expect(await over.restore(good(over.read(text)))).toBe(true);
-  expect(JSON.parse((await broken.read(KEPT_CAREER))!.payload).career).toBe('broken');
+  expect(JSON.parse((await broken.read(`${UNREADABLE_CAREER}-${computeChecksum('broken')}`))!.payload).career).toBe('broken');
   expect(await over.before()).toBeUndefined();
 });
 it('a write from another tab in between is read again; a storage failure changes nothing', async () => {
@@ -148,4 +149,24 @@ it('the main career and the Living Home trial never take each other\'s copies or
   expect(trial.files.read(mine.text)).toEqual({ problem: 'main' });
   expect(good(main.files.read(mine.text)).copy.notes).toEqual({ padel_rtg_career_world_side_v1: '{"id":5000,"side":"left"}' });
   expect(good(trial.files.read(its.text)).copy.notes).toEqual({ padel_rtg_career_world_side_v1_living: '{"id":5000,"side":"right"}' });
+});
+
+it('copies an unreadable career byte for byte and keeps it through later restores', async () => {
+  const name = athleteDisplayNameKey(DB, 5000)!;
+  const a = await phone(5000, { [name]: 'Marta' }), good1 = await phone(9000), good2 = await phone(9500);
+  const whole = (await a.authority.read(CANDIDATE_SLOT))!, broken = whole.payload.slice(0, -40);
+  // Readable shape, wrong checksum: what a save from a later or damaged version looks like to this one.
+  const unreadable = JSON.stringify({ ...JSON.parse(whole.payload), checksum: 'nope' });
+  for (const bytes of [broken, unreadable]) {
+    expect((await a.authority.commit(CANDIDATE_SLOT, (await a.authority.read(CANDIDATE_SLOT))!.rev, bytes)).ok).toBe(true);
+    const copy = JSON.parse((await a.files.save()).text);
+    expect(copy.career).toBe(bytes);
+    expect((await a.authority.read(CANDIDATE_SLOT))!.payload).toBe(bytes);
+  }
+  // Its own name travels with it, although the save itself cannot be read.
+  expect(JSON.parse((await a.files.save()).text).notes).toEqual({ [name]: 'Marta' });
+  for (const source of [good1, good2]) expect(await a.files.restore(good(a.files.read((await source.files.save()).text)))).toBe(true);
+  const kept = await a.authority.read(`${UNREADABLE_CAREER}-${computeChecksum(unreadable)}`);
+  expect(JSON.parse(kept!.payload).career).toBe(unreadable);
+  expect((await a.authority.read(CANDIDATE_SLOT))!.payload).toBe((await good2.authority.read(CANDIDATE_SLOT))!.payload);
 });

@@ -16,7 +16,7 @@ function Row({ id, icon: Icon, name, note, on, onToggle }: { id: string; icon: L
   </button>;
 }
 /** Settings for the player's eyes, hands and phone, one tap from every screen. English only for now, like all new text. */
-export function ComfortSheet({ muted, files, trial, onSound, language, onMore, onClose }: { /** Living Home TEST: the shelf, the homes and the notes, which have no picture on Home. */ onMore?: () => void; muted: boolean; files?: CareerFiles; /** Which career is open; left out where there is no other one to go to. */ trial?: boolean; onSound: () => void; /** The link that opens the game in the other language. */ language: ReactNode; onClose: () => void }) {
+export function ComfortSheet({ muted, files, atCopy, onCopied, trial, onSound, language, onMore, onClose }: { /** Opened from the copy reminder: the copy section is brought into view. */ atCopy?: boolean; onCopied?: () => void; /** Living Home TEST: the shelf, the homes and the notes, which have no picture on Home. */ onMore?: () => void; muted: boolean; files?: CareerFiles; /** Which career is open; left out where there is no other one to go to. */ trial?: boolean; onSound: () => void; /** The link that opens the game in the other language. */ language: ReactNode; onClose: () => void }) {
   const [now, setNow] = useState(readComfort), [left, setLeft] = useState(() => readAimOnLeft()), [clear, setClear] = useState(() => readHighContrastCourt());
   const dialog = useRef<HTMLDialogElement>(null), sheet = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -24,8 +24,13 @@ export function ComfortSheet({ muted, files, trial, onSound, language, onMore, o
     if (!node) return;
     node.showModal();
     node.querySelector<HTMLElement>('.cw-shop-close')?.focus({ preventScroll: true });
+    if (atCopy) toCopy();
     return () => { node.close(); if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true }); };
   }, []);
+  function toCopy() {
+    const target = sheet.current?.querySelector<HTMLElement>('.cw-file h3');
+    target?.scrollIntoView({ block: 'start' }); target?.focus({ preventScroll: true });
+  }
   const flip = (what: Comfort) => { const next = { ...now, [what]: !now[what] }; setNow(next); writeComfort(next); applyComfort(next); if (what === 'buzz' && next.buzz) try { navigator.vibrate(18); } catch { /* Only a taste of it. */ } };
   const build = typeof __PADEL_BUILD_ID__ === 'string' ? __PADEL_BUILD_ID__.slice(0, 8) : '';
   return <dialog ref={dialog} className="x2-sheet-backdrop cw-settings-dialog" aria-modal="true" aria-labelledby="cw-comfort-title" onCancel={e => {
@@ -35,10 +40,7 @@ export function ComfortSheet({ muted, files, trial, onSound, language, onMore, o
     }} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
     <section className="x2-sheet cw-comfort" data-testid="cw-comfort" ref={sheet}>
       <header><h2 id="cw-comfort-title">Settings</h2>
-        {files && <button type="button" className="cw-backup-jump" data-testid="cw-comfort-backup" onClick={() => {
-          const target = sheet.current?.querySelector<HTMLElement>('.cw-file h3');
-          target?.scrollIntoView({ block: 'start' }); target?.focus({ preventScroll: true });
-        }}><Archive size={16} aria-hidden="true" />Backup</button>}
+        {files && <button type="button" className="cw-backup-jump" data-testid="cw-comfort-backup" onClick={toCopy}><Archive size={16} aria-hidden="true" />Backup</button>}
         <button type="button" className="cw-shop-close" aria-label="Close" onClick={onClose}><X size={22} aria-hidden="true" /></button></header>
       <h3 className="cw-settings-kicker">Display &amp; audio</h3>
       <div className="cw-settings-group">
@@ -54,7 +56,7 @@ export function ComfortSheet({ muted, files, trial, onSound, language, onMore, o
         <Row id="clear" icon={CircleDot} name="Clearer ball and pairs" note="Bold ball, marked pairs" on={clear} onToggle={() => { writeHighContrastCourt(!clear); setClear(!clear); }} />
       </div>
       {onMore && <button type="button" className="x2-btn is-quiet" data-testid="cw-comfort-more" onClick={onMore}><Layers size={18} aria-hidden="true" />Shelf, homes and notes</button>}
-      {files && <CareerFile files={files} />}
+      {files && <CareerFile files={files} onCopied={onCopied} />}
       {trial !== undefined && <CareerSwitch trial={trial} />}
       <footer><span><Languages size={18} aria-hidden="true" />{language}</span>{build && <small>Build {build}</small>}</footer>
     </section>

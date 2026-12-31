@@ -1,0 +1,223 @@
+{
+ "source": "main 1b2fc060f9a045a5f37aeeee6057318b3e62c441 audit, A01 fixtures (simulated careers, no player data)",
+ "written": "Node v22.24.0 (V8 12.4.254.21-node.57)",
+ "database": "padel_antigravity_ledger_eco_v2_d23_stamina_pilot_v1_career_mastery_a633_v1_unified_alpha_v1_vision_control_test_v1_vision_premium_sport4_v1_collection_mastery_b_test_v1_vision_journey_test_v1_club_revisit_test_v1_a633_v2_test_assisted_manual_test_v1_premium_economy_test_v1_rpg_incremental3_test_v1_world_draw_test_v1_rarity_overlap_test_v1_racket_roles_test_v1_regional_roster_rotation_test_v1_sporting_choice_test_v1_career_reputation_test_v1_unified_premium_test_v1_club4_changeover_test_v1_career_world_test_v1_single_drill_v1",
+ "fixtures": [
+  {
+   "file": "0-1.json",
+   "sha256": "e7e5830c29588609e2dd299ed7f4fef611a3f8453919ce913beb84cb7b04470e",
+   "bytes": 896482,
+   "sets": 1,
+   "matchId": "0e462f100a422e",
+   "expectedBeforeChromium159": "OPENED"
+  },
+  {
+   "file": "0-3.json",
+   "sha256": "9a1e8bccc6847ff5ec18d4990ca38e7a44a1d8d979d51ecd9cd2967411d0ffd7",
+   "bytes": 591317,
+   "sets": 3,
+   "matchId": "0750b61ac13105",
+   "expectedBeforeChromium159": "OPENED"
+  },
+  {
+   "file": "0-4.json",
+   "sha256": "6efc4bca492c035e3bb93f78d6520d8336b645d327268d0c9230435f642f3bcd",
+   "bytes": 765071,
+   "sets": 4,
+   "matchId": "03483bc1a99a77",
+   "expectedBeforeChromium159": "OPENED"
+  },
+  {
+   "file": "0-6.json",
+   "sha256": "780ca9a0ba6a0a08fc0ce93bd334158ce1b01e53e9f27f494cd39861103e2ff4",
+   "bytes": 671376,
+   "sets": 6,
+   "matchId": "1a2dbefb4643fa",
+   "expectedBeforeChromium159": "OPENED"
+  },
+  {
+   "file": "0-8.json",
+   "sha256": "5488af0279c5e336531de64bbe4d5c1bee3e2ebb06d8737ae0dbb2309a165dc7",
+   "bytes": 481499,
+   "sets": 8,
+   "matchId": "0d8d733c43b64b",
+   "expectedBeforeChromium159": "NOT_OPENED"
+  },
+  {
+   "file": "0-12.json",
+   "sha256": "272cb76550f5145372f70d60297abc4a6ae47e68162a2b517324963559f4438c",
+   "bytes": 841868,
+   "sets": 12,
+   "matchId": "04dc7f4f09d59e",
+   "expectedBeforeChromium159": "NOT_OPENED"
+  },
+  {
+   "file": "0-20.json",
+   "sha256": "0e6b16cfb91f4fbadf43d14b11bb2b829159835958be46788fe11418b53c89bc",
+   "bytes": 745921,
+   "sets": 20,
+   "matchId": "18d7298d83eb76",
+   "expectedBeforeChromium159": "NOT_OPENED"
+  },
+  {
+   "file": "0-35.json",
+   "sha256": "7f72a21e419209f15bf2127343d07f0ef0eee723905c446e898fcdf422abf1ef",
+   "bytes": 880121,
+   "sets": 35,
+   "matchId": "0c66a0c1a0e089",
+   "expectedBeforeChromium159": "NOT_OPENED"
+  },
+  {
+   "file": "0-60.json",
+   "sha256": "f2a2e4ea56da604bdb16a3bb869f47c50d5ad87de88da5385bfd34882da1527f",
+   "bytes": 535270,
+   "sets": 60,
+   "matchId": "185bc7e766c29c",
+   "expectedBeforeChromium159": "OPENED"
+  },
+  {
+   "file": "0-90.json",
+   "sha256": "37f3f7b073f4dc5a36ed95f1206691b9d86610e2b230a2d34e15b2eb69324b1f",
+   "bytes": 819161,
+   "sets": 90,
+   "matchId": "168fafd1db635d",
+   "expectedBeforeChromium159": "OPENED"
+  },
+  {
+   "file": "0-130.json",
+   "sha256": "122258c3f293ed5f5dfe5909eb349ab7e6d505a6dea25a6d51147bd7fb429911",
+   "bytes": 1077612,
+   "sets": 130,
+   "matchId": "0142ef0af96f47",
+   "expectedBeforeChromium159": "OPENED"
+  },
+  {
+   "file": "1-4.json",
+   "sha256": "262ac2af474e5f129cf1262ea1eb01012e4a359ecac64d69c416843195f5330c",
+   "bytes": 516182,
+   "sets": 4,
+   "matchId": "1042f35d5d31d4",
+   "expectedBeforeChromium159": "OPENED"
+  },
+  {
+   "file": "1-8.json",
+   "sha256": "6811c0152ae983160f77e8df020a4c1e400140184e9d224e462a719ebd4bda98",
+   "bytes": 826119,
+   "sets": 8,
+   "matchId": "146aa9aa7bcaae",
+   "expectedBeforeChromium159": "OPENED"
+  },
+  {
+   "file": "1-12.json",
+   "sha256": "589637faccfc2f2c0eef178a17d292f3970367effcd20ab6f060f45a0d0cb067",
+   "bytes": 826320,
+   "sets": 12,
+   "matchId": "1e18628754a2df",
+   "expectedBeforeChromium159": "OPENED"
+  },
+  {
+   "file": "1-20.json",
+   "sha256": "f439811cc8df15ac2b1da837b12a9b2c7112f3118f2b9d4f0822b05b4ddb0f6c",
+   "bytes": 923620,
+   "sets": 20,
+   "matchId": "0396a781d4c37a",
+   "expectedBeforeChromium159": "OPENED"
+  },
+  {
+   "file": "1-35.json",
+   "sha256": "a46d0e4239638651e859bbc4a6106cae369586b57463d7bd214a72d40a2cd19d",
+   "bytes": 523438,
+   "sets": 35,
+   "matchId": "0fb3681382c025",
+   "expectedBeforeChromium159": "OPENED"
+  },
+  {
+   "file": "1-60.json",
+   "sha256": "391b10369be7e3da804efe530b4b4ad80b43a9bf409309bc8d3d164135e29b3a",
+   "bytes": 821950,
+   "sets": 60,
+   "matchId": "1c586af253d76b",
+   "expectedBeforeChromium159": "OPENED"
+  },
+  {
+   "file": "1-90.json",
+   "sha256": "a1264715ae8059a9a42bdc197a9170453170c56d29f4067bd870db288508ebcd",
+   "bytes": 890852,
+   "sets": 90,
+   "matchId": "0868e4e99738a0",
+   "expectedBeforeChromium159": "NOT_OPENED"
+  },
+  {
+   "file": "1-130.json",
+   "sha256": "873f599228329b90e9271754ecd95fa600696a775771d7d70ac4f33b2c628d55",
+   "bytes": 1141789,
+   "sets": 130,
+   "matchId": "123b1001de1fb3",
+   "expectedBeforeChromium159": "NOT_OPENED"
+  },
+  {
+   "file": "2-4.json",
+   "sha256": "a449667a902ee7f0106b769d09c96c4a067c99f733d32a58c45427add17504a0",
+   "bytes": 736923,
+   "sets": 4,
+   "matchId": "0d40741ab73d41",
+   "expectedBeforeChromium159": "NOT_OPENED"
+  },
+  {
+   "file": "2-8.json",
+   "sha256": "d6e1fbdb97cefed1cc32d50cd83b74408105853ac411bfdc66c837331737e80f",
+   "bytes": 1030266,
+   "sets": 8,
+   "matchId": "1e86c6ad507ddf",
+   "expectedBeforeChromium159": "NOT_OPENED"
+  },
+  {
+   "file": "2-12.json",
+   "sha256": "640e4d56b5a4cb1e1d8b952e1a28fdc82a8e56c246f52e60f5cb7b029ec84644",
+   "bytes": 841719,
+   "sets": 12,
+   "matchId": "13a666eb0b0e93",
+   "expectedBeforeChromium159": "OPENED"
+  },
+  {
+   "file": "2-20.json",
+   "sha256": "e8c0566199c84bc42b92fb96eef4688394ef4f4cab97428fa92f99cd8c748281",
+   "bytes": 439184,
+   "sets": 20,
+   "matchId": "105a65f3f95951",
+   "expectedBeforeChromium159": "OPENED"
+  },
+  {
+   "file": "2-35.json",
+   "sha256": "f35a8597b70ff1da3fe73bd2c8223ce356a15137a3c0bd686d83b547fd5cfcf4",
+   "bytes": 631132,
+   "sets": 35,
+   "matchId": "07db64228fdb12",
+   "expectedBeforeChromium159": "OPENED"
+  },
+  {
+   "file": "2-60.json",
+   "sha256": "9c0ef0204eebf0f48bf6a52389bac7fc55c84dad16e697f387557296657cd316",
+   "bytes": 498915,
+   "sets": 60,
+   "matchId": "1724fbe74f0968",
+   "expectedBeforeChromium159": "OPENED"
+  },
+  {
+   "file": "2-90.json",
+   "sha256": "ea35a77168f85af891a104400b5ea2d974f5c6f83f74a45e859603ee32e696ec",
+   "bytes": 1027723,
+   "sets": 90,
+   "matchId": "1de1194a8994d0",
+   "expectedBeforeChromium159": "NOT_OPENED"
+  },
+  {
+   "file": "2-130.json",
+   "sha256": "2fc0f756dbed88a0c39a836ea8272a499f2dfca9bd7e89b37f446824492bc226",
+   "bytes": 912627,
+   "sets": 130,
+   "matchId": "01d8aee0812d79",
+   "expectedBeforeChromium159": "NOT_OPENED"
+  }
+ ]
+}

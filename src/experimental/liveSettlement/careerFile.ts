@@ -139,13 +139,22 @@ export interface CareerFiles {
 
 /** Its place in the career's own database, so one transaction both keeps the old career and writes the new one. */
 export const KEPT_CAREER = 'before-restore';
+/** A save this version cannot read, set aside by a restore: one place per distinct save, so nothing is written over it. */
+export const UNREADABLE_CAREER = 'unreadable-career';
+/** Only to find an unreadable save's own notes; nothing else is taken from it. */
+function claimedId(career: string): number | undefined {
+  try {
+    const id = JSON.parse(JSON.parse(JSON.parse(JSON.parse(career).payload).delta).payload).athlete.createdAtMs;
+    return Number.isFinite(id) ? id : undefined;
+  } catch { return undefined; }
+}
 type Career = Pick<CandidateCareer, 'readStored' | 'readForeign' | 'restore'>;
 export function careerFiles(career: Career, db: string, build: string, onRestored: (known: KnownCareer, apply: () => void) => void, storage: () => Store = () => localStorage): CareerFiles {
   const read = (text: string) => readCareerFile(db, text, payload => career.readForeign(payload));
   const store = (): Store | undefined => { try { return storage(); } catch { return undefined; } };
   /** An unreadable save is copied too: a later version of the game may be able to read it. */
   const pack = (row: CareerRow, at: number) => {
-    const id = career.readForeign(row.payload)?.delta.athlete.createdAtMs, notes = store();
+    const id = career.readForeign(row.payload)?.delta.athlete.createdAtMs ?? claimedId(row.payload), notes = store();
     return fileText({ career: row.payload, notes: id !== undefined && notes ? readNotes(db, id, notes) : {}, savedAt: at, build },isReturnStreak(db),isRarity(db));
   };
   const found = (text: string | undefined) => { const it = text === undefined ? undefined : read(text); return it && !('problem' in it) ? it : undefined; };
@@ -164,8 +173,10 @@ export function careerFiles(career: Career, db: string, build: string, onRestore
         // Another tab may write between the read and the replacement; nothing is lost, the newer row is read and kept instead.
         for (let i = 0; i < 3; i += 1) {
           const row = await career.readStored(), text = row && pack(row, Date.now());
-          // A career without a single set is not worth the place of the one kept before it.
-          const keep = text !== undefined && found(text)?.glance.sets !== 0 ? { careerId: KEPT_CAREER, payload: text } : undefined;
+          // An unreadable save never takes the undo place. A career without a single set is not worth it either.
+          const keep = !row || text === undefined ? undefined
+            : !career.readForeign(row.payload) ? { careerId: `${UNREADABLE_CAREER}-${computeChecksum(row.payload)}`, payload: text }
+              : found(text)?.glance.sets !== 0 ? { careerId: KEPT_CAREER, payload: text } : undefined;
           const result = await career.restore(row?.rev ?? null, copy.career, keep);
           if (!result.ok) continue;
           const known = { row: { careerId: CANDIDATE_SLOT, rev: result.rev, payload: copy.career }, save: { identity: String(id) } };
