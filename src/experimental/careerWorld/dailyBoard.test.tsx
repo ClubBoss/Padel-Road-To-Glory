@@ -102,3 +102,18 @@ it('puts V7 weekly task targets and actual PP availability in separate readable 
   }}/>);
   expect(text(paid)).toContain('4 tasks+1 PP');
 });
+
+it('features one real task and keeps all legal alternatives behind one optional replacement picker', () => {
+  const b=board([task('sets',3),task('points',20,19),task('rally',20),task('drills',2)]);
+  const action:DailyAction={kind:'points',label:'Match setup',detail:'Win a point',open:()=>{}};
+  const snapshot=JSON.stringify(b);
+  const html=markup(<DailyList board={b} canSwap={k=>k!=='rally'} onSwap={()=>{}} action={action}/>);
+  expect(html.match(/data-featured="true"/g)).toHaveLength(1);
+  expect(html).toMatch(/data-kind="points" data-featured="true" data-recommended="true"/);
+  expect(html.match(/data-testid="cw-task-action"/g)).toHaveLength(1);
+  expect(html.match(/data-testid="cw-task-swap-picker"/g)).toHaveLength(1);
+  expect(html.match(/data-testid="cw-task-swap"/g)).toHaveLength(3);
+  expect(html).toContain('<details class="cw-task-change-picker">');
+  expect(html).not.toMatch(/<details class="cw-task-change-picker"[^>]*open/);
+  expect(JSON.stringify(b)).toBe(snapshot);
+});

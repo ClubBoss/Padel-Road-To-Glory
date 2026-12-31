@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ArchiveCase } from '../bplus/archive';
 import type { DeltaState } from '../w19/deltaEngine';
 import { createArchiveCareer } from '../v10g/sportFirst';
-import { CaseHero, CaseOpening, CaseRow, CaseSaved, caseRevealPages, confirmCaseWear } from './CaseOpening';
+import { CaseHero, CaseOpening, CaseRow, CaseSaved, caseRevealPages, compactCaseReveal, confirmCaseWear } from './CaseOpening';
 import { openCase, readNote, sealedIn, veiled } from './sealedCases';
 
 const shirt = '1:jersey:common' as const, shoes = '1:shoes:rare' as const;
@@ -165,4 +165,45 @@ it('marks only a new single V7 item for the larger presentation, never an upgrad
   expect(render(box,newbie)).toContain('data-v7-single-prize="true"');
   expect(render(won(shirt,true),newbie)).not.toContain('data-v7-single-prize="true"');
   expect(render(box,career([box],[shirt]))).not.toContain('data-v7-single-prize="true"');
+});
+
+describe('routine V7 case presentation', () => {
+  const ordinary = (id: string, extra = {}) => ({
+    ...won(id), milestone: 'win:0:2', ...extra,
+  }) as ArchiveCase;
+  it('consolidates only ordinary single Common and Rare V7 receipts without changing the receipt pages', () => {
+    const common = ordinary('r:wristband:common:swift');
+    const rare = ordinary('r:racket:rare:drive', {kind:'daily', day:20});
+    expect(compactCaseReveal(common,7)).toBe(true);
+    expect(compactCaseReveal(rare,7)).toBe(true);
+    expect(compactCaseReveal(common,6)).toBe(false);
+    expect(compactCaseReveal(common,undefined)).toBe(false);
+    expect(compactCaseReveal(common,7,true)).toBe(false);
+    expect(caseRevealPages(common)).toEqual([{kind:'item',index:0},{kind:'cash'},{kind:'pp'},{kind:'summary'}]);
+  });
+  it('keeps the full milestone, Epic+, multi-item and exceptional bonus rituals', () => {
+    const common = ordinary('r:wristband:common:swift');
+    for (const milestone of ['milestone:first-win','milestone:title:1','milestone:cup:municipal']) {
+      expect(compactCaseReveal({...common,kind:'earned',milestone},7)).toBe(false);
+    }
+    for (const id of ['r:shoes:epic:sprint','r:shorts:mythic:stride','r:shoes:legendary:tempo','r:racket:ultra:drive']) {
+      expect(compactCaseReveal(ordinary(id),7)).toBe(false);
+    }
+    expect(compactCaseReveal({...common,draws:[...common.draws,...common.draws]},7)).toBe(false);
+    expect(compactCaseReveal({...common,draws:[{...common.draws[0]!,protection:'target-pity'}]},7)).toBe(false);
+    expect(compactCaseReveal({...common,rarityTarget:{id:common.draws[0]!.id,steps:1,progress:0,reward:true}},7)).toBe(false);
+  });
+  it('keeps exact single-reward values and explicit equip or keep actions in the compact summary', () => {
+    const box=ordinary('r:wristband:common:swift');
+    const state=career([box],[box.draws[0]!.id]);
+    state.archive!.rarityPoolV1=7;
+    const html=renderToStaticMarkup(<CaseOpening courtNoir receipt={box} state={state} onWear={()=>{}} onClose={()=>{}}/>);
+    expect(html).toContain('data-compact-reveal="true"');
+    expect(html).toContain('data-model="r:wristband:common:swift"');
+    expect(html).toContain('+$0.25');
+    expect(html).toContain('aria-label="+7 Padel Points"');
+    expect(html).toContain('Wear &amp; continue');
+    expect(html).toContain('Keep current kit');
+    expect(html).not.toContain('cn-case-steps');
+  });
 });

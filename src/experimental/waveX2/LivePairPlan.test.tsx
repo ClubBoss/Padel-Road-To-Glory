@@ -1485,3 +1485,21 @@ it('keeps compact remembered-plan tiles and the eligible Living Home body row in
   expect(css).toContain('grid-template-rows: 22px auto;');
   expect(css).toContain(scope+' .cn-match-qualification .lh-ready {');
 });
+
+it('offers the same V7 game-plan selection in preparation before the lawful Play action, without a second save action',async()=>{
+ const {fresh}=await createCareer();
+ const state={...fresh.save.delta,archive:{...fresh.save.delta.archive!,rarityPoolV1:7 as const}};
+ const intent=matchIntent(state,{kind:'ordinary',name:'Mia & Leo'})!;
+ const props={state,intent,clubhouse:true,premiumProgram:true,courtNoir:true,rivalMemory:()=> <div>Scout</div>};
+ try{
+  visualPilot.on=true;
+  vi.stubGlobal('window',{location:{pathname:'/playtest',hostname:'127.0.0.1',search:'?manualServiceCareer1=6&collectionMastery1=2&visualPilot1=1&unifiedPremiumTestV1=1&careerReputation1=1&authoredKitMotion1=1&racketRolesV1=1&rarityOverlapV1=1&regionalRotation1=1&worldDraw1=1&careerWorld1=1&unifiedCareerWorldV1=1&club4ChangeoverV1=1'}});
+  const en=render(props);
+  expect(en.match(/data-testid="wx-prep-plan-(balanced|net_pressure|patient_defense)"/g)).toHaveLength(3);
+  expect(en.indexOf('data-testid="wx-prep-plan-net_pressure"')).toBeLessThan(en.indexOf('data-testid="road11-prep-play"'));
+  expect(en.indexOf('data-testid="road11-prep-play"')).toBeLessThan(en.indexOf('data-testid="wx-opponent-selector"'));
+  expect(render({...props,disabled:true})).toMatch(/data-testid="wx-prep-plan-net_pressure" disabled/);
+  expect(render({...props,state:{...state,archive:{...state.archive,rarityPoolV1:6}}})).not.toContain('wx-prep-plan-net_pressure');
+  expect(render({...props,ru:true,t:tRu})).not.toContain('wx-prep-plan-net_pressure');
+ }finally{visualPilot.on=false;vi.unstubAllGlobals();}
+});

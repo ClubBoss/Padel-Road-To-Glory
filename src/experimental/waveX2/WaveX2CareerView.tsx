@@ -777,7 +777,20 @@ export function WaveX2CareerView({
       const target=titleRematchPreparationTarget(state,matchdayIntent.rivalName,liveRecord,convergence?.rpg.earnedSets.at(-1),nextPlan,courtSide);
       if(target){rememberPreparation(target);setChoice(undefined);return;}
     }
-    if ((preserveRematchPlan || preparedDevelopment) && preparation && preparedIntent) rememberPreparation({ ...preparation, plan: nextPlan });
+    if ((preserveRematchPlan || preparedDevelopment) && preparation && preparedIntent) {
+      rememberPreparation({ ...preparation, plan: nextPlan });
+      return;
+    }
+    // A V7 player can choose the tactic once for an existing editable, lawful
+    // ordinary club set. Reuse the exact carried preparation, never reserve a
+    // match, pin a ladder/Crown call, or replace a protected route.
+    if (state.archive?.rarityPoolV1 === 7 && preparationNamespace && developmentPreparationEnabled &&
+        !competitionActive && !disabled && !pendingPlay && !problemText && !onReopen && !modal &&
+        !openArena && !veteranPick && !state.draft && !state.tour?.active && !state.trialPartner &&
+        !calledIntent && !listedIntent && !preparedIntent) {
+      const target=ordinaryBuildPreparation(state,matchdayIntent,nextPlan,courtSideEnabled ? courtSide : undefined);
+      if(target){rememberPreparation(target);setChoice(undefined);}
+    }
   }
 
   function selectMatchdaySide(side: 'left' | 'right' | undefined) {
