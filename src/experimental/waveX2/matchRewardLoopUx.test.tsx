@@ -110,6 +110,12 @@ describe('Match -> Result -> Reward -> Next Match UX wave invariants', () => {
     expect(restoredHtml).toContain('data-loot="cash"');
   });
 
+  it('keeps the compact Home open-title badge in flow and reserves space for its subtitle', () => {
+    const css = readFileSync(new URL('../careerWorld/clubRoad.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/\.pv-home-objective:has\(> \.cr-pips\.cr-plain\[data-open\]\)\s*\{[^}]*display: flex;[^}]*gap: 7px;/);
+    expect(css).toMatch(/\.pv-home-objective > \.cr-pips\.cr-plain\[data-open\]\s*\{[^}]*position: static;[^}]*order: -1;[^}]*translate: none;/);
+  });
+
   it('Court Noir Result uses a real painted matchday venue backdrop element and de-boxed hierarchy', () => {
     const css = readFileSync(new URL('../careerWorld/courtNoirResult.css', import.meta.url), 'utf8');
     expect(css).toContain('> .cn-result-venue-art');
