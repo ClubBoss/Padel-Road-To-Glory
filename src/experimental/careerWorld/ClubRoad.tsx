@@ -24,13 +24,14 @@ export function PairStyle({ pair, note }: { pair: string; note?: string }) {
   return <span className="cr-style" data-testid="cr-pair-style" data-style={read.style}>{note && <small>{note}</small>}<span><Icon size={14} strokeWidth={3} aria-hidden="true" />{read.label}</span></span>;
 }
 /** The two wins and the trophy behind them, small enough for one line of Home. */
-export function RoadPips({ club, wins, needed, fresh = false, rating, plain = false }: { club: number; wins: number; needed: number; fresh?: boolean; rating?: ClubRating; plain?: boolean }) {
+export function RoadPips({ club, wins, needed, fresh = false, rating, plain = false, ready }: { club: number; wins: number; needed: number; fresh?: boolean; rating?: ClubRating; plain?: boolean; /** Actual title entry, separate from filled rating/wins. */ ready?: boolean }) {
   if (plain) {
-    if (rating) return <span className="cr-pips cr-rating cr-plain" data-testid="cr-rating" data-open={rating.open || undefined} role="img" aria-label={rating.open ? 'Club rating: title set open' : `Club rating: ${rating.points} of ${rating.of}`}>
-      <span className="x2-num">{rating.open ? 'Title open' : `${rating.points}/${rating.of} pts`}</span></span>;
-    const open = wins >= needed;
-    return <span className="cr-pips cr-plain" data-testid="cr-pips" data-open={open || undefined} role="img" aria-label={`Wins to the title set: ${Math.min(wins, needed)} of ${needed}`}>
-      <span className="x2-num">{open ? 'Title open' : `${Math.min(wins, needed)}/${needed} wins`}</span></span>;
+    const earned = rating ? rating.open : wins >= needed;
+    const open = earned && ready !== false, gated = earned && !open;
+    if (rating) return <span className="cr-pips cr-rating cr-plain" data-testid="cr-rating" data-open={open || undefined} role="img" aria-label={open ? 'Club rating: title set open' : `Club rating: ${rating.points} of ${rating.of}${gated ? '; title entry locked' : ''}`}>
+      <span className="x2-num">{open ? 'Title open' : gated ? 'Title locked' : `${rating.points}/${rating.of} pts`}</span></span>;
+    return <span className="cr-pips cr-plain" data-testid="cr-pips" data-open={open || undefined} role="img" aria-label={`Wins to the title set: ${Math.min(wins, needed)} of ${needed}${gated ? '; title entry locked' : ''}`}>
+      <span className="x2-num">{open ? 'Title open' : gated ? 'Title locked' : `${Math.min(wins, needed)}/${needed} wins`}</span></span>;
   }
   if (rating) return <span className="cr-pips cr-rating" data-testid="cr-rating" role="img" aria-label={rating.open ? 'Club rating: title set open' : `Club rating: ${rating.points} of ${rating.of}`}>
     <span data-fresh={fresh || undefined}><i style={{ width: `${rating.open ? 100 : rating.points / rating.of * 100}%` }} /></span><b data-open={rating.open || undefined}><Cup club={club} /></b></span>;
