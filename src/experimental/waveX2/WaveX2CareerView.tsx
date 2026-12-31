@@ -49,6 +49,7 @@ import type { Ground } from '../livePractice/ground';
 import { StoryBoard, type BoardTab } from '../careerWorld/StoryBoard';
 import { pageToTell, peopleOf, personScene, sceneMark, unwatched, type SceneId } from '../careerWorld/storyline';
 import { fetchPieces, piece } from './piece';
+import { newRouteHandoffs } from './routeHandoffs';
 import { verifiedSetExperience } from '../clubhouseTalk/setExperience';
 import { CourtDuel, RivalHabits } from '../careerWorld/CourtEffect';
 import { drillResult } from './trainingChoiceModel';
@@ -161,7 +162,7 @@ import { LEGACIES_DB } from "./livingSession";
 import { DockArtwork } from './DockArtwork';
 import { Award, ChevronRight, Dumbbell, Home, Layers, Shirt, Star, Map as MapIcon, Play, RotateCcw, Settings, Shield, Swords, Trophy, User, Volume2, VolumeX } from 'lucide-react';
 import { careerWorldPage } from '../careerWorld/flag';
-import { lazy, Suspense, useCallback, useMemo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, startTransition, useCallback, useMemo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { HomeStorySheet, LivingStoryJournal, LivingStoryTeaser } from '../livingStory/LivingStory';
 import { HomeCareerBrief } from '../livingCareer8/CareerLife';
 import { careerLifeEnabled } from '../livingCareer8/lifeModel';
@@ -211,15 +212,14 @@ import { ReceiptDraws } from './GearDecision';
 import { committedComparedKit, compareToEquipped, gearDeltaText, worthEquipping } from './gearCompare';
 import { resultPpGain, setOutcome } from './economyCopy';
 import { X3PairArt } from '../waveX3/X3PairArt';
-import { WaveX2Athlete, type X2AthleteTab } from './WaveX2Athlete';
+import type { X2AthleteTab } from './WaveX2Athlete';
 import { KitFittingPanel } from './KitFittingPanel';
 import { applyKitFitting, kitFittingCommitted, kitFittingEnabled, type KitFitting } from './kitFitting';
-import { revealGearCollection } from './CollectionPanel';
+import { revealGearCollection } from './collectionNavigation';
 import type { TrainingFocusRequest } from './trainingFocus';
-import { WaveX2Career } from './WaveX2Career';
 import { blockedRecordedSet, blockedRecordedSetCopy, savedSetPhase } from './savedSetPresentation';
 import { WaveX2Home } from './WaveX2Home';
-import { livingArenaAvailable, WaveX2Matchday } from './WaveX2Matchday';
+import { livingArenaAvailable } from './waveX2Model';
 import { titleProgress, cupNeedsCourt, earnedCaseForLastSet, callIntent, listIntent, matchIntent, nextMatch, rematchSelection, venueName, type MatchChoice, type MatchSelection, type T } from './waveX2Model';
 import { confirmReceiptPreparation, equipFromReceipt, receiptAction } from './resultReceipt';
 import './waveX2.css';
@@ -290,6 +290,13 @@ import { rivalKey, seenWorld, worldIdOf } from '../careerWorld/rivalIdentity';
 
 type ModelId = Parameters<typeof archiveModel>[0];
 type Tab = 'home' | 'athlete' | 'matchday' | 'career';
+
+// Only Home and the actual legal startup shell are in the first route graph.
+// Keep lazy views under UnifiedCareer's already-revealed Suspense boundary, so
+// transitioning to a cold tab keeps the current committed route until JS/CSS arrive.
+const WaveX2Athlete=piece(()=>import('./WaveX2Athlete').then(m=>({default:m.WaveX2Athlete})));
+const WaveX2Career=piece(()=>import('./WaveX2Career').then(m=>({default:m.WaveX2Career})));
+const WaveX2Matchday=piece(()=>import('./WaveX2Matchday').then(m=>({default:m.WaveX2Matchday})));
 
 function ExhibitionCourtWait({ t, onBack, failed }: { t: T; onBack: () => void; failed?: boolean }) {
   return <main className="min-h-dvh max-w-[460px] mx-auto p-4">
@@ -528,9 +535,27 @@ export function WaveX2CareerView({
     new URLSearchParams(window.location.search), playtest && living && premium2 && Boolean(convergence));
   const collectionB = useCollectionMastery()?.variant === 2;
   const visualPilot = usePremiumVisualPilot();
-  const [tab, setTab] = useState<Tab>(() => (state.draft ? 'matchday' : returnFromCup ? 'career' : 'home'));
+  const [tab, commitTab] = useState<Tab>(() => (state.draft ? 'matchday' : returnFromCup ? 'career' : 'home'));
+  const routeRequest=useRef<Tab>(tab), committedRoute=useRef<Tab>(tab);
+  const routeHandoffs=useRef(newRouteHandoffs<Tab>());
+  const setTab=useCallback((next:Tab)=>{
+    routeRequest.current=next;
+    routeHandoffs.current.cancel();
+    startTransition(()=>commitTab(next));
+  },[]);
   const [universePrep, setUniversePrep] = useState<{ school: string; tab: 'athlete' | 'matchday'; keyboard: boolean; visit?: SchoolSetupVisit; mentorVisit?: CrownMentorVisit }>();
   const routeContent = useRef<HTMLElement>(null);
+  const flushRouteHandoffs=useCallback(()=>{
+    const surface=routeContent.current;
+    if(!surface || surface.inert || routeRequest.current!==committedRoute.current) return;
+    routeHandoffs.current.flush(committedRoute.current);
+  },[]);
+  /** A route may take longer than one frame to load its UI and stylesheet.
+   * The action belongs to the actual committed destination, not a timer. */
+  function afterRoute(next:Tab, action:()=>void) {
+    routeHandoffs.current.add(next,action);
+    requestAnimationFrame(flushRouteHandoffs);
+  }
   const crownCollectionRequest = useRef<{ career: number; seq: number; keyboard: boolean } | undefined>(undefined);
   const universeCueRef = useRef<HTMLElement>(null);
   const draftReturnCanceled = useRef(false);
@@ -895,7 +920,7 @@ export function WaveX2CareerView({
       setOpenArena(false);
       setTab('matchday');
     }
-  }, [state.draft]);
+  }, [state.draft,setTab]);
   useEffect(() => {
     if (!pendingPlay || disabled || !state.draft) return;
     setPendingPlay(false);
@@ -1093,7 +1118,7 @@ export function WaveX2CareerView({
     if(visualPilot&&incremental?.inc.world){rankedBrowseRequest.current={target:rankedCupResult?'cup':'league',keyboard};goFromControl('career',keyboard);return;}
     goFromControl('career',keyboard);
     // Return to the authoritative outcome, not the unrelated first Career card.
-    requestAnimationFrame(()=>{
+    afterRoute('career',()=>{
       const card=routeContent.current?.querySelector<HTMLElement>(rankedCupResult?'[data-testid="ranked-cup-card"]':'[data-testid="ranked-league-card"]');
       const outcome=card?.querySelector<HTMLElement>(rankedCupResult?'[data-testid="ranked-cup-last-result"]':'[data-testid="ranked-league-last-result"]')??card;
       if (visualPilot && outcome) for (let parent=outcome.parentElement; parent; parent=parent.parentElement) if (parent instanceof HTMLDetailsElement) parent.open=true;
@@ -1220,6 +1245,12 @@ export function WaveX2CareerView({
   const ordinaryRacketTuning = matchdayIntent && !problemText && !onReopen && !modal && !openArena &&
     !crownSeries?.book?.active && !disabled && !pendingPlay
     ? nextOrdinaryRacketTuning(state,convergence?.rpg,matchdayIntent,integratedDepthPilot) : undefined;
+  useLayoutEffect(()=>{
+    if(committedRoute.current!==tab)pageTop();
+    committedRoute.current=tab;
+    const frame=requestAnimationFrame(flushRouteHandoffs);
+    return ()=>cancelAnimationFrame(frame);
+  },[tab,modal,flushRouteHandoffs]);
   // A same-tab Result dismissal also has to wait until the landmark is no longer inert.
   useLayoutEffect(() => {
     if (modal || keyboardDestination.current !== tab) return;
@@ -1342,13 +1373,14 @@ export function WaveX2CareerView({
       crownCollectionRequest.current = undefined;
     }
     if (next !== 'athlete' || sub !== 'partner') partnerDetour.current = undefined;
+    if (next !== 'athlete' || sub !== 'training') homeTechniqueRequest.current=undefined;
     if (sub) setAthleteTab(sub);
     const section = sub && athleteSection(sub);
     if (section) visitSection(section);
     setOpenArena(false);
     if (next !== 'career') { journalReturnFocus.current = undefined; setStoryOpen(false); setJournalRequest(undefined); requestJournalSchool(0); }
     setTab(next);
-    pageTop();
+    if(next===tab)pageTop();
   };
 
   function goFromControl(next: Tab, keyboard: boolean, sub?: X2AthleteTab) {
@@ -1522,9 +1554,9 @@ export function WaveX2CareerView({
     state.cleared === FRONTIERS.length && Boolean(state.archive) && !state.draft;
   useLayoutEffect(() => {
     const request = crownCollectionRequest.current;
-    if (!request) return;
+    if (!request || tab !== 'athlete' || routeRequest.current!=='athlete') return;
     crownCollectionRequest.current = undefined;
-    if (tab !== 'athlete' || athleteTab !== 'equipment' || !canOpenCrownCollection || state.tour?.active ||
+    if (athleteTab !== 'equipment' || !canOpenCrownCollection || state.tour?.active ||
         request.career !== state.athlete.createdAtMs || request.seq !== state.matchSeq) return;
     revealGearCollection(routeContent.current, request.keyboard);
   }, [tab, athleteTab, canOpenCrownCollection, state.tour?.active, state.athlete.createdAtMs, state.matchSeq]);
@@ -1704,9 +1736,9 @@ export function WaveX2CareerView({
   }
   useEffect(() => {
     const technique = homeTechniqueRequest.current;
-    if (!technique) return;
+    if (!technique || tab !== 'athlete' || routeRequest.current!=='athlete') return;
     homeTechniqueRequest.current = undefined;
-    if (tab !== 'athlete' || athleteTab !== 'training' || modal || onReopen || problemText || pendingPlay) return;
+    if (athleteTab !== 'training' || modal || onReopen || problemText || pendingPlay) return;
     revealAthleteTechnique(false, technique);
   }, [tab, athleteTab, modal, onReopen, problemText, pendingPlay]);
   const openAllocationFromResult = useRef(false);
@@ -1809,7 +1841,7 @@ export function WaveX2CareerView({
       if (state.livingV1 && panel === 'drill') { openLivingTraining(); return; }
       if (panel === 'drill' && (convergence?.earth !== undefined || state.development?.coach || state.training)) { goFromControl('athlete', keyboard, 'training'); return; }
       goFromControl('home', keyboard);
-      window.setTimeout(() => { const card = document.querySelector<HTMLElement>(`[data-testid="${panel === 'spend' ? 'cw-spend' : 'cw-drills'}"]`); if (card) { unfold(card); card.scrollIntoView({ block: 'center' }); } }, 80);
+      afterRoute('home', () => { const card = document.querySelector<HTMLElement>(`[data-testid="${panel === 'spend' ? 'cw-spend' : 'cw-drills'}"]`); if (card) { unfold(card); card.scrollIntoView({ block: 'center' }); } });
     } } : {}),
   };
   const worldBlocked = disabled || pendingPlay || Boolean(onReopen || problemText);
@@ -1826,7 +1858,7 @@ export function WaveX2CareerView({
     if (fix.do === 'practice') {
       if (competitionActive || state.tour?.active) return;
       goFromControl('matchday', keyboard);
-      window.setTimeout(() => { document.querySelector<HTMLButtonElement>('[data-testid="cw-practice-open"]')?.click(); }, 90);
+      afterRoute('matchday', () => { document.querySelector<HTMLButtonElement>('[data-testid="cw-practice-open"]')?.click(); });
       return;
     }
     if (fix.do === 'partner') { if (fix.met) void onDevelop(s => switchDeltaPartner(s, fix.id)); else goFromControl('athlete', keyboard, 'partner'); return; }
@@ -1916,7 +1948,7 @@ export function WaveX2CareerView({
   };
   const openBoard = (page: BoardTab, keyboard: boolean) => {
     setBoardTab(page); goFromControl('career', keyboard);
-    window.setTimeout(() => { const board = document.querySelector<HTMLElement>('[data-testid="cw-story-shelf"]'); if (board) { unfold(board); board.scrollIntoView({ block: 'start' }); } }, 80);
+    afterRoute('career', () => { const board = document.querySelector<HTMLElement>('[data-testid="cw-story-shelf"]'); if (board) { unfold(board); board.scrollIntoView({ block: 'start' }); } });
   };
   const openAwards = (keyboard: boolean) => openBoard('feats', keyboard);
   const noteSection = (id: Feature) => { if (worldOpening.fresh.some(f => f.id === id)) void incremental?.act?.({ op: 'world-guide', note: { seen: id } }); };
@@ -1924,10 +1956,10 @@ export function WaveX2CareerView({
     noteSection(id);
     if (id === 'gear' || id === 'talents' || id === 'partner') { goFromControl('athlete', keyboard, id === 'gear' ? 'equipment' : id); return; }
     if (id === 'practice') { applyWorldFix({ do: 'practice' } as Fix, keyboard); return; }
-    if (id === 'tasks') { goFromControl('home', keyboard); window.setTimeout(() => openSheet(document.querySelector('[data-testid="cw-tasks-sheet"]')), 80); return; }
+    if (id === 'tasks') { goFromControl('home', keyboard); afterRoute('home', () => openSheet(document.querySelector('[data-testid="cw-tasks-sheet"]'))); return; }
     const card = ({ mentors: 'cw-mentors', pairs: 'cw-career-pairs', invest: 'cw-spend', goals: 'career-horizon', clips: 'cw-home-gym' } as const)[id];
     goFromControl(id === 'mentors' || id === 'pairs' ? 'career' : 'home', keyboard);
-    window.setTimeout(() => { const node = document.querySelector<HTMLElement>(`[data-testid="${card}"]`); if (!node) return; unfold(node); if (node instanceof HTMLDetailsElement) node.open = true; node.scrollIntoView({ block: 'center' }); }, 80);
+    afterRoute(id === 'mentors' || id === 'pairs' ? 'career' : 'home', () => { const node = document.querySelector<HTMLElement>(`[data-testid="${card}"]`); if (!node) return; unfold(node); if (node instanceof HTMLDetailsElement) node.open = true; node.scrollIntoView({ block: 'center' }); });
   };
   /** A step of the chapter opens the place it is done in; a lesson opens its own mentor. */
   const starWorld = incremental?.inc.world;
@@ -2902,7 +2934,7 @@ export function WaveX2CareerView({
     } }
     : undefined;
   useEffect(() => {
-    if (tab !== 'athlete' || athleteTab !== 'equipment') setGearReturn(undefined);
+    if (routeRequest.current !== 'athlete' || tab === 'athlete' && athleteTab !== 'equipment') setGearReturn(undefined);
   }, [tab, athleteTab]);
   function openTraining() {
     if (state.livingV1) { openLivingTraining(); return; }
@@ -3227,7 +3259,7 @@ export function WaveX2CareerView({
       )}
       {livingSheet && <Sheet id="living-training" title="Training">{livingSheet}</Sheet>}
       {comfort && !modal && <ComfortSheet muted={muted} files={careerFiles} trial={trial} onSound={toggleMute} onClose={() => setComfort(false)}
-        {...(living2 ? { onMore: () => { setComfort(false); go('home'); window.setTimeout(() => openDeck('cw-home-deck', 'more'), 80); } } : {})}
+        {...(living2 ? { onMore: () => { setComfort(false); go('home'); afterRoute('home', () => openDeck('cw-home-deck', 'more')); } } : {})}
         language={<a href={languageHref} lang={ru ? 'en' : 'ru'} data-testid="cw-comfort-language" onClick={changeLanguage}>{ru ? 'English' : 'Русский (unfinished)'}</a>} />}
       {unboxedReceipt && <CaseOpening {...(state.archive?.manualMergeV1 ? { revealed: state.archive.cases.filter(c => !sealed.includes(c)), onUpgrade: upgradeItem } : {})} courtNoir={courtNoir} key={unboxedReceipt.seq} receipt={unboxedReceipt} state={state} disabled={worldBlocked} onClose={() => setUnboxed(current => current?.seq === unboxedReceipt.seq ? undefined : current)}
         firstJourney={state.matchSeq <= 12 && unboxedReceipt.kind === 'earned' && unboxedReceipt.milestone === 'milestone:first-win'} rpg={convergence?.rpg}
@@ -4223,13 +4255,13 @@ export function WaveX2CareerView({
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
         <Suspense fallback={<div className="x2-sheet-backdrop"><section className="x2-sheet" role="status" aria-live="polite">{t('Opening your result…','Открываем результат…')}</section></div>}>
-        <ResultPresentation onReviewContract={!worldBlocked&&!resultBusy&&!competitionActive&&!state.draft&&sectionOpen('goals')&&sponsorChallenge?.status==='ready' ? keyboard=>{onDismissReward(state);goFromControl('home',keyboard);window.setTimeout(()=>openDeck('cw-home-deck','deals'),80);} : undefined} courtNoir={courtNoir} caseRow={wonNow && (wonNow.kind === 'earned' && wonNow.milestone === 'milestone:first-win' ? <CaseHero disabled={resultBusy} onOpen={() => openOne(wonNow)} /> : <CaseSaved count={sealed.length} today={wonNow.kind === 'daily' || (dailyWinsToday(state)?.used ?? 0) < 5 ? dailyWinsToday(state) : undefined} disabled={resultBusy} onOpen={() => openOne(wonNow)} />)} worldSteps={worldChapter ? <ResultSteps chapter={worldChapter} scene={resultScene} onScene={id => { onDismissReward(); setWorldScene(id); }} busy={worldBlocked || resultBusy} onGo={rankedResult ? undefined : (goal, keyboard) => { onDismissReward(); followStep(goal, keyboard); }} ru={ru} /> : undefined} worldCareer={worldCareer} onWorldGoal={worldBlocked || resultBusy ? undefined : (goal, keyboard) => { onDismissReward(); followGoal(goal, homeLifeRoutes, keyboard); }} careerInc={incremental?.inc} worldDirection={worldDirection} onWorldFix={incremental?.inc.world && !worldBlocked && !resultBusy ? (fixes, keyboard) => {
+        <ResultPresentation onReviewContract={!worldBlocked&&!resultBusy&&!competitionActive&&!state.draft&&sectionOpen('goals')&&sponsorChallenge?.status==='ready' ? keyboard=>{onDismissReward(state);goFromControl('home',keyboard);afterRoute('home',()=>openDeck('cw-home-deck','deals'));} : undefined} courtNoir={courtNoir} caseRow={wonNow && (wonNow.kind === 'earned' && wonNow.milestone === 'milestone:first-win' ? <CaseHero disabled={resultBusy} onOpen={() => openOne(wonNow)} /> : <CaseSaved count={sealed.length} today={wonNow.kind === 'daily' || (dailyWinsToday(state)?.used ?? 0) < 5 ? dailyWinsToday(state) : undefined} disabled={resultBusy} onOpen={() => openOne(wonNow)} />)} worldSteps={worldChapter ? <ResultSteps chapter={worldChapter} scene={resultScene} onScene={id => { onDismissReward(); setWorldScene(id); }} busy={worldBlocked || resultBusy} onGo={rankedResult ? undefined : (goal, keyboard) => { onDismissReward(); followStep(goal, keyboard); }} ru={ru} /> : undefined} worldCareer={worldCareer} onWorldGoal={worldBlocked || resultBusy ? undefined : (goal, keyboard) => { onDismissReward(); followGoal(goal, homeLifeRoutes, keyboard); }} careerInc={incremental?.inc} worldDirection={worldDirection} onWorldFix={incremental?.inc.world && !worldBlocked && !resultBusy ? (fixes, keyboard) => {
             onDismissReward();
             const drill = fixes.find(f => f.do === 'drill');
             const practice = fixes.find(f => f.do === 'practice');
             if (drill && drill.do === 'drill') {
               if (!rankedResult) prepareFromResult(true, true);
-              if (state.livingV1) { setLivingSuggestedAxis(drill.axis); goFromControl('home', keyboard); window.setTimeout(() => openLivingTraining(), 90); }
+              if (state.livingV1) { setLivingSuggestedAxis(drill.axis); goFromControl('home', keyboard); afterRoute('home', () => openLivingTraining()); }
               else { applyWorldFix(drill, keyboard); homeLifeRoutes.panel?.('drill', keyboard); }
             }
             else if (practice) {
@@ -4352,7 +4384,7 @@ export function WaveX2CareerView({
               open: keyboard => {
                 onDismissReward();
                 goFromControl('career', keyboard);
-                requestAnimationFrame(() => {
+                afterRoute('career', () => {
                   const card = routeContent.current?.querySelector<HTMLElement>('[data-testid="crown-mastery"]');
                   if (card) unfold(card);
                   card?.scrollIntoView({block:'start'});
@@ -4367,7 +4399,7 @@ export function WaveX2CareerView({
             }) ? keyboard => {
               onDismissReward();
               goFromControl('career',keyboard);
-              requestAnimationFrame(()=>{
+              afterRoute('career',()=>{
                 const series = routeContent.current?.querySelector<HTMLElement>('[data-testid="wx-crown-series"]');
                 if (!series) return;
                 unfold(series);
@@ -4478,7 +4510,7 @@ export function WaveX2CareerView({
               setVeteranPickerOpen(true);
               onDismissReward(state);
               goFromControl('matchday',keyboard);
-              requestAnimationFrame(()=>routeContent.current?.querySelector('[data-testid="road8-club-revisit"] summary')?.scrollIntoView({block:'center'}));
+              afterRoute('matchday',()=>routeContent.current?.querySelector('[data-testid="road8-club-revisit"] summary')?.scrollIntoView({block:'center'}));
             }:undefined}
           onReviewArena={!rankedResult&&clubhouse && integrity && !disabled && !resultBusy && !pendingPlay && !problemText && !onReopen &&
             arenaResultContinuation(state,rewardInfo) ? keyboard=>{
