@@ -1,6 +1,8 @@
 import type { DeltaState } from '../w19/deltaEngine';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { SetFact, WorldBlock } from './model';
+import type { LiveMatchRecord } from '../liveSettlement/record';
+import { rematchScoutingRecord } from '../waveX2/RematchScouting';
 
 export type ResultRecognition = Readonly<{
   kind:'three-pairs'|'two-partners'|'three-plans'|'turnaround'|'record-run'|'clean-play'|'best-score'|'clean-win';
@@ -40,4 +42,14 @@ export function resultRecognition(state:DeltaState, world:WorldBlock, fact:SetFa
   if(memory.best?.[0]===fact.seq&&rival&&rival.won>1)
     return {kind:'best-score',title:'Best win against this pair',detail:`${fact.rival} · ${score}`};
   return undefined;
+}
+
+/** Factual acknowledgment of input in the already validated, credited first Live set.
+ * No assertion it landed, decided the point or produced the win; no replay or new settlement. */
+export function firstSetContribution(state:DeltaState, rival:string, record:LiveMatchRecord|undefined, credit:string|undefined):string|undefined {
+  if(state.matchSeq!==1 || !rematchScoutingRecord(state,rival,record,credit) || !record)return;
+  const moved=record.attempts.some(a=>a.inputs.some(i=>i.move && (i.move.x!==0 || i.move.z!==0)));
+  const aimed=record.attempts.some(a=>a.inputs.some(i=>[i.aim,i.racket?.swing].some(aim=>aim && (aim.x!==0 || aim.y!==0))));
+  const manualShot=record.attempts.some(a=>a.inputs.some(i=>i.racket?.held));
+  return aimed ? 'You tried your own aim.' : manualShot ? 'You tried manual racket control.' : moved ? 'You took over movement.' : undefined;
 }
