@@ -26,7 +26,7 @@ export function rivalExtremes(state: DeltaState) {
 /** The whole career at a glance: sets, pairs, clubs and how far the athlete has come. Saved facts only. */
 export function CareerNumbers({ notebook=false,state, rpg, ru, t }: { notebook?:boolean; state: DeltaState; rpg?: RpgState; ru: boolean; t: T }) {
   const played = state.matchSeq, won = state.wins, share = Math.round(won / Math.max(1, played) * 100), pairs = rivalExtremes(state);
-  const start = courtForm(createInitialAthleteState(state.athlete.backgroundId, 0, '').axes), now = formOf(ordinaryAthlete(state, rpg));
+  const start = courtForm(createInitialAthleteState(state.athlete.backgroundId, 0, '').axes,0,undefined,undefined,undefined,0,0,state.archive?.rarityPoolV1===7), now = formOf(ordinaryAthlete(state, rpg));
   const rows = (['shot', 'run', 'spread', 'saved'] as const).filter(r => r !== 'saved' || now.saved > start.saved);
   const growth=<div className="cw-court-effect"><h3>{t('First set to today', 'С первого сета до сегодня')}</h3><CourtBars now={start} then={now} rows={rows} ru={ru} label={t('On court at the start and today', 'На корте в начале и сегодня')} /></div>;
   if (notebook && !ru) {

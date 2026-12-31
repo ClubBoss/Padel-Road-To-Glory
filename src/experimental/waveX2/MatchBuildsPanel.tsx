@@ -18,6 +18,7 @@ import {
   type MatchRecipe, type RecipeSlot, type SpecializationFluency,
 } from './careerBuild';
 import { racketDepthCopy } from './racketDepthCopy';
+import { displayGearPoints } from './statPointsDisplay';
 import { gearValue, ordinaryKitBonus } from './gearCompare';
 import { eligibleOrdinaryTechniqueNames } from '../talentV03/ordinaryTechniqueCopy';
 import { TECHNIQUE_PROFILE_V1 } from '../athleteMastery9/techniqueRegistryV1';
@@ -71,7 +72,7 @@ export function MatchBuildsPanel({ state, namespace, plan, side, sideAvailable, 
     const bonus=(kit:ArchiveLoadout)=>mastery?ordinaryKitBonus(state.archive,kit):archiveBonus(kit);
     const before=bonus(worn),after=bonus(r.kit);
     return (['power','agility','control'] as const).flatMap(axis=>{
-      const delta=gearValue(after[axis]-before[axis]);
+      const delta=displayGearPoints(after[axis]-before[axis],state.archive);
       return Number(delta) ? [`${AXIS[lang][axis]} ${Number(delta)>0 ? '+' : ''}${delta}`] : [];
     }).join(' · ');
   };
@@ -92,14 +93,14 @@ export function MatchBuildsPanel({ state, namespace, plan, side, sideAvailable, 
       ? `${t('Net Rush','Атака у сетки')} ${techniqueTier(recipeRpg,'rush')}/3` : undefined;
     const angle = recipeRpg && (r.technique === 'angle' || r.technique === 'both')
       ? `${t('Soft Angle','Мягкий угол')} ${techniqueTier(recipeRpg,'angle')}/3` : undefined;
-    const bonus = r.kit.racket ? archiveModel(r.kit.racket).bonus : undefined;
+    const bonus = r.kit.racket ? (state.archive?.rarityPoolV1===4||(state.archive?.rarityPoolV1===5||(state.archive?.rarityPoolV1===6||state.archive?.rarityPoolV1===7)))?ordinaryKitBonus(state.archive,{racket:r.kit.racket}):archiveModel(r.kit.racket).bonus : undefined;
     const offset = isLiveRacketVariantV1(r.racketModel,true,true) ? racketVariantDelta(r.racketModel) : undefined;
     const stats = bonus ? (['power','agility','control'] as const)
-      .map(axis => gearValue(bonus[axis] + (offset?.[axis] ?? 0) / 100)).join(' / ') : undefined;
+      .map(axis => (state.archive?.rarityPoolV1===4||(state.archive?.rarityPoolV1===5||(state.archive?.rarityPoolV1===6||state.archive?.rarityPoolV1===7)))?displayGearPoints(bonus[axis],state.archive):gearValue(bonus[axis] + (offset?.[axis] ?? 0) / 100)).join(' / ') : undefined;
     const modern=recipeRpg?.techniqueProfileV1===TECHNIQUE_PROFILE_V1;
     const projected=modern&&projectMatchRecipe(state,recipeRpg,r,sideAvailable,fluency);
     const equipped=projected?eligibleOrdinaryTechniqueNames(projected.rpg,ru):undefined;
-    return [racket, stats ? mastery?t(`Base racket P/A/C ${stats}`,`База ракетки С/Л/К ${stats}`):t(`Racket P/A/C ${stats}`,`Ракетка С/Л/К ${stats}`) : undefined,
+    return [racket, stats ? (state.archive?.rarityPoolV1===4||(state.archive?.rarityPoolV1===5||(state.archive?.rarityPoolV1===6||state.archive?.rarityPoolV1===7)))?'Racket gear points P/A/C '+stats:mastery?t(`Base racket P/A/C ${stats}`,`База ракетки С/Л/К ${stats}`):t(`Racket P/A/C ${stats}`,`Ракетка С/Л/К ${stats}`) : undefined,
       modern ? equipped===undefined ? undefined : t('Live techniques: ','Приёмы Live: ')+(equipped.join(' · ')||t('None equipped','Не выбраны')) :
       r.technique === 'none' ? t('Ordinary shots only','Только обычные удары') :
         r.technique === undefined ? t('Keeps current techniques','Приёмы без изменений') : [rush,angle].filter(Boolean).join(' + ')]

@@ -1,22 +1,24 @@
-import { Check, Crosshair, Flame, Footprints } from 'lucide-react';
+import { Check, Crosshair, Flame, Footprints, Mountain } from 'lucide-react';
 import { TargetReceiptOutcome } from '../collectionMastery/targetReceiptOutcome';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { masteryDuplicateOutcome, MASTERY_ROMAN } from '../bplus/equipmentMastery';
 import type { ReactNode } from 'react';
 import { formatCashCents } from '../../core/economy/ledger';
 import { archiveModelName, archiveRarityName, displayMasteryRate } from '../bplus/archiveLabels';
+import { nativeRarity } from '../bplus/rarityPool';
 import { archiveModel, type ArchiveCase, type ArchiveLoadout, type ArchiveProgress } from '../bplus/archive';
 import { kitSource } from './PlaytestKit';
 import { gearArt } from '../careerWorld/careerArt';
 import { careerWorldPage } from '../careerWorld/flag';
 import { CollectionItemArt, CollectionItemIdentity } from './CollectionItemIdentity';
-import { compareToEquipped, gearDeltaText, gearVerdictText, type GearComparison } from './gearCompare';
+import { compareToEquipped, gearDeltaText, gearVerdictText, signedGear, type GearComparison } from './gearCompare';
+import { signedGearPoints } from './statPointsDisplay';
 import { formatResultCash, formatResultGear } from './resultNumbers';
 import type { T } from './waveX2Model';
 
 /** One compact line: what this item would do against the item worn in its slot. */
 export function GearDeltaLine({ c, ru, t, testId = 'wx-gear-delta', compare = false, plain = false, signed }: { c: GearComparison; ru: boolean; t: T; testId?: string; compare?: boolean; plain?: boolean; signed?: (n: number) => string }) {
-  const plainLabels = [['СИЛ','Сила'],['ЛОВ','Ловкость'],['КОН','Контроль'],['PWR','Power'],['AGI','Agility'],['CTL','Control']];
+  const plainLabels = [['СИЛ','Сила'],['ЛОВ','Ловкость'],['КОН','Контроль'],['PWR','Power'],['AGI','Agility'],['CTL','Control'],['END','Endurance']];
   const delta = gearDeltaText(c, ru, signed);
   const changes = delta.split(' · ').filter(v => !/^0\s/.test(v))
     .map(v => plainLabels.reduce((x, [short, long]) => x.replace(short!,long!),v)).join(' · ');
@@ -34,6 +36,7 @@ function VisualStatChips({ c, ru, signed }: { c: GearComparison; ru: boolean; si
     { key: 'power', val: c.deltas.power, Icon: Flame, label: ru ? 'Сила' : 'Power' },
     { key: 'agility', val: c.deltas.agility, Icon: Footprints, label: ru ? 'Ловкость' : 'Agility' },
     { key: 'control', val: c.deltas.control, Icon: Crosshair, label: ru ? 'Контроль' : 'Control' },
+    ...(c.enduranceDelta===undefined?[]:[{key:'endurance',val:c.enduranceDelta,Icon:Mountain,label:'Endurance'}]),
   ].filter(r => Math.abs(r.val) > 1e-6);
   const fmt = (n: number) => {
     if (signed) return signed(n);
@@ -51,8 +54,8 @@ function VisualStatChips({ c, ru, signed }: { c: GearComparison; ru: boolean; si
     <span className={`cn-receipt-verdict is-${verdictBadge.tone}`}>{verdictBadge.label}</span>
     <span className="cn-stat-chips">
       {rows.map(({ key, val, Icon, label }) => (
-        <span key={key} className={`cn-stat-chip ${val > 0 ? 'is-gain' : 'is-loss'}`} aria-label={`${label} ${fmt(val)}`}>
-          <Icon size={13} aria-hidden="true" /><b>{fmt(val)}</b><i aria-hidden="true">{val > 0 ? '▲' : '▼'}</i>
+        <span key={key} className={`cn-stat-chip ${val > 0 ? 'is-gain' : 'is-loss'}`} aria-label={`${label} ${key==='endurance'?signedGear(val):fmt(val)}`}>
+          <Icon size={13} aria-hidden="true" /><b>{key==='endurance'?signedGear(val):fmt(val)}</b><i aria-hidden="true">{val > 0 ? '▲' : '▼'}</i>
         </span>
       ))}
       {!rows.length && <span className="cn-stat-chip">= Same stats</span>}
@@ -70,7 +73,7 @@ export function ReceiptDraws({ receipt, equipped, archive, ru, t, compact = fals
   action?: (draw: ArchiveCase['draws'][number], c: GearComparison) => ReactNode;
 }) {
   const ordinary = (usePremiumVisualPilot() || archive?.rarityOverlapV1===1) && archive?.equipmentMastery === 1;
-  const signed = resultCash ? (n: number) => formatResultGear(n, ru) : undefined;
+  const signed = (archive?.rarityPoolV1===4||(archive?.rarityPoolV1===5||(archive?.rarityPoolV1===6||archive?.rarityPoolV1===7)))?(n:number)=>signedGearPoints(n,archive):resultCash ? (n: number) => formatResultGear(n, ru) : undefined;
   return (
     <>
       {receipt.draws.map((d, i) => {
@@ -84,7 +87,7 @@ export function ReceiptDraws({ receipt, equipped, archive, ru, t, compact = fals
             `Прогресс улучшения ${event.copies}/${event.next} до уровня ${MASTERY_ROMAN.at(event.level)}; бонус пока не изменился.`) : undefined;
         // The visual pilot shows the same whole-kit sporting comparison as Gear.
         // The receipt callback still receives the base comparison used by its authority.
-        const base = d.duplicate ? undefined : compareToEquipped(equipped, d.id);
+        const base = d.duplicate ? undefined : compareToEquipped(equipped, d.id,(archive?.rarityPoolV1===4||(archive?.rarityPoolV1===5||(archive?.rarityPoolV1===6||archive?.rarityPoolV1===7)))?archive:undefined);
         const c = base && ordinary ? compareToEquipped(equipped, d.id, archive) : base;
         return (
           <div key={`${i}:${d.id}`} className={`x2-unlock x2-r-${m.grade}${compact ? ' is-compact' : ''}`}
@@ -97,11 +100,11 @@ export function ReceiptDraws({ receipt, equipped, archive, ru, t, compact = fals
               </span>}
               <strong style={{ display: 'block', fontSize: casualReceipt ? 17 : 15 }}>{casualReceipt ? archiveModelName(t, d.id, true).split(' · ')[0] : archiveModelName(t, d.id, true)}</strong>
               {casualReceipt
-                ? <span className="cn-item-pills"><i data-grade={m.grade}>{archiveRarityName(t, m.grade)}</i><i>T{m.tier}</i></span>
+                ? <span className="cn-item-pills"><i data-grade={m.grade}>{(archive?.rarityPoolV1===4||(archive?.rarityPoolV1===5||(archive?.rarityPoolV1===6||archive?.rarityPoolV1===7)))?nativeRarity(d.id)?.replace(/^./,c=>c.toUpperCase()):archiveRarityName(t, m.grade)}</i>{archive?.rarityPoolV1!==4&&(archive?.rarityPoolV1!==5&&(archive?.rarityPoolV1!==6&&archive?.rarityPoolV1!==7))&&<i>T{m.tier}</i>}</span>
                 : <CollectionItemIdentity id={d.id} t={t} />}
               {!plain && !kitSource({ slot: m.slot, id: d.id }) && !(casualReceipt&&!ru&&careerWorldPage()&&gearArt(d.id)) && <span className="x2-small">{casualReceipt&&!ru?'Shared gear illustration':t('Slot icon', 'Значок слота')} </span>}
               {c && ordinary && <span className="x2-small" data-testid="pv-receipt-ordinary-scope">
-                {t('Ordinary Live · upgrades & outfit', 'Обычный Live · улучшения и комплект')}
+                {(archive?.rarityPoolV1===4||(archive?.rarityPoolV1===5||(archive?.rarityPoolV1===6||archive?.rarityPoolV1===7)))?'Gear points · ordinary Live':t('Ordinary Live · upgrades & outfit', 'Обычный Live · улучшения и комплект')}
               </span>}
               {c ? (casualReceipt
                 ? <VisualStatChips c={c} ru={ru} signed={signed} />

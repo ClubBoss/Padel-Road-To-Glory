@@ -6,6 +6,7 @@ import { archiveModelName } from '../bplus/archiveLabels';
 import { ItemPortrait } from '../bplus/ArtSlice';
 import { AXIS, type T } from './waveX2Model';
 import type { livePairPlan } from './livePairPlan';
+import { statPoints } from './statPointsDisplay';
 import { gearValue, SLOT } from './gearCompare';
 import { KitIcon } from './PlaytestKit';
 import { buildEquipmentCoverageReport, mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
@@ -13,7 +14,8 @@ import './matchdayLiveKit.css';
 
 const matchAxes = ['power', 'agility', 'control'] as const;
 
-export function MatchdayLiveKit({ racket: equippedRacket, equipped, angle, build, ru, t, catalogArt, activeTuning, practice }: {
+export function MatchdayLiveKit({ racket: equippedRacket, equipped, angle, build, ru, t, catalogArt, activeTuning, practice,integerGear=false }: {
+  integerGear?: boolean;
   racket?: ArchiveLoadout['racket'];
   /** Fresh ordinary Live only; must not use mutable inventory for a saved set. */
   equipped?: ArchiveLoadout;
@@ -44,9 +46,9 @@ export function MatchdayLiveKit({ racket: equippedRacket, equipped, angle, build
           : mode === 'unsupported' ? t('Stats only on court', 'На корте только характеристики') : undefined;
     return [{ slot, id, mode, detail }];
   });
-  const describe = (values: NonNullable<typeof build>['worn']) =>
-    matchAxes.filter(axis => values[axis] > 0).map(axis => `${labels[axis]} +${gearValue(values[axis])}`).join(' · ');
-  const worn = build && describe(build.worn);
+  const describe = (values: NonNullable<typeof build>['worn'], gear=false) =>
+    matchAxes.filter(axis => values[axis] > 0).map(axis => `${labels[axis]} +${integerGear&&gear?statPoints(values[axis]):gearValue(values[axis])}`).join(' · ');
+  const worn = build&&[describe(build.worn,true),...(build.gearEndurance===undefined?[]:[`Endurance +${build.gearEndurance} (less fatigue)`])].filter(Boolean).join(' · ');
   const developed = build && describe(build.developed);
   if (!items.length && !racket && !angle && !worn && !developed && !build?.oneSet) return null;
   return (
@@ -70,7 +72,7 @@ export function MatchdayLiveKit({ racket: equippedRacket, equipped, angle, build
         </li>)}
       </ul>}
       {tuning && practice}
-      {worn && <p data-testid="wx-live-worn-input"><strong>{t('Worn kit', 'Надетое снаряжение')}:</strong> {worn}</p>}
+      {worn && <p data-testid="wx-live-worn-input"><strong>{integerGear?'Gear points':t('Worn kit', 'Надетое снаряжение')}:</strong> {worn}</p>}
       {developed && <p data-testid="wx-live-developed-input"><strong>{t('Permanent development', 'Постоянное развитие')}:</strong> {developed}</p>}
       {build?.oneSet && <p data-testid="wx-live-one-set-input"><strong>{t('Next set only', 'Только на следующий сет')}:</strong> {labels[build.oneSet]}</p>}
       {angle && <p data-testid="wx-live-soft-angle">

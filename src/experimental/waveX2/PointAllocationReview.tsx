@@ -1,4 +1,5 @@
-import { gearValue } from './gearCompare';
+import { displayGearPoints } from './statPointsDisplay';
+import { ordinaryKitBonus,gearValue } from './gearCompare';
 import { allocate, axes, angleAccess, availableSp, netRushAccess, permanentRank, techniqueAccessV1, techniqueEquippedCountV1, techniqueEquippedV1, techniqueLearnedV1, techniqueTier, remainingSp,
   type Axis, type RpgState } from '../../lib/legacies/progression';
 import { ordinaryTechniqueName } from '../talentV03/ordinaryTechniqueCopy';
@@ -56,7 +57,8 @@ export function pointAllocationPreview(rpg: RpgState, delta: DeltaState, axis: A
   const next = allocate(rpg, axis);
   if (next === rpg) return null;
   const base = axis === 'endurance' ? 0 : delta.athlete.axes[axis];
-  const kit = axis === 'endurance' ? 0 : archiveBonus(delta.archive?.equipped ?? {})[axis];
+  const integerGear=(delta.archive?.rarityPoolV1===4||(delta.archive?.rarityPoolV1===5||(delta.archive?.rarityPoolV1===6||delta.archive?.rarityPoolV1===7)));
+  const kit = axis === 'endurance' ? 0 : (integerGear?ordinaryKitBonus(delta.archive,delta.archive!.equipped):archiveBonus(delta.archive?.equipped ?? {}))[axis];
   const remaining = availableSp(next);
   const rushOpen = (state:RpgState) => ordinary ? techniqueAccessV1(state,'net_rush') : netRushAccess(state);
   const full = ordinary && techniqueEquippedCountV1(rpg) >= TECHNIQUE_ACTIVE_CAP_V1;
@@ -65,7 +67,7 @@ export function pointAllocationPreview(rpg: RpgState, delta: DeltaState, axis: A
     rankBefore, rankAfter,
     comparison: axis === 'endurance' || !delta.archive ? undefined
       : growthComparison({ axis, base, beforeRank: rankBefore, afterRank: rankAfter, beforeKit: kit }),
-    kit, remaining, finalPoint: remaining === 0 && remainingSp(next) === 0,
+    integerGear, kit, remaining, finalPoint: remaining === 0 && remainingSp(next) === 0,
     angleBefore: angleStatus(rpg,ordinary), angleAfter: angleStatus(next,ordinary),
     unlocksNetRush: !rushOpen(rpg) && rushOpen(next), netRushLearned: next.learnedNetRush === true,
     rushCompetes: remaining === 0 && !full && rushOpen(rpg) && rpg.activeNetRush !== true,
@@ -128,7 +130,7 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTec
   const rushTierGain = netRush && choice.rushTierBefore && choice.rushTierAfter &&
     choice.rushTierAfter > choice.rushTierBefore ? choice.rushTierAfter : undefined;
   const visibleAlternative = sportingChoice && (techniqueAlternative || reviewRush);
-  const kit = gearValue(choice.kit);
+  const kit = choice.integerGear?displayGearPoints(choice.kit,{rarityPoolV1:4}):gearValue(choice.kit);
   const signedKit = kit > 0 ? '+'+kit : String(kit);
   if (compact) return <div className="legacy-point-review road13-point-review" data-testid="allocate-review">
     <div role="status" id={detailId} className="legacy-point-detail">
@@ -152,7 +154,7 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTec
     </div>
     {(choice.comparison || (!sportingChoice && (reviewRush || techniqueAlternative)) || rushTierGain) && <details className="r9-sp-breakdown">
       <summary>Base, rank &amp; gear</summary>
-      {choice.comparison && <GrowthComparison comparison={choice.comparison} t={t}/>}
+      {choice.comparison && <GrowthComparison comparison={choice.comparison} t={t} integerGear={choice.integerGear}/>}
       {rushTierGain && <small data-testid="allocate-rush-tier-gain">Net Rush mastery {choice.rushTierBefore} → {rushTierGain}. Requires an equipped technique and an Auto opening.</small>}
       {!sportingChoice && reviewRush && <button type="button" data-testid="allocate-review-net-rush" onClick={event=>reviewRush(event.currentTarget)}>Review Net Rush for Live</button>}
       {!sportingChoice && techniqueAlternative && <button type="button" data-testid="allocate-review-technique" onClick={onReviewTechnique}>Review Soft Angle for Live</button>}
@@ -161,7 +163,7 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTec
   return <div className="legacy-point-review" data-testid="allocate-review">
     <div role="status" id={detailId} className="legacy-point-detail">
       <strong>{rank}</strong>
-      {choice.comparison && <GrowthComparison comparison={choice.comparison} t={t} />}
+      {choice.comparison && <GrowthComparison comparison={choice.comparison} t={t} integerGear={choice.integerGear}/>}
       <small>{!choice.comparison && kit !== 0 && <>{t(`Gear bonus ${signedKit} unchanged`, `Бонус экипировки ${signedKit} не изменится`)} · </>}
         {choice.remaining === 1 ? t('After this: 1 skill point left','Останется 1 очко развития')
           : t(`After this: ${choice.remaining} skill points left`, `Остаток очков развития: ${choice.remaining}`)}</small>

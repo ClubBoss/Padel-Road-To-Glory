@@ -6,8 +6,11 @@ import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import { hasLongAthlete, angleAccess, availableSp, athleteLevel, nextAthleteXp, permanentRank, type RpgState } from '../../lib/legacies/progression';
 import { archiveBonus } from '../bplus/archive';
+import { kitItems } from '../bplus/kitPoints';
+import { integerPoolEndurancePoints } from '../bplus/integerRarityPoolV5';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
 import { AthleteCadenceMeter } from './AthleteCadenceMeter';
+import { displayGearPoints } from './statPointsDisplay';
 import { gearValue, ordinaryKitBonus } from './gearCompare';
 import { eligibleOrdinaryTechniqueNames } from '../talentV03/ordinaryTechniqueCopy';
 import { TECHNIQUE_PROFILE_V1 } from '../athleteMastery9/techniqueRegistryV1';
@@ -91,21 +94,22 @@ export function AthletePlayingProfile({state, ranks, rpg, ru, t, openTraining, o
           <th scope="col">{t('On court','На корте')}</th>
           <th scope="col">{t('Base','База')}</th>
           <th scope="col">{t('Developed','Развитие')}</th>
-          <th scope="col">{mastery?t('Live kit','Live-снаряж.'):t('Worn kit','Снаряж.')}</th>
+          <th scope="col">{(state.archive.rarityPoolV1===4||(state.archive.rarityPoolV1===5||(state.archive.rarityPoolV1===6||state.archive.rarityPoolV1===7)))?'Gear points':mastery?t('Live kit','Live-снаряж.'):t('Worn kit','Снаряж.')}</th>
         </tr></thead>
         <tbody>{DELTA_AXES.map(axis => <tr key={axis} data-testid={`wx-playing-profile-${axis}`}>
-          <th scope="row">{AXIS[ru ? 'ru' : 'en'][axis]}<br/><small>{t(courtRole[axis][0], courtRole[axis][1])}</small></th>
+          <th scope="row">{AXIS[ru ? 'ru' : 'en'][axis]}<br/><small>{state.archive?.rarityPoolV1===7?({power:'Shot speed',agility:'Move & reach',control:'Shot accuracy'} as const)[axis]:t(courtRole[axis][0], courtRole[axis][1])}</small></th>
           <td>{gearValue(state.athlete.axes[axis])}</td>
           <td>+{gearValue(ranks[axis] ?? 0)}</td>
-          <td>+{gearValue(worn[axis])}</td>
-        </tr>)}</tbody>
+          <td>+{displayGearPoints(worn[axis],state.archive)}</td>
+        </tr>)}{(state.archive.rarityPoolV1===5||(state.archive.rarityPoolV1===6||state.archive.rarityPoolV1===7))&&<tr data-testid="wx-playing-profile-gear-endurance"><th scope="row">Endurance<br/><small>Less fatigue</small></th><td>—</td><td>—</td><td>+{integerPoolEndurancePoints(kitItems(state.archive))}</td></tr>}</tbody>
       </table>
-      {mastery&&<p className="x2-small">{t('Live kit includes item upgrades and matching outfit effects. Quick and protected matches retain their own rules.',
+      {(state.archive.rarityPoolV1===4||(state.archive.rarityPoolV1===5||(state.archive.rarityPoolV1===6||state.archive.rarityPoolV1===7)))&&<p className="x2-small">Training and gear improve match stats. Only your base athlete stats unlock techniques.</p>}
+      {mastery&&state.archive.rarityPoolV1!==7&&<p className="x2-small">{t('Live kit includes item upgrades and matching outfit effects. Quick and protected matches retain their own rules.',
         'В Live учтены Merge и бонус комплекта. Быстрые и защищённые матчи сохраняют свои правила.')}</p>}
-      <p className="x2-small">{t(
+      {state.archive.rarityPoolV1!==7&&<p className="x2-small">{(state.archive.rarityPoolV1===5||state.archive.rarityPoolV1===6)?'Body endurance trains separately. Gear Endurance reduces exertion; it cannot unlock a technique.':t(
         'Training can raise base ranks. The Developed column includes point investment and earned ranks. Worn kit is a separate Live input. Endurance trains separately; this comparison shows no Endurance modifier.',
         'Тренировки могут повышать базовые ранги. В столбце «Развитие» учтены вложенные очки и заработанные ранги. Надетое снаряжение учитывается в Live отдельно. Выносливость тренируется отдельно; здесь её модификатор не показан.',
-      )}</p>
+      )}</p>}
       {rpg && <div className="x2-small" data-testid="wx-playing-profile-live-build">
         <p>{catalogue
           ? <>{t('Ordinary Live techniques','Приёмы обычного Live')}: <strong>{catalogue.join(' · ') || t('None equipped','Не выбраны')}</strong></>

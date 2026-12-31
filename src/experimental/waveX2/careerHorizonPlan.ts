@@ -1,3 +1,4 @@
+import { nextRaritySeries,RARITY_POOL_PRICE,rarityPoolMisses } from '../bplus/rarityPool';
 import { nextClubRevisit, type ClubRevisitProgress } from '../road8/clubRevisit';
 import { nextCollectionAccomplishment, type TierPlan } from '../bplus/collectionPlan';
 import type { ArchiveSlot, ArchiveTier } from '../bplus/archive';
@@ -184,7 +185,10 @@ export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc:
   }
 
   // Legacy (3.0 TEST): the next distinct collection accomplishment and the open case tier that serves it.
-  const collectionGoal = state.archive?.incremental3V1 === 1 && crowned ? nextCollectionAccomplishment(state) : undefined;
+  const rarityV7=state.archive?.rarityPoolV1===7;
+  const raritySeries=rarityV7&&crowned?nextRaritySeries(state.archive!.owned):undefined;
+  const collectionGoal = !rarityV7&&state.archive?.incremental3V1 === 1 && crowned ? nextCollectionAccomplishment(state) : undefined;
+  if(raritySeries){const rarity=raritySeries.rarity[0]!.toUpperCase()+raritySeries.rarity.slice(1),title=`Complete a ${rarity} six-piece series (${raritySeries.have}/6)`,detail=`Any Sport case can add a missing piece · ${RARITY_POOL_PRICE} PP`;goals.push({id:`rarity-series-${raritySeries.rarity}-${raritySeries.complete}`,term:'legacy',route:'gear',have:raritySeries.have,need:6,title:[title,title],brings:[detail,detail]});}
   if (collectionGoal) {
     const g = collectionGoal, p = g.plan;
     const grade = g.kind === 'series' ? GRADE_LABEL[g.grade] : undefined;
@@ -196,7 +200,8 @@ export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc:
 
   // Legacy (3.0 TEST): the Legendary guarantee at the highest case tier. Cases are bought with earned PP only.
   const vault = state.archive;
-  if (vault?.incremental3V1 === 1) {
+  if(rarityV7&&vault&&state.cleared>=2){const dry=rarityPoolMisses(vault),title=`Legendary+ guarantee: ${dry}/30 cases`,detail='Legendary or Ultra by the 30th opening; every awarded case counts.';goals.push({id:'rarity-legendary-guarantee',term:'legacy',route:'gear',have:dry,need:30,title:[title,title],brings:[detail,detail]});}
+  if (!rarityV7&&vault?.incremental3V1 === 1) {
     const tier = archiveTier(state.cleared);
     const legendaries = ARCHIVE_MODELS.filter(m => m.tier === tier && m.grade === 'legendary');
     const ownedLegendaries = legendaries.filter(m => vault.owned.some(id => archiveFamilyId(id) === m.id)).length;
@@ -211,7 +216,7 @@ export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc:
 
   // This season: the curated outfit closest to complete. Only a fully worn outfit adds its small Live bonus.
   const archive = state.archive;
-  if (archive && archive.equipmentMastery === 1 && archive.outfitStyles === 1 && !activeAlphaOutfitStyle(archive)) {
+  if (!rarityV7&&archive && archive.equipmentMastery === 1 && archive.outfitStyles === 1 && !activeAlphaOutfitStyle(archive)) {
     const style = describeAlphaOutfitStyles(archive)
       .sort((x, y) => Number(y.collected) - Number(x.collected) || y.ownedCount - x.ownedCount || x.tier - y.tier)[0];
     if (style) {
@@ -242,7 +247,7 @@ export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc:
     title: ['The Crown: win all four club titles', 'Корона: все четыре титула клубов'] });
   // Legacy: records that keep a long career going after these goals (recognition only).
   for (const record of legacy) {
-    if (collectionGoal && record.family === 'collection' && record.id.startsWith('gear-')) continue;
+    if ((collectionGoal||raritySeries) && record.family === 'collection' && record.id.startsWith('gear-')) continue;
     if (record.family === 'tours' && (!livingArenaAvailable(state) || state.tour?.active)) continue;
     if (record.family === 'rank' && pointXp !== undefined && record.need <= pointXp) continue;
     goals.push({ id: `legacy-${record.id}`, term: 'legacy', route: record.route, have: record.have, need: record.need, title: record.title,

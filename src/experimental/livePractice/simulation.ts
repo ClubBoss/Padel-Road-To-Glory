@@ -7,6 +7,9 @@ import { validTechniqueLoadoutV1, type TechniqueIdV1, type TechniqueLoadoutV1 } 
 import { manualServiceTarget } from './manualServicePractice';
 import { isMirroredServiceRules, serviceSideSign } from './serviceSideV3';
 import { rehearsalAngleDispersion } from './rehearsalAngleDispersion';
+import { highCourtUnitV1,highPowerTimeCutV1,bodyEnduranceCostFactorV1,type HighCourtBuild } from './highCourtV1';
+import { gearEnduranceCostFactorV6 } from '../bplus/integerRarityPoolV6';
+import { gearEnduranceCostFactor } from '../bplus/integerRarityPoolV5';
 import { advanceStamina, recoverStamina, staminaFatigue, staminaFatigueV2, fullStamina, type StaminaV1 } from './unifiedStamina';
 import { readOpponentPolicyV1, type OpponentPolicyV1 } from './opponentPolicyV1';
 import { selectD23HeroTendency, selectD23RivalAlternative, type D23RivalAlternative, type D23RivalIntent, type HeroMasteryTier, type HeroTendency } from './d23RivalAdapter';
@@ -197,7 +200,7 @@ export type Gesture = 'pressure' | 'finesse' | 'placed';
 /** Match axes on the kernel scale (1-10, 5 neutral). `sync` is the partner's pair chemistry (0-100), read only for the second athlete of a pair. */
 /** Integrated RPG v3 only. Tier 1 is absent; each tier is frozen at preparation from permanent ranks. */
 export type RpgMasteryV3 = { readonly angle?: 2 | 3; readonly rush?: 2 | 3 };
-export interface Build { /** Rally law 1: share of the usual appetite for a risky smash (rallyLaw.ts). */ wait?: number; /** The club court of the set, on the athlete's build like the other laws of a set (ground.ts). */ ground?: Ground; /** Step law 1: only the thumb moves the player while it is down (stepLaw.ts). */ step?: 1; /** Where a hand-aimed drive goes decides how late the rivals reach it (placeLaw.ts). */ place?: 1; /** Depth law 1: `read` counts in parts of a tick. */ fine?: 1; /** Depth law 1: learned techniques look for their moment on more balls. */ wide?: 1; /** Share of a hard shot's surprise this player sees coming. */ read?: number; /** Shots follow the common difficulty table (shotSkill.ts). */ shotSkill?: 1; /** A held stroke charges slowly and costs speed from the start (chargeLaw.ts). */ charge?: 1; /** Shots this player does better than their stats say (playerFormula.ts). */ perk?: Readonly<Partial<Record<ShotId, number>>>; /** Partner only: whose shots they choose, instead of the pair's plan. */ manner?: Style; techniqueLoadoutV1?: TechniqueLoadoutV1; racketProfileV2?: 'power' | 'control'; courtSideV1?: 'left' | 'right'; progression?: { endurance:number; angle:boolean; tendency?: HeroTendency; mastery?: RpgMasteryV3; flatDrive?: 1 | 2 | 3 }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
+export interface Build extends HighCourtBuild { gearEnduranceV1?:number; gearEnduranceV2?:number; /** Rally law 1: share of the usual appetite for a risky smash (rallyLaw.ts). */ wait?: number; /** The club court of the set, on the athlete's build like the other laws of a set (ground.ts). */ ground?: Ground; /** Step law 1: only the thumb moves the player while it is down (stepLaw.ts). */ step?: 1; /** Where a hand-aimed drive goes decides how late the rivals reach it (placeLaw.ts). */ place?: 1; /** Depth law 1: `read` counts in parts of a tick. */ fine?: 1; /** Depth law 1: learned techniques look for their moment on more balls. */ wide?: 1; /** Share of a hard shot's surprise this player sees coming. */ read?: number; /** Shots follow the common difficulty table (shotSkill.ts). */ shotSkill?: 1; /** A held stroke charges slowly and costs speed from the start (chargeLaw.ts). */ charge?: 1; /** Shots this player does better than their stats say (playerFormula.ts). */ perk?: Readonly<Partial<Record<ShotId, number>>>; /** Partner only: whose shots they choose, instead of the pair's plan. */ manner?: Style; techniqueLoadoutV1?: TechniqueLoadoutV1; racketProfileV2?: 'power' | 'control'; courtSideV1?: 'left' | 'right'; progression?: { endurance:number; angle:boolean; tendency?: HeroTendency; mastery?: RpgMasteryV3; flatDrive?: 1 | 2 | 3 }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
 export const NEUTRAL_BUILD: Build = { power: 5, agility: 5, control: 5 };
 export const BUILD_PRESETS = {
   balanced: { power: 5, agility: 5, control: 5 },
@@ -221,18 +224,25 @@ const BUILD_MIN = -7.5, BUILD_MAX = 20;
 /** Depth law 1: seconds a soft angle has to take from the rivals; a short ball that gains less only invites them forward. */
 const ANGLE_GAIN = .3;
 export const axis = (v: number) => (Math.max(BUILD_MIN, Math.min(BUILD_MAX, v)) - 5) / 5;
+export const physicalAxis=(build:Build,key:'power'|'agility'|'control'):number=>build.highAxesV1?highCourtUnitV1(build.highAxesV1[key],key):axis(build[key]);
+const gearCost=(b:Build)=>b.gearEnduranceV2===undefined?gearEnduranceCostFactor(b.gearEnduranceV1??0):gearEnduranceCostFactorV6(b.gearEnduranceV2);
+/** Older builds keep the exact previous arithmetic order. */
+export function spendCourtStamina(value:number,build:Build,cost:number):number {
+ const rank=build.progression?.endurance??0,gear=gearCost(build);
+ return build.highAxesV1&&rank>4?Math.max(0,Math.min(1,value-cost*gear*bodyEnduranceCostFactorV1(rank))):advanceStamina(value,rank,cost*gear);
+}
 /** Exertion in a point, 0..1: metres run over FATIGUE_METERS, softened by Agility. */
 export const FATIGUE_METERS = 80;
-const exertion = (a: { build: Build; travel?: number }) => KERNEL.fatigue ? Math.min(1, (a.travel ?? 0) / FATIGUE_METERS) * (1 - 0.25 * axis(a.build.agility)) : 0;
+const exertion = (a: { build: Build; travel?: number }) => KERNEL.fatigue ? Math.min(1, (a.travel ?? 0) / FATIGUE_METERS) * (1 - 0.25 * physicalAxis(a.build,'agility')) : 0;
 type ExecutionAthlete = { build: Build; travel?: number; staminaV1?: number; staminaV2?: true };
 // Use the larger load, never stack it with the existing point-local travel term.
 const activeLoad = (a: ExecutionAthlete) => a.staminaV1 === undefined ? exertion(a) : Math.max(exertion(a), staminaFatigue(a.staminaV1));
 const v2Load = (a: ExecutionAthlete) => a.staminaV2 ? staminaFatigueV2(a.staminaV1 ?? 1) : 0;
-export const speedOf = (a: ExecutionAthlete) => SPEED * (1 + 0.08 * axis(a.build.agility)) * (1 - (a.staminaV2 ? Math.max(.14 * exertion(a), .24 * v2Load(a)) : .14 * activeLoad(a)));
-const accelOf = (a: ExecutionAthlete) => ACCELERATION * (1 + 0.12 * axis(a.build.agility)) * (1 - (a.staminaV2 ? Math.max(.10 * exertion(a), .20 * v2Load(a)) : .10 * activeLoad(a)));
+export const speedOf = (a: ExecutionAthlete) => SPEED * (1 + 0.08 * physicalAxis(a.build,'agility')) * (1 - (a.staminaV2 ? Math.max(.14 * exertion(a), .24 * v2Load(a)) : .14 * activeLoad(a)));
+const accelOf = (a: ExecutionAthlete) => ACCELERATION * (1 + 0.12 * physicalAxis(a.build,'agility')) * (1 - (a.staminaV2 ? Math.max(.10 * exertion(a), .20 * v2Load(a)) : .10 * activeLoad(a)));
 /** Chemistry shortens (above 60) or lengthens (below 60) a partner's reading of the shot by up to a tick or two. */
 const syncTicks = (a: { build: Build }) => a.build.sync === undefined ? 0 : Math.max(-2, Math.min(2, Math.round((a.build.sync - 60) / 25)));
-export const reachOf = (a: ExecutionAthlete) => REACH * (1 + 0.05 * axis(a.build.agility)) * (a.staminaV2 ? 1 - .16 * v2Load(a) : 1);
+export const reachOf = (a: ExecutionAthlete) => REACH * (1 + 0.05 * physicalAxis(a.build,'agility')) * (a.staminaV2 ? 1 - .16 * v2Load(a) : 1);
 /** How much Control narrows the sideways scatter of every shot. */
 export const controlSpread = (control: number) => 1 - 0.22 * control;
 export const AIM_BUFFER_TICKS = 120;
@@ -405,7 +415,7 @@ function moveAthlete(actor: Athlete, direction: Direction, ball: Ball, strokeMob
   if (actor.staminaV1 !== undefined) {
     const velocity = Math.hypot(actor.vx, actor.vz);
     actor.staminaV1 = velocity > 2.5
-      ? advanceStamina(actor.staminaV1, actor.build.progression?.endurance ?? 0, (velocity - 2.5) * STEP * .016)
+      ? spendCourtStamina(actor.staminaV1,actor.build,(velocity - 2.5) * STEP * .016)
       : recoverStamina(actor.staminaV1, STEP * (1 - velocity / 2.5));
   }
   actor.stride = (actor.stride + Math.hypot(actor.vx, actor.vz) * STEP / 0.95) % 1;
@@ -449,7 +459,7 @@ export function stance(team: Team, ball: Ball): Direction {
 
 // V2 separates athletic movement from anticipation. Partnership sync remains a distinct earned benefit.
 export const a633ReactionTicks = (build: Build, version?: RacketVersion) =>
-  KERNEL.reaction ? REACTION_TICKS - (isA633V2(version) ? 0 : Math.round(2 * axis(build.agility))) - syncTicks({build}) : 12;
+  KERNEL.reaction ? REACTION_TICKS - (isA633V2(version) ? 0 : Math.round(2 * physicalAxis(build,'agility'))) - syncTicks({build}) : 12;
 const tauOf = (a: Athlete, version?: RacketVersion) => a633ReactionTicks(a.build, version);
 
 function interceptDistance(actor: Athlete, target: Direction): number {
@@ -775,7 +785,7 @@ export class PracticePoint {
 
     const receiving = otherTeam(this.ball.hitter);
     const pair = this.athletes.filter(a => a.team === receiving);
-    const quickest = isA633V2(this.racketVersion) ? 0 : Math.max(...pair.map(a => axis(a.build.agility)));
+    const quickest = isA633V2(this.racketVersion) ? 0 : Math.max(...pair.map(a => physicalAxis(a.build,'agility')));
     const age = this.tick - this.lastHit;
     const reacting = age < Math.min(...pair.map(a => this.lateness(a)));
     if ((KERNEL.anticipation || !reacting) && (!this.plan || this.tick % 4 === 0)) this.plan = findIntercept(this.perceived(pair, quickest), pair, this.serveUnsettled(), isCoordination(this.racketVersion), this.plan?.chaser);
@@ -804,7 +814,7 @@ export class PracticePoint {
       }
       actor.intent = actor === alex && input ? input : arrive(actor, target);
       if (KERNEL.initiative && plan && actor === chaser && actor.team === receiving && !(actor === alex && input)
-        && Math.abs(target.z) - Math.abs(actor.z) > 2.2 && age < this.lateness(actor) + TURN_BASE - (isA633V2(this.racketVersion) ? 0 : Math.round(3 * axis(actor.build.agility)))) {
+        && Math.abs(target.z) - Math.abs(actor.z) > 2.2 && age < this.lateness(actor) + TURN_BASE - (isA633V2(this.racketVersion) ? 0 : Math.round(3 * physicalAxis(actor.build,'agility')))) {
         // Retreating from a ball played over the head: the athlete first has to turn and gather speed.
         actor.intent = { x: actor.intent.x * TURN_SPEED, z: actor.intent.z * TURN_SPEED };
       }
@@ -918,7 +928,7 @@ export class PracticePoint {
       const shot = this.hit(actor, stroke);
       if (actor.staminaV1 !== undefined) {
         const intensity = clamp((Math.hypot(this.ball.vx, this.ball.vz) - 11) / 15, 0, 1);
-        actor.staminaV1 = advanceStamina(actor.staminaV1, actor.build.progression?.endurance ?? 0, .016 + .060 * intensity);
+        actor.staminaV1 = spendCourtStamina(actor.staminaV1,actor.build,.016 + .060 * intensity);
       }
       if (shot.action && shot.action !== stroke.action) {
         stroke = { ...stroke, action: shot.action };
@@ -1014,8 +1024,8 @@ export class PracticePoint {
   private serveHit(server: Athlete, st: NonNullable<PracticePoint['serveState']>): void {
     const first = st.spec.attempt === 1;
     const style = STYLE_PROFILES[this.styles[server.team]];
-    const power = axis(server.build.power);
-    const control = axis(server.build.control);
+    const power = physicalAxis(server.build,'power');
+    const control = physicalAxis(server.build,'control');
     const mirrored = isMirroredServiceRules(this.racketVersion);
     const sign = serviceSideSign(st.spec.server, st.spec.deuce, mirrored);
     const depthDir = -sideSign(server.team);
@@ -1052,7 +1062,7 @@ export class PracticePoint {
     const tx = targetX + (this.random() - 0.5) * width * (mirrored ? sideSign(server.team) : 1);
     const tz = depthDir * (depth + (this.random() - 0.5) * long);
     driveTo(this.ball, tx, tz, flight, server.team);
-    if (server.staminaV1 !== undefined) server.staminaV1 = advanceStamina(server.staminaV1, server.build.progression?.endurance ?? 0, first ? .043 : .019);
+    if (server.staminaV1 !== undefined) server.staminaV1 = spendCourtStamina(server.staminaV1,server.build,first ? .043 : .019);
     this.events.push({ kind: 'serve', tick: this.tick, actor: server.id, attempt: st.spec.attempt, deuce: st.spec.deuce, x, y, z,
       speed: Math.hypot(this.ball.vx, this.ball.vy, this.ball.vz), ...(requested ? { requested } : {}) });
     this.events.push({ kind: 'stroke', tick: this.tick, actor: server.id, action: 'forehand', x, y, z, reach: 0, offGlass: false, stretch: 0, incoming: 0,
@@ -1152,7 +1162,7 @@ export class PracticePoint {
     const { profile, attacking, loft: initialLoft, depth, open } = this.targetContext(actor, ball, action);
     const stretch = distance(actor, ball) / reachOf(actor);
     const comfort = Math.max(0, Math.min(1, 1 - stretch / 0.95));
-    const power = axis(actor.build.power);
+    const power = physicalAxis(actor.build,'power');
     let loft = initialLoft;
     let arc = loft ? 1.52 : attacking ? Math.max(0.42, profile.attackArc * (1 - 0.06 * power)) : profile.safeArc;
     if (isPreparation(this.racketVersion)) {
@@ -1191,10 +1201,10 @@ export class PracticePoint {
     const hard = KERNEL.contactCost ? 1 : 0;
     const stretch = distance(actor, this.ball) / reachOf(actor);
     const fatigue = actor.staminaV1 === undefined ? 0 : staminaFatigue(actor.staminaV1);
-    const power = axis(actor.build.power) - .25 * fatigue;
+    const power = physicalAxis(actor.build,'power') - .25 * fatigue;
     // Contact comfort: 1 for a ball in the hitting zone, falling to 0 as the athlete stretches. Fast shots need comfort, continuously.
     const comfort = Math.max(0, Math.min(1, 1 - stretch / 0.95));
-    let control = axis(actor.build.control) - (actor.staminaV2 ? 0 : .28 * fatigue);
+    let control = physicalAxis(actor.build,'control') - (actor.staminaV2 ? 0 : .28 * fatigue);
     const staminaScatter = 1 + .55 * v2Load(actor);
     let target: Direction = open;
     let arc = loft ? 1.52 : attacking ? Math.max(0.42, profile.attackArc * (1 - 0.06 * power)) : profile.safeArc;
@@ -1270,6 +1280,7 @@ export class PracticePoint {
       arc *= 1 + (compact ? 0.10 : 0.48) * (1 - preparation) * (0.35 + 0.65 * comfort);
       if (stroke.explicit && actor.build.charge === 1) arc *= chargePace(preparation, comfort);
     }
+    if(actor.build.highAxesV1&&!loft)arc-=highPowerTimeCutV1(actor.build,comfort,preparation);
     let paceCap = stroke.action === 'smash' ? PACE_CAP_SMASH : stroke.action === 'bandeja' ? PACE_CAP_BANDEJA : Infinity;
     if (actor.staminaV2 && Number.isFinite(paceCap)) paceCap *= 1 - .32 * v2Load(actor);
     const probe = { ...this.ball };
@@ -1720,7 +1731,7 @@ export class PracticePoint {
     if (loft && Math.abs(targetZ) >= 7.0) this.initiative = actor.team;
     else if (needed >= INITIATIVE_PACE) this.initiative = actor.team;
     if (isPreparation(this.racketVersion) && !loft) stroke.end += Math.round(5 * preparation * comfort);
-    if (KERNEL.contactCost) stroke.end += Math.round(8 * stretch * stretch * (1 - 0.3 * axis(actor.build.agility)));
+    if (KERNEL.contactCost) stroke.end += Math.round(8 * stretch * stretch * Math.max(0,1 - 0.3 * physicalAxis(actor.build,'agility')));
     this.lastHit = this.tick; this.bite = (shotRule && !miss ? shotRule.bite : 0) + (room !== undefined && !miss ? placeBite(room) : 0);
     this.misread = { x: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vx + this.perceive() * 2.4, z: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vz };
     this.plan = undefined;
@@ -1765,7 +1776,7 @@ export class PracticePoint {
   aimPreview(lockWindup = false): { x: number; z: number; gesture: Gesture } | null {
     if (isManualService(this.racketVersion) && this.serveState && this.serveState.phase !== 'flight') {
       if (this.serve?.server !== 'alex' || !this.racketHeld || this.heldConsumed || !this.lastAim || !Math.hypot(this.lastAim.x,this.lastAim.y)) return null;
-      const {x,z,gesture}=manualServiceTarget(this.serve,this.lastAim,axis(this.athletes[0]!.build.power));
+      const {x,z,gesture}=manualServiceTarget(this.serve,this.lastAim,physicalAxis(this.athletes[0]!.build,'power'));
       return {x,z,gesture};
     }
     if (this.racketVersion) {

@@ -108,6 +108,8 @@ export interface CandidateSave {
   unifiedPremiumTestV1?:1;
   club4ChangeoverV1?:1;
   unifiedCareerWorldV1?:1;
+  /** Ordinary careers created after the six-rarity adoption. Never added to existing careers. */
+  rarityPoolEnrolledV1?:1;
   identity: string;
   delta: DeltaState;
   result: SavedResult | null;
@@ -576,7 +578,7 @@ export async function decodeClockCandidate(raw:string,...profile:DecodeProfile):
   } catch { return null; }
 }
 function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>, replayHistory:typeof settledHistory, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career: boolean|2 = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5|6=false, allowRegionalRotation?:1, allowRacketRoles?:1, allowRarityOverlap?:1, allowWorldDraw?:1, allowUnifiedPremium?:1, allowClub4Changeover?:1, allowUnifiedWorld?:1, allowClubSeason?:1): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5|6=false, allowRegionalRotation?:1, allowRacketRoles?:1, allowRarityOverlap?:1, allowWorldDraw?:1, allowUnifiedPremium?:1, allowClub4Changeover?:1, allowUnifiedWorld?:1, allowClubSeason?:1,allowRarityPool?:1|2|3|4|5|6|7|'ordinary-v7'): CandidateSave | null {
   try {
     if (!parsed) return null;
     const unified=allowUnifiedPremium===1;
@@ -588,6 +590,12 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
     if(allowUnifiedWorld!==undefined ? allowUnifiedWorld!==1 || !club4 || !unified || parsed.unifiedCareerWorldV1!==1 ||
        parsed.inc?.world?.singleDrillOnly!==true : Object.hasOwn(parsed,'unifiedCareerWorldV1') || (unified && parsed.inc?.world!==undefined))return null;
     const markers = markerSources(parsed);
+    const enrolled=parsed.rarityPoolEnrolledV1===1;
+    const adoption=allowRarityPool==='ordinary-v7';
+    if(Object.hasOwn(parsed,'rarityPoolEnrolledV1')&&(!enrolled||!adoption))return null;
+    const expectedPool=adoption?(enrolled?7:undefined):allowRarityPool;
+    const bindsPool=(p:Record<string,unknown>|undefined)=>expectedPool?p?.rarityPoolV1===expectedPool:!p||!Object.hasOwn(p,'rarityPoolV1');
+    if(expectedPool&&(allowUnifiedWorld!==1||allowClubSeason!==1)||!bindsPool(markers.delta?.archive)||parsed.result?.source==='live'&&!bindsPool(markers.preparation?.archive))return null;
     if([parsed,parsed.rpg,parsed.result,parsed.result?.record,parsed.interrupted,parsed.interrupted?.checkpoint,parsed.interrupted?.finished].some(v => hasCourtLawMark(v) || hasLateLiveMark(v)) ||
        [parsed.result?.record?.setup,parsed.interrupted?.finished?.setup].some(hasLateLiveMark) ||
        allowUnifiedWorld===undefined&&[markers.delta?.draft,markers.preparation?.draft,parsed.result?.record?.setup,parsed.interrupted?.finished?.setup].some(v => hasCourtLawMark(v) || hasLateLiveMark(v)))return null;

@@ -1,3 +1,4 @@
+import { rarityPoolModel,raritySeriesProgress,nextRaritySeries } from '../bplus/rarityPool';
 import { claimedMasteryCopies } from '../bplus/manualMerge';
 import type { DeltaArenaEvent, DeltaState } from '../w19/deltaEngine';
 import { ARCHIVE_MODELS, archiveFamilyId, archiveTier, type ArchiveFamilyId, type ModelId } from '../bplus/archive';
@@ -101,12 +102,12 @@ export const deedById = (id: string) => BY_ID.get(id);
 export type WantedSeries = Readonly<{ tier: number; grade: string; have: number; missing: readonly ArchiveFamilyId[] }>;
 /** The unfinished six-piece series closest to complete among the case tiers the player may already open. */
 export function wantedSeries(d: DeltaState): WantedSeries | undefined {
-  if (!d.archive) return undefined;
+  if (!d.archive||d.archive.rarityPoolV1===7) return undefined;
   const has = new Set(d.archive.owned.map(archiveFamilyId)), open = archiveTier(d.cleared);
   return SERIES.map(({ key, ids }) => { const [tier, grade] = key.split(':') as [string, string], missing = ids.filter(id => !has.has(id)); return { tier: Number(tier), grade, have: ids.length - missing.length, missing }; })
     .filter(s => s.tier <= open && s.missing.length > 0).sort((a, b) => b.have - a.have || b.tier - a.tier || a.grade.localeCompare(b.grade))[0];
 }
-const seriesDone = (owned: readonly ModelId[]) => { const has = new Set(owned.map(archiveFamilyId)); return SERIES.filter(s => s.ids.every(id => has.has(id))).length; };
+const seriesDone = (owned: readonly ModelId[]) => { if(owned.some(rarityPoolModel))return raritySeriesProgress(owned).reduce((n,s)=>n+s.complete,0); const has = new Set(owned.map(archiveFamilyId)); return SERIES.filter(s => s.ids.every(id => has.has(id))).length; };
 const toursDone = (d: DeltaState) => { const t = d.tour; return t ? t.completed.styles + t.completed.mastery + (t.eliteCompleted?.styles ?? 0) + (t.eliteCompleted?.mastery ?? 0) : 0; };
 
 /** Current progress of every deed counter, from persisted records only. All of them only ever grow. */
@@ -236,7 +237,7 @@ export function nextDeeds(d: DeltaState, inc: CareerHost, cups?: CupProgress): D
     if (deed.id.startsWith('wing') && inc.tier < 7) continue;
     const at = have(deed), counted = deed.family === 'home' || deed.family === 'projects' || deed.family === 'clubs';
     // A series is worth its missing pieces; each named piece is rarer than any new item, a level V Merge rarer still.
-    const pieces = deed.id.startsWith('series') ? (wantedSeries(d)?.missing.length ?? 6) * 1.6 + (deed.need - at - 1) * 6 : deed.id.startsWith('merge') ? (deed.need - at) * 3 : deed.need - at;
+    const pieces = deed.id.startsWith('series') ? ((d.archive?.rarityPoolV1===7?nextRaritySeries(d.archive.owned):wantedSeries(d))?.missing.length ?? 6) * 1.6 + (deed.need - at - 1) * 6 : deed.id.startsWith('merge') ? (deed.need - at) * 3 : deed.need - at;
     const cost = (counted ? 1 : pieces) * EFFORT[deed.family] / deed.points, old = best.get(deed.family);
     if (!old || cost < old.cost) best.set(deed.family, { deed, have: Math.min(at, deed.need), cost });
   }

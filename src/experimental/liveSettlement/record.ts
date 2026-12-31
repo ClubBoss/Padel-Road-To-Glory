@@ -427,7 +427,7 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   if (hasCallMark(r) || hasCallMark(r.setup) && !admittedCallPair(r.setup)) return reject('unsupported_version',undefined,true);
   if (hasGroundMark(r) || hasGroundMark(r.setup) && (!isGround(r.setup.groundV1) || !hasStepLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasWholeCourtMark(r) || hasWholeCourtMark(r.setup) && (!isWholeCourt(r.setup) || !hasPlaceLawMark(r.setup))) return reject('unsupported_version',undefined,true);
-  if (hasKitLawMark(r) || hasKitLawMark(r.setup) && (!validKitLaw(r.setup.kitLawV1) || !hasShotSkillMark(r.setup))) return reject('unsupported_version',undefined,true);
+  if (Object.hasOwn(r,'gearEnduranceV1') || Object.hasOwn(r,'gearEnduranceV2') || Object.hasOwn(r,'highCourtV1') || hasKitLawMark(r) || hasKitLawMark(r.setup) && (!validKitLaw(r.setup.kitLawV1) || !hasShotSkillMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasDepthLawMark(r) || hasDepthLawMark(r.setup) && (!validDepthLaw(r.setup.depthLawV1) || !hasKitLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasPartnerMannerMark(r) || hasPartnerMannerMark(r.setup) && (r.setup.partnerMannerV1 !== 1 || !hasCourtLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasCourtLawMark(r) || hasCourtLawMark(r.setup) && (!isCourtLaw(r.setup.courtLawV1) || r.setup.courtLawV1 === 2 && !r.setup.champion || r.scale !== CONVERGENCE_SCALE || leg !== undefined)) return reject('unsupported_version',undefined,true);

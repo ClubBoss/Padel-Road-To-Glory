@@ -8,6 +8,10 @@ import type {WorldCourtProfileV1} from '../longTerm/worldCourtProfile';
 import {validRankedCupShape,type RankedCupMark} from '../longTerm/rankedCupMark';
 import {validRankedMatchShape,type RankedEventMark} from '../longTerm/rankedEventMark';
 import {validPrimeRecovery} from '../longTerm/primeEndurance';
+import { integerPoolPointsV7,rawKitPointsV7 } from '../bplus/integerRarityPoolV7';
+import { integerPoolPointsV6,rawKitPointsV6 } from '../bplus/integerRarityPoolV6';
+import { integerPoolEndurancePoints,integerPoolPointsV5 } from '../bplus/integerRarityPoolV5';
+import { rarityPoolModel } from '../bplus/rarityPool';
 import { ARCHIVE_SLOTS, archiveModel, racketRoleOf, type ModelId } from '../bplus/archive';
 import { validTechniqueLoadoutV1, type TechniqueLoadoutV1 } from '../athleteMastery9/techniqueRegistryV1';
 import { hasClubRevisitMark, hasPremiumJourneyMark, validClubRevisitAxes, type ClubRevisitV1 } from '../road8/clubRevisit';
@@ -24,7 +28,8 @@ import { canPlayChampion, prepareDeltaMatch, type DeltaArenaEvent, type DeltaSta
 import { CONTEXTUAL_SCALE, contextualBuild } from './contextualV1';
 import { physicalBuildsV1, physicalBuildsV2 } from './physicalV1';
 import { isCourtLaw, courtLawBuilds, LAW_STYLES } from './courtLaw';
-import type { KitLawV1 } from './kitLaw';
+import { validKitLaw,type KitLawV1 } from './kitLaw';
+import { kitPoints } from '../bplus/kitPoints';
 import type { DepthLawV1 } from './depthLaw';
 import { hasOpponentPolicyMark, readOpponentPolicyV1, type OpponentPolicyV1 } from './opponentPolicyV1';
 import { hasHeroMasteryMark, INTEGRATED_RPG_V1, INTEGRATED_RPG_V2, INTEGRATED_RPG_V3, INTEGRATED_RPG_V4, INTEGRATED_RPG_V5, isMasteredRpgMark, isCombinedRpgMark, isIntegratedRpgMark, type HeroMasteryV1 } from './heroMasteryV1';
@@ -98,6 +103,11 @@ export interface SportingSetup {
   /** Distinguishes the exact-model catalogue from prior frozen family IDs; no new execution law. */
   readonly racketRolesV1?: 1;
   readonly rarityOverlapV1?: 1;
+  readonly gearEnduranceV1?:number;
+  /** v6: raw gear endurance, with smooth whole-kit curve, independent of v5 signed replays. */
+  readonly gearEnduranceV2?:number;
+  /** Physical execution law v7, old profiles/records have no such mark. */
+  readonly highCourtV1?:1;
   readonly unifiedKitV1?: readonly { readonly id: ModelId; readonly level: 1|2|3|4|5 }[];
   readonly techniqueLoadoutV1?: TechniqueLoadoutV1;
   readonly heroMasteryV1?: HeroMasteryV1;
@@ -205,7 +215,7 @@ export function validTechniqueCareerSetup(setup: SportingSetup, scale: ScaleId):
     for (const item of kit) {
       const model=item && typeof item.id==='string' ? archiveModel(item.id) : undefined;
       const slot=model ? ARCHIVE_SLOTS.indexOf(model.slot) : -1;
-      if (slot<=lastSlot || (model?.slot === 'racket' && Boolean(racketRoleOf(model.id)) !== roleCatalogue) || Object.keys(item).length!==2 ||
+      if (slot<=lastSlot || (model?.slot === 'racket' && Boolean(rarityPoolModel(model.id)||racketRoleOf(model.id)) !== roleCatalogue) || Object.keys(item).length!==2 ||
           !Number.isInteger(item.level) || item.level<1 || item.level>5) return false;
       lastSlot=slot;
     }
@@ -239,6 +249,9 @@ function validThirdPairSetup(setup:SportingSetup){
 }
 export const validStaminaCareerSetup = (setup: SportingSetup, scale: ScaleId): boolean =>
   validThirdPairSetup(setup) &&
+  (!Object.hasOwn(setup,'highCourtV1') || (setup.highCourtV1===1&&Object.hasOwn(setup,'gearEnduranceV2')&&!Object.hasOwn(setup,'gearEnduranceV1')&&isCourtLaw(setup.courtLawV1)&&setup.primeSportV1===3&&setup.staminaCareerV1===1&&setup.shotSkillV1===1&&validKitLaw(setup.kitLawV1))) &&
+  (!Object.hasOwn(setup,'gearEnduranceV2') || (!Object.hasOwn(setup,'gearEnduranceV1')&&setup.staminaCareerV1===1&&setup.rarityOverlapV1===1&&scale===CONVERGENCE_SCALE&&Array.isArray(setup.unifiedKitV1)&&setup.unifiedKitV1.every(item=>item&&typeof item.id==='string'&&!!(setup.highCourtV1===1?integerPoolPointsV7:integerPoolPointsV6)(item.id,item.level))&&validKitLaw(setup.kitLawV1)&&canonicalJson(setup.kitLawV1.points)===canonicalJson(kitPoints(setup.unifiedKitV1.map(item=>({...item,...(setup.highCourtV1===1?{integerV7:1 as const}:{integerV6:1 as const})}))))&&Number.isInteger(setup.gearEnduranceV2)&&setup.gearEnduranceV2===(setup.highCourtV1===1?rawKitPointsV7:rawKitPointsV6)(setup.unifiedKitV1).endurance)) &&
+  (!Object.hasOwn(setup,'gearEnduranceV1') || (setup.staminaCareerV1===1&&setup.rarityOverlapV1===1&&scale===CONVERGENCE_SCALE&&Array.isArray(setup.unifiedKitV1)&&setup.unifiedKitV1.every(item=>item&&typeof item.id==='string'&&!!integerPoolPointsV5(item.id,item.level))&&validKitLaw(setup.kitLawV1)&&canonicalJson(setup.kitLawV1.points)===canonicalJson(kitPoints(setup.unifiedKitV1.map(item=>({...item,integerV5:1 as const}))))&&Number.isInteger(setup.gearEnduranceV1)&&setup.gearEnduranceV1===integerPoolEndurancePoints(setup.unifiedKitV1))) &&
   (!Object.hasOwn(setup,'manualServiceCareerV1') || isManualServiceCareerSetup(setup) && setup.unifiedAlphaV1===1 && hasTechniqueLoadoutV1(setup) && scale===CONVERGENCE_SCALE) &&
   validFrozenPartnerGrowth(setup) &&
   (!hasPremiumJourneyMark(setup)||Boolean(setup.economyPilotV1===1&&(setup.premiumJourneyV1===1&&hasClubRevisitMark(setup)&&!hasA633CareerMark(setup)||(setup.premiumJourneyV1===2||setup.premiumJourneyV1===3)&&setup.a633CareerV1===2&&setup.unifiedAlphaV1===1&&hasTechniqueLoadoutV1(setup)))) &&
@@ -306,7 +319,7 @@ function pairRelative(hero: PrimaryAxes, partner: PrimaryAxes, rival: PrimaryAxe
 }
 
 /** Versioned Prime physical TEST; XP form is applied exactly once after normal mapping. */
-function primePhysicalBuilds(setup:SportingSetup):Builds {
+function legacyPrimePhysicalBuilds(setup:SportingSetup):Builds {
   const law=isCourtLaw(setup.courtLawV1), b=law?courtLawBuilds(setup):physicalBuildsV1(setup);
   if((setup.primeSportV1!==2&&setup.primeSportV1!==3)||!setup.primeFormV1)return b;
   const hero=b.alex!, form=setup.primeFormV1;
@@ -314,12 +327,24 @@ function primePhysicalBuilds(setup:SportingSetup):Builds {
   return {...b,alex:{...hero,power:axis('power'),agility:axis('agility'),control:axis('control')}};
 }
 
+function primePhysicalBuilds(setup:SportingSetup):Builds {
+  const legacy=legacyPrimePhysicalBuilds(setup);
+  if(setup.highCourtV1!==1)return legacy;
+  const raw=courtLawBuilds(setup),form=setup.primeFormV1;
+  return Object.fromEntries(Object.entries(legacy).map(([id,b])=>{
+    const o=raw[id as keyof Builds]!;
+    const extra=id==='alex'&&form?form:{power:0,agility:0,control:0};
+    const highAxesV1={power:o.power+.5*extra.power,agility:o.agility+.5*extra.agility,control:o.control+.5*extra.control};
+    return [id,{...b!,highAxesV1}];
+  })) as Builds;
+}
+
 /** Kernel builds for the four athletes of a setup. */
 export function setupBuilds(setup: SportingSetup, scale: ScaleId = 'pair-relative', pointIndex = 0, lastSignature = -100): Builds {
   const racketProfileV2 = scale === CONVERGENCE_SCALE && setup.heroMasteryV1 === INTEGRATED_RPG_V5 &&
     validLiveRacketVariantSetup(setup,scale) ? (setup.racketVariantV1 === POWER_RACKET_V2 ? 'power'
       : setup.racketVariantV1 === CONTROL_RACKET_V2 ? 'control' : undefined) : undefined;
-  const profile = racketProfileV2 ? {racketProfileV2} as const : {};
+  const profile = {...(racketProfileV2 ? {racketProfileV2} as const : {}),...(setup.gearEnduranceV1===undefined?{}:{gearEnduranceV1:setup.gearEnduranceV1}),...(setup.gearEnduranceV2===undefined?{}:{gearEnduranceV2:setup.gearEnduranceV2})};
   const techniqueLoadout = hasTechniqueLoadoutV1(setup)
     ? {techniqueLoadoutV1:setup.techniqueLoadoutV1} : {};
   if (setup.courtSideV1 !== undefined) {

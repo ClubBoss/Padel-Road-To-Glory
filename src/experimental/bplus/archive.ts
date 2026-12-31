@@ -1,3 +1,5 @@
+import { rarityTargetReceipt, validRarityTargetHistory, rarityTargetAtCase, type RarityTargetState, type RarityTargetReceipt } from './rarityTarget';
+import { RARITY_POOL_PRICE, rarityPoolDraw, rarityPoolModel, rarityPoolModels, rarityPoolModelsFor, rarityPoolPaidBonus, rarityPoolScale, type RarityPoolId } from './rarityPool';
 import { validManualMerge, type ManualMergeState } from './manualMerge';
 import {withPrimeQuick} from '../longTerm/primeQuick';
 import { appendPilotHistory, freshEconomyPilotHistory, pilotEarnedPP, readEconomyPilotCredits, type EconomyPilotHistory } from '../economyPilot/rewards';
@@ -28,8 +30,8 @@ export type ArchiveSlot = typeof ARCHIVE_SLOTS[number];
 type ArchiveGrade = typeof ARCHIVE_GRADES[number];
 export type ArchiveFamilyId = `${ArchiveTier}:${ArchiveSlot}:${ArchiveGrade}`;
 export type RacketRole = 'drive'|'precision';
-export type ModelId = ArchiveFamilyId | `${ArchiveTier}:racket:${ArchiveGrade}:${RacketRole}`;
-export const archiveFamilyId = (id:ModelId):ArchiveFamilyId => id.split(':').slice(0,3).join(':') as ArchiveFamilyId;
+export type ModelId = RarityPoolId | ArchiveFamilyId | `${ArchiveTier}:racket:${ArchiveGrade}:${RacketRole}`;
+export const archiveFamilyId = (id:ModelId):ArchiveFamilyId => (rarityPoolModel(id)?id:id.split(':').slice(0,3).join(':')) as ArchiveFamilyId;
 export function racketRoleOf(id:string):RacketRole|undefined {
   if(typeof id!=='string')return;
   if(!MODELS.has(id as ModelId))return;
@@ -50,7 +52,7 @@ const VECTORS: Record<ArchiveSlot, PrimaryAxes> = {
 const FACTOR = { common: 1, rare: 1.3, epic: 1.6, legendary: 1.9 };
 const DUPLICATE_PERCENT = { common: 10, rare: 15, epic: 20, legendary: 20 };
 
-type ArchiveModel = { id: ModelId; tier: ArchiveTier; slot: ArchiveSlot; grade: ArchiveGrade; bonus: PrimaryAxes };
+type ArchiveModel = { id: ModelId; tier: ArchiveTier; slot: ArchiveSlot; grade: ArchiveGrade; bonus: PrimaryAxes; rarity?: import('./rarityPool').PoolRarity; role?:string };
 export const ARCHIVE_MODELS:ArchiveModel[] = ARCHIVE_TIERS.flatMap(tier => ARCHIVE_SLOTS.flatMap(slot =>
   ARCHIVE_GRADES.filter(grade => tier >= 3 || grade !== 'legendary').map(grade => {
     const id: ModelId = `${tier}:${slot}:${grade}`;
@@ -65,18 +67,18 @@ const ROLE_MODELS:ArchiveModel[]=ARCHIVE_MODELS.flatMap(model=>model.slot!=='rac
     return {...model,id:`${model.tier}:racket:${model.grade}:${role}` as ModelId,
       bonus:{...model.bonus,power:model.bonus.power+shift,control:model.bonus.control-shift}};
   }));
-export const archiveModelsFor=(p?:ArchiveProgress)=>p?.racketRolesV1===1?ROLE_MODELS:ARCHIVE_MODELS;
-const MODELS = new Map([...ARCHIVE_MODELS,...ROLE_MODELS].map(model => [model.id, model]));
+export const archiveModelsFor=(p?:ArchiveProgress)=>p?.rarityPoolV1?rarityPoolModelsFor(p):p?.racketRolesV1===1?ROLE_MODELS:ARCHIVE_MODELS;
+const MODELS = new Map<ModelId,ArchiveModel>([...ARCHIVE_MODELS,...ROLE_MODELS,...rarityPoolModels].map(model => [model.id, model]));
 export const archiveModel = (id: ModelId) => MODELS.get(id)!;
 /** Same tier, slot and exact role; there is no Legendary in the first two tiers. */
 export function nextMasteryRarity(id:ModelId):ModelId|undefined {
-  const m=MODELS.get(id); if(!m)return;
+  const m=MODELS.get(id); if(!m||rarityPoolModel(id))return;
   const next=ARCHIVE_GRADES[ARCHIVE_GRADES.indexOf(m.grade)+1]; if(!next)return;
   const role=racketRoleOf(id);
   const target=(role?`${m.tier}:racket:${next}:${role}`:`${m.tier}:${m.slot}:${next}`) as ModelId;
   return MODELS.has(target)?target:undefined;
 }
-export const archiveScale=(id:ModelId)=>{const m=archiveModel(id);return FACTOR[m.grade]+.6*(m.tier-1);};
+export const archiveScale=(id:ModelId)=>{const m=archiveModel(id);return rarityPoolScale(id)??(FACTOR[m.grade]+.6*(m.tier-1));};
 export const archiveTarget = (tier: ArchiveTier, slot: ArchiveSlot): ModelId => `${tier}:${slot}:rare`;
 export const archiveTier = (cleared: number) => ARCHIVE_TIERS[Math.min(cleared, 3)]!;
 
@@ -93,11 +95,14 @@ export type ArchiveCase = (CaseSource | CommissionSource | DailySource) & {
   ppHalf: number;
   cashCents: number;
   masteryChest?: ChestReceipt;
+  rarityTarget?: RarityTargetReceipt;
 };
 
 export interface ArchiveProgress {
   /** New careers only: an item gains its level by the player's own press. */
   manualMergeV1?: ManualMergeState;
+  rarityPoolV1?:1|2|3|4|5|6|7;
+  rarityTargetV1?:RarityTargetState;
   version: 1;
   mode: ArchiveMode;
   revision: number;
@@ -154,7 +159,7 @@ export function archiveBonus(loadout: ArchiveLoadout): PrimaryAxes {
 // between Power and Control. Never independently round the two shifted half-cent values.
 export function archiveBaseBudget(kit:ArchiveLoadout):{bonus:PrimaryAxes;transfer:number} {
   const id=kit.racket;
-  if(!id||!racketRoleOf(id))return {bonus:archiveBonus(kit),transfer:0};
+  if(!id||rarityPoolModel(id)||!racketRoleOf(id))return {bonus:archiveBonus(kit),transfer:0};
   const family=archiveFamilyId(id);
   return {bonus:archiveBonus({...kit,racket:family}),transfer:Math.round((archiveModel(id).bonus.power-archiveModel(family).bonus.power)*100)};
 }
@@ -167,7 +172,7 @@ export function roundedArchiveAxes(base:PrimaryAxes,kit:ArchiveLoadout):PrimaryA
   return projectArchiveBudget(base,bonus,transfer);
 }
 
-export const archivePrice = (tier: ArchiveTier, request: ArchiveRequest) => tier * (request.kind === 'sport' ? 12 : 28);
+export const archivePrice = (tier: ArchiveTier, request: ArchiveRequest,p?:ArchiveProgress) => p?.rarityPoolV1&&request.kind==='sport'?RARITY_POOL_PRICE:tier * (request.kind === 'sport' ? 12 : 28);
 /** Progress is derived from actual earned-PP Sport receipts, not a mutable counter.
  * One global target remains locked until an exact duplicate is received, including
  * a natural draw from a normal case. No target may pursue level IV/V. */
@@ -209,12 +214,13 @@ export function upgradeTargetState(p: ArchiveProgress): { target: ModelId; level
   return active;
 }
 export function upgradeTargetEligible(p: ArchiveProgress, id: ModelId, tier: ArchiveTier): boolean {
-  if (!p.upgradeTargetV1 || MODELS.get(id)?.tier !== tier || !p.owned.includes(id) || masteryLevel(masteryCopies(p.cases).get(id) ?? 0) >= 5) return false;
+  if (p.rarityPoolV1 || !p.upgradeTargetV1 || MODELS.get(id)?.tier !== tier || !p.owned.includes(id) || masteryLevel(masteryCopies(p.cases).get(id) ?? 0) >= 5) return false;
   const active = upgradeTargetState(p);
   return !active || active.target === id;
 }
 export function archivePurchaseAllowed(s: DeltaState, tier: ArchiveTier, request: ArchiveRequest, revision: number): boolean {
   const p = s.archive;
+  if(p?.rarityPoolV1)return !s.draft&&p.revision===revision&&tier===archiveTier(s.cleared)&&request.kind==='sport'&&Object.keys(request).length===1&&p.ppHalf>=2*RARITY_POOL_PRICE;
   return Boolean(p && !s.draft && p.revision === revision && ARCHIVE_TIERS.includes(tier) &&
     tier <= archiveTier(s.cleared) && p.ppHalf >= 2 * archivePrice(tier, request) &&
     (request.kind === 'sport' && (!Object.hasOwn(request,'upgradeTarget') || !Object.hasOwn(request,'mergeTarget') && upgradeTargetEligible(p,request.upgradeTarget!,tier)) && (!Object.hasOwn(request,'mergeTarget') || s.cleared===ARCHIVE_TIERS.length && duplicateFocusEligible(p,request.mergeTarget!,tier)) || request.kind === 'focus' && p.mode === 'focus' && ARCHIVE_SLOTS.includes(request.slot) &&
@@ -250,6 +256,17 @@ function legendaryGuarantee(p: ArchiveProgress, tier: ArchiveTier, source: CaseS
 function settleCase(p: ArchiveProgress, seed: number, source: CaseSource, tier: ArchiveTier, seq: number, cashRoom: number): ArchiveProgress {
   const caseId = source.kind === 'earned' ? source.milestone : 'purchase:' + (p.cases.filter(c=>c.kind!=='commission'&&c.kind!=='daily').length + 1);
   const rng = new Mulberry32Rng(`${seed}:archive-v1:${tier}:${caseId}`);
+  if(p.rarityPoolV1){
+    const draw=rarityPoolDraw(p,seed);
+    rng.nextInt(0,100);rng.nextInt(0,ARCHIVE_SLOTS.length);rng.nextInt(0,100);
+    const bonus=masteryChest(tier,source.kind==='earned',rng.nextInt(0,100));
+    const fixed=(p.rarityPoolV1===2||p.rarityPoolV1===3||p.rarityPoolV1===4||p.rarityPoolV1===5||(p.rarityPoolV1===6||p.rarityPoolV1===7))&&source.kind==='sport'?rarityPoolPaidBonus(p,seed):undefined;
+    const chest={...bonus,bonusPpHalf:fixed?.bonusPpHalf??bonus.bonusPpHalf,pricePpHalf:source.kind==='earned'?0:2*RARITY_POOL_PRICE};
+    const ppHalf=chest.bonusPpHalf-chest.pricePpHalf;
+    const target=rarityTargetReceipt(p,draw);
+    const receipt:ArchiveCase={...source,tier,seq,draws:[draw],ppHalf,cashCents:fixed?.cashCents??masteryChestCash(tier),masteryChest:chest,...(target?{rarityTarget:target}:{})};
+    return {...p,ppHalf:p.ppHalf+ppHalf,owned:draw.duplicate?p.owned:[...p.owned,draw.id],cases:[...p.cases,receipt]};
+  }
   const owned = new Set(p.owned);
   const families = p.racketRolesV1===1 ? new Set<ModelId>(p.owned.map(archiveFamilyId)) : owned;
   // Independent domain: a role roll cannot consume a grade, slot, pity, PP or Cash roll.
@@ -377,6 +394,12 @@ export const DAILY_WINS = 5;
 /** One common case: an item of the club's own series (95 common, 5 rare) and PP once in five. No Cash, no price, no protection counters. */
 function settleDaily(p: ArchiveProgress, seed: number, tier: ArchiveTier, seq: number, day: number): ArchiveProgress {
   const rng = new Mulberry32Rng(`${seed}:daily-case-v1:${tier}:${seq}`);
+  if(p.rarityPoolV1){
+    // The legacy daily bonus uses its fourth roll. Do not tie bonus PP to rarity.
+    rng.nextInt(0,100);rng.nextInt(0,ARCHIVE_SLOTS.length);rng.nextInt(0,2);
+    const bonusPpHalf=rng.nextInt(0,100)<20?2*tier:0,draw=rarityPoolDraw(p,seed),target=rarityTargetReceipt(p,draw);
+    return {...p,ppHalf:p.ppHalf+bonusPpHalf,owned:draw.duplicate?p.owned:[...p.owned,draw.id],cases:[...p.cases,{kind:'daily',day,tier,seq,draws:[draw],ppHalf:bonusPpHalf,cashCents:0,masteryChest:{version:1,bonusPpHalf,pricePpHalf:0},...(target?{rarityTarget:target}:{})}]};
+  }
   const grade = rng.nextInt(0, 100) < 95 ? 'common' : 'rare', slot = ARCHIVE_SLOTS[rng.nextInt(0, ARCHIVE_SLOTS.length)]!;
   const role = rng.nextInt(0, 2) === 0 ? 'drive' : 'precision', bonusPpHalf = rng.nextInt(0, 100) < 20 ? 2 * tier : 0;
   const id = `${tier}:${slot}:${grade}${slot === 'racket' && p.racketRolesV1 === 1 ? ':' + role : ''}` as ModelId;
@@ -545,7 +568,7 @@ export function validArchive(s: DeltaState): boolean {
     }
   } else if (p.eligibility !== undefined || p.eligibleSets !== undefined || s.last?.archiveReward !== undefined) return false;
 
-  if (!validManualMerge(s)) return false;
+  if (!validManualMerge(s)||!validRarityTargetHistory(s)) return false;
   const expected = nativeMilestones(s);
   const elite = { styles: 0, mastery: 0 };
   const completed = s.tour?.eliteCompleted;
@@ -559,6 +582,10 @@ export function validArchive(s: DeltaState): boolean {
   if(Object.hasOwn(p,'rarityOverlapV1')){
     if(p.rarityOverlapV1!==1 || p.racketRolesV1!==1)return false;
     replay={...replay,rarityOverlapV1:1};
+  }
+  if(Object.hasOwn(p,'rarityPoolV1')){
+    if((p.rarityPoolV1!==1&&p.rarityPoolV1!==2&&p.rarityPoolV1!==3&&p.rarityPoolV1!==4&&p.rarityPoolV1!==5&&(p.rarityPoolV1!==6&&p.rarityPoolV1!==7))||p.rarityOverlapV1!==1||p.racketRolesV1!==1||p.upgradeTargetV1!==2||!p.manualMergeV1||p.cashCommissionV1||p.duplicateFocusV1)return false;
+    replay={...replay,rarityPoolV1:p.rarityPoolV1};
   }
   const mastery=p.equipmentMastery;
   if (p.outfitPacing !== undefined && (p.outfitPacing !== 2 || p.outfitStyles !== 1)) return false;
@@ -596,6 +623,7 @@ export function validArchive(s: DeltaState): boolean {
   const deltaTxs=ledger.processedTxIds.map(id=>/^delta:(\d+):/.exec(id)?.[1]).filter(x=>x!==undefined).map(Number);
   const earliestDelta=deltaTxs.length?Math.min(...deltaTxs):Number.MAX_SAFE_INTEGER;
   for (const entry of p.cases) {
+    if(p.rarityPoolV1===3||p.rarityPoolV1===4||p.rarityPoolV1===5||(p.rarityPoolV1===6||p.rarityPoolV1===7))replay=rarityTargetAtCase(replay,p,caseIdx);
     if (!entry || !Number.isSafeInteger(entry.seq) || entry.seq < seq || entry.seq > s.matchSeq) return false;
     const tier = archiveTier(cleared);
     replay = recordSets(replay, seq, entry.seq, tier, p.eligibility);
@@ -649,7 +677,7 @@ export function validArchive(s: DeltaState): boolean {
     replay = settleCase(replay, s.athlete.createdAtMs, source, entry.tier, seq, cap);
     const actual = replay.cases.at(-1)!;
     if (actual.ppHalf !== entry.ppHalf || JSON.stringify(actual.draws) !== JSON.stringify(entry.draws) ||
-        JSON.stringify(actual.masteryChest)!==JSON.stringify(entry.masteryChest) ||
+        JSON.stringify(actual.masteryChest)!==JSON.stringify(entry.masteryChest) || JSON.stringify(actual.rarityTarget)!==JSON.stringify(entry.rarityTarget) ||
         !Number.isSafeInteger(entry.cashCents) || entry.cashCents < 0 || entry.cashCents > actual.cashCents) return false;
     const hasProvClip = Boolean(prov?.clippedArchiveCases && Object.hasOwn(prov.clippedArchiveCases, caseIdx));
     if (entry.cashCents !== actual.cashCents) {
@@ -686,7 +714,7 @@ export function validArchive(s: DeltaState): boolean {
       replay.eligibleSets !== p.eligibleSets || replay.eligibility !== p.eligibility || replay.ppHalf !== p.ppHalf || replay.carryHalf !== p.carryHalf || JSON.stringify(replay.owned) !== JSON.stringify(p.owned) ||
       JSON.stringify(replay.dry) !== JSON.stringify(p.dry) || JSON.stringify(replay.focus) !== JSON.stringify(p.focus)) return false;
   const validLoadout = (loadout: ArchiveLoadout | undefined, owned: readonly ModelId[]) => Boolean(loadout &&
-    !Array.isArray(loadout) && typeof loadout === 'object' && Object.entries(loadout).every(([slot, id]) => MODELS.get(id)?.slot === slot && owned.includes(id)));
+    !Array.isArray(loadout) && typeof loadout === 'object' && Object.entries(loadout).every(([slot, id]) => MODELS.get(id)?.slot === slot && owned.includes(id) && Boolean(rarityPoolModel(id))===Boolean(p.rarityPoolV1)));
   if (!validLoadout(p.equipped, p.owned) ||
       (hasRacketChoiceV1(p) && !readRacketChoiceV1(p.racketChoiceV1,p))) return false;
   if (s.draft && JSON.stringify(s.draft.archiveLoadout) !== JSON.stringify(p.equipped)) return false;

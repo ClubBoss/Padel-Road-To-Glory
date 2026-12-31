@@ -1,4 +1,5 @@
 import type { PrimaryAxisId } from '../../core/types';
+import { statPoints } from './statPointsDisplay';
 import { gearValue, signedGear } from './gearCompare';
 import type { T } from './waveX2Model';
 
@@ -19,9 +20,11 @@ export function growthComparisonScope(t: T) {
     'База + развитие + экипировка, до отдельной настройки ракетки и эффектов на один сет.');
 }
 
-export function GrowthComparison({ comparison: c, t, compact = false }: {
+export function GrowthComparison({ comparison: c, t, compact = false,integerGear=false }: {
+  integerGear?:boolean;
   comparison: ReturnType<typeof growthComparison>; t: T; compact?: boolean;
 }) {
+  if(integerGear)return <span data-testid={`growth-comparison-${c.axis}`}>Body rank {c.base+c.beforeRank} → <b>{c.base+c.afterRank}</b><small style={{display:'block'}}>Gear points {signedGear(statPoints(c.beforeKit))}{c.beforeKit!==c.afterKit?' → '+signedGear(statPoints(c.afterKit)):' unchanged'}. Gear does not qualify permanent techniques.</small></span>;
   const beforeRank = signedGear(c.beforeRank), afterRank = signedGear(c.afterRank);
   const beforeKit = signedGear(gearValue(c.beforeKit)), afterKit = signedGear(gearValue(c.afterKit));
   return <span data-testid={`growth-comparison-${c.axis}`}>

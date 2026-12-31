@@ -234,7 +234,7 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
       {!effect && focusRow}
       {!embedded && presets}
       {preview && sameTarget && <div data-testid="wx-kit-fit-preview" className={effect && 'cw-fit-now'}>
-        {effect ? effect(preview.after) : <OrdinaryKitComparison preview={preview} ru={ru} t={t} />}
+        {effect ? effect(preview.after) : <OrdinaryKitComparison preview={preview} ru={ru} t={t} integerGear={(state.archive?.rarityPoolV1===4||(state.archive?.rarityPoolV1===5||(state.archive?.rarityPoolV1===6||state.archive?.rarityPoolV1===7)))} />}
         {sportingCompare && request && warmupKey ? <div className="sport-choice" data-testid="wx-kit-fit-practice">
           <div data-testid={matchedRead?.key===warmupKey?'wx-kit-matched-contact':undefined}><SportingKitCards fitting={request.kit} ru={ru} t={t} matched={matchedRead?.key===warmupKey?matchedRead.results:undefined}
             onTry={(kit,button)=>{if(pending.current)return;warmupOpener.current=button;setWarmupSession({key:warmupKey,kit});}}/></div>
@@ -245,10 +245,10 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
             {t('Actual first shot on the same feed, not a win forecast.','Фактический первый удар в одинаковой ситуации, не прогноз победы.')}</p>}
           <p className="sport-choice-note">{t('Try either setup without changing equipment or earning rewards. Apply only if you want to wear it.','Попробуйте оба варианта без смены экипировки и наград. Примените комплект, только если хотите его надеть.')}</p>
           <details className="sport-choice-detail"><summary>{t('Match attributes & contact details','Характеристики матча и детали удара')}</summary>
-            <p className="x2-small">{state.archive?.rarityOverlapV1===1 && preview.ordinary ? t('Base only · Quick and protected sets', 'Только база · быстрые и защищённые сеты') : t('Equipment bonuses: worn → proposed','Бонусы снаряжения: надето → примерка')}</p>
+            {state.archive?.rarityPoolV1!==4&&(state.archive?.rarityPoolV1!==5&&(state.archive?.rarityPoolV1!==6&&state.archive?.rarityPoolV1!==7))&&<><p className="x2-small">{state.archive?.rarityOverlapV1===1 && preview.ordinary ? t('Base only · Quick and protected sets', 'Только база · быстрые и защищённые сеты') : t('Equipment bonuses: worn → proposed','Бонусы снаряжения: надето → примерка')}</p>
             <dl style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:4}} className="x2-small">
               {DELTA_AXES.map(axis=><div key={axis}><dt>{AXIS[lang][axis]}</dt><dd>{preview.before[axis]} → {preview.projected[axis]} · {signedGear(gearValue(preview.projected[axis]-preview.before[axis]))}</dd></div>)}
-            </dl>
+            </dl></>}
             <p className="x2-small">{sportingCompare.worn.setup.kitLawV1
               ? t('Starting court scale (max 20), after kit, opponent kit, talent lean and the current plan. Fresh conditions, not a win prediction.', 'Фактические стартовые характеристики матча с усилением вещей и бонусом комплекта.')
               : t('Actual starting match attributes, including item upgrades and outfit effects.', 'Фактические стартовые характеристики матча с усилением вещей и бонусом комплекта.')}</p>
@@ -264,7 +264,7 @@ export function KitFittingPanel({ state, disabled, ru, t, target, presetNamespac
             notice={(warmupSession?.kit==='proposed'?t('Proposed kit.','Выбранный комплект.'):t('Worn kit.','Надетый комплект.'))+' '+
               ((liveWarmup.setup.manualServiceCareerV1===5||liveWarmup.setup.manualServiceCareerV1===6)?t('Same legal served rally, current earned ranks and techniques. No one-set boosts or rewards.','Тот же розыгрыш с подачи по правилам, ваши постоянные ранги и приёмы. Без разовой подготовки и наград.'):t('Same high-ball feed, current earned ranks and techniques. No one-set boosts or rewards.','Тот же высокий мяч, ваши постоянные ранги и приёмы. Без разовой подготовки и наград.'))}/>}
         </div> : <>
-        {!effect && <><p className="x2-small">{state.archive?.rarityOverlapV1===1 && preview.ordinary ? t('Base only · Quick and protected sets', 'Только база · быстрые и защищённые сеты') : t('Equipment bonuses: worn → proposed', 'Бонусы снаряжения: надето → примерка')}</p>
+        {!effect && state.archive?.rarityPoolV1!==4&&(state.archive?.rarityPoolV1!==5&&(state.archive?.rarityPoolV1!==6&&state.archive?.rarityPoolV1!==7))&&<><p className="x2-small">{state.archive?.rarityOverlapV1===1 && preview.ordinary ? t('Base only · Quick and protected sets', 'Только база · быстрые и защищённые сеты') : t('Equipment bonuses: worn → proposed', 'Бонусы снаряжения: надето → примерка')}</p>
         <dl style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 4 }} className="x2-small">
           {DELTA_AXES.map(axis => <div key={axis}><dt>{AXIS[lang][axis]}</dt><dd>
             {preview.before[axis]} → {preview.projected[axis]} · {signedGear(gearValue(preview.projected[axis] - preview.before[axis]))}

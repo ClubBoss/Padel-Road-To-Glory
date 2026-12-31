@@ -1,3 +1,6 @@
+import { nativeRarity } from '../bplus/rarityPool';
+import { signedGearPoints } from '../waveX2/statPointsDisplay';
+import { RarityTargetReceipt, targetProgressHasGap } from '../waveX2/RarityTargetPresentation';
 import { manualMergeProgress } from '../bplus/manualMerge';
 import { ManualMergeClaimPanel, ManualMergeMeter, type ClaimManualMerge } from '../waveX2/ManualMergePresentation';
 import { Check, Coins } from 'lucide-react';
@@ -24,7 +27,7 @@ const RANK = ['common', 'rare', 'epic', 'legendary'] as const;
 const caseArt = (rank: (typeof RANK)[number], lid: 'closed' | 'ajar' | 'open') => `/assets/career-art/cases/${rank}-${lid}.webp`;
 /** Milliseconds the case is shut and shaking, ajar with light in the gap, and wide open before its content comes. */
 const STEPS = [750, 650, 500] as const;
-const FULL: Readonly<Record<string, string>> = { PWR: 'Power', AGI: 'Agility', CTL: 'Control' };
+const FULL: Readonly<Record<string, string>> = { PWR: 'Power', AGI: 'Agility', CTL: 'Control', END: 'Endurance' };
 
 /** A won case waiting to be opened. It never says what is inside. */
 export function CaseRow({ count, onOpen, disabled }: { count: number; onOpen: () => void; disabled?: boolean }) {
@@ -118,20 +121,20 @@ export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining
   // the chest animates, without blocking the first tap or fetching other cases.
   useEffect(() => { box.current?.querySelectorAll<HTMLImageElement>('.cw-case-preload img').forEach(img => { void img.decode?.().catch(() => {}); }); }, []);
   const rows = receipt.draws.map((draw, i) => {
-    const model = models[i]!, base = draw.duplicate ? undefined : compareToEquipped(archive?.equipped ?? {}, draw.id);
+    const model = models[i]!, base = draw.duplicate ? undefined : compareToEquipped(archive?.equipped ?? {}, draw.id,(archive?.rarityPoolV1===4||(archive?.rarityPoolV1===5||(archive?.rarityPoolV1===6||archive?.rarityPoolV1===7)))?archive:undefined);
     const real = base && archive?.equipmentMastery === 1 ? compareToEquipped(archive.equipped, draw.id, archive) : base;
     return { draw, model, better: real, fit: base ? receiptAction(false, base.verdict, real?.verdict) : 'none', copy: draw.duplicate ? masteryDuplicateOutcome(archive, receipt, draw.id) : undefined };
   });
   const known = [...new Set([...(revealed ?? archive?.cases ?? []), receipt])];
   const upgradeReady = Boolean(onUpgrade && archive?.manualMergeV1 && receipt.draws.some(d => d.duplicate && manualMergeProgress(archive, d.id, known).ready));
   const wear = rows.length === 1 && rows[0]!.fit === 'equip' ? rows[0]!.draw.id : undefined;
-  const row = ({ draw, model, better, fit, copy }: typeof rows[number], index: number) => <li key={`${draw.id}:${index}`} className={`x2-r-${model.grade}`} data-testid="cw-case-item" data-model={draw.id}>
-        <small className="cw-prize-rarity">{archiveRarityName(en, model.grade)} · Tier {model.tier}</small>
+  const row = ({ draw, model, better, fit, copy }: typeof rows[number], index: number) => <li key={`${draw.id}:${index}`} className={`x2-r-${model.grade}`} data-testid="cw-case-item" data-rarity={nativeRarity(draw.id)} data-model={draw.id}>
+        <small className="cw-prize-rarity">{nativeRarity(draw.id)?nativeRarity(draw.id)!.replace(/^./,c=>c.toUpperCase()):archiveRarityName(en, model.grade)+' · Tier '+model.tier}</small>
         <div className="cw-reveal-item"><i className="cw-reveal-rays" aria-hidden="true" /><i aria-hidden="true" /><CollectionItemArt id={draw.id} /></div>
         <small className="cw-reveal-status" data-duplicate={draw.duplicate || undefined}>{draw.duplicate ? 'Duplicate' : 'New item'}</small>
-        <strong>{archiveSeriesName(en, model.tier)} {archiveIdentityName(en, model.grade)} {localize(en, slots[model.slot])}{racketRoleOf(draw.id) ? racketRoleName(en, racketRoleOf(draw.id)!) : ''}</strong>
+        <strong>{nativeRarity(draw.id)?archiveModelName(en,draw.id,true).split(' · ')[0]:<>{archiveSeriesName(en, model.tier)} {archiveIdentityName(en, model.grade)} {localize(en, slots[model.slot])}{racketRoleOf(draw.id) ? racketRoleName(en, racketRoleOf(draw.id)!) : ''}</>}</strong>
         {fit === 'worn' ? <span className="cw-reveal-delta" data-good><Check size={16} strokeWidth={3} aria-hidden="true" />On you now</span>
-          : better ? better.verdict !== 'equal' && <span className="cw-reveal-delta" data-good={fit === 'equip' || undefined} data-verdict={better.verdict}>{fit === 'equip' ? 'Upgrade · ' : better.verdict === 'mixed' ? 'Trade-off · ' : ''}{gearDeltaText(better, false).split(' · ').filter(v => !/^0\s/.test(v)).map(v => v.replace(/PWR|AGI|CTL/, k => FULL[k]!)).join(' · ')}</span>
+          : better ? better.verdict !== 'equal' && <span className="cw-reveal-delta" data-good={fit === 'equip' || undefined} data-verdict={better.verdict}>{fit === 'equip' ? 'Upgrade · ' : better.verdict === 'mixed' ? 'Trade-off · ' : ''}{gearDeltaText(better, false,(archive?.rarityPoolV1===4||(archive?.rarityPoolV1===5||(archive?.rarityPoolV1===6||archive?.rarityPoolV1===7)))?n=>signedGearPoints(n,archive):undefined).split(' · ').filter(v => !/^0\s/.test(v)).map(v => v.replace(/PWR|AGI|CTL|END/, k => FULL[k]!)).join(' · ')}{(archive?.rarityPoolV1===4||(archive?.rarityPoolV1===5||(archive?.rarityPoolV1===6||archive?.rarityPoolV1===7)))?' gear pts':''}</span>
           : draw.duplicate && archive?.manualMergeV1 ? <div className="cw-merge-prize" data-testid="mm-earned-copy" onClick={event => event.stopPropagation()}>{summary && rows.findIndex(r => r.draw.id === draw.id) === index
             ? <ManualMergeClaimPanel compact archive={archive} id={draw.id} visibleCases={known} claim={onUpgrade} disabled={Boolean(disabled || wearing)} /> : <ManualMergeMeter archive={archive} id={draw.id} visibleCases={known} />}</div>
           : copy ? (() => {
@@ -176,7 +179,7 @@ export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining
         {page.kind === 'item' && <ul className="cw-case-items">{row(rows[page.index]!, page.index)}</ul>}
         {page.kind === 'cash' && <div className="cw-currency-prize" data-testid="cw-case-cash"><span className="cw-currency-medallion" aria-hidden="true"><i className="cw-case-rays" /><i className="cw-currency-glow" /><Coins size={92} aria-hidden="true" /></span><b>+{formatResultCash(receipt.cashCents, false)}</b><strong>Cash</strong></div>}
         {page.kind === 'pp' && <div className="cw-currency-prize" data-testid="cw-case-pp"><span className="cw-currency-medallion" aria-hidden="true"><i className="cw-case-rays" /><i className="cw-currency-glow" /><PadelBallIcon size={92} /></span><b>+{receipt.ppHalf / 2}</b><strong>Padel Points</strong></div>}
-        {summary && <><ul className="cw-case-items" data-many={rows.length > 1 || undefined}>{rows.map(row)}</ul>
+        {summary && <><ul className="cw-case-items" data-many={rows.length > 1 || undefined}>{rows.map(row)}</ul><RarityTargetReceipt receipt={receipt} hideTotal={Boolean(archive&&targetProgressHasGap(archive.cases,known))}/>
           {(receipt.ppHalf > 0 || receipt.cashCents > 0) && <p className="cw-case-extra" aria-label="Rewards from this case">{receipt.cashCents > 0 && <span data-loot="cash"><Coins aria-hidden="true" size={19} /><b>+{formatResultCash(receipt.cashCents, false)}</b><small>Cash</small></span>}{receipt.ppHalf > 0 && <span data-loot="pp"><PadelBallIcon size={19} /><b>+{receipt.ppHalf / 2} Padel Points</b></span>}</p>}</>}
       </div>
       {!summary ? <footer><button ref={next} type="button" className="cw-tap-cue" data-testid="cw-case-advance" onClick={event => { event.stopPropagation(); advance(); }}>{pageIndex + 1 === pages.length - 1 ? 'Tap for summary' : 'Tap anywhere'}</button></footer>

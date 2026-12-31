@@ -45,7 +45,7 @@ export function resultCaseOpportunity(state:DeltaState,reward:WaveXRewardInfo,pr
     gainHalf=(earned?.ppHalf??0)+(outcome?.kind==='counted'?outcome.awarded*2:0)+pilotHalf;
     if(proof.resultPP!==undefined&&proof.resultPP*2!==gainHalf)return;
   }
-  const tier=archiveTier(state.cleared),price=archivePrice(tier,{kind:'sport'});
+  const tier=archiveTier(state.cleared),price=archivePrice(tier,{kind:'sport'},a);
   const before=a.ppHalf-gainHalf;
   if(!Number.isSafeInteger(gainHalf)||gainHalf<=0||before<0||before>=price*2||
     !archivePurchaseAllowed(state,tier,{kind:'sport'},a.revision))return;

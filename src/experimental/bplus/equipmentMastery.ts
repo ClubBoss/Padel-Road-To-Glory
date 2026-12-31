@@ -1,3 +1,4 @@
+import { rarityPoolScale } from './rarityPool';
 import { claimedMasteryCopies } from './manualMerge';
 import type { PrimaryAxes } from '../../core/types';
 import {ARCHIVE_SLOTS,archiveBaseBudget,archiveFamilyId,archiveScale,nextMasteryRarity,projectArchiveBudget,racketRoleOf} from './archive';
@@ -29,8 +30,10 @@ export const masteryChestCash=(tier:ArchiveTier)=>25*tier;
 
 export function masteryCopies(chests:readonly ArchiveCase[]):Map<ModelId,number> {
   const progress=new Map<ModelId,number>();
-  for(const c of chests) if(c.masteryChest) for(const draw of c.draws) if(draw.duplicate)
-    progress.set(draw.id,Math.min(10,(progress.get(draw.id)??0)+1));
+  for(const c of chests) if(c.masteryChest){
+    for(const draw of c.draws) if(draw.duplicate)progress.set(draw.id,Math.min(10,(progress.get(draw.id)??0)+1));
+    if(c.rarityTarget?.reward){const id=c.rarityTarget.id;progress.set(id,Math.min(10,(progress.get(id)??0)+1));}
+  }
   return progress;
 }
 export function masteryLevel(copies:number):1|2|3|4|5 {
@@ -40,6 +43,8 @@ export const masteryRate=(copies:number)=>RATES[masteryLevel(copies)-1]!;
 // Fraction of the gap to the next model at the SAME tier/slot/role (not extra power on top).
 const OVERLAP_FRACTION=[0,.4,.7,.9,1] as const;
 export function masteryItemRate(p:Pick<ArchiveProgress,'rarityOverlapV1'>|undefined,id:ModelId,copies:number):number {
+  const own=rarityPoolScale(id),target=rarityPoolScale(id,masteryLevel(copies));
+  if(own&&target)return (target/own-1)*100;
   const next=p?.rarityOverlapV1===1&&nextMasteryRarity(id);
   return next ? (archiveScale(next)-archiveScale(id))/archiveScale(id)*100*OVERLAP_FRACTION[masteryLevel(copies)-1]! : masteryRate(copies);
 }
@@ -90,6 +95,11 @@ export function masteryLoadoutBonus(p:ArchiveProgress, kit:ArchiveLoadout | unde
   let transferCents=0;
   for(const id of Object.values(kit??{})){
     const count=copies.get(id)??0;
+    if(p.rarityPoolV1){
+      const own=rarityPoolScale(id),target=rarityPoolScale(id,masteryLevel(count));
+      if(own&&target){const b=bonus(id),gain=target/own-1;sum.power+=b.power*gain;sum.agility+=b.agility*gain;sum.control+=b.control*gain;}
+      continue;
+    }
     // Round a single transfer, not two independently rounded new budgets. Exact-model receipts alone set the rank.
     const role=p.racketRolesV1===1?racketRoleOf(id):undefined;
     const neutral=bonus(role?archiveFamilyId(id):id);

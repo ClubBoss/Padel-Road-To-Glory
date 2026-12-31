@@ -9,8 +9,10 @@ export type ManualMergeState = Readonly<{version:1; claims:readonly ManualMergeC
  * Merge, do not cap the stock counter: excess copies survive every claim. */
 export function earnedManualCopies(cases:readonly ArchiveCase[]):Map<ModelId,number> {
   const all=new Map<ModelId,number>();
-  for(const c of cases)if(c.masteryChest)for(const d of c.draws)if(d.duplicate)
-    all.set(d.id,(all.get(d.id)??0)+1);
+  for(const c of cases)if(c.masteryChest){
+    for(const d of c.draws)if(d.duplicate)all.set(d.id,(all.get(d.id)??0)+1);
+    if(c.rarityTarget?.reward){const id=c.rarityTarget.id;all.set(id,(all.get(id)??0)+1);}
+  }
   return all;
 }
 export function claimedMasteryCopies(p:ArchiveProgress):Map<ModelId,number> {

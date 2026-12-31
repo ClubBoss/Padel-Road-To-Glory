@@ -1181,7 +1181,7 @@ export function WaveX2Matchday({
             <OwnWarmupDialog loaded={warmup} locale={lang} close={closeWarmup} />}
 
         </details>}
-        {(freshMatchup || (ordinaryRacketTuning && crownLiveChoice) || projectedKit) && <MatchdayLiveKit
+        {(freshMatchup || (ordinaryRacketTuning && crownLiveChoice) || projectedKit) && <MatchdayLiveKit integerGear={(state.archive?.rarityPoolV1===4||(state.archive?.rarityPoolV1===5||(state.archive?.rarityPoolV1===6||state.archive?.rarityPoolV1===7)))}
           racket={state.archive?.equipped.racket} equipped={projectedKit || kitBuild || ordinaryRacketTuning ? state.archive?.equipped : undefined}
           activeTuning={ordinaryRacketTuning} angle={projectedHero?Boolean(projectedAngle):equippedSoftAngle} build={projectedKit ?? kitBuild} ru={ru} t={t}
           practice={tuningKey && tuningWarmup ? <button type="button"
