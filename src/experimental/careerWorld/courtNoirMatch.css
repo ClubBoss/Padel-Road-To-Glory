@@ -791,3 +791,8 @@
     gap:2px; padding-block:3px;
   }
 }
+@media (max-height:600px) and (orientation:portrait) {
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-match][data-match-qualification]:has(.cn-stakes):has(> .cn-match-qualification:not([data-follow-tools])) > .cw-matchup-scout {
+    margin-block-start:10px;
+  }
+}
