@@ -103,7 +103,7 @@ describe('second glance detail without losing exact Home actions',()=>{
     expect(offersHtml).toContain('data-noir=""');
     expect(offersHtml).toContain('Choose a sponsor');
     expect(offersHtml).toContain('One at a time');
-    expect(offersHtml).toContain('Gift: keep 3 deals');
+    expect(offersHtml).toContain('Gift: 3 kept per brand');
     expect(offersHtml).toContain('cn-deal-offer-gift');
     expect(offersHtml).toContain('data-thing="fridge"');
     expect(offersHtml).toContain('data-thing="coffee"');

@@ -812,10 +812,10 @@ export function WaveX2Home({
         {returnEntry&&returnPanel}
         <button type="button" className="cn-home-actions" data-testid="cn-home-actions" data-attention={firstDoors || noirSpReady || returnInviteReady || Boolean(recoveryCue) || undefined} aria-haspopup="dialog" onClick={() => openSheet(householdSheet.current)}>
           <House size={19} aria-hidden="true"/><strong>Home activities{recoveryCue ? <em className="cw-return-activity-indicator" data-testid="cw-home-recovery-indicator">Try another pair</em> : returnInviteReady && <em className="cw-return-activity-indicator" data-testid="cw-return-activity-indicator">Rematch ready</em>}</strong>
-          {returnEntry && !recoveryCue && !returnInviteReady && (firstDoors || noirSpReady) ? <small className="cn-return-home-context">{firstDoors ? doorsLabel : 'Skill point ready'}</small>
-            : noirCollect && world ? <small>Work · {formatCashCents(world.bankCents)} ready</small>
+          {noirCollect && world ? <small className="cn-home-work-context">Work · {formatCashCents(world.bankCents)} ready</small>
             : firstDoors ? <small>{doorsLabel}</small>
             : noirSpReady ? <small>Skill point ready</small> : world?.living?.hint ? <small>{world.living.hint}</small> : null}
+          {returnEntry && !recoveryCue && !returnInviteReady && (firstDoors || noirSpReady) && <small className="cn-return-home-context">{firstDoors ? doorsLabel : 'Skill point ready'}</small>}
           <span aria-hidden="true">›</span>
         </button>
         <Sheet ref={householdSheet} id="cn-home-activities-sheet" title="Home activities">

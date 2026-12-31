@@ -52,7 +52,7 @@ export function DealCard({ noir = false, state, inc, act, disabled = false }: { 
       <header className="cn-deal-head">
         <h2><Handshake size={19} aria-hidden="true" />{now ? activeBrand?.name ?? 'Active contract' : 'Choose a sponsor'}</h2>
         {now ? <span className="cn-deal-badge" data-state={now.end ?? 'open'}>{statusLabel}</span>
-          : <small className="cn-deal-sub cn-deal-offer-rules">One at a time<span>Gift: keep {GIFT_AFTER} deals</span></small>}
+          : <small className="cn-deal-sub cn-deal-offer-rules">One at a time<span>Gift: {GIFT_AFTER} kept per brand</span></small>}
       </header>
       {now ? <div className="cw-deal-now cn-deal-active">
         <div className="cn-deal-top">
