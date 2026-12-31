@@ -84,3 +84,13 @@ dialog[data-match-moments] [data-testid="recorded-rally-court"] {
 @media (max-width:350px) {
   dialog[data-match-moments] .recorded-rally-transport .recorded-focus span { display:none; }
 }
+/* The game CTA stays unmistakable even against the legacy secondary-button
+   skin. Compact phone height reserves space for the replay facts door. */
+dialog[data-match-moments][data-testid="recorded-rally-dialog"] [data-testid="recorded-rally-play"] {
+  background:linear-gradient(180deg,#ffe5a0,#edba51)!important;
+  border-color:#ffecba!important; color:#14202c!important;
+  box-shadow:inset 0 -3px #ad813b,inset 0 1px #fff3cd!important;
+}
+@media (max-height:600px) {
+  dialog[data-match-moments] [data-testid="recorded-rally-court"] { height:min(41dvh,29rem)!important; }
+}

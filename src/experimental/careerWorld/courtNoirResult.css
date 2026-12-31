@@ -647,3 +647,6 @@
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] .living-result-actions > .living-result-earned-development[data-title-recovery] {
   width:100%; margin:0;
 }
+.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.living-result-actions > [data-title-recovery]) .living-result-scorecard {
+  align-content:safe center;
+}
