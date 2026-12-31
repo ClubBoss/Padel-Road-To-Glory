@@ -9,6 +9,8 @@ import { integerPoolPointsV6 } from '../bplus/integerRarityPoolV6';
 import { integerPoolPointsV5, type GearAxesV5 } from '../bplus/integerRarityPoolV5';
 import { RARITY_POOL_ORDER, RARITY_POOL_PRICE, rarityPoolModel, rarityPoolModelsFor, rarityPoolOdds, rarityPoolMisses, type PoolRarity } from '../bplus/rarityPool';
 import { rarityTargetInfo } from '../bplus/rarityTarget';
+import { rarityEntryImpact, type LivingGearRequirement } from '../careerWorld/gearCompareContext';
+import type { DeltaState } from '../w19/deltaEngine';
 import type { ClaimManualMerge } from './ManualMergePresentation';
 import { RarityTargetReceipt, targetProgressHasGap } from './RarityTargetPresentation';
 import './rarityKitRoom.css';
@@ -41,9 +43,11 @@ interface Props {
  onEquip:(id:ModelId)=>void; onEquipConfirmed?:(id:ModelId)=>Promise<boolean>; onClaim?:ClaimManualMerge; onRarityTarget?:(id:ModelId|null)=>Promise<boolean>;
  earnedRow?:ReactNode; focusSlot?:ArchiveSlot; review?:{model:ModelId;rival:string;open:(keyboard:boolean)=>void};
  caseReturn?:{rival:string;open:(keyboard:boolean)=>void};
+ titleGate?:{state:DeltaState;requirement:LivingGearRequirement};
+ tourActive?:boolean;
 }
 /** Marker-only render. Legacy careers use the unchanged wardrobe. Every action uses its existing native authority. */
-export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,onEquip,onEquipConfirmed,onClaim,onRarityTarget,earnedRow,focusSlot,review,caseReturn}:Props){
+export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,onEquip,onEquipConfirmed,onClaim,onRarityTarget,earnedRow,focusSlot,review,caseReturn,titleGate,tourActive}:Props){
  const [tab,setTab]=useState<'kit'|'owned'>(focusSlot?'owned':'kit');
  const [slot,setSlot]=useState<ArchiveSlot|'all'>(focusSlot??'all');
  const [browse,setBrowse]=useState(false);
@@ -68,6 +72,13 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
  const targeting=archive.rarityPoolV1===3||integerGear;
  const target=targeting?rarityTargetInfo(archive,undefined,visibleCases):undefined;
  const targetGap=targeting&&targetProgressHasGap(archive.cases,visibleCases);
+ const missingPP=RARITY_POOL_PRICE-archive.ppHalf/2;
+ const shortage=archive.rarityPoolV1===7&&missingPP>0&&(disabled||!canBuy);
+ const afterTour=archive.rarityPoolV1===7&&Boolean(tourActive)&&disabled;
+ const caseLabel=shortage?(afterTour
+   ? RARITY_POOL_PRICE+' PP · Need '+fmt(missingPP)+' more · after tour'
+   : disabled?'Unavailable · Need '+fmt(missingPP)+' more PP':RARITY_POOL_PRICE+' PP · Need '+fmt(missingPP)+' more')
+   : afterTour?'Open case · after tour':'Open case · '+RARITY_POOL_PRICE+' PP';
  const opened=guide||targetPicker||Boolean(selected);
  const ranks=rarityPoolOdds(archive),remaining=30-rarityPoolMisses(archive);
  useEffect(()=>{
@@ -141,7 +152,7 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
   </div>:<div className="rk-caption"><span>{Object.values(archive.equipped).length}/6 equipped</span>{ready>0&&<button type="button" onClick={()=>{const id=owned.find(isReady);if(id)show(id);}}>{ready} upgrade{ready===1?'':'s'} ready ↑</button>}</div>}
   {earnedRow}
   <div className="rk-case"><img src="/assets/career-art/cases/common-closed.webp" alt=""/><div><strong>Sport case</strong><small>{remaining===1?'Next case: Legendary+':'Legendary+ within '+remaining+' cases'}</small><progress max={30} value={30-remaining} aria-label="Legendary plus guarantee progress"/></div><b>{30-remaining}/30</b></div>
-  <button type="button" className="rk-primary" data-testid="rk-buy-case" onClick={()=>void buy()} disabled={disabled||!canBuy||pending}>{pending?'Opening…':'Open case · '+RARITY_POOL_PRICE+' PP'}</button>
+  <button type="button" className="rk-primary" data-testid="rk-buy-case" data-shortage={shortage||undefined} data-unavailable={afterTour||undefined} onClick={()=>void buy()} disabled={disabled||!canBuy||pending}>{pending?'Opening…':caseLabel}</button>
 
   {error&&!opened&&<small role="alert">{error}</small>}
   {returnMatch&&<button type="button" className="rk-secondary" data-testid="gear-return-matchday" disabled={pending} onClick={e=>returnMatch.open(e.detail===0)}>Return to {returnMatch.rival} setup</button>}
@@ -174,6 +185,7 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
      const returnSetup=(keyboard:boolean)=>{if(!direct||disabled)return;close();direct.open(keyboard);};
      const next=premium&&p.level<5?points(selected,(p.level+1) as 2|3|4|5):undefined;
      const nextGains=next?axes.filter(a=>next[a]!==stats[a]):[];
+     const entry=premium&&ownedSelected&&titleGate?rarityEntryImpact(titleGate.state,selected,titleGate.requirement):undefined;
      return <><div className="rk-hero" data-rarity={selectedModel.rarity}>
       {premium&&<strong className="rk-rarity-badge">{capital(selectedModel.rarity)}</strong>}
       <b className="rk-roman">{ROMAN[p.level]}</b><img src={rarityItemArt(selected)} alt=""/>
@@ -187,7 +199,7 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
        return <div key={a} data-stat={premium?a:undefined} data-active={premium&&(stats[a]!==0||diff!==0)?true:undefined}>
        {premium&&<Icon size={19} aria-hidden="true"/>}<span>{capital(a)}</span><b>{integerGear?stats[a]:fmt(stats[a])}</b>{old&&<small data-gain={Math.sign(diff)}>{diff>0?'+':''}{integerGear?diff:fmt(diff)}</small>}</div>;
       })}</div>
-      {ownedSelected&&<div className="rk-copy" data-ready={p.ready||undefined}><span>{premium&&p.level<5&&<ChevronsUp size={18} aria-hidden="true"/>}{p.level===5?'Maximum level V':'Next level '+ROMAN[p.level+1]}</span><b>{p.level===5?p.copies+' extra copies':p.copies+'/'+p.next+' copies'}</b>{p.level<5&&<progress max={p.next} value={Math.min(p.copies,p.next)} aria-label="Exact copies toward upgrade"/>}{premium&&next&&nextGains.length>0&&<div className="rk-next-gains"><span>Next upgrade</span>{nextGains.map(a=>{const Icon=STAT_VISUAL[a].Icon;const change=next[a]-stats[a];return <strong key={a} data-gain={Math.sign(change)}><Icon size={15} aria-hidden="true"/>{change>0?'+':''}{change} {capital(a)}</strong>;})}</div>}</div>}
+      {ownedSelected&&<div className="rk-copy" data-ready={p.ready||undefined}><span>{premium&&p.level<5&&<ChevronsUp size={18} aria-hidden="true"/>}{p.level===5?'Maximum level V':'Next level '+ROMAN[p.level+1]}</span><b>{p.level===5?p.copies+' extra copies':p.copies+'/'+p.next+' copies'}</b>{p.level<5&&<progress max={p.next} value={Math.min(p.copies,p.next)} aria-label="Exact copies toward upgrade"/>}{premium&&next&&nextGains.length>0&&<div className="rk-next-gains"><span>Next upgrade</span>{nextGains.map(a=>{const Icon=STAT_VISUAL[a].Icon;const change=next[a]-stats[a];return <strong key={a} data-gain={Math.sign(change)}><Icon size={15} aria-hidden="true"/>{change>0?'+':''}{change} {capital(a)}</strong>;})}</div>}{entry&&<div className="rk-entry-impact" data-testid="rk-entry-impact"><span>{entry.nextLevel?'Next level · ':''}{titleGate?.requirement.title.startsWith('Title of')?'Title gear':'Event gear'}</span><strong>{entry.before}/{entry.need} → {entry.after}/{entry.need}</strong>{entry.enduranceOnly&&<small>Endurance helps stamina, not entry.</small>}</div>}</div>}
       {message&&<p className="rk-success" role="status">{premium&&<Check size={19} aria-hidden="true"/>}{message}</p>}{error&&<p role="alert">{error}</p>}
       {ownedSelected&&p.ready&&<button className="rk-primary" data-testid="rk-upgrade" type="button" disabled={disabled||pending||!onClaim} onClick={()=>void upgrade(selected)}>Upgrade {ROMAN[p.level+1]}</button>}
       {ownedSelected&&!worn&&<>{(loss||direct)&&<p className="rk-note rk-setup-note">{direct

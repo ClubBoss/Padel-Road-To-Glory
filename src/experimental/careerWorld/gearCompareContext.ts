@@ -1,8 +1,10 @@
-import { claimedMasteryCopies } from '../bplus/manualMerge';
+import { claimedMasteryCopies, manualMergeProgress } from '../bplus/manualMerge';
 import { ARCHIVE_GRADES, archiveModel, racketRoleOf, type ModelId } from '../bplus/archive';
 import { archiveRarityName } from '../bplus/archiveLabels';
 import { masteryLevel } from '../bplus/equipmentMastery';
 import type { DeltaState } from '../w19/deltaEngine';
+import { kitItems, kitPoints } from '../bplus/kitPoints';
+import { rawKitPointsV7 } from '../bplus/integerRarityPoolV7';
 import { gearStrength } from '../livingHome/demands';
 import type { GearComparison } from '../waveX2/gearCompare';
 
@@ -86,4 +88,31 @@ export function gearCompareContext(
     ...(mergeValueNote ? { mergeValueNote } : {}),
     ...(livingGateNote ? { livingGateNote } : {}),
   };
+}
+
+/** Read-only V7 entry preview. Title gear uses the existing primary-axis kit
+ * authority, not the displayed four-stat sum; Endurance helps match stamina.
+ * A worn item's preview is the next level, whether or not its copy is ready. */
+export function rarityEntryImpact(state: DeltaState, id: ModelId, req: LivingGearRequirement) {
+  const archive = state.archive;
+  if (!state.livingV1 || archive?.rarityPoolV1 !== 7 || !archive.owned.includes(id)) return;
+  const { slot } = archiveModel(id);
+  const worn = archive.equipped[slot] === id;
+  const progress = manualMergeProgress(archive, id);
+  if (worn && progress.level === 5) return;
+  const copies = claimedMasteryCopies(archive);
+  const current = kitItems(archive);
+  const proposed = worn
+    ? kitItems(archive, archive.equipped, new Map(copies).set(id, progress.target))
+    : kitItems(archive, { ...archive.equipped, [slot]: id }, copies);
+  const before = gearStrength(state);
+  const projected = kitPoints(proposed);
+  const after = Math.floor(projected.power + projected.agility + projected.control);
+  // Don't add entry bookkeeping when admission is satisfied and stays so,
+  // except for a real downgrade: losing reserve matters for the next event.
+  if (before >= req.need && after >= req.need && after >= before) return;
+  const rawBefore = rawKitPointsV7(current), rawAfter = rawKitPointsV7(proposed);
+  const enduranceOnly = rawAfter.endurance > rawBefore.endurance &&
+    (['power', 'agility', 'control'] as const).every(axis => rawAfter[axis] === rawBefore[axis]);
+  return { before, after, need: req.need, nextLevel: worn, enduranceOnly };
 }

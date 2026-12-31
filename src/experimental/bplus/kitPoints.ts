@@ -1,5 +1,6 @@
+import { stableSmoothKitUnits } from './smoothKitCompatibility';
 import { rawKitPointsV7 } from './integerRarityPoolV7';
-import { rawKitPointsV6,smoothGearUnitsV6 } from './integerRarityPoolV6';
+import { rawKitPointsV6 } from './integerRarityPoolV6';
 import { integerPoolKernelPointsV5 } from './integerRarityPoolV5';
 import { integerPoolKernelPoints } from './integerRarityPool';
 import { rarityPoolPoints } from './rarityPool';
@@ -28,7 +29,7 @@ export function itemPoints({ id, level,integerV4,integerV5 }: KitItem): PrimaryA
 }
 /** Points of a whole kit, its outfit included, as every Career World screen shows them. */
 export function kitPoints(kit: readonly KitItem[]): PrimaryAxes {
-  if(kit.some(item=>item.integerV6===1||item.integerV7===1)){const raw=(kit.some(item=>item.integerV7===1)?rawKitPointsV7:rawKitPointsV6)(kit);return {power:smoothGearUnitsV6(raw.power),agility:smoothGearUnitsV6(raw.agility),control:smoothGearUnitsV6(raw.control)};}
+  if(kit.some(item=>item.integerV6===1||item.integerV7===1)){const raw=(kit.some(item=>item.integerV7===1)?rawKitPointsV7:rawKitPointsV6)(kit);return {power:stableSmoothKitUnits(raw.power),agility:stableSmoothKitUnits(raw.agility),control:stableSmoothKitUnits(raw.control)};}
   const equipped = Object.fromEntries(kit.map(x => [archiveModel(x.id).slot, x.id])) as ArchiveLoadout;
   const style = alphaOutfitBonus({ owned: kit.map(x => x.id), equipped }), sum = { power: 0, agility: style.agility, control: style.control };
   for (const item of kit) { const p = itemPoints(item); for (const a of AXES) sum[a] += p[a]; }

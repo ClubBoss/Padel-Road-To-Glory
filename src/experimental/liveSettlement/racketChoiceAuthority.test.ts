@@ -136,6 +136,12 @@ describe('one-for-one earned alternative racket authority', () => {
     const badRaw=unpack(resumed.row.payload);
     badRaw.interrupted.checkpoint.setupDigest='unmatched';
     expect(decodeCandidate(sealed(badRaw))).toBeNull();
+    // Even a genuine digest from the other racket configuration cannot bind
+    // this protected preparation. The original exact checkpoint stays readable.
+    const otherRacketRaw=unpack(resumed.row.payload);
+    otherRacketRaw.interrupted.checkpoint.setupDigest=setupDigestOf(standard,CONVERGENCE_SCALE);
+    expect(decodeCandidate(sealed(otherRacketRaw))).toBeNull();
+    expect(decodeCandidate(resumed.row.payload)?.interrupted?.checkpoint).toEqual(cp);
     expect(restoreCheckpoint(cp,control,CONVERGENCE_SCALE)?.checkpoint()).toEqual(cp);
     while (!rec.finished) advance();
     const final = rec.build();

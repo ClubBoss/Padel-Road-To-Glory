@@ -7,6 +7,9 @@ import { freshWorldBlock } from './model';
 import { roadGuide,resumableRoad,sideRoad,type RoadGuideContext } from './roadGuide';
 import { listDue } from './ladder';
 import { seasonEvents,type SeasonSources } from './season';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import { crownCall } from './crown';
+import { callIntent, listIntent } from '../waveX2/waveX2Model';
 import { followGoal } from '../waveX2/CareerHorizonCard';
 
 const d0=():DeltaState=>{
@@ -56,6 +59,32 @@ describe('one lawful post-Crown road',()=>{
    expect(event.now?.[0]).toContain('Division III');expect(event.way).toBeUndefined();
    expect(roadGuide(d0(),undefined,ctx({titles:c.season.titles,can:['league'],road:c.season.road}))).toMatchObject({id:'league-2',route:'cup',tier:'league'});
    expect(roadGuide(d0(),undefined,ctx({titles:c.season.titles,road:{division:{div:0,have:12,need:12,open:true}}}))).toBeUndefined();
+ });
+ it('keeps actual due Crown call primary during an active tour, never substituting a predicted list or ranking event',()=>{
+   // Predicate-matching presentation fixture, not an earned or signed career.
+   const base=createArchiveCareer(1000,'sport-stable');
+   const d:DeltaState={...base,cleared:4,titles:4,matchSeq:75,localWins:2,arenaMedals:[...DELTA_ARENA_EVENTS],
+     athlete:{...base.athlete,economy:{...base.athlete.economy,ledgerVersion:2}},
+     tour:{completed:{styles:0,mastery:0},active:{format:'styles',rounds:[]}}};
+   const w={...freshWorldBlock(d),crown:{n:0,from:d.matchSeq,run:0,best:0,met:{}}};
+   const due=callIntent(d,crownCall(d,w),true)!;
+   expect(due.call).toBeDefined();expect(due.lateLive).toBe(true);
+   const c={...ctx(),callOffer:due};
+   const before=JSON.stringify(d),g=resumableRoad(d,c)!;
+   expect(g).toMatchObject({id:'crown-before-tour',route:'match',choice:{kind:'call'},pair:due.rivalName});
+   expect(g.title[0]).toBe(`Crown set: ${due.rivalName}`);
+   expect(g.brings?.[0]).toBe('Styles tour also active · 0/3 rounds won');
+   const choose=vi.fn(),arena=vi.fn();followGoal(g,{choose,arena},true);
+   expect(choose).toHaveBeenCalledWith({kind:'call'},true);expect(arena).not.toHaveBeenCalled();
+   const waiting={...w,crown:{...w.crown,from:d.matchSeq+2}};
+   expect(callIntent(d,crownCall(d,waiting),true)).toBeUndefined();
+   expect(resumableRoad(d,{...c,callOffer:undefined})).toMatchObject({arena:'resume'});
+   const row=listDue(d,waiting)!;
+   const list=listIntent(d,row,true);
+   // Even if a lawful list offer is projected, it cannot masquerade as a due Crown call.
+   expect(resumableRoad(d,{...c,callOffer:list??{...due,list:row.no}})).toMatchObject({arena:'resume'});
+   expect(resumableRoad(d,{...c,season:{...c.season,active:{id:'league',leg:1,next:'Actual pair',division:3}}})).toMatchObject({route:'cup',tier:'league'});
+   expect(JSON.stringify(d)).toBe(before);
  });
  it('route is only a choice/review, never a start, and preserves existing callbacks',()=>{
    const choose=vi.fn(),arena=vi.fn(),gearSlot=vi.fn(),routes={choose,arena,gearSlot};

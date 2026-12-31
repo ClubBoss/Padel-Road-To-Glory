@@ -5,7 +5,8 @@ import type { PracticePoint } from '../livePractice/simulation';
 import { CONVERGENCE_SCALE, PHYSICAL_SCALES, validLiveRacketVariantSetup, validOpponentPolicySetup, type SportingSetup } from '../livePractice/sportingSetup';
 import { canonicalJson } from './digest';
 import { AutoFinisher } from './finishAuto';
-import { setupDigestOf, type LiveMatchRecorder, type LiveMatchRecord, type RecorderCheckpoint } from './record';
+import { setupForHistoricalDigest } from './setupCompatibility';
+import { type LiveMatchRecorder, type LiveMatchRecord, type RecorderCheckpoint } from './record';
 
 export type FinishResult = 'finished' | 'resource_limit' | 'failed';
 type SaveAttempt = (checkpoint: RecorderCheckpoint, finished?: LiveMatchRecord) => Promise<boolean>;
@@ -41,7 +42,7 @@ export function checkpointScale(setup: SportingSetup, checkpoint: RecorderCheckp
       (hasOpponentPolicyMark(setup) && (!validOpponentPolicySetup(setup,CONVERGENCE_SCALE) || (!isCombinedRpgMark(setup.heroMasteryV1) && Object.hasOwn(checkpoint,'changeover')))) ||
       (hasLiveRacketVariantV1(setup) && (!validLiveRacketVariantSetup(setup,CONVERGENCE_SCALE) || (!isCombinedRpgMark(setup.heroMasteryV1) && Object.hasOwn(checkpoint,'changeover'))))) return;
   return [...PHYSICAL_SCALES, CONVERGENCE_SCALE, 'pair-relative' as const].find(scale =>
-    ((!setup.courtSideV1 && !hasHeroMasteryMark(setup) && !hasOpponentPolicyMark(setup) && !hasLiveRacketVariantV1(setup)) || scale === CONVERGENCE_SCALE) && setupDigestOf(setup, scale) === checkpoint.setupDigest);
+    ((!setup.courtSideV1 && !hasHeroMasteryMark(setup) && !hasOpponentPolicyMark(setup) && !hasLiveRacketVariantV1(setup)) || scale === CONVERGENCE_SCALE) && Boolean(setupForHistoricalDigest(setup,scale,checkpoint.setupDigest)));
 }
 
 /** The caller must first stop playback and drain every queued write. This checks the

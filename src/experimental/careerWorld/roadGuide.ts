@@ -1,5 +1,6 @@
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
+import type { NextMatch } from '../waveX2/waveX2Model';
 import type { DeltaState } from '../w19/deltaEngine';
 import { deltaFrontier } from '../w19/deltaEngine';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
@@ -15,7 +16,7 @@ import { CUP_CHAIN,seasonEvents,type SeasonSources,type SeasonEventId } from './
 import type { WorldBlock } from './model';
 import { DIVISION_ROMAN } from './view';
 
-type GuideContext=Readonly<{ season:SeasonSources; plan:MatchPlan; waitingCases?:number; allowVeteran?:boolean; listOffer?:Readonly<{rivalName:string; list?:number}> }>;
+type GuideContext=Readonly<{ season:SeasonSources; plan:MatchPlan; waitingCases?:number; allowVeteran?:boolean; listOffer?:Readonly<{rivalName:string; list?:number}>; callOffer?:NextMatch|null }>;
 export type RoadGuideContext=GuideContext;
 const NAME={open:'Open Cup',regional:'Regional Cup',national:'National Cup',world:'World Cup',league:'World League'} as const;
 const line=(text:string)=>[text,text] as const;
@@ -73,6 +74,14 @@ export function resumableRoad(state:DeltaState,ctx:RoadGuideContext):HorizonGoal
     return goal(active.id==='league'&&active.division?`resume-league-${active.division}`:`resume-cup-${active.id}`,`Continue ${name}`,'cup',active.leg,2,{tier:active.id,brings:line(`Next: ${active.next} · ${active.id==='league'?`set ${active.leg+1}/2`:active.leg?'final':'semi-final'}`)});
   }
   const step=arenaStep(state);
+  // Matchday may legally offer a due Crown call before the still-open Arena tour.
+  // Read the actual projected encounter, never infer a new call from the tour calendar.
+  const call=ctx.callOffer;
+  if(step?.tour && call?.call && !call.list && !call.arenaEvent && !call.champion) {
+    const title=call.guest ? `Old friends: ${call.rivalName}` : call.crownTaken ? `Take back your Crown: ${call.rivalName}` : `Crown set: ${call.rivalName}`;
+    return goal('crown-before-tour',title,'match',0,1,{choice:{kind:'call'},pair:call.rivalName,
+      brings:line(`${step.tour.name} also active · ${step.tour.won}/${step.tour.of} rounds won`)});
+  }
   if(step?.tour)return goal(`resume-arena-${step.event}`,step.winsLeft?`${step.line}`:`Continue ${step.tour.name}`,'match',step.tour.won,step.tour.of,{arena:'resume',brings:line(step.winsLeft?'Qualify for the next round':step.cup)});
 }
 

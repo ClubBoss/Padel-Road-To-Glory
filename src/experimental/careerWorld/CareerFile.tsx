@@ -83,7 +83,7 @@ export function CareerFile({ files, recovery = false }: { files: CareerFiles; /*
       <h3 tabIndex={-1}><ShieldCheck size={16} aria-hidden="true" />{files.trial ? 'Living home trial copy' : 'Career copy'}</h3>
       <span className="cw-file-scope">{files.trial ? 'Living trial' : 'Main career'}</span>
     </div>
-    <p className="cw-file-lead">{recovery ? 'Have a copy of your career in a file? Bring it back here.' : files.trial ? 'Keep the trial in a file of its own. Your main career is not in it.' : 'Keep a safe copy of your career, or move it to another phone.'}</p>
+    <p className="cw-file-lead">{recovery ? 'Have a copy of your career in a file? Bring it back here.' : files.trial ? 'The trial is stored separately. Save a copy before changing phones or clearing browser data.' : 'Your career is stored on this device. Save a copy before changing phones or clearing browser data.'}</p>
     {!recovery && current && <div className="cw-file-current" data-testid="cw-file-current">
       <small>On this device</small>
       <strong>{current.name}</strong>

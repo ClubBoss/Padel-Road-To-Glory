@@ -1,3 +1,4 @@
+import { setupForHistoricalDigest } from './setupCompatibility';
 import { taskPPWorldValid } from "../careerWorld/taskPPTest";
 import { hasWholeCourtMark, isWholeCourt } from '../livePractice/wholeCourt';
 import { hasCourtLawMark } from '../livePractice/courtLaw';
@@ -843,14 +844,19 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
     // A checkpoint is recoverable data. A bad checkpoint must never hide a valid career.
     if (save.interrupted) {
       const { checkpoint, finished } = save.interrupted;
-      const setup = preparedLiveSetup(delta, save.rpg);
+      const prepared = preparedLiveSetup(delta, save.rpg);
+      const scale = prepared && checkpoint && [...PHYSICAL_SCALES,CONVERGENCE_SCALE,'pair-relative' as const].find(scale =>
+        ((!prepared.courtSideV1 && !hasHeroMasteryMark(prepared) && !hasOpponentPolicyMark(prepared) && !hasLiveRacketVariantV1(prepared)) || scale === CONVERGENCE_SCALE) &&
+        setupForHistoricalDigest(prepared,scale,checkpoint.setupDigest));
+      const setup = prepared && scale && setupForHistoricalDigest(prepared,scale,checkpoint.setupDigest);
       const matches = setup && checkpoint && matchesHeroMasteryMark(setup,checkpoint) && matchesOpponentPolicyMark(setup,checkpoint) &&
-        checkpoint.slot === setup.seed && [...PHYSICAL_SCALES,CONVERGENCE_SCALE,'pair-relative' as const].some(scale =>
-          ((!setup.courtSideV1 && !hasHeroMasteryMark(setup) && !hasOpponentPolicyMark(setup) && !hasLiveRacketVariantV1(setup)) || scale === CONVERGENCE_SCALE) &&
-          checkpoint.setupDigest === setupDigestOf(setup,scale)) && Array.isArray(checkpoint.attempts);
-      const opponent = hasOpponentPolicyMark(setup) || hasOpponentPolicyMark(checkpoint) || markedPolicyRecord(finished);
-      const racket = hasLiveRacketVariantV1(setup) || hasLiveRacketVariantV1(finished?.setup);
-      if (opponent || racket || hasHeroMasteryMark(setup) || hasHeroMasteryMark(checkpoint) ||
+        checkpoint.slot === setup.seed && Array.isArray(checkpoint.attempts);
+      // A digest mismatch can make the resolved historical setup absent. Its
+      // authoritative preparation still carries the protected sporting marks;
+      // never downgrade an unmatched marked checkpoint to an unmarked discard.
+      const opponent = hasOpponentPolicyMark(prepared) || hasOpponentPolicyMark(checkpoint) || markedPolicyRecord(finished);
+      const racket = hasLiveRacketVariantV1(prepared) || hasLiveRacketVariantV1(finished?.setup);
+      if (opponent || racket || hasHeroMasteryMark(prepared) || hasHeroMasteryMark(checkpoint) ||
           hasHeroMasteryMark(finished) || hasHeroMasteryMark(finished?.setup)) {
         if (!matches || checkpoint.setupDigest !== setupDigestOf(setup,CONVERGENCE_SCALE) ||
             (!isCombinedRpgMark(setup.heroMasteryV1) && (opponent || racket) && Object.hasOwn(checkpoint,'changeover')) ||
