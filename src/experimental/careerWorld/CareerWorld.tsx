@@ -570,7 +570,7 @@ function useAlbum(album: AlbumProps | undefined, world: WorldBlock | undefined, 
   const row = selected?.row;
   if (!album || !world) return {};
   const close = () => select(undefined);
-  const page = row && albumPage(row, { state: album.state, world, cups: album.season?.history, cupOpen: row.kind === 'title' && album.season?.can.includes(row.id.slice(10) as SeasonEventId) });
+  const page = row && albumPage(row, { state: album.state, world, ru, cups: album.season?.history, cupOpen: row.kind === 'title' && album.season?.can.includes(row.id.slice(10) as SeasonEventId) });
   return { open: (row: Entry, opener: HTMLButtonElement) => select({ row, opener }), page: page && <AlbumPage key={page.id} page={page} art={<EntryArt row={row} ru={ru} />} state={album.state} world={world} record={album.record} returnFocus={selected?.opener} onClose={close} onNext={album.onNext} ru={ru} /> };
 }
 const MANNER: Readonly<Record<string, readonly [LucideIcon, string, string]>> = {

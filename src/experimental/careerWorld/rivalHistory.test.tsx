@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
-import { rivalPage } from './albumPage';
+import { albumPage, rivalPage } from './albumPage';
+import { AlbumPage } from './Album';
 import { ClubDraw } from './ClubDraw';
 import { clubDraw } from './clubPairs';
 import { freshWorldBlock, type RivalMemory, type WorldBlock } from './model';
@@ -22,6 +23,17 @@ it('tells a pair as its real sets, one row a set, with what came of them', () =>
   expect(story.sets.map(s => [s.label![0], s.score, s.won])).toEqual([['First meeting · Hardest loss · Set 2', '0:3', false], ['Best win · Last set · Set 9', '3:1', true]]);
   expect(story.notes!.map(n => n[0])).toEqual(['You ended 2 losses in a row (Set 9)', 'You took the Municipal Club title from them 3:2', 'Most wins with Aggression: 1 won, 2 lost']);
   expect(rivalHistory('Nora & Sam', world)).toBeUndefined();
+});
+it('keeps legacy Russian album labels and stakes while the English page gains the new story', () => {
+  const c = career({}, { rivals: { 'Mia & Leo': memory() } });
+  const entry = { id:'rival-Mia & Leo', kind:'rival', seq:9, title:['Mia & Leo','Mia & Leo'] } as const;
+  const page = albumPage(entry, {...c,ru:true});
+  const html = renderToStaticMarkup(<AlbumPage page={page} art={null} state={c.state} world={c.world} onClose={()=>{}} ru />);
+  expect(page.sets.map(s=>s.label?.[1])).toEqual(['Первый сет','Тяжёлое поражение','Лучшая победа']);
+  expect(html).toContain('Больше всего побед с планом');
+  expect(html).not.toContain('First meeting');
+  expect(html).not.toContain('You ended');
+  expect(albumPage(entry,c).sets[0]?.label?.[0]).toContain('First meeting');
 });
 it('calls a single set the only meeting, and offers the rematch only where Match can open it', () => {
   const one: RivalMemory = { first: [3, 0, 1, 3], last: [3, 0, 1, 3], run: -1, worst: [3, 0, 1, 3], near: [3, 0, 1, 3], plans: {} };

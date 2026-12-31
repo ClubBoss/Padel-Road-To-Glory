@@ -84,16 +84,23 @@ describe('one lawful post-Crown road',()=>{
      rivals: { [ord]: { won: 0, lost: 2, run: -2, first: [d.matchSeq - 1, 0, 3, 6] as const, last: [d.matchSeq, 0, 2, 6] as const, plans: {} } },
    };
    // The list leads, exactly as on Home and Match; the rivalry is offered beside it.
-   const main = roadGuide(d, grudgeWorld, c, 'world');
+   const list = listDue(d, grudgeWorld)!;
+   expect(roadGuide(d, grudgeWorld, c, 'world')?.id).not.toMatch(/^list-/);
+   expect(roadGuide(d, grudgeWorld, {...c,listOffer:{rivalName:'Wrong pair',list:list.no}}, 'world')?.id).not.toMatch(/^list-/);
+   expect(roadGuide(d, grudgeWorld, {...c,listOffer:{rivalName:list.pair.name,list:list.no+1}}, 'world')?.id).not.toMatch(/^list-/);
+   const eligible = {...c,listOffer:{rivalName:list.pair.name,list:list.no}};
+   const main = roadGuide(d, grudgeWorld, eligible, 'world');
    expect(main).toMatchObject({ choice: { kind: 'call' }, pair: listDue(d, grudgeWorld)!.pair.name });
    expect(main?.title[0]).toBe(`Next on your list: ${listDue(d, grudgeWorld)!.pair.name}`);
-   const grudge = sideRoad(d, grudgeWorld, c, main);
+   const grudge = sideRoad(d, grudgeWorld, eligible, main);
    expect(grudge).toMatchObject({ choice: { kind: 'ordinary', name: ord } });
    expect(grudge?.brings?.[0]).toContain('2 losses in a row');
    expect(grudge?.brings?.[0]).toContain('no new case promised');
    // Without a grudge, offers an unfinished earlier-club veteran rivalry for Rival Book variety.
-   expect(sideRoad(d, wBase, c, roadGuide(d, wBase, c, 'world'))?.veteran).toBeUndefined();
-   const vetGoal = sideRoad(d, wBase, {...c,allowVeteran:true}, roadGuide(d, wBase, {...c,allowVeteran:true}, 'world'));
+   const blankRow=listDue(d,wBase)!;
+   const blankEligible={...c,listOffer:{rivalName:blankRow.pair.name,list:blankRow.no}};
+   expect(sideRoad(d, wBase, blankEligible, roadGuide(d, wBase, blankEligible, 'world'))?.veteran).toBeUndefined();
+   const vetGoal = sideRoad(d, wBase, {...blankEligible,allowVeteran:true}, roadGuide(d, wBase, {...blankEligible,allowVeteran:true}, 'world'));
    // Without a list step there is nothing to stand beside.
    expect(sideRoad(d, wBase, c, sealed)).toBeUndefined();
    expect(vetGoal).toMatchObject({ veteran: { club: 0, rival: vet.name } });

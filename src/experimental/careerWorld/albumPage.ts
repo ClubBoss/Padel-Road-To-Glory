@@ -4,7 +4,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
 import { rivalStep } from './ambition';
 import { lessonById, type Pair } from './lessons';
-import { titleName, type Entry } from './view';
+import { PLAN_NAME, titleName, type Entry } from './view';
 import { rivalHistory } from './rivalHistory';
 import type { PairSet, WorldBlock } from './model';
 import { rivalShown } from './rivalIdentity';
@@ -31,7 +31,7 @@ function rematch(state: DeltaState, rival: string): HorizonGoal | undefined {
 }
 const cupAgain = (id: string): HorizonGoal => ({ id: 'again-cup', term: 'season', route: 'cup', tier: id.slice(4) as NonNullable<HorizonGoal['tier']>, have: 0, need: 1, title: titleName(id) });
 
-export type AlbumSources = Readonly<{ state: DeltaState; world: WorldBlock; cups?: readonly RankedCupEvent[]; /** False while no ranked cup can be entered. */ cupOpen?: boolean }>;
+export type AlbumSources = Readonly<{ state: DeltaState; world: WorldBlock; cups?: readonly RankedCupEvent[]; /** Keep existing Russian album text until localization is in scope. */ ru?: boolean; /** False while no ranked cup can be entered. */ cupOpen?: boolean }>;
 /** One earned title with everything the save really knows about it. */
 export function titlePage(id: string, { state, world, cups, cupOpen }: AlbumSources): Page {
   const kind = id.split('-')[0]!, row = world.titles.find(t => t[0] === id), stakes = STAKES[kind], base = { id: `title-${id}`, kind: 'title' as const, title: titleName(id), ...(stakes ? { stakes } : {}) };
@@ -64,5 +64,12 @@ export function albumPage(row: Entry, x: AlbumSources): Page {
   if (row.kind === 'lesson') { const lesson = lessonById(row.id.slice(7)); return { ...base, sets: [], ...(lesson ? { stakes: lesson.task, mentor: lesson.mentor } : {}) }; }
   if (row.kind !== 'rival') return { ...base, sets: [] };
   const rival = row.id.slice(6), next = rematch(x.state, rival);
+  if (x.ru) {
+    const m = Object.hasOwn(x.world.rivals, rival) ? x.world.rivals[rival] : undefined;
+    const set = (label: Pair, s: readonly [number, 0 | 1, number, number]): PageSet => ({ label, rival: rivalShown(rival), score: `${s[2]}:${s[3]}`, won: s[1] === 1 });
+    const best = m && Object.entries(m.plans).sort((p, q) => q[1][0] - p[1][0])[0];
+    return { ...base, rival, sets: m ? [set(['First set', 'Первый сет'], m.first), ...(m.worst ? [set(['Hardest loss', 'Тяжёлое поражение'], m.worst)] : []), ...(m.best ? [set(['Best win', 'Лучшая победа'], m.best)] : [])] : [],
+      ...(best && best[1][0] ? { stakes: [`Most wins with: ${PLAN_NAME[best[0] as keyof typeof PLAN_NAME][0]}`, `Больше всего побед с планом «${PLAN_NAME[best[0] as keyof typeof PLAN_NAME][1]}»`] as Pair } : {}), ...(next ? { next } : {}) };
+  }
   return { ...base, rival, sets: [], ...rivalHistory(rival, x.world), seq: row.seq, ...(next ? { next } : {}) };
 }
