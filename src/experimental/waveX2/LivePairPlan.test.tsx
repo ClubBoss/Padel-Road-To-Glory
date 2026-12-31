@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { allocate, creditSet, freshRpg, learnAngle, learnNetRush, toggleAngle, toggleNetRush, type RpgState } from '../../lib/legacies/progression';
@@ -1474,4 +1475,13 @@ it('puts Living title requirements after the existing direct Play, and keeps pra
    expect(saved.indexOf('data-testid="cn-frozen-notes"')).toBeGreaterThan(discard);
    expect(saved).toContain('data-testid="wx-frozen-live-preparation"');
  }finally{visualPilot.on=false;vi.unstubAllGlobals();}
+});
+
+it('keeps compact remembered-plan tiles and the eligible Living Home body row in the same first-fold route', () => {
+  const css=readFileSync(new URL('../careerWorld/courtNoirMatch.css',import.meta.url),'utf8');
+  const scope=":has(> .cn-match-qualification[data-follow-tools] .lh-ready [data-testid='lh-ready-body']:enabled):has(.living-plans .cw-plan-own)";
+  expect(css).toContain(scope+' .living-plans > button {');
+  expect(css).toContain(scope+' .living-plans > button > .cw-plan-own {');
+  expect(css).toContain('grid-template-rows: 22px auto;');
+  expect(css).toContain(scope+' .cn-match-qualification .lh-ready {');
 });
