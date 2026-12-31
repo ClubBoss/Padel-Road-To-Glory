@@ -39,6 +39,16 @@ describe('the first words after hours away', () => {
     // A shorter match is not a closer one.
     expect(at(9, { ...long, last: [9, 0, 0, 1] })?.id).not.toBe('closer');
   });
+  it('names the actual title and teammate, never credits a newly selected partner or invents missing history',()=>{
+    const x=world({titles:[['club-0',9,'Inez & Dani',2,1]],mates:{'club-0':'partner_mateo'}});
+    const m=morningOf(x,RIVAL,9*H)!;
+    expect(morningWords(m,'partner_mateo',9)).toContain('Our Municipal Club title, 2:1.');
+    const changed=morningWords(m,'partner_sofia',9);
+    expect(changed).toContain('Your Municipal Club title, 2:1 with Mateo.');
+    const unknown=morningOf(world({titles:x.titles}),RIVAL,9*H)!;
+    expect(morningWords(unknown,'partner_lucas',9)).toContain('Your Municipal Club title, 2:1.');
+    expect(morningWords(unknown,'partner_lucas',9)).not.toContain('Our');
+  });
   it('are short, differ between partners and never name a plan', () => {
     const all = (Object.keys(MORNING) as MorningId[]).flatMap(id => ['partner_mateo', 'partner_sofia', 'partner_lucas'].flatMap(p => [0, id === 'closer' ? 2 : 1].map(seq => morningWords({ id, who: RIVAL, n: 4, score: '2:3', first: '0:3' }, p, seq))));
     expect(new Set(all).size).toBe(all.length);

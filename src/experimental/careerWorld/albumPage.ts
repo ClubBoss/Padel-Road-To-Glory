@@ -4,7 +4,7 @@ import type { DeltaState } from '../w19/deltaEngine';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
 import { rivalStep } from './ambition';
 import { lessonById, type Pair } from './lessons';
-import { PLAN_NAME, titleName, type Entry } from './view';
+import { PLAN_NAME, setLabel, titleName, type Entry } from './view';
 import { rivalHistory } from './rivalHistory';
 import type { PairSet, WorldBlock } from './model';
 import { rivalShown } from './rivalIdentity';
@@ -14,7 +14,7 @@ export type PageSet = Readonly<{ label?: Pair; rival: string; score: string; won
 export type Page = Readonly<{
   id: string; kind: Entry['kind'] | 'pair'; /** Sets won and lost with this partner. */ tally?: readonly [won: number, lost: number]; titles?: readonly string[]; title: Pair; seq?: number;
   rival?: string; /** What the match was played for. */ stakes?: Pair;
-  sets: readonly PageSet[]; partner?: string; /** The mentor whose lesson it was. */ mentor?: number;
+  sets: readonly PageSet[]; partner?: string; /** The mentor whose lesson it was. */ mentor?: number; /** A mentor’s own words at a recorded completion, not a new lesson. */ lessonQuote?: string;
   /** What came of the sets with a pair, one line each. */ notes?: readonly Pair[];
   /** Facts an older career never saved. They are named as missing and never guessed. */
   unknown: readonly ('match' | 'partner')[];
@@ -44,13 +44,27 @@ export function titlePage(id: string, { state, world, cups, cupOpen }: AlbumSour
   return { ...(event ? rest : base), seq, rival: known, sets, ...(partner ? { partner } : {}), unknown: partner ? [] : ['partner'], ...(next ? { next } : {}) };
 }
 /** What the player and one partner have been through together, only from saved sets. */
-export function pairPage(id: string, { state, world }: AlbumSources): Page | undefined {
+export function pairPage(id: string, { state, world, ru }: AlbumSources): Page | undefined {
   const who = partnerOf(id), h = state.athlete.story.pairHistory?.[id], m = world.pairs?.[id];
   if (!who || !h?.played) return undefined;
   const set = (label: Pair, s: PairSet): PageSet => ({ label, rival: rivalShown(s[1]), score: `${s[3]}:${s[4]}`, won: s[2] === 1 });
-  const titles = world.titles.map(t => t[0]).filter(t => world.mates?.[t] === id);
-  return { id: `pair-${id}`, kind: 'pair', title: [who, who], tally: [h.wins, h.played - h.wins], titles, unknown: [],
-    sets: [...(m?.first ? [set(['First set together', 'Первый сет вместе'], m.first)] : []), ...(m?.close && m.close[0] !== m.first?.[0] ? [set(['Closest win', 'Самая трудная победа'], m.close)] : [])] };
+  const sharedTitles = world.titles.filter(t => world.mates?.[t[0]] === id), titles = sharedTitles.map(t => t[0]);
+  const base = { id: `pair-${id}`, kind: 'pair' as const, title: [who, who] as Pair, tally: [h.wins, h.played - h.wins] as const, titles, unknown: [] as const };
+  if (ru) return { ...base, sets: [...(m?.first ? [set(['First set together', 'Первый сет вместе'], m.first)] : []), ...(m?.close && m.close[0] !== m.first?.[0] ? [set(['Closest win', 'Самая трудная победа'], m.close)] : [])] };
+  // Keep the first meeting, closest win and the most recent shared title.
+  // A single match can be two of these moments: never show or count it twice.
+  const rows = new Map<number, { row: PageSet; captions: string[] }>();
+  const add = (s: PairSet, label: string) => {
+    const existing = rows.get(s[0]);
+    if (existing) existing.captions.push(label);
+    else rows.set(s[0], { row: set([label, label], s), captions: [label] });
+  };
+  if (m?.first) add(m.first, 'First set together');
+  if (m?.close) add(m.close, 'Closest win');
+  const latest = [...sharedTitles].sort((a,b) => b[1]-a[1])[0];
+  if (latest) add([latest[1], latest[2], 1, latest[3], latest[4]], titleName(latest[0])[0].replace(': club title', ' title'));
+  const sets = [...rows].sort(([a],[b])=>a-b).map(([seq,{row,captions}])=>({ ...row, moment: { caption: captions.join(' · '), when: setLabel(world,seq,false) } }));
+  return { ...base, sets };
 }
 /** Everything the career holds about one pair, under the key their memory is kept by. Undefined before the first recorded set. */
 export function rivalPage(name: string, { state, world }: AlbumSources): Page | undefined {
@@ -61,7 +75,7 @@ export function rivalPage(name: string, { state, world }: AlbumSources): Page | 
 export function albumPage(row: Entry, x: AlbumSources): Page {
   if (row.kind === 'title') return titlePage(row.id.slice(6), x);
   const base = { id: row.id, kind: row.kind, title: row.title, seq: row.seq, unknown: [] as const };
-  if (row.kind === 'lesson') { const lesson = lessonById(row.id.slice(7)); return { ...base, sets: [], ...(lesson ? { stakes: lesson.task, mentor: lesson.mentor } : {}) }; }
+  if (row.kind === 'lesson') { const lesson = lessonById(row.id.slice(7)); const earned = !x.ru && lesson && x.world.lessons.some(([id, seq]) => id === lesson.id && seq === row.seq); return { ...base, sets: [], ...(lesson ? { stakes: lesson.task, mentor: lesson.mentor, ...(earned ? { lessonQuote: lesson.done[0] } : {}) } : {}) }; }
   if (row.kind !== 'rival') return { ...base, sets: [] };
   const rival = row.id.slice(6), next = rematch(x.state, rival);
   if (x.ru) {

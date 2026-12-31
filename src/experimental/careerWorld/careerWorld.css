@@ -320,6 +320,19 @@ dialog.cw-page { width: min(94vw, 26rem); max-height: 92dvh; margin: auto; paddi
 .cw-page-sets[data-rival-timeline] .cw-rival-set-result { justify-items: end; }
 .cw-page-sets[data-rival-timeline] .cw-rival-set-result small { color: #f1ac98; font-weight: 700; opacity: 1; }
 .cw-page-sets[data-rival-timeline] li[data-won] .cw-rival-set-result small { color: #8ed7a3; }
+/* Shared memories keep the actual opponent, date and outcome in a single row.
+   This is an interactive album, not the slanted paper prop used in a story scene. */
+dialog.cw-page[data-kind='pair'] { transform: none; }
+@media (max-width:350px) { dialog.cw-page[data-kind='pair'] .cw-page-in { gap:8px; padding-block:16px 12px; } }
+.cw-page-sets[data-pair-timeline] li { gap: 8px; padding: 9px 10px; align-items: center; }
+.cw-page-sets[data-pair-timeline] li > span { gap: 2px; }
+.cw-page-sets[data-pair-timeline] li strong { font-size: 14px; line-height: 1.2; }
+.cw-page-sets[data-pair-timeline] li small { font-size: 12px; line-height: 1.2; }
+.cw-page-sets[data-pair-timeline] .cw-rival-set-result { justify-items: end; }
+.cw-page-sets[data-pair-timeline] .cw-rival-set-result small { color: #f1ac98; font-weight: 700; opacity: 1; }
+.cw-page-sets[data-pair-timeline] li[data-won] .cw-rival-set-result small { color: #8ed7a3; }
+.cw-album-mentor-quote { margin: 0; padding: 10px 12px; border-inline-start: 3px solid #8fdfc9; border-radius: 9px; background: #25413f; font-size: 15px; text-align: left; line-height: 1.35; }
+.cw-album-mentor-quote cite { display: block; margin-top: 6px; color: #a9e8d5; font-size: 12px; font-style: normal; font-weight: 700; }
 /* The season: every event is a button, the picked one tells who waits there. */
 .cw-prizes li > button { position: relative; width: 100%; min-height: 84px; display: grid; grid-template-rows: 40px auto auto; justify-items: center; align-items: end; gap: 2px; padding: 6px 2px; border: 1px solid transparent; border-radius: 12px; background: none; color: inherit; font: inherit; cursor: pointer; }
 .cw-fold .cw-prizes li:has(> button) { display: block; } .cw-prizes button[aria-pressed='true'] { border-color: #ffd447; background: rgba(255, 212, 71, .1); } .cw-prizes button[data-state='locked'] > :not(i) { opacity: .5; } .cw-prizes button:focus-visible { outline: 2px solid #ffd447; }

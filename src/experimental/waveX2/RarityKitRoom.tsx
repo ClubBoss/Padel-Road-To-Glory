@@ -101,10 +101,10 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
   catch{purchaseAt.current=undefined;setError('Case not opened. Try again.');}
   finally{pendingRef.current=false;setPending(false);}
  }
- async function fit(id:ModelId){
+ async function fit(id:ModelId, afterSave?:()=>void){
   if(disabled||pendingRef.current)return;
   pendingRef.current=true;setPending(true);setError('');
-  try{if(onEquipConfirmed){if(await onEquipConfirmed(id)!==true)setError('Equipment not saved. Try again.');else setMessage('Equipped');}else onEquip(id);}
+  try{if(onEquipConfirmed){if(await onEquipConfirmed(id)!==true)setError('Equipment not saved. Try again.');else{setMessage('Equipped');afterSave?.();}}else onEquip(id);}
   catch{setError('Equipment not saved. Try again.');}finally{pendingRef.current=false;setPending(false);}
  }
  async function upgrade(id:ModelId){
@@ -168,6 +168,10 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
      const p=manualMergeProgress(archive,selected,visibleCases),stats=points(selected,p.level),oldId=archive.equipped[selectedModel.slot],worn=oldId===selected,old=oldId&&!worn?points(oldId,manualMergeProgress(archive,oldId,visibleCases).level):undefined;
      const gain=!old||axes.some(a=>stats[a]>old[a]),loss=Boolean(old&&axes.some(a=>stats[a]<old[a]));
      const premium=archive.rarityPoolV1===7;
+     // The result's already-verified setup must be returnable from its comparison,
+     // not hidden behind the dialog. Browsing another model preserves ordinary behavior.
+     const direct=premium&&ownedSelected&&returnMatch&&(review?.model===selected||Boolean(caseReturn&&receipt))?returnMatch:undefined;
+     const returnSetup=(keyboard:boolean)=>{if(!direct||disabled)return;close();direct.open(keyboard);};
      const next=premium&&p.level<5?points(selected,(p.level+1) as 2|3|4|5):undefined;
      const nextGains=next?axes.filter(a=>next[a]!==stats[a]):[];
      return <><div className="rk-hero" data-rarity={selectedModel.rarity}>
@@ -186,10 +190,16 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
       {ownedSelected&&<div className="rk-copy" data-ready={p.ready||undefined}><span>{premium&&p.level<5&&<ChevronsUp size={18} aria-hidden="true"/>}{p.level===5?'Maximum level V':'Next level '+ROMAN[p.level+1]}</span><b>{p.level===5?p.copies+' extra copies':p.copies+'/'+p.next+' copies'}</b>{p.level<5&&<progress max={p.next} value={Math.min(p.copies,p.next)} aria-label="Exact copies toward upgrade"/>}{premium&&next&&nextGains.length>0&&<div className="rk-next-gains"><span>Next upgrade</span>{nextGains.map(a=>{const Icon=STAT_VISUAL[a].Icon;const change=next[a]-stats[a];return <strong key={a} data-gain={Math.sign(change)}><Icon size={15} aria-hidden="true"/>{change>0?'+':''}{change} {capital(a)}</strong>;})}</div>}</div>}
       {message&&<p className="rk-success" role="status">{premium&&<Check size={19} aria-hidden="true"/>}{message}</p>}{error&&<p role="alert">{error}</p>}
       {ownedSelected&&p.ready&&<button className="rk-primary" data-testid="rk-upgrade" type="button" disabled={disabled||pending||!onClaim} onClick={()=>void upgrade(selected)}>Upgrade {ROMAN[p.level+1]}</button>}
-      {ownedSelected&&!worn&&<>{loss&&<p className="rk-note">{gain?'A different play style, with gains and trade-offs.':'Your equipped item is at least as strong in every stat.'}</p>}<div className="rk-actions">
-      {(!gain||loss)&&<button type="button" className={!gain?'rk-primary':'rk-secondary'} onClick={close}>Keep current</button>}
-      <button type="button" data-testid="rk-equip" className={gain&&!loss&&!p.ready?'rk-primary':'rk-secondary'} disabled={disabled||pending} onClick={()=>void fit(selected)}>{gain?'Equip':'Equip anyway'}</button>
+      {ownedSelected&&!worn&&<>{(loss||direct)&&<p className="rk-note rk-setup-note">{direct
+        ? <>{loss&&(gain?'Trade-off · ':'Current kit at least as strong · ')}Next: <strong>{direct.rival}</strong></>
+        : gain?'A different play style, with gains and trade-offs.':'Your equipped item is at least as strong in every stat.'}</p>}<div className="rk-actions">
+      {(!gain||loss||direct)&&<button type="button" className={!gain?'rk-primary':'rk-secondary'} data-testid={direct?'rk-keep-setup':undefined} disabled={direct&&(disabled||pending)||undefined}
+        aria-label={direct?`Keep current kit and return to ${direct.rival} setup`:undefined} onClick={event=>direct?returnSetup(event.detail===0):close()}>{direct?'Keep & setup':'Keep current'}</button>}
+      <button type="button" data-testid="rk-equip" className={gain&&!loss&&!p.ready?'rk-primary':'rk-secondary'} disabled={disabled||pending}
+        aria-label={direct&&onEquipConfirmed?`${gain?'Equip':'Equip anyway'} and return to ${direct.rival} setup`:undefined}
+        onClick={event=>{const keyboard=event.detail===0;void fit(selected,direct&&onEquipConfirmed?()=>returnSetup(keyboard):undefined);}}>{direct&&onEquipConfirmed?'Equip & setup':gain?'Equip':'Equip anyway'}</button>
       </div></>}
+      {direct&&worn&&<button type="button" className="rk-secondary" data-testid="rk-worn-setup" disabled={disabled||pending} onClick={event=>returnSetup(event.detail===0)}>Match setup · {direct.rival}</button>}
       {targeting&&!receipt&&ownedSelected&&p.level<5&&!rarityTargetInfo(archive,selected,visibleCases)?.active&&<button type="button" className="rk-secondary" data-testid="rk-target-from-detail" disabled={disabled||pending||!onRarityTarget} onClick={()=>void chooseTarget(selected)}>Make favorite</button>}
       {premium&&<details className="rk-target-rules rk-meaning"><summary><CircleHelp size={19} aria-hidden="true"/>What do these stats do?</summary><div className="rk-stat-help">{V5_AXES.map(a=>{const {Icon,meaning}=STAT_VISUAL[a];return <div key={a} data-stat={a}><Icon size={23} aria-hidden="true"/><span><strong>{capital(a)}</strong><small>{meaning}</small></span></div>;})}</div><p className="rk-note">Training and gear improve match stats. Only your base athlete stats unlock techniques.</p></details>}
      </>;

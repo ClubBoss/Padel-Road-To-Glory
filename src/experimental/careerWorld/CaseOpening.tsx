@@ -162,7 +162,7 @@ export function CaseOpening({ receipt, state, onWear, onClose, onNext, remaining
         })()}
         {summary && rows.length > 1 && fit === 'equip' && <button type="button" className="x2-btn is-small" disabled={disabled||wearing} aria-label={`Wear it: ${archiveModelName(en, draw.id, true)}`} onClick={() => wearOne(draw.id)}>Wear it</button>}
       </li>;
-  return <dialog ref={box} className={`cw-case x2-r-${rank}`} data-testid="cw-case" data-court-noir-reveal={courtNoir || undefined} data-open={open || undefined} data-step={step} data-page={open ? page.kind : 'opening'} aria-label={open ? 'Case rewards' : 'Opening the case'} onCancel={e => { e.preventDefault(); close(); }} onClick={advance}>
+  return <dialog ref={box} className={`cw-case x2-r-${rank}`} data-testid="cw-case" data-court-noir-reveal={courtNoir || undefined} data-v7-single-prize={archive?.rarityPoolV1===7&&rows.length===1&&!rows[0]!.draw.duplicate||undefined} data-open={open || undefined} data-step={step} data-page={open ? page.kind : 'opening'} aria-label={open ? 'Case rewards' : 'Opening the case'} onCancel={e => { e.preventDefault(); close(); }} onClick={advance}>
     <div className="cw-case-preload" aria-hidden="true">{receipt.draws.map((draw, index) => <CollectionItemArt key={index} id={draw.id} />)}</div>
     <header className="cw-reveal-heading">
       <small>{!open ? 'Earned case' : summary ? 'Case rewards' : `Reward ${pageIndex + 1} of ${pages.length - 1}`}</small>
