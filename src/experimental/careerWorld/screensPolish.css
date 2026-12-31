@@ -1561,3 +1561,74 @@
     padding-block: 1px;
   }
 }
+
+/* S35 Fit kit: remove outer nested .x2-card chrome inside the Kit & upgrades
+   modal sheet and align Starter vs Owned item cards. Preserve disabled Apply contrast. */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-workshop-panel > section.x2-card[data-testid='wx-kit-fitting'] {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  gap: 10px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-workshop-panel .cw-fit-slot .cw-pick {
+  align-items: stretch;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .cn-workshop-panel .cw-fit-slot .cn-fit-current {
+  height: 100%;
+  box-sizing: border-box;
+  border-radius: 13px;
+  border: 1px solid rgba(143, 224, 200, .38);
+  background: linear-gradient(180deg, rgba(28, 49, 55, .86), rgba(16, 30, 36, .94));
+}
+/* S32 Older Series Quote: flatten nested quote card chrome and keep both Buy &
+   Keep buttons cleanly above the fold on 320x568 without half-sliced peeks. */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-cn-past-case] [data-testid='wx-past-series-quote'] {
+  padding: 2px 0 4px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-cn-past-case] [data-testid='wx-past-series-buy'] {
+  font-size: 14px;
+  line-height: 1.15;
+  padding-inline: 10px;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete] [data-cn-past-case] [data-testid='wx-past-series-keep'] {
+  font-size: 13.5px;
+  color: #c2d6dc;
+  background: rgba(18, 34, 40, .72);
+  border-color: rgba(146, 184, 192, .28);
+}
+
+/* S37 Ordinary Training: replace bulky olive skill-point banner with a compact
+   secondary chip so "Train with Sofia" stays the unmistakable single hero CTA. */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-court-noir-athlete][data-athlete-tab='training'] [data-testid='pv-review-points'] {
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 11px;
+  border: 1px solid rgba(241, 212, 119, .36);
+  background: rgba(241, 212, 119, .09);
+  color: #f5df9c;
+  font-size: 13.5px;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+/* S46 Technique Guide: make Auto/Manual rows clearly informational callouts
+   (no button-like full border) so Profile > stands out as the sole action. */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .r8-guide .cn-guide-mode {
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 0;
+  border-inline-start: 3px solid #8fe0c8;
+  border-radius: 8px;
+  background: rgba(16, 31, 37, .62);
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .r8-guide .cn-guide-mode.is-manual {
+  border-inline-start-color: #f1d477;
+}
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] .r8-guide .cn-guide-steps li {
+  border-color: rgba(146, 184, 192, .2);
+  background: rgba(16, 31, 37, .74);
+}

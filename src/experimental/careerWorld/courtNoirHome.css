@@ -1939,3 +1939,68 @@
   dialog[data-testid="cn-home-activities-sheet"] dialog[data-testid="cw-story-sheet"][open] {
   visibility: visible;
 }
+
+/* S09 Invest: one unmistakable warm-gold primary CTA on the best affordable
+   option; demote unaffordable/goal chips so they never compete as buttons;
+   quiet the redundant cash-header row. */
+.x2[data-court-noir] #court-noir-home .cn-invest > header {
+  padding-bottom: 2px;
+  font-size: 12.5px;
+  color: var(--cn-muted, #9fb7bf);
+}
+.x2[data-court-noir] #court-noir-home .cn-invest .cw-spend {
+  display: grid;
+  gap: 8px;
+}
+.x2[data-court-noir] #court-noir-home .cn-invest .cw-spend li[data-best] button:not(:disabled) {
+  border-color: rgba(241, 212, 119, .62);
+  background: linear-gradient(155deg, rgba(50, 72, 66, .95), rgba(20, 36, 42, .98));
+  box-shadow: inset 0 1px 0 rgba(255, 245, 204, .14), 0 4px 14px rgba(0, 0, 0, .28);
+}
+.x2[data-court-noir] #court-noir-home .cn-invest .cw-spend li[data-best] button:not(:disabled) > b {
+  border: 1px solid rgba(255, 241, 186, .58);
+  background: linear-gradient(175deg, #f6dfa0, var(--cn-gold-deep, #d6ac4f));
+  color: #16241d;
+  box-shadow: inset 0 1px 0 rgba(255, 248, 214, .7), 0 2px 0 #977131;
+  font-weight: 800;
+}
+.x2[data-court-noir] #court-noir-home .cn-invest .cw-spend li[data-best] button:not(:disabled) > b > small {
+  color: #293829;
+  font-weight: 750;
+}
+.x2[data-court-noir] #court-noir-home .cn-invest .cw-spend li:not([data-best]) button:disabled > b {
+  border-color: rgba(140, 174, 168, .2);
+  background: rgba(12, 23, 28, .62);
+  box-shadow: none;
+  color: #b7c9ce;
+}
+.x2[data-court-noir] #court-noir-home .cn-invest .cw-spend li:not([data-best]) button:disabled > b > small {
+  color: #8ea6ae;
+}
+
+/* S13 Home Goals: single primary gold CTA ("Prepare title set"); demote
+   secondary Career goal link and remove cryptic unlabeled fame dots when the
+   ring + numeric counter (e.g. 6 / 26) already communicate progress. */
+.x2[data-court-noir] #court-noir-home#court-noir-home .cw-goals[data-noir] .cn-home-choose-goal {
+  color: #9ed2c4;
+  border: 1px solid rgba(143, 224, 200, .22);
+  border-radius: 11px;
+  background: rgba(18, 34, 40, .55);
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.x2[data-court-noir] #court-noir-home [data-testid='career-reputation'] .cw-emblem .cw-pips {
+  display: none;
+}
+.x2[data-court-noir] #court-noir-home [data-testid='career-reputation'] .cw-emblem > div {
+  gap: 2px;
+}
+.x2[data-court-noir] #court-noir-home [data-testid='career-reputation'] .cw-emblem > div > small {
+  font-size: 13px;
+  font-weight: 700;
+  color: #9fe0cc;
+}
+.x2[data-court-noir] #court-noir-home [data-testid='career-reputation'] .cw-awards {
+  min-width: 44px;
+  min-height: 44px;
+}

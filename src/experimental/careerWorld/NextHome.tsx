@@ -56,7 +56,7 @@ export function NextHome({ noir = false, state, inc, spend, act, disabled = fals
         : <button type="button" className="x2-cta is-block" disabled>{plan && 'short' in plan ? `Save ${amount(plan.short)} more` : 'Gym unavailable'}</button>}
     {noir && fund && <div className="cw-next-receipt" data-testid="cw-next-after">
       <p className="cw-next-after">After this: <b>{training+fund.levels} of {total}</b> upgrades · <b>{amount(cash-fund.cost)}</b> cash left</p>
-      <p className="cw-next-choice">Gold previews your purchase. Or save {amount(cash)}.</p>
+      <p className="cw-next-choice">Or save {amount(cash)} for now.</p>
     </div>}
     {noir && !fund && plan && 'short' in plan && <p className="cw-next-after">Next station level costs {amount(cash+plan.short)} (you have {amount(cash)}).</p>}
     {!noir && <p className="cw-next-left"><Clock3 size={15} aria-hidden="true" /><span>{move === null ? `${amount(spend.cents)} left to pay in all` : `Price ${amount(move)}`}{spend.after && cash < spend.cents ? `, ${spend.after[0].replace(/^A/, 'a')}` : ''}.{!noir && ' Nothing you have bought is lost.'}</span></p>}
