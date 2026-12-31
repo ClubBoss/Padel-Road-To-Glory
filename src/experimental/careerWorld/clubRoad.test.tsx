@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { ReturnSummaryCard } from '../waveX2/ReturnSummaryCard';
 import { NextClubCard, PairStyle, ResultRoad, RoadPips } from './ClubRoad';
+import { WinPrize } from './WinPrize';
 import { freshWorldBlock, type RivalMemory, type SetFact } from './model';
 import { clubRoad, nextClub, triesOf } from './roadToTitle';
 
@@ -78,6 +79,25 @@ it('separates filled title progress from actual title eligibility in the compact
   expect(gatedWins).not.toContain('data-open');
 });
 
+it('retains filled result progress but never calls a blocked title open or zero wins away', () => {
+  const rating = { points: 8, of: 8, open: true };
+  const road = { club: 1, wins: 2, needed: 2, open: false, champion: 'Camila & Diego', fresh: false, lost: false, title: false, rating };
+  const locked = renderToStaticMarkup(<ResultRoad road={road} />);
+  expect(locked).toContain('Title locked');
+  expect(locked).toContain('Club rating 8/8');
+  expect(locked).toContain('title entry locked');
+  expect(locked).not.toContain('title set open');
+  expect(locked).not.toContain('0 wins');
+  expect(locked).not.toContain('data-open');
+  const open = renderToStaticMarkup(<ResultRoad road={{ ...road, open: true }} />);
+  expect(open).toContain('Title set is open');
+  expect(open).toContain('data-open="true"');
+  expect(open).not.toContain('Title locked');
+  const legacy = renderToStaticMarkup(<ResultRoad road={{ ...road, rating: undefined }} />);
+  expect(legacy).toContain('Title locked');
+  expect(legacy).not.toContain('1 win to the title set');
+});
+
 it('keeps Repeat in the short return card without a second Play', () => {
   const html = renderToStaticMarkup(<ReturnSummaryCard compact awayMs={20 * 3_600_000} lines={[{ id: 'income', en: 'Earned while away: $24', ru: '' },{id:'fans', en:'144 new fans', ru:''}]} collectable={5_000} onCollect={() => {}} onPlay={() => {}}
     onRepeat={{ label: 'Control · 1 min', run: () => {} }} onClose={() => {}} t={en => en} ru={false} />);
@@ -98,4 +118,17 @@ it('says after a loss what the rematch pays, in the place of the consolation lin
   const r = clubRoad(at({ localWins: 1 }).state, at({ localWins: 1 }).world, set('Mia & Leo', false))!;
   const plain = renderToStaticMarkup(<ResultRoad road={r} />), back = renderToStaticMarkup(<ResultRoad road={r} back={{ cents: 240, about: false, gear: true, rating: 6 }} />);
   expect(plain).not.toContain('cr-back'); expect(back).toContain('A win pays'); expect(back).toContain('For a win: $2.40 and a case, club rating +6');
+});
+
+it('shows the full daily case allowance only on an opted-in prize while preserving the actual milestone case', () => {
+  const ordinary = { cents: 6800, about: false, gear: false };
+  const cap = renderToStaticMarkup(<WinPrize prize={ordinary} dailyCap={5} />);
+  expect(cap).toContain('Cases 5/5');
+  expect(cap).toContain('Daily cases 5/5 used');
+  expect(cap).not.toContain('and a case');
+  expect(cap).not.toContain('milestone case still available');
+  const milestone = renderToStaticMarkup(<WinPrize prize={{ ...ordinary, gear: true }} dailyCap={5} />);
+  expect(milestone).toContain('Daily 5/5 · milestone');
+  expect(milestone).toContain('and a case; Daily cases 5/5 used; milestone case still available');
+  expect(renderToStaticMarkup(<WinPrize prize={ordinary} />)).not.toContain('cw-daily-cap');
 });
