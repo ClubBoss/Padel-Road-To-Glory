@@ -43,10 +43,11 @@ export function ListShelf({ state, world, onGo }: { state: DeltaState; world: Wo
     {next && <div className="cw-list-milestone" data-testid="cw-list-milestone"><img src="/assets/career-art/awards/arena.webp" alt="" width={24} height={24} decoding="async" /><span>{`Next milestone: ${mark === of ? 'finish round' : `${mark} pairs`}`}</span><b>{`${mark - beaten} left`}</b></div>}
     {reached.size > 0 && <small className="cw-list-mark" data-testid="cw-list-towns">Pairs beaten from <b className="x2-num">{reached.size}</b> of {towns.size} towns this round.</small>}
     {next ? <><ul data-testid="cw-list-ahead">{ahead.map(r => <Row key={r.pair.id} row={r} next={r.pair.id === next.pair.id} onHistory={opens(r)} />)}</ul>
-      <small className="cw-list-mark">After a set that does not beat them, another of the three comes first.</small>
+      <small className="cw-list-mark">Not beaten? Another pair rotates in.</small>
 </> : <small className="cw-list-mark">Every pair is beaten</small>}
-    {round === 1 && <small className="cw-list-mark" data-testid="cw-list-taken"><b className="x2-num">{games}</b> of {of * PAIR_GAMES} games taken off them. A lost set counts too.</small>}
-    <details><summary>Whole list <ChevronRight size={18} aria-hidden="true" /></summary>{tens.map((group, i) => <details key={i}><summary><Faces name={group[0]!.pair.name} /><span>{`Pairs ${group[0]!.no}–${group.at(-1)!.no}`}</span><b className="x2-num">{group.filter(r => r.beaten).length}/{group.length}</b><ChevronRight size={16} aria-hidden="true" /></summary>
+    <details data-testid="cw-list-whole"><summary>Whole list <ChevronRight size={18} aria-hidden="true" /></summary>
+      {round === 1 && <small className="cw-list-mark cw-list-detail" data-testid="cw-list-taken"><b className="x2-num">{games}</b> of {of * PAIR_GAMES} games taken off them. A lost set counts too.</small>}
+      {tens.map((group, i) => <details key={i}><summary><Faces name={group[0]!.pair.name} /><span>{`Pairs ${group[0]!.no}–${group.at(-1)!.no}`}</span><b className="x2-num">{group.filter(r => r.beaten).length}/{group.length}</b><ChevronRight size={16} aria-hidden="true" /></summary>
       <ul>{group.map(r => <Row key={r.pair.id} row={r} next={r.pair.id === next?.pair.id} onHistory={opens(r)} />)}</ul></details>)}</details>
     {history.page}
   </section>;

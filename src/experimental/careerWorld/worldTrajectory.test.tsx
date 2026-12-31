@@ -61,3 +61,12 @@ it('shows all three rounds and cumulative mastery, not just the current round co
   expect(shelf).toContain('Round 3:');
   expect(shelf).toContain('0/243');
 });
+
+
+it('keeps detailed game progress in the expanded whole list rather than crowding its entry',()=>{
+  const shelf=markup(<ListShelf state={state} world={world}/>);
+  const whole=shelf.indexOf('data-testid="cw-list-whole"'),detail=shelf.indexOf('data-testid="cw-list-taken"');
+  expect(whole).toBeGreaterThan(0);
+  expect(detail).toBeGreaterThan(whole);
+  expect(shelf).toContain('A lost set counts too.');
+});
