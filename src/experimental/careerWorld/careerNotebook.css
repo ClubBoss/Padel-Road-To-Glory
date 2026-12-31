@@ -27,3 +27,52 @@
 .x2 .cn-contacts li[data-history]{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:4px}
 .x2 .cn-contacts li>button.cn-history-mark{display:grid;place-items:center;grid-template-columns:none;width:44px;padding:0;color:#d5e4ea}
 .x2 .cn-matchup .cn-history{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:1px solid #385054;border-radius:10px;background:transparent;color:inherit;font:600 14px var(--x2-body);text-transform:none;letter-spacing:normal;cursor:pointer}
+
+/* The remembered-rival spotlight now contains real speech and a history
+ * action. On short narrow phones keep both original actions in view without
+ * losing the record, style, voice or any of the mastery facts. */
+@media (max-width: 350px) and (max-height: 600px) and (orientation: portrait) {
+  .x2[data-court-noir] .cn-booklet .cn-matchup:has(> .cn-history):has(> [data-testid='cn-rival-prepare']) {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 4px 5px;
+    padding: 8px 10px;
+  }
+  .x2[data-court-noir] .cn-matchup:has(> .cn-history):has(> [data-testid='cn-rival-prepare']) > * {
+    grid-column: 1 / -1;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-matchup:has(> .cn-history) .cn-matchup-kicker {
+    gap: 3px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-matchup:has(> .cn-history) .cn-matchup-kicker > small {
+    letter-spacing: .015em;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-matchup:has(> .cn-history) .cn-rival-style-pill {
+    padding: 2px 5px;
+  }
+  .x2[data-court-noir] .cn-matchup:has(> .cn-history) .cn-rival-record {
+    padding-block: 6px;
+    gap: 4px;
+  }
+  .x2[data-court-noir] .cn-matchup:has(> .cn-history) .cn-rival-progress {
+    gap: 4px;
+  }
+  .x2[data-court-noir] .cn-matchup:has(> .cn-history) .cn-rival-progress li {
+    padding-block: 5px;
+  }
+  .x2[data-court-noir] .cn-matchup:has(> .cn-history) > [data-testid='cn-rival-prepare'] {
+    grid-column: 1;
+    min-width: 0;
+    padding-inline: 6px;
+    font-size: 14px;
+  }
+  .x2[data-court-noir] .cn-matchup:has(> [data-testid='cn-rival-prepare']) > .cn-history {
+    grid-column: 2;
+    min-width: 0;
+    padding: 3px 5px;
+    gap: 4px;
+    font-size: 13px;
+    line-height: 1.15;
+    text-align: center;
+  }
+  .x2[data-court-noir] .cn-matchup:has(> [data-testid='cn-rival-prepare']) > .cn-history > svg { flex: none; }
+}
