@@ -81,3 +81,12 @@
 .cd-admission > span { display:grid; gap:1px; justify-items:end; }
 .cd-admission > span > small { font-size:12px; line-height:1.1; }
 .cd-admission > span > b { font-size:13px; color:#f1d477; white-space:nowrap; }
+
+.cd-draw > header > h3 > .cd-school { display:block; margin-top:2px; color:#bcd3ce; font:600 12px/1.05 system-ui; }
+.cd-record.cd-fresh > b { font-size:12px; color:#9adcb9; text-align:right; }
+/* On the short 320 phone keep the existing goal action clear of the fixed dock,
+   even when the long champion name wraps after a losing run. Chapter links stay 44px. */
+@media (max-width:350px) and (max-height:620px) {
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world][data-alpha-art] [data-testid='wx-career-hub'] [data-testid='cw-career-road'][data-drawn],
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world][data-alpha-art] [data-testid='wx-career-hub']:has([data-testid='cw-career-deck'] .cw-launch-row > button:nth-child(5)) [data-testid='cw-career-road'][data-drawn] { height:130px; }
+}

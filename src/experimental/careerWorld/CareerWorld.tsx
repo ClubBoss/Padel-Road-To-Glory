@@ -896,9 +896,12 @@ export function CareerWorldPanel({ up, courtNoir = false, extra = [], onResume, 
   const long = useLongTerm();
   if (!inc?.world || !careerView(state, inc)) return null;
   const club = courtNoir && !ru && !disabled ? clubDraw(state, inc.world, inc) : undefined;
-  const draw = club && <ClubDraw draw={club} up={next && clubStep(next) ? up : undefined} since={sinceLastTry(state, inc.world, rpg)} onClub={openClubRivals}
+  const draw = club && <ClubDraw school={mentorsOpen ? clubMentor(club.club,false)?.school : undefined} draw={club} up={next && clubStep(next) ? up : undefined} since={sinceLastTry(state, inc.world, rpg)} onClub={openClubRivals}
     onPick={onAlbum && ((choice, keyboard) => onAlbum({ id: 'club-draw', term: 'season', route: 'match', choice, have: club.wins, need: club.needed, title: [club.name, club.name] }, keyboard))} />;
   const side = courtNoir && !ru && career?.sources?.road ? sideRoad(state, inc.world, career.sources.road, next) : undefined;
+  // Name the existing doorway after the Crown instead of adding another navigation row.
+  const worldReached = courtNoir && !ru && state.cleared>=FRONTIERS.length;
+  const panels = worldReached ? extra.map(c=>c.id==='pairs'?{...c,label:'World rivals'}:c) : extra;
   return <>{life && <CareerRoad {...life} state={state} inc={inc} ru={ru} courtNoir={courtNoir} drawn={Boolean(draw)} />}<div className={life && 'cw-road-goal'}><CareerGoal side={side} onSide={disabled ? undefined : onAlbum} draw={draw} courtNoir={courtNoir} onResume={onResume} state={state} inc={inc} act={act} career={career} disabled={disabled} next={next} onNext={disabled ? undefined : onNext} t={t} ru={ru} /></div>
     {strip}
     <Deck sheet id="cw-career-deck" label={t('Career', 'Карьера')} cards={[
@@ -910,6 +913,6 @@ export function CareerWorldPanel({ up, courtNoir = false, extra = [], onResume, 
         panel: <Fold id="cw-numbers" open icon={<Medal size={20} aria-hidden="true" />} title={t('Career in numbers', 'Карьера в цифрах')}><CareerNumbers notebook={courtNoir && !ru} state={state} rpg={rpg} t={t} ru={ru} /></Fold> },
       { id: 'album', label: t('Album', 'Летопись'), icon: Images, off: !inc.career?.log.length && !chronicle(inc.world, []).length,
         panel: <Chronicle notebook={courtNoir&&!ru} inc={inc} album={{ state, season, record, onNext: disabled ? undefined : onAlbum }} t={t} ru={ru} /> },
-      ...extra,
+      ...panels,
     ]} /></>;
 }

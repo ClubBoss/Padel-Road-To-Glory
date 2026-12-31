@@ -76,3 +76,9 @@
   }
   .x2[data-court-noir] .cn-matchup:has(> [data-testid='cn-rival-prepare']) > .cn-history > svg { flex: none; }
 }
+
+.cn-title-rivals > summary > span { display:flex; align-items:center; gap:7px; }
+.cn-title-rivals > summary > span > svg { color:#edcb78; flex:none; }
+.cn-title-rivals > summary > small { margin-left:auto; color:#bdd1cd; }
+.cn-title-rivals .cn-contacts li > button { min-height:52px; }
+.cn-title-rivals [data-title-earned] { color:#a4dfbd; }

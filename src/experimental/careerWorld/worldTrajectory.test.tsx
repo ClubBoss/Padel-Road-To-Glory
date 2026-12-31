@@ -52,3 +52,12 @@ describe('Career World trajectory, controlled presentation fixtures',()=>{
     expect(shelf).toContain('Win with Aggression or Defence');
   });
 });
+
+it('shows all three rounds and cumulative mastery, not just the current round count',()=>{
+  const shelf=markup(<ListShelf state={state} world={world}/>);
+  expect(shelf).toContain('data-testid="cw-list-rounds"');
+  expect(shelf).toContain('Round 1:');
+  expect(shelf).toContain('Round 2:');
+  expect(shelf).toContain('Round 3:');
+  expect(shelf).toContain('0/243');
+});

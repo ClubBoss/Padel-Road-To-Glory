@@ -2,7 +2,7 @@ import './rivalBook.css';
 import './careerNotebook.css';
 import { recordedSets } from '../livingWorld7/worldModel';
 import { useState } from 'react';
-import { ChevronRight, ChevronsUp, Equal, History, Lock, Shield, Sparkles, type LucideIcon } from 'lucide-react';
+import { ChevronRight, ChevronsUp, Equal, History, Lock, Shield, Sparkles, Trophy, type LucideIcon } from 'lucide-react';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
 import { CrownShelf } from './CrownCard';
@@ -16,6 +16,12 @@ import { useRivalPage } from './RivalHistoryPage';
 import { WORLD_PLAN } from './planNames';
 import { rivalBook, STARS, starsOf, type StarId, type BookPair } from './rivalStars';
 import { rivalRecordSummary, rivalTendency } from './matchupScout';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
+import { rivalShown } from './rivalIdentity';
+import { venueName } from '../waveX2/waveX2Model';
+import { titleArt } from './titleStake';
+import { AlbumPage } from './Album';
+import { titlePage } from './albumPage';
 import type { RivalMemory, WorldBlock } from './model';
 
 const MARK: Readonly<Record<StarId, readonly [LucideIcon, string]>> = { balanced: [Equal, WORLD_PLAN.balanced[0]], net_pressure: [ChevronsUp, WORLD_PLAN.net_pressure[0]], patient_defense: [Shield, WORLD_PLAN.patient_defense[0]], clean: [Sparkles, '4:0'] };
@@ -31,12 +37,12 @@ function Faces({name}:{name:string}) {
   return <span className="cw-book-faces" aria-hidden="true">{[false,true].map(second=>{const url=pairFace(name,second);return url?<img key={String(second)} src={url} alt="" decoding="async" />:null;})}</span>;
 }
 /**
- * Choose only between already legal invitations. A run of defeats comes first, then the unfinished rivalry that has waited longest,
- * so the book does not keep proposing the pair that was just played.
+ * Choose only between already legal invitations. A fresh opponent comes first, then an unfinished losing rivalry or the pair
+ * that has waited longest. The book offers variety without silently changing Match's scheduled pair.
  */
 export function featuredRival(world: WorldBlock, book: readonly BookPair[]): BookPair | undefined {
   const get = (name:string) => Object.hasOwn(world.rivals,name)?world.rivals[name]:undefined;
-  const priority=(p:BookPair)=>p.stars.length===STARS.length?3:(get(p.name)?.run??0)<=-2?0:p.met?1:2;
+  const priority=(p:BookPair)=>p.stars.length===STARS.length?3:!p.met?0:(get(p.name)?.run??0)<=-2?1:2;
   // A pair known only from the older head-to-head has no set number here, so it counts as the longest wait.
   const lead=book.filter(p=>p.go).sort((a,b)=>priority(a)-priority(b)||(get(a.name)?.last[0]??0)-(get(b.name)?.last[0]??0))[0];
   return lead??[...book].filter(p=>get(p.name)).sort((a,b)=>get(b.name)!.last[0]-get(a.name)!.last[0])[0];
@@ -46,6 +52,28 @@ export function clubGroups(state: DeltaState, book: readonly BookPair[]): readon
   const groups = new Map<number | undefined, BookPair[]>();
   for (const pair of book) { const club = pairClub(state, pair.name); groups.set(club, [...(groups.get(club) ?? []), pair]); }
   return [...groups].sort((a, b) => (b[0] ?? -1) - (a[0] ?? -1)).map(([club, pairs]) => ({ ...(club === undefined ? {} : { club }), pairs }));
+}
+/** Title rivals are not ordinary book stars. Keep them in a separate earned history rather than making
+ * an old champion appear playable or adding artificial mastery points. */
+export function TitleRivals({state,world,onGo}:Pick<BookProps,'state'|'world'|'onGo'>) {
+  const history = useRivalPage(state,world,onGo);
+  const [selected,setSelected] = useState<{id:string; opener: HTMLButtonElement}>();
+  const rows=FRONTIERS.slice(0,state.cleared+1).flatMap(f=>{
+    const id=`club-${f.index}`, title=world.titles.find(t=>t[0]===id), key=title?.[2]??f.champion.name;
+    const memory=Object.hasOwn(world.rivals,key)?world.rivals[key]:undefined;
+    return title||memory||f.index<state.cleared?[{id,club:f.index,name:title||memory?rivalShown(key):venueName(f.name,false),key,memory,title,earned:f.index<state.cleared}]:[];
+  });
+  if(!rows.length)return null;
+  return <details className="cn-book-fold cn-title-rivals" data-testid="cn-title-rivals">
+    <summary><span><Trophy size={17} aria-hidden="true"/> Title rivals</span><small>{rows.length}</small></summary>
+    <ul className="cn-contacts">{rows.map(row=>{
+      const last=row.memory?.last, score=row.title?`Title won ${row.title[3]}:${row.title[4]}`:row.earned?'Title earned · score not recorded':last?`Last set · ${last[1]?'Won':'Lost'} ${last[2]}:${last[3]}`:'Title earned';
+      return <li key={row.id}><button type="button" aria-haspopup="dialog" data-testid={`cn-title-rival-${row.club}`} aria-label={`History of ${venueName(FRONTIERS[row.club]!.name,false)} title rivals: ${row.name}`} onClick={e=>row.memory?history.open(row.key,e.currentTarget):setSelected({id:row.id,opener:e.currentTarget})}>
+        <span className="cn-title-rival-art">{row.title||row.memory?<Faces name={row.name}/>:<img src={titleArt(row.id)} alt="" width={40} height={40}/>}</span><span><strong>{row.name}</strong>{(row.title||row.memory)&&<small>{venueName(FRONTIERS[row.club]!.name,false)}</small>}<small data-title-earned={row.earned||undefined}>{score}</small></span><History size={18} aria-hidden="true"/>
+      </button></li>;
+    })}</ul>
+    {history.page}{selected&&<AlbumPage key={selected.id} page={titlePage(selected.id,{state,world})} art={<img src={titleArt(selected.id)} alt=""/>} state={state} world={world} returnFocus={selected.opener} onClose={()=>setSelected(undefined)} ru={false}/>}
+  </details>;
 }
 function MatchNotebook({state,world,onGo,book}:BookProps & {book:readonly BookPair[]}) {
   const get = (name:string) => Object.hasOwn(world.rivals,name)?world.rivals[name]:undefined;
@@ -63,6 +91,7 @@ function MatchNotebook({state,world,onGo,book}:BookProps & {book:readonly BookPa
   const detail=(p:BookPair)=>{const m=get(p.name),rec=rivalRecordSummary(m),all=recordedSets(state,p.name),streak=m&&m.run<=-2?`${-m.run} straight losses${m.near?.[2]!==undefined?` · closest ${m.near[2]}:${m.near[3]}`:''}`:undefined;
     return <li key={p.name}><div className="cn-scout-head"><Faces name={p.name}/><div><strong>{p.name}</strong><span>{[rivalTendency(p.name)?.label,all&&`${all.won}–${all.lost} head-to-head`,rec&&`${rec.won}–${rec.lost} fixed-plan sets`,streak].filter(Boolean).join(' · ') || 'No scouting record'}</span></div></div><RivalStars stars={p.stars}/></li>;};
   return <div className="cn-booklet" data-testid="cw-rival-book">
+    <ListShelf state={state} world={world} onGo={onGo}/>
     {featured&&<article className="cn-matchup" data-testid={`cw-book-${featured.name}`} data-rival-identity={featuredAccent ? featured.name : undefined} style={featuredAccent}>
       <div className="cn-matchup-kicker">
         <small>{!lead?'Latest in this book':featuredRecord || lead.met ? waited>1 ? `Meet again · ${waited} sets ago` : 'Meet again' : 'On the draw'}</small>
@@ -96,8 +125,8 @@ function MatchNotebook({state,world,onGo,book}:BookProps & {book:readonly BookPa
         })}</ul></section>;
     })}</details>}
     {book.length>0&&<details className="cn-book-fold" data-testid="cn-rival-scouting"><summary>Scouting &amp; stars</summary><ul className="cw-book-key">{STARS.map(s=>{const [Icon,name]=MARK[s];return <li key={s}><Icon size={14} aria-hidden="true"/>{name}</li>;})}</ul><ul className="cn-scout-list">{book.map(detail)}</ul></details>}
+    <TitleRivals state={state} world={world} onGo={onGo}/>
     <CrownShelf state={state} world={world}/>
-    <ListShelf state={state} world={world} onGo={onGo}/>
     {history.page}
   </div>;
 }
