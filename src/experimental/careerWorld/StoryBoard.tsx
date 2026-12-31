@@ -12,6 +12,7 @@ import { DeedArt } from './CareerWorld';
 import { lessonById, type Pair } from './lessons';
 import type { Chapter } from './quests';
 import { RivalBook } from './RivalBook';
+import type { ListOffer } from './ListShelf';
 import { rivalBook, starTally } from './rivalStars';
 import { FACE, KIND, part, stage } from './Story';
 import { CHAPTER_CLUB, CHAPTER_FACE, NAMES, PERSON_EVENT_LABELS, type Who } from './storyBeats';
@@ -196,7 +197,7 @@ function Feats({ whole = true, courtNoir = false, shelves, inc, onGo, ru }: { wh
   </div>;
 }
 
-export function StoryBoard({ courtNoir = false, state, inc, cups, chapter, seen, tab, onTab, onScene, onGo, ru }: { courtNoir?: boolean; state: DeltaState; inc: IncState | undefined; cups?: CupProgress; chapter?: Chapter; seen: number; tab: BoardTab; onTab: (tab: BoardTab) => void; onScene: (scene: SceneId) => void; onGo?: Go; ru: boolean }) {
+export function StoryBoard({ courtNoir = false, state, inc, cups, chapter, seen, tab, onTab, onScene, onGo, listOffer, ru }: { courtNoir?: boolean; state: DeltaState; inc: IncState | undefined; cups?: CupProgress; chapter?: Chapter; seen: number; tab: BoardTab; onTab: (tab: BoardTab) => void; onScene: (scene: SceneId) => void; onGo?: Go; listOffer?: ListOffer; ru: boolean }) {
   const tabs = useRef<HTMLDivElement>(null);
   if (!inc?.world) return null;
   const count = storyCount(state, cups), people = peopleOf(state, inc.world), shelves = achievements(state, inc, cups), total = tally(shelves), stars = starTally(rivalBook(state, inc.world));
@@ -214,7 +215,7 @@ export function StoryBoard({ courtNoir = false, state, inc, cups, chapter, seen,
   };
   const page: Readonly<Record<BoardTab, ReactNode>> = {
     chapters: <Chapters notebook={courtNoir&&!ru} inc={inc} count={count} chapter={chapter} seen={seen} onScene={onScene} onGo={onGo} ru={ru} />,
-    rivals: <RivalBook notebook={courtNoir && !ru} state={state} world={inc.world} onGo={onGo} />,
+    rivals: <RivalBook notebook={courtNoir && !ru} state={state} world={inc.world} onGo={onGo} listOffer={listOffer} />,
     people: <People notebook={courtNoir} state={state} inc={inc} onScene={onScene} ru={ru} />, feats: <Feats whole={whole} courtNoir={courtNoir} shelves={shelves} inc={inc} onGo={onGo} ru={ru} /> };
   return <section className="x2-card cw-club-board" data-testid="cw-story-shelf" aria-label={ru ? 'Доска клуба' : 'Club board'}>
     <div className="cw-tabs" data-tabs={TABS.length} role="tablist" aria-label={ru ? 'Доска клуба' : 'Club board'} ref={tabs} onKeyDown={move}>{TABS.map(([id, name, n, fresh]) => <button key={id} type="button" role="tab" id={`cw-tab-${id}`} aria-controls="cw-board-page" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} data-testid={`cw-board-${id}`} data-fresh={fresh || undefined} onClick={() => onTab(id)}><strong>{name[ru ? 1 : 0]}</strong><span className="x2-num">{n}</span></button>)}</div>

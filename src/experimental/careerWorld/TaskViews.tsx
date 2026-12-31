@@ -83,7 +83,14 @@ export function DailyList({ board, canSwap, onSwap, nextTime, action, streak, bo
     {!rows.length && nextTime && <TomorrowLine nextTime={nextTime} />}
     <section ref={weekSection} className="cw-task-week" aria-label="This week">
       <div className="cw-week-head"><BoardArt name="clubs" className="cw-week-art" /><h3>This week<small>{week.done} done</small></h3><small className="cw-week-calendar">{streak ? <span className="cw-active-days" data-testid="cw-return-streak"><b>{streak.current} day streak</b><span>Best {streak.best}</span></span> : nextTime ? <span className="cw-active-days" data-testid="cw-active-days"><b>{nextTime.active}/7 active days</b><span>Mon–Sun · best {nextTime.best}</span></span> : 'Mon–Sun'}</small></div>
-      <ol className="cw-week-marks" aria-label={`${week.done} tasks done this week`}>{WEEK_MARKS.map(mark => <li key={mark} data-done={week.done >= mark || undefined}><b className="x2-num">{week.done >= mark && <Check size={14} strokeWidth={3} aria-hidden="true" />}{mark}</b><small>{bonus&&(week.done<mark||Boolean(bonus.marks&(1<<WEEK_MARKS.indexOf(mark))))?'tasks · +1 PP':'tasks'}</small></li>)}</ol>
+      <ol className="cw-week-marks" data-pp={bonus ? true : undefined} aria-label={`${week.done} tasks done this week`}>{WEEK_MARKS.map((mark, index) => {
+        const reached = week.done >= mark, pays = bonus && (!reached || Boolean(bonus.marks & (1 << index)));
+        return <li key={mark} data-done={reached || undefined}>
+          {bonus ? <><b className="x2-num">{reached && <Check size={14} strokeWidth={3} aria-hidden="true" />}{mark} <small>tasks</small></b>
+            <small className="cw-week-mark-reward">{pays ? <><PadelBallIcon size={13} />+1 PP</> : 'Done'}</small></> :
+            <><b className="x2-num">{reached && <Check size={14} strokeWidth={3} aria-hidden="true" />}{mark}</b><small>tasks</small></>}
+        </li>;
+      })}</ol>
       {nextMark !== undefined && <small className="cw-week-next">{nextMark-week.done} to next mark</small>}
       <div className="cw-week-big" data-testid="cw-week-big" data-done={big || undefined}>
         <span className="cw-task-name">{weekName(week)}<small>{bonus&&(!big||bonus.big)?'Week task · +2 PP':'Week task'}</small></span>

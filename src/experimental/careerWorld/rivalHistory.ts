@@ -56,7 +56,7 @@ export function rivalHistory(name: string, world: WorldBlock): Pick<Page, 'sets'
   // With one set on record every label would be the same set said four times.
   const only = rows.size === 1 && m.first[0] === m.last[0];
   const sets: PageSet[] = [...rows.values()].sort((a, b) => a.set[0] - b.set[0]).map(({ set, labels }) =>
-    ({ label: same(`${only ? 'Only meeting so far' : labels.join(' · ')} · ${setLabel(world, set[0], false)}`), rival: rivalShown(name), score: score(set), won: set[1] === 1 }));
+    { const caption = only ? 'Only meeting so far' : labels.join(' · '), when = setLabel(world, set[0], false); return { label: same(`${caption} · ${when}`), moment: { caption, when }, rival: rivalShown(name), score: score(set), won: set[1] === 1 }; });
   const notes: Pair[] = [];
   if (m.broke) notes.push(same(`You ended ${m.broke[1]} losses in a row (${setLabel(world, m.broke[0], false)})`));
   if (m.run <= -2) notes.push(same(`They have won the last ${-m.run}`));

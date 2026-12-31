@@ -1,5 +1,6 @@
 import { renderToStaticMarkup as markup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { freshArchive } from '../bplus/archive';
 import { createDelta } from '../w19/deltaEngine';
 import { CrownLead } from './CrownCard';
 import { ListShelf } from './ListShelf';
@@ -69,4 +70,21 @@ it('keeps detailed game progress in the expanded whole list rather than crowding
   expect(whole).toBeGreaterThan(0);
   expect(detail).toBeGreaterThan(whole);
   expect(shelf).toContain('A lost set counts too.');
+});
+
+it('offers exactly one direct preparation only for the authoritative v7 list intent',()=>{
+  const v7={...state,archive:{...freshArchive('sport-stable'),rarityPoolV1:7 as const}};
+  const go=()=>{};
+  const before=JSON.stringify({v7,world});
+  const show=(actual?:NextMatch, d= v7, onGo:typeof go|undefined=go)=>markup(<ListShelf state={d} world={world} listOffer={actual} onGo={onGo}/>);
+  const ready=show(intent);
+  expect(ready.match(/data-testid="cw-list-prepare"/g)).toHaveLength(1);
+  expect(ready).toContain('Prepare set against Lara &amp; Teo');
+  expect(show()).not.toContain('cw-list-prepare');
+  expect(show({...intent,list:list.no+1})).not.toContain('cw-list-prepare');
+  expect(show({...intent,call:{...list.pair,id:'n0'}})).not.toContain('cw-list-prepare');
+  expect(show({...intent,rivalName:'Another pair'})).not.toContain('cw-list-prepare');
+  expect(markup(<ListShelf state={v7} world={world} listOffer={intent}/>)).not.toContain('cw-list-prepare');
+  expect(markup(<ListShelf state={state} world={world} listOffer={intent} onGo={go}/>)).not.toContain('cw-list-prepare');
+  expect(JSON.stringify({v7,world})).toBe(before);
 });

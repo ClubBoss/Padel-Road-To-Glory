@@ -148,3 +148,12 @@ describe('one lawful post-Crown road',()=>{
    expect(guide?.brings?.[0]).toContain('revisits do not add');
  });
 });
+
+it('v7 states the actual first win objective and Crown wait, while the previous profile keeps its wording',()=>{
+  const old=d0(),d={...old,archive:{...old.archive!,rarityPoolV1:7 as const}};
+  const w={...freshWorldBlock(d),crown:{n:0,from:d.matchSeq+2,run:0,best:0,met:{}}};
+  const row=listDue(d,w)!;
+  const c={...ctx({access:{open:{ready:false,reason:'defences-required'}},road:{defended:1}}),listOffer:{rivalName:row.pair.name,list:row.no}};
+  expect(roadGuide(d,w,c,'world')?.brings?.[0]).toBe('First win · Crown challenger in 2 sets');
+  expect(roadGuide(old,w,c,'world')?.brings?.[0]).toContain('Pair 1 of 81');
+});

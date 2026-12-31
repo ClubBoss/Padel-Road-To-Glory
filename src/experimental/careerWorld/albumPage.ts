@@ -10,7 +10,7 @@ import type { PairSet, WorldBlock } from './model';
 import { rivalShown } from './rivalIdentity';
 
 /** One set on an album page. `won` is from the player's side. */
-export type PageSet = Readonly<{ label?: Pair; rival: string; score: string; won: boolean }>;
+export type PageSet = Readonly<{ label?: Pair; rival: string; score: string; won: boolean; /** English rival chronology; caption and date are separate for the narrow album. */ moment?: Readonly<{ caption: string; when: string }> }>;
 export type Page = Readonly<{
   id: string; kind: Entry['kind'] | 'pair'; /** Sets won and lost with this partner. */ tally?: readonly [won: number, lost: number]; titles?: readonly string[]; title: Pair; seq?: number;
   rival?: string; /** What the match was played for. */ stakes?: Pair;

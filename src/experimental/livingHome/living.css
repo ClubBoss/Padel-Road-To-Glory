@@ -38,7 +38,8 @@
 .lh-held { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 212, 71, .12); }
 .lh-held button { min-height: 44px; }
 
-@media (max-width: 350px) { .lh-ready > div { gap: 4px; } .x2 .lh-ready > div button { grid-template-columns: 1fr; justify-items: center; row-gap: 3px; text-align: center; } .lh-ready button > i { grid-row: auto; } .lh-ready button strong { max-width: 100%; } }
+@media (min-width: 375px) and (max-width: 430px) { .x2 .lh-ready:not(.lh-match-ready) > div:has(> button[data-testid="lh-ready-wins"]) { grid-template-columns: minmax(0, .9fr) minmax(0, 1.2fr) minmax(0, .9fr); } .x2 .lh-ready:not(.lh-match-ready) > div > button { column-gap: 4px; } }
+@media (max-width: 374px) { .lh-ready > div { gap: 4px; } .x2 .lh-ready > div button { grid-template-columns: 1fr; justify-items: center; row-gap: 3px; text-align: center; } .lh-ready button > i { grid-row: auto; } .lh-ready button strong { max-width: 100%; } }
 
 /* The room */
 .x2.x2.x2[data-career-world] .cw-thing[data-testid="cw-room-train"]:has(.lh-kit) > i { top: 4px; right: 8%; }

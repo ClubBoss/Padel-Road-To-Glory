@@ -6,7 +6,7 @@ import { ChevronRight, ChevronsUp, Equal, History, Lock, Shield, Sparkles, Troph
 import type { DeltaState } from '../w19/deltaEngine';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
 import { CrownShelf } from './CrownCard';
-import { ListShelf } from './ListShelf';
+import { ListShelf, type ListOffer } from './ListShelf';
 import { pairFace } from './pairFace';
 import { RivalVoice, rivalAccent } from './RivalVoice';
 import { rivalEncounter, rivalIdentity } from './rivalPresentation';
@@ -31,7 +31,7 @@ export function RivalStars({ memory, stars = starsOf(memory), fresh = [] }: { me
     return <i key={s} data-star={s} data-won={stars.includes(s) || undefined} data-fresh={fresh.includes(s) || undefined}><Icon size={13} strokeWidth={3} aria-hidden="true" /></i>; })}</span>;
 }
 
-type BookProps = { state: DeltaState; world: WorldBlock; onGo?: (goal: HorizonGoal, keyboard: boolean) => void };
+type BookProps = { state: DeltaState; world: WorldBlock; listOffer?: ListOffer; onGo?: (goal: HorizonGoal, keyboard: boolean) => void };
 const goalFor = (p: BookPair): HorizonGoal | undefined => p.go && ({id:`book-${p.name}`, term:'season', title:[p.name,p.name], have:p.stars.length, need:STARS.length, ...p.go});
 function Faces({name}:{name:string}) {
   return <span className="cw-book-faces" aria-hidden="true">{[false,true].map(second=>{const url=pairFace(name,second);return url?<img key={String(second)} src={url} alt="" decoding="async" />:null;})}</span>;
@@ -75,7 +75,7 @@ export function TitleRivals({state,world,onGo}:Pick<BookProps,'state'|'world'|'o
     {history.page}{selected&&<AlbumPage key={selected.id} page={titlePage(selected.id,{state,world})} art={<img src={titleArt(selected.id)} alt=""/>} state={state} world={world} returnFocus={selected.opener} onClose={()=>setSelected(undefined)} ru={false}/>}
   </details>;
 }
-function MatchNotebook({state,world,onGo,book}:BookProps & {book:readonly BookPair[]}) {
+function MatchNotebook({state,world,onGo,listOffer,book}:BookProps & {book:readonly BookPair[]}) {
   const get = (name:string) => Object.hasOwn(world.rivals,name)?world.rivals[name]:undefined;
   const history = useRivalPage(state, world, onGo);
   const featured=featuredRival(world,book), lead=featured?.go?featured:undefined;
@@ -91,7 +91,7 @@ function MatchNotebook({state,world,onGo,book}:BookProps & {book:readonly BookPa
   const detail=(p:BookPair)=>{const m=get(p.name),rec=rivalRecordSummary(m),all=recordedSets(state,p.name),streak=m&&m.run<=-2?`${-m.run} straight losses${m.near?.[2]!==undefined?` · closest ${m.near[2]}:${m.near[3]}`:''}`:undefined;
     return <li key={p.name}><div className="cn-scout-head"><Faces name={p.name}/><div><strong>{p.name}</strong><span>{[rivalTendency(p.name)?.label,all&&`${all.won}–${all.lost} head-to-head`,rec&&`${rec.won}–${rec.lost} fixed-plan sets`,streak].filter(Boolean).join(' · ') || 'No scouting record'}</span></div></div><RivalStars stars={p.stars}/></li>;};
   return <div className="cn-booklet" data-testid="cw-rival-book">
-    <ListShelf state={state} world={world} onGo={onGo}/>
+    <ListShelf state={state} world={world} onGo={onGo} listOffer={listOffer}/>
     {featured&&<article className="cn-matchup" data-testid={`cw-book-${featured.name}`} data-rival-identity={featuredAccent ? featured.name : undefined} style={featuredAccent}>
       <div className="cn-matchup-kicker">
         <small>{!lead?'Latest in this book':featuredRecord || lead.met ? waited>1 ? `Meet again · ${waited} sets ago` : 'Meet again' : 'On the draw'}</small>
@@ -131,14 +131,14 @@ function MatchNotebook({state,world,onGo,book}:BookProps & {book:readonly BookPa
   </div>;
 }
 /** Every pair that can still be met, with the ways it has been beaten. A tap arranges the next set with them. */
-export function RivalBook({ state, world, onGo, notebook=false }: BookProps & {notebook?:boolean}) {
+export function RivalBook({ state, world, onGo, listOffer, notebook=false }: BookProps & {notebook?:boolean}) {
   const [open, setOpen] = useState(false), book = rivalBook(state, world), tour = Boolean(state.tour?.active);
-  if(notebook) return <MatchNotebook state={state} world={world} onGo={onGo} book={book}/>;
+  if(notebook) return <MatchNotebook state={state} world={world} onGo={onGo} listOffer={listOffer} book={book}/>;
   // Pairs with something left come first; a finished pair moves to the end. Six fit a phone, the rest open on a tap.
   const sorted = book.map((p, i) => ({ p, i })).sort((a, b) => Number(a.p.stars.length === STARS.length) - Number(b.p.stars.length === STARS.length) || Number(!a.p.go) - Number(!b.p.go) || a.i - b.i).map(x => x.p), shown = open ? sorted : sorted.slice(0, 6);
   return <div className="cw-book" data-testid="cw-rival-book">
     <CrownShelf state={state} world={world} />
-    <ListShelf state={state} world={world} onGo={onGo} />
+    <ListShelf state={state} world={world} onGo={onGo} listOffer={listOffer} />
     <ul className="cw-book-key">{STARS.map(s => { const [Icon, name] = MARK[s]; return <li key={s}><Icon size={15} strokeWidth={3} aria-hidden="true" />{name}</li>; })}</ul>
     {tour && <p className="cw-book-wait"><Lock size={14} aria-hidden="true" />New matches after the Arena tour</p>}
     <ul className="cw-book-pairs">{shown.map(({ name, met, stars, go }) => {
