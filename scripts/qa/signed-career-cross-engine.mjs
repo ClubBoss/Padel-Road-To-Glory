@@ -125,7 +125,7 @@ async function until(session, what, fn, arg, timeout = 45_000) {
   for (;;) {
     // A restore reloads the page; a step caught in between is simply asked again.
     const value = await session.eval(fn, arg).catch(error => {
-      if (/context was destroyed|unloaded|navigation/i.test(error.message) && Date.now() <= end) return null;
+      if (/context was destroyed|unload|no such frame|navigation/i.test(error.message) && Date.now() <= end) return null;
       throw error;
     });
     if (value) return value;
