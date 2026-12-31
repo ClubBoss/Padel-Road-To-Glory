@@ -43,13 +43,16 @@ export function isIncOp(o: unknown): o is IncOp {
  * - `world`: Career World TEST, the same isolation rule for its own block.
  * - `living`: Living Home TEST on top of the fresh unified Career World. Its block is created with the save and
  *   required on every later open, so an ordinary career never opens here and this one never opens there.
+ * - `adoptLiving`: a new ordinary career lives by the same home rules. It is marked as its own, so a trial copy
+ *   never opens as a main career, and an ordinary career from before stays without the block and keeps its rules.
  * - `economyPilot`: separately pinned fresh 200-level V2 pilot; archive marker is mandatory.
  */
-export function incExtension(ladder: IncLadder, version: IncVersion = INC_VERSION, economyPilot: EconomyProfile = false, career = false, world = false, singleDrillOnly = false, living = false, weeklyActivity = false, returnStreak = false, adoptReturnStreak = false, rivalIdentity = false, adoptRivalIdentity = false): CandidateExtension {
+export function incExtension(ladder: IncLadder, version: IncVersion = INC_VERSION, economyPilot: EconomyProfile = false, career = false, world = false, singleDrillOnly = false, living = false, weeklyActivity = false, returnStreak = false, adoptReturnStreak = false, rivalIdentity = false, adoptRivalIdentity = false, adoptLiving = false): CandidateExtension {
   if (singleDrillOnly && !world) throw new Error('Single home drills require Career World');
   if (((returnStreak || adoptReturnStreak) && !weeklyActivity) || (returnStreak && adoptReturnStreak)) throw new Error('Return streak requires an exclusive ordinary weekly activity profile');
   if (weeklyActivity && (!singleDrillOnly || living)) throw new Error('Weekly activity is ordinary unified Career World only');
   if (living && !singleDrillOnly) throw new Error('Living Home requires the unified Career World');
+  if (adoptLiving && (!singleDrillOnly || living || returnStreak || rivalIdentity)) throw new Error('Home rules join only the ordinary unified Career World');
   if (world && !career) throw new Error('Career World requires the Career Reputation TEST');
   if ((rivalIdentity || adoptRivalIdentity) && (!world || !singleDrillOnly || living || returnStreak || (rivalIdentity && adoptRivalIdentity))) throw new Error('Rival identity requires an exclusive ordinary unified Career World profile');
   if (career && (version !== INC_VERSION_V2 || economyPilot !== 'rpg3')) throw new Error('Career Reputation requires the exact RPG3 TEST');
@@ -63,7 +66,8 @@ export function incExtension(ladder: IncLadder, version: IncVersion = INC_VERSIO
     prepareInitial: version === INC_VERSION_V2
       ? save => {
         const start = enableExpandedLedgerOnFreshDelta(save.delta);
-        const ready = reconcile({ ...save, delta: living ? { ...start, livingV1: freshLiving() } : (rivalIdentity || adoptRivalIdentity) ? { ...start, rivalIdentityV1: 1 as const, ...(adoptRivalIdentity ? {rivalIdentityEnrolledV1: 1 as const} : {}) } : start } as IncHost & CandidateSave, ladder, INC_VERSION_V2, economyPilot);
+        const home = living || adoptLiving ? { ...start, livingV1: freshLiving(), ...(adoptLiving ? { livingEnrolledV1: 1 as const } : {}) } : start;
+        const ready = reconcile({ ...save, delta: (rivalIdentity || adoptRivalIdentity) ? { ...home, rivalIdentityV1: 1 as const, ...(adoptRivalIdentity ? {rivalIdentityEnrolledV1: 1 as const} : {}) } : home } as IncHost & CandidateSave, ladder, INC_VERSION_V2, economyPilot);
         return career && ready.inc ? { ...ready, inc: { ...ready.inc, career: freshCareerBlock(), ...(world ? { world: { ...freshWorldBlock(ready.delta), ...(singleDrillOnly ? { singleDrillOnly: true as const } : {}), ...(weeklyActivity ? { weeklyActivityV1: freshWeeklyReturn() } : {}), ...(returnStreak || adoptReturnStreak ? {returnStreakV1:freshReturnStreak()} : {}), ...(adoptReturnStreak ? {returnStreakEnrolledV1:1 as const} : {}) } } : {}) } } : ready;
       }
       : undefined,
@@ -81,7 +85,10 @@ export function incExtension(ladder: IncLadder, version: IncVersion = INC_VERSIO
       // the isolated TEST's marked-but-unenrolled saves must never enter the ordinary authority.
       const identityPresent=save.delta.rivalIdentityV1===1, identityEnrolled=save.delta.rivalIdentityEnrolledV1===1;
       if (rivalIdentity ? !identityPresent||identityEnrolled : identityPresent ? !adoptRivalIdentity||!identityEnrolled : identityEnrolled) return true;
-      return (save.delta.livingV1 !== undefined) !== living || incompatibleIncHost(save as IncSave, version, economyPilot) || ((save as IncSave).inc?.career !== undefined) !== career || ((save as IncSave).inc?.world !== undefined) !== world ||
+      // Home rules: the trial has the block without the mark, a new ordinary career has both, an older one neither.
+      const homePresent=save.delta.livingV1!==undefined, homeEnrolled=save.delta.livingEnrolledV1===1;
+      if (living ? !homePresent||homeEnrolled : homePresent ? !adoptLiving||!homeEnrolled : homeEnrolled) return true;
+      return incompatibleIncHost(save as IncSave, version, economyPilot) || ((save as IncSave).inc?.career !== undefined) !== career || ((save as IncSave).inc?.world !== undefined) !== world ||
       (save as IncSave).inc?.world?.singleDrillOnly !== (singleDrillOnly ? true : undefined) ||
       (singleDrillOnly && (save as IncSave).inc?.world?.queue?.length !== 0);
     },

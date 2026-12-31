@@ -1058,7 +1058,10 @@ export function WaveX2Matchday({
     {!noirPlan && !scoutTechnical && scoutRead.tendency?.stats && <span>{scoutRead.tendency.stats}</span>}
     {titlePlanAdvice && !draft && !disabled && !pending && isTitle ? <em data-testid="cw-title-plan-suggestion">Try {PLAN_LABELS.en[titlePlanAdvice.plan]} · {titlePlanAdvice.why[0]}</em> : scoutNote && <em>{scoutNote}</em>}
   </p>;
-  const qualification = titleQualification && <div className="cn-match-qualification" data-testid="cn-match-qualification">{titleQualification}</div>;
+  // The newly enrolled ordinary Home career retains the first-fold tactical
+  // controls. The optional next-title requirements follow them in the same flow.
+  const qualifyAfterTools = Boolean(noirPlan && state.livingEnrolledV1===1 && titleQualification && !draft && live && !isTitle && !arenaEvent && !tour && !call && !selectedVeteran);
+  const qualification = titleQualification && <div className="cn-match-qualification" data-testid="cn-match-qualification" data-follow-tools={qualifyAfterTools || undefined}>{titleQualification}</div>;
   const tacticAction = (premiumOrdinary || premiumTitlePrep && careerWorldPage()) && <p className="pv-tactic-action" aria-live="polite" data-testid="pv-tactic-action">
     {careerWorldPage() ? WORLD_PLAN_HINT[lang][displayPlan] : displayPlan === 'net_pressure' ? t('Look to move up and take the net.', 'Старайтесь занять позицию у сетки.')
       : displayPlan === 'patient_defense' ? t('Stay deeper and work the rally.', 'Оставайтесь глубже и держите мяч в игре.')
@@ -1435,7 +1438,7 @@ export function WaveX2Matchday({
         live && !isTitle && !draft && !arenaEvent && !tour && !call && !selectedVeteran && !invalid &&
         !quickRunning && !disabled && !pending && !earthRemainingMs &&
         <MatchdayTrainingPayoff state={state} rpg={livePairRpg} receipt={recentTraining.receipt} />}
-      {qualification}
+      {!qualifyAfterTools && qualification}
       {!showMatch && <p role="status" className="x2-small">{t('That match is no longer available. Choose another opponent.', 'Этот матч больше недоступен. Выберите другого соперника.')}</p>}
       {!premiumOrdinary && !premiumTitlePrep && !called && opponentPreparation()}
 
@@ -1545,6 +1548,7 @@ export function WaveX2Matchday({
       {!planFirst && !premiumOrdinary && receiveSetup}
       {!frozenLivePreparation && frozenReceiving}
       {earlyTools && matchTools}
+      {qualifyAfterTools && qualification}
       {compactQualificationTools && matchupScoutLine}
 
       {!draft && (!living || arenaAvailable) && (

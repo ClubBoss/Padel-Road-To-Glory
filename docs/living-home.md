@@ -1,6 +1,18 @@
-# Living Home trial
+# Living Home
 
-A separate career with its own save. Ordinary careers do not change: with the mark off nothing of this is reachable, and a save of one kind does not open under the rules of the other.
+The home rules began as a trial and are now part of every **new ordinary career** of the release build, next to the club rating, daily cases and upgrades by hand. A career started earlier keeps its own rules: nothing is migrated. The separate trial career still exists for those earlier careers.
+
+## New ordinary careers
+
+- Created with `delta.livingV1` and the mark `delta.livingEnrolledV1`. The trial has the block without the mark, so a save or a copy file of one never opens as the other (`incExtension`, `adoptLiving`; `careerFile.ts`).
+- No `Trial` tag, and no door to the trial in Settings.
+- A minute of home training counts for the daily task `Do 2 drills at home`, the skipping rope too.
+- A match that asks for stronger gear also offers a ready upgrade by hand.
+- The hint after repeated losses stays, as in earlier ordinary careers.
+
+## The trial
+
+A separate career with its own save. With the mark off it is not reachable.
 
 - Release build: the row at the top of Settings opens the trial and brings the main career back (`careerWorld/careerChoice.ts`). The choice is remembered on the phone, because a home-screen icon always asks for `/`; a yellow `Trial` tag in the top bar shows which career is open. `/?career=living` still opens it by address and remembers nothing.
 - Copies: a trial copy is named `padel-living-home-…`. Each career refuses a copy of the other. The small notes a phone keeps for one career at a time (unopened cases, cards met, side) have a separate key in the trial.
@@ -35,9 +47,29 @@ Second and third level of a technique need 15 and 20 in its attributes. Every mi
 | No gear | never in 120 | | | |
 | Matches only | never in 120 | | | |
 
+`npm run career:living -- 120 5 12` (the same five careers as a new ordinary one plays, 12 sets a day; `without home` is an ordinary career before this change, with the simulated player's short drill every sixth set):
+
+| | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- |
+| Without home | 8 | 16 | 31 | 61 |
+| Everything | 5 | 11 | 15 | 24 |
+| No training | 11 | 33 | 55 | 86 |
+| No gear | never in 120 | | | |
+| Matches only | never in 120 | | | |
+
+A player who starts a short drill after every set in the old rules wins the titles at 8, 15, 20 and 28, so the home rules do not speed up an attentive career by much and slow down one that skips training. No number was changed.
+
+The whole road on court (`npm run career:road -- <career> 1 420 --new` and with `--home`; one or two careers each, so read it as a scale and not as an average), set at which each step is reached:
+
+| | Crown | National Cup | World Cup | World League I |
+| --- | --- | --- | --- | --- |
+| Home rules | 17 to 19 | 88 to 91 | 143 to 147 | 300 to 314 |
+| Without, short drill every sixth set | 23 | 101 | 167 | 241 |
+| Without, short drill after every set | 22 | 95 | 163 | 212 |
+
 ## Stand-ins and open points
 
-Push-ups and skipping rope now use four authored exercise frames, painted with the athlete’s current look and clothing; the rope is drawn between the handles. The remaining drills still move the standing athlete in code until their approved frames arrive; see [art-5-handover.md](art-5-handover.md). Equipment is painted (`public/assets/career-art/gym`) and changes its look at trainer levels 10, 50 and 100. The new look arrives in a box (see below). The road after the Crown was not played through with these demands. Not seen on a real phone.
+Push-ups and skipping rope now use four authored exercise frames, painted with the athlete’s current look and clothing; the rope is drawn between the handles. The remaining drills still move the standing athlete in code until their approved frames arrive; see [art-5-handover.md](art-5-handover.md). Equipment is painted (`public/assets/career-art/gym`) and changes its look at trainer levels 10, 50 and 100. The new look arrives in a box (see below). The road after the Crown has been walked by Auto only. Not seen on a real phone.
 
 Phone check: `LIVING=1 npx tsx scripts/qa/phone-careers.ts <folder>`, then `LIVING=1 CAREERS=<folder> node scripts/qa/phone-audit.mjs`.
 

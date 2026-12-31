@@ -1955,7 +1955,7 @@ export function WaveX2CareerView({
   const freshSection = worldOpening.fresh[0]?.id, storyAsks = { gear: 'gear', lesson: 'mentors', partner: 'partner' }[worldChapter?.now?.kind as string];
   const beaten = !ru && !state.draft && !state.tour?.active ? otherPair(state, incremental?.inc.world, next?.rivalName) : undefined;
   const homePrimary=homeIntent??next;
-  const homeRecovery=!ru&&!state.livingV1&&!worldBlocked&&!modal&&!competitionActive&&!crownSeries?.book?.active
+  const homeRecovery=!ru&&(!state.livingV1||state.livingEnrolledV1)&&!worldBlocked&&!modal&&!competitionActive&&!crownSeries?.book?.active
     ? ordinaryHomeRecovery(state,incremental?.inc.world,homePrimary):undefined;
   const recoveryCue=homeRecovery?<div className="cw-loss cw-other" data-testid="cw-home-recovery">
     <OtherPairRow pair={homeRecovery} compact disabled={worldBlocked} onFix={(fixes,keyboard)=>{closeSheets();prepareWorldSet(fixes,keyboard);}} />
@@ -2012,6 +2012,8 @@ export function WaveX2CareerView({
     ? `${livingGear.count} earned case${livingGear.count===1?'':'s'} ready. Reveal before comparing gear.`
     : livingGear?.kind==='compare'
     ? `Compare ${archiveModelName(en=>en,livingGear.model)} (+${livingGear.gain} kit points; strength ${livingGear.after}).`
+    : livingGear?.kind==='upgrade'
+    ? `Upgrade ${archiveModelName(en=>en,livingGear.model)} (+${livingGear.gain} kit points; strength ${livingGear.after}).`
     : livingGear?.kind==='case'
     ? `${archiveSeriesName(en=>en,livingGear.tier)} case: ${livingGear.balance}/${livingGear.price} PP.${livingGear.balance<livingGear.price?` Need ${livingGear.price-livingGear.balance} more PP.`:' Ready to open in Gear.'}` : undefined;
   const earnRoute=livingGear?.kind==='case'?livingGear.route:undefined;
@@ -2025,7 +2027,7 @@ export function WaveX2CareerView({
     : livingReady.body < livingReady.ask.body ? `${AXIS_WORD[livingReady.weakest]} ${livingReady.body}/${livingReady.ask.body}` : `Gear ${livingReady.gear}/${livingReady.ask.gear}`;
   const readyCard = livingReady && !livingReady.ready && !livingBusy ? <ReadyCard compactMatchday={Boolean(tab==='matchday' && world && unifiedLife && visualPilot && !ru && !openArena && !competitionActive)} compactHome={Boolean(tab==='home' && world && unifiedLife && visualPilot && !ru)} title={livingStage ? STAGE_NAME(livingStage) : `Title of ${FRONTIERS[state.cleared]!.name.split(' · ').pop()}`} ready={livingReady} {...(livingWins ? { wins: livingWins } : {})} onTrain={openLivingTraining}
     bodyHelp={bodyHint} gearHelp={gearHint} earn={livingEarn}
-    onGear={keyboard => { if(livingGear?.kind==='waiting' && sealed[0]) { if (!worldBlocked) openOne(sealed[0]); return; } if(livingGear?.kind==='compare')setFocusSlot(livingGear.slot); goFromControl('athlete', keyboard, 'equipment'); }} {...(tab === 'home' && sectionOpen('goals') ? { onGoals: () => { openDeck('cw-home-deck', 'goals'); } } : {})} {...(tab === 'matchday' ? {} : { onPlay: (keyboard: boolean) => goFromControl('matchday', keyboard) })} /> : undefined;
+    onGear={keyboard => { if(livingGear?.kind==='waiting' && sealed[0]) { if (!worldBlocked) openOne(sealed[0]); return; } if(livingGear?.kind==='compare'||livingGear?.kind==='upgrade')setFocusSlot(livingGear.slot); goFromControl('athlete', keyboard, 'equipment'); }} {...(tab === 'home' && sectionOpen('goals') ? { onGoals: () => { openDeck('cw-home-deck', 'goals'); } } : {})} {...(tab === 'matchday' ? {} : { onPlay: (keyboard: boolean) => goFromControl('matchday', keyboard) })} /> : undefined;
   const livingBody: Body | undefined = state.livingV1 && { level: bodyOf(state)!, train: openLivingTraining };
   const livingNeeded = livingReady && livingReady.body < livingReady.ask.body && livingReadyTitle
     ? { axis: livingReady.weakest, target: livingReady.ask.body, title: livingReadyTitle } : undefined;
@@ -3136,7 +3138,7 @@ export function WaveX2CareerView({
           {!incremental?.inc.world && <span className="x2-coin x2-coin-xp"><b>{convergence ? t('Career XP', 'XP карьеры') : 'XP'}</b>{state.xp}</span>}
         </div>
         {streak && returnWorld?.returnStreakEnrolledV1!==1 && <span className="cw-trial-tag cw-return-test-tag" data-testid="cw-return-test-tag" aria-label="Return streak TEST"><span>Return </span>TEST</span>}
-        {living2 && <span className="cw-trial-tag" data-testid="cw-trial-tag"><span className="sr-only">Living home </span>Trial</span>}
+        {living2 && !state.livingEnrolledV1 && <span className="cw-trial-tag" data-testid="cw-trial-tag"><span className="sr-only">Living home </span>Trial</span>}
         <div className="x2-top-actions">
           {/* Career World keeps the sound in Settings. */}
           {incremental?.inc.world ? null : clubhouse && living ? <ClubhouseSoundSwitch compact className="x2-icon-btn" testId="wx-audio-toggle"

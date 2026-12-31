@@ -633,6 +633,13 @@
     margin-inline: var(--cn-gutter);
   }
 }
+/* On short ordinary Living Home match screens, keep the existing earn action
+ * above the extra advisory lines so that every first-fold action stays usable. */
+@media (max-height:720px) and (orientation:portrait) {
+  .x2[data-court-noir] [data-court-noir-match] .cn-match-qualification[data-follow-tools] .lh-ready > [data-testid='lh-earn-gear'] { order:1; }
+  .x2[data-court-noir] [data-court-noir-match] .cn-match-qualification[data-follow-tools] .lh-ready:has(> [data-testid='lh-earn-gear']) > small { order:2; }
+  .x2[data-court-noir] [data-court-noir-match] .cn-match-qualification[data-follow-tools] .lh-ready:has(> [data-testid='lh-earn-gear']) > small:first-of-type { margin-top:8px; }
+}
 /* A saved set explains its immutable lineup and resume score before optional
  * scouting. Keep the exact recovery warning and the two legal actions visible
  * on a short phone; the full matchup notes follow in ordinary scroll order. */

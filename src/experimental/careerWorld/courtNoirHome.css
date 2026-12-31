@@ -732,6 +732,13 @@
   }
 }
 
+/* Keep the active training control on the free upper edge while a real
+ * delivery is waiting on the floor. Both actions retain their own hit areas. */
+.x2[data-court-noir] #court-noir-home .cw-room[data-boxed] .cw-room-drill.cn-room-activity[data-testid='lh-badge'] {
+  top:14%!important;
+  bottom:auto;
+}
+
 /* Trophy art stays in its authored wall position. Its single interaction
  * belongs at the room edge; a scaled plate can put the wall ledge directly
  * behind the athlete's name editor, especially with a longer player name. */

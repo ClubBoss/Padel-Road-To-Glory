@@ -10,15 +10,16 @@ import { careerWorldUrl } from '../../../scripts/career-world-profile.mjs';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { WaveX2Matchday } from './WaveX2Matchday';
 import { nextMatch } from './waveX2Model';
+import { CollectionMasteryProvider, earnedRecord } from '../collectionMastery/context';
 
 const raw = createArchiveCareer(1000, 'sport-stable');
 const state = { ...raw, athlete: { ...raw.athlete, economy: { ...raw.athlete.economy, ledgerVersion: 2 as const } } };
 const noOp = () => {};
-function html(saved: typeof state, extra: Partial<Parameters<typeof WaveX2Matchday>[0]> = {}) {
-  return renderToStaticMarkup(<WaveX2Matchday playtest living liveOnly state={saved} intent={nextMatch(saved)}
+function html(saved: typeof state, extra: Partial<Parameters<typeof WaveX2Matchday>[0]> = {}, visual = false) {
+  return renderToStaticMarkup(<CollectionMasteryProvider value={visual ? {variant:2,record:earnedRecord('',undefined)} : undefined}><WaveX2Matchday playtest living liveOnly state={saved} intent={nextMatch(saved)}
     plan="balanced" ru={false} t={(en) => en} disabled={false} canPlayLive={false} pending={false}
     onSelectPlan={noOp} onPlay={noOp} onQuick={noOp} onStartLive={noOp} onCanonical={noOp}
-    onDiscard={noOp} onRecover={noOp} onStartTour={noOp} onCancelTour={noOp} {...extra} />);
+    onDiscard={noOp} onRecover={noOp} onStartTour={noOp} onCancelTour={noOp} {...extra} /></CollectionMasteryProvider>);
 }
 
 it('shows actual unfinished training on eligible Live and Quick setup without offering another action', () => {
@@ -126,4 +127,24 @@ it('suppresses uncredited effort, stale RPG, active work, and unsupported Endura
     {state:startHomeProgram(state,'control'),rpg,receipt},
     {state,rpg,receipt:{...receipt,axis:'endurance' as const}},
   ]) expect(renderToStaticMarkup(<MatchdayTrainingPayoff {...props}/>)).toBe('');
+});
+
+it('keeps ordinary enrolled Home match tools ahead of the title readiness card, without changing the Trial layout', () => {
+  const props = {courtNoir:true, clubhouse:true, premiumProgram:true, rivalMemory:()=> <div>Scout</div>,
+    livePairRpg:freshRpg(), titleQualification:<div data-testid="test-home-readiness">Title readiness</div>};
+  try {
+    vi.stubGlobal('window',{location:careerWorldUrl()});
+    const enrolled=html({...state,livingEnrolledV1:1},props,true);
+    const trial=html(state,props,true);
+    const index=(s:string,id:string)=>s.indexOf('data-testid="'+id+'"');
+    for(const id of ['wx-play-now','cw-rival-open','cw-prepare-open','test-home-readiness']){
+      expect(index(enrolled,id)).toBeGreaterThan(-1);
+      expect(index(trial,id)).toBeGreaterThan(-1);
+    }
+    expect(index(enrolled,'wx-play-now')).toBeLessThan(index(enrolled,'cw-rival-open'));
+    expect(index(enrolled,'cw-rival-open')).toBeLessThan(index(enrolled,'test-home-readiness'));
+    expect(index(enrolled,'cw-prepare-open')).toBeLessThan(index(enrolled,'test-home-readiness'));
+    expect(index(trial,'test-home-readiness')).toBeLessThan(index(trial,'cw-rival-open'));
+    expect(enrolled.match(/data-testid="test-home-readiness"/g)).toHaveLength(1);
+  } finally { vi.unstubAllGlobals(); }
 });
