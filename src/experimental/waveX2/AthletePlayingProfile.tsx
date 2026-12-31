@@ -6,7 +6,7 @@ import { useLongTerm } from '../longTerm/context';
 import { PrimeCadence } from '../longTerm/PrimeCadence';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
-import { hasLongAthlete, angleAccess, availableSp, athleteLevel, nextAthleteXp, permanentRank, type RpgState } from '../../lib/legacies/progression';
+import { hasLongAthlete, angleAccess, availableSp, athleteLevel, nextAthleteXp, permanentRank, earnedSp, remainingSp, LONG_ATHLETE_THRESHOLDS, type RpgState } from '../../lib/legacies/progression';
 import { archiveBonus } from '../bplus/archive';
 import { kitItems } from '../bplus/kitPoints';
 import { integerPoolEndurancePoints } from '../bplus/integerRarityPoolV5';
@@ -37,6 +37,19 @@ export function SavedAthleteCadence({ rpg, t, state }: { rpg: RpgState; t: T; st
   const longTerm = useLongTerm();
   if (longTerm && !target && state) return <PrimeCadence rpg={rpg} axes={state.athlete.axes} effort={longTerm.effort} t={t} ru={t('en', 'ru') === 'ru'} />;
   const lv = athleteLevel(rpg);
+  // Recognition of existing XP only. The lifetime issuance budget is distinct from unspent points.
+  if (noir && state?.archive?.rarityPoolV1 === 7 && hasLongAthlete(rpg) && remainingSp(rpg) === 0 && lv >= 45 && lv < 100) {
+    const milestones = [45, 50, 60, 70, 85, 100];
+    const next = milestones.find(level => level > lv)!;
+    const reached = milestones[milestones.indexOf(next) - 1]!;
+    const from = LONG_ATHLETE_THRESHOLDS[reached - 1]!;
+    return <div className="x2-small" data-testid="saved-athlete-cadence">
+      <span>Level {lv} · Next {next}</span>
+      <AthleteCadenceMeter xp={rpg.xp - from} target={LONG_ATHLETE_THRESHOLDS[next - 1]! - from}
+        label={`XP from level ${reached} toward level ${next}`} />
+      <small>Lv {reached} reached · All {earnedSp(rpg)} skill points earned</small>
+    </div>;
+  }
   return <div className="x2-small" data-testid="saved-athlete-cadence">
     {target ? <>
       <span>{noir ? `Level ${lv} → ${lv + 1} · ${rpg.xp}/${target} XP` : `${t('Athlete XP', 'XP атлета')} ${rpg.xp}/${target}`}</span>

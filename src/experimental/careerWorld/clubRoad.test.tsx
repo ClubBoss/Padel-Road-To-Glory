@@ -60,6 +60,24 @@ it('names a style only for a pair the scouting knows, and counts no more wins th
   expect(renderToStaticMarkup(<PairStyle pair="Nobody & Noone" />)).toBe('');
   expect(renderToStaticMarkup(<RoadPips club={0} wins={5} needed={2} />)).toContain('2 of 2');
 });
+it('separates filled title progress from actual title eligibility in the compact Home label', () => {
+  const rating = { points: 8, of: 8, open: true };
+  const locked = renderToStaticMarkup(<RoadPips club={1} wins={2} needed={2} rating={rating} plain ready={false} />);
+  expect(locked).toContain('Title locked');
+  expect(locked).toContain('Club rating: 8 of 8; title entry locked');
+  expect(locked).not.toContain('data-open');
+  expect(locked).not.toContain('Title open');
+  const open = renderToStaticMarkup(<RoadPips club={1} wins={2} needed={2} rating={rating} plain ready />);
+  expect(open).toContain('Title open');
+  expect(open).toContain('data-open="true"');
+  const partial = renderToStaticMarkup(<RoadPips club={1} wins={1} needed={2} rating={{ ...rating, points: 6, open: false }} plain ready={false} />);
+  expect(partial).toContain('6/8 pts');
+  expect(partial).not.toContain('Title locked');
+  const gatedWins = renderToStaticMarkup(<RoadPips club={1} wins={2} needed={2} plain ready={false} />);
+  expect(gatedWins).toContain('Title locked');
+  expect(gatedWins).not.toContain('data-open');
+});
+
 it('keeps Repeat in the short return card without a second Play', () => {
   const html = renderToStaticMarkup(<ReturnSummaryCard compact awayMs={20 * 3_600_000} lines={[{ id: 'income', en: 'Earned while away: $24', ru: '' },{id:'fans', en:'144 new fans', ru:''}]} collectable={5_000} onCollect={() => {}} onPlay={() => {}}
     onRepeat={{ label: 'Control · 1 min', run: () => {} }} onClose={() => {}} t={en => en} ru={false} />);

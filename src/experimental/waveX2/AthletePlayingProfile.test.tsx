@@ -1,8 +1,9 @@
-import {creditSet, freshRpg, toggleAngle} from '../../lib/legacies/progression';
+import {creditSet, freshRpg, toggleAngle, LONG_ATHLETE_THRESHOLDS, remainingSp, availableSp} from '../../lib/legacies/progression';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
-import { AthletePlayingProfile } from './AthletePlayingProfile';
+import { NoirDevelopment } from '../athleteMastery9/noirDevelopmentContext';
+import { AthletePlayingProfile, SavedAthleteCadence } from './AthletePlayingProfile';
 
 it('separates earned base, developed ranks and worn kit without attributing them to a saved set', () => {
   const state = createArchiveCareer(1000, 'sport-stable');
@@ -133,4 +134,31 @@ it('V7 uses meaningful independent stat values and keeps the old profile table f
   expect(html).toContain('Trains separately');
   expect(html).toContain('Only your base athlete stats unlock techniques');
   expect(html).not.toContain('<table');
+});
+
+
+it('recognizes late V7 levels from existing XP, with no new point issuance, even with unspent points', () => {
+  const base = createArchiveCareer(1000, 'sport-stable');
+  const state = {...base, archive:{...base.archive!, rarityPoolV1:7 as const}};
+  const at = (lv:number) => ({...freshRpg(), athleteDevelopmentV1:3 as const, xp:LONG_ATHLETE_THRESHOLDS[lv-1]!});
+  const render = (lv:number, {noir=true, ru=false, delta=state, long=true}={}) => renderToStaticMarkup(
+    <NoirDevelopment.Provider value={noir}><SavedAthleteCadence rpg={{...at(lv), athleteDevelopmentV1:long?3:undefined}}
+      state={delta} t={(en,local)=>ru?local:en}/></NoirDevelopment.Provider>);
+  expect(render(44)).toContain('Level 44 → 45');
+  expect(render(44)).not.toContain('All 11 skill points earned');
+  expect(remainingSp(at(45))).toBe(0);
+  expect(availableSp(at(45))).toBe(11);
+  for (const [lv,reached,next] of [[45,45,50],[46,45,50],[66,60,70],[67,60,70],[85,85,100]]) {
+    const html=render(lv!);
+    expect(html).toContain(`Level ${lv} · Next ${next}`);
+    expect(html).toContain(`Lv ${reached} reached · All 11 skill points earned`);
+    expect(html).toContain(`aria-label="XP from level ${reached} toward level ${next}"`);
+    expect(html).toContain(`aria-valuenow="${LONG_ATHLETE_THRESHOLDS[lv!-1]!-LONG_ATHLETE_THRESHOLDS[reached!-1]!}"`);
+  }
+  expect(render(100)).toContain('Athlete Lv 100 · all skill points earned');
+  expect(render(100)).not.toContain('Next 100');
+  expect(render(67,{noir:false})).not.toContain('Next 70');
+  expect(render(67,{ru:true})).not.toContain('Next 70');
+  expect(render(67,{long:false})).not.toContain('Next 70');
+  expect(render(67,{delta:{...state,archive:{...state.archive,rarityPoolV1:6 as never}}})).not.toContain('Next 70');
 });
