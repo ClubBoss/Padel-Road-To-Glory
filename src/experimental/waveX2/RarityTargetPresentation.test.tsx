@@ -47,3 +47,16 @@ it('offers the already-verified next setup from the V7 earned comparison without
  expect(legacy).not.toContain('Equip &amp; setup');
  expect(render(v7,false)).toMatch(/data-testid="rk-keep-setup" disabled/);
 });
+
+it('explains an actual V7 shortfall without pretending every disabled case is a funds problem',()=>{
+ const render=(p:ArchiveProgress,canBuy:boolean,disabled=false,tourActive=false)=>renderToStaticMarkup(<RarityKitRoom archive={p} visibleCases={p.cases} disabled={disabled} canBuy={canBuy} tourActive={tourActive} onBuyCase={()=>undefined} onEquip={()=>undefined}/>);
+ const v7={...archive,rarityPoolV1:7 as const,ppHalf:20};
+ expect(render(v7,false)).toMatch(/data-testid="rk-buy-case" data-shortage="true" disabled="">18 PP · Need 8 more/);
+ expect(render(v7,false,true)).toMatch(/data-testid="rk-buy-case" data-shortage="true" disabled="">Unavailable · Need 8 more PP/);
+ expect(render({...v7,ppHalf:6},false,true)).toContain('Unavailable · Need 15 more PP');
+ expect(render({...v7,ppHalf:6},false,true,true)).toMatch(/data-shortage="true" data-unavailable="true" disabled="">18 PP · Need 15 more · after tour/);
+ expect(render({...v7,ppHalf:36},false,true,true)).toMatch(/data-unavailable="true" disabled="">Open case · after tour/);
+ expect(render({...v7,ppHalf:36},false)).not.toContain('Need ');
+ expect(render({...v7,ppHalf:36},true)).toMatch(/data-testid="rk-buy-case">Open case · 18 PP/);
+ expect(render({...v7,rarityPoolV1:6},false)).not.toContain('Need ');
+});

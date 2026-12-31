@@ -26,7 +26,8 @@ import { effectiveAxes, deltaFrontier, isArenaLiveDraft, isPostCrownOrdinaryLive
 import { liveCupObjective } from './objectives';
 import type { LiveObjectiveCounts } from '../livePractice/liveObjectives';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
-import { rewardInput, setupDigestOf, type LiveMatchRecord, type LiveOutcome } from './record';
+import { setupForHistoricalDigest } from './setupCompatibility';
+import { rewardInput, type LiveMatchRecord, type LiveOutcome } from './record';
 
 type RacketMatch = Pick<DeltaMatchDraft,'archiveLoadout'|'champion'|'frontierIndex'|'heroMasteryV1'|'opponentPolicyV1'|'partnerId'|'rivalName'|'thirdPairV1'>;
 
@@ -184,8 +185,8 @@ function eventLiveSetup(s: DeltaState,rpg?: RpgState): SportingSetup|null {
 export function boundLiveSetup(s: DeltaState, record: LiveMatchRecord, rpg?: RpgState) {
   const setup = preparedLiveSetup(s, rpg);
   if (Boolean(rpg) !== (record.scale === CONVERGENCE_SCALE) || record.scale === 'pair-contextual-v1' || !setup || setup.seq !== s.matchSeq + 1 || setup.seq !== record.setup.seq ||
-      setup.seed !== record.slot || setupDigestOf(setup, record.scale) !== record.setupDigest) return null;
-  return setup;
+      setup.seed !== record.slot) return null;
+  return setupForHistoricalDigest(setup,record.scale,record.setupDigest);
 }
 
 /** Only call with the outcome produced by verifyLiveRecord. Bind it to the current frozen, locked preparation. */

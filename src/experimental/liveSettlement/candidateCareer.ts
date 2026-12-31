@@ -53,6 +53,7 @@ import { deserializeDelta,serializeDelta } from '../w19/deltaStorage';
 import { applyCandidateLive, candidateTrialPartner, CANDIDATE_SLOT, decodeCandidate, encodeCandidate, hasRawOpponentPolicy, hasRawOpponentDraft, hasRawHeroDraft, hasRawHeroMastery, hasRawRacketChoice, hasRawStaminaCareer, hasRawCrownMastery, hasRawElementTraining, hasRawEquipmentMastery, hasRawFlatDrivePilot, hasRawTechniqueMastery, hasRawAthleteDevelopment, storedCareerProfileMatches, hasRawEconomyPilot, rawBindsEconomyPilot, wrapCandidate } from './candidateSave';
 import type { CandidateSave } from './candidateSave';
 import type { CareerAuthority, CareerRow } from './authority';
+import { setupForHistoricalDigest } from './setupCompatibility';
 import { boundLiveSetup, preparedLiveSetup } from './deltaAdapter';
 import { settleLiveAtomic } from './settle';
 import { readLiveObjectives, type LivePoint } from '../livePractice/liveObjectives';
@@ -583,12 +584,14 @@ export class CandidateCareer {
   /** Closure only. The private cursor is never shared with the court. It is retained
    * only after successful CAS, to avoid replaying the full set on every point. */
   private verifyCheckpoint(snapshot: CandidateSnapshot, action: Extract<CandidateAction, { type: 'checkpoint' }>) {
-    const setup = preparedLiveSetup(snapshot.save.delta, snapshot.save.rpg);
+    const prepared = preparedLiveSetup(snapshot.save.delta, snapshot.save.rpg);
     const { checkpoint, finished } = action;
     const previous = snapshot.save.interrupted?.checkpoint;
     const prior = previous?.attempts ?? [];
-    const scale = setup && checkpointScale(setup, checkpoint);
+    const scale = prepared && checkpointScale(prepared, checkpoint);
+    const setup = prepared && scale && setupForHistoricalDigest(prepared,scale,checkpoint.setupDigest);
     if (!setup || !scale || !bindsEconomyPilotMark(setup,Boolean(this.economyPilot)) || !matchesEconomyPilotMark(setup,checkpoint) || !Array.isArray(checkpoint.attempts) ||
+        (previous && previous.setupDigest!==checkpoint.setupDigest) ||
         canonicalJson(prior) !== canonicalJson(checkpoint.attempts.slice(0,prior.length))) return null;
     const choosing = !previous?.changeover && Object.hasOwn(checkpoint,'changeover');
     if (Object.hasOwn(checkpoint,'changeover') &&

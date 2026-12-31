@@ -12,6 +12,8 @@ describe('blocked local career support', () => {
       profile="career-mastery" build={build} onReopen={() => {}} />);
     expect(html).toContain('role="alert"');
     expect(html).toContain('Reopen career');
+    expect(html.match(/class="career-recovery-reopen padel-control sunny-primary"/g)).toHaveLength(1);
+    expect(html).not.toMatch(/progress (is )?(safe|intact)|save is unchanged/i);
     expect(html).toContain('Keep this tab open');
     expect(html).toContain('Do not clear browser data');
     expect(html).toContain(build);

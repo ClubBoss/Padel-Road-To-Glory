@@ -182,3 +182,18 @@
    comparison sheet. This replaces the generic note and old close-only action. */
 .rk-dialog[data-premium] .rk-setup-note strong { color: #e5e8dc; font-size: inherit; }
 .rk-dialog[data-premium] .rk-actions > button { min-width: 0; line-height: 1.2; padding-inline: 5px; }
+
+/* Current title admission is a short decision cue, not another stats card. */
+.rk-entry-impact{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 6px;color:#c5d8d2;font-size:12px;line-height:1.25}
+.rk-entry-impact strong{color:#e5d399;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rk-entry-impact small{flex-basis:100%;font-size:12px;color:#c5d8d2}
+@media(max-width:379px) and (max-height:600px){
+ .rk-dialog[data-premium]:has(.rk-entry-impact) .rk-hero{min-height:144px;padding-block:5px}
+ .rk-dialog[data-premium]:has(.rk-entry-impact) .rk-hero img{height:117px}
+}
+
+/* A known PP shortfall is information, not an active gold purchase button. */
+.rk-room .rk-primary:is([data-shortage],[data-unavailable]):disabled {
+  min-height:44px; background:#182b35; border:1px solid #4f6a70;
+  color:#e8dba1; box-shadow:none; opacity:1;
+}

@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { initializeFunctionalWorld } from '../v10d/career';
-import { createDelta } from '../w19/deltaEngine';
+import { createArchiveCareer } from '../v10g/sportFirst';
+import { crownCall } from './crown';
+import { callIntent, matchIntent } from '../waveX2/waveX2Model';
+import { createDelta, DELTA_ARENA_EVENTS } from '../w19/deltaEngine';
 import { freshCareerBlock } from '../careerReputation/model';
 import { freshInc } from '../incrementalV02/state';
 import { freshWorldBlock } from './model';
@@ -191,6 +194,24 @@ describe('English career notebook',()=>{
     expect(html).toContain('data-testid="cn-circuit-crown"');
     expect(html).toContain('Crown challenger arrives in 1 set');
     expect(html).not.toContain('data-testid="cn-circuit-caller"');
+  });
+  it('shows the actual due Crown encounter before the active tour in World rivals',()=>{
+    // Controlled presentation predicate only; no earned medals or signed carrier claimed.
+    const base=createArchiveCareer(1000,'sport-stable'), noop=()=>{};
+    const s={...base,matchSeq:75,cleared:4,titles:4,localWins:2,arenaMedals:[...DELTA_ARENA_EVENTS],
+      athlete:{...base.athlete,economy:{...base.athlete.economy,ledgerVersion:2 as const}},
+      tour:{completed:{styles:0,mastery:0},active:{format:'styles' as const,rounds:[]}}};
+    const w={...freshWorldBlock(s),crown:{n:0,from:s.matchSeq,run:0,best:0,met:{}}};
+    const i={...inc,world:w}, due=callIntent(s,crownCall(s,w),true)!;
+    expect(due.call).toBeDefined();
+    const render=(actual:ReturnType<typeof matchIntent>, disabled=false)=>renderToStaticMarkup(<WaveX2Career courtNoir playtest state={s} pilotInc={i} intent={actual} earnedArrivalIntent={actual} ru={false} t={x=>x} worldPanel={extra=><>{extra.map(e=><div key={e.id}>{e.panel}</div>)}</>} disabled={disabled} muted={false} onToggleMute={noop} onCollectBank={noop} onStartStudy={noop} onPauseStudy={noop} onCancelStudy={noop} onDismissChapter={noop} onGoPlay={noop} onOpenMatchday={noop}/>);
+    const h=render(due);
+    expect(h).toContain('data-testid="cn-circuit-caller"');expect(h).toContain(due.rivalName.replaceAll('&','&amp;'));
+    expect(h).toContain('data-testid="cn-circuit-tour-also"');expect(h).toContain('Styles tour also active');
+    expect(h).toContain('data-testid="cn-circuit-matchday"');expect(h).not.toContain('data-testid="cn-circuit-tour"');
+    expect(render(due,true)).not.toContain('data-testid="cn-circuit-matchday"');
+    const tour=render(matchIntent(s,{kind:'cup',event:'glass'},true));
+    expect(tour).toContain('data-testid="cn-circuit-tour"');expect(tour).not.toContain('data-testid="cn-circuit-tour-also"');
   });
   it('puts the existing eligible optional Crown Mastery action before alternate opponents without bypassing authority',()=>{
     const noop=()=>{}, s={...state,matchSeq:60,cleared:4}, i={...inc,world:{...inc.world!,seq:60,titles:[['club-3',59,'Helena & Marco',4,2] as const]}};

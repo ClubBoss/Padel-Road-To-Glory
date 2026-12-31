@@ -1,0 +1,62 @@
+/* The only primary action on an unopened career is a retry. Do not use
+ * success colours/icons or promise preservation while the authority is unknown. */
+.career-recovery-support {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  padding: clamp(18px, 5vw, 26px) 16px 10px;
+  text-align: center;
+  color: var(--padel-paper, #f4f7f8);
+}
+.career-recovery-emblem {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 18px;
+  color: #92dfcf;
+  background: #1c3239;
+  border: 1px solid #557575;
+}
+.career-recovery-support h1 {
+  margin: 0;
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 23px;
+  line-height: 1.15;
+  font-weight: 750;
+}
+.career-recovery-support p {
+  margin: 0;
+  max-width: 40ch;
+  font-size: 14px;
+  line-height: 1.42;
+}
+.career-recovery-support p:not([role="alert"]) { color: #b6c9ce; }
+.career-recovery-support [role="alert"] { font-size: 16px; font-weight: 650; }
+.career-recovery-support .career-recovery-reopen {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 750;
+  background: linear-gradient(115deg,#f6d77b,#e3b550);
+  color: #141f23;
+  border: 1px solid #f1d477;
+  box-shadow: 0 2px 0 #977131;
+}
+.career-recovery-support .career-recovery-reopen:hover:not(:disabled) { background: linear-gradient(115deg,#ffe499,#efc35f); }
+.career-recovery-details {
+  width: 100%;
+  text-align: left;
+  color: #b6c9ce;
+  font-size: 13px;
+  border-top: 1px solid #344b53;
+}
+.career-recovery-details summary {
+  min-height: 44px;
+  padding: 12px 0;
+  cursor: pointer;
+}
+.career-recovery-details dd { overflow-wrap: anywhere; }
+.career-recovery-support :is(button, summary):focus-visible { outline: 3px solid #fff4d6; outline-offset: 3px; }

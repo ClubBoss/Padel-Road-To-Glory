@@ -2,6 +2,7 @@ import { hasEconomyPilotMark, matchesEconomyPilotMark } from '../economyPilot/pr
 import { hasHeroMasteryMark, isCombinedRpgMark, isHeroMasteryValue, isIntegratedRpgMark, matchesHeroMasteryMark } from '../livePractice/heroMasteryV1';
 import { hasOpponentPolicyMark, matchesOpponentPolicyMark, readOpponentPolicyV1 } from '../livePractice/opponentPolicyV1';
 import { validChangeover } from './liveChangeover';
+import { setupForHistoricalDigest } from './setupCompatibility';
 import { canonicalJson } from './digest';
 import type { RecorderCheckpoint, LiveMatchRecord } from './record';
 import { DEFAULT_SCALE, LIMITS_V4, attemptsWithinBudget, LiveMatchRecorder, setupDigestOf } from './record';
@@ -78,7 +79,8 @@ type RestoreObservation = {
 export function restoreCheckpoint(cp: RecorderCheckpoint, setup: SportingSetup, scale: ScaleId = DEFAULT_SCALE,
   observation?: RestoreObservation, club4Test=false): LiveMatchRecorder | null {
   if (!matchesEconomyPilotMark(setup,cp) || !matchesOpponentPolicyMark(setup,cp) || !validOpponentPolicySetup(setup,scale) || !validLiveRacketVariantSetup(setup,scale) || !validHeroMasterySetup(setup,scale) || !validStaminaCareerSetup(setup,scale)) return null;
-  return extendCheckpoint(cp, new LiveMatchRecorder(setup, scale, undefined, club4Test || cp.changeover?.version===2), observation);
+  const exact=setupForHistoricalDigest(setup,scale,cp.setupDigest);
+  return exact ? extendCheckpoint(cp, new LiveMatchRecorder(exact, scale, undefined, club4Test || cp.changeover?.version===2), observation) : null;
 }
 
 /** Consumes a private replay cursor. Discard it even on failure: an invalid suffix
