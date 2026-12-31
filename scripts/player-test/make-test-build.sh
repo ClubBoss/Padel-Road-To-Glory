@@ -17,7 +17,10 @@ sha=$(git rev-parse --short=8 HEAD)
 bun install --frozen-lockfile >/dev/null 2>&1
 # С PR 140 игра сама открывается на английском. Если это изменят, check-test-build.mjs остановит сборку.
 npm run -s build:release >/dev/null 2>&1
-printf '/*\n  X-Robots-Tag: noindex, nofollow\n' >> dist-release/_headers
+# Строка идёт в уже имеющийся блок /*: Cloudflare берёт только последний блок для одного пути, второй стёр бы защиту.
+if grep -qx '/\*' dist-release/_headers; then sed -i.bak '\|^/\*$|a\
+  X-Robots-Tag: noindex, nofollow' dist-release/_headers && rm dist-release/_headers.bak
+else printf '/*\n  X-Robots-Tag: noindex, nofollow\n' >> dist-release/_headers; fi
 n=$(find dist-release -type f | wc -l); big=$(find dist-release -type f -size +25M | wc -l)
 [ "$n" -le 1000 ] && [ "$big" -eq 0 ] || { echo "Не пройдёт предел Cloudflare: файлов $n, больше 25 МБ: $big"; exit 1; }
 cp "$here"/check-*.mjs scripts/

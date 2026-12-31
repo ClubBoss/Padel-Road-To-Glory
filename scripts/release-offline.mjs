@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { releaseHeaders } from './release-headers.mjs';
 import { UNSHOWN } from './release-page.mjs';
 
 /** Older screens that the release never shows; their code and art stay out of the offline copy. */
@@ -57,12 +58,6 @@ export function offlineList(bundle, html, publicDir) {
   }
   return { rev: mark(JSON.stringify([core, rest])), core, rest };
 }
-/** Cloudflare Pages and Netlify read this file. One path step under /assets holds only files named by their content. */
-const HEADERS = `/assets/:file
-  Cache-Control: public, max-age=31536000, immutable
-/sw.js
-  Cache-Control: no-cache
-`;
 export const releaseOfflinePlugin = () => {
   let publicDir;
   return {
@@ -71,10 +66,12 @@ export const releaseOfflinePlugin = () => {
     generateBundle: { order: 'post', handler(_options, bundle) {
       const page = bundle['index.html'];
       page.source = String(page.source).replace('</title>', `</title>\n    ${preloadTags(bundle)}`);
-      const list = offlineList(bundle, page.source, publicDir);
+      const headers = releaseHeaders(page.source);
+      // The page's mark covers its headers: a kept copy of the page carries them, so a header change alone must replace it.
+      const list = offlineList(bundle, page.source + headers, publicDir);
       const worker = readFileSync(join(import.meta.dirname, 'release-worker.js'), 'utf8').replace('self.__PADEL_LIST__', () => JSON.stringify(list));
       this.emitFile({ type: 'asset', fileName: 'sw.js', source: worker });
-      this.emitFile({ type: 'asset', fileName: '_headers', source: HEADERS });
+      this.emitFile({ type: 'asset', fileName: '_headers', source: headers });
     } },
   };
 };

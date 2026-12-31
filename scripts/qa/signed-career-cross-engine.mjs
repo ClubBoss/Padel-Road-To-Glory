@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { gunzipSync } from 'node:zlib';
 import { ENGINES, launch } from './browser-drivers.mjs';
+import { headersForAll } from '../release-headers.mjs';
 
 const started = Date.now();
 const here = dirname(fileURLToPath(import.meta.url));
@@ -57,17 +58,25 @@ function read(row) {
 
 // ---- the release, served as it is built, with a QA hook in front of the page -----------------------------------
 // The hook freezes the clock at the save's own time, collects page errors and keeps the bytes of any file the
-// game hands to the browser. It does not touch the game's code or storage.
-const HOOK = `<script>(()=>{const at=document.cookie.match(/qaNow=(\\d+)/);if(at)Date.now=()=>+at[1];
-window.__qaErrors=[];addEventListener('error',e=>__qaErrors.push(String(e.message)));addEventListener('unhandledrejection',e=>__qaErrors.push(String(e.reason)));
+// game hands to the browser. It does not touch the game's code or storage. The release's security headers are
+// served with it, so anything they block in an engine is a page error and fails the check.
+const HOOK = `<script>(()=>{addEventListener('securitypolicyviolation',e=>(window.__qaErrors??=[]).push('blocked by CSP: '+e.violatedDirective+' '+e.blockedURI));
+const at=document.cookie.match(/qaNow=(\\d+)/);if(at)Date.now=()=>+at[1];
+window.__qaErrors??=[];addEventListener('error',e=>__qaErrors.push(String(e.message)));addEventListener('unhandledrejection',e=>__qaErrors.push(String(e.reason)));
 window.__qaFiles=[];const make=URL.createObjectURL.bind(URL);URL.createObjectURL=b=>{if(b.type==='application/json')__qaFiles.push({name:b.name,text:b.text()});return make(b)};
 const click=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(!this.download)click.call(this)};
 if(navigator.serviceWorker)navigator.serviceWorker.register=()=>new Promise(()=>{});})()</script>`;
 const dist = resolve(options.dist);
 assert(existsSync(join(dist, 'index.html')), `No release build in ${dist}: run "bun run build:release"`);
+// The policy allows two things more here than on a host, both for this script only: the hook, and the eval the driver runs steps with.
+const hookSource = `'sha256-${createHash('sha256').update(HOOK.slice('<script>'.length, -'</script>'.length)).digest('base64')}'`;
+const SECURITY = headersForAll(readFileSync(join(dist, '_headers'), 'utf8')).map(([name, value]) =>
+  [name, name === 'Content-Security-Policy' ? value.replace("script-src 'self'", `script-src 'self' ${hookSource} 'unsafe-eval'`) : value]);
+assert(SECURITY.some(([name]) => name === 'Content-Security-Policy'), 'the build has no security headers');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
 const server = createServer((request, response) => {
   const path = new URL(request.url, 'http://x').pathname;
+  for (const [name, value] of SECURITY) response.setHeader(name, value);
   if (path === '/__blank') { response.setHeader('content-type', 'text/html'); return response.end('<!doctype html><title>blank</title>'); }
   let file = resolve(dist, `.${decodeURIComponent(path)}`);
   if (!file.startsWith(`${dist}/`) || !existsSync(file) || !statSync(file).isFile()) file = join(dist, 'index.html');

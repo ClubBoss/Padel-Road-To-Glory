@@ -58,6 +58,36 @@ jobs:
           path: artifacts/root-smoke
           if-no-files-found: error
 
+  # The release build as a host would serve it, under the security headers of its `_headers` file: online, then
+  # offline from the kept copy, with a set played and the career saved to a file. Anything the policy blocks fails.
+  # A job of its own, beside the others, so the gate takes no longer.
+  release-headers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: bun install --frozen-lockfile
+      - run: bun run build:release
+      - name: Install isolated browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.51.1
+          node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Release build online and offline under its security headers
+        run: |
+          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
+          SIZE=390x664 OUT=artifacts/release-headers node scripts/smoke-release.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-headers-evidence
+          path: artifacts/release-headers
+          if-no-files-found: warn
+
   # Signed careers in all three engines: the 27 audit fixtures open, a set written
   # in each engine reads in the others, edited saves stay closed and untouched.
   signed-careers:
