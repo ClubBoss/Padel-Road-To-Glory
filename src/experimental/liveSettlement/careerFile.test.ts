@@ -76,6 +76,21 @@ it('keeps the career it replaced, clears the ledger, and can go back', async () 
   expect((await b.career.open()).save.identity).toBe('9000');
   expect((await b.files.before())!.id).toBe(5000);
 });
+it('re-importing an identical played career preserves the earlier undo copy', async () => {
+  const a = await phone(5000), b = await phone(9000);
+  played(a.files, a.career, 6);
+  played(b.files, b.career, 12);
+  const copy = good(b.files.read((await a.files.save()).text));
+  expect(await b.files.restore(copy)).toBe(true);
+  const prior = await b.authority.read(KEPT_CAREER);
+  expect((await b.files.before())!.id).toBe(9000);
+  await b.authority.settle({ careerId: CANDIDATE_SLOT, slot: 's1', matchId: 'm', outcomeDigest: 'd', owner: 'o', at: 1, mutate: payload => ({ payload }) });
+  const existing = await b.authority.claim('s1');
+  expect(await b.files.restore(copy)).toBe(true);
+  expect(await b.authority.read(KEPT_CAREER)).toEqual(prior);
+  expect(await b.authority.claim('s1')).toEqual(existing);
+  expect((await b.files.before())!.id).toBe(9000);
+});
 it('a career without a set does not take the place of the one kept before', async () => {
   const a = await phone(5000), b = await phone(9000);
   expect(await b.files.restore(good(b.files.read((await a.files.save()).text)))).toBe(true);
