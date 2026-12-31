@@ -38,3 +38,49 @@ dialog[data-match-moments] .recorded-rally-transport > span { flex-basis:100%; t
   dialog[data-match-moments] > header strong { max-width:125px; }
   dialog[data-match-moments] .recorded-rally-transport button { font-size:12px; }
 }
+
+/* Keep the entire replay choice, elapsed time and transport on one phone
+   screen. Long optional point facts can still be inspected by scrolling. */
+dialog[data-match-moments] .recorded-rally-moments {
+  display:grid!important; grid-template-columns:repeat(auto-fit,minmax(62px,1fr));
+  gap:4px!important; overflow:visible;
+}
+dialog[data-match-moments] .recorded-rally-moments button {
+  white-space:normal; min-width:44px; padding:4px;
+  font-size:12px; line-height:1.12;
+  text-transform:none; letter-spacing:0;
+}
+dialog[data-match-moments] .recorded-rally-moments button[aria-pressed='true'] {
+  background:linear-gradient(180deg,#374b44,#263b3b);
+  box-shadow:inset 0 -2px #162c29;
+}
+dialog[data-match-moments] .recorded-rally-timeline {
+  display:flex; align-items:center; gap:10px; padding:5px 2px 0;
+  color:#bbd1cf; font-size:12px; font-variant-numeric:tabular-nums;
+}
+.recorded-rally-timeline progress {
+  flex:1; min-width:0; height:6px; border:0; border-radius:4px;
+  appearance:none; overflow:hidden; background:#30484b; accent-color:#f1d477;
+}
+.recorded-rally-timeline progress::-webkit-progress-bar { background:#30484b; border-radius:4px; }
+.recorded-rally-timeline progress::-webkit-progress-value { background:#f1d477; border-radius:4px; }
+dialog[data-match-moments] .recorded-rally-transport { flex-wrap:nowrap!important; }
+dialog[data-match-moments] .recorded-rally-transport button {
+  flex:1 1 auto; min-width:44px; white-space:nowrap; padding-inline:6px;
+}
+dialog[data-match-moments] .recorded-rally-transport .recorded-focus {
+  display:flex; justify-content:center; align-items:center; gap:4px;
+}
+dialog[data-match-moments] .recorded-rally-transport .recorded-focus[aria-pressed='true'] {
+  color:#f6dfa0; border-color:#f1d477; background:#273c3c;
+}
+.recorded-moment-story {
+  margin:7px 0 0; padding:7px 10px; border-radius:9px;
+  border-inline-start:3px solid #f1d477; background:#152c32;
+}
+dialog[data-match-moments] [data-testid="recorded-rally-court"] {
+  height:min(46dvh,29rem)!important;
+}
+@media (max-width:350px) {
+  dialog[data-match-moments] .recorded-rally-transport .recorded-focus span { display:none; }
+}

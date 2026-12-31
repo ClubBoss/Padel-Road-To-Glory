@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Scan } from 'lucide-react';
 import { computeCourtStageRect, projectCourtToStage } from '../integratedMatch/courtProjection';
 import { frameOn } from '../careerWorld/courtSpectacle';
 import { PadelMatchRenderer } from '../integratedMatch/PadelMatchRenderer';
@@ -129,6 +130,7 @@ export default function WatchRallyPlayer({record,locale}:{record:LiveMatchRecord
       data-hall-art={venue ? venue.frontierIndex===0?'original':hallArt?'loaded':'fallback' : undefined}
       aria-label={ru?'Записанный розыгрыш на корте':'Recorded rally on court'}
       style={{display:'block',width:'100%',height:'min(48dvh, 22rem)',marginTop:6,borderRadius:12,background:'#13292c'}}/>
+    {!ru && <div className="recorded-rally-timeline"><progress aria-label="Replay progress" value={done ? duration : second} max={Math.max(1,duration)} /><span>{done ? Math.ceil(duration) : second}s / {Math.ceil(duration)}s</span></div>}
     <div className="recorded-rally-transport" role="group" aria-label={ru ? undefined : 'Playback'} style={{display:'flex',gap:6,alignItems:'center',flexWrap:'wrap',marginBlockStart:6}}>
       <button type="button" data-testid="recorded-rally-play" className="x2-btn" style={{minHeight:44,minWidth:64}} onClick={()=>{
         if(done){elapsed.current=0;setSecond(0)}setPlaying(!playing);
@@ -137,11 +139,11 @@ export default function WatchRallyPlayer({record,locale}:{record:LiveMatchRecord
         onClick={()=>setSpeed(s=>s===1?0.5:1)}>{speed}×</button>
       {duration>3.5 && !ru && <button type="button" data-testid="recorded-rally-finish" className="x2-btn is-quiet" style={{minHeight:44}}
         onClick={()=>{elapsed.current=Math.max(0,duration-3);setSecond(Math.floor(elapsed.current));setSeekRevision(n=>n+1);setPlaying(!reduced);}}>Final 3s</button>}
-      {!reduced && !ru && <button type="button" data-testid="recorded-rally-framing" aria-pressed={focusFinish} className="x2-btn is-quiet" style={{minHeight:44}}
-        onClick={()=>setFocusFinish(f=>!f)}>Focus finish</button>}
-      <span style={{marginLeft:'auto',fontSize:13}}>{second}s / {Math.ceil(duration)}s</span>
+      {!reduced && !ru && <button type="button" data-testid="recorded-rally-framing" aria-pressed={focusFinish} aria-label="Focus finish" title="Focus finish" className="x2-btn is-quiet recorded-focus" style={{minHeight:44}}
+        onClick={()=>setFocusFinish(f=>!f)}><Scan size={19} aria-hidden="true" /><span>Focus</span></button>}
+      {ru && <span style={{marginLeft:'auto',fontSize:13}}>{second}s / {Math.ceil(duration)}s</span>}
     </div>
-    {clip.story && !ru && <div data-testid="recorded-moment-story" style={{margin:'8px 0 6px',padding:'8px 10px',borderRadius:12,background:'rgba(255,212,71,0.09)',border:'1px solid rgba(255,212,71,0.26)'}}>
+    {clip.story && !ru && <div data-testid="recorded-moment-story" className="recorded-moment-story">
       <strong style={{display:'block',fontSize:14,color:'#fff4d6'}}>{clip.story.headline}</strong>
       <small style={{display:'block',fontSize:12.5,color:'#c8dbe5',marginTop:2}}>{clip.story.detail}</small>
     </div>}

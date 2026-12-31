@@ -1033,6 +1033,8 @@ export function WaveX2Matchday({
       <small>Suggested plan</small>
       <strong>{WORLD_PLAN[recommendedPlan][0]}</strong>
       <p className="cn-scout-beat" data-testid="cn-scout-beat">{howToBeat}</p>
+      {!draft && !invalid && !disabled && !pending && !livePreparationBusy && !selectedVeteran && !arenaEvent && !tour && !called &&
+        recommendedPlan !== displayPlan && <button type="button" className="cn-scout-apply" data-testid="cn-scout-apply" onClick={() => { onSelectPlan(recommendedPlan); rivalSheet.current?.close(); }}><Check size={17} aria-hidden="true" />Use {WORLD_PLAN[recommendedPlan][0]}</button>}
     </div>}
     {scoutRead.tendency.style && <div className="cn-scout-current" data-fit={scoutRead.fit}>
       <span>Your plan · <strong>{WORLD_PLAN[displayPlan][0]}</strong></span>
