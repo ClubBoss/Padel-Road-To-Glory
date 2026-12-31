@@ -127,6 +127,8 @@ export interface ArchiveProgress {
   economyPilotHistory?: EconomyPilotHistory;
   /** Fresh isolated earned task-PP TEST; never encoded in ordinary careers. */
   taskPPV1?: TaskPPLedger;
+  /** Permanent sporting recognition, enrolled only at fresh ordinary V7 creation. */
+  sportMasteryEnrolledV1?: 1;
   freeRespecAtV1?: number;
   ppHalf: number;
   carryHalf: number;
@@ -610,6 +612,7 @@ export function validArchive(s: DeltaState): boolean {
   const pilotCredits=p.economyPilotV1===1?readEconomyPilotCredits(s):undefined;
   if(p.economyPilotV1===1&&!pilotCredits)return false;
   const taskPP=p.taskPPV1;
+  if(Object.hasOwn(p,'lawWaveTestV1')||Object.hasOwn(p,'sportMasteryEnrolledV1')&&(p.sportMasteryEnrolledV1!==1||p.rarityPoolV1!==7))return false;
   if(Object.hasOwn(p,'taskPPV1')&&(p.rarityPoolV1!==7||p.incremental3V1!==1||!validateTaskPP(taskPP,s.matchSeq,p.eligibility)))return false;
   if(Object.hasOwn(p,"freeRespecAtV1")&&(!taskPP||!Number.isSafeInteger(p.freeRespecAtV1)||p.freeRespecAtV1!<s.athlete.createdAtMs||p.freeRespecAtV1!>s.clockMs))return false;
   const taskCredits=new Map(taskPP?.receipts.map(r=>[r.seq,taskPPAmount(r)])??[]);

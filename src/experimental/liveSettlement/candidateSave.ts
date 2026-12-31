@@ -1,3 +1,4 @@
+import { sportMasteryEnrolled, validSportMastery } from '../careerWorld/sportMastery';
 import { setupForHistoricalDigest } from './setupCompatibility';
 import { taskPPWorldValid } from "../careerWorld/taskPPTest";
 import { hasWholeCourtMark, isWholeCourt } from '../livePractice/wholeCourt';
@@ -605,6 +606,13 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
     const taskMark=(a:unknown)=>Boolean(a&&Object.hasOwn(a,'taskPPV1'));
     const taskMarked=taskMark(markers.delta?.archive);
     if(taskMarked&&(!adoption||!enrolled)||parsed.result?.source==='live'&&taskMark(markers.preparation?.archive)!==taskMarked||parsed.inc?.world&&Object.hasOwn(parsed.inc.world,'economyRewardsV1'))return null;
+    // Enrollment may be absent on old ordinary V7 saves. TEST law markers
+    // never enter the ordinary profile, and a live preparation must share
+    // the same permanent enrollment as its settled delta.
+    const masteryMark=(a:Record<string,unknown>|undefined)=>Object.hasOwn(a??{},'sportMasteryEnrolledV1');
+    const masteryMarked=masteryMark(markers.delta?.archive);
+    const validMasteryArchive=(a:Record<string,unknown>|undefined)=>!Object.hasOwn(a??{},'lawWaveTestV1')&&(!masteryMark(a)||a?.sportMasteryEnrolledV1===1&&adoption&&enrolled);
+    if(!validMasteryArchive(markers.delta?.archive)||parsed.result?.source==='live'&&(!validMasteryArchive(markers.preparation?.archive)||masteryMark(markers.preparation?.archive)!==masteryMarked))return null;
     const expectedPool=adoption?(enrolled?7:undefined):allowRarityPool;
     const bindsPool=(p:Record<string,unknown>|undefined)=>expectedPool?p?.rarityPoolV1===expectedPool:!p||!Object.hasOwn(p,'rarityPoolV1');
     if(expectedPool&&(allowUnifiedWorld!==1||allowClubSeason!==1)||!bindsPool(markers.delta?.archive)||parsed.result?.source==='live'&&!bindsPool(markers.preparation?.archive))return null;
@@ -737,6 +745,8 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
     if (!delta || !delta.development || delta.archive?.mode !== 'sport-stable' || parsed.identity !== candidateIdentity(delta)) return null;
     // Do not silently repair, discard or backdate this profile's permanent career history.
     if(unified && !validCareer(parsed.inc.career,delta.matchSeq))return null;
+    if(parsed.inc?.world && Object.hasOwn(parsed.inc.world,'sportMasteryV1')&&
+        (!sportMasteryEnrolled(delta)||!validSportMastery(parsed.inc.world.sportMasteryV1,Math.min(delta.matchSeq,parsed.inc.world.seq))))return null;
     if((allowRegionalRotation===1||roles)&&delta.archive?.upgradeTargetV1!==2)return null;
     const {crownSeries:rawSeries,...stored}=parsed;
     const rawMastery: unknown = stored.crownMastery;
