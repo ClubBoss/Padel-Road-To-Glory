@@ -725,3 +725,40 @@
 }
 
 .x2[data-court-noir] [data-testid="cw-rival-sheet"] .cn-scout-practice { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 10px; border: 1px solid #65756b; border-radius: 9px; background: #17383d; color: #d8eee6; font: inherit; font-weight: 650; text-align: start; touch-action: manipulation; }
+
+/* A remembered plan adds a third row exactly when the ordinary Living Home
+ * player needs the body route. Put that small record next to the court picture
+ * instead of below its label. Keep full-size action targets, the title heading
+ * and all original advice; no new disclosure or hidden controls. */
+@media (max-height:720px) and (orientation:portrait) {
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match]:has(> .cn-match-qualification[data-follow-tools] .lh-ready [data-testid='lh-ready-body']:enabled):has(.living-plans .cw-plan-own) { gap: 2px; }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match]:has(> .cn-match-qualification[data-follow-tools] .lh-ready [data-testid='lh-ready-body']:enabled):has(.living-plans .cw-plan-own) .living-plans > button {
+    display: grid;
+    grid-template-columns: 27px minmax(0,1fr);
+    grid-template-rows: 22px auto;
+    align-content: center;
+    gap: 1px 4px;
+    min-height: 44px;
+    padding: 3px 4px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match]:has(> .cn-match-qualification[data-follow-tools] .lh-ready [data-testid='lh-ready-body']:enabled):has(.living-plans .cw-plan-own) .living-plans > button > svg {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: center;
+    width: 27px;
+    max-height: 22px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match]:has(> .cn-match-qualification[data-follow-tools] .lh-ready [data-testid='lh-ready-body']:enabled):has(.living-plans .cw-plan-own) .living-plans > button:has(> .cw-plan-own) > svg { grid-column: 1; }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match]:has(> .cn-match-qualification[data-follow-tools] .lh-ready [data-testid='lh-ready-body']:enabled):has(.living-plans .cw-plan-own) .living-plans > button > span:not(.cw-plan-own) { grid-column: 1 / -1; grid-row: 2; }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match]:has(> .cn-match-qualification[data-follow-tools] .lh-ready [data-testid='lh-ready-body']:enabled):has(.living-plans .cw-plan-own) .living-plans > button > .cw-plan-own {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 12px;
+    min-width: 0;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match]:has(> .cn-match-qualification[data-follow-tools] .lh-ready [data-testid='lh-ready-body']:enabled):has(.living-plans .cw-plan-own) .cn-match-qualification .lh-ready {
+    padding-block: 3px;
+    gap: 2px;
+  }
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match]:has(> .cn-match-qualification[data-follow-tools] .lh-ready [data-testid='lh-ready-body']:enabled):has(.living-plans .cw-plan-own) .lh-ready > small:first-of-type { margin-block-start: 10px; }
+}
