@@ -1453,33 +1453,35 @@
 }
 
 /* Defeat: preserve the coaching route and earned points above Rematch.
-   Reuse the compact result rhythm for diagnosed losses, not other receipts. */
-.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat[data-receipt-adaptive]:has(.cw-loss > :is([data-testid="cw-loss-drill"], [data-testid="cw-loss-practice"])) .living-result-main {
+   Reuse the compact result rhythm for diagnosed ordinary and still-open
+   title losses with a regular earned-point card, not repeated-title
+   review spotlights or other receipts. */
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat:is([data-receipt-adaptive], :where(:has(.cr-road[data-open][data-lost]):has(.living-result-earned-development:not([data-title-recovery]) > [data-testid="result-development"]))):has(.cw-loss > :is([data-testid="cw-loss-drill"], [data-testid="cw-loss-practice"])) .living-result-main {
   padding-top: max(6px, env(safe-area-inset-top));
   padding-bottom: 3px;
 }
-.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat[data-receipt-adaptive]:has(.cw-loss > :is([data-testid="cw-loss-drill"], [data-testid="cw-loss-practice"])) .living-result-scorecard {
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat:is([data-receipt-adaptive], :where(:has(.cr-road[data-open][data-lost]):has(.living-result-earned-development:not([data-title-recovery]) > [data-testid="result-development"]))):has(.cw-loss > :is([data-testid="cw-loss-drill"], [data-testid="cw-loss-practice"])) .living-result-scorecard {
   gap: clamp(3px, .9svh, 6px);
   padding-block: 1px;
 }
-.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat[data-receipt-adaptive]:has(.cw-loss > :is([data-testid="cw-loss-drill"], [data-testid="cw-loss-practice"])) .living-result-top {
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat:is([data-receipt-adaptive], :where(:has(.cr-road[data-open][data-lost]):has(.living-result-earned-development:not([data-title-recovery]) > [data-testid="result-development"]))):has(.cw-loss > :is([data-testid="cw-loss-drill"], [data-testid="cw-loss-practice"])) .living-result-top {
   gap: 2px;
 }
-.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat[data-receipt-adaptive]:has(.cw-loss > :is([data-testid="cw-loss-drill"], [data-testid="cw-loss-practice"])) .living-result-top .living-result-mode {
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat:is([data-receipt-adaptive], :where(:has(.cr-road[data-open][data-lost]):has(.living-result-earned-development:not([data-title-recovery]) > [data-testid="result-development"]))):has(.cw-loss > :is([data-testid="cw-loss-drill"], [data-testid="cw-loss-practice"])) .living-result-top .living-result-mode {
   flex-wrap: nowrap;
   white-space: nowrap;
   gap: 6px;
   font-size: 11px;
   line-height: 1.15;
 }
-.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat[data-receipt-adaptive]:has(.cw-loss > :is([data-testid="cw-loss-drill"], [data-testid="cw-loss-practice"])) .living-result-board {
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat:is([data-receipt-adaptive], :where(:has(.cr-road[data-open][data-lost]):has(.living-result-earned-development:not([data-title-recovery]) > [data-testid="result-development"]))):has(.cw-loss > :is([data-testid="cw-loss-drill"], [data-testid="cw-loss-practice"])) .living-result-board {
   --cn-pair-bust: clamp(44px, 14vw, 56px);
   padding-block: 2px;
 }
-.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat[data-receipt-adaptive]:has(.cw-loss > :is([data-testid="cw-loss-drill"], [data-testid="cw-loss-practice"])) .living-result-paired-board :is(.living-result-own-label, .living-result-rival) {
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat:is([data-receipt-adaptive], :where(:has(.cr-road[data-open][data-lost]):has(.living-result-earned-development:not([data-title-recovery]) > [data-testid="result-development"]))):has(.cw-loss > :is([data-testid="cw-loss-drill"], [data-testid="cw-loss-practice"])) .living-result-paired-board :is(.living-result-own-label, .living-result-rival) {
   gap: 4px;
 }
-.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat[data-receipt-adaptive]:has(.cw-loss > :is([data-testid="cw-loss-drill"], [data-testid="cw-loss-practice"])) .cw-loss > .cw-loss-diagnosis {
+.x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat:is([data-receipt-adaptive], :where(:has(.cr-road[data-open][data-lost]):has(.living-result-earned-development:not([data-title-recovery]) > [data-testid="result-development"]))):has(.cw-loss > :is([data-testid="cw-loss-drill"], [data-testid="cw-loss-practice"])) .cw-loss > .cw-loss-diagnosis {
   padding-block: 5px;
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result] > .living-result-scroll-cue {

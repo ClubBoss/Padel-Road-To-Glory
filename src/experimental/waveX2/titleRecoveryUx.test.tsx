@@ -49,6 +49,18 @@ describe('settled title loss recovery choice',()=>{
     const css=readFileSync(new URL('../careerWorld/courtNoirResult.css',import.meta.url),'utf8');
     expect(css).toMatch(/\.living-result-earned-development\[data-title-recovery\] > button \{[^}]*width: 100%;[^}]*max-width: none;/);
   });
+  it('retains the ordinary earned-point row after a first title loss for compact diagnosis layout',()=>{
+    vi.stubGlobal('window',{location:{pathname:'/playtest',hostname:'localhost',search},matchMedia:()=>({matches:false})});
+    try {
+      const ordinary=render({careerInc:{...careerInc,world:{...world,rivals:{[rival]:{...memory,run:-1}}}}});
+      expect(ordinary).toMatch(/class="cr-road"[^>]*data-open="true"[^>]*data-lost="true"/);
+      expect(ordinary).toContain('class="living-result-earned-development" data-testid="result-new-point">');
+      expect(ordinary).toContain('data-testid="result-development">Use them now</button>');
+      expect(ordinary).toMatch(/data-testid="cw-loss-(drill|practice)"/);
+      expect(ordinary).not.toContain('data-title-recovery="true"');
+      expect(render()).toContain('data-testid="result-new-point" data-title-recovery="true"');
+    } finally {vi.unstubAllGlobals();}
+  });
   it('does not promote recovery for a first title loss, insufficient points, unbound or restricted routes',()=>{
     vi.stubGlobal('window',{location:{pathname:'/playtest',hostname:'localhost',search},matchMedia:()=>({matches:false})});
     try {
