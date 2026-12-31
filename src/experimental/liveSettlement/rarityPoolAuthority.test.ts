@@ -20,7 +20,8 @@ const make=(a:MemoryAuthority,pool:boolean|2)=>new CandidateCareer(a,true,true,
  unifiedPremiumTestV1:1,unifiedCareerWorldV1:1,club4ChangeoverV1:1,racketRolesV1:1,rarityOverlapV1:1,worldDrawV1:1,regionalRotationV1:1,manualServiceCareer:6,clubSeasonV1:1,
  ...(pool?{rarityPoolV1:pool===2?2 as const:1 as const}:{})
  });
-const start=new Date(2026,11,28,12).getTime();
+// Keep the signed Auto fixture seed identical in local and UTC CI time zones.
+const start=Date.UTC(2026,11,28,8);
 const empty=()=>({length:0,key:()=>null,getItem:()=>null,setItem:()=>{},removeItem:()=>{}});
 async function play(c:CandidateCareer,at:number){
  const current=await c.open();
@@ -68,7 +69,9 @@ it('isolates real fresh careers and reciprocal backup, including repackaging rej
 });
 it('real signed Auto set stays sport-identical before any gear; native receipts and backup replay reject alteration',async()=>{
  const a=new MemoryAuthority(),b=new MemoryAuthority(),normal=make(a,false),test=make(b,true);
- await normal.open(start);await test.open(start);
+ const oldStart=await normal.open(start),poolStart=await test.open(start);
+ expect(oldStart.save.rarityPoolEnrolledV1).toBeUndefined();expect(oldStart.save.delta.archive?.rarityPoolV1).toBeUndefined();
+ expect(poolStart.save.rarityPoolEnrolledV1).toBeUndefined();expect(poolStart.save.delta.archive?.rarityPoolV1).toBe(1);
  const n=await play(normal,start),p=await play(test,start);
  expect(n.save.delta.last?.match.finalScore).toEqual(p.save.delta.last?.match.finalScore);
  expect(n.save.delta.last?.match.winner).toEqual(p.save.delta.last?.match.winner);
