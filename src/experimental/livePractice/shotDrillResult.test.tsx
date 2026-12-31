@@ -49,3 +49,12 @@ it.each([true, false])('offers Matchday and Again without a new screen, with one
   expect(html).toContain('aria-label="Back to Matchday"');
   expect(html).toContain(star ? 'data-primary="back"' : 'data-primary="again"');
 });
+
+it('shows the actual first shot and clean aim-to-bounce gap even when the drill objective was missed', () => {
+  const html = renderToStaticMarkup(<ShotDrillResult drill="smash" star={false} contact="missed" made="Alex played a smash" won={false}
+    firstContact={{ shot: 'Bandeja', kph: 68, aimError: .5 }} />);
+  expect(html).toContain('Bandeja');
+  expect(html).toContain('68 km/h');
+  expect(html).toContain('0.5 m from aim');
+  expect(html).not.toContain('Alex played a smash');
+});

@@ -126,3 +126,14 @@ describe('Clubhouse Court presentation', () => {
     expect(read(earlyReleased, 'en', undefined, true)).toBeUndefined();
   });
 });
+
+it('adds the requested lateral lane while holding in the English court readout only', () => {
+  const aiming: Witness = {
+    tick: 221, aimCommand: { phase: 'holding', aim: { x: -.8, y: -.9 } },
+    athletes: [{ id: 'alex', stroke: null }], events: [],
+  };
+  expect(read(aiming, 'en', undefined, true, true)).toBe('Aim: pressure · deep left');
+  expect(read(aiming, 'en', undefined, true)).toBe('Aim: pressure · deep');
+  expect(read(aiming, 'ru', undefined, true, true)).toBe(read(aiming, 'ru', undefined, true));
+  expect(read({ ...aiming, aimCommand: null }, 'en', undefined, true, true)).toBeUndefined();
+});

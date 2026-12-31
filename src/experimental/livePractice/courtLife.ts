@@ -57,8 +57,8 @@ export function replayFinish(events: readonly PracticeEvent[]): string | undefin
   return `${winner ? 'Winning shot' : 'Last shot'} · ${courtShot(last)}`;
 }
 
-export function courtRivalHabit(rival: string, style: Style) {
-  const scouted = rivalTendency(rival);
+export function courtRivalHabit(rival: string, style: Style, useFrozenStyle = false) {
+  const scouted = useFrozenStyle ? undefined : rivalTendency(rival);
   const type = scouted?.style ?? style;
   return { type, label: scouted?.label ?? (type === 'attacking' ? 'Net rushers' : type === 'defensive' ? 'Deep lobbers' : 'All-round pair') };
 }
