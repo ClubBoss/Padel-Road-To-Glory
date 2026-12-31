@@ -51,6 +51,10 @@ async function keepOffline() {
   if (!serviceWorker) return;
   await serviceWorker.register('/sw.js', { updateViaCache: 'none' });
   const ready = await serviceWorker.ready;
+  // What is already on screen was fetched before the copy existed: keep it too, so it is there without a connection.
+  const keep = () => ready.active?.postMessage({ keep: performance.getEntriesByType('resource').map(entry => new URL(entry.name).pathname) });
+  keep();
+  setTimeout(keep, 15_000);
   // The remaining art waits: the first minutes belong to the player's own connection.
   if (!connection?.saveData) setTimeout(() => ready.active?.postMessage('padel-fill'), 15_000);
 }
