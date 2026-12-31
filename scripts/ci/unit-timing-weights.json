@@ -1,0 +1,176 @@
+{
+  "schema": 1,
+  "source": "maximum file milliseconds in successful PR314 and PR315 CI unit logs",
+  "runs": [
+    52999627726,
+    53004037170
+  ],
+  "jobs": [
+    {
+      "run": 52999627726,
+      "job": 164102288057,
+      "shard": "unit (4/6)"
+    },
+    {
+      "run": 52999627726,
+      "job": 164102288116,
+      "shard": "unit (5/6)"
+    },
+    {
+      "run": 52999627726,
+      "job": 164102288194,
+      "shard": "unit (3/6)"
+    },
+    {
+      "run": 52999627726,
+      "job": 164102288200,
+      "shard": "unit (2/6)"
+    },
+    {
+      "run": 52999627726,
+      "job": 164102288224,
+      "shard": "unit (1/6)"
+    },
+    {
+      "run": 52999627726,
+      "job": 164102288923,
+      "shard": "unit (6/6)"
+    },
+    {
+      "run": 53004037170,
+      "job": 164117136687,
+      "shard": "unit (3/6)"
+    },
+    {
+      "run": 53004037170,
+      "job": 164117137098,
+      "shard": "unit (6/6)"
+    },
+    {
+      "run": 53004037170,
+      "job": 164117137157,
+      "shard": "unit (1/6)"
+    },
+    {
+      "run": 53004037170,
+      "job": 164117137231,
+      "shard": "unit (4/6)"
+    },
+    {
+      "run": 53004037170,
+      "job": 164117137234,
+      "shard": "unit (2/6)"
+    },
+    {
+      "run": 53004037170,
+      "job": 164117137254,
+      "shard": "unit (5/6)"
+    }
+  ],
+  "defaultMs": 200,
+  "perFileOverheadMs": 200,
+  "measuredMs": {
+    "scripts/economy-pilot/incremental3.test.ts": 9146,
+    "scripts/local-career-profile.test.mjs": 3033,
+    "src/experimental/athleteMastery9/athleteDevelopment.test.ts": 8543,
+    "src/experimental/bplus/collectionPlan.test.tsx": 6929,
+    "src/experimental/careerReputation/careerReputation.test.tsx": 2157,
+    "src/experimental/careerWorld/afterCrown.test.tsx": 4748,
+    "src/experimental/careerWorld/careerWorld.test.tsx": 2086,
+    "src/experimental/careerWorld/crown.test.tsx": 3949,
+    "src/experimental/careerWorld/grounds.test.tsx": 2576,
+    "src/experimental/careerWorld/ladder.test.tsx": 2326,
+    "src/experimental/careerWorld/lateLive.test.ts": 7365,
+    "src/experimental/careerWorld/moments.test.ts": 2452,
+    "src/experimental/careerWorld/rivalIdentity.test.tsx": 10945,
+    "src/experimental/careerWorld/secondCatalogue.test.ts": 3594,
+    "src/experimental/careerWorld/winPrize.test.tsx": 2762,
+    "src/experimental/clubhouseTalk/setExperience.test.tsx": 3317,
+    "src/experimental/collectionMastery/careerLoop.test.tsx": 2060,
+    "src/experimental/collectionMastery/upgradeTarget.test.tsx": 3335,
+    "src/experimental/convergenceCup/legaciesCup.test.ts": 5389,
+    "src/experimental/incrementalV02/ownershipOverlap.test.ts": 2048,
+    "src/experimental/integratedMatch/motionProbe.test.ts": 2232,
+    "src/experimental/livePractice/agency.test.ts": 2486,
+    "src/experimental/livePractice/integratedRpg.test.ts": 4374,
+    "src/experimental/livePractice/integratedRpgV4.test.ts": 34240,
+    "src/experimental/livePractice/liveSet.test.ts": 2200,
+    "src/experimental/livePractice/playbackSpeed.test.ts": 4526,
+    "src/experimental/livePractice/unifiedStamina.test.ts": 3415,
+    "src/experimental/livePractice/wholeCourt.test.ts": 4786,
+    "src/experimental/liveSettlement/a633CareerAuthority.test.ts": 3537,
+    "src/experimental/liveSettlement/a633V2Authority.test.ts": 2567,
+    "src/experimental/liveSettlement/candidateCareer.test.ts": 5630,
+    "src/experimental/liveSettlement/careerLiveIntegration.test.ts": 5128,
+    "src/experimental/liveSettlement/changeover.test.ts": 2520,
+    "src/experimental/liveSettlement/changeoverAuthority.test.ts": 3529,
+    "src/experimental/liveSettlement/clubSeason.test.ts": 13489,
+    "src/experimental/liveSettlement/convergenceCareer.test.ts": 3525,
+    "src/experimental/liveSettlement/courtReturn.test.ts": 2134,
+    "src/experimental/liveSettlement/crownMasteryAuthority.test.ts": 18044,
+    "src/experimental/liveSettlement/duplicateFocusAuthority.test.ts": 4614,
+    "src/experimental/liveSettlement/economyPilotIntegration.test.ts": 3143,
+    "src/experimental/liveSettlement/equipmentMasteryAuthority.test.ts": 3290,
+    "src/experimental/liveSettlement/finishAuto.test.ts": 46133,
+    "src/experimental/liveSettlement/flatDriveAuthority.test.ts": 7919,
+    "src/experimental/liveSettlement/flatDriveKernel.test.ts": 2353,
+    "src/experimental/liveSettlement/heroMasteryAuthority.test.ts": 13481,
+    "src/experimental/liveSettlement/integratedRpgAuthority.test.ts": 60358,
+    "src/experimental/liveSettlement/longRallyV3.test.ts": 8274,
+    "src/experimental/liveSettlement/longRallyV4.test.ts": 4020,
+    "src/experimental/liveSettlement/manualServiceCareerAuthority.test.ts": 10040,
+    "src/experimental/liveSettlement/opponentPolicyAuthority.test.ts": 2034,
+    "src/experimental/liveSettlement/outfitStyleAuthority.test.ts": 3628,
+    "src/experimental/liveSettlement/physicalBridge.test.ts": 5753,
+    "src/experimental/liveSettlement/physicalProgression.test.ts": 4390,
+    "src/experimental/liveSettlement/pointPlanAuthority.test.ts": 7764,
+    "src/experimental/liveSettlement/postCrownOrdinaryLive.test.ts": 2244,
+    "src/experimental/liveSettlement/powerBridge.test.ts": 3210,
+    "src/experimental/liveSettlement/racketChoiceAuthority.test.ts": 9862,
+    "src/experimental/liveSettlement/racketRolesSporting.test.ts": 5203,
+    "src/experimental/liveSettlement/rarityAdoptionAuthority.test.ts": 13690,
+    "src/experimental/liveSettlement/rarityFourAxesAuthority.test.ts": 16406,
+    "src/experimental/liveSettlement/rarityHighCourtAuthority.test.ts": 20046,
+    "src/experimental/liveSettlement/rarityOverlapIsolation.test.ts": 4915,
+    "src/experimental/liveSettlement/rarityPoolAuthority.test.ts": 153329,
+    "src/experimental/liveSettlement/raritySmoothAuthority.test.ts": 12593,
+    "src/experimental/liveSettlement/rarityTargetAuthority.test.ts": 70295,
+    "src/experimental/liveSettlement/resultRecognitionAuthority.test.tsx": 4002,
+    "src/experimental/liveSettlement/rivalPlacementAuthority.test.ts": 4127,
+    "src/experimental/liveSettlement/settle.test.ts": 4380,
+    "src/experimental/liveSettlement/sportingChoiceAuthority.test.ts": 5531,
+    "src/experimental/liveSettlement/staminaCareerAuthority.test.ts": 2830,
+    "src/experimental/liveSettlement/taskPPAdoption.test.ts": 24030,
+    "src/experimental/liveSettlement/techniqueMasteryAuthority.test.ts": 18547,
+    "src/experimental/liveSettlement/threePairRoster.test.ts": 2260,
+    "src/experimental/liveSettlement/unifiedAlphaJourney.test.ts": 19458,
+    "src/experimental/liveSettlement/weeklyActivityAuthority.test.ts": 8173,
+    "src/experimental/livingHome/livingHome.test.tsx": 4011,
+    "src/experimental/longTerm/worldLedger.test.ts": 14925,
+    "src/experimental/road8/rankedWorldAuthority.test.ts": 6129,
+    "src/experimental/road8/visionJourney.test.ts": 2230,
+    "src/experimental/road8/visionLongTermAuthority.test.ts": 17078,
+    "src/experimental/road8/visionPrimeEndurance.test.ts": 4687,
+    "src/experimental/road8/visionPrimeSport.test.ts": 6158,
+    "src/experimental/waveX2/LivingResult.test.tsx": 7232,
+    "src/experimental/waveX2/RematchScouting.test.tsx": 4055,
+    "src/experimental/waveX2/athleteHorizon.test.ts": 40194,
+    "src/experimental/waveX2/quickMatch.test.ts": 5196,
+    "src/experimental/waveX2/returnLoop.test.ts": 78751,
+    "tests/integration/earnedCareerAudit.test.ts": 8404,
+    "tests/integration/longCareer.test.ts": 3621,
+    "tests/integration/naturalCupRoutes.test.ts": 7997,
+    "tests/unit/w19MasterclassEvidence.test.ts": 2363,
+    "tests/unit/waveX4Playtest.test.tsx": 5184
+  },
+  "splitAdjustment": {
+    "original": "src/experimental/liveSettlement/rarityPoolAuthority.test.ts",
+    "remainingMs": 1500,
+    "members": {
+      "src/experimental/liveSettlement/rarityPoolAuthorityV1Career.test.ts": 62472,
+      "src/experimental/liveSettlement/rarityPoolAuthority108Career.test.ts": 45943,
+      "src/experimental/liveSettlement/rarityPoolAuthorityOrdinaryCareer.test.ts": 43811
+    },
+    "note": "Individual test durations from PR314 (PR315: 46776/33885/32499ms); use remnant estimate only when all three source split files are discovered."
+  }
+}

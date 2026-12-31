@@ -1,0 +1,38 @@
+# Unit CI partition efficiency
+
+Baseline: `1b2fc060f9a045a5f37aeeee6057318b3e62c441` (PR315). Changes here are CI-only; no product runtime, existing Vitest suite, daily-career simulation, test timeout, job names, required verify gate, browser tests, or assertions change.
+
+## Why this planner
+
+Vitest's default six shards are equal-count SHA-1 partitions. Two recent green Actions runs showed a large tail: PR314 unit durations (Vitest reported wall seconds) **126.04 / 56.75 / 84.11 / 77.10 / 156.15 / 62.01**; PR315 **123.88 / 56.80 / 99.38 / 71.04 / 116.24 / 64.12**. Each shard discovered 130 files. The long rarity authority file was 153.329s and 113.998s respectively, containing three genuinely independent 36-set tests (PR314 child timings: 62.472s, 45.943s, 43.811s; PR315: 46.776s, 33.885s, 32.499s). Its independently verified split must be integrated separately.
+
+`unit-shard-sequencer.mjs` receives the original Vitest-discovered specifications (the daily file retains the original exclusion and separate full gate). `unit-shard-planner.mjs` assigns every current specification exactly once, largest weight first to the lightest of six shards. It checks the complete membership before returning any shard, and preserves project/isolation ordering when scheduling expensive files first. Every unmeasured, new, renamed or missing-timing file receives a positive default. Old timing entries cannot add files, and no timing cache or historical manifest can remove tests. The CI-only config imports and merges the existing normal Vite config with only the custom sequencer; local/default Vitest and the daily gate are untouched.
+
+The checked-in advisory timing weights use the maximum reported file duration from both runs for files >=2s, with a 200ms default and 200ms per-file overhead estimate. The split adjustment uses the observed individual child durations; the old file only receives the small remnant estimate once all three new discovered paths are present. They affect assignment only. Update weights only if actual CI logs expose substantial sustained imbalance; no per-PR manual maintenance or extra CI job is required.
+
+## Reproducible discovery check
+
+After the existing frozen-lockfile install, run:
+
+```sh
+node scripts/ci/check-unit-shards.mjs
+```
+
+This asks Vitest for file-only discovery (not test execution), verifies exact union of the six weighted shards against normal unsharded discovery, and verifies the original daily separation. No files are identified using a hand-maintained regex or filename allowlist. On the isolated CI candidate before integrating the independent rarity split: total 782, ordinary 781, daily 1, weighted counts 123/133/129/133/130/133, exact coverage. The one additional file is the planner regression test. The existing parallel static CI job also runs this discovery-only check, so a future config or discovered-file mismatch fails the gate without skipping actual unit tests or adding a runner. On the combined split commit, total 785, ordinary 784, daily 1, weighted counts 130/130/130/129/131/134: exact union, no duplicates. Five planner regression tests and both real small weighted Vitest shards passed.
+
+## Projection, not measured new CI
+
+With the three loop files split and actual historical child timings, the weighted planning work estimates are approximately 218.5–218.9s of serial file work per shard rather than equal file counts. A simple greedy model with three workers and 200ms/file overhead predicts old/new maximum per-shard wall times of 154/71s (PR314) and 114/79s (PR315). A two-worker sensitivity predicts new maxima 106/109s. These are not new GitHub CI timings or a speed commitment: transform/import cost, runner scheduling, CPU contention and changed file durations vary. Measure the first integrated CI once. The root browser journey may become the overall PR bottleneck; it still must run in full.
+
+Sources (all successful jobs): [PR314 CI](https://github.com/ClubBoss/Padel-Road-To-Glory/actions/runs/52999627726), [PR315 CI](https://github.com/ClubBoss/Padel-Road-To-Glory/actions/runs/53004037170). Detailed projection and exact timing provenance are in the private evidence packet.
+
+## Browser setup: deliberately unchanged
+
+The slow PR314 Practice setup was 151s: apt provisioning about 142s, including 52s refreshing signed Ubuntu indices and 78s downloading 22.7MB DEBs. Chromium/FFmpeg/headless build downloads were only 6.65s. PR315 root/Practice setup was 26.25/36.83s, with apt package download 0s or 1s and browser download 8.37/6.20s. All four traces installed nine previously missing system packages (including fonts), upgraded thirteen, and retained the same pinned Playwright 1.51.1/Chromium 1161 and Axe version.
+
+- [Playwright's official CI guide](https://playwright.dev/docs/ci) does not recommend caching browser binaries, since restore time is comparable to downloading them and Linux native dependencies still need installation. An exact browser-only cache cannot solve the observed slow apt path.
+- [GitHub cache scope](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching) prevents PR merge-ref caches from warming unrelated PRs. Main-only seeding would require an additional job or trigger; given the samples, apt archive cache restoration could add common-case delay and would not remove the signed index refresh. Do not cache installed system dependencies or a runner filesystem. A trusted archive-cache experiment remains possible only if repeated slow package fetches justify it; verify actual cold/warm durations before adoption.
+- Inspection of the exact installed Playwright 1.51.1 source established that `install-deps --dry-run` only prints the apt commands, not a package/dependency readiness check. A Chromium launch-only probe does not prove installed fonts and other native dependencies. Therefore keep `install --with-deps chromium` in root, Practice and live settlement unchanged.
+- Root `unified-career-browser.mjs` uses one strictly sequential signed career, including real touch/manual handoff, persisted interrupted checkpoint, actual resume/settlement and exact replay. The current virtual-clock continuation already runs every timer and animation frame, yields for real IndexedDB writes, and fails closed; no additional timing, speed or assertion changes are justified.
+
+Browser sources: [PR314 Practice](https://github.com/ClubBoss/Padel-Road-To-Glory/actions/runs/52999627562), [PR314 root](https://github.com/ClubBoss/Padel-Road-To-Glory/actions/runs/52999627480), [PR315 Practice](https://github.com/ClubBoss/Padel-Road-To-Glory/actions/runs/53004037152), [PR315 root](https://github.com/ClubBoss/Padel-Road-To-Glory/actions/runs/53004037150).
