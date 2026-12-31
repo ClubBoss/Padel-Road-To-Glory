@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, Zap, Footprints, Target } from 'lucide-react';
+import { ArrowUp, ArrowRight, Zap, Footprints, Target } from 'lucide-react';
 import { type ArchiveCase, type ArchiveProgress, type ModelId, archiveModel } from '../bplus/archive';
 import { archiveModelName } from '../bplus/archiveLabels';
 import { manualMergeProgress } from '../bplus/manualMerge';
@@ -61,7 +61,7 @@ export function ManualMergeClaimPanel({archive,id,visibleCases,disabled,claim,he
       q.confirmed=true;setAccepted(v=>v+1);
     }catch{pending.current=undefined;setPhase('failed');}
   }
-  return <section className="mm-claim" data-testid="mm-claim" data-phase={phase} data-compact={compact||undefined}>
+  return <section className="mm-claim" data-testid="mm-claim" data-phase={phase} data-compact={compact||undefined} data-preview={Boolean(preview)||undefined}>
     {report&&phase==='reported'? <div ref={reportShell} className="mm-celebrate" data-testid="mm-upgrade-receipt" role="status">
       <div className="mm-celebrate-art"><CollectionItemArt id={id}/><span className="mm-upgrade-earned" aria-hidden="true"><ArrowUp size={16} strokeWidth={3}/></span></div>
       <strong>Upgrade complete</strong><span className="mm-rank-change">Level {report.from} → {report.to}</span>
@@ -73,14 +73,14 @@ export function ManualMergeClaimPanel({archive,id,visibleCases,disabled,claim,he
       {hero&&<div className="mm-claim-head"><CollectionItemArt id={id} compact/><strong>{archiveModelName(en,id,true)}</strong></div>}
       <ManualMergeMeter archive={archive} id={id} visibleCases={visibleCases}/>
       {preview&&<div className="mm-preview" data-testid="mm-upgrade-preview">
-        <strong>Level {preview.from} <ArrowUp size={14} aria-hidden="true"/> {preview.to}</strong>
+        <strong>Level {preview.from} <ArrowRight size={14} aria-hidden="true"/> {preview.to}</strong>
         <span>{archive.equipped[archiveModel(id).slot]===id?'Kit gain':'Gain if worn'}</span>
         <div className="mm-preview-gains">{axes.filter(axis=>preview.after[axis]!==preview.before[axis]).map(axis=>{
           const Icon=bonusIcons[axis];const delta=preview.after[axis]-preview.before[axis];
           return <span key={axis} data-axis={axis} aria-label={`${axis} ${delta>0?'+':''}${gearValue(delta)}`}><Icon size={14} aria-hidden="true"/><b>{delta>0?'+':''}{gearValue(delta)}</b></span>;
         })}{axes.every(axis=>preview.after[axis]===preview.before[axis])&&<small>Rounded kit stats unchanged</small>}</div>
       </div>}
-      {(!compact||p.ready&&p.surplus>0||p.level===5)&&<small>{p.level===5?'Maximum level. Extra copies give no power.':p.ready?p.surplus>0?`${p.surplus} ${p.surplus===1?'copy stays':'copies stay'} for the next level`:'Every copy is here.':`${p.next-p.copies} more ${p.next-p.copies===1?'copy':'copies'} of this item`}</small>}
+      {(!compact||p.ready&&p.surplus>0||p.level===5)&&(!preview||p.surplus>0)&&<small>{p.level===5?'Maximum level. Extra copies give no power.':p.ready?p.surplus>0?`${p.surplus} ${p.surplus===1?'copy stays':'copies stay'} for the next level`:'Every copy is here.':`${p.next-p.copies} more ${p.next-p.copies===1?'copy':'copies'} of this item`}</small>}
       {p.level<5&&(!compact||p.ready||phase==='saving')&&<button ref={button} type="button" className={`${!disabled&&claim&&p.ready&&phase!=='saving'?'x2-cta':'x2-btn'} mm-upgrade`} data-testid="mm-upgrade" disabled={disabled||!claim||!p.ready||phase==='saving'} onClick={()=>void perform()}>{phase==='saving'?'Upgrading…':'Upgrade'}</button>}
       {p.ready&&!claim&&<small>Finish the set you have started first.</small>}
       {phase==='failed'&&<small role="alert">Upgrade not saved. Try again.</small>}

@@ -57,3 +57,9 @@
 .mm-preview-gains>span[data-axis=power]{color:#ffab8e}
 .mm-preview-gains>span[data-axis=agility]{color:#8ee2ce}
 .mm-preview-gains>span[data-axis=control]{color:#94d9ff}
+
+/* The preview replaces the redundant readiness banner and 'every copy' filler;
+ * it does not push the item title or actual upgrade below the fold. */
+.mm-claim[data-preview=true] .mm-meter[data-ready]>small{display:none}
+.mm-claim[data-preview=true] .mm-preview{border-top:0;padding:0;gap:4px}
+.mm-claim[data-preview=true] .mm-preview-gains{gap:4px}
