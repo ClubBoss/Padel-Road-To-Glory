@@ -1,5 +1,5 @@
 import { BedDouble, Check, ChevronRight, Footprints, HeartPulse, Lock, Mountain, Shirt, Square, Swords, Target, Trophy, Zap } from 'lucide-react';
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { effortProgress } from '../v10c/development';
 import { configOf, incCurve, trackLevel, type IncOp, type IncState } from '../incrementalV02/state';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -11,6 +11,8 @@ import { drillOf, ENDURANCE_RANKS, ENERGY_MS, HOME_DRILLS, LIVING_CAP, livingLev
 import type { Readiness } from './demands';
 import { Sheet, openSheet } from '../careerWorld/Sheet';
 import { paintedExercise } from './ExerciseSprite';
+import { TrainingCourtContext } from './trainingCourt';
+import { gained, nextLevelCourt, TrainingReward } from './TrainingGains';
 import './living.css';
 import './courtNoirLiving.css';
 
@@ -113,6 +115,9 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
   off: boolean; run: (op: IncOp, sheet?: HTMLDialogElement | null, keyboard?: boolean) => Promise<void>;
 }) {
   const life = state.livingV1!, now = drillOf(life.now?.drill), times = timesOf(inc);
+  const court = useContext(TrainingCourtContext);
+  const last = life.last, reward = last && !now && gained(last) ? last : undefined;
+  const lastLine = last && `${drillOf(last.drill)!.name}, ${spell(last.ms)}`;
   const available = HOME_DRILLS.filter(d => d.home <= inc.tier);
   const isFull = (d: HomeDrill) => d.axes.every(a => livingLevel(state, a) >= LIVING_CAP);
   const fits = (d: HomeDrill, axis: LivingAxis | undefined) => !isFull(d) && Boolean(axis && d.axes.includes(axis));
@@ -158,7 +163,7 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
         <strong>{selected.name}</strong>
         {axes.map(a=><div className="cn-lh-axis" key={a.axis} data-testid={`cn-lh-axis-${a.axis}`}>
           <div><b>{AXIS_WORD[a.axis]}</b><span>Lv {a.level}</span></div>
-          <small>{exerciseEffect[a.axis]}</small>
+          {court ? <small className="cn-lh-next-court" data-testid={`cn-lh-court-${a.axis}`}>{nextLevelCourt(state, court.rpg, a.axis, a.level)}</small> : <small>{exerciseEffect[a.axis]}</small>}
           <span className="cn-lh-progress" role="progressbar" aria-label={`${AXIS_WORD[a.axis]} level progress`} aria-valuenow={Math.round(Math.min(1,Math.max(0,a.part))*100)} aria-valuemin={0} aria-valuemax={100}><i style={{width:`${Math.round(Math.min(1,Math.max(0,a.part))*100)}%`}} /></span>
           <small>{a.level >= LIVING_CAP ? 'Max level' : a.left / a.rate * 60_000 <= previewMs
             ? `Lv ${a.level+1} · ~${spell(a.left / a.rate * 60_000)} training`
@@ -170,7 +175,8 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
       onClick={e=>void run(stopping ? {op:'home-stop'} : {op:'home-train', drill:selected.id}, e.currentTarget.closest<HTMLDialogElement>('dialog[data-testid="living-training"]'), e.detail===0)}>
       {stopping ? <Square size={15} fill="currentColor" aria-hidden="true" /> : life.tired ? <BedDouble size={18} aria-hidden="true" /> : <ChevronRight size={19} aria-hidden="true"/>}{label}{allowed && !stopping && <small> · Free</small>}
     </button>
-    {!life.tired && life.last && <p className="lh-last cn-lh-saved-banner" data-testid="lh-last"><Check size={16} aria-hidden="true"/>{trainingLine(life.last)}</p>}
+    {!life.tired && life.last && (reward ? <TrainingReward state={state} note={reward} court={court} needed={needed} line={lastLine!}/>
+      : <p className="lh-last cn-lh-saved-banner" data-testid="lh-last"><Check size={16} aria-hidden="true"/>{trainingLine(life.last)}</p>)}
     {state.draft && <small className="cn-lh-hint">Training waits during this match.</small>}
     <div className="cn-lh-choices" aria-label="Choose exercise" role="group">
       {available.map(drill=>{
@@ -210,7 +216,8 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
     </div>
     {life.tired ? <>
       <p className="cn-lh-rest-copy">Choose a workout after waking. Training won’t restart by itself.</p>
-      {life.last && <div className="cn-lh-rest-receipt" data-testid="cn-lh-rest-receipt"><Check size={18} aria-hidden="true"/><span><small>Last workout</small><strong data-testid="lh-last">{trainingLine(life.last)}</strong></span></div>}
+      {life.last && (reward ? <div data-testid="cn-lh-rest-receipt"><TrainingReward primary state={state} note={reward} court={court} needed={needed} line={lastLine!}/></div>
+        : <div className="cn-lh-rest-receipt" data-testid="cn-lh-rest-receipt"><Check size={18} aria-hidden="true"/><span><small>Last workout</small><strong data-testid="lh-last">{trainingLine(life.last)}</strong></span></div>)}
       <details className="cn-lh-more cn-lh-rest-plan" data-testid="cn-lh-rest-plan"><summary>Plan next workout <ChevronRight size={16} aria-hidden="true"/></summary><div className="cn-lh-rest-workout">{workout}</div></details>
     </> : workout}
   </section>;

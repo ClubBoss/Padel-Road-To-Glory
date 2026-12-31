@@ -12,6 +12,9 @@ import { ordinaryTechniqueName, sportingChoiceContactHint } from '../talentV03/o
 import type { CandidateAction } from '../liveSettlement/candidateCareer';
 import type { DeltaState } from '../w19/deltaEngine';
 import { archiveBonus } from '../bplus/archive';
+import { attributeReadout, courtShifts } from './attributeReadout';
+import { CourtShiftList } from './CourtShiftList';
+import { ordinaryAthlete } from '../careerWorld/courtNumbers';
 import { AthleteCadenceMeter } from './AthleteCadenceMeter';
 import { PointAllocationReview, pointAllocationPreview, pointAllocationReceipt, type PointAllocationMark } from './PointAllocationReview';
 import './legacyAthlete.css';
@@ -94,6 +97,9 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
   const savedPoint = noir && !wait ? pointAllocationReceipt(pendingPoint,rpg,delta) : null;
   const savedLesson = mayChangeTechnique && savedPoint?.lessons.find(id=>id==='soft_angle' || (integratedRpg && id==='net_rush'));
   const savedBase = savedPoint && savedPoint.axis !== 'endurance' ? delta.athlete.axes[savedPoint.axis] : 0;
+  const savedShifts = savedPoint && pendingPoint
+    ? courtShifts(savedPoint.axis, ordinaryAthlete(delta, pendingPoint.before), ordinaryAthlete(delta, rpg)) : [];
+  const court = noir ? attributeReadout(delta, rpg) : undefined;
   const backToMatch = savedPoint && matchReturn ? preparedReturn ?? matchReturn : undefined;
   // Passive clock ticks are deliberately not part of the key: the reviewed rank,
   // point budget, technique and worn kit stay valid only while these inputs match.
@@ -165,7 +171,8 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
     {!noir && hasLongAthlete(rpg) && nextPoint!==undefined && rpg.xp>=160 && <small>{t("Next skill point at","Следующее очко развития при")} {nextPoint} XP</small>}
     {!noir && hasLongAthlete(rpg) && nextPoint===undefined && <small>{t("All skill points earned. Further levels mark career experience.","Все очки развития получены. Дальнейшие уровни отражают опыт карьеры.")}</small>}
     {savedPoint && <div role="status" className="road13-saved-point" data-testid="road13-point-saved">
-      <strong>{copy[savedPoint.axis][0].split(' · ')[1]} {savedBase + savedPoint.rankBefore} → {savedBase + savedPoint.rankAfter} saved</strong>
+      <strong>{copy[savedPoint.axis][0].split(' · ')[1]}{savedPoint.axis === 'endurance' ? ' ★' : ''} {savedBase + savedPoint.rankBefore} → {savedBase + savedPoint.rankAfter} saved</strong>
+      <CourtShiftList shifts={savedShifts} testId="saved-court-shift"/>
       <small>{savedPoint.remaining} {savedPoint.remaining===1?'skill point':'skill points'} left. No Cash or XP spent.</small>
       {savedPoint.lessons.length > 0 && <small>
         {savedPoint.lessons.map(id=>ordinaryTechniqueName(id,false)).join(' and ')} ready to learn for free.
@@ -213,7 +220,9 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
     {noir && <p className="r8-kicker">Your athlete stats · gear adds on court</p>}
     <div className="legacy-axes">
       {axes.map(axis => {
-        const core = (axis === 'endurance' ? 0 : delta.athlete.axes[axis]) + permanentRank(rpg, axis);
+        // Living Home trains Endurance as its own level; the court reads its ★ rank, shown on the card's court line.
+        const core = court && axis === 'endurance' ? court.endurance.value
+          : (axis === 'endurance' ? 0 : delta.athlete.axes[axis]) + permanentRank(rpg, axis);
         const kit = axis === 'endurance' ? 0 : gear[axis];
         const [element, name] = copy[axis][ru ? 1 : 0].split(' · ');
         // Court Noir shows the number the athlete tiles show, and says how much of it came from points.
@@ -239,7 +248,9 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
             : t('Invest a point: ', 'Вложить очко: ') : '') + copy[axis][ru ? 1 : 0] + ' ' + rank + (unlock ? t('. Opens: ', '. Откроет: ') + unlock : '')}>
           <span>{noir ? <span className="cn-attr-axis-label">{axis === 'power' ? <Zap size={14} aria-hidden="true" /> : axis === 'agility' ? <Footprints size={14} aria-hidden="true" /> : axis === 'control' ? <Target size={14} aria-hidden="true" /> : <Mountain size={14} aria-hidden="true" />}{{power:'Drive',agility:'Movement',control:'Accuracy',endurance:'Stamina'}[axis]}</span> : element}</span>{' '}<strong>{rank}</strong>{' '}
           <b>{name}</b>{ready && <i aria-hidden="true">+</i>}
-          {developmentSource && <small className="road13-from-points" data-testid={'road13-from-points-'+axis}>{developmentSource}</small>}
+          {developmentSource && <small className="road13-from-points" data-testid={'road13-from-points-'+axis}>★ {developmentSource}</small>}
+          {court && <em className="cn-attr-court x2-num" data-testid={'attr-court-'+axis}>{court[axis].court}{axis === 'endurance' && ' tiring'}
+            {court[axis].gear && <small data-testid={'attr-gear-'+axis}>{court[axis].gear} from gear</small>}</em>}
           {unlock && <small className="am9-axis-unlock-hint" data-testid={'am9-axis-unlock-'+axis}>→ {unlock}</small>}
         </button>;
       })}
@@ -268,7 +279,7 @@ export function LegacyAthlete({ rpg, delta, remaining, disabled, ru, act, cupWit
       </button>
       {canReturnToPractice && <small data-testid="road15-focus-practice-route">Match preparation → Tactics &amp; match notes → {practiceNames.map(name=>'Focus on '+name).join(' / ')} when offered. No match starts here.</small>}
     </div>}
-    <small className={noir ? 'cn-attr-footnote' : undefined}>{noir ? 'Sets earn Athlete XP. Free drills spend no points.' : <>{!showQuickPrep && t('Base + kit. ', 'База + экипировка. ')}{t('Athlete XP earns points; Career XP is separate. Drills cost no points.', 'Очки даёт XP атлета, не XP карьеры. Тренировки очков не тратят.')}</>}</small>
+    <small className={noir ? 'cn-attr-footnote' : undefined}>{noir ? '★ ranks unlock techniques. Levels and gear never add ★. Numbers above are one reference shot.' : <>{!showQuickPrep && t('Base + kit. ', 'База + экипировка. ')}{t('Athlete XP earns points; Career XP is separate. Drills cost no points.', 'Очки даёт XP атлета, не XP карьеры. Тренировки очков не тратят.')}</>}</small>
     <div className="legacy-athlete-help">
     {directEarthTraining && <details>
       <summary>{noir ? 'How stats & gear work' : t('What changes on court?', 'Что меняется на корте?')}</summary>

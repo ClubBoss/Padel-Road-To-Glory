@@ -13,6 +13,10 @@ import { rarityEntryImpact, type LivingGearRequirement } from '../careerWorld/ge
 import type { DeltaState } from '../w19/deltaEngine';
 import type { ClaimManualMerge } from './ManualMergePresentation';
 import { RarityTargetReceipt, targetProgressHasGap } from './RarityTargetPresentation';
+import { ordinaryAthlete, type CourtAthlete } from '../careerWorld/courtNumbers';
+import { courtShifts } from './attributeReadout';
+import { CourtShiftList } from './CourtShiftList';
+import type { RpgState } from '../../lib/legacies/progression';
 import './rarityKitRoom.css';
 
 const ROMAN=['','I','II','III','IV','V'];
@@ -59,10 +63,12 @@ interface Props {
  earnedRow?:ReactNode; focusSlot?:ArchiveSlot; review?:{model:ModelId;rival:string;open:(keyboard:boolean)=>void};
  caseReturn?:{rival:string;open:(keyboard:boolean)=>void};
  titleGate?:{state:DeltaState;requirement:LivingGearRequirement};
+ /** The athlete wearing the kit, to say what an item or an upgrade changes on court. */
+ court?:{state:DeltaState;rpg?:RpgState};
  tourActive?:boolean;
 }
 /** Marker-only render. Legacy careers use the unchanged wardrobe. Every action uses its existing native authority. */
-export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,onEquip,onEquipConfirmed,onClaim,onRarityTarget,earnedRow,focusSlot,review,caseReturn,titleGate,tourActive}:Props){
+export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,onEquip,onEquipConfirmed,onClaim,onRarityTarget,earnedRow,focusSlot,review,caseReturn,titleGate,court,tourActive}:Props){
  const [tab,setTab]=useState<'kit'|'owned'>(focusSlot?'owned':'kit');
  const [slot,setSlot]=useState<ArchiveSlot|'all'>(focusSlot??'all');
  const [browse,setBrowse]=useState(false);
@@ -72,6 +78,7 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
  const [pending,setPending]=useState(false);
  const [error,setError]=useState('');
  const [message,setMessage]=useState('');
+ const [upgradedFrom,setUpgradedFrom]=useState<CourtAthlete>();
  const [receipt,setReceipt]=useState<ArchiveCase>();
  const pendingRef=useRef(false),purchaseAt=useRef<number|undefined>(undefined);
  const modal=useRef<HTMLDialogElement>(null);
@@ -109,9 +116,9 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
   purchaseAt.current=undefined;setReceipt(paid);setGuide(false);setTargetPicker(false);
   const draw=paid.draws[0];if(draw)setDetail(draw.id);
  },[archive.cases]);
- const close=()=>{setDetail(undefined);setGuide(false);setTargetPicker(false);setReceipt(undefined);setError('');setMessage('');};
+ const close=()=>{setUpgradedFrom(undefined);setDetail(undefined);setGuide(false);setTargetPicker(false);setReceipt(undefined);setError('');setMessage('');};
  const isReady=(id:ModelId)=>manualMergeProgress(archive,id,visibleCases).ready;
- const show=(id:ModelId)=>{setError('');setMessage('');setReceipt(undefined);setGuide(false);setTargetPicker(false);setDetail(id);};
+ const show=(id:ModelId)=>{setUpgradedFrom(undefined);setError('');setMessage('');setReceipt(undefined);setGuide(false);setTargetPicker(false);setDetail(id);};
  const card=(s:ArchiveSlot,id?:ModelId)=>{
   const m=id&&rarityPoolModel(id),p=id&&manualMergeProgress(archive,id,visibleCases);
   return <button type="button" className="rk-card" data-rarity={m?.rarity} key={id??s} data-testid={id?'rk-item-'+id:'rk-slot-'+s} data-owned={id?owned.includes(id):undefined} aria-label={id?name(id)+' '+capital(m!.rarity)+' '+ROMAN[p?.level??1]+(owned.includes(id)?'':' · not owned'):'Find '+SLOTS[s]} onClick={()=>id?show(id):(setTab('owned'),setSlot(s))}>
@@ -136,7 +143,7 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
  async function upgrade(id:ModelId){
   const p=manualMergeProgress(archive,id,visibleCases);
   if(disabled||pendingRef.current||!onClaim||!p.ready)return;
-  pendingRef.current=true;setPending(true);setError('');
+  pendingRef.current=true;setPending(true);setError('');setUpgradedFrom(court&&ordinaryAthlete(court.state,court.rpg));
   try{if(await onClaim(id,archive.revision,p.level)!==true)setError('Upgrade not saved. Try again.');else setMessage('Upgrade complete · '+ROMAN[p.level]+' → '+ROMAN[p.level+1]);}
   catch{setError('Upgrade not saved. Try again.');}finally{pendingRef.current=false;setPending(false);}
  }
@@ -217,6 +224,12 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
      const next=premium&&p.level<5?points(selected,(p.level+1) as 2|3|4|5):undefined;
      const nextGains=next?axes.filter(a=>next[a]!==stats[a]):[];
      const entry=premium&&ownedSelected&&titleGate?rarityEntryImpact(titleGate.state,selected,titleGate.requirement):undefined;
+     // On the reference shot: what wearing it changes, what the worn one is giving, or what the upgrade just added.
+     const onCourt=premium&&ownedSelected&&court?(()=>{
+      const now=ordinaryAthlete(court.state,court.rpg),slotted=(id?:ModelId)=>{const kit={...archive.equipped};if(id)kit[selectedModel.slot]=id;else delete kit[selectedModel.slot];return ordinaryAthlete(court.state,court.rpg,kit);};
+      if(upgradedFrom&&message.startsWith('Upgrade complete'))return {label:worn?'On court now':'Not worn yet: no change on court',shifts:worn?courtShifts('power',upgradedFrom,now):[]};
+      return worn?{label:'This item adds on court',shifts:courtShifts('power',slotted(),now)}:{label:'On court if you wear it',shifts:courtShifts('power',now,slotted(selected))};
+     })():undefined;
      return <><div className="rk-hero" data-rarity={selectedModel.rarity}>
       {premium&&<strong className="rk-rarity-badge">{capital(selectedModel.rarity)}</strong>}
       <b className="rk-roman">{ROMAN[p.level]}</b><img src={rarityItemArt(selected)} alt=""/>
@@ -235,9 +248,10 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
        {premium&&<Icon size={19} aria-hidden="true"/>}<span>{capital(a)}</span><b>{integerGear?stats[a]:fmt(stats[a])}</b>{old&&<small data-gain={Math.sign(diff)}>{diff>0?'+':''}{integerGear?diff:fmt(diff)}</small>}</div>;
       })}</div>
       {ownedSelected&&<div className="rk-copy" data-ready={p.ready||undefined}><span>{premium&&p.level<5&&<ChevronsUp size={18} aria-hidden="true"/>}{p.level===5?'Maximum level V':'Next level '+ROMAN[p.level+1]}</span><b>{p.level===5?p.copies+' extra copies':p.copies+'/'+p.next+' copies'}</b>{p.level<5&&<progress max={p.next} value={Math.min(p.copies,p.next)} aria-label="Exact copies toward upgrade"/>}{premium&&next&&nextGains.length>0&&<div className="rk-next-gains"><span>Next upgrade</span>{nextGains.map(a=>{const Icon=STAT_VISUAL[a].Icon;const change=next[a]-stats[a];return <strong key={a} data-gain={Math.sign(change)}><Icon size={15} aria-hidden="true"/>{change>0?'+':''}{change} {capital(a)}</strong>;})}</div>}{entry&&<div className="rk-entry-impact" data-testid="rk-entry-impact"><span>{entry.nextLevel?'Next level · ':''}{titleGate?.requirement.title.startsWith('Title of')?'Title gear':'Event gear'}</span><strong>{entry.before}/{entry.need} → {entry.after}/{entry.need}</strong>{entry.enduranceOnly&&<small>Endurance helps stamina, not entry.</small>}</div>}</div>}
-      {message&&<p className="rk-success" role="status">{premium&&<Check size={19} aria-hidden="true"/>}{message}</p>}{error&&<p role="alert">{error}</p>}
+      {message&&<p className="rk-success" role="status">{premium&&<Check size={19} aria-hidden="true"/>}{message}</p>}
+      {onCourt&&(onCourt.shifts.length>0||message.startsWith('Upgrade complete'))&&<div className="rk-court" data-testid="rk-court-effect"><small>{onCourt.label}</small><CourtShiftList shifts={onCourt.shifts} testId="rk-court-shifts"/></div>}{error&&<p role="alert">{error}</p>}
       {ownedSelected&&p.ready&&<button className="rk-primary" data-testid="rk-upgrade" type="button" disabled={disabled||pending||!onClaim} onClick={()=>void upgrade(selected)}>Upgrade {ROMAN[p.level+1]}</button>}
-      {ownedSelected&&!worn&&<>{(loss||direct)&&<p className="rk-note rk-setup-note">{direct
+      {ownedSelected&&!worn&&<>{(direct||loss&&!onCourt?.shifts.length)&&<p className="rk-note rk-setup-note">{direct
         ? <>{loss&&(gain?'Trade-off · ':'Current kit at least as strong · ')}Next: <strong>{direct.rival}</strong></>
         : gain?'A different play style, with gains and trade-offs.':'Your equipped item is at least as strong in every stat.'}</p>}<div className="rk-actions">
       {(!gain||loss||direct)&&<button type="button" className={!gain?'rk-primary':'rk-secondary'} data-testid={direct?'rk-keep-setup':undefined} disabled={direct&&(disabled||pending)||undefined}

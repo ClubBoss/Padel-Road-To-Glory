@@ -9,6 +9,9 @@ import type { DeltaState } from '../w19/deltaEngine';
 import type { T } from './waveX2Model';
 import { GrowthComparison, growthComparison } from './GrowthComparison';
 import { tierReach } from './techniqueMastery';
+import { courtShifts } from './attributeReadout';
+import { CourtShiftList } from './CourtShiftList';
+import { ordinaryAthlete } from '../careerWorld/courtNumbers';
 
 const names = {
   power: ['Power','Сила'], agility: ['Agility','Ловкость'],
@@ -65,6 +68,8 @@ export function pointAllocationPreview(rpg: RpgState, delta: DeltaState, axis: A
   const rankBefore = permanentRank(rpg, axis), rankAfter = permanentRank(next, axis);
   return { axis, current: base + rankBefore, after: base + rankAfter,
     rankBefore, rankAfter,
+    /** The same reference shot the set is played with: what this one point moves, if the court can show it. */
+    shifts: courtShifts(axis, ordinaryAthlete(delta, rpg), ordinaryAthlete(delta, next)),
     comparison: axis === 'endurance' || !delta.archive ? undefined
       : growthComparison({ axis, base, beforeRank: rankBefore, afterRank: rankAfter, beforeKit: kit }),
     integerGear, kit, remaining, finalPoint: remaining === 0 && remainingSp(next) === 0,
@@ -134,8 +139,9 @@ export function PointAllocationReview({ choice, t, onInvest, onKeep, onReviewTec
   const signedKit = kit > 0 ? '+'+kit : String(kit);
   if (compact) return <div className="legacy-point-review road13-point-review" data-testid="allocate-review">
     <div role="status" id={detailId} className="legacy-point-detail">
-      <strong>{name} {choice.current} → {choice.after}</strong>
+      <strong>{name}{choice.axis === 'endurance' ? ' ★' : ''} {choice.current} → {choice.after}</strong>
       <span data-testid="road13-point-effect">{courtRole[choice.axis]}</span>
+      <CourtShiftList shifts={choice.shifts} testId="point-court-shift"/>
       {choice.lessons.length > 0 && <small data-testid="road13-point-unlocks">
         <b>{choice.lessons.map(id=>ordinaryTechniqueName(id,false)).join(' and ')} {choice.lessons.length===1?'lesson opens':'lessons open'}.</b>{' '}
         {choice.remaining === 0 ? 'Learning is free. Equip needs another point.' : 'Learning is free. Equipping is separate.'}

@@ -71,6 +71,10 @@ import { RarityKitRoom } from './RarityKitRoom';
 import { gearCompareContext, type LivingGearRequirement } from '../careerWorld/gearCompareContext';
 import { closeSheets } from '../careerWorld/Sheet';
 import { bringTool, MoreTools, Tool } from '../careerWorld/Tool';
+import { attributeReadout } from './attributeReadout';
+import { AthleteStrip, AXIS_ORDER } from './AthleteStrip';
+import { AXIS_WORD } from '../livingHome/body';
+import { TrainingCourtContext } from '../livingHome/trainingCourt';
 import type { Door } from '../careerWorld/opening';
 import { MergeShelf } from '../careerWorld/MergeShelf';
 import { partnerFitNote } from '../careerWorld/matchupScout';
@@ -716,6 +720,9 @@ export function WaveX2Athlete({
   const attributesTool = progressionPanel && (door('attributes') || freeSp > 0) && <Tool id="cw-tool-attributes" label={courtNoir && !ru && freeSp > 0 ? 'Spend points' : 'Attributes'} title="Attributes" icon={SlidersHorizontal} badge={freeSp > 0 ? `+${freeSp}` : undefined} hint={freeSp > 0 ? `${freeSp} to invest` : undefined}><NoirDevelopment.Provider value={courtNoir && !ru}>{progressionPanel}</NoirDevelopment.Provider></Tool>;
   const ordinaryTree = tab === 'talents' && playingRpg?.techniqueProfileV1 === 'ordinary-techniques-v1';
   const noirDevelop = courtNoir && !ru;
+  /** Living Home training: the four attributes and what they do on court are the first thing on the page, and the one way into them. */
+  const athleteStrip = noirDevelop && training && livingTraining && playingRpg && progressionPanel && (door('attributes') || freeSp > 0)
+    ? attributeReadout(state, playingRpg) : undefined;
   const journey = playtest && convergence && training && !livingTraining && <DevelopmentJourney state={state} t={t} ru={ru} curve={curve} noir={noirDevelop}
     onTrain={disabled || earthActive || state.draft || state.tour?.active || state.training || !state.development || state.development.home || state.development.coach ? undefined : axis => onTrainAxis(axis, false)}/>;
   const plan = playtest && convergence && training && (careerBuildCard || (onBuildChoice && <BuildChoiceCard choice={buildChoice} onChoose={onBuildChoice} ru={ru} t={t}
@@ -1190,7 +1197,7 @@ export function WaveX2Athlete({
         }}>{t('Review Control drills', 'К тренировкам контроля')}</button>
       </div>}
 
-      {tab === 'equipment' && (archive?.rarityPoolV1 ? <RarityKitRoom archive={archive} visibleCases={seenCases??archive.cases} disabled={disabled||Boolean(state.draft||state.tour?.active||state.trialPartner)} canBuy={canSport} onBuyCase={onBuyCase} onEquip={onEquip} onEquipConfirmed={onEquipConfirmed} onClaim={onClaimManualMerge} onRarityTarget={onRarityTarget} earnedRow={gearEarnedCaseRow} focusSlot={focusSlot} review={gearMatch} caseReturn={caseReturn} tourActive={Boolean(state.tour?.active)} titleGate={livingGearReq?{state,requirement:livingGearReq}:undefined}/> : <>
+      {tab === 'equipment' && (archive?.rarityPoolV1 ? <RarityKitRoom archive={archive} visibleCases={seenCases??archive.cases} disabled={disabled||Boolean(state.draft||state.tour?.active||state.trialPartner)} canBuy={canSport} onBuyCase={onBuyCase} onEquip={onEquip} onEquipConfirmed={onEquipConfirmed} onClaim={onClaimManualMerge} onRarityTarget={onRarityTarget} earnedRow={gearEarnedCaseRow} focusSlot={focusSlot} review={gearMatch} caseReturn={caseReturn} tourActive={Boolean(state.tour?.active)} titleGate={livingGearReq?{state,requirement:livingGearReq}:undefined} court={noirDevelop&&!state.draft?{state,rpg:playingRpg}:undefined}/> : <>
           {gearTiles ? <h2 className="cw-sr">{displayName || state.athlete.athleteName}, match kit</h2> : premiumWardrobe ? <div className="pv-wardrobe-heading">
             <h2>{displayName || state.athlete.athleteName}<small>{t('Match kit', 'Комплект на матч')}</small></h2>
             <button type="button" className="x2-btn is-quiet" onClick={() => {
@@ -1489,11 +1496,16 @@ export function WaveX2Athlete({
         </>
       )}
 
-      {premiumWardrobe && training && playingRpg && availableSp(playingRpg)>0 && progressionPanel && !disabled && !state.draft &&
+      {athleteStrip && <Tool id="cw-tool-attributes" label="Attributes" title="Attributes" icon={SlidersHorizontal} badge={freeSp > 0 ? `+${freeSp}` : undefined}
+        face={{ className: 'cn-athlete-strip', content: <AthleteStrip readout={athleteStrip} free={freeSp}/>,
+          label: `${AXIS_ORDER.map(a => `${AXIS_WORD[a]} level ${athleteStrip[a].level}${athleteStrip[a].rank ? `, rank ${athleteStrip[a].rank}` : ''}`).join(', ')}. ${freeSp > 0 ? `${freeSp} skill ${freeSp === 1 ? 'point' : 'points'} to invest. ` : ''}Open attributes` }}>
+        <NoirDevelopment.Provider value={true}>{progressionPanel}</NoirDevelopment.Provider></Tool>}
+      {!athleteStrip && premiumWardrobe && training && playingRpg && availableSp(playingRpg)>0 && progressionPanel && !disabled && !state.draft &&
         <button type="button" className="x2-btn pv-primary" data-testid="pv-review-points" onClick={openAttributes}>
           {noirDevelop ? `Review ${freeSp} earned skill ${freeSp===1?'point':'points'}` : <>{t('Invest skill points', 'Вложить очки развития')} · {availableSp(playingRpg)}</>}
         </button>}
-      {tab === 'training' && livingTraining}
+      {tab === 'training' && livingTraining && <TrainingCourtContext.Provider value={playingRpg && !state.draft ? { rpg: playingRpg,
+        ...(developmentMatch && !developmentMatch.chosen && !disabled ? { match: { rival: developmentMatch.rival, open: developmentMatch.open } } : {}) } : undefined}>{livingTraining}</TrainingCourtContext.Provider>}
       {tab === 'training' && !livingTraining && (
         <section className={training ? 'x6-training' : 'x2-card'} data-testid="wx-training-panel">
           {truthfulTrainingDraft && state.draft && <p className="x2-small" data-testid="wx-training-match-block">
@@ -2274,7 +2286,7 @@ export function WaveX2Athlete({
         {!kit && !gearTiles && athleteMatchCard}
         {gearTiles && !kit && !pairing && !ordinaryTree && <div className="cw-launch-row cw-tool-row">
           {training && !courtNoir && !elementFirst && elementTraining && <Tool id="cw-tool-elements" label="Elements" title="Element training" icon={Flame}>{elementTraining}</Tool>}
-          {training && attributesTool}
+          {training && !athleteStrip && attributesTool}
           {training && noirDevelop && !elementFirst && elementTraining && playingRpg && canTrainElementAtCap(playingRpg) &&
             <Tool id="cw-tool-elements" label="Mastery" title="Mastery training" icon={Sparkles}><NoirDevelopment.Provider value={true}>{elementTraining}</NoirDevelopment.Provider></Tool>}
           {training && door('goals') && <Tool id="cw-tool-goals" label="Goals" title="Training goals and plans" icon={ClipboardList}>{noirDevelop ? <div className="r8-goals-sheet">
