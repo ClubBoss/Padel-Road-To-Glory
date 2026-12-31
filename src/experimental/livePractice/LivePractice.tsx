@@ -1,7 +1,7 @@
 import { CourtHighlight } from './CourtHighlight';
 import { CourtHighlights, type Highlight } from './highlightFrames';
 import { firstPracticeContact, firstPracticePlacement, heldAimLane, manualContactReadout, observedCourtRival, observedProfileAction, partnerLandingReadout, practiceContactText, practiceTechniqueContact } from './courtContactReadout';
-import { aimNameplateClip, courtPairNames, courtRivalHabit, firstCourtName, seenRivalHabit, servingSide, umpireCall, partnerCall, type CourtCall } from './courtLife';
+import { aimNameplateClip, courtPairNames, courtRivalHabit, firstCourtName, seenRivalHabit, servingSide, umpireCall, partnerCall, observedPartnerCall, currentPartnerCall, type PartnerCallText, type CourtCall } from './courtLife';
 import { thirdPairCast } from '../liveSettlement/threePairRoster';
 import { ControlChoice } from '../careerWorld/ControlChoice';
 import { firstServer, matchFormat, type MatchFormat } from './courtLaw';
@@ -905,10 +905,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     const calm = () => reduced.matches || (playback.speed !== 1 && !spectacle?.grand);
     const highlights = enhancedCourt ? new CourtHighlights() : undefined;
     let nextPartnerCall = 0, partnerCalled = false, callUntil = 0, rallyReadoutUntil = 0, rivalSeen = false, rivalProfileSeen = false, partnerLandingSeen = false;
+    let activePartnerCall: PartnerCallText | undefined;
     function sayOnCourt(call: CourtCall, now: number, visibleFor: number) {
+      if (call.speaker === 'umpire') activePartnerCall = undefined;
       callUntil = now + visibleFor;
       setCourtCall(call);
-      if (playback.speed === 1 && !playback.rushing && feedbackRef.current) audio?.call(call.speech, call.speaker === 'partner');
+      if (call.speech && playback.speed === 1 && !playback.rushing && feedbackRef.current) audio?.call(call.speech, call.speaker === 'partner');
     }
     let highlightedPoint: PracticePoint | undefined;
     let foreseen: { point: PracticePoint; tick: number; x?:number; y?:number; risk?: RehearsalAimRisk } | undefined;
@@ -1312,6 +1314,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         tracker.reset();
         highlights?.begin();
         partnerCalled = false;
+        if (activePartnerCall) { activePartnerCall = undefined; callUntil = 0; setCourtCall(undefined); }
         rivalSeen = false;
         rivalProfileSeen = false;
         partnerLandingSeen = false;
@@ -1661,11 +1664,12 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             update({ reachPrep, reachHeld, reachAim, reachLevel, a633MoveSlowed, a633Cancelled });
         }
         if (enhancedCourt && !partnerCalled && now >= nextPartnerCall && playback.speed === 1 && !playback.rushing &&
-            point.hits >= 3 && point.nearPairChaser() === 'mateo') {
-          const { x, z, vz } = point.ball;
-          const heard = nearGlass ? 'Glass!' : z > 0 && z < 4.5 && vz > 0 && Math.abs(x) < .65 ? 'Mine!' : undefined;
+            display.phase === 'live' && !transferred.current && point.hits >= 3) {
+          const heard = observedPartnerCall({ chaser: point.nearPairChaser(), ball:point.ball, nearGlass,
+            ownAim: point.racketCommitment || aimer.engaged() || glassWait || !phoneCourt || !ownSet || rendererLocale.current !== 'en' });
           if (heard) {
             partnerCalled = true;
+            activePartnerCall = heard;
             nextPartnerCall = now + 22000;
             sayOnCourt(partnerCall(heard), now, 1250);
           }
@@ -1841,7 +1845,10 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           begin('reach', { match: false, keepScore: true, set: true });
         }
       }
-      if (callUntil && now >= callUntil) { callUntil = 0; setCourtCall(undefined); }
+      if (callUntil && (now >= callUntil || activePartnerCall && !currentPartnerCall(activePartnerCall, {
+        live: display.phase === 'live' && !transferred.current && playback.speed === 1 && !playback.rushing && !document.hidden,
+        chaser: point.nearPairChaser(), ownAim: point.racketCommitment || aimer.engaged(),
+      }))) { activePartnerCall = undefined; callUntil = 0; setCourtCall(undefined); }
       if (rallyReadoutUntil && now >= rallyReadoutUntil) { rallyReadoutUntil = 0; setRallyReadout(undefined); }
       const locale = rendererLocale.current;
       const reducedMotion = reduced.matches;

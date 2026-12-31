@@ -31,7 +31,33 @@ export function umpireCall(score: Score, previous: Pick<Score, 'games'> | undefi
   return { speaker: 'umpire', text: fault ? `${fault} · ${text}` : text, speech: fault ? `${fault}. ${speech}` : speech };
 }
 
-export const partnerCall = (text: 'Mine!' | 'Glass!'): CourtCall => ({ speaker: 'partner', text, speech: text });
+export type PartnerCallText = 'Mine!' | 'Yours!' | 'Glass!';
+export const partnerCall = (text: PartnerCallText): CourtCall =>
+  ({ speaker: 'partner', text, speech: text === 'Yours!' ? '' : text });
+
+/** Passive observation of the existing legal interception plan. This cannot
+ * choose a receiver or promise contact. Keep the old middle-ball band and
+ * suppress a new Yours call during a player's active stroke or glass readout. */
+export function observedPartnerCall(input: {
+  chaser: 'alex' | 'mateo' | undefined;
+  ball: { x:number; z:number; vz:number };
+  nearGlass: boolean; ownAim: boolean;
+}): PartnerCallText | undefined {
+  const { chaser, ball:{x,z,vz}, nearGlass, ownAim } = input;
+  if (chaser === 'mateo' && nearGlass) return 'Glass!';
+  if (nearGlass || z <= 0 || z >= 4.5 || vz <= 0 || Math.abs(x) >= .65) return;
+  if (chaser === 'mateo') return 'Mine!';
+  if (chaser === 'alex' && !ownAim) return 'Yours!';
+}
+
+/** The rail must not retain a directional call after the real assignment
+ * changes or the display leaves a current, normal-speed live point. */
+export function currentPartnerCall(text: PartnerCallText, input: {
+  chaser: 'alex' | 'mateo' | undefined;
+  live: boolean; ownAim: boolean;
+}): boolean {
+  return input.live && (text === 'Yours!' ? input.chaser === 'alex' && !input.ownAim : input.chaser === 'mateo');
+}
 export const servingSide = (server: ActorId): Side => server === 'alex' || server === 'mateo' ? 'near' : 'far';
 
 export function courtShot(stroke: Stroke): string {
