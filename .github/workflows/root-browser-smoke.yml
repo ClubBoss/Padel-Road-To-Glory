@@ -57,3 +57,32 @@ jobs:
           name: root-smoke-evidence
           path: artifacts/root-smoke
           if-no-files-found: error
+
+  # Signed careers in all three engines: the 27 audit fixtures open, a set written
+  # in each engine reads in the others, edited saves stay closed and untouched.
+  signed-careers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.5'
+      - run: bun install --frozen-lockfile
+      - run: bun run build:release
+      - name: Install isolated browser tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.63.0
+          node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium firefox webkit
+      - name: Signed careers across Chromium, Firefox and WebKit
+        run: |
+          node scripts/qa/signed-career-cross-engine.mjs --driver playwright \
+            --playwright-root "$RUNNER_TEMP/padel-browser" --out artifacts/signed-careers
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: signed-careers-evidence
+          path: artifacts/signed-careers
+          if-no-files-found: error
