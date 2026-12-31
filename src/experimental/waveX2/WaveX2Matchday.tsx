@@ -101,6 +101,7 @@ import { useDuetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
 import { WinPrize } from '../careerWorld/WinPrize';
+import { DAILY_WINS, dayOfClock } from '../bplus/archive';
 import { openSheet, Sheet } from '../careerWorld/Sheet';
 import '../careerWorld/calm.css';
 import { CLUB_RATING, winPrize } from '../w19/deltaEngine';
@@ -736,8 +737,10 @@ export function WaveX2Matchday({
 
   const worldFormat = careerWorldPage() && showMatch && !selectedVeteran && !arenaEvent && (draft ? canPlayLive : live) ? nextFormat(state.matchSeq + 1, state.cleared, isTitle, draft ?? undefined) : undefined;
   /** What a win pays in this match, and what it would pay against another pair. An opened draft pays by its own terms. */
+  const prizeAt = Date.now(), daily = state.archive?.dailyWinsV1;
+  const dailyCap = !ru && daily?.day === dayOfClock(prizeAt) && daily.used === DAILY_WINS ? DAILY_WINS : undefined;
   const prizeOf = (champion: boolean, name: string) => careerWorldPage() ? winPrize(state, { champion, rivalName: name, ...(!champion && name === crownDue?.pair.name ? { callV1: crownDue.pair } : {}), ...(champion && arenaEvent ? { arenaEvent, ...(selection.elite ? { arenaElite: true as const } : {}) } : {}) },
-    displayPlan, champion && arenaEvent ? 'set' : nextFormat(state.matchSeq + 1, state.cleared, champion)) : undefined;
+    displayPlan, champion && arenaEvent ? 'set' : nextFormat(state.matchSeq + 1, state.cleared, champion), prizeAt) : undefined;
   const prize = showMatch && !draft && !selectedVeteran && rivalName ? prizeOf(isTitle || Boolean(arenaEvent), rivalName) : undefined;
   /** An opened set says itself where it is played; the next one follows the calendar of the clubs. */
   const ground = !groundCard || !showMatch ? undefined : draft ? draft.groundV1 : state.trialPartner ? undefined
@@ -940,7 +943,7 @@ export function WaveX2Matchday({
             <span>{groundVenue !== undefined ? GROUND_NAME[groundVenue] : premiumScene && arenaEvent ? t('Arena', 'Арена') : displayedVenue ? venueName(displayedVenue.name, ru) : t('Saved match', 'Сохранённый матч')}{!venueProgram && !premiumScene && ` · ${t('Matchday', 'Матч')}`}</span>
           </span>
           <h2 className="x2-title" data-testid="wx-format-title">{formatTitle}</h2>
-          {(worldFormat || prize || arenaTag) && <div className="cw-match-tags">{arenaTag && <p className="cw-format" data-testid="cw-arena-step">{arenaTag}</p>}{worldFormat && <p className="cw-format" data-testid="cw-match-format" data-format={worldFormat}>{FORMAT_NAME[worldFormat][ru ? 1 : 0]}</p>}<WinPrize prize={prize} /></div>}
+          {(worldFormat || prize || arenaTag) && <div className="cw-match-tags">{arenaTag && <p className="cw-format" data-testid="cw-arena-step">{arenaTag}</p>}{worldFormat && <p className="cw-format" data-testid="cw-match-format" data-format={worldFormat}>{FORMAT_NAME[worldFormat][ru ? 1 : 0]}</p>}<WinPrize prize={prize} dailyCap={dailyCap} /></div>}
           {premiumOrdinary && compactClubStakes && <p className="pv-match-purpose" data-testid="pv-match-purpose">{compactClubStakes}</p>}
           {!encounter?.history && premiumScene && !arenaEvent && !invalid && !selectedVeteran && (() => { const line = ticketRecord(rivalSeen, intent?.rivalName ?? draft?.rivalName, ru);
             return line && <p className="pv-match-record" data-testid="pv-match-record" data-tone={line.tone}>{line.text}</p>; })()}
