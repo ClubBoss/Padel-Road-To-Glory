@@ -2,6 +2,8 @@ import { startHomeProgram } from '../v10c/development';
 import { formatCashCents } from '../../core/economy/ledger';
 import './eventBoard.css';
 import './mentorResultRecognition.css';
+import './resultRecognition.css';
+import { resultRecognition } from './resultRecognition';
 import { NextHome } from './NextHome';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ArrowRight, BarChart3, BookOpen, CalendarDays, Check, ChevronDown, Coins, Crosshair, Dumbbell, Flame, Footprints, GraduationCap, HeartHandshake, House, Images, Lock, Medal, Play, Plus, RotateCcw, Shield, Shirt, Square, Star, Swords, Trophy, Users, Video, X, Zap, type LucideIcon } from 'lucide-react';
@@ -735,6 +737,7 @@ export function ResultWorld({ part: piece, road, state, inc, record, direction, 
   const signed = state.wins === 1 && !state.cleared && wonNow ? sponsorCentsH(state) : 0;
   const moments = (world.moments ?? []).filter(row => row[1] === seq).map(momentOf);
   const fact = settledFact({ delta: state, result: live ? { source: 'live', record: record! } : null }), stars = freshStars(world, fact), known = fact?.key ?? fact?.rival ?? '';
+  const recognition=!ru?resultRecognition(state,world,fact):undefined;
   const here = fact?.won && fact.ground !== undefined && Object.hasOwn(world.rivals, known) && world.rivals[known]!.last[0] === fact.seq && world.rivals[known]!.at?.[fact.ground] === 1 ? fact.ground : undefined;
   const lost = fact && !fact.won && Object.hasOwn(world.rivals, known) ? world.rivals[known] : undefined;
   const net = live ? netTimeOf(record?.matchId) : undefined, plans = fact && Object.hasOwn(world.rivals, known) ? world.rivals[known]!.plans : undefined, tried = Object.keys(plans ?? {}).length > 1;
@@ -763,7 +766,7 @@ export function ResultWorld({ part: piece, road, state, inc, record, direction, 
   const canTrainDiagnosis = diagnosis?.action.kind === 'drill' && state.athlete.axes[diagnosis.action.axis] < 30 &&
     (living || Boolean(loss?.advice.some(a => a.id === 'drill') && startHomeProgram(state, diagnosis.action.axis) !== state));
   const deal = world.deals?.now && world.deals.now.from < seq, voice = world.said?.[0] === seq;
-  if (!stars.length && !world.crown && here === undefined && !deal && !voice && !path && !lost && !moments.length && !lesson && !counted && !turned && !shown && !loss && !diagnosis && !club && !signed && !net && !tried && !grew) return null;
+  if (!stars.length && !world.crown && here === undefined && !deal && !voice && !path && !lost && !moments.length && !lesson && !counted && !turned && !shown && !loss && !diagnosis && !club && !signed && !net && !tried && !grew && !recognition) return null;
   // The first screen of the result holds one line: what to do after a defeat, the Crown, the club where this pair was beaten for the first time, or what growth has won.
   const clubLine = fact && here !== undefined && <p data-testid="cw-result-ground"><strong>First win over them at {GROUND_NAME[here]}</strong><ClubsWon rival={fact.rival} memory={world.rivals[known]} here={here} /></p>;
   const crownLine = CrownResult({ state, world, fact, road }), entry = club && state.cleared === FRONTIERS.length && <WorldEntry state={state} inc={inc} />;
@@ -777,8 +780,11 @@ export function ResultWorld({ part: piece, road, state, inc, record, direction, 
       <span><small>Lesson complete</small><strong>{lesson.title[0]}</strong></span>
       <span className="cw-lesson-recognition-count"><Check size={15} aria-hidden="true"/>{lessonsDone(world, lesson.mentor)}/6</span>
     </div>;
+  const earnedRecognition = recognition && !crownLine && !entry && <div className="cw-earned-recognition" data-testid="cw-earned-recognition" data-kind={recognition.kind}>
+    <Medal size={21} aria-hidden="true"/><span><strong>{recognition.title}</strong><small>{recognition.detail}</small></span>
+  </div>;
   if (piece === 'advice' && entry) return entry;
-  if (piece === 'advice') { const first = loss && (loss.advice.length || diagnosis) ? <LossCoach read={loss} part="advice" planInCta={planInCta} onFix={onFix} busy={busy} ru={ru} living={living} diagnosis={diagnosis} observation={observation} practiceAllowed={practiceAllowed} canTrainDiagnosis={canTrainDiagnosis} /> : crownLine ? null : lessonRecognition || clubLine || (grew && <GrowthLine growth={grew} />); return crownLine || first ? <div className="cw-result">{crownLine}{first}</div> : null; }
+  if (piece === 'advice') { const first = loss && (loss.advice.length || diagnosis) ? <LossCoach read={loss} part="advice" planInCta={planInCta} onFix={onFix} busy={busy} ru={ru} living={living} diagnosis={diagnosis} observation={observation} practiceAllowed={practiceAllowed} canTrainDiagnosis={canTrainDiagnosis} /> : crownLine ? null : lessonRecognition || earnedRecognition || clubLine || (grew && <GrowthLine growth={grew} />); return crownLine || first ? <div className="cw-result">{crownLine}{first}</div> : null; }
   const top = shown ? Math.max(shown.before, shown.after) * 1.15 : 1;
   return <div className="cw-result" data-testid="cw-result">
     {!piece && entry}
@@ -786,11 +792,11 @@ export function ResultWorld({ part: piece, road, state, inc, record, direction, 
     {loss && <LossCoach read={loss} part={piece} onFix={onFix} busy={busy} ru={ru} living={living} diagnosis={diagnosis} observation={observation} practiceAllowed={practiceAllowed} canTrainDiagnosis={canTrainDiagnosis} />}
     {path && <SetFlow path={path} ru={ru} />}
     {lost && <ClosestSet memory={lost} fresh={lost.near?.[0] === seq} />}
-    {grew && (piece !== 'rest' || Boolean(loss?.advice.length || crownLine || clubLine || lessonRecognition)) && <GrowthLine growth={grew} />}
+    {grew && (piece !== 'rest' || Boolean(loss?.advice.length || crownLine || clubLine || lessonRecognition || earnedRecognition)) && <GrowthLine growth={grew} />}
     {(net || tried) && <PlanRead net={net} plan={fact?.plan} plans={tried ? plans : undefined} ru={ru} />}
     {fact && stars.length > 0 && <p data-testid="cw-result-stars"><strong>{fact.rival}</strong><RivalStars memory={world.rivals[known]} fresh={stars} /></p>}
     {piece !== 'rest' && crownLine}
-    {(piece !== 'rest' || crownLine || lessonRecognition) && clubLine}
+    {(piece !== 'rest' || crownLine || lessonRecognition || earnedRecognition) && clubLine}
     {voice && <ResultVoice state={state} world={world} partner={live ? record!.setup.partnerId : undefined} />}
     {deal && <ResultDeal world={world} />}
     {lesson && <div className="cw-earned" data-testid="cw-result-lesson" style={{ backgroundImage: `linear-gradient(90deg, rgba(10, 20, 32, .35), rgba(10, 20, 32, .9) 45%), ${clubLayers(lesson.mentor, inc?.career?.projects ?? 0)}` }}><img className="cw-face" src={mentor?.face.src} alt="" width={72} height={72} />

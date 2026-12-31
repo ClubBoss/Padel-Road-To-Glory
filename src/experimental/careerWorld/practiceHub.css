@@ -22,3 +22,10 @@
 
 .ph-shots > button[data-recommended] { outline: 1px solid #d6b96e; outline-offset: -1px; }
 .ph-recommended { position: absolute; top: 4px; left: 8px; color: #f1cf7a; font-size: 10px; line-height: 12px; }
+
+.ph-shot-cue{font-size:11px;font-weight:550;color:#b9d1cc;line-height:1.2;padding-right:18px}
+.ph-shots > button > svg:last-child{bottom:25px}
+.ph-transfer{padding:10px 12px;background:linear-gradient(135deg,#1b3c42,#153239);border:1px solid #395e62;border-radius:12px}
+.ph-transfer h3{font-size:14px;margin-bottom:5px}.ph-transfer h3 small{min-width:0;overflow-wrap:anywhere;text-align:right}
+.ph-transfer > div{display:flex;flex-direction:column;gap:2px;padding:5px 0;border-top:1px solid #375557}
+.ph-transfer > div > strong{font-size:13px;color:#e8f0e4}.ph-transfer > div > small{font-size:11px;color:#add5c3}

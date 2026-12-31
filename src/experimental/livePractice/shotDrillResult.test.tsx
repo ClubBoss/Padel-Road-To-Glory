@@ -69,3 +69,16 @@ it('maps an aim separately from an observed rival reply and never calls it a bou
   expect(html).toContain('data-testid="practice-aim-mark"');
   expect(html).toContain('data-testid="practice-observed-mark"');
 });
+
+it('after a demonstrated shot, offers the same authorized next set as a deliberate primary action; never forced after Auto', () => {
+  let starts=0;
+  const props={drill:'lob' as const, contact:'aimed' as const, made:'Alex played a lob', won:false,onAgain:()=>{},onBack:()=>{},play:{rival:'Mia & Leo',start:()=>{starts++;}}};
+  const manual=renderToStaticMarkup(<ShotDrillResult {...props} star />);
+  expect(manual).toContain('data-primary="play"');expect(manual).toContain('data-testid="shot-drill-play"');
+  expect(manual).toContain('Play the prepared set against Mia &amp; Leo');
+  expect(manual).toContain('data-testid="shot-drill-back"');expect(manual).toContain('data-testid="academy-skill-repeat"');
+  expect(manual).toContain('When the rivals crowd the net');
+  expect(starts).toBe(0);
+  const auto=renderToStaticMarkup(<ShotDrillResult {...props} contact="contact" star={false}/>);
+  expect(auto).not.toContain('shot-drill-play');expect(auto).toContain('data-primary="again"');
+});

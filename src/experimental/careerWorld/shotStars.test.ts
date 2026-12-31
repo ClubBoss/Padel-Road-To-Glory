@@ -12,3 +12,12 @@ it('keeps the star another tab has earned meanwhile', () => {
   expect(readShotStars(8)).toEqual([]);
   expect(addShotStar(8, [], 'glass')).toEqual(['glass']);
 });
+
+it('keeps old local notes compatible and records chronology only for actual new practice writes',async()=>{
+  const {readShotProgress}=await import('./shotStars');
+  expect(readShotProgress(7,JSON.stringify({id:7,shots:['glass']}))).toEqual({shots:['glass'],after:{}});
+  addShotStar(7,[],'lob',3);addShotStar(7,[],'smash',4);addShotStar(7,[],'lob',5);
+  expect(readShotProgress(7)).toEqual({shots:['lob','smash'],after:{lob:3,smash:4}});
+  expect(readShotProgress(8)).toEqual({shots:[],after:{}});
+  expect(readShotProgress(7,JSON.stringify({id:7,shots:['lob'],after:{lob:-1,smash:3}}))).toEqual({shots:['lob'],after:{}});
+});

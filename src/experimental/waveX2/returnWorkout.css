@@ -1,0 +1,52 @@
+/* The existing return card stays inside Home activities, not another Home row. */
+.cw-return-next[data-workout] {
+  min-height:44px;
+  min-width:0;
+  align-items:center;
+}
+.cw-return-next[data-workout] > span {
+  display:grid;
+  gap:2px;
+  min-width:0;
+  white-space:normal;
+  text-align:left;
+}
+.cw-return-next[data-workout] small {
+  display:block;
+  color:#c1d0d2;
+  font-size:11px;
+  line-height:1.2;
+  white-space:normal;
+}
+
+/* The original Home-only compact styles do not reach the voluntary sheet. */
+.cw-return:has(.cw-return-next[data-workout]) .cw-return-actions {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:8px 0;
+}
+.cw-return:has(.cw-return-next[data-workout]) .cw-return-actions > button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  min-height:48px;
+  padding:6px 9px;
+  border-radius:10px;
+  font:700 13px/1.2 var(--cn-body, inherit);
+  cursor:pointer;
+}
+.cw-return:has(.cw-return-next[data-workout]) .cw-return-bank {
+  flex:1 1 100px;
+  border:1px solid rgba(241,212,119,.48);
+  background:rgba(241,212,119,.14);
+  color:var(--cn-gold,#f1d477);
+}
+.cw-return:has(.cw-return-next[data-workout]) .cw-return-next {
+  flex:2 1 156px;
+  border:1px solid rgba(146,223,207,.52);
+  background:rgba(146,223,207,.13);
+  color:var(--cn-text,#f4f7f8);
+}
+.cw-return-next[data-workout] svg { flex:none; }

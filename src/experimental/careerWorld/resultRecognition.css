@@ -1,0 +1,21 @@
+/* One earned acknowledgement, in the existing result feedback slot. */
+.cw-result .cw-earned-recognition {
+  display:grid;
+  grid-template-columns:29px minmax(0,1fr);
+  gap:8px;
+  align-items:center;
+  padding:5px 8px;
+  min-width:0;
+  border-radius:9px;
+  border-inline-start:2px solid #d7b76b;
+  color:#f2f4ec;
+  background:linear-gradient(115deg,#3c3c31,#192b30);
+}
+.cw-earned-recognition > svg {color:#f4d57a;margin:auto;}
+.cw-earned-recognition > span {display:grid;min-width:0;gap:1px;}
+.cw-earned-recognition strong {font:750 14px/1.17 var(--cn-body,system-ui,sans-serif);color:#fff3cc;overflow-wrap:anywhere;}
+.cw-earned-recognition small {font:600 11px/1.17 var(--cn-body,system-ui,sans-serif);color:#d4ded9;overflow-wrap:anywhere;}
+@media (min-width:351px) and (max-height:720px) {
+ .living-result[data-court-noir-result]:has(.cw-earned-recognition) .living-result-scorecard {gap:6px!important;padding-block:4px!important;}
+ .living-result[data-court-noir-result]:has(.cw-earned-recognition) .living-result-board {padding-block:2px!important;}
+}

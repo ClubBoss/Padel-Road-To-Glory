@@ -12,7 +12,8 @@ import type { CrownCall } from '../careerWorld/crown';
 import { isGuestId } from '../longTerm/callPair';
 import { practiceRally } from '../careerWorld/practiceRally';
 import { PracticeHub, type FriendlyPair } from '../careerWorld/PracticeHub';
-import { addShotStar, readShotStars } from '../careerWorld/shotStars';
+import { reviewPracticeTransfer, type PracticeTransferReview } from '../careerWorld/practiceTransfer';
+import { addShotStar, readShotProgress, readShotStars } from '../careerWorld/shotStars';
 import { SHOT_NAME, type ShotDrill } from '../livePractice/ShotDrillResult';
 import { shotDrillSetup } from '../livePractice/shotDrillSetup';
 import type { LoadedSetup } from '../livePractice/careerSetup';
@@ -654,6 +655,7 @@ export function WaveX2Matchday({
   const [practice, setPractice] = useState<NonNullable<ReturnType<typeof practiceRally>>>();
   const practiceButton = useRef<HTMLButtonElement>(null), practiceHub = useRef<HTMLDialogElement>(null);
   const [shotStars, setShotStars] = useState(() => readShotStars(state.athlete.createdAtMs));
+  const [practiceTransfer,setPracticeTransfer]=useState<PracticeTransferReview>();
   const [shotDrill, setShotDrill] = useState<{ drill: ShotDrill; loaded: LoadedSetup }>();
   const openShot = (drill: ShotDrill) => setShotDrill({ drill, loaded: shotDrillSetup() });
   const openPractice = () => setPractice(livePairRpg && practiceRally(state, livePairRpg, displayPlan, receivingSide, manualServiceCareerV1));
@@ -1020,6 +1022,8 @@ export function WaveX2Matchday({
     : recommendedPlan === 'net_pressure' ? 'Move forward early and take the net.'
       : recommendedPlan === 'balanced' ? 'Hold the middle and mix your shots.' : undefined;
   const mayPractice = practiceOpen && careerWorldPage() && !quickRunning && !finished && Boolean(livePairRpg), hub = Boolean(noirPlan && mayPractice);
+  const drillPlay = hub && !ru && live && !draft && !invalid && !disabled && !pending && !quickRunning && !finished && !selectedVeteran && !arenaEvent && !tour && (premiumOrdinary || premiumTitlePrep)
+    ? {rival:rivalName,start:()=>{setShotDrill(undefined);launchLive();}} : undefined;
   const counterDrill = hub && !draft && !selectedVeteran && !arenaEvent && !tour ? counterPracticeFor(scoutRead?.tendency) : undefined;
   const scoutTechnical = noirPlan && scouting && scoutRead?.tendency ? <div className="cn-scout-technical cn-scout-hero" data-testid="cn-scout-hero">
     <div className="cn-scout-faces">
@@ -1049,7 +1053,7 @@ export function WaveX2Matchday({
   const prepareButton = calm && prepared && <button type="button" data-testid="cw-prepare-open" aria-haspopup="dialog" onClick={() => openSheet(prepareSheet.current)} aria-label={compactQualificationTools ? "Match preparation" : undefined}>
     <Users size={18} aria-hidden="true" />{compactQualificationTools ? 'Prepare' : 'Match preparation'}</button>;
   const practiceAction = mayPractice && <button type="button" className="cw-practice-open" data-testid="cw-practice-open" ref={practiceButton} disabled={disabled || pending}
-    aria-haspopup={hub ? 'dialog' : undefined} onClick={() => { onPracticeLook?.(); if (hub) openSheet(practiceHub.current); else openPractice(); }}>
+    aria-haspopup={hub ? 'dialog' : undefined} onClick={() => { onPracticeLook?.(); if (hub) { openSheet(practiceHub.current); const note=readShotProgress(state.athlete.createdAtMs);setPracticeTransfer(reviewPracticeTransfer(state,shotStars,note.after,lastLiveScouting,latestSetCredit)); } else openPractice(); }}>
     <Target size={18} aria-hidden="true" />{hub || ru ? 'Practice' : 'General practice'} {!compactQualificationTools && <small>{hub ? friendly?.pairs.length ? 'Shots · friendly set' : 'Shots · free rally' : '30 s · no score'}</small>}</button>;
   const scoutInTools = Boolean(noirPlan && titleQualification && !draft && !skillPoints?.count && scoutButton && (practiceAction || prepareButton));
   const matchTools = noirPlan && (practiceAction || prepareButton) && <div className="cn-match-tools">{practiceAction}{prepareButton}{scoutInTools && scoutButton}</div>;
@@ -1725,9 +1729,9 @@ export function WaveX2Matchday({
       {frozenReview && <div className="cn-frozen-notes" data-testid="cn-frozen-notes">{matchupScoutLine}{!prepared && preparationDetails}</div>}
       {careerWorldPage() && !draft && clubRevisitPicker}
       {!noirPlan && practiceAction}
-      {hub && <PracticeHub ref={practiceHub} general={openPractice} stars={shotStars} recommended={counterDrill} onShot={openShot} pairs={friendly?.pairs ?? []} onPair={friendly?.start} />}
-      {shotDrill && <OwnWarmupDialog loaded={shotDrill.loaded} locale={lang} contactDrill={shotDrill.drill} notice="" shotStar={shotStars.includes(shotDrill.drill)}
-        onShotStar={() => setShotStars(stars => addShotStar(state.athlete.createdAtMs, stars, shotDrill.drill))} close={() => { setShotDrill(undefined); requestAnimationFrame(() => practiceButton.current?.focus({ preventScroll: true })); }} />}
+      {hub && <PracticeHub ref={practiceHub} general={openPractice} stars={shotStars} recommended={counterDrill} transfer={practiceTransfer} onShot={openShot} pairs={friendly?.pairs ?? []} onPair={friendly?.start} />}
+      {shotDrill && <OwnWarmupDialog loaded={shotDrill.loaded} locale={lang} contactDrill={shotDrill.drill} notice="" shotPlay={drillPlay} shotStar={shotStars.includes(shotDrill.drill)}
+        onShotStar={() => setShotStars(stars => addShotStar(state.athlete.createdAtMs, stars, shotDrill.drill, state.matchSeq))} close={() => { setShotDrill(undefined); requestAnimationFrame(() => practiceButton.current?.focus({ preventScroll: true })); }} />}
       {practice && <OwnWarmupDialog loaded={practice} locale={lang} notice="" close={() => { setPractice(undefined); requestAnimationFrame(() => practiceButton.current?.focus({ preventScroll: true })); }} />}
       {draft && !finished && needsDiscardConfirmation && (
         <dialog ref={discardDialog} className="living-discard-set" data-testid="wx-discard-dialog"
