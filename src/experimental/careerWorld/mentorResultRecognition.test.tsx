@@ -23,7 +23,7 @@ it('moves a real current ordinary lesson completion into the visible result and 
   const before=structuredClone({state,inc});
   const visible=renderToStaticMarkup(<ResultWorld part="advice" state={state} inc={inc} ru={false}/>);
   expect(visible.match(/data-testid="cw-result-lesson-recognition"/g)).toHaveLength(1);
-  expect(visible).toContain('Lesson complete');
+  expect(visible).toContain('Elena · Lesson complete');
   expect(visible).toContain('Patience first');
   expect(visible).toContain('Elena, 1 of 6 lessons');
   expect(visible).not.toContain('data-testid="cw-result-lesson"');

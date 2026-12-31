@@ -177,3 +177,8 @@
  .rk-dialog[data-premium] .rk-sheet:has(>[data-testid=rk-target-from-detail]):has(>.rk-meaning:not([open]))>.rk-meaning{grid-column:2;min-width:0}
  .rk-dialog[data-premium] .rk-sheet:has(>[data-testid=rk-target-from-detail]):has(>.rk-meaning:not([open]))>.rk-meaning summary{font-size:12px;line-height:15px;padding:4px 2px;border:0}
 }
+
+/* Only a current result/case review gets the exact next setup in the open
+   comparison sheet. This replaces the generic note and old close-only action. */
+.rk-dialog[data-premium] .rk-setup-note strong { color: #e5e8dc; font-size: inherit; }
+.rk-dialog[data-premium] .rk-actions > button { min-width: 0; line-height: 1.2; padding-inline: 5px; }

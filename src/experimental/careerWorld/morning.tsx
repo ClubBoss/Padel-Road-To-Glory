@@ -2,6 +2,7 @@ import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import type { DeltaState } from '../w19/deltaEngine';
 import { partnerPortrait } from '../waveX2/PlaytestKit';
 import type { WorldBlock } from './model';
+import { titleName } from './view';
 
 /**
  * The first words after hours away. The partner picks up exactly where the career stopped: the closest set still open with the
@@ -11,7 +12,7 @@ import type { WorldBlock } from './model';
 export const HOURS_FOR_A_WORD = 4;
 const HOUR = 3_600_000;
 export type MorningId = 'keys' | 'days' | 'title' | 'near' | 'closer' | 'debt' | 'run' | 'lost' | 'won';
-export type Morning = Readonly<{ id: MorningId; who: string; n: number; score: string; /** The first score of a losing run, when the last one is better. */ first?: string }>;
+export type Morning = Readonly<{ id: MorningId; who: string; n: number; score: string; /** The first score of a losing run, when the last one is better. */ first?: string; /** The exact won title and teammate, when known. */ titleLabel?: string; titlePartner?: string }>;
 type Line = (m: Morning) => string;
 type Mate = 'partner_mateo' | 'partner_sofia' | 'partner_lucas';
 
@@ -26,12 +27,12 @@ export const MORNING: Readonly<Record<MorningId, Readonly<Record<Mate, readonly 
     partner_sofia: [m => `${m.n} days. ${m.who} did not get any easier while you rested.`, m => `There you are. ${m.n} days is enough holiday for anyone.`],
     partner_lucas: [m => `${m.n} days. I counted, there was nothing else to do.`, m => `Good to see you. ${m.who} are still on the board, right where you left them.`] },
   title: {
-    partner_mateo: [() => 'I woke up and checked: yes, we really won it.', m => `The cup is still there. I looked twice. Next: ${m.who}.`],
-    partner_sofia: [() => 'Enough admiring the cup. There are more of them.', m => `Champions, good. ${m.who} do not care. Let us go.`],
-    partner_lucas: [() => 'So it was not a dream. I had my doubts at breakfast.', m => `One cup higher on the shelf. ${m.who} will want to take us down.`] },
+    partner_mateo: [() => 'That title looks good on your shelf. Time for another?', m => `Your cup is still there. Next: ${m.who}.`],
+    partner_sofia: [() => 'Enjoy your cup. There are more of them.', m => `Your title is earned. ${m.who} are up next.`],
+    partner_lucas: [() => 'A new title on your record. I like that page.', m => `One cup higher on your shelf. ${m.who} are next.`] },
   near: {
-    partner_mateo: [m => `${m.score}. I played that last game again in my head. We win it today.`, m => `I could not stop thinking about ${m.score}. ${m.who} got away with one.`],
-    partner_sofia: [m => `${m.score}. I am still angry about it. Get your racket.`, m => `${m.who} think ${m.score} was the end of it. It was not.`],
+    partner_mateo: [m => `${m.score}. One game short! Want another go?`, m => `That ${m.score} was close. ${m.who} got away with one.`],
+    partner_sofia: [m => `${m.score}. Close enough to try again. Get your racket.`, m => `${m.who} think ${m.score} was the end of it. It was not.`],
     partner_lucas: [m => `${m.score}. One bounce, maybe two. Let us go and collect them.`, m => `I looked at ${m.score} again, this time with coffee. It is not a big number.`] },
   closer: {
     partner_mateo: [m => `${m.first} the first time, ${m.score} the last. They can hear us coming.`, m => `${m.n} losses, but look: ${m.first}, then ${m.score}. I like where this goes.`],
@@ -50,19 +51,20 @@ export const MORNING: Readonly<Record<MorningId, Readonly<Record<Mate, readonly 
     partner_sofia: [() => 'I do not want to end on a loss. Do you?', m => `The last one was theirs. ${m.who} get us awake this time.`],
     partner_lucas: [() => 'The last one is played. The next one is not.', m => `I have forgotten the last set. Mostly. ${m.who}?`] },
   won: {
-    partner_mateo: [m => `We left as winners. ${m.who} are next, and I feel good.`, () => 'I was here early. I may have told everybody about the last set.'],
+    partner_mateo: [m => `You left as a winner. ${m.who} are next, and I feel good.`, () => 'A win on the board. That is a good way to come back.'],
     partner_sofia: [m => `Good win last time. ${m.who} are next.`, () => 'My arms are fresh. Are yours?'],
-    partner_lucas: [m => `We won, we rested. ${m.who} now?`, () => 'Good, you are back. I was running out of things to tape.'] },
+    partner_lucas: [m => `A win, a rest. ${m.who} now?`, () => 'Good, you are back. I was running out of things to tape.'] },
 };
 
 /** Where the career stopped, as one fact. `rival` is the pair of the next set. */
-export function morningOf(world: Pick<WorldBlock, 'seq' | 'rivals' | 'titles' | 'streak'> | undefined, rival: string | undefined, awayMs: number, /** The home the bank finished paying for meanwhile. */ home?: string): Morning | undefined {
+export function morningOf(world: Pick<WorldBlock, 'seq' | 'rivals' | 'titles' | 'streak' | 'mates'> | undefined, rival: string | undefined, awayMs: number, /** The home the bank finished paying for meanwhile. */ home?: string): Morning | undefined {
   if (!world || !world.seq || !rival || awayMs < HOURS_FOR_A_WORD * HOUR) return undefined;
   const say = (id: MorningId, n = 0, score = ''): Morning => ({ id, who: rival, n, score });
   const days = Math.floor(awayMs / (24 * HOUR)), met = world.rivals[rival], run = world.streak?.[0] ?? 0;
   if (home) return { ...say('keys'), who: home };
   if (days >= 3) return say('days', days);
-  if (world.titles.at(-1)?.[1] === world.seq) return say('title');
+  const title = world.titles.at(-1);
+  if (title?.[1] === world.seq) return { ...say('title',0,`${title[3]}:${title[4]}`), titleLabel:titleName(title[0])[0].replace(': club title',' title'), titlePartner:world.mates?.[title[0]] };
   // A long losing run: whether it is getting closer comes first, and the closest set takes turns with the size of the debt.
   const [, , ours, theirs] = met?.last ?? [], opening = met?.first;
   if (met && met.run <= -3 && opening && !opening[1] && ours! > opening[2] && theirs! - ours! < opening[3] - opening[2] && world.seq % 2) return { ...say('closer', -met.run, `${ours}:${theirs}`), first: `${opening[2]}:${opening[3]}` };
@@ -75,7 +77,18 @@ export function morningOf(world: Pick<WorldBlock, 'seq' | 'rivals' | 'titles' | 
 }
 const mateOf = (partner: string): Mate => Object.hasOwn(MORNING.won, partner) ? partner as Mate : 'partner_mateo';
 /** The same words for the whole absence, other ones after the next set. */
-export const morningWords = (m: Morning, partner: string, seq: number) => { const lines = MORNING[m.id][mateOf(partner)]; return lines[(m.id === 'closer' ? seq >> 1 : seq) % lines.length]!(m); };
+export const morningWords = (m: Morning, partner: string, seq: number) => {
+  if (m.id === 'title' && m.titleLabel) {
+    const name = m.titlePartner && PARTNERS_CATALOG[m.titlePartner]?.name.split(' ')[0];
+    const shared = m.titlePartner === partner && Boolean(name);
+    const moment = shared ? `Our ${m.titleLabel}, ${m.score}.` : `Your ${m.titleLabel}, ${m.score}${name ? ' with '+name : ''}.`;
+    // Historical ownership is known only from the saved title's teammate key.
+    const tail = { partner_mateo: ' I like that score!', partner_sofia: ' On to the next one.', partner_lucas: ' A page worth keeping.' }[mateOf(partner)];
+    return moment + tail;
+  }
+  const lines = MORNING[m.id][mateOf(partner)];
+  return lines[(m.id === 'closer' ? seq >> 1 : seq) % lines.length]!(m);
+};
 
 export function MorningWord({ state, world, rival, awayMs, home }: { home?: string; state: DeltaState; world: WorldBlock | undefined; rival?: string; awayMs: number }) {
   const m = morningOf(world, rival, awayMs, home), partner = state.athlete.selectedPartnerId;

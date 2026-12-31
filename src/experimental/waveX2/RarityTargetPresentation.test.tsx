@@ -29,3 +29,21 @@ it('hides later visible cumulative progress until earlier banked cases are opene
  const hidden=view({...archive,cases:[owned,sealed,later]},[owned,later]);expect(hidden).toContain('Open waiting cases to see progress');expect(hidden).not.toContain('3/6');
  const reward=renderToStaticMarkup(<RarityTargetReceipt receipt={later} hideTotal/>);expect(reward).toContain('+1 step');expect(reward).not.toContain('3/6');
 });
+
+it('offers the already-verified next setup from the V7 earned comparison without forcing equipment',()=>{
+ const v7={...archive,rarityPoolV1:7 as const};
+ const render=(p:ArchiveProgress, enabled=true, confirmed=true)=>renderToStaticMarkup(<RarityKitRoom archive={p} visibleCases={p.cases} disabled={!enabled} canBuy onBuyCase={()=>undefined} onEquip={()=>undefined}
+   onEquipConfirmed={confirmed?async()=>true:undefined} review={{model:other,rival:'Lina & Hugo',open:()=>{}}}/>);
+ const html=render(v7);
+ expect(html).toContain('data-testid="rk-keep-setup"');
+ expect(html).toContain('Keep &amp; setup');
+ expect(html).toContain('Equip &amp; setup');
+ expect(html).toContain('Lina &amp; Hugo');
+ expect(html).toContain('gear-return-matchday');
+ expect(render(v7,true,false)).not.toContain('Equip &amp; setup');
+ expect(render({...v7,equipped:{shoes:other}})).toContain('rk-worn-setup');
+ const legacy=render(archive);
+ expect(legacy).not.toContain('rk-keep-setup');
+ expect(legacy).not.toContain('Equip &amp; setup');
+ expect(render(v7,false)).toMatch(/data-testid="rk-keep-setup" disabled/);
+});

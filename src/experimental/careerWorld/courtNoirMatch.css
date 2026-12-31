@@ -796,3 +796,14 @@
     margin-block-start:10px;
   }
 }
+
+/* The middle readiness label is longer than Wins or Gear. Keep the
+ * compact three-part Matchday card legible on the narrowest phones. */
+@media (max-width: 374px) {
+  .x2[data-court-noir] [data-court-noir-match] .cn-match-qualification .lh-ready:not(.lh-match-ready) > div:has(> button[data-testid="lh-ready-wins"]) {
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.3fr) minmax(0, .85fr);
+  }
+  .x2[data-court-noir] [data-court-noir-match] .cn-match-qualification .lh-ready:not(.lh-match-ready) > div > button > strong {
+    overflow-wrap: normal;
+  }
+}

@@ -49,6 +49,7 @@ export const recipes = {
   'UX-S57': {family:'career',coverage:'Earned career album',variants:[v('album','early13',[C,'cw-career-deck-album'],'cw-chronicle')]},
   'UX-S58': {family:'career',coverage:'Career stats actual progress',variants:[v('numbers','early13',[C,'cw-career-deck-stats'],'cn-stats-summary')]},
   'UX-S59': {family:'career',coverage:'Pairs/current club circuit entry; no opponent choice',variants:[v('pairs','early13',[C,'cw-career-deck-pairs'],'cn-circuit-prepare-title','PARTIAL')]},
+  'UX-S60': {family:'career',coverage:'Post-Crown Pairs from a signed world progression carrier; Mastery and a new set are outside this capture',variants:[v('post-crown-pairs','world55',[C,'cw-career-deck-pairs'],'cn-circuit-crown','PARTIAL','cn-circuit-matchday')]},
   'UX-S62': {family:'career',coverage:'Records archive entry; no deep backup or later competition history',variants:[v('records','early13',[C,'cw-career-deck-archive'],'cm-career-disclosure-last-set','PARTIAL')]},
   'UX-AG02': {family:'athlete',coverage:'Fresh ordinary Living Home Athlete Training with zero sets; Gear gated until first win',variants:[v('fresh-athlete','fresh',[A],'cn-lh-selected','FULL','cn-lh-action')]},
   'UX-AG04': {family:'home',coverage:'Name/look editor actual existing athlete; no changes',variants:[v('name-look','early13',[H,'hero-edit'],'hero-intro','FULL','hero-intro-go')]},

@@ -131,7 +131,10 @@ describe('screens', () => {
   });
   it('lets one person speak about the last set only', () => {
     const world = save.inc!.world!, said = [world.seq, 'inches', 0, 1] as const;
-    expect(html(<ResultVoice state={save.delta} world={{ ...world, said }} />)).toContain('data-by="partner"');
+    expect(html(<ResultVoice state={save.delta} world={{ ...world, said }} partner="partner_sofia" />)).toContain('data-by="partner"');
+    expect(html(<ResultVoice state={save.delta} world={{ ...world, said }} partner="partner_sofia" />)).toContain('Sofia');
+    expect(html(<ResultVoice state={save.delta} world={{ ...world, said }} />)).toBe('');
+    expect(html(<ResultVoice state={save.delta} world={{ ...world, said }} partner="unknown" />)).toBe('');
     expect(html(<ResultVoice state={save.delta} world={{ ...world, said: [world.seq - 1, 'inches', 0, 1] }} />)).toBe('');
   });
 });

@@ -157,3 +157,12 @@ describe('an earned case choice waits for the actual wear write', () => {
     expect(render(boxes[3]!)).toMatch(/data-level="3" data-kind="promoted".*value="3" max="6".*3\/6 exact copies toward Level 4/s);
   });
 });
+
+it('marks only a new single V7 item for the larger presentation, never an upgrade-copy summary',()=>{
+  const box=won(shirt);
+  const newbie={...career([box],[shirt]),archive:{...career([box],[shirt]).archive!,rarityPoolV1:7 as const}};
+  const render=(receipt:ArchiveCase,state:DeltaState)=>renderToStaticMarkup(<CaseOpening courtNoir receipt={receipt} state={state} onWear={()=>{}} onClose={()=>{}}/>);
+  expect(render(box,newbie)).toContain('data-v7-single-prize="true"');
+  expect(render(won(shirt,true),newbie)).not.toContain('data-v7-single-prize="true"');
+  expect(render(box,career([box],[shirt]))).not.toContain('data-v7-single-prize="true"');
+});

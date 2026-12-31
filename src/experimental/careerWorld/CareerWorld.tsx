@@ -579,7 +579,7 @@ const MANNER: Readonly<Record<string, readonly [LucideIcon, string, string]>> = 
   partner_mateo: [Flame, 'Attacks first', 'Бьёт первым'], partner_sofia: [Shield, 'Keeps the ball', 'Держит мяч'], partner_lucas: [Star, 'Reads the game', 'Играет по ситуации'] };
 /** How this partner plays on court and, on tap, what the pair has been through together. */
 export function PairStory({ id, inc, state, ru }: { id: string; inc: IncState; state: DeltaState; ru: boolean }) {
-  const [opener, setOpener] = useState<HTMLButtonElement>(), world = inc.world, page = world && pairPage(id, { state, world }), manner = MANNER[id], Icon = manner?.[0];
+  const [opener, setOpener] = useState<HTMLButtonElement>(), world = inc.world, page = world && pairPage(id, { state, world, ru }), manner = MANNER[id], Icon = manner?.[0];
   const face = partnerPortrait(id, true), tale = world && peopleOf(state, world).find(p => p.person.key === id && p.open < 3);
   return <span className="cw-pair-story">{manner && Icon && <span className="cw-pair-manner" data-testid={`cw-manner-${id}`}><Icon size={14} aria-hidden="true" />{manner[ru ? 2 : 1]}</span>}
     {tale && <span className="cw-pair-tale" data-testid={`cw-tale-${id}`}><BookOpen size={14} aria-hidden="true" />Next story<b className="x2-num">{tale.have}/{tale.need} sets</b></span>}
@@ -777,7 +777,7 @@ export function ResultWorld({ part: piece, road, state, inc, record, direction, 
     !crownLine && !entry && <div className="cw-lesson-recognition" data-testid="cw-result-lesson-recognition"
       aria-label={`Lesson complete: ${lesson.title[0]}, ${mentor.face.name}, ${lessonsDone(world, lesson.mentor)} of 6 lessons`}>
       <img src={mentor.face.src} alt="" width={32} height={32} decoding="async" />
-      <span><small>Lesson complete</small><strong>{lesson.title[0]}</strong></span>
+      <span><small>{mentor.face.name} · Lesson complete</small><strong>{lesson.title[0]}</strong></span>
       <span className="cw-lesson-recognition-count"><Check size={15} aria-hidden="true"/>{lessonsDone(world, lesson.mentor)}/6</span>
     </div>;
   const earnedRecognition = recognition && !crownLine && !entry && <div className="cw-earned-recognition" data-testid="cw-earned-recognition" data-kind={recognition.kind}>
@@ -797,7 +797,7 @@ export function ResultWorld({ part: piece, road, state, inc, record, direction, 
     {fact && stars.length > 0 && <p data-testid="cw-result-stars"><strong>{fact.rival}</strong><RivalStars memory={world.rivals[known]} fresh={stars} /></p>}
     {piece !== 'rest' && crownLine}
     {(piece !== 'rest' || crownLine || lessonRecognition || earnedRecognition) && clubLine}
-    {voice && <ResultVoice state={state} world={world} partner={live ? record!.setup.partnerId : undefined} />}
+    {voice && <ResultVoice state={state} world={world} partner={fact?.partner} />}
     {deal && <ResultDeal world={world} />}
     {lesson && <div className="cw-earned" data-testid="cw-result-lesson" style={{ backgroundImage: `linear-gradient(90deg, rgba(10, 20, 32, .35), rgba(10, 20, 32, .9) 45%), ${clubLayers(lesson.mentor, inc?.career?.projects ?? 0)}` }}><img className="cw-face" src={mentor?.face.src} alt="" width={72} height={72} />
       <div><strong>{l(lesson.title)}</strong><Pips have={lesson.step} need={6} label={ru ? `Урок пройден, ${mentor?.face.name}` : `Lesson done, ${mentor?.face.name}`} /><p>{l(lesson.done)}</p></div></div>}

@@ -210,12 +210,14 @@ export function ResultDeal({ world }: { world: WorldBlock }) {
     {now.end === 'kept' ? <b className="x2-num">+{dollars(now.cents)}</b> : <Marks have={now.marks.length} need={now.need} />}</p>;
 }
 /** Result: one person, one sentence about this set. */
-export function ResultVoice({ state, world, partner = state.athlete.selectedPartnerId }: { state: DeltaState; world: WorldBlock; partner?: string }) {
+export function ResultVoice({ state, world, partner }: { state: DeltaState; world: WorldBlock; partner?: string }) {
   const said = world.said;
   if (!said || said[0] !== world.seq) return null;
   const by = VOICES[said[1]].by, rival = rivalShown(Object.entries(world.rivals).find(([, r]) => r.last[0] === world.seq)?.[0] ?? ''), second = said[0] % 2 === 1, mentor = by === 'mentor' ? clubMentor(Math.min(3, state.cleared), false) : undefined;
-  const name = by === 'rival' ? rival.split(' & ')[second ? 1 : 0] ?? rival : by === 'partner' ? PARTNERS_CATALOG[partner]?.name.split(' ')[0] : mentor?.face.name;
-  const face = by === 'rival' ? pairFace(rival, second) : by === 'partner' ? partnerPortrait(partner, true) : mentor?.face.src;
+  // A current selection is not proof of who played the recorded set.
+  if (by === 'partner' && (!partner || !Object.hasOwn(PARTNERS_CATALOG, partner))) return null;
+  const name = by === 'rival' ? rival.split(' & ')[second ? 1 : 0] ?? rival : by === 'partner' ? PARTNERS_CATALOG[partner ?? '']?.name.split(' ')[0] : mentor?.face.name;
+  const face = by === 'rival' ? pairFace(rival, second) : by === 'partner' ? partnerPortrait(partner ?? '', true) : mentor?.face.src;
   return <figure className="cw-voice" data-testid="cw-result-voice" data-by={by}>{face ? <img className="cw-face" src={face} alt="" width={52} height={52} decoding="async" /> : <span className="cw-face"><Swords size={22} aria-hidden="true" /></span>}
     <blockquote>{speak(said, partner)}</blockquote><figcaption>{name}</figcaption></figure>;
 }

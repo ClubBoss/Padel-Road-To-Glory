@@ -650,3 +650,13 @@
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]:has(.living-result-actions > [data-title-recovery]) .living-result-scorecard {
   align-content:safe center;
 }
+
+/* On a single newly earned V7 item, use the spare summary space for the prize,
+   not more decorative plates or text. Duplicate/upgrade and multi-item
+   summaries keep their existing compact geometry. */
+.x2[data-court-noir] .cw-case[data-court-noir-reveal][data-page=summary][data-v7-single-prize] .cw-reveal-item {
+  min-height: min(54vw, 28svh, 218px);
+}
+.x2.x2.x2.x2[data-court-noir] .cw-case[data-court-noir-reveal][data-page=summary][data-v7-single-prize] .alpha-item-frame {
+  width: min(48vw, 27svh, 205px); height: min(48vw, 27svh, 205px);
+}
