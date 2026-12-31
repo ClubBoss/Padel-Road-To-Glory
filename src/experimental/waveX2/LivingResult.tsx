@@ -1,3 +1,4 @@
+import { firstSetContribution } from '../careerWorld/resultRecognition';
 import { taskPPForSet } from '../careerWorld/taskPPTest';
 import { PadelBallIcon } from '../careerWorld/PadelBallIcon';
 import '../careerWorld/screensPolish.css';
@@ -571,6 +572,8 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
       state.last?.match.winner === 'opponent_pair' &&
       state.last.match.seed === `${state.athlete.createdAtMs}:delta:${state.matchSeq}`
       ? `quick:${state.matchSeq}` : undefined);
+  const firstContribution = courtNoir && !ru && !problemText && exactSource && reward.source==='live' && cadenceCredit
+    ? firstSetContribution(state,reward.rival,liveRecord,athleteRpg?.earnedSets.at(-1)) : undefined;
   const earnedXp = clubhouse && exactSource && cadenceCredit &&
     !state.draft && !problemText && !newPoint && rpgGain === (reward.won ? 12 : 10) && athleteRpg &&
     athleteRpg.earnedSets.at(-1) === cadenceCredit &&
@@ -1525,6 +1528,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
                 <strong>{reward.rival}</strong>
               </div>
             </div>}
+            {firstContribution && <p className="cn-result-reaction living-result-career-reaction" data-testid="cw-first-set-contribution">{firstContribution}</p>}
             {rivalVoice && <RivalVoice name={reward.rival} speech={rivalVoice} gesture={reward.won ? 'nod' : 'lift'} testId="wx-result-rival-voice" />}
             {calm && taskWorld && <TaskChip world={taskWorld} seq={state.matchSeq} bonus={taskReceipt} />}
             {readyContract && <button type="button" className="cn-result-reaction cn-result-contract living-result-career-reaction" data-testid="wx-result-contract-ready" onClick={event=>onReviewContract?.(event.detail===0)}>Sponsor reward ready · {readyContract.badge.replace(/ ready$/,'')} <span aria-hidden="true">›</span></button>}
