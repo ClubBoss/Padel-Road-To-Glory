@@ -197,3 +197,26 @@
   min-height:44px; background:#182b35; border:1px solid #4f6a70;
   color:#e8dba1; box-shadow:none; opacity:1;
 }
+
+/* V7 Collection: the next attainable six-slot series is the goal, with an
+   existing gear illustration as an example rather than an implied prize. */
+.rk-room[data-v7-collection] .rk-series-goal {
+ display:grid;grid-template-columns:60px minmax(0,1fr) 12px;gap:8px;align-items:center;
+ padding:8px;min-height:78px;text-align:left;border-color:#67816e;
+ background:radial-gradient(ellipse at 17% 48%,#35574c,#183038 70%);
+}
+.rk-series-goal>img{width:60px;height:60px;object-fit:contain;filter:drop-shadow(0 5px 4px #07181a88)}
+.rk-series-goal>span{display:grid;gap:3px;min-width:0}
+.rk-series-goal strong{font-size:15px;line-height:1.15;color:#f1eee4;display:flex;justify-content:space-between;gap:5px}
+.rk-series-goal strong b{color:#e6d18a;font-variant-numeric:tabular-nums}
+.rk-series-goal small{font-size:11.5px;color:#bed5cb;line-height:1.2;font-weight:600}
+.rk-series-goal>span>progress{height:6px;accent-color:#c3e6a0}
+.rk-series-goal>b{font-size:24px;color:#e9d69d}
+.rk-series-complete{margin:0;padding:9px;color:#c7e5bb;text-align:center;font-size:14px}
+.rk-dialog[data-premium] .rk-discovery{display:grid;gap:3px;padding:7px 10px;border-left:2px solid #b8d8a9;background:#193238;border-radius:0 6px 6px 0}
+.rk-discovery strong{font-size:15px;color:#e9e8ce}.rk-discovery small{font-size:12px;line-height:1.25;color:#bcd3cb}
+
+.rk-room[data-v7-collection] .rk-collection-tools{display:grid;grid-template-columns:1fr .8fr;gap:6px;align-items:center}
+.rk-collection-tools .rk-secondary{font-size:12px;padding:4px}
+.rk-collection-tools .rk-filter select{width:100%;min-width:0;font-size:13px}
+.rk-collection-tools .rk-filter>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

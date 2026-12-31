@@ -1,12 +1,20 @@
 import './ground.css';
 import { BOUNCE, type Ground } from '../livePractice/ground';
 import { visualWorldClubStage } from '../visualWorld/visualWorldAssets';
+import { duetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
 import type { RivalMemory } from './model';
 
 export const GROUNDS: readonly Ground[] = [0, 1, 2, 3];
 export const GROUND_NAME: Readonly<Record<Ground, string>> = { 0: 'Municipal Club', 1: 'Clay Circuit', 2: 'Coastal Masters', 3: 'Champions Arena' };
-/** What was measured on each court, docs/ground-1.md. It says how the ball behaves and never which plan to take. */
-export const GROUND_PLAY: Readonly<Record<Ground, string>> = { 0: 'Low bounce, more errors', 1: 'High bounce, long rallies', 2: 'Fast glass, short points', 3: 'Even bounce' };
+/** The actual marked court's ball response, relative to the neutral Arena.
+ * Rally lengths and error rates depend on the pair and play, not a promise. */
+const courtRead = (ground: Ground) => {
+  const {lift, grip, glass}=BOUNCE[ground];
+  const pace=grip<1?'slower turf':grip>1?'quicker turf':'usual pace';
+  const action=glass>1?'Fast glass':lift<1?'Lower bounce':lift>1?'Higher bounce':'Even bounce';
+  return `${action} · ${pace}`;
+};
+export const GROUND_PLAY: Readonly<Record<Ground, string>> = {0:courtRead(0),1:courtRead(1),2:courtRead(2),3:courtRead(3)};
 
 /** The flight drawn from the same numbers the court uses: one bounce on the turf and one off the glass. */
 export function BounceMark({ ground }: { ground: Ground }) {
@@ -23,7 +31,8 @@ export function ClubsWon({ rival, memory, here }: { rival: string; memory?: Riva
 }
 /** Where the next set is played, how the ball behaves there and at which clubs the pair has been beaten. */
 export function GroundStrip({ ground, rival, memory }: { ground: Ground; rival: string; memory?: RivalMemory }) {
-  return <section className="cw-ground" data-testid="cw-ground" data-ground={ground} aria-label={`${GROUND_NAME[ground]}. ${GROUND_PLAY[ground]}`}
-    style={{ backgroundImage: `linear-gradient(90deg, rgba(8, 18, 30, .9) 40%, rgba(8, 18, 30, .25)), url("${visualWorldClubStage(ground)}")` }}>
-    <BounceMark ground={ground} /><span className="cw-ground-text"><strong>{GROUND_NAME[ground]}</strong><small>{GROUND_PLAY[ground]}</small></span><ClubsWon rival={rival} memory={memory} here={ground} /></section>;
+  const venue=duetMatchdayBackdrop(ground,true)??visualWorldClubStage(ground);
+  return <section className="cw-ground" data-testid="cw-ground" data-ground={ground} aria-label={`${GROUND_NAME[ground]}. ${GROUND_PLAY[ground]}`}>
+    <span className="cw-ground-scene" style={{backgroundImage:`url("${venue}")`}} aria-hidden="true"><BounceMark ground={ground} /></span>
+    <span className="cw-ground-text"><strong>{GROUND_NAME[ground]}</strong><small>{GROUND_PLAY[ground]}</small></span><ClubsWon rival={rival} memory={memory} here={ground} /></section>;
 }
