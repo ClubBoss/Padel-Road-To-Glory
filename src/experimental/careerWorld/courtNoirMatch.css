@@ -777,3 +777,17 @@
 .x2[data-court-noir] [data-testid="cw-rival-sheet"] .cn-scout-apply:focus-visible {
   outline:2px solid #fff4d6; outline-offset:3px;
 }
+/* On a short post-Crown Matchday the saved list stake and optional Open Cup
+   qualification must coexist with all three direct tools above the dock.
+   Recover decoration/gap space only; no facts, route, target or art removed. */
+@media (max-height:600px) and (orientation:portrait) {
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] [data-court-noir-match][data-match-qualification]:has(.cn-stakes):has(> .cn-match-qualification:not([data-follow-tools])) {
+    gap:2px;
+  }
+  .x2[data-court-noir] [data-court-noir-match][data-match-qualification]:has(> .cn-match-qualification:not([data-follow-tools])) .cn-stakes {
+    margin-top:2px; padding-top:2px;
+  }
+  .x2[data-court-noir] [data-court-noir-match]:has(.cn-stakes) > .cn-match-qualification:not([data-follow-tools]) .lh-ready {
+    gap:2px; padding-block:3px;
+  }
+}
