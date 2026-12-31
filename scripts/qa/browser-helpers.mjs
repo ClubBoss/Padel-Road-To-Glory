@@ -1,19 +1,23 @@
-// Shared helpers for Padel quality scenarios. Pure browser: no repo imports.
+// Shared helpers for Padel quality scenarios. Pure browser: no game imports.
 // Env: PADEL_BROWSER_ROOT (folder with playwright in node_modules), DIST (built dist folder), OUT (evidence folder).
 import {createRequire} from 'node:module';
 import {createServer} from 'node:http';
 import {readFileSync,existsSync,statSync,mkdirSync,writeFileSync} from 'node:fs';
 import {resolve,extname} from 'node:path';
+import {headersForAll} from '../release-headers.mjs';
 export const browsers = createRequire(resolve(process.env.PADEL_BROWSER_ROOT ?? '.', 'package.json'))('playwright');
 export const { chromium } = browsers;
 export const OUT=process.env.OUT ? resolve(process.env.OUT) : undefined;
 if (OUT) mkdirSync(OUT, { recursive: true });
-const TYPES={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.md':'text/markdown'};
+const TYPES={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json','.md':'text/markdown','.webmanifest':'application/manifest+json'};
 // Static host like a production SPA host: hashed /assets/ are immutable-cacheable when CACHE=immutable.
+// A release build's security headers (`_headers`, the `/*` block) are served as a host would serve them.
 export async function serve(dist,{cache='none'}={}){
   const root=resolve(dist ?? 'dist');
   if (!existsSync(resolve(root, 'index.html'))) throw new Error('Build dist before browser QA');
-  const server=createServer((q,r)=>{let f=resolve(root,'.'+decodeURIComponent(new URL(q.url,'http://x').pathname));
+  const security=existsSync(resolve(root,'_headers'))?headersForAll(readFileSync(resolve(root,'_headers'),'utf8')):[];
+  const server=createServer((q,r)=>{for(const [name,value] of security)r.setHeader(name,value);
+    let f=resolve(root,'.'+decodeURIComponent(new URL(q.url,'http://x').pathname));
     if(!f.startsWith(root+'/')||!existsSync(f)||!statSync(f).isFile())f=resolve(root,'index.html');
     r.setHeader('content-type',TYPES[extname(f)]??'application/octet-stream');
     if(cache==='immutable'&&f.includes('/assets/'))r.setHeader('cache-control','public, max-age=31536000, immutable');
