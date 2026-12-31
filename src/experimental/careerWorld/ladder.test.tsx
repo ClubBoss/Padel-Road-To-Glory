@@ -125,3 +125,11 @@ describe('the list of pairs', () => {
     expect(courtPair(here, world, call.pair.name)).toMatchObject({ id: call.pair.id });
   });
 });
+
+it('opens a history from the list only for a pair with a set on record', () => {
+  const d = waiting.delta, world = waiting.inc!.world!, row = listDue(d, world)!;
+  const before = renderToStaticMarkup(<ListShelf state={d} world={{ ...world, rivals: {} }} />);
+  expect(before).not.toContain('Your history with');
+  const met = renderToStaticMarkup(<ListShelf state={d} world={{ ...world, rivals: { [row.pair.name]: { first: [1, 0, 1, 3], last: [1, 0, 1, 3], run: -1, plans: {} } } }} />);
+  expect(met).toContain(`Your history with ${row.pair.name}`);
+});

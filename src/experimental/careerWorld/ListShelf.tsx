@@ -1,22 +1,29 @@
 import './crown.css';
-import { Check, ChevronRight } from 'lucide-react';
+import { Check, ChevronRight, History } from 'lucide-react';
 import type { DeltaState } from '../w19/deltaEngine';
 import { LIST_MARK, LIST_ROUNDS, pairList, PAIR_GAMES, type ListRow } from './ladder';
 import type { WorldBlock } from './model';
 import { pairFace } from './pairFace';
 import { worldMastery, worldOrigin } from './worldRivalReadout';
+import { rivalKey } from './rivalIdentity';
+import { useRivalPage } from './RivalHistoryPage';
+import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
 
 const Faces = ({ name }: { name: string }) => <span className="cw-crown-faces" aria-hidden="true">{[false, true].map(second => { const url = pairFace(name, second); return url ? <img key={String(second)} src={url} alt="" loading="lazy" decoding="async" /> : null; })}</span>;
 /** Four small marks: the games taken off a pair that still stands. */
 export const Games = ({ have }: { have: number }) => <span className="cw-list-games" role="img" aria-label={`${have} of ${PAIR_GAMES} games taken`}>{Array.from({ length: PAIR_GAMES }, (_, i) => <i key={i} data-on={i < have || undefined} />)}</span>;
-const Row = ({ row, next }: { row: ListRow; next: boolean }) => <li data-beaten={row.beaten || undefined} data-next={next || undefined}>
+const Row = ({ row, next, onHistory }: { row: ListRow; next: boolean; /** Present once a set with them is on record. */ onHistory?: (opener: HTMLButtonElement) => void }) => <li data-beaten={row.beaten || undefined} data-next={next || undefined} data-history={onHistory ? true : undefined}>
   <b className="x2-num">{row.no}</b><Faces name={row.pair.name} /><span><strong>{row.pair.name}</strong><small>{next ? `Next on list · ${worldOrigin(row.home,row.pair.style)}` : worldOrigin(row.home,row.pair.style)}{row.round === 1 && !row.beaten && row.games > 0 && <Games have={row.games} />}</small>{next&&worldMastery(row)&&<small className="cw-list-target" data-testid="cw-list-target">{worldMastery(row)}</small>}</span>
-  {row.beaten ? <Check size={18} strokeWidth={3} role="img" aria-label="Beaten" /> : <span />}</li>;
+  {onHistory ? <button type="button" className="cw-list-history" aria-haspopup="dialog" aria-label={`Your history with ${row.pair.name}${row.beaten ? ', beaten' : ''}`} onClick={e => onHistory(e.currentTarget)}>{row.beaten ? <Check size={18} strokeWidth={3} role="img" aria-label="Beaten" /> : <History size={18} aria-hidden="true" />}</button>
+    : row.beaten ? <Check size={18} strokeWidth={3} role="img" aria-label="Beaten" /> : <span />}</li>;
 
 /** Rivals' book: the whole list of pairs of this world, how far it has come and who is next. */
-export function ListShelf({ state, world }: { state: DeltaState; world: WorldBlock }) {
-  const list = pairList(state, world);
+export function ListShelf({ state, world, onGo }: { state: DeltaState; world: WorldBlock; /** Follows the rematch a history page offers. */ onGo?: (goal: HorizonGoal, keyboard: boolean) => void }) {
+  const history = useRivalPage(state, world, onGo), list = pairList(state, world);
   if (!list) return null;
+  const opens = (row: ListRow) => { const key = rivalKey(state, row.pair.name, row.pair.id); return Object.hasOwn(world.rivals, key) ? (opener: HTMLButtonElement) => history.open(key, opener) : undefined; };
+  // How far across the map the list has reached: the home towns of the pairs already beaten this round.
+  const towns = new Set(list.rows.map(r => r.home)), reached = new Set(list.rows.filter(r => r.beaten).map(r => r.home));
   const { rows, round, beaten, of, next, open: ahead, games } = list, mark = Math.min(of, (Math.floor(beaten / LIST_MARK) + 1) * LIST_MARK);
   // Ten pairs to a fold: eighty rows at once would be a wall on a phone.
   const tens = Array.from({ length: Math.ceil(of / LIST_MARK) }, (_, i) => rows.slice(i * LIST_MARK, (i + 1) * LIST_MARK));
@@ -26,11 +33,13 @@ export function ListShelf({ state, world }: { state: DeltaState; world: WorldBlo
     {round > 1 && <small className="cw-list-mark">They are back with a new game. A win counts with a plan that has not beaten them yet.</small>}
     <span className="cw-list-bar" role="img" aria-label={`${beaten} of ${of} pairs beaten`}><i style={{ width: `${beaten / of * 100}%` }} /></span>
     {next && <div className="cw-list-milestone" data-testid="cw-list-milestone"><img src="/assets/career-art/awards/arena.webp" alt="" width={24} height={24} decoding="async" /><span>{`Next milestone: ${mark === of ? 'finish round' : `${mark} pairs`}`}</span><b>{`${mark - beaten} left`}</b></div>}
-    {next ? <><ul data-testid="cw-list-ahead">{ahead.map(r => <Row key={r.pair.id} row={r} next={r.pair.id === next.pair.id} />)}</ul>
+    {reached.size > 0 && <small className="cw-list-mark" data-testid="cw-list-towns">Pairs beaten from <b className="x2-num">{reached.size}</b> of {towns.size} towns this round.</small>}
+    {next ? <><ul data-testid="cw-list-ahead">{ahead.map(r => <Row key={r.pair.id} row={r} next={r.pair.id === next.pair.id} onHistory={opens(r)} />)}</ul>
       <small className="cw-list-mark">After a set that does not beat them, another of the three comes first.</small>
 </> : <small className="cw-list-mark">Every pair is beaten</small>}
     {round === 1 && <small className="cw-list-mark" data-testid="cw-list-taken"><b className="x2-num">{games}</b> of {of * PAIR_GAMES} games taken off them. A lost set counts too.</small>}
     <details><summary>Whole list <ChevronRight size={18} aria-hidden="true" /></summary>{tens.map((group, i) => <details key={i}><summary><Faces name={group[0]!.pair.name} /><span>{`Pairs ${group[0]!.no}–${group.at(-1)!.no}`}</span><b className="x2-num">{group.filter(r => r.beaten).length}/{group.length}</b><ChevronRight size={16} aria-hidden="true" /></summary>
-      <ul>{group.map(r => <Row key={r.pair.id} row={r} next={r.pair.id === next?.pair.id} />)}</ul></details>)}</details>
+      <ul>{group.map(r => <Row key={r.pair.id} row={r} next={r.pair.id === next?.pair.id} onHistory={opens(r)} />)}</ul></details>)}</details>
+    {history.page}
   </section>;
 }

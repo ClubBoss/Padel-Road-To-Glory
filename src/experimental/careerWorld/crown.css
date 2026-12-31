@@ -131,3 +131,6 @@
  .cn-crown-lead .cn-crown-scene[data-world-context] { padding-top:104px; }
  .cn-crown-lead .cn-crown-scene[data-world-context] .cn-crown-pair>img { width:64px; height:64px; }
 }
+.cw-list li[data-history], .cw-list details li[data-history] { grid-template-columns: 22px auto minmax(0, 1fr) 44px; }
+.x2 .cw-list .cw-list-history { display: grid; place-items: center; width: 44px; height: 44px; min-height: 0; padding: 0; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .07); color: #d5e4ea; cursor: pointer; }
+.cw-list .cw-list-history > svg { color: inherit; } .cw-list li[data-beaten] .cw-list-history > svg { color: #7fe0a0; }
