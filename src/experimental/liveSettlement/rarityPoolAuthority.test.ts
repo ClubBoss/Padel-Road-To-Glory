@@ -1,42 +1,14 @@
-import { writeFileSync } from 'node:fs';
 import { expect,it } from 'vitest';
-import { careerOptions } from '../../../scripts/economy-pilot/playable';
-import { incExtension } from '../incrementalV02/extension';
-import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
-import { canPlayChampion } from '../w19/deltaEngine';
 import { MemoryAuthority } from './authority';
-import { CandidateCareer } from './candidateCareer';
 import { CANDIDATE_SLOT, encodeCandidate } from './candidateSave';
 import { careerFiles } from './careerFile';
-import { preparedLiveSetup } from './deltaAdapter';
-import { LiveMatchRecorder } from './record';
-import { validArchive, archivePurchaseAllowed, archiveTier, archiveModelsFor, freshArchive, archivePrice, archiveModel } from '../bplus/archive';
+import { validArchive, archivePurchaseAllowed, archiveTier, archiveModelsFor, freshArchive } from '../bplus/archive';
 import { rarityPoolDraw, rarityPoolOdds, RARITY_POOL_ORDER, rarityPoolModel, RARITY_POOL_PRICE,rarityPoolPaidBonus,rarityPoolMisses } from '../bplus/rarityPool';
-import { manualMergeProgress } from '../bplus/manualMerge';
 import { itemPoints } from '../bplus/kitPoints';
-const make=(a:MemoryAuthority,pool:boolean|2)=>new CandidateCareer(a,true,true,
- incExtension('phase2-200',2,'rpg3',true,true,true,false,true,false,true),true,false,{
- ...careerOptions,economyPilot:true,incremental3:true,upgradeTarget:2,a633Career:2,clubRevisit:true,premiumJourney:3,controlJourney:true,visionLongTerm:7,rankedRosterPolicy:2,partnerGrowthV1:1,
- unifiedPremiumTestV1:1,unifiedCareerWorldV1:1,club4ChangeoverV1:1,racketRolesV1:1,rarityOverlapV1:1,worldDrawV1:1,regionalRotationV1:1,manualServiceCareer:6,clubSeasonV1:1,
- ...(pool?{rarityPoolV1:pool===2?2 as const:1 as const}:{})
- });
-// Keep the signed Auto fixture seed identical in local and UTC CI time zones.
-const start=Date.UTC(2026,11,28,8);
-const empty=()=>({length:0,key:()=>null,getItem:()=>null,setItem:()=>{},removeItem:()=>{}});
-async function play(c:CandidateCareer,at:number){
- const current=await c.open();
- const ready=await c.writeSnapshot(current,{type:'prepare',args:[current.save.delta.cleared<4&&canPlayChampion(current.save.delta),'balanced',undefined,false]},at);
- expect(ready.status).toBe('applied');if(ready.status!=='applied')throw Error('prepare');
- const recorder=new LiveMatchRecorder(preparedLiveSetup(ready.snapshot.save.delta,ready.snapshot.save.rpg)!,CONVERGENCE_SCALE);
- while(!recorder.finished){const p=recorder.newPoint();while(!p.result&&recorder.withinBudget(p))p.step(null,null);recorder.complete(p);}
- const record=recorder.build(),reservation=ready.snapshot.save.reservation!;
- expect(await c.write(ready.snapshot,{type:'checkpoint',checkpoint:recorder.checkpoint(),finished:record})).toBe('applied');
- expect((await c.settle(record,reservation,at)).status).toBe('applied');
- const settled=await c.open();
- expect((await c.settle(record,reservation,at)).status).not.toBe('applied');
- expect((await c.open()).save).toEqual(settled.save);
- return settled;
-}
+import { make, start, empty, play } from './rarityPoolAuthorityFixture';
+
+// Short, independent catalogue/backup/receipt/pity checks. The three real
+// 36-set careers live in separate specs so CI can schedule them independently.
 it('native 72 exact gear models use all six rarity bands; equal-budget distinct roles, cap 6',()=>{
  const a={...freshArchive('sport-stable'),rarityPoolV1:1 as const};
  const m=archiveModelsFor(a);
@@ -89,47 +61,6 @@ it('real signed Auto set stays sport-identical before any gear; native receipts 
  expect(archivePurchaseAllowed(p.save.delta,archiveTier(p.save.delta.cleared),{kind:'sport'},archive.revision+1)).toBe(false);
 });
 
-it('plays a genuine thirty-six-set career, spends only affordable PP, equips new models and claims real duplicates once',async()=>{
- const c=make(new MemoryAuthority(),true);let snap=await c.open(start);
- let buys=0,upgrades=0,purchases=0;
- for(let i=0;i<36;i++){
-   snap=await play(c,start+i*3_600_000);
-   let archive=snap.save.delta.archive!;
-   while(archive.ppHalf>=2*RARITY_POOL_PRICE){
-     const prior=archive.ppHalf,receiptCount=archive.cases.length;
-     const purchased=await c.writeSnapshot(snap,{type:'buy'});
-     expect(purchased.status).toBe('applied');if(purchased.status!=='applied')throw Error('buy');
-     snap=purchased.snapshot;archive=snap.save.delta.archive!;
-     const latest=archive.cases.at(-1)!;
-     expect(latest.kind).toBe('sport');expect(latest.masteryChest?.pricePpHalf).toBe(2*RARITY_POOL_PRICE);
-     expect(archive.ppHalf).toBe(prior+latest.ppHalf);expect(archive.cases.length).toBe(receiptCount+1);
-     buys++;purchases+=latest.masteryChest!.pricePpHalf;
-   }
-   for(const id of archive.owned){
-     const old=archive.equipped[rarityPoolModel(id)!.slot];
-     if(!old){
-       const result=await c.writeSnapshot(snap,{type:'equip',model:id});expect(result.status).toBe('applied');
-       if(result.status==='applied')snap=result.snapshot;
-       archive=snap.save.delta.archive!;
-     }
-     const merge=manualMergeProgress(archive,id);
-     if(merge.ready){
-       const prior=snap;
-       const action={type:'manual-merge-upgrade' as const,id,level:merge.level,revision:archive.revision};
-       const r=await c.writeSnapshot(snap,action);expect(r.status).toBe('applied');if(r.status!=='applied')throw Error('upgrade');
-       snap=r.snapshot;archive=snap.save.delta.archive!;upgrades++;
-       expect(manualMergeProgress(archive,id).level).toBe(merge.level+1);
-       expect((await c.writeSnapshot(prior,action)).status).not.toBe('applied');
-     }
-   }
-   expect(validArchive(snap.save.delta)).toBe(true);
-   expect((await c.open()).save).toEqual(snap.save);
- }
- expect(snap.save.delta.matchSeq).toBe(36);
- expect(purchases).toBe(buys*2*RARITY_POOL_PRICE);
- expect(buys).toBeGreaterThan(0);expect(upgrades).toBeGreaterThan(0);
-},240000);
-
 it('108 catalogue adds a third balanced variant without changing v1 or old career files; real paid bonus independent of chapter and intervening earned receipts',async()=>{
  const v1={...freshArchive('sport-stable'),rarityPoolV1:1 as const},v2={...freshArchive('sport-stable'),rarityPoolV1:2 as const};
  expect(archiveModelsFor(v1)).toHaveLength(72);expect(archiveModelsFor(v2)).toHaveLength(108);
@@ -179,74 +110,6 @@ it('108 catalogue adds a third balanced variant without changing v1 or old caree
  }
  expect(refunds).toBeGreaterThan(0);
 });
-it('actual native 108 career: earned daily/title, fixed purchase receipts, manual upgrades and worn gear survive signed replay',async()=>{
- const c=make(new MemoryAuthority(),2);let snap=await c.open(start);
- let buys=0,upgrades=0,thirdRoles=0;
- for(let i=0;i<36;i++){
-   snap=await play(c,start+i*3_600_000);
-   let archive=snap.save.delta.archive!;
-   while(archive.ppHalf>=2*RARITY_POOL_PRICE){
-     const before=archive.ppHalf;
-     const purchase=await c.writeSnapshot(snap,{type:'buy'});
-     expect(purchase.status).toBe('applied');if(purchase.status!=='applied')throw Error('purchase');
-     snap=purchase.snapshot;archive=snap.save.delta.archive!;
-     const latest=archive.cases.at(-1)!;
-     expect(latest.kind).toBe('sport');expect(latest.cashCents).toBe(25);expect(latest.masteryChest?.pricePpHalf).toBe(2*RARITY_POOL_PRICE);
-     expect([0,2]).toContain(latest.masteryChest?.bonusPpHalf);expect(archive.ppHalf).toBe(before+latest.ppHalf);buys++;
-   }
-   for(const id of archive.owned){
-     const model=rarityPoolModel(id)!;
-     const old=archive.equipped[model.slot];
-     if(!old||model.catalogueVersion===2&&rarityPoolModel(old)?.catalogueVersion!==2){
-       const equip=await c.writeSnapshot(snap,{type:'equip',model:id});
-       expect(equip.status).toBe('applied');if(equip.status==='applied')snap=equip.snapshot;
-       archive=snap.save.delta.archive!;
-     }
-     const merge=manualMergeProgress(archive,id);
-     if(merge.ready){
-       const r=await c.writeSnapshot(snap,{type:'manual-merge-upgrade',id,level:merge.level,revision:archive.revision});
-       expect(r.status).toBe('applied');if(r.status==='applied')snap=r.snapshot;
-       archive=snap.save.delta.archive!;upgrades++;
-     }
-   }
-   thirdRoles=archive.owned.filter(id=>rarityPoolModel(id)?.catalogueVersion===2).length;
-   expect(validArchive(snap.save.delta)).toBe(true);expect((await c.open()).save).toEqual(snap.save);
- }
- const a=snap.save.delta.archive!,metrics={sets:snap.save.delta.matchSeq,wins:snap.save.delta.wins,titles:snap.save.delta.cleared,cases:a.cases.length,buys,upgrades,thirdRoles,pp:a.ppHalf/2,owned:a.owned.length,equipped:Object.keys(a.equipped).length};
- const output=process.env.RARITY_TEST_EXPORT_108;
- if(output){const file=await careerFiles(c,'normal_six_rarity_test_v2','test',()=>{},empty).save();writeFileSync(output,file.text);writeFileSync(output+'.metrics.json',JSON.stringify(metrics,null,2));}
- expect(buys).toBeGreaterThan(0);expect(upgrades).toBeGreaterThan(0);expect(thirdRoles).toBeGreaterThan(0);
-},240000);
-
-it('matched ordinary 36-set baseline with same seed, lawful title choice, first model per empty slot, manual claim policy and native current-series price',async()=>{
- const c=make(new MemoryAuthority(),false);let snap=await c.open(start);
- let buys=0,upgrades=0;
- for(let i=0;i<36;i++){
-   snap=await play(c,start+i*3_600_000);
-   let archive=snap.save.delta.archive!;
-   while(archive.ppHalf>=2*archivePrice(archiveTier(snap.save.delta.cleared),{kind:'sport'},archive)){
-     const r=await c.writeSnapshot(snap,{type:'buy'});expect(r.status).toBe('applied');if(r.status!=='applied')throw Error('buy');
-     snap=r.snapshot;archive=snap.save.delta.archive!;buys++;
-   }
-   for(const id of archive.owned){
-     const slot=archiveModel(id).slot;
-     if(!archive.equipped[slot]){
-       const r=await c.writeSnapshot(snap,{type:'equip',model:id});expect(r.status).toBe('applied');if(r.status==='applied')snap=r.snapshot;
-       archive=snap.save.delta.archive!;
-     }
-     const m=manualMergeProgress(archive,id);
-     if(m.ready){
-       const r=await c.writeSnapshot(snap,{type:'manual-merge-upgrade',id,level:m.level,revision:archive.revision});
-       expect(r.status).toBe('applied');if(r.status==='applied')snap=r.snapshot;archive=snap.save.delta.archive!;upgrades++;
-     }
-   }
-   expect(validArchive(snap.save.delta)).toBe(true);expect((await c.open()).save).toEqual(snap.save);
- }
- const a=snap.save.delta.archive!,metrics={sets:snap.save.delta.matchSeq,wins:snap.save.delta.wins,titles:snap.save.delta.cleared,cases:a.cases.length,buys,upgrades,pp:a.ppHalf/2,owned:a.owned.length,equipped:Object.keys(a.equipped).length};
- expect(metrics.sets).toBe(36);const output=process.env.RARITY_BASELINE_METRICS;
- if(output)writeFileSync(output,JSON.stringify(metrics,null,2));
-},240000);
-
 it('native pool pity carries across daily, title and paid draws, retains natural Ultra and max item budget',()=>{
  for(const version of [1,2] as const){
    const start={...freshArchive('sport-stable'),rarityPoolV1:version};

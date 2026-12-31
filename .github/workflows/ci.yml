@@ -29,7 +29,7 @@ jobs:
       - name: Install dependencies (frozen lockfile)
         run: bun install --frozen-lockfile
       - name: Unit tests (complete suite partition)
-        run: bun run test --shard=${{ matrix.shard }}/6 --exclude src/experimental/careerWorld/daily.test.tsx
+        run: bun run test --shard=${{ matrix.shard }}/6 --config scripts/ci/vitest.config.mjs --exclude src/experimental/careerWorld/daily.test.tsx
 
   # The long sequential 40-set career shares a worker budget with 124
   # other files in shard 5. Keep every assertion, but give the entire
@@ -63,6 +63,11 @@ jobs:
 
       - name: Install dependencies (frozen lockfile)
         run: bun install --frozen-lockfile
+
+      # Fail closed on the exact discovery union; runs on the already
+      # parallel static runner and cannot replace any actual test.
+      - name: Verify complete unit shard membership
+        run: node scripts/ci/check-unit-shards.mjs
 
       - name: Typecheck
         run: bun run typecheck
