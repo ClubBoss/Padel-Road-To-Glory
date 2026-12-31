@@ -2,7 +2,8 @@ import { careerWorldPage } from '../careerWorld/flag';
 import type { PrimaryAxisId } from '../../core/types';
 import { nextMasteryRarity, roundedArchiveAxes, archiveBonus, archiveModel, type ArchiveProgress, type ArchiveLoadout, type ArchiveSlot } from '../bplus/archive';
 import { EQUIPMENT_MASTERY_THRESHOLDS, masteryLoadoutBonus } from '../bplus/equipmentMastery';
-import { kitItems, kitPoints } from '../bplus/kitPoints';
+import { kitItems, displayKitPoints } from '../bplus/kitPoints';
+import { integerPoolEndurancePoints } from '../bplus/integerRarityPoolV5';
 import { alphaOutfitBonus } from '../bplus/alphaOutfits';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
 
@@ -24,13 +25,13 @@ const digits = () => careerWorldPage() ? 2 : 3;
 export const gearValue = (value: number) => Number(value.toFixed(digits()));
 
 export type GearVerdict = 'equipped' | 'starter' | 'upgrade' | 'mixed' | 'equal' | 'weaker';
-export type GearComparison = { verdict: GearVerdict; deltas: Record<PrimaryAxisId, number>; current?: ModelId };
+export type GearComparison = { verdict: GearVerdict; deltas: Record<PrimaryAxisId, number>; enduranceDelta?:number; current?: ModelId };
 
 /** Ordinary Live eligible equipment contribution, not full athlete attributes.
- * Uses the same rounded Merge and outfit additions as the frozen Live setup.
+ * Uses gear points of the frozen Live kit. v6 displays raw integer points through the half-unit UI bridge.
  * Quick and protected matches keep their original base equipment contribution. */
 export function ordinaryKitBonus(archive: ArchiveProgress | undefined, kit: ArchiveLoadout, projectedCopies?: ReadonlyMap<ModelId,number>) {
-  if (archive?.rarityOverlapV1 === 1 && careerWorldPage()) return kitPoints(kitItems(archive, kit, projectedCopies)); // Kit law 1: one table for the court and every screen.
+  if ((archive?.rarityPoolV1===4||(archive?.rarityPoolV1===5||(archive?.rarityPoolV1===6||archive?.rarityPoolV1===7))) || archive?.rarityOverlapV1 === 1 && careerWorldPage()) return displayKitPoints(kitItems(archive, kit, projectedCopies)); // v6 displayKitPoints keeps raw points distinct from the smooth court conversion.
   const base = archive?.racketRolesV1===1 ? roundedArchiveAxes({power:0,agility:0,control:0},kit) : archiveBonus(kit);
   if (archive?.equipmentMastery !== 1) return base;
   const merge = masteryLoadoutBonus(archive, kit, id => archiveModel(id).bonus, projectedCopies);
@@ -72,12 +73,14 @@ export function compareToEquipped(equipped: ArchiveLoadout, id: ModelId, archive
   const after = before ? ordinaryKitBonus(archive,{...equipped,[model.slot]:id}) : undefined;
   const deltas = Object.fromEntries(DELTA_AXES.map(a =>
     [a, current === id ? 0 : gearValue(before && after ? after[a]-before[a] : model.bonus[a] - (current ? archiveModel(current).bonus[a] : 0))])) as Record<PrimaryAxisId, number>;
-  if (current === id) return { verdict: 'equipped', deltas, current };
-  if (!current) return { verdict: 'starter', deltas };
-  const values = DELTA_AXES.map(a => deltas[a]);
+  const enduranceDelta=(archive?.rarityPoolV1===5||(archive?.rarityPoolV1===6||archive?.rarityPoolV1===7))?integerPoolEndurancePoints(kitItems(archive,{...equipped,[model.slot]:id}))-integerPoolEndurancePoints(kitItems(archive,equipped)):undefined;
+  const endurance=enduranceDelta===undefined?{}:{enduranceDelta};
+  if (current === id) return { verdict: 'equipped', deltas, current,...endurance };
+  if (!current) return { verdict: 'starter', deltas,...endurance };
+  const values = [...DELTA_AXES.map(a => deltas[a]),...(enduranceDelta===undefined?[]:[enduranceDelta])];
   const gains = values.some(v => v > 0);
   const losses = values.some(v => v < 0);
-  return { verdict: gains && losses ? 'mixed' : gains ? 'upgrade' : losses ? 'weaker' : 'equal', deltas, current };
+  return { verdict: gains && losses ? 'mixed' : gains ? 'upgrade' : losses ? 'weaker' : 'equal', deltas, current,...endurance };
 }
 
 /**
@@ -106,7 +109,7 @@ export const signedGear = (value: number) => (value > 0 ? `+${value}` : value < 
 
 /** "+0.12 PWR · 0 AGI · −0.05 CTL" — every axis, so a trade-off is never hidden. */
 export const gearDeltaText = (c: GearComparison, ru: boolean, signed = signedGear) =>
-  DELTA_AXES.map(a => `${signed(c.deltas[a])} ${AXIS_SHORT[ru ? 'ru' : 'en'][a]}`).join(' · ');
+  [...DELTA_AXES.map(a => `${signed(c.deltas[a])} ${AXIS_SHORT[ru ? 'ru' : 'en'][a]}`),...(c.enduranceDelta===undefined?[]:[`${signedGear(c.enduranceDelta)} END`])].join(' · ');
 
 type T = (en: string, ru: string) => string;
 /** Receipt wording by default; `compare` drops "Added to collection" for a model you are only inspecting. */

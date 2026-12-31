@@ -1,3 +1,4 @@
+import { rarityPoolModel } from './rarityPool';
 import { ARCHIVE_SLOTS, ARCHIVE_GRADES, racketRoleOf, archiveModel, type ArchiveCase, type ArchiveTier } from './archive';
 
 import { careerWorldPage } from '../careerWorld/flag';
@@ -23,6 +24,8 @@ export const archiveRarityName = (t: Translate, grade: typeof ARCHIVE_GRADES[num
 export const racketRoleName = (t: Translate, role: 'drive' | 'precision') =>
   careerWorldPage() ? ' · ' + (role === 'drive' ? t('Power', 'Сила') : t('Control', 'Контроль')) : role === 'drive' ? ' Drive' : ' Precision';
 export const archiveModelName = (t: Translate, id: ArchiveCase['draws'][number]['id'], stable = false) => {
+  const pool=rarityPoolModel(id);
+  if(pool)return pool.role[0]!.toUpperCase()+pool.role.slice(1)+' '+slots[pool.slot][0]+' · '+pool.rarity[0]!.toUpperCase()+pool.rarity.slice(1);
   const item = archiveModel(id);
   const role = racketRoleOf(id);
   const slotName = localize(t, slots[item.slot]) + (role ? racketRoleName(t, role) : '');
@@ -30,6 +33,8 @@ export const archiveModelName = (t: Translate, id: ArchiveCase['draws'][number][
 };
 /** Series, and grade with the racket's own direction, for places that already show the slot. */
 export const archiveShortName = (t: Translate, id: ArchiveCase['draws'][number]['id']): readonly [string, string] => {
+  const pool=rarityPoolModel(id);
+  if(pool)return [pool.rarity[0]!.toUpperCase()+pool.rarity.slice(1),pool.role[0]!.toUpperCase()+pool.role.slice(1)];
   const item = archiveModel(id), role = racketRoleOf(id);
   return [localize(t, series[item.tier]), localize(t, identity[item.grade]) + (role ? ' · ' + (role === 'drive' ? t('Power', 'Сила') : t('Control', 'Контроль')) : '')];
 };

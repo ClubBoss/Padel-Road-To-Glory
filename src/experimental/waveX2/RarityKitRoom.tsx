@@ -1,0 +1,184 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ARCHIVE_SLOTS, type ArchiveCase, type ArchiveProgress, type ArchiveRequest, type ArchiveSlot, type ModelId } from '../bplus/archive';
+import { manualMergeProgress } from '../bplus/manualMerge';
+import { itemPoints } from '../bplus/kitPoints';
+import { integerPoolPoints } from '../bplus/integerRarityPool';
+import { integerPoolPointsV7 } from '../bplus/integerRarityPoolV7';
+import { integerPoolPointsV6 } from '../bplus/integerRarityPoolV6';
+import { integerPoolPointsV5, type GearAxesV5 } from '../bplus/integerRarityPoolV5';
+import { RARITY_POOL_ORDER, RARITY_POOL_PRICE, rarityPoolModel, rarityPoolModelsFor, rarityPoolOdds, rarityPoolMisses, type PoolRarity } from '../bplus/rarityPool';
+import { rarityTargetInfo } from '../bplus/rarityTarget';
+import type { ClaimManualMerge } from './ManualMergePresentation';
+import { RarityTargetReceipt, targetProgressHasGap } from './RarityTargetPresentation';
+import './rarityKitRoom.css';
+
+const ROMAN=['','I','II','III','IV','V'];
+const SLOTS: Record<ArchiveSlot,string>={racket:'Racket',shoes:'Shoes',jersey:'Jersey',shorts:'Shorts',overgrip:'Grip',wristband:'Band'};
+const AXES=['power','agility','control'] as const;
+const V5_AXES=[...AXES,'endurance'] as const;
+const capital=(s:string)=>s[0]!.toUpperCase()+s.slice(1);
+const fmt=(n:number)=>Number(n.toFixed(2)).toString();
+const name=(id:ModelId)=>{const m=rarityPoolModel(id);return m?capital(m.role)+' '+(m.slot==='overgrip'?'Overgrip':m.slot==='wristband'?'Wristband':SLOTS[m.slot]):'Gear';};
+const artIndex:Record<PoolRarity,number>={common:1,rare:2,epic:3,mythic:4,legendary:4,ultra:4};
+const alt=new Set(['stability','focus','balance','touch','swift']);
+export function rarityItemArt(id?:ModelId,slot?:ArchiveSlot){
+  const m=id&&rarityPoolModel(id);
+  if(!m)return '/assets/career-art/icons/kit-'+slot+'.webp';
+  let v=artIndex[m.rarity];
+  if(m.slot!=='racket'&&alt.has(m.role))v=v===1?2:v===4?3:v===2?1:4;
+  return '/assets/career-art/gear/'+v+'-'+m.slot+(m.slot==='racket'?'-'+(m.role==='allround'?'drive':m.role):'')+'.webp';
+}
+interface Props {
+ archive:ArchiveProgress; visibleCases:readonly ArchiveCase[];
+ disabled:boolean; canBuy:boolean; onBuyCase:(request:ArchiveRequest,revision?:number)=>Promise<boolean>|void;
+ onEquip:(id:ModelId)=>void; onEquipConfirmed?:(id:ModelId)=>Promise<boolean>; onClaim?:ClaimManualMerge; onRarityTarget?:(id:ModelId|null)=>Promise<boolean>;
+ earnedRow?:ReactNode; focusSlot?:ArchiveSlot; review?:{model:ModelId;rival:string;open:(keyboard:boolean)=>void};
+ caseReturn?:{rival:string;open:(keyboard:boolean)=>void};
+}
+/** Marker-only render. Legacy careers use the unchanged wardrobe. Every action uses its existing native authority. */
+export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,onEquip,onEquipConfirmed,onClaim,onRarityTarget,earnedRow,focusSlot,review,caseReturn}:Props){
+ const [tab,setTab]=useState<'kit'|'owned'>(focusSlot?'owned':'kit');
+ const [slot,setSlot]=useState<ArchiveSlot|'all'>(focusSlot??'all');
+ const [browse,setBrowse]=useState(false);
+ const [detail,setDetail]=useState<ModelId|undefined>(review?.model);
+ const [guide,setGuide]=useState(false);
+ const [targetPicker,setTargetPicker]=useState(false);
+ const [pending,setPending]=useState(false);
+ const [error,setError]=useState('');
+ const [message,setMessage]=useState('');
+ const [receipt,setReceipt]=useState<ArchiveCase>();
+ const pendingRef=useRef(false),purchaseAt=useRef<number|undefined>(undefined);
+ const modal=useRef<HTMLDialogElement>(null);
+ const visibleIds=new Set(visibleCases.flatMap(c=>c.draws.map(d=>d.id)));
+ // A sealed receipt's new model is not displayed as owned before reveal. Already fitted items stay visible.
+ const owned=archive.owned.filter(id=>rarityPoolModel(id)&&(visibleIds.has(id)||Object.values(archive.equipped).includes(id)));
+ const selected=detail&&rarityPoolModel(detail)&&(owned.includes(detail)||browse)?detail:undefined;
+ const selectedModel=selected?rarityPoolModel(selected):undefined;
+ const ownedSelected=Boolean(selected&&owned.includes(selected));
+ const fourGear=(archive.rarityPoolV1===5||(archive.rarityPoolV1===6||archive.rarityPoolV1===7));
+ const integerGear=archive.rarityPoolV1===4||fourGear;
+ const axes=fourGear?V5_AXES:AXES;
+ const targeting=archive.rarityPoolV1===3||integerGear;
+ const target=targeting?rarityTargetInfo(archive,undefined,visibleCases):undefined;
+ const targetGap=targeting&&targetProgressHasGap(archive.cases,visibleCases);
+ const opened=guide||targetPicker||Boolean(selected);
+ const ranks=rarityPoolOdds(archive),remaining=30-rarityPoolMisses(archive);
+ useEffect(()=>{
+  const node=modal.current;
+  if(opened&&!node?.open)node?.showModal();
+  else if(!opened&&node?.open)node.close();
+ },[opened]);
+ useEffect(()=>{
+  const index=purchaseAt.current;
+  if(index===undefined||archive.cases.length<=index)return;
+  const paid=archive.cases.slice(index).find(c=>c.kind==='sport');
+  if(!paid)return;
+  purchaseAt.current=undefined;setReceipt(paid);setGuide(false);setTargetPicker(false);
+  const draw=paid.draws[0];if(draw)setDetail(draw.id);
+ },[archive.cases]);
+ const close=()=>{setDetail(undefined);setGuide(false);setTargetPicker(false);setReceipt(undefined);setError('');setMessage('');};
+ const isReady=(id:ModelId)=>manualMergeProgress(archive,id,visibleCases).ready;
+ const show=(id:ModelId)=>{setError('');setMessage('');setReceipt(undefined);setGuide(false);setTargetPicker(false);setDetail(id);};
+ const card=(s:ArchiveSlot,id?:ModelId)=>{
+  const m=id&&rarityPoolModel(id),p=id&&manualMergeProgress(archive,id,visibleCases);
+  return <button type="button" className="rk-card" data-rarity={m?.rarity} key={id??s} data-testid={id?'rk-item-'+id:'rk-slot-'+s} data-owned={id?owned.includes(id):undefined} aria-label={id?name(id)+' '+capital(m!.rarity)+' '+ROMAN[p?.level??1]+(owned.includes(id)?'':' · not owned'):'Find '+SLOTS[s]} onClick={()=>id?show(id):(setTab('owned'),setSlot(s))}>
+   <span className="rk-slot">{id&&tab==='owned'?capital(m!.role):SLOTS[s]}</span>{p&&<b className="rk-roman">{ROMAN[p.level]}</b>}
+   <img src={rarityItemArt(id,s)} alt="" decoding="async"/><small>{m?capital(m.rarity):'Not equipped'}</small>
+   {id&&owned.includes(id)&&isReady(id)&&<em aria-label="Upgrade ready">↑</em>}
+  </button>;
+ };
+ async function buy(){
+  if(disabled||!canBuy||pendingRef.current)return;
+  pendingRef.current=true;setPending(true);setError('');purchaseAt.current=archive.cases.length;
+  try{if(await onBuyCase({kind:'sport'},archive.revision)!==true){purchaseAt.current=undefined;setError('Case not opened. Try again.');}}
+  catch{purchaseAt.current=undefined;setError('Case not opened. Try again.');}
+  finally{pendingRef.current=false;setPending(false);}
+ }
+ async function fit(id:ModelId){
+  if(disabled||pendingRef.current)return;
+  pendingRef.current=true;setPending(true);setError('');
+  try{if(onEquipConfirmed){if(await onEquipConfirmed(id)!==true)setError('Equipment not saved. Try again.');else setMessage('Equipped');}else onEquip(id);}
+  catch{setError('Equipment not saved. Try again.');}finally{pendingRef.current=false;setPending(false);}
+ }
+ async function upgrade(id:ModelId){
+  const p=manualMergeProgress(archive,id,visibleCases);
+  if(disabled||pendingRef.current||!onClaim||!p.ready)return;
+  pendingRef.current=true;setPending(true);setError('');
+  try{if(await onClaim(id,archive.revision,p.level)!==true)setError('Upgrade not saved. Try again.');else setMessage('Upgrade complete · '+ROMAN[p.level]+' → '+ROMAN[p.level+1]);}
+  catch{setError('Upgrade not saved. Try again.');}finally{pendingRef.current=false;setPending(false);}
+ }
+ async function chooseTarget(id:ModelId|null){
+  if(!targeting||disabled||pendingRef.current||!onRarityTarget)return;
+  pendingRef.current=true;setPending(true);setError('');
+  try{if(await onRarityTarget(id)!==true)setError('Favorite not saved. Try again.');else{setTargetPicker(false);setMessage(id?'Favorite selected':'Favorite cleared');}}
+  catch{setError('Favorite not saved. Try again.');}finally{pendingRef.current=false;setPending(false);}
+ }
+ const showTargets=()=>{setDetail(undefined);setGuide(false);setReceipt(undefined);setError('');setMessage('');setTargetPicker(true);};
+ const returnMatch=review??caseReturn;
+ const totalOwned=owned.length,ready=owned.filter(isReady).length;
+ const catalogue=rarityPoolModelsFor(archive);
+ const bonusPP=receipt?.masteryChest?.bonusPpHalf??Math.max(0,receipt?.ppHalf??0);
+ return <section className="rk-room" data-targeting={targeting||undefined} data-testid="rarity-kit-room" aria-label="Kit room">
+  <header className="rk-heading"><div><h2>Kit room</h2><small>{archive.ppHalf/2} PP · {totalOwned}/{catalogue.length} collected</small></div><button type="button" className="rk-guide" onClick={()=>{setGuide(true);setTargetPicker(false);setDetail(undefined);setError('');}}>Rarities ›</button></header>
+  <div className="rk-tabs"><button type="button" aria-pressed={tab==='kit'} onClick={()=>setTab('kit')}>Equipped</button><button type="button" aria-pressed={tab==='owned'} onClick={()=>{setTab('owned');setSlot('all');}}>Collection {totalOwned}</button></div>
+  {tab==='owned'&&<><button type="button" className="rk-secondary" aria-pressed={browse} onClick={()=>{if(!browse&&slot==='all')setSlot('racket');setBrowse(v=>!v);}}>{browse?'Show owned gear':'Browse all models'}</button><label className="rk-filter">Choose slot <select value={slot} onChange={e=>setSlot(e.currentTarget.value as ArchiveSlot|'all')}><option value="all">All gear</option>{ARCHIVE_SLOTS.map(s=><option key={s} value={s}>{SLOTS[s]}</option>)}</select></label></>}
+  <div className="rk-grid">{tab==='kit'?ARCHIVE_SLOTS.map(s=>card(s,archive.equipped[s])):(browse?catalogue.map(m=>m.id):owned).filter(id=>slot==='all'||rarityPoolModel(id)?.slot===slot).sort((a,b)=>RARITY_POOL_ORDER.indexOf(rarityPoolModel(b)!.rarity)-RARITY_POOL_ORDER.indexOf(rarityPoolModel(a)!.rarity)).map(id=>card(rarityPoolModel(id)!.slot,id))}</div>
+  {tab==='owned'&&!browse&&!owned.some(id=>slot==='all'||rarityPoolModel(id)?.slot===slot)&&<p className="rk-note">Open a Sport case to start collecting gear.</p>}
+  {targeting?<div className="rk-favorite-row">
+   <button type="button" className="rk-favorite" data-testid="rk-target-open" onClick={showTargets}>
+    <span className="rk-favorite-symbol" aria-hidden="true">{target&&!target.maxed?<img src={rarityItemArt(target.id)} alt=""/>:'◇'}</span>
+    <span className="rk-favorite-title"><strong>{target&&!target.maxed?name(target.id):'Choose favorite'}</strong><small>{target&&!target.maxed?(targetGap?'Open waiting cases to see progress':'Next guaranteed copy'):'Collect a guaranteed copy'}</small></span>
+    {target&&!target.maxed&&!targetGap?<span className="rk-favorite-meter"><b>{target.progress}/{target.required}</b><progress max={target.required} value={target.progress} aria-label="Favorite copy progress"/></span>:<b className="rk-favorite-chevron" aria-hidden="true">›</b>}
+   </button>
+   {ready>0&&<button type="button" className="rk-ready-target" onClick={()=>{const id=owned.find(isReady);if(id)show(id);}} aria-label={ready+' upgrades ready'}>{ready} ↑</button>}
+  </div>:<div className="rk-caption"><span>{Object.values(archive.equipped).length}/6 equipped</span>{ready>0&&<button type="button" onClick={()=>{const id=owned.find(isReady);if(id)show(id);}}>{ready} upgrade{ready===1?'':'s'} ready ↑</button>}</div>}
+  {earnedRow}
+  <div className="rk-case"><img src="/assets/career-art/cases/common-closed.webp" alt=""/><div><strong>Sport case</strong><small>{remaining===1?'Next case: Legendary+':'Legendary+ within '+remaining+' cases'}</small><progress max={30} value={30-remaining} aria-label="Legendary plus guarantee progress"/></div><b>{30-remaining}/30</b></div>
+  <button type="button" className="rk-primary" data-testid="rk-buy-case" onClick={()=>void buy()} disabled={disabled||!canBuy||pending}>{pending?'Opening…':'Open case · '+RARITY_POOL_PRICE+' PP'}</button>
+
+  {error&&!opened&&<small role="alert">{error}</small>}
+  {returnMatch&&<button type="button" className="rk-secondary" data-testid="gear-return-matchday" disabled={pending} onClick={e=>returnMatch.open(e.detail===0)}>Return to {returnMatch.rival} setup</button>}
+  <dialog ref={modal} className="rk-dialog" onClose={close} onCancel={close} aria-label={guide?'Rarity guide':targetPicker?'Choose favorite gear':'Gear details'}>
+   <div className="rk-sheet"><header className="rk-heading"><h2>{guide?'Six rarities':targetPicker?'Favorite gear':receipt?'Case opened':selectedModel?name(selected!):'Gear'}</h2><button className="rk-close" type="button" aria-label="Close" onClick={close}>×</button></header>
+    {guide&&<><div className="rk-grid">{RARITY_POOL_ORDER.map(r=>{const m=catalogue.find(m=>m.slot==='racket'&&m.role==='drive'&&m.rarity===r)!;return <div className="rk-card rk-guide-card" key={r} data-rarity={r}><span className="rk-slot">{capital(r)}</span><img src={rarityItemArt(m.id)} alt=""/><small>{fmt(ranks[r])+'%'}</small></div>;})}</div><p className="rk-note">Actual next-case odds. All awarded cases count, even unopened. After 15 misses, Legendary+ odds rise; the 30th guarantees Legendary+ if none dropped. Natural Ultra chance stays 0.05%.</p>{(archive.rarityPoolV1===6||archive.rarityPoolV1===7)&&<p className="rk-note">Level V matches the next rarity’s level II in total gear points. Points combine across your whole kit; their court effect grows more gradually.</p>}<p className="rk-note">Top rarity and new model art temporarily reused; the card color and name show actual rarity.</p></>}
+    {targetPicker&&<>
+     <p className="rk-note">Fill the meter for an extra exact copy. New cases add 1 step (max-level duplicate: 2). Already banked cases are unchanged.</p>
+     <details className="rk-target-rules"><summary>How favorites work</summary><p className="rk-note">Choose owned gear below level V. A natural exact copy resets its meter. Progress stays with each item. A sealed case keeps the favorite selected when it was awarded; progress is shown only after opening.</p></details>
+     {targetGap&&<p className="rk-note">Open older waiting cases to see the full progress.</p>}
+     <div className="rk-target-list">{owned.filter(id=>!rarityTargetInfo(archive,id,visibleCases)?.maxed).map(id=>{
+      const info=rarityTargetInfo(archive,id,visibleCases);if(!info)return null;
+      const m=rarityPoolModel(id)!;
+      return <button key={id} type="button" className="rk-target-choice" data-testid={'rk-target-'+id} data-active={info.active||undefined} aria-pressed={info.active} disabled={disabled||pending||!onRarityTarget||info.active} onClick={()=>void chooseTarget(id)}>
+       <img src={rarityItemArt(id)} alt=""/><span><strong>{name(id)}</strong><small>{capital(m.rarity)} · Level {ROMAN[manualMergeProgress(archive,id,visibleCases).level]}</small></span>{!targetGap&&<span className="rk-favorite-meter"><b>{info.progress}/{info.required}</b><progress max={info.required} value={info.progress} aria-label={name(id)+' favorite progress'}/></span>}
+      </button>;
+     })}</div>
+     {!owned.some(id=>!rarityTargetInfo(archive,id,visibleCases)?.maxed)&&<p className="rk-note">Open gear first, then choose a favorite below level V.</p>}
+     {target&&<button type="button" className="rk-secondary" data-testid="rk-target-clear" disabled={disabled||pending||!onRarityTarget} onClick={()=>void chooseTarget(null)}>Clear favorite</button>}
+     {error&&<p role="alert">{error}</p>}
+    </>}
+    {selected&&selectedModel&&(()=>{
+     const points=(id:ModelId,level:1|2|3|4|5):GearAxesV5=>fourGear?(archive.rarityPoolV1===7?integerPoolPointsV7:archive.rarityPoolV1===6?integerPoolPointsV6:integerPoolPointsV5)(id,level)!:{...(integerGear?(integerPoolPoints(id,level)??itemPoints({id,level})):itemPoints({id,level})),endurance:0};
+     const p=manualMergeProgress(archive,selected,visibleCases),stats=points(selected,p.level),oldId=archive.equipped[selectedModel.slot],worn=oldId===selected,old=oldId&&!worn?points(oldId,manualMergeProgress(archive,oldId,visibleCases).level):undefined;
+     const gain=!old||axes.some(a=>stats[a]>old[a]),loss=Boolean(old&&axes.some(a=>stats[a]<old[a]));
+     return <><div className="rk-hero" data-rarity={selectedModel.rarity}><b className="rk-roman">{ROMAN[p.level]}</b><img src={rarityItemArt(selected)} alt=""/><strong>{capital(selectedModel.rarity)} · {name(selected)}</strong><small>{worn?'Equipped':!ownedSelected?'Not owned · available in any case':capital(selectedModel.role)+' · '+SLOTS[selectedModel.slot]}</small></div>
+      {receipt&&<p className="rk-note">{receipt.draws[0]?.duplicate?'Exact copy collected':'New gear added'}{bonusPP>0?' · +'+bonusPP/2+' PP bonus':''}{receipt.cashCents>0?' · +$'+fmt(receipt.cashCents/100):''}</p>}
+      {receipt&&<RarityTargetReceipt receipt={receipt} hideTotal={targetGap}/>}
+      <div className="rk-stats" data-gear-points={integerGear||undefined} data-four-gear={fourGear||undefined} aria-label={integerGear?'Gear points':undefined}>{integerGear&&<span className="rk-stat-unit">Gear points{fourGear?' · Endurance reduces fatigue':''}</span>}{axes.map(a=>{
+       const diff=old?stats[a]-old[a]:0;
+       return <div key={a}><span>{capital(a)}</span><b>{integerGear?stats[a]:fmt(stats[a])}</b>{old&&<small data-gain={Math.sign(diff)}>{diff>0?'+':''}{integerGear?diff:fmt(diff)}</small>}</div>;
+      })}</div>
+      {ownedSelected&&<div className="rk-copy"><span>{p.level===5?'Maximum level V':'Next level '+ROMAN[p.level+1]}</span><b>{p.level===5?p.copies+' extra copies':p.copies+'/'+p.next+' copies'}</b>{p.level<5&&<progress max={p.next} value={Math.min(p.copies,p.next)} aria-label="Exact copies toward upgrade"/>}</div>}
+      {message&&<p className="rk-success" role="status">{message}</p>}{error&&<p role="alert">{error}</p>}
+      {ownedSelected&&p.ready&&<button className="rk-primary" data-testid="rk-upgrade" type="button" disabled={disabled||pending||!onClaim} onClick={()=>void upgrade(selected)}>Upgrade {ROMAN[p.level+1]}</button>}
+      {ownedSelected&&!worn&&<>{loss&&<p className="rk-note">{gain?'A different play style, with gains and trade-offs.':'Your equipped item is at least as strong in every stat.'}</p>}<div className="rk-actions">
+      {(!gain||loss)&&<button type="button" className={!gain?'rk-primary':'rk-secondary'} onClick={close}>Keep current</button>}
+      <button type="button" data-testid="rk-equip" className={gain&&!loss&&!p.ready?'rk-primary':'rk-secondary'} disabled={disabled||pending} onClick={()=>void fit(selected)}>{gain?'Equip':'Equip anyway'}</button>
+      </div></>}
+      {targeting&&!receipt&&ownedSelected&&p.level<5&&!rarityTargetInfo(archive,selected,visibleCases)?.active&&<button type="button" className="rk-secondary" data-testid="rk-target-from-detail" disabled={disabled||pending||!onRarityTarget} onClick={()=>void chooseTarget(selected)}>Make favorite</button>}
+      {archive.rarityPoolV1===7&&<details className="rk-target-rules"><summary>What do these stats do?</summary><ul className="rk-stat-help"><li><strong>Power:</strong> faster shots</li><li><strong>Agility:</strong> faster movement, longer reach</li><li><strong>Control:</strong> more precise placement</li><li><strong>Endurance:</strong> less stamina drain</li></ul><p className="rk-note">Training and gear improve match stats. Only your base athlete stats unlock techniques.</p></details>}
+     </>;
+    })()}
+   </div>
+  </dialog>
+ </section>;
+}

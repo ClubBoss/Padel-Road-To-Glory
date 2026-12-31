@@ -1,3 +1,4 @@
+import { rarityPoolModel } from '../bplus/rarityPool';
 import { pilotOriginalEliteCases,pilotEliteEntitledPP,pilotLateEntitledPP,pilotDistinctAchievements,pilotQualifiedXp,ELITE_PILOT_MILESTONES,LATE_PILOT_MILESTONES,PILOT_PP_PER_MILESTONE } from '../economyPilot/rewards';
 import { archiveModelsFor, archiveTier } from '../bplus/archive';
 import { describeAlphaRarityOutfits } from '../bplus/alphaOutfits';
@@ -139,7 +140,9 @@ export function legacyRecords(state: DeltaState, rpg: RpgState | undefined, _inc
     }
   }
   const aim = gearAspiration(state);
-  if (aim) list.push({ id: `gear-${aim.id}`, family: 'collection', have: 0, need: 1, route: 'gear',
+  const rarityAim=state.archive?.rarityPoolV1===7&&aim?rarityPoolModel(aim.id):undefined;
+  if(rarityAim){const name=rarityAim.rarity[0]!.toUpperCase()+rarityAim.rarity.slice(1),title=`Collection aim: ${name} ${SLOT_NAME[rarityAim.slot][0]}`;list.push({id:`gear-${aim!.id}`,family:'collection',have:0,need:1,route:'gear',title:[title,title],brings:['Any Sport case can add this model. Compare gear before equipping.','Any Sport case can add this model. Compare gear before equipping.']});}
+  else if (aim) list.push({ id: `gear-${aim.id}`, family: 'collection', have: 0, need: 1, route: 'gear',
     title: [`Collection aim: ${GRADE_NAME[aim.grade][0]} ${SLOT_NAME[aim.slot][0]}, tier ${aim.tier}`, `Цель коллекции: ${SLOT_NAME[aim.slot][1]} (${GRADE_NAME[aim.grade][1]}), уровень ${aim.tier}`],
     brings: ['Collect the item; no need to replace your current equipment. Compare item upgrade levels and outfit fit before equipping.',
       'Пополните коллекцию, не меняя текущую экипировку. Перед заменой сравните уровни слияния и комплект.'] });
@@ -198,6 +201,7 @@ export function gearAspiration(state: DeltaState) {
   if (!archive) return;
   const owned = new Set(archive.owned), tier = archiveTier(state.cleared);
   const available=archiveModelsFor(archive).filter(model=>model.tier<=tier && !owned.has(model.id));
+  if(archive.rarityPoolV1===7)return available[0];
   const nearestOutfit=archive.outfitStyles===1 ? describeAlphaRarityOutfits(archive)
     .filter(outfit=>outfit.tier<=tier && outfit.ownedCount>0 && !outfit.collected)
     .sort((a,b)=>b.ownedCount-a.ownedCount || b.tier-a.tier)[0] : undefined;

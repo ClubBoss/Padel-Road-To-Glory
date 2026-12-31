@@ -1,3 +1,5 @@
+import { integerPoolEndurancePoints } from '../bplus/integerRarityPoolV5';
+import { kitItems } from '../bplus/kitPoints';
 import { ARCHIVE_SLOTS, archiveBonus, archiveModel, equipArchiveModel, type ArchiveLoadout } from '../bplus/archive';
 import { DELTA_AXES, type DeltaState } from '../w19/deltaEngine';
 import { gearValue, ordinaryKitBonus } from './gearCompare';
@@ -71,7 +73,7 @@ export function kitFittingPreview(state: DeltaState, fitting: KitFitting) {
     return axes;
   };
   return { after, before: round(fitting.worn), projected: round(after),
-    ...(state.archive?.equipmentMastery === 1 ? {ordinary:{before:ordinaryKitBonus(state.archive,fitting.worn),projected:ordinaryKitBonus(state.archive,after)}} : {}) };
+    ...(state.archive?.equipmentMastery === 1 ? {ordinary:{before:ordinaryKitBonus(state.archive,fitting.worn),projected:ordinaryKitBonus(state.archive,after),...((state.archive.rarityPoolV1===5||(state.archive.rarityPoolV1===6||state.archive.rarityPoolV1===7))?{enduranceBefore:integerPoolEndurancePoints(kitItems(state.archive,fitting.worn)),enduranceAfter:integerPoolEndurancePoints(kitItems(state.archive,after))}:{})}} : {}) };
 }
 
 /** Volatile comparison. Only enabled when the existing equip action can reverse every changed slot. */

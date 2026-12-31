@@ -1,3 +1,6 @@
+import { kitItems } from '../bplus/kitPoints';
+import { rawKitPointsV7 } from '../bplus/integerRarityPoolV7';
+import { rawKitPointsV6 } from '../bplus/integerRarityPoolV6';
 import { claimedMasteryCopies } from '../bplus/manualMerge';
 import { careerWorldPage } from '../careerWorld/flag';
 import { ordinaryKitBonus } from './gearCompare';
@@ -25,6 +28,7 @@ export type NextSetLedgerRows = Readonly<{
   oneSet: { plan: MatchPlan; side?: 'left' | 'right' };
   base: Record<PrimaryAxisId, number>;
   kit: Record<PrimaryAxisId, number>;
+  smoothGear?:number;
   mastery?: Record<PrimaryAxisId,number>;
   outfitStyle?: {agility:number;control:number};
   masteryItems?: readonly { id: ModelId; level: ReturnType<typeof masteryLevel> }[];
@@ -59,6 +63,7 @@ export function nextSetLedger(state: DeltaState, rpg: RpgState | undefined, plan
     baseTrainingMaxed: Boolean(state.development && AXES.every(axis => state.athlete.axes[axis] >= DEVELOPMENT_CAP)),
     ...(rankSession ? { rankSession } : {}),
     kit: kitLaw ? ordinaryKitBonus(archive, archive.equipped) : archiveBonus(state.archive?.equipped ?? {}),
+    ...((archive?.rarityPoolV1===6||archive?.rarityPoolV1===7)?{smoothGear:(archive.rarityPoolV1===7?rawKitPointsV7:rawKitPointsV6)(kitItems(archive)).endurance}:{}),
     ranks: rpg ? { power: permanentRank(rpg, 'power'), agility: permanentRank(rpg, 'agility'), control: permanentRank(rpg, 'control'),
       endurance: permanentRank(rpg, 'endurance') } : undefined,
     ...(program ? { training: { kind, axis: program.axis as PrimaryAxisId, remainingMs: program.remainingMs, paused: Boolean(program.paused),
@@ -78,7 +83,7 @@ export function NextSetLedger({ rows, ru, t, prepare, compact = false }: { rows:
   const l = (pair: [string, string]) => t(pair[0], pair[1]);
   const side = rows.oneSet.side === 'left' ? t('receive left', 'приём слева') : rows.oneSet.side === 'right' ? t('receive right', 'приём справа')
     : t('default side', 'обычная сторона');
-  const kit = AXES.filter(axis => rows.kit[axis] > 0).map(axis => `${l(AXIS[axis])} +${fmt(rows.kit[axis])}`).join(' · ');
+  const kit = [...AXES.filter(axis => rows.kit[axis] > 0).map(axis => `${l(AXIS[axis])} +${fmt(rows.kit[axis]*(rows.smoothGear===undefined?1:2))}`),...(rows.smoothGear?[`Endurance +${rows.smoothGear}`]:[])].join(' · ');
   const base = AXES.map(axis => `${l(AXIS[axis])} ${fmt(rows.base[axis])}`).join(' · ');
   const r = rows.ranks;
   const seconds = rows.training ? Math.ceil(rows.training.remainingMs / 1000) : 0;
@@ -107,7 +112,7 @@ export function NextSetLedger({ rows, ru, t, prepare, compact = false }: { rows:
     <ul className="x2-small x2-num">
       <li data-testid="next-set-one">{t('Only this set: ', 'Только этот сет: ')}{PLAN_LABELS[ru ? 'ru' : 'en'][rows.oneSet.plan]} · {side}</li>
       <li data-testid="next-set-kit">{careerWorldPage() ? t('Worn gear: ', 'Надетая экипировка: ') : t('Base bonuses from worn gear: ', 'Базовые бонусы надетой экипировки: ')}
-        {kit || t('no bonuses', 'без бонусов')}. {t('Active racket tuning is shown separately.', 'Действующая настройка ракетки показана отдельно.')}</li>
+        {kit || t('no bonuses', 'без бонусов')}{rows.smoothGear===undefined?'':' gear points'}. {t('Active racket tuning is shown separately.', 'Действующая настройка ракетки показана отдельно.')}</li>
       {rows.mastery&&<li data-testid="next-set-mastery">{t('Worn item upgrades for this ordinary Live set: ', 'Улучшения надетых предметов для этого обычного Live: ')}
         {Object.entries(rows.mastery).filter(([,n])=>n>0).map(([axis,n])=>l(AXIS[axis as PrimaryAxisId])+' +'+(n/100).toLocaleString(ru?'ru-RU':'en-US')).join(' · ')}
         {!!rows.masteryItems?.length && <small data-testid="next-set-mastery-items" style={{display:'block'}}>

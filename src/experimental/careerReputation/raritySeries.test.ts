@@ -1,0 +1,32 @@
+import {expect,it} from 'vitest';
+import {archiveModelsFor, freshArchive,type ModelId} from '../bplus/archive';
+import {nextRaritySeries,raritySeriesProgress,rarityPoolModel} from '../bplus/rarityPool';
+import {createDelta} from '../w19/deltaEngine';
+import {careerView,deedById,freshCareerBlock,settleCareer,showcaseCrowd} from './model';
+import {deedGoal} from './ReputationCard';
+import {careerHorizon} from '../waveX2/careerHorizonPlan';
+const inc={tier:0,contentDone:0,career:freshCareerBlock()};
+const archive={...freshArchive('sport-stable'),rarityPoolV1:7 as const,incremental3V1:1 as const};
+const models=archiveModelsFor(archive),common=models.filter(m=>rarityPoolModel(m.id)?.rarity==='common');
+const one=[...new Set(common.map(m=>m.slot))].map(slot=>common.find(m=>m.slot===slot)!.id);
+const state=(owned:ModelId[])=>({...createDelta(0),archive:{...archive,owned}});
+it('counts distinct six-slot groups by actual same-rarity ownership; preserves existing deed/crowd rewards exactly once',()=>{
+ expect(raritySeriesProgress([...one,one[0]!])[0]?.complete).toBe(1);
+ const d=state(one),earned=settleCareer(d,inc)!;
+ expect(earned.log.filter(([id])=>id==='series-1')).toEqual([['series-1',0]]);
+ expect(settleCareer(d,{...inc,career:earned})).toBe(earned);
+ expect(showcaseCrowd(inc,one)).toBe(7);
+ expect(raritySeriesProgress(common.map(m=>m.id))[0]?.complete).toBe(3);
+ expect(raritySeriesProgress(models.map(m=>m.id)).reduce((n,s)=>n+s.complete,0)).toBe(18);
+ const next=nextRaritySeries(one.slice(0,5));expect(next).toMatchObject({rarity:'common',have:5});
+ const partial=state(one.slice(0,5)),goal=deedGoal(partial,{deed:deedById('series-1')!,have:0,cost:0},careerView(partial,inc)!);
+ expect(goal.title[0]).toContain('Common six-piece');expect(goal.brings?.[0]).toContain('18 PP');expect(goal.have).toBe(5);expect(goal.need).toBe(6);
+});
+it('new tierless career never advertises impossible legacy tier or outfit goals',()=>{
+ const partial=state(one.slice(0,5));
+ const goals=careerHorizon({...partial,cleared:4},undefined,undefined,undefined,true);
+ const gear=goals.filter(g=>g.route==='gear');
+ expect(gear.some(g=>g.id==='rarity-series-common-0')).toBe(true);
+ expect(gear.some(g=>g.id==='rarity-legendary-guarantee')).toBe(true);
+ expect(gear.map(g=>g.title[0]).join(' ')).not.toMatch(/\btier \d|outfit/i);
+});

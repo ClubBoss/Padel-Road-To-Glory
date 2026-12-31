@@ -12,4 +12,5 @@ export function openCareer(trial: boolean): void {
   location.replace(trial ? TRIAL_ADDRESS : '/');
 }
 /** Small notes the phone keeps for one career at a time. The trial has its own, or a visit there would make the main career forget its unopened cases. */
-export const careerNoteKey = (key: string, trial = onTrial()): string => trial ? `${key}_living` : returnStreakTest() ? `${key}_return_streak_test` : rivalIdentityTest() ? `${key}_rival_identity_test` : key;
+function rarityNote(){try{const f=new URLSearchParams(location.search).get('rarityPoolTest');return f==='7'?7:f==='6'?6:f==='5'?5:f==='4'?4:f==='3'?3:f==='2'?2:f==='1'?1:0;}catch{return 0;}}
+export const careerNoteKey = (key: string, trial = onTrial(),rarity=rarityNote()): string => rarity===7?`${key}_six_rarity_test_v7`:rarity===6?`${key}_six_rarity_test_v6`:rarity===5?`${key}_six_rarity_test_v5`:rarity===4?`${key}_six_rarity_test_v4`:rarity===3?`${key}_six_rarity_test_v3`:rarity===2?`${key}_six_rarity_test_v2`:rarity?`${key}_six_rarity_test`:trial ? `${key}_living` : returnStreakTest() ? `${key}_return_streak_test` : rivalIdentityTest() ? `${key}_rival_identity_test` : key;

@@ -171,6 +171,7 @@ import { formatCashCents, formatCompactCashCents } from '../../core/economy/ledg
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { CourtSide, PrimaryAxisId } from '../../core/types';
 import { archiveModelName, archiveSeriesName } from '../bplus/archiveLabels';
+import { signedGearPoints } from './statPointsDisplay';
 import { dailyWinsToday, archiveModel, archiveTier, buyArchiveCase, commissionArchiveModel, equipArchiveModel, type ArchiveCase, type ArchiveSlot, type ArchiveRequest } from '../bplus/archive';
 import { firstEarnedHomeGear, firstJourneyStep } from './firstEarnedHomeGear';
 import type { LiveMatchRecord, RecorderCheckpoint } from '../liveSettlement/record';
@@ -392,6 +393,7 @@ export function WaveX2CareerView({
   onReopen,
   onDismissReward,
   onDevelop,
+  onRarityTarget,
   onManualMerge,
   applyMatchRecipe,
   equipmentMasteryPanel,
@@ -484,6 +486,7 @@ export function WaveX2CareerView({
   onDismissReward: (committedPreparation?: DeltaState) => void;
   onDevelop: (fn: (s: DeltaState) => DeltaState) => Promise<DeltaState | undefined>;
   /** Careers that upgrade items by hand; absent while a set or a cup is open. */
+  onRarityTarget?: (id:ModelId|null,revision:number)=>Promise<DeltaState|undefined>;
   onManualMerge?: (id: ModelId, level: number, revision: number) => Promise<DeltaState | undefined>;
   applyMatchRecipe?: (recipe: MatchRecipe, rival: string) => Promise<boolean>;
   startPreparedEarth?: () => Promise<string | undefined>;
@@ -1847,6 +1850,11 @@ export function WaveX2CareerView({
     return Boolean(after && manualMergeProgress(after, id).level === level + 1);
   } : undefined;
   // An upgrade by hand waits for the player's own press, so the Athlete tab says one is there. Seen copies only, and only while the claim is open.
+  const pinRarityTarget = (state.archive?.rarityPoolV1===3||(state.archive?.rarityPoolV1===4||(state.archive?.rarityPoolV1===5||(state.archive?.rarityPoolV1===6||state.archive?.rarityPoolV1===7))))&&onRarityTarget&&!disabled&&!worldBlocked&&!state.draft ? async(id:ModelId|null)=>{
+    const p=state.archive!;
+    if(id!==null&&!p.cases.filter(c=>!sealed.includes(c)).some(c=>c.draws.some(d=>d.id===id)))return false;
+    return (await onRarityTarget(id,p.revision))?.archive?.rarityTargetV1?.target===id;
+  }:undefined;
   const dockUpgrades = careerWorldPage() && upgradeItem && !state.draft && !state.tour?.active && !state.trialPartner
     ? visibleManualMergeCount(state.archive, state.archive?.cases.filter(c => !sealed.includes(c))) : 0;
   const caseRow = !showReward && sealed.length > 0 && !state.draft ? <CaseRow count={sealed.length} disabled={worldBlocked} onOpen={() => openOne(sealed[0]!)} /> : undefined;
@@ -2016,7 +2024,7 @@ export function WaveX2CareerView({
     : livingGear?.kind==='upgrade'
     ? `Upgrade ${archiveModelName(en=>en,livingGear.model)} (+${livingGear.gain} kit points; strength ${livingGear.after}).`
     : livingGear?.kind==='case'
-    ? `${archiveSeriesName(en=>en,livingGear.tier)} case: ${livingGear.balance}/${livingGear.price} PP.${livingGear.balance<livingGear.price?` Need ${livingGear.price-livingGear.balance} more PP.`:' Ready to open in Gear.'}` : undefined;
+    ? `${state.archive?.rarityPoolV1?'Sport':archiveSeriesName(en=>en,livingGear.tier)} case: ${livingGear.balance}/${livingGear.price} PP.${livingGear.balance<livingGear.price?` Need ${livingGear.price-livingGear.balance} more PP.`:' Ready to open in Gear.'}` : undefined;
   const earnRoute=livingGear?.kind==='case'?livingGear.route:undefined;
   const livingEarn=earnRoute && !disabled && !pendingPlay && !problemText && !onReopen ? (
     earnRoute.kind==='tour' ? {label:'Earn PP · Arena tours',open:openArenaDrawer}
@@ -2824,7 +2832,7 @@ export function WaveX2CareerView({
   const afterCrownTitleGear: ObjectiveCandidate | undefined = ownedTitleGear && {
     id: 'title-gear:' + ownedTitleGear.model, kind: 'title-gear',
     title: archiveModelName(t, ownedTitleGear.model, true),
-    detail: `${t('From your title at', 'Из титульного кейса:')} ${venueName(FRONTIERS[ownedTitleGear.club]!.name, ru)} · ${gearDeltaText(ownedTitleGear.comparison, ru)}`,
+    detail: `${t('From your title at', 'Из титульного кейса:')} ${venueName(FRONTIERS[ownedTitleGear.club]!.name, ru)} · ${gearDeltaText(ownedTitleGear.comparison, ru,(state.archive?.rarityPoolV1===4||(state.archive?.rarityPoolV1===5||(state.archive?.rarityPoolV1===6||state.archive?.rarityPoolV1===7)))?n=>signedGearPoints(n,state.archive):undefined)}`,
     label: t('Compare with worn kit', 'Сравнить с надетым'),
     act: keyboard => {
       if (matchdayKitWrite.current || quickBusy.current || !trainingTarget || reviewOwnedTitleGear()?.model!==ownedTitleGear.model) return;
@@ -3399,7 +3407,7 @@ export function WaveX2CareerView({
               } : undefined}
             choose={model=>chooseRacket?.(model)}/>}
         {tab === 'athlete' && (
-          <WaveX2Athlete sealedCases={sealed} onClaimManualMerge={upgradeItem}
+          <WaveX2Athlete sealedCases={sealed} onClaimManualMerge={upgradeItem} onRarityTarget={pinRarityTarget}
             livingTraining={livingSheet || undefined}
             livingGearReq={livingGearReq}
             gearTiles={Boolean(incremental?.inc.world)} {...(incremental?.inc.world ? { sectionOpen, door: (id: Door) => doorOpen(state, incremental.inc, id), gearEarnedCaseRow: athleteTab === 'equipment' ? caseRow : undefined, openingStrip: <>{(!freshSection || ['gear', 'talents', 'partner'].includes(freshSection)) && worldStrip}</>, pairStory: (id: string) => <PairStory id={id} inc={incremental!.inc} state={state} ru={t('en','ru') === 'ru'} /> } : {})} partnerRanks={personalRank&&Object.fromEntries(personalRank.people.filter(p=>p.partner).map(p=>[p.partner!,p]))}

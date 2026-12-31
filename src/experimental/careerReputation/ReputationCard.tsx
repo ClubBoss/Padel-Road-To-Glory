@@ -1,3 +1,4 @@
+import { nextRaritySeries,RARITY_POOL_PRICE } from '../bplus/rarityPool';
 import { useState, type CSSProperties } from 'react';
 import { ChevronDown, Dumbbell, HeartHandshake, History, Medal, Star, Users } from 'lucide-react';
 import type { IncOp, IncState } from '../incrementalV02/state';
@@ -18,6 +19,12 @@ const GRADE: Readonly<Record<string, Pair>> = { common: ['Common', 'обычна
 const en: T = a => a, russian: T = (_, b) => b;
 /** The named item to look for and the exact lawful way to it: which case, its PP price, the balance and the published chance. */
 function wantedPath(state: DeltaState) {
+  if(state.archive?.rarityPoolV1===7){
+    const wanted=nextRaritySeries(state.archive.owned);if(!wanted)return;
+    const rarity=wanted.rarity[0]!.toUpperCase()+wanted.rarity.slice(1),pp=state.archive.ppHalf/2;
+    const title=`Complete a ${rarity} six-piece series (${wanted.have}/6)`,path=`Collect a different ${rarity} item for each remaining slot · Sport case ${RARITY_POOL_PRICE} PP (${pp} available)`;
+    return {have:wanted.have,title:[title,title] as Pair,path:[path,path] as Pair};
+  }
   const wanted = wantedSeries(state), plan = wanted && collectionPlan(state).find(p => p.tier === wanted.tier);
   if (!wanted || !plan) return undefined;
   const pp = (state.archive?.ppHalf ?? 0) / 2, more = wanted.missing.length - 1, id = wanted.missing[0]!;

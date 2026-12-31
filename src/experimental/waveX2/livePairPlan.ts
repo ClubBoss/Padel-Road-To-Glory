@@ -6,6 +6,8 @@ import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import type { PrimaryAxes } from '../../core/types';
 import { ordinaryKitBonus } from './gearCompare';
 import { archiveBonus } from '../bplus/archive';
+import { kitItems } from '../bplus/kitPoints';
+import { integerPoolEndurancePoints } from '../bplus/integerRarityPoolV5';
 import { permanentRank, type RpgState } from '../../lib/legacies/progression';
 import { styleForRival } from '../livePractice/sportingSetup';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
@@ -56,8 +58,9 @@ export function livePairPlan(state: DeltaState, rpg: RpgState, selection: MatchS
   // Only fresh ordinary Live uses this shoulder-to-shoulder preview. A saved
   // draft must not label current inventory or development as its frozen build.
   const build = !draft && !champion ? {
-    worn: state.archive.rarityOverlapV1===1 && !state.trialPartner && !selection.elite && !state.sportResearch && rpg.athleteDevelopmentV1===3
+    worn: (state.archive.rarityPoolV1===4||(state.archive.rarityPoolV1===5||(state.archive.rarityPoolV1===6||state.archive.rarityPoolV1===7))) || state.archive.rarityOverlapV1===1 && !state.trialPartner && !selection.elite && !state.sportResearch && rpg.athleteDevelopmentV1===3
       ? ordinaryKitBonus(state.archive,state.archive.equipped) : archiveBonus(state.archive.equipped), developed,
+    ...((state.archive.rarityPoolV1===5||(state.archive.rarityPoolV1===6||state.archive.rarityPoolV1===7))?{gearEndurance:integerPoolEndurancePoints(kitItems(state.archive))}:{}),
     oneSet: state.cleared > 0 && !state.training && state.preparedAxis && comparativeAxes.includes(state.preparedAxis)
       ? state.preparedAxis : undefined,
   } : undefined;

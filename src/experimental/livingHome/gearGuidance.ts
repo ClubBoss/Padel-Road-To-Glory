@@ -55,7 +55,7 @@ export function gearGuidance(d:DeltaState,needed:number,plan:MatchPlan,waitingCa
   }).sort((a,b)=>b.gain-a.gain||a.model.localeCompare(b.model));
   if(upgrades[0]&&upgrades[0].gain>(improvements[0]?.gain??0))return upgrades[0];
   if(improvements[0])return improvements[0];
-  const tier=archiveTier(d.cleared),price=archivePrice(tier,{kind:'sport'}),balance=archive.ppHalf/2;
+  const tier=archiveTier(d.cleared),price=archivePrice(tier,{kind:'sport'},archive),balance=archive.ppHalf/2;
   const route=balance<price?earnedGearRoute(d,plan):undefined;
   return {kind:'case',tier,price,balance,...(route?{route}:{})};
 }

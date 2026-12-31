@@ -13,7 +13,7 @@ export function ppSetProgress(s: DeltaState) {
   const tier = archiveTier(s.cleared);
   const remainder = p.eligibleSets % 8;
   const nextBlockPP = Math.floor((p.carryHalf + (8 - remainder) * tier) / 2);
-  return { counted: p.eligibleSets, remainder, toGo: 8 - remainder, nextBlockPP, tier, sportCost: archivePrice(tier, { kind: 'sport' }) };
+  return { counted: p.eligibleSets, remainder, toGo: 8 - remainder, nextBlockPP, tier, sportCost: archivePrice(tier, { kind: 'sport' },p) };
 }
 
 export type FocusBlock = 'mode' | 'owned' | 'pp' | 'draft' | undefined;
@@ -50,7 +50,7 @@ export function sportCaseReserve(s: DeltaState) {
   const tier = archiveTier(s.cleared);
   const nextTier = ARCHIVE_TIERS.find(candidate => candidate > tier);
   const sport = { kind: 'sport' } as const;
-  if (!archive || nextTier === undefined || !archivePurchaseAllowed(s, tier, sport, archive.revision)) return undefined;
+  if (!archive || archive.rarityPoolV1 || nextTier === undefined || !archivePurchaseAllowed(s, tier, sport, archive.revision)) return undefined;
   const nextCost = archivePrice(nextTier, sport);
   const afterHalf = archive.ppHalf - 2 * archivePrice(tier, sport);
   if (archive.ppHalf < 2 * nextCost || afterHalf >= 2 * nextCost) return undefined;

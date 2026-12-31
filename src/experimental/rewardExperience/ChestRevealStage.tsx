@@ -1,3 +1,4 @@
+import { nativeRarity } from '../bplus/rarityPool';
 import { usePremiumVisualPilot } from '../premiumVisualPilot/flag';
 import { Coins, FastForward, Sparkles } from 'lucide-react';
 import { PadelBallIcon } from '../careerWorld/PadelBallIcon';
@@ -92,6 +93,8 @@ function ReceiptStage({ receipt, archive, title, fresh, t, compact, externalSkip
   const show = Boolean(fresh && compact && careerWorldPage()), calm = useRef(!motion);
   useEffect(() => { if (show) stage.current?.scrollIntoView?.({ block: 'start', behavior: calm.current ? 'auto' : 'smooth' }); }, [show]);
   const grade = highestGrade(receipt);
+  const native=receipt.draws[0]&&nativeRarity(receipt.draws[0].id);
+  const nativeLabel=native?native[0]!.toUpperCase()+native.slice(1):undefined;
   const compactPrize = usePremiumVisualPilot() && archive?.cases.includes(receipt);
   const movements = receipt.draws.flatMap(draw => {
     const outcome = masteryDuplicateOutcome(archive, receipt, draw.id);
@@ -177,11 +180,11 @@ function ReceiptStage({ receipt, archive, title, fresh, t, compact, externalSkip
             <Sparkles size={12} aria-hidden="true" />
             <span>{title}</span>
           </h4>
-          {compactPrize && (careerWorldPage() ? <p className={`cw-prize-rarity x2-r-${grade}`}>{archiveRarityName(t, grade)}</p>
+          {compactPrize && (careerWorldPage() ? <p className={`cw-prize-rarity x2-r-${grade}`}>{nativeLabel??archiveRarityName(t, grade)}</p>
             : <p className="rx-chest-credited">{t('Already credited', 'Уже начислено')}</p>)}
           {!itemTellsOutcome && <div className="rx-chest-meta">
             <span className={`rx-rarity-chip is-${grade}`}>
-              {archiveSeriesName(t, receipt.tier)} · {archiveIdentityName(t, grade)}
+              {nativeLabel??archiveSeriesName(t, receipt.tier)+' · '+archiveIdentityName(t, grade)}
             </span>
             {hasPromotion ? (
               <span className="rx-outcome-tag is-promoted">{t('Item upgraded!', 'Уровень повышен!')}</span>
@@ -291,7 +294,7 @@ function PaidReceiptStage({ receipt, archive, title, fresh, t, children }: Stage
       </div>
       :page.kind==='item'&&draw&&model?<div key={`item-${page.index}`} className="cn-paid-prize cn-paid-pop" aria-live="polite">
         <i className="cn-paid-rays" aria-hidden="true"/><i className="cn-paid-glow" aria-hidden="true"/>
-        <small className="cn-paid-rarity">{archiveRarityName(t,model.grade)} · T{model.tier}</small>
+        <small className="cn-paid-rarity">{nativeRarity(draw.id)?nativeRarity(draw.id)!.replace(/^./,c=>c.toUpperCase()):archiveRarityName(t,model.grade)+' · T'+model.tier}</small>
         <CollectionItemArt id={draw.id}/>
         <strong>{archiveModelName(t,draw.id,true).split(' · ')[0]}</strong>
         <small className="cn-paid-item-status">{draw.duplicate?outcome?.kind==='promoted'?`Level up · Level ${outcome.level}`:outcome?.kind==='max'?'Max level':outcome?`${outcome.copies}/${outcome.next} copies toward Level ${outcome.level+1}`:'Duplicate':'New item'}</small>

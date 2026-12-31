@@ -26,8 +26,9 @@ const ROWS: Readonly<Record<Row, { icon: LucideIcon; en: string; ru: string; uni
 const AXIS_ROW: Readonly<Record<PrimaryAxisId | 'endurance', Row>> = { power: 'shot', agility: 'run', control: 'spread', endurance: 'saved' };
 const flat = (v: number) => ({ power: v, agility: v, control: v });
 const LOW = courtForm(flat(0)), HIGH = courtForm(flat(200));
+const HIGH_V7 = courtForm(flat(200),60,undefined,undefined,flat(20),0,0,true,88);
 /** Bars run from an untrained player to the top of the match scale; for scatter the full bar is the smallest one. */
-const part = (row: Row, f: CourtForm) => row === 'saved' ? f.saved / .38 : (f[row] - LOW[row]) / (HIGH[row] - LOW[row]);
+const part = (row: Row, f: CourtForm) => row === 'saved' ? f.saved / (f.highCourtV1?HIGH_V7.saved:.38) : (f[row] - LOW[row]) / ((f.highCourtV1?HIGH_V7:HIGH)[row] - LOW[row]);
 /** A duel compares the reference values from zero on a shared scale.
  * Accuracy is inverse landing spread (smaller uncertainty is better). Individual
  * progression bars keep their existing untrained-to-cap scale. */

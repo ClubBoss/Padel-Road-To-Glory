@@ -1,5 +1,8 @@
 import { onCurrentCourt } from '../livePractice/wholeCourt';
 import type { PrimaryAxes } from '../../core/types';
+import { rawKitPointsV7 } from '../bplus/integerRarityPoolV7';
+import { rawKitPointsV6 } from '../bplus/integerRarityPoolV6';
+import { integerPoolEndurancePoints } from '../bplus/integerRarityPoolV5';
 import { kitItems, kitPoints } from '../bplus/kitPoints';
 import type { KitLawV1 } from '../livePractice/kitLaw';
 import { rivalRise, type DepthLawV1, type TourKind } from '../livePractice/depthLaw';
@@ -157,7 +160,7 @@ export function depthLawOf(s: DeltaState, rpg: RpgState | undefined, draft: Delt
 }
 export function preparedLiveSetup(s: DeltaState,rpg?: RpgState): SportingSetup|null {
   const setup = eventLiveSetup(s, rpg), draft = s.draft;
-  return setup && draft?.kitLawV1 === 1 && setup.shotSkillV1 === 1 ? { ...setup, kitLawV1: kitLawOf(s, rpg, draft.archiveLoadout, draft.partnerId), ...(draft.depthLawV1 === 1 ? { depthLawV1: depthLawOf(s, rpg, draft) } : {}) } : setup;
+  return setup && draft?.kitLawV1 === 1 && setup.shotSkillV1 === 1 ? { ...setup, kitLawV1: kitLawOf(s, rpg, draft.archiveLoadout, draft.partnerId), ...((s.archive?.rarityPoolV1===6||s.archive?.rarityPoolV1===7)?{gearEnduranceV2:(s.archive.rarityPoolV1===7?rawKitPointsV7:rawKitPointsV6)(kitItems(s.archive,draft.archiveLoadout)).endurance,...(s.archive.rarityPoolV1===7?{highCourtV1:1 as const}:{})}:s.archive?.rarityPoolV1===5?{gearEnduranceV1:integerPoolEndurancePoints(kitItems(s.archive,draft.archiveLoadout))}:{}), ...(draft.depthLawV1 === 1 ? { depthLawV1: depthLawOf(s, rpg, draft) } : {}) } : setup;
 }
 function eventLiveSetup(s: DeltaState,rpg?: RpgState): SportingSetup|null {
   const setup=basePreparedLiveSetup(s,rpg);

@@ -23,7 +23,7 @@ export function pastSeriesCaseEnabled(path: string, search: string) {
 
 export function pastSeriesCaseQuote(state: DeltaState, tier: ArchiveTier): PastSeriesQuote | undefined {
   const archive = state.archive;
-  if (!archive || archive.mode !== 'sport-stable' || state.tour?.active ||
+  if (!archive || archive.rarityPoolV1 || archive.mode !== 'sport-stable' || state.tour?.active ||
       !Number.isSafeInteger(archive.revision) || archive.revision >= Number.MAX_SAFE_INTEGER ||
       !ARCHIVE_TIERS.includes(tier) || tier >= archiveTier(state.cleared) ||
       !archivePurchaseAllowed(state,tier,sport,archive.revision)) return;

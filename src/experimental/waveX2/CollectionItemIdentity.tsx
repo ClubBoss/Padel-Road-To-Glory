@@ -1,3 +1,5 @@
+import { rarityPoolModel } from '../bplus/rarityPool';
+import { rarityItemArt } from './RarityKitRoom';
 import { EQUIPMENT_MASTERY_THRESHOLDS, MASTERY_ROMAN, masteryLevel, masteryItemRate } from '../bplus/equipmentMastery';
 import { archiveIdentityName, archiveSeriesName, archiveRarityName, displayMasteryRate } from '../bplus/archiveLabels';
 import { archiveModel, racketRoleOf, type ArchiveProgress, type ArchiveLoadout } from '../bplus/archive';
@@ -24,6 +26,8 @@ function ItemMark({ tier, grade }: { tier: 1 | 2 | 3 | 4; grade: keyof typeof GE
 }
 
 export function CollectionItemArt({ id, compact = false }: { id: ModelId; compact?: boolean }) {
+  const pool=rarityPoolModel(id);
+  if(pool)return <span className={`alpha-item-frame rk-receipt-art${compact ? ' is-compact' : ''}`} data-rarity={pool.rarity} aria-hidden="true"><span className="alpha-item-icon"><img src={rarityItemArt(id)} alt="" decoding="async" draggable={false}/></span></span>;
   const model = archiveModel(id), world = careerWorldPage();
   return <span className={`alpha-item-frame${compact ? ' is-compact' : ''}`} data-grade={model.grade} aria-hidden="true">
     <img className="alpha-item-plate" src={RARITY_PLATE[model.grade]} alt="" decoding="async" draggable={false} />
@@ -33,6 +37,8 @@ export function CollectionItemArt({ id, compact = false }: { id: ModelId; compac
 }
 
 export function CollectionItemIdentity({ id, t }: { id: ModelId; t: T }) {
+  const pool=rarityPoolModel(id);
+  if(pool)return <span className="alpha-item-identity" data-testid="alpha-item-identity"><span>{pool.role[0]!.toUpperCase()+pool.role.slice(1)}</span><span data-rarity={pool.rarity}>{pool.rarity[0]!.toUpperCase()+pool.rarity.slice(1)}</span></span>;
   const model = archiveModel(id);
   const role=racketRoleOf(id);
   return <span className="alpha-item-identity" data-testid="alpha-item-identity">

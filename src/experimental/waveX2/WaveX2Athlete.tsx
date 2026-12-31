@@ -67,6 +67,7 @@ import { PartnerLevel } from '../careerWorld/PartnerLevel';
 import { DrillEffect, KitEffect } from '../careerWorld/CourtEffect';
 import { gearStrength } from '../livingHome/demands';
 import { GearTile } from '../careerWorld/GearTile';
+import { RarityKitRoom } from './RarityKitRoom';
 import { gearCompareContext, type LivingGearRequirement } from '../careerWorld/gearCompareContext';
 import { closeSheets } from '../careerWorld/Sheet';
 import { bringTool, MoreTools, Tool } from '../careerWorld/Tool';
@@ -103,6 +104,7 @@ import { createKitFitting, type KitFitting } from './kitFitting';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { partnerChapter } from '../livingCareerV05/livingV05';
 import { useCollectionMastery } from '../collectionMastery/context';
+import { displayGearPoints } from './statPointsDisplay';
 import { AXIS_SHORT, SLOT, compareToEquipped, ordinaryKitBonus, gearDeltaText, gearReviewSlotContext, gearValue, gearVerdictShort, signedGear } from './gearCompare';
 
 type ModelId = Parameters<typeof archiveModel>[0];
@@ -189,7 +191,7 @@ export function WaveX2Athlete({
   onBuildChoice,
   careerBuildCard, careerPlanLabel,
   preferKitAxis,
-  onBuyCase, onClaimManualMerge,
+  onBuyCase, onClaimManualMerge, onRarityTarget,
   onOpenPastSeriesCase,
   onCommission,
   onTrainAxis,
@@ -240,7 +242,7 @@ export function WaveX2Athlete({
   onConfirmKitFitting?: (fitting: KitFitting) => Promise<boolean>;
   onOpenPastSeriesCase?: OpenPastSeriesCase;
   onCommission?: (id: ModelId, revision:number) => Promise<boolean> | void;
-  onBuyCase: (request: ArchiveRequest, revision?:number) => Promise<boolean> | void; onClaimManualMerge?:ClaimManualMerge;
+  onBuyCase: (request: ArchiveRequest, revision?:number) => Promise<boolean> | void; onClaimManualMerge?:ClaimManualMerge; onRarityTarget?:(id:ModelId|null)=>Promise<boolean>;
   /** Slot to open first, e.g. the slot of an item just equipped from a reward. */
   focusSlot?: ArchiveSlot;
   gearMatch?: RewardGearMatch;
@@ -438,7 +440,7 @@ export function WaveX2Athlete({
   const tier = archiveTier(state.cleared);
   const sportReq = { kind: 'sport' as const };
   const focusReq = { kind: 'focus' as const, slot };
-  const sportCost = archivePrice(tier, sportReq);
+  const sportCost = archivePrice(tier, sportReq, archive);
   const focusCost = archivePrice(tier, focusReq);
   const pp = archive ? archive.ppHalf / 2 : 0;
   const caseReserve = curve && !disabled ? sportCaseReserve(state) : undefined;
@@ -1131,7 +1133,7 @@ export function WaveX2Athlete({
         })}
       </div>
 
-      {!locker && gearEarnedCaseRow}
+      {!locker && !archive?.rarityPoolV1 && gearEarnedCaseRow}
       {!(noirDevelop && training && subTabs.length === 1) && openingStrip}
       <div role="tabpanel" id={`${tabId}-panel`} aria-labelledby={`${tabId}-${tab}`}
         style={{ display: 'flex', flexDirection: 'column', gap: panelSpacing }}>
@@ -1160,7 +1162,7 @@ export function WaveX2Athlete({
             <div key={a} className="x2-stat">
               <div className="x2-stat-top">
                 <span>{AXIS_SHORT[lang][a]}</span>
-                <strong>{kit ? gearValue(eff[a]) : eff[a].toFixed(1)}{bonus > (kit ? 0 : 0.05) && <em>+{kit ? gearValue(bonus) : bonus.toFixed(1)}</em>}</strong>
+                <strong>{(archive?.rarityPoolV1===4||(archive?.rarityPoolV1===5||(archive?.rarityPoolV1===6||archive?.rarityPoolV1===7)))?<>{perm[a]+(convergenceGearRanks?.[a]??0)}<em>+{displayGearPoints(ordinaryKitBonus(archive,equipped)[a],archive)} gear pts</em></>:<>{kit ? gearValue(eff[a]) : eff[a].toFixed(1)}{bonus > (kit ? 0 : 0.05) && <em>+{kit ? gearValue(bonus) : bonus.toFixed(1)}</em>}</>}</strong>
               </div>
               <div className="x2-meter"><span style={{ width: `${Math.min(100, (eff[a] / 24) * 100)}%` }} /></div>
             </div>
@@ -1187,8 +1189,7 @@ export function WaveX2Athlete({
         }}>{t('Review Control drills', 'К тренировкам контроля')}</button>
       </div>}
 
-      {tab === 'equipment' && (
-        <>
+      {tab === 'equipment' && (archive?.rarityPoolV1 ? <RarityKitRoom archive={archive} visibleCases={seenCases??archive.cases} disabled={disabled||Boolean(state.draft||state.tour?.active||state.trialPartner)} canBuy={canSport} onBuyCase={onBuyCase} onEquip={onEquip} onEquipConfirmed={onEquipConfirmed} onClaim={onClaimManualMerge} onRarityTarget={onRarityTarget} earnedRow={gearEarnedCaseRow} focusSlot={focusSlot} review={gearMatch} caseReturn={caseReturn}/> : <>
           {gearTiles ? <h2 className="cw-sr">{displayName || state.athlete.athleteName}, match kit</h2> : premiumWardrobe ? <div className="pv-wardrobe-heading">
             <h2>{displayName || state.athlete.athleteName}<small>{t('Match kit', 'Комплект на матч')}</small></h2>
             <button type="button" className="x2-btn is-quiet" onClick={() => {

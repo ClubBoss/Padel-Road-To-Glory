@@ -1,3 +1,4 @@
+import { RARITY_POOL_DB_SUFFIX,RARITY_POOL_108_DB_SUFFIX,RARITY_POOL_TARGET_DB_SUFFIX,RARITY_POOL_INTEGER_DB_SUFFIX,RARITY_POOL_FOUR_AXES_DB_SUFFIX,RARITY_POOL_SMOOTH_DB_SUFFIX,RARITY_POOL_HIGH_COURT_DB_SUFFIX } from '../bplus/rarityPool';
 import { RETURN_STREAK_DB_SUFFIX } from '../careerWorld/returnStreak';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
 import { heroLookKey } from '../heroLook/heroLook';
@@ -13,6 +14,22 @@ import type { KnownCareer } from './reopenKnownCareer';
 /** A career as a file the player keeps: the save byte for byte as this phone stores it, and the small notes the phone keeps beside it. */
 const KIND = 'padel-career';
 const RETURN_KIND = 'padel-return-test-career';
+const RARITY_KIND='padel-rarity-test-career';
+const RARITY_KIND_V2='padel-rarity-test-career-v2';
+const RARITY_KIND_V3='padel-rarity-test-career-v3';
+const RARITY_KIND_V7='padel-rarity-test-career-v7';
+const RARITY_KIND_V6='padel-rarity-test-career-v6';
+const RARITY_KIND_V5='padel-rarity-test-career-v5';
+const RARITY_KIND_V4='padel-rarity-test-career-v4';
+const isRarity=(db:string)=>db.endsWith(RARITY_POOL_HIGH_COURT_DB_SUFFIX)?7:db.endsWith(RARITY_POOL_SMOOTH_DB_SUFFIX)?6:db.endsWith(RARITY_POOL_FOUR_AXES_DB_SUFFIX)?5:db.endsWith(RARITY_POOL_INTEGER_DB_SUFFIX)?4:db.endsWith(RARITY_POOL_TARGET_DB_SUFFIX)?3:db.endsWith(RARITY_POOL_108_DB_SUFFIX)?2:db.endsWith(RARITY_POOL_DB_SUFFIX)?1:0;
+function matchesRarity(db:string,career:string){
+  try{
+    const payload=JSON.parse(JSON.parse(career).payload),delta=JSON.parse(JSON.parse(payload.delta).payload),a=delta.archive;
+    const enrolled=payload.rarityPoolEnrolledV1===1,hasEnrollment=Object.hasOwn(payload,'rarityPoolEnrolledV1'),test=isRarity(db);
+    return test?!hasEnrollment&&a?.rarityPoolV1===test:enrolled&&!isTrial(db)&&!isReturnStreak(db)?a?.rarityPoolV1===7:!hasEnrollment&&!Object.hasOwn(a??{},'rarityPoolV1');
+  }catch{return false;}
+}
+const fileKind=(db:string)=>isRarity(db)===7?RARITY_KIND_V7:isRarity(db)===6?RARITY_KIND_V6:isRarity(db)===5?RARITY_KIND_V5:isRarity(db)===4?RARITY_KIND_V4:isRarity(db)===3?RARITY_KIND_V3:isRarity(db)===2?RARITY_KIND_V2:isRarity(db)?RARITY_KIND:isReturnStreak(db)?RETURN_KIND:KIND;
 /** About fifty times a long career. A bigger file is not one of ours, and reading it could hang the phone. */
 export const FILE_LIMIT = 10_000_000;
 const NOTE_LIMIT = 20_000;
@@ -49,7 +66,7 @@ const OWN_NOTES = [...['sealed_cases', 'home_cards', 'side', 'shot_stars'].map(n
 /** Notes that belong to one career: its name, look and kit colour, builds, unopened cases, cards met, side, practice stars, delivery box. Settings of the phone stay with the phone. */
 function noteOf(db: string, id: number, key: string, value: string): boolean {
   if ([athleteDisplayNameKey(db, id), athleteKitColorKey(db, id), heroLookKey(db, id), `${db}:career-build-v1:${id}`, `${db}:match-builds-v1:${id}`, `padel.cm.mantel-seen.v2.${id}`].includes(key)) return true;
-  if (!OWN_NOTES.some(name => key === careerNoteKey(name, isTrial(db)))) return false;
+  if (!OWN_NOTES.some(name => key === careerNoteKey(name, isTrial(db),isRarity(db)))) return false;
   try { return String((JSON.parse(value) as { id?: unknown } | null)?.id) === String(id); } catch { return false; }
 }
 export function readNotes(db: string, id: number, store: Store): Notes {
@@ -70,22 +87,22 @@ export function writeNotes(db: string, id: number, notes: Notes, store: Store): 
   } catch { /* Same as above. */ }
 }
 
-export const fileText = (copy: CareerCopy, streakTest=false): string => JSON.stringify({ kind: streakTest?RETURN_KIND:KIND, v: 1, ...copy });
-export function fileName(at: number, trial = false, streakTest = false): string {
+export const fileText = (copy: CareerCopy, streakTest=false, rarityTest=0): string => JSON.stringify({ kind: rarityTest===7?RARITY_KIND_V7:rarityTest===6?RARITY_KIND_V6:rarityTest===5?RARITY_KIND_V5:rarityTest===4?RARITY_KIND_V4:rarityTest===3?RARITY_KIND_V3:rarityTest===2?RARITY_KIND_V2:rarityTest?RARITY_KIND:streakTest?RETURN_KIND:KIND, v: 1, ...copy });
+export function fileName(at: number, trial = false, streakTest = false,rarityTest=0): string {
   const d = new Date(at), two = (n: number) => String(n).padStart(2, '0');
-  return `${streakTest ? 'padel-return-test' : trial ? TRIAL_FILE : MAIN_FILE}-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.json`;
+  return `${rarityTest===7?'padel-rarity-test-v7':rarityTest===6?'padel-rarity-test-v6':rarityTest===5?'padel-rarity-test-v5':rarityTest===4?'padel-rarity-test-v4':rarityTest===3?'padel-rarity-test-v3':rarityTest===2?'padel-rarity-test-v2':rarityTest?'padel-rarity-test':streakTest ? 'padel-return-test' : trial ? TRIAL_FILE : MAIN_FILE}-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.json`;
 }
 
 /** `decode` is the running game's own strict reader, so a file can bring in nothing that a save could not. */
 export function readCareerFile(db: string, text: string, decode: (career: string) => CandidateSave | null): FoundCareer | { problem: CareerFileProblem } {
   let file: unknown;
   // Cut short or changed on the way, but still recognisable by its first bytes.
-  try { file = JSON.parse(text); } catch { return { problem: text.slice(0, 64).includes(isReturnStreak(db)?RETURN_KIND:KIND) ? 'damaged' : 'foreign' }; }
-  if (!record(file) || file.kind !== (isReturnStreak(db)?RETURN_KIND:KIND)) return { problem: 'foreign' };
+  try { file = JSON.parse(text); } catch { return { problem: text.slice(0, 64).includes(fileKind(db)) ? 'damaged' : 'foreign' }; }
+  if (!record(file) || file.kind !== (fileKind(db))) return { problem: 'foreign' };
   if (file.v !== 1) return { problem: 'version' };
   if (typeof file.career !== 'string' || !whole(file.career)) return { problem: 'damaged' };
   // A trial career carries the home block without the mark of a new ordinary one; both are readable through every layer of the save.
-  if (weeklyTestCopy(file.career) || !matchesReturnStreak(db,file.career)) return { problem: 'version' };
+  if (weeklyTestCopy(file.career) || !matchesReturnStreak(db,file.career)||!matchesRarity(db,file.career)) return { problem: 'version' };
   const living = file.career.includes('livingV1') && !file.career.includes('livingEnrolledV1');
   if (living !== isTrial(db)) return { problem: living ? 'living' : 'main' };
   const save = decode(file.career);
@@ -129,7 +146,7 @@ export function careerFiles(career: Career, db: string, build: string, onRestore
   /** An unreadable save is copied too: a later version of the game may be able to read it. */
   const pack = (row: CareerRow, at: number) => {
     const id = career.readForeign(row.payload)?.delta.athlete.createdAtMs, notes = store();
-    return fileText({ career: row.payload, notes: id !== undefined && notes ? readNotes(db, id, notes) : {}, savedAt: at, build },isReturnStreak(db));
+    return fileText({ career: row.payload, notes: id !== undefined && notes ? readNotes(db, id, notes) : {}, savedAt: at, build },isReturnStreak(db),isRarity(db));
   };
   const found = (text: string | undefined) => { const it = text === undefined ? undefined : read(text); return it && !('problem' in it) ? it : undefined; };
   return {
@@ -137,13 +154,13 @@ export function careerFiles(career: Career, db: string, build: string, onRestore
     async save() {
       const row = await career.readStored(), at = Date.now();
       if (!row) throw new Error('no career');
-      return { name: fileName(at, isTrial(db), isReturnStreak(db)), text: pack(row, at) };
+      return { name: fileName(at, isTrial(db), isReturnStreak(db),isRarity(db)), text: pack(row, at) };
     },
     async now() { const row = await career.readStored(); return row && found(pack(row, Date.now()))?.glance; },
     async before() { return found((await career.readStored(KEPT_CAREER))?.payload); },
     async restore({ copy, id }) {
       try {
-        if (weeklyTestCopy(copy.career) || !matchesReturnStreak(db,copy.career)) return false;
+        if (weeklyTestCopy(copy.career) || !matchesReturnStreak(db,copy.career)||!matchesRarity(db,copy.career)) return false;
         // Another tab may write between the read and the replacement; nothing is lost, the newer row is read and kept instead.
         for (let i = 0; i < 3; i += 1) {
           const row = await career.readStored(), text = row && pack(row, Date.now());
