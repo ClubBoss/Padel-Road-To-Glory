@@ -38,3 +38,31 @@
 .cw-shop[data-noir] footer .cn-decor-price { margin: 0; }
 @media (max-height: 600px) { .cn-try { height: 124px; } .cw-shop[data-noir] { gap: 7px; } }
 @media (max-width: 360px) { .x2[data-court-noir] #court-noir-home button.cn-home-tier { padding-inline: 5px; } .cn-home-tier > svg { display: none; } }
+
+/* A shop is a preview, not a receipt. Larger objects are the focal point on
+   the shelves, while affordability stays a price cue instead of dimming art. */
+.cw-shop[data-noir] .cn-try-label {
+  position:absolute; z-index:2; inset:7px auto auto 12px;
+  padding:4px 8px; border-radius:7px; background:#10242bcc;
+  color:#f3e6c4; font:650 12px/1.2 var(--cn-body,inherit);
+}
+.cw-shop[data-noir] li > button .cn-decor-tile-art {
+  display:grid; place-items:center; height:40px; width:100%;
+  background:radial-gradient(ellipse,#b4a66a2b,transparent 70%);
+}
+.cw-shop[data-noir] li > button .cn-decor-tile-art > svg {
+  width:44px; height:44px; filter:drop-shadow(0 3px 3px #08191ebb);
+}
+.cw-shop[data-noir] li > button {
+  background:linear-gradient(150deg,#293e3b,#1a2c32);
+  box-shadow:inset 0 1px 0 #83aaa220,0 2px 0 #0c1b21;
+}
+.cw-shop[data-noir] li > button[aria-pressed='true'] {
+  background:linear-gradient(150deg,#4b4a36,#2c3e37);
+  box-shadow:inset 0 1px 0 #f1d47740,0 2px 0 #0c1b21;
+}
+.cw-shop[data-noir] li > button[data-dear] small { color:#c1cfca; }
+@media(max-height:600px) {
+  .cw-shop[data-noir] li > button .cn-decor-tile-art {height:34px;}
+  .cw-shop[data-noir] li > button .cn-decor-tile-art > svg {width:38px;height:38px;}
+}

@@ -222,3 +222,18 @@
   display: block;
   color: var(--cn-teal,#92dfcf);
 }
+
+/* A sponsor's badge is the visual anchor of each offer. The contract
+   deadline and the gift remain visible, and accepting remains one tap. */
+.x2 .cw-deals[data-noir] .cn-deal-offers li > button {
+  grid-template-columns:44px minmax(0,1fr) auto; gap:4px 8px;
+  background:linear-gradient(150deg,#2c4140,#182b31);
+}
+.cw-deals[data-noir] .cn-deal-offers li > button > .cw-brand {width:42px;height:42px;}
+.cw-deals[data-noir] .cn-deal-offer-task > strong { font-size:15px; }
+.cw-deals[data-noir] .cn-deal-offers .cn-deal-offer-gift {color:#c0d7d2;}
+.cw-deals[data-noir] .cw-deal-terms .cn-deal-accept {opacity:1;}
+@media(max-height:600px) {
+  .x2 .cw-deals[data-noir] .cn-deal-offers li > button {grid-template-columns:38px minmax(0,1fr) auto; gap:3px 7px;}
+  .cw-deals[data-noir] .cn-deal-offers li > button > .cw-brand {width:38px;height:38px;}
+}

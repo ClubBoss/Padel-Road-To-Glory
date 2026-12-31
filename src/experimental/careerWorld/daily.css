@@ -21,7 +21,7 @@
 .cw-task-bar b { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #d7a549, #f7df91); box-shadow: 0 0 6px rgba(241, 212, 119, .35); }
 .cw-tasks em { grid-area: count; justify-self: end; font-style: normal; font-size: 13px; font-weight: 650; color: var(--cn-text, #f2ede0); white-space: nowrap; }
 .cw-tasks .cw-task-status { grid-area: bar; justify-self: start; display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; border: 1px solid #3c5457; background: #142a31; font-size: 11.5px; font-weight: 600; color: #c7d6d4; }
-.x2 .cw-tasks ul > li > button { grid-area: swap; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid #516d70; border-radius: 10px; background: linear-gradient(180deg, #213d45, #142a31); box-shadow: 0 2px 0 #0d1d24, inset 0 1px 0 rgba(255, 255, 255, .1); color: var(--cn-text, #f2ede0); cursor: pointer; }
+.x2 .cw-tasks ul > li > button[data-testid="cw-task-swap"] { grid-area: swap; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid #516d70; border-radius: 10px; background: linear-gradient(180deg, #213d45, #142a31); box-shadow: 0 2px 0 #0d1d24, inset 0 1px 0 rgba(255, 255, 255, .1); color: var(--cn-text, #f2ede0); cursor: pointer; }
 .x2 .cw-tasks ul > li > button:hover { border-color: rgba(241, 212, 119, .55); color: var(--x2-gold, #f1d477); }
 .x2 .cw-tasks ul > li > button:active { transform: translateY(1px); box-shadow: none; }
 .x2 .cw-tasks ul > li > button:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
@@ -88,3 +88,27 @@
 /* Keep the original 44px household target when a large Work amount and invite coexist. */
 .x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary:not(:has(.cn-return-entry)) .cn-home-actions:has(.cw-return-activity-indicator) {gap:5px;padding-inline:8px;}
 .x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary:not(:has(.cn-return-entry)) .cn-home-actions:has(.cw-return-activity-indicator) > strong {white-space:nowrap;}
+
+/* The recommended activity belongs to its task rather than repeating the goal
+   in a separate card. A compact weekly shortcut replaces passive scroll copy. */
+.x2 .cw-tasks .cw-task-week-jump {
+  min-height:44px; display:flex; justify-content:space-between; align-items:center;
+  padding:0 9px; border:0; border-bottom:1px solid #465c58; background:transparent;
+  color:#b9d8d0; font:650 13px/1.2 var(--cn-body,inherit); cursor:pointer;
+}
+.x2 .cw-tasks ul > li { border:0; border-bottom:1px solid #465c58; border-radius:0; background:transparent; box-shadow:none; }
+.x2 .cw-tasks ul > li > .cw-task-art { border:0; background:transparent; box-shadow:none; padding:0; }
+.x2 .cw-tasks ul > li[data-recommended] {
+  grid-template-areas:'art name name swap' 'art bar count swap' 'action action action action';
+  border:1px solid #7e875f; border-radius:12px; background:linear-gradient(150deg,#354b43,#203439);
+  box-shadow:inset 0 1px 0 #f1d4772b; gap:4px 8px;
+}
+.x2 .cw-tasks ul > li[data-recommended]:not([data-can-swap]) {
+  grid-template-areas:'art name name' 'art bar count' 'action action action';
+}
+.x2 .cw-tasks ul > li > .cw-task-action {
+  grid-area:action; min-height:44px; width:100%; display:flex; align-items:center; justify-content:space-between;
+  padding:6px 12px; border:1px solid #bda76d; border-radius:9px; color:#f8e6af;
+  background:linear-gradient(175deg,#4b4a32,#333d33); box-shadow:inset 0 1px 0 #f1d47735,0 2px 0 #101f24;
+}
+.x2 .cw-tasks ul > li > .cw-task-action:active { transform:translateY(1px); box-shadow:inset 0 1px 2px #0b171d; }

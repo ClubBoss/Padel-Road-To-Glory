@@ -103,7 +103,7 @@ describe('second glance detail without losing exact Home actions',()=>{
     expect(offersHtml).toContain('data-noir=""');
     expect(offersHtml).toContain('Choose a sponsor');
     expect(offersHtml).toContain('One at a time');
-    expect(offersHtml).toContain('Gift: 3 kept each');
+    expect(offersHtml).toContain('Gift: keep 3 deals');
     expect(offersHtml).toContain('cn-deal-offer-gift');
     expect(offersHtml).toContain('data-thing="fridge"');
     expect(offersHtml).toContain('data-thing="coffee"');
@@ -134,6 +134,8 @@ describe('second glance detail without losing exact Home actions',()=>{
     expect(html).toContain('data-testid="cn-decor-wall"');
     expect(html).toContain('$28.47');
     expect(html).toContain('Save $121.53 more');
+    expect(html).toContain('Room preview');
+    expect(html).toContain('cn-decor-tile-art');
     expect(html.match(/<button[^>]+data-testid="cw-shop-do"[^>]*>/)?.[0]).toContain('disabled');
   });
 });
