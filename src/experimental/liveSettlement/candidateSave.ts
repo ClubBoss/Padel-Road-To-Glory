@@ -851,9 +851,12 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
       const setup = prepared && scale && setupForHistoricalDigest(prepared,scale,checkpoint.setupDigest);
       const matches = setup && checkpoint && matchesHeroMasteryMark(setup,checkpoint) && matchesOpponentPolicyMark(setup,checkpoint) &&
         checkpoint.slot === setup.seed && Array.isArray(checkpoint.attempts);
-      const opponent = hasOpponentPolicyMark(setup) || hasOpponentPolicyMark(checkpoint) || markedPolicyRecord(finished);
-      const racket = hasLiveRacketVariantV1(setup) || hasLiveRacketVariantV1(finished?.setup);
-      if (opponent || racket || hasHeroMasteryMark(setup) || hasHeroMasteryMark(checkpoint) ||
+      // A digest mismatch can make the resolved historical setup absent. Its
+      // authoritative preparation still carries the protected sporting marks;
+      // never downgrade an unmatched marked checkpoint to an unmarked discard.
+      const opponent = hasOpponentPolicyMark(prepared) || hasOpponentPolicyMark(checkpoint) || markedPolicyRecord(finished);
+      const racket = hasLiveRacketVariantV1(prepared) || hasLiveRacketVariantV1(finished?.setup);
+      if (opponent || racket || hasHeroMasteryMark(prepared) || hasHeroMasteryMark(checkpoint) ||
           hasHeroMasteryMark(finished) || hasHeroMasteryMark(finished?.setup)) {
         if (!matches || checkpoint.setupDigest !== setupDigestOf(setup,CONVERGENCE_SCALE) ||
             (!isCombinedRpgMark(setup.heroMasteryV1) && (opponent || racket) && Object.hasOwn(checkpoint,'changeover')) ||
