@@ -1,3 +1,5 @@
+import { readdirSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { careerWorldMarks } from './career-world-profile.mjs';
 
 /** Name the release code reads instead of the browser address. See docs/release-build.md. */
@@ -59,12 +61,27 @@ export function releaseHtml(html) {
   html = html.replace(/content="[^"]*pixel-art[^"]*"/g, `content="${TEXT.about}"`);
   return html;
 }
+/**
+ * Art that only the older screens draw. The player build never opens them (src/release.tsx always passes `playtest`),
+ * so these folders stay in the sources and out of the package. scripts/release-offline.mjs fails the build if a
+ * reachable file starts naming one of them.
+ */
+export const UNSHOWN = ['art-quality', 'canonical-home', 'motion-rig', 'premium-diorama', 'v10b', 'w09', 'w11', 'w13'];
+/** Double-size item pictures, asked for only under `sportfirst` page marks, which the player page never carries. */
+export const UNSHOWN_FILE = { folder: 'premium-equipment', name: /-512\.png$/ };
+
+export function leaveOutUnshown(outDir) {
+  for (const folder of UNSHOWN) rmSync(join(outDir, 'assets', folder), { recursive: true, force: true });
+  const kept = join(outDir, 'assets', UNSHOWN_FILE.folder);
+  for (const name of readdirSync(kept)) if (UNSHOWN_FILE.name.test(name)) rmSync(join(kept, name));
+}
 export const releasePlugin = () => ({
   name: 'padel-release-page',
   apply: 'build',
   generateBundle() {
     this.emitFile({ type: 'asset', fileName: 'manifest.webmanifest', source: JSON.stringify(releaseManifest()) });
   },
+  writeBundle(output) { leaveOutUnshown(output.dir); },
   transformIndexHtml: {
     order: 'pre',
     handler: html => ({
