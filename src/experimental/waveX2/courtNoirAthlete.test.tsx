@@ -50,6 +50,7 @@ describe('Court Noir athlete presentation',()=>{
     const fixture={...state,archive:{...state.archive,owned:['1:jersey:common' as const,'1:jersey:rare' as const]}};
     expect(render('equipment',true,fixture)).toContain('data-testid="cn-compare-owned"');
     expect(render('equipment',true,fixture)).toContain('Compare 1 owned option');
+    expect(render('equipment',true,fixture)).toContain('data-testid="cn-locker-one-option"');
     expect(render('equipment')).not.toContain('data-testid="cn-compare-owned"');
   });
   it('uses icon directions and accessible comparison verdict instead of an overlapping Better badge in Court Noir',()=>{

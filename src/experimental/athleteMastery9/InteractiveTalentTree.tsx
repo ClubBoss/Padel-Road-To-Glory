@@ -477,6 +477,8 @@ export function InteractiveTalentTree({
     bringTool(libraryRef.current);
     libraryRef.current?.querySelector<HTMLElement>('.cn-lib-pills button, select')?.focus({preventScroll:true});
   };
+  const equipReadyCount = allNodes.filter(n => n.status === 'ready-to-equip').length;
+  const learnReadyCount = allNodes.filter(n => n.status === 'ready-to-learn').length;
   const readyCount = allNodes.filter(n => n.status === 'ready-to-learn' || n.status === 'ready-to-equip').length;
   const knownCount = allNodes.filter(n => n.learned && !n.equipped).length;
   // The library remains an inspection route, not a second Learn/Equip action.
@@ -543,7 +545,7 @@ export function InteractiveTalentTree({
   const renderEmptySlot = (idx: number) => (
     <button type="button" className="r8-empty cn-kit-empty-slot cn-kit-empty-btn" aria-label={`Empty court slot ${idx+1}: browse techniques`} onClick={openCollection}>
       <span className="cn-kit-empty-plus" aria-hidden="true"><Plus size={16} /></span>
-      <span><strong>Slot {idx + 1} · Empty</strong><small>{readyCount > 0 ? 'Tap to equip a technique' : 'Unlock and equip a technique'}</small></span>
+      <span><strong>Slot {idx + 1} · Empty</strong><small>{equipReadyCount > 0 ? 'Equip a learned technique' : learnReadyCount > 0 ? 'Learn a technique free' : 'Browse techniques'}</small></span>
     </button>
   );
   const fieldKit = noirDeck && <div className="r8-field-kit" data-testid="am9-loadout-dock">
@@ -568,7 +570,7 @@ export function InteractiveTalentTree({
     })}</ol>
     {used < TECHNIQUE_ACTIVE_CAP_V1 && nextRecommendation && (
       <div className="cn-kit-next-unlock">
-        <small className="cn-kit-next-label">{nextRecommendation.status === 'locked' ? 'Next to unlock' : 'Ready for a slot'}</small>
+        <small className="cn-kit-next-label">{nextRecommendation.status === 'locked' ? 'Next to unlock' : nextRecommendation.status === 'ready-to-learn' ? 'Ready to learn' : nextRecommendation.status === 'needs-point' ? 'Needs one skill point' : nextRecommendation.status === 'needs-slot' ? 'Replace a technique' : 'Ready for a slot'}</small>
         <button type="button" className="r8-tech-row cn-kit-filled" data-family={nextRecommendation.family} data-status={nextRecommendation.status}
           onClick={e => selectTreeNode(nextRecommendation.id, e.detail === 0)}>
           <span className="cn-lib-court-frame"><TechniqueCourt id={nextRecommendation.id} /></span>
@@ -611,7 +613,7 @@ export function InteractiveTalentTree({
         const id = equippedIds[idx];
         if (!id) {
           return <button key={idx} type="button" className="cn-talent-slot is-empty" aria-label={`Open slot ${idx + 1}: browse techniques`} onClick={openCollection}>
-            <Plus size={11} aria-hidden="true" /><span>Open {idx + 1}</span>
+            <Plus size={11} aria-hidden="true" /><span>{idx+1} · Open</span>
           </button>;
         }
         const info = byId.get(id)!;

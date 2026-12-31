@@ -1347,3 +1347,11 @@
 @media (max-width: 350px) {
   .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-cn-library] .x2-col-cells[data-page] > .cn-col-card { min-height: 116px; padding: 6px 3px; }
 }
+
+/* The only owned alternative is identifiable before opening comparison. */
+.cn-locker-one-option {display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;max-width:100%;text-align:left}
+.cn-locker-one-option>.alpha-item-frame {width:34px;height:34px;flex:0 0 34px}
+.cn-locker-one-option .alpha-item-series,.cn-locker-one-option .alpha-item-gems{display:none}
+.cn-locker-one-option>span:last-child {display:grid;min-width:0;gap:1px;line-height:1.05}
+.cn-locker-one-option>span:last-child strong{font-size:13px;line-height:1.05;white-space:nowrap}
+.cn-locker-one-option>span:last-child small{font:650 11px/1.15 var(--cn-body,system-ui);color:#293020;overflow-wrap:anywhere;text-transform:none}
