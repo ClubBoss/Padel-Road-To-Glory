@@ -74,13 +74,19 @@ export function courtShot(stroke: Stroke): string {
 }
 
 /** A miss has a last stroke too. Credit a winner only when the recorded ball went unanswered. */
-export function replayFinish(events: readonly PracticeEvent[]): string | undefined {
+export function replayFinish(events: readonly PracticeEvent[], cast?: readonly {id: string; displayName: string; team: Side}[]): string | undefined {
   const end = events.at(-1);
   if (end?.kind !== 'point') return;
   const last = [...events].reverse().find(event => event.kind === 'stroke');
   if (last?.kind !== 'stroke') return;
   const winner = end.reason === 'second_bounce' && servingSide(last.actor) === end.winner;
-  return `${winner ? 'Winning shot' : 'Last shot'} · ${courtShot(last)}`;
+  // The existing label also covers older records without a terminal attribution.
+  // Name a person only when the actual terminal winner and last recorded hit agree.
+  const terminal = end.terminal;
+  const actor = winner && terminal?.kind === 'winner' && terminal.actor === last.actor && terminal.team === end.winner
+    ? cast?.find(person => person.id === terminal.actor && person.team === terminal.team) : undefined;
+  const name = actor && firstCourtName(actor.displayName);
+  return `${winner ? 'Winning shot' : 'Last shot'} · ${name ? name + ' · ' : ''}${courtShot(last)}`;
 }
 
 export function courtRivalHabit(rival: string, style: Style, useFrozenStyle = false) {

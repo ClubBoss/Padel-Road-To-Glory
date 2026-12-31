@@ -44,7 +44,7 @@ describe('the partner on court', () => {
     }
   });
   it('speaks of what really happened, and to the one who did it', () => {
-    const heard = (seq: number, events: PracticeEvent[], more: Partial<PointFacts> = {}) => { const w = new MateWatch(career(), 'partner_sofia', NORA, seq); return w.add(events, point(more))?.id; };
+    const heard = (seq: number, events: PracticeEvent[], more: Partial<PointFacts> = {}) => { const w = new MateWatch(career({},6), 'partner_sofia', NORA, seq); return w.add(events, point(more))?.id; };
     const either = (events: PracticeEvent[], more: Partial<PointFacts> = {}) => heard(1, events, more) ?? heard(2, events, more);
     expect(either(end('mateo', 'net'), { won: false })).toBe('mine');
     expect(either(end('mateo', 'winner'))).toBe('boast');
@@ -55,14 +55,14 @@ describe('the partner on court', () => {
     expect(either(end('mia', 'winner'), { won: false, game: true, games: { near: 0, far: 2 } })).toBe('down');
   });
   it('is silent beside a lesson note, a repeated serve and the end of the set', () => {
-    const fresh = () => new MateWatch(career({ rivals: {} }), 'partner_mateo', NORA, 2);
+    const fresh = () => new MateWatch(career({ rivals: {} },6), 'partner_mateo', NORA, 2);
     expect(fresh().add([], point({ opening: true }), true)).toBeUndefined();
     expect(fresh().add([], point({ opening: true, over: true }))).toBeUndefined();
     const w = fresh();
     expect(w.add([], point({ replay: true }))).toBeUndefined();
     expect(w.add([], point({ opening: true }))?.id).toBe('fresh');
     expect(fresh().add([], point())).toBeUndefined();
-    expect([1, 2].map(seq => new MateWatch(career(), 'partner_mateo', NORA, seq).add(end('mateo', 'net'), point({ fast: true })))).toEqual([undefined, undefined]);
+    expect([1, 2].map(seq => new MateWatch(career({},6), 'partner_mateo', NORA, seq).add(end('mateo', 'net'), point({ fast: true })))).toEqual([undefined, undefined]);
     expect(MateWatch.for(career(), { partnerId: 'somebody', rivalName: NORA, seq: 1 })).toBeUndefined();
   });
   it('has short clear words for everything and never names a plan', () => {
@@ -84,4 +84,37 @@ describe('what a mentor notices', () => {
   it('is silent about a short past, no change or a step back', () => {
     for (const form of [[], rows(9, 8), rows(12, 8), [...rows(5, 4), ...rows(5, 8)]]) for (const m of [0, 1, 2, 3]) expect(mentorNotice({ form }, m)).toBeUndefined();
   });
+});
+
+it('rotates by actual partner sets, not adjacent global sequence, and never credits an unknown shared history',()=>{
+  for(const mate of all){
+    const linesBySlot=new Map<string,number>();
+    for(let ordinal=1;ordinal<=36;ordinal++){
+      const from=career({rivals:{[NORA]:row(0,3,5,-1)}},ordinal-1);
+      // Same recorded partner ordinal even though other partners played in between.
+      const seq=ordinal*11;
+      const history=new MateWatch(from,mate,NORA,seq).add([],point({opening:true}));
+      const retry=new MateWatch(from,mate,NORA,seq).add([],point({opening:true}));
+      expect(history).toEqual(retry);
+      const moments=[new MateWatch(from,mate,NORA,seq).add(end('mateo','winner'),point()),
+        new MateWatch(from,mate,NORA,seq+1).add(end('mateo','net'),point({won:false})),
+        new MateWatch(from,mate,NORA,seq).add(end('alex','winner'),point()),
+        new MateWatch(from,mate,NORA,seq+1).add(end('mia','winner'),point({won:false,game:true,games:{near:0,far:2}}))];
+      for(const line of [history,...moments]){
+        if(!line)continue;
+        expect(ordinal-(linesBySlot.get(line.text)??-10),mate+' '+line.text).toBeGreaterThan(5);
+        linesBySlot.set(line.text,ordinal);
+        expect(line.text).not.toMatch(/slept badly|this morning|last time we took|they are also tired|stopped talking|booked dinner/i);
+      }
+    }
+    const unknown={...career(),together:{}};
+    expect(new MateWatch(unknown,mate,NORA,50).add([],point({opening:true}))).toBeUndefined();
+    expect(new MateWatch(unknown,mate,NORA,50).add(end('mateo','winner'),point())).toBeUndefined();
+    // The current partner was not necessarily present in the rival-wide previous loss.
+    for(const text of MATE_WORDS[mate].lost.map(f=>f('5:3'))){
+      expect(text).toContain('5:3');
+      expect(text).toMatch(/you|your|them last time|last time.*for them/i);
+      expect(text).not.toMatch(/we lost|our loss|I slept|I read/i);
+    }
+  }
 });

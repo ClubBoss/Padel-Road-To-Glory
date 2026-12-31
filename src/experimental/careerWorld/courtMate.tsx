@@ -2,6 +2,7 @@ import type { PracticeEvent } from '../livePractice/simulation';
 import { partnerPortrait } from '../waveX2/PlaytestKit';
 import type { WorldBlock } from './model';
 import { rivalKey, worldIdOf } from './rivalIdentity';
+import { voiceSlot } from './voiceRotation';
 
 /**
  * The partner talks during a set: after the first point about what the two of you know of this pair, later about what has just
@@ -27,65 +28,73 @@ export const MATE_WORDS: Readonly<Record<MateId, Words>> = {
   // Mateo hits hard, laughs at himself first and says what he feels.
   partner_mateo: {
     first: [() => 'Our first set together. If I shout, it is joy.'],
-    round: [n => `Set number ${n} together. I baked a cake. I ate it.`, n => `${n} sets, you and me. My mother asks about you.`],
-    title: [() => 'We won a title against these two. I still have the ball.', () => 'Last time we took a trophy from them. They look at me differently now.'],
-    start: [() => 'Our very first set was against these two. I was so nervous.', () => 'We started with this pair, remember? I tripped over the bench.'],
-    close: [s => `We beat them ${s} once. My hands still shake.`, s => `${s} against these two. I tell that story at every dinner.`],
-    lost: [s => `They won the last one, ${s}. I slept badly.`, s => `Last time ${s} for them. I have been waiting for today.`],
-    ahead: [n => `You have beaten them ${n} times in a row. I counted twice.`, n => `${n} wins in a row over them. Try not to smile yet.`],
-    fresh: [() => 'I do not know these two. Good. They do not know me.', () => 'New faces! I hope they like loud people.'],
-    mine: [() => 'Mine. My arm had its own idea.', () => 'Sorry! I got excited.', () => 'That one is on me. So is the coffee.', () => 'Mine! I got brave for a second.'],
-    boast: [() => 'Did you see that? Please say you saw that.', () => 'That one I will tell at home.', () => 'My arm says thank you.', () => 'I have waited all week for that ball.'],
-    yours: [() => 'That was you! Do it again!', () => 'I was coming to help. No need.', () => 'Beautiful. I would have hit the fence.', () => 'I felt that one from here!'],
-    shake: [() => 'Forget it. I miss two of those a day.', () => 'Nobody saw it. Well, I did. It is fine.', () => 'Good idea. The ball did not understand it.', () => 'Smile. The next one is ours.'],
-    long: [n => `${n} shots! My legs want a word with you.`, n => `${n} shots, and we won it. I need a chair.`],
-    down: [() => 'Two games behind. I have played worse. Ask anyone.', () => 'They are ahead. They are also tired. Look at them.'],
-    level: [() => 'Level again! Now it is a party.', () => 'See their faces? They had already booked dinner.'],
+    round: [n => `Set number ${n} together. We deserve cake.`, n => `${n} sets, you and me. Quite a team!`],
+    title: [() => 'We took a title against these two. I like that.', () => 'One trophy against this pair. Now a fresh score.', () => 'A title in our story with them. Another set to play!'],
+    start: [() => 'This pair is where our story together began.', () => 'Our first page together, these two. Ready for more?'],
+    close: [s => `We beat them ${s} once. Good memory!`, s => `${s} against these two. That was close!`, s => `Our narrow ${s} win over them. New score now.`],
+    lost: [s => `They took your last set, ${s}. New ball!`, s => `Last time ${s} for them. Fresh start, eh?`, s => `Their last set with you was ${s}. This one starts at zero.`],
+    ahead: [n => `You have beaten them ${n} times in a row. I counted twice.`, n => `${n} wins in a row over them. Try not to smile yet.`, n => `${n} straight against these two. One more set to play!`],
+    fresh: [() => 'A fresh page for these two. Hello!', () => 'New page for these two. Ready when you are.'],
+    mine: [() => 'Mine. Sorry about that one.', () => 'That one is on me. So is the coffee.', () => 'My mistake. Next ball, please.', () => 'Mine! Let me take that one on the chin.', () => 'No excuse for that one. My ball.'],
+    boast: [() => 'Did you see that? Please say you saw that.', () => 'That one I will tell at home.', () => 'My arm says thank you.', () => 'One for me! I like those.', () => 'Can I smile for one second?'],
+    yours: [() => 'That was you! Do it again!', () => 'Your winner. I will take the applause with you.', () => 'Beautiful. I would have hit the fence.', () => 'I felt that one from here!', () => 'Point to you. That deserves a grin.'],
+    shake: [() => 'Forget it. Next ball together.', () => 'No need to carry that point around.', () => 'Leave that miss here. Come on!', () => 'Smile. The next one is ours to play.', () => 'It is one point. Our feet are still on court.'],
+    long: [n => `${n} shots! My legs want a word with you.`, n => `${n} shots, and we won it. I need a chair.`, n => `${n} shots! That point was worth the wait.`],
+    down: [() => 'Two games behind. We have the next ball.', () => 'Two down. Come on, partner!', () => 'Two games to make up. One point at a time.'],
+    level: [() => 'Level again! Now it is a party.', () => 'Back level. Fresh start!', () => 'From behind to level. That deserves a smile.'],
   },
   // Sofia gets everything back, hates losing and hides kindness behind dry words.
   partner_sofia: {
     first: [() => 'First set together. I get everything back. You will see.'],
-    round: [n => `Set number ${n} together. I do not say this often: good choice.`, n => `${n} sets. I have not returned your towel yet.`],
-    title: [() => 'We took a title from them. They want it back. No.', () => 'There is a trophy between us and these two. It is ours.'],
-    start: [() => 'We played our first set against them. We were strangers.', () => 'These two saw us on day one. Let us show them today.'],
-    close: [s => `${s} against these two. I still feel it in my legs.`, s => `We beat them ${s}. One game. I remember every ball.`],
-    lost: [s => `${s} for them last time. I do not forget.`, s => `They won the last one, ${s}. I want it back.`],
-    ahead: [n => `${n} wins in a row over them. Do not get comfortable.`, n => `They have lost ${n} times in a row to you. They are angry. Good.`],
-    fresh: [() => 'Never played them. Everybody misses in the end.', () => 'New pair. Let us be bad news.'],
-    mine: [() => 'My ball. It will not happen twice.', () => 'I had that. I hate that I had that.', () => 'Do not say anything.', () => 'Mine. I am already over it. Almost.'],
-    boast: [() => 'I do hit winners. Only when nobody expects it.', () => 'Do not look so surprised.', () => 'They thought I would just return it.', () => 'One for me. Write it down.'],
-    yours: [() => 'Clean. I like clean.', () => 'Fine. That was very good.', () => 'I did not have to run. Thank you.', () => 'More of that, please.'],
-    shake: [() => 'Gone. Next ball.', () => 'I am here. Breathe.', () => 'I have missed easier ones. Do not ask when.', () => 'It is one point. We have more.'],
-    long: [n => `${n} shots. I could do another ${n}.`, n => `${n} shots, and they broke first. They always do.`],
-    down: [() => 'Two games down. I am not leaving like this.', () => 'Let them enjoy it. It is short.'],
-    level: [() => 'Level. I told you I do not like losing.', () => 'We are back. Now they think too much.'],
+    round: [n => `Set number ${n} together. I do not say this often: good choice.`, n => `Set ${n}. I suppose we make a decent pair.`],
+    title: [() => 'We earned a title against them. Start at zero.', () => 'We have a trophy against them. No head start.', () => 'Our title against these two is real. So is this new set.'],
+    start: [() => 'This pair is where our story starts.', () => 'First page together: these two. Let us play this one.'],
+    close: [s => `We beat them ${s} once. A single game.`, s => `${s} against this pair. A close win, not a free point.`, s => `Our ${s} win was narrow. No advantage today.`],
+    lost: [s => `They won ${s} against you last time. I want this one.`, s => `Their last set with you: ${s}. A fresh score now.`, s => `${s} to them last time. We start level.`],
+    ahead: [n => `${n} wins in a row over them. Do not get comfortable.`, n => `They have lost ${n} straight to you. We still start at zero.`, n => `You have ${n} straight wins. One new set now.`],
+    fresh: [() => 'No score on this page yet. Good.', () => 'A fresh pair on the page. Ready.'],
+    mine: [() => 'My ball. Next one.', () => 'I missed that. I know.', () => 'My mistake. No speech needed.', () => 'Mine. I am already over it. Almost.', () => 'That was on me. Play on.'],
+    boast: [() => 'I do hit winners. Occasionally.', () => 'Do not look so surprised.', () => 'A winner from me. Good.', () => 'One for me. Write it down.', () => 'That was my point to finish.'],
+    yours: [() => 'Clean. I like clean.', () => 'Fine. That was very good.', () => 'Your winner. Keep that feeling.', () => 'More of that, please.', () => 'A very welcome point. Well done.'],
+    shake: [() => 'Gone. Next ball.', () => 'I am here. Breathe.', () => 'Leave that point alone.', () => 'It is one point. We have more.', () => 'Nothing to fix about a point that is over.'],
+    long: [n => `${n} shots. I could do another ${n}.`, n => `${n} shots, and the point is ours.`, n => `${n} shots. Worth finishing.`],
+    down: [() => 'Two games down. I am not leaving like this.', () => 'Two behind. No need to talk about it.', () => 'A two-game gap. The next point is available.'],
+    level: [() => 'Level. I told you I do not like losing.', () => 'We are back. Next ball.', () => 'Even again. Keep the score there or better.'],
   },
   // Lucas writes everything down, speaks precisely and is funny without meaning to be.
   partner_lucas: {
     first: [() => 'Our first set together. I opened a new notebook for it.'],
-    round: [n => `This is set number ${n} together. Yes, I keep a list.`, n => `Set ${n}. You fill most of my third notebook.`],
-    title: [() => 'We won a title against them. Page one, underlined.', () => 'I looked it up. A title match, and we won it.'],
-    start: [() => 'Our first set was against this pair. My notes were very short.', () => 'This is where we started. I kept the page.'],
-    close: [s => `We beat them ${s}. I drew a small star beside it.`, s => `${s} against this pair. My handwriting shakes on that page.`],
-    lost: [s => `They won ${s} last time. I read the page again this morning.`, s => `Last time: ${s} for them. I left room below it.`],
-    ahead: [n => `${n} wins in a row over this pair. I checked it twice.`, n => `You lead them by ${n} straight wins. I will not say it out loud again.`],
-    fresh: [() => 'I have an empty page for this pair. I like empty pages.', () => 'No notes on these two. We will write the first ones.'],
-    mine: [() => 'My mistake. I know which one.', () => 'I was thinking. That was the problem.', () => 'Mine. I will write it down small.', () => 'I saw it, and then I admired it.'],
-    boast: [() => 'That worked on paper too.', () => 'I have waited three pages for that.', () => 'Exactly as drawn. Almost.', () => 'I may underline that one.'],
-    yours: [() => 'I have no notes on that. It was just good.', () => 'I am drawing a star beside that one.', () => 'That goes into the book.', () => 'I would not change a thing.'],
-    shake: [() => 'I did not write that one down.', () => 'One ball. It means nothing yet.', () => 'It was close. I would try it again.', () => 'You will laugh about it by Friday.'],
-    long: [n => `${n} shots. I lost count once and started again.`, n => `${n} shots. That rally needs its own page.`],
-    down: [() => 'Two games behind. The page is not full yet.', () => 'I have seen this score turn around. Twice.'],
-    level: [() => 'Level. I had left room for that.', () => 'Even again. They have stopped talking to each other.'],
+    round: [n => `This is set number ${n} together. Yes, I keep a list.`, n => `Set ${n}. Another page for the two of us.`],
+    title: [() => 'Our title against them is in the notebook.', () => 'A shared title against these two. Underlined.', () => 'Title on the previous page. This page begins at zero.'],
+    start: [() => 'Our first page together was against this pair.', () => 'This pair begins our page together. I kept the entry.'],
+    close: [s => `We beat them ${s}. I drew a small star beside it.`, s => `${s} against this pair. A narrow win in the book.`, s => `Our ${s} win over them. One game on that page.`],
+    lost: [s => `They won ${s} against you last time. Next page.`, s => `Last meeting with you: ${s} for them. I left room below it.`, s => `Their last win over you, ${s}. No score on today's page yet.`],
+    ahead: [n => `${n} wins in a row over this pair. I checked it twice.`, n => `You lead them by ${n} straight wins. I will not say it out loud again.`, n => `${n} straight in your record with them. Next entry is blank.`],
+    fresh: [() => 'A blank page for these two. I like blank pages.', () => 'No score with these two in the book yet.'],
+    mine: [() => 'My mistake. I know which one.', () => 'I missed. There is no footnote.', () => 'Mine. I will write it down small.', () => 'One miss from me. No further analysis.', () => 'That one belongs in my margin.'],
+    boast: [() => 'That worked on paper too.', () => 'One point for my side of the page.', () => 'Exactly as drawn. Almost.', () => 'I may underline that one.', () => 'A winner. I can use a short sentence for that.'],
+    yours: [() => 'I have no notes on that. It was just good.', () => 'I am drawing a star beside that one.', () => 'That goes into the book.', () => 'Your winner. No diagram required.', () => 'That is a good entry for today.'],
+    shake: [() => 'I did not write that one down.', () => 'One ball. It means nothing yet.', () => 'The point is over. Next line.', () => 'No need for a whole page about that.', () => 'Turn the page. We are still playing.'],
+    long: [n => `${n} shots. I lost count once and started again.`, n => `${n} shots. That rally needs its own page.`, n => `${n} shots. One point in the margin.`],
+    down: [() => 'Two games behind. The page is not full yet.', () => 'Two down. Next line.', () => 'A two-game gap, not the end of the notebook.'],
+    level: [() => 'Level. I had left room for that.', () => 'Even again. New page.', () => 'Back level. A clean line for the next point.'],
   },
 };
 const isMate = (id: string | undefined): id is MateId => id !== undefined && Object.hasOwn(MATE_WORDS, id);
 const ROUND = new Set([10, 25, 50, 75, 100, 150, 200, 300]);
 
+/** The next set with THIS actual partner, not the global set number. A
+ * missing imported pair history cannot promise a first shared set. */
+function partnerOrdinal(from: CourtMates, mate: MateId, seq: number): number | undefined {
+  const played = Object.hasOwn(from.together,mate) ? from.together[mate] : seq===1 ? 0 : undefined;
+  return Number.isSafeInteger(played) && played! >= 0 ? played! + 1 : undefined;
+}
+
 /** What this partner has to say about this pair, from saved sets only. Where several are true, sets take turns. */
 export function memoryOf(from: CourtMates, mate: MateId, rival: string, seq: number): readonly [MemoryId, string | number] | undefined {
-  const { world, together } = from, played = Object.hasOwn(together, mate) ? together[mate]! : 0, set = played + 1;
-  if (!played) return ['first', 0];
+  const { world } = from, set = partnerOrdinal(from,mate,seq);
+  if (!set) return;
+  if (set===1) return ['first', 0];
   if (ROUND.has(set)) return ['round', set];
   const pair = world.pairs && Object.hasOwn(world.pairs, mate) ? world.pairs[mate] : undefined, row = Object.hasOwn(world.rivals, rival) ? world.rivals[rival] : undefined, last = row?.last, true_: (readonly [MemoryId, string | number])[] = [];
   if (!row) return ['fresh', 0];
@@ -109,10 +118,14 @@ export class MateWatch {
   static for(from: CourtMates | undefined, setup: Readonly<{ partnerId: string; rivalName: string; seq: number; callV1?: Readonly<{ id: string }>; worldCourtV1?: Readonly<{ pairId: string }> }> | undefined) {
     return from && setup && isMate(setup.partnerId) ? new MateWatch(from, setup.partnerId, rivalKey(from, setup.rivalName, worldIdOf(setup)), setup.seq) : undefined;
   }
-  private say(id: MemoryId | MomentId, x: string | number = 0): MateLine {
+  private say(id: MemoryId | MomentId, x: string | number = 0): MateLine | undefined {
+    const ordinal=partnerOrdinal(this.from,this.mate,this.seq), lines=MATE_WORDS[this.mate][id];
+    // First/round markers have unique, actual one-time numbers. Everything
+    // repeatable rotates across six real sets with this partner.
+    const line=ordinal && (id==='first'||id==='round') ? lines[(ordinal-1)%lines.length] : voiceSlot(lines,ordinal);
+    if (!line) return;
     this.spoken++; this.last = this.points; this.told.add(id);
-    const lines = MATE_WORDS[this.mate][id];
-    return { mate: this.mate, id, text: lines[Math.floor(this.seq / 2) % lines.length]!(x) };
+    return { mate: this.mate, id, text: line(x) };
   }
   /** After a point: a remark, or undefined. `quiet` is a moment that already belongs to somebody else. */
   add(events: readonly PracticeEvent[], p: PointFacts, quiet = false): MateLine | undefined {

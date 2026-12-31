@@ -30,3 +30,12 @@ it('keeps a bounded snapshot of the best earned exchange and leaves the input fr
   expect(clips.complete([point('second_bounce')], 9, true)?.label).toBe('Decisive rally');
   expect(best?.frames).toHaveLength(61);
 });
+
+it('names only a terminal winner from the same frozen replay cast, not a generic fallback or last error', () => {
+  const clips = new CourtHighlights();
+  const frame = {actors:[{id:'mia',displayName:'Nadia Silva',team:'far'}]} as unknown as MatchRenderFrame;
+  for(let tick=0;tick<=15;tick+=3) clips.sample(tick,frame);
+  const stroke = {kind:'stroke',actor:'mia',tick:10,action:'volley_fh',incoming:12,offGlass:false} as PracticeEvent;
+  const end = {kind:'point',tick:15,winner:'far',reason:'second_bounce',terminal:{kind:'winner',actor:'mia',team:'far',action:'volley_fh'}} as const;
+  expect(clips.complete([stroke,end],5,false)?.finish).toBe('Winning shot · Nadia · Volley');
+});

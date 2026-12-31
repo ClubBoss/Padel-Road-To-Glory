@@ -38,6 +38,6 @@ export class CourtHighlights {
     const merit = highlightMerit(events, hits, decisive);
     if (!merit || merit.score <= this.best || this.frames.length < 4) return;
     this.best = merit.score;
-    return { frames: this.frames.slice(), label: merit.label, finish: replayFinish(events) };
+    return { frames: this.frames.slice(), label: merit.label, finish: replayFinish(events, this.frames.at(-1)?.frame.actors) };
   }
 }

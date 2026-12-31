@@ -81,7 +81,7 @@ export const BEATS: readonly (readonly Beat[])[] = [
   // Book two: the lost pair. Rewritten on 25 Dec 2026 with the raffle racket; lines kept from the first version still have both languages.
   [
     add([], 'You stick the duck back on, a little crooked. Somebody takes a photo. By Friday the whole world has seen it.', { prop: 'duck3' }),
-    add([], 'You win your first set in a cup. There are rubber ducks in the stands.'),
+    add([], 'You win your first ranked set. There are rubber ducks in the stands.'),
     add(['nora', 'sam'], '“I only came for the padel,” says Nora. She is holding two ducks.'),
     add(['elena'], 'Elena does not laugh. “Could you turn that racket to the wall?” she asks. “At least on Sundays.”'),
     add(['elena'], '“You know whose racket it is,” you say. “I know whose it was,” says Elena. That is all she says.'),
