@@ -4,7 +4,8 @@ import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { freshArchive } from '../bplus/archive';
 import { freshLiving } from '../livingHome/rules';
 import { freshWorldBlock } from './model';
-import { roadGuide,resumableRoad,type RoadGuideContext } from './roadGuide';
+import { roadGuide,resumableRoad,sideRoad,type RoadGuideContext } from './roadGuide';
+import { listDue } from './ladder';
 import { seasonEvents,type SeasonSources } from './season';
 import { followGoal } from '../waveX2/CareerHorizonCard';
 
@@ -82,13 +83,19 @@ describe('one lawful post-Crown road',()=>{
      ...wBase,
      rivals: { [ord]: { won: 0, lost: 2, run: -2, first: [d.matchSeq - 1, 0, 3, 6] as const, last: [d.matchSeq, 0, 2, 6] as const, plans: {} } },
    };
-   const grudge = roadGuide(d, grudgeWorld, c, 'world');
+   // The list leads, exactly as on Home and Match; the rivalry is offered beside it.
+   const main = roadGuide(d, grudgeWorld, c, 'world');
+   expect(main).toMatchObject({ choice: { kind: 'call' }, pair: listDue(d, grudgeWorld)!.pair.name });
+   expect(main?.title[0]).toBe(`Next on your list: ${listDue(d, grudgeWorld)!.pair.name}`);
+   const grudge = sideRoad(d, grudgeWorld, c, main);
    expect(grudge).toMatchObject({ choice: { kind: 'ordinary', name: ord } });
    expect(grudge?.brings?.[0]).toContain('2 losses in a row');
    expect(grudge?.brings?.[0]).toContain('no new case promised');
    // Without a grudge, offers an unfinished earlier-club veteran rivalry for Rival Book variety.
-   expect(roadGuide(d, wBase, c, 'world')?.veteran).toBeUndefined();
-   const vetGoal = roadGuide(d, wBase, {...c,allowVeteran:true}, 'world');
+   expect(sideRoad(d, wBase, c, roadGuide(d, wBase, c, 'world'))?.veteran).toBeUndefined();
+   const vetGoal = sideRoad(d, wBase, {...c,allowVeteran:true}, roadGuide(d, wBase, {...c,allowVeteran:true}, 'world'));
+   // Without a list step there is nothing to stand beside.
+   expect(sideRoad(d, wBase, c, sealed)).toBeUndefined();
    expect(vetGoal).toMatchObject({ veteran: { club: 0, rival: vet.name } });
    expect(vetGoal?.brings?.[0]).toContain('Veteran rivalry');
    expect(vetGoal?.brings?.[0]).toContain('no new case promised');

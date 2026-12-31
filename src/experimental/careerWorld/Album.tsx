@@ -38,6 +38,7 @@ export function AlbumPage({ page, art, state, world, record, titleArt, onClose, 
       {page.tally && <div className="cw-page-fact" data-testid="cw-pair-tally"><Versus won={page.tally[0]} lost={page.tally[1]} label={t(`Together: ${page.tally[0]}–${page.tally[1]}`, `Вместе: ${page.tally[0]}–${page.tally[1]}`)} /></div>}
       {page.titles && page.titles.length > 0 && titleArt && <div className="cw-page-titles" data-testid="cw-pair-titles">{page.titles.map(id => <span key={id} role="img" aria-label={l(titleName(id))}>{titleArt(id)}</span>)}</div>}
       {page.stakes && <p className="cw-page-fact"><Check size={18} aria-hidden="true" /><span>{l(page.stakes)}</span></p>}
+      {page.notes && page.notes.length > 0 && <ul className="cw-page-notes" data-testid="cw-page-notes">{page.notes.map(note => <li key={note[0]}><Check size={16} aria-hidden="true" /><span>{l(note)}</span></li>)}</ul>}
       {page.partner && <p className="cw-page-fact"><HeartHandshake size={18} aria-hidden="true" /><span>{t('With', 'В паре с')} {page.partner}</span></p>}
       {all && all.played > 1 && <div className="cw-page-fact" data-testid="cw-album-record"><Versus won={all.won} lost={all.lost} label={t(`${all.won}–${all.lost} against them so far`, `Общий счёт с ними: ${all.won}–${all.lost}`)} /></div>}
       {page.unknown.map(x => <p key={x} className="cw-page-fact" data-unknown data-testid={`cw-album-unknown-${x}`}>{x === 'match' ? t('The match was not recorded', 'Матч не записан') : t('Partner was not recorded', 'Напарник не записан')}</p>)}

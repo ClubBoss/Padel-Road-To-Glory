@@ -38,6 +38,7 @@ export type HorizonGoal = Readonly<{
   /** A selectable sporting goal: the exact Matchday choice to preselect. Selecting never starts a match. */
   choice?: MatchChoice;
   veteran?: {club:number; rival:string};
+  /** Who is across the net when the choice itself does not name them, such as the next pair of the list. */ pair?: string;
   /** Career World TEST: the exact Home card the step is done in, and whether the player chose this goal. */
   panel?: 'drill' | 'spend'; mine?: true;
   /** Presentation-only route to an existing Arena selector or exact owned-kit comparison. */
