@@ -2723,3 +2723,25 @@ dialog.court-highlight {
   height: 8px;
   margin-inline: 1px;
 }
+
+.live-practice[data-shot-drill] .live-practice-result:has(.practice-placement) {
+  background: #13232df8;
+}
+.live-practice[data-shot-drill] .practice-placement {
+  gap: 10px;
+}
+.live-practice[data-shot-drill] .practice-placement svg {
+  width: 72px;
+  height: 76px;
+}
+.live-practice[data-shot-drill] .practice-placement-key {
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+}
+.live-practice[data-shot-drill] .practice-placement-key b {
+  font-size: 13px;
+  line-height: 1.18;
+  color: #f1ead5;
+  font-weight: 660;
+}

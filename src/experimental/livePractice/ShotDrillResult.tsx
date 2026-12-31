@@ -12,7 +12,7 @@ const HINT: Readonly<Record<ShotDrill, string>> = { glass: 'Aim down for the gla
 const REASON: Readonly<Record<Finish, string>> = { second_bounce: 'Second bounce', own_floor: 'Own-side bounce', direct_wall: 'Direct wall', own_mesh: 'Own-side mesh', net: 'Net', out: 'Out', service_fault: 'Serve fault' };
 /** Half court, seen from the player: target ring and recorded bounce/reply.
  * Solid marker is always from the actual first contact's uninterrupted flight. */
-function PlacementReceipt({ placement }: { placement: PracticePlacement }) {
+function PlacementReceipt({ placement, learnedContact }: { placement: PracticePlacement; learnedContact?: string }) {
   const xy = ({ x, z }: PracticePlacement['target']) => [4 + (x + COURT_WORLD.HALF_W) * 6.4, 4 + (z + COURT_WORLD.HALF_L) * 6.4] as const;
   const [tx, ty] = xy(placement.target);
   const [ox, oy] = xy(placement.observed.point);
@@ -27,6 +27,7 @@ function PlacementReceipt({ placement }: { placement: PracticePlacement }) {
       <path d="M4 69H68" stroke="#d1e4e0" strokeWidth="2" strokeDasharray="2 1"/>
     </svg>
     <div className="practice-placement-key">
+      {learnedContact && <b>{learnedContact}</b>}
       <span><i data-marker="aim" aria-hidden="true" />Your aim</span>
       <span><i data-marker="recorded" aria-hidden="true" />{observed}</span>
       {placement.observed.kind === 'reply' && <small>Before the bounce</small>}
@@ -38,8 +39,8 @@ export function ShotDrillResult({ drill, star, previouslyLearned, contact, made,
   return <>
     {star && <strong data-testid={`shot-star-${drill}`} aria-live="polite">★ {SHOT_NAME[drill]} {previouslyLearned ? "repeated" : "learned"}</strong>}
     <strong data-testid="rehearsal-contact">{star ? 'Correct first shot' : firstContact ? practiceContactText(firstContact) : contact === 'no-contact' ? 'No contact' : contact === 'missed' ? 'Another shot came out' : made}{contact === 'aimed' ? ' · Aim applied' : ''}</strong>
-    {star && firstContact && <span>{practiceContactText(firstContact)}</span>}
-    {placement && <PlacementReceipt placement={placement} />}
+    {star && firstContact && !placement && <span>{practiceContactText(firstContact)}</span>}
+    {placement && <PlacementReceipt placement={placement} learnedContact={star && firstContact ? practiceContactText(firstContact) : undefined} />}
     {!star && <span>{contact === 'aimed' ? 'First shot did not qualify. Try again.' : <>{HINT[drill]}{contact === 'contact' && ' Auto earns no star.'}</>}{previouslyLearned && " · Previously learned"}</span>}
     <span data-testid="rehearsal-point-outcome">{won ? 'Point won' : 'Point lost'}{reason ? ` · ${REASON[reason]}` : ''}</span>
     {onAgain && onBack && <div className="shot-drill-actions" data-primary={star ? 'back' : 'again'}>
