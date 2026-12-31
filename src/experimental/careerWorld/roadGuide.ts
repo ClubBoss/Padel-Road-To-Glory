@@ -90,7 +90,10 @@ function listStep(d:DeltaState,world:WorldBlock|undefined,waiting:HorizonGoal,wa
 /** Another lawful set while the list leads: a rivalry to answer or a book still open. Only offered beside a list step. */
 export function sideRoad(d:DeltaState,world:WorldBlock|undefined,ctx:RoadGuideContext,main:HorizonGoal|undefined):HorizonGoal|undefined{
   if(!main?.id.startsWith('list-'))return;
-  const other=waitingAlternative(d,world,{...main,id:'side-road',pair:undefined,choice:undefined},0,ctx.allowVeteran);
+  const base={...main,id:'side-road',pair:undefined,choice:undefined};
+  const reward=earnedGearRoute(d,ctx.plan);
+  const other=reward?.kind==='ordinary'&&reward.caseOnWin&&reward.name!==main.pair
+    ? awardRoute(reward,base) : waitingAlternative(d,world,base,0,ctx.allowVeteran);
   const name=other.veteran?.rival??(other.choice&&'name' in other.choice?other.choice.name:undefined);
   return name&&name!==main.pair?other:undefined;
 }
@@ -121,9 +124,11 @@ export function roadGuide(d:DeltaState,world:WorldBlock|undefined,ctx:RoadGuideC
     const richReward=useful&&(useful.kind!=='ordinary'||useful.caseOnWin)?useful:undefined;
     const wait=call?.wait??0,crown=wait?`Next challenger in ${wait} set${wait===1?'':'s'}`:'Advance toward the next Crown challenge';
     const waiting={...base,title:line(crown)};
-    if(richReward)return awardRoute(richReward,waiting);
-    const listed=wait&&!(ctx.waitingCases&&ctx.waitingCases>0)?listStep(d,world,waiting,wait,ctx.listOffer):undefined;
+    // Match already resolves priority between the official list, title and Arena.
+    // Optional gear/reward work must not silently redirect Career's primary match.
+    const listed=wait?listStep(d,world,waiting,wait,ctx.listOffer):undefined;
     if(listed)return listed;
+    if(richReward)return awardRoute(richReward,waiting);
     if(call?.guest)return {...waiting,title:line(`A returning pair: ${call.pair.name}`),choice:{kind:'call'},brings:line('An optional visit while the next Crown challenger arrives; no Crown win or new case promised')};
     return waitingAlternative(d,world,waiting,ctx.waitingCases,ctx.allowVeteran);
   }

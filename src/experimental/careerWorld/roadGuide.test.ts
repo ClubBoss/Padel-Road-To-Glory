@@ -30,6 +30,18 @@ describe('one lawful post-Crown road',()=>{
    const all={...d,arenaMedals:[...DELTA_ARENA_EVENTS]};
    expect(roadGuide(all,{...w,crown:{...w.crown,from:d.matchSeq+2}},c,'world')).toMatchObject({arena:'choose'});
  });
+ it('keeps the offered official list pair primary even with optional rewards and sealed cases waiting',()=>{
+   const d=d0(), w={...freshWorldBlock(d),crown:{n:0,from:d.matchSeq+2,run:0,best:0,met:{}}};
+   const c=ctx({access:{open:{ready:false,reason:'defences-required'}},road:{defended:1}});
+   const offer=listDue(d,w)!;
+   expect(roadGuide(d,w,c,'world')?.choice).toEqual({kind:'cup',event:DELTA_ARENA_EVENTS[0]});
+   const projected={rivalName:offer.pair.name,list:offer.no};
+   expect(roadGuide(d,w,{...c,listOffer:projected},'world')).toMatchObject({route:'match',pair:offer.pair.name,choice:{kind:'call'}});
+   expect(roadGuide(d,w,{...c,listOffer:projected,waitingCases:2},'world')).toMatchObject({route:'match',pair:offer.pair.name,choice:{kind:'call'}});
+   const noMedal={...d,arenaMedals:[...DELTA_ARENA_EVENTS],localWins:0};
+   const noMedalRow=listDue(noMedal,w)!;
+   expect(roadGuide(noMedal,w,{...c,listOffer:{rivalName:noMedalRow.pair.name,list:noMedalRow.no},waitingCases:2},'world')).toMatchObject({route:'match',pair:noMedalRow.pair.name,choice:{kind:'call'}});
+ });
  it('points to actual body or gear gates, never names hidden unopened rewards',()=>{
    const titles={open:1,regional:1,national:1},d={...d0(),livingV1:freshLiving()},c=ctx({titles,access:{world:{ready:true,roster:[]}}});
    expect(roadGuide(d,undefined,c)).toMatchObject({route:'home',panel:'drill',need:21});
