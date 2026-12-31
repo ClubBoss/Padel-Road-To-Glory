@@ -2008,11 +2008,14 @@
 /* A returning player's bank remains visible on the return shortcut. If the
    bank is not shown there, never hide the normal Work-ready context. */
 .x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-actions > .cn-return-home-context {display:none;}
-.x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary:has(.cn-return-entry) .cn-home-actions {
+.x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary:has(.cn-return-entry) .cn-home-actions:has(.cn-return-home-context) ,
+.x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary:has(.cn-return-entry:not([data-bank-ready])) .cn-home-actions:has(.cn-home-work-context) {
   display:grid; grid-template-columns:18px minmax(0,1fr) 10px; gap:2px 5px; min-height:48px;
 }
-.x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary:has(.cn-return-entry) .cn-home-actions > svg {grid-row:1/3;}
-.x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary:has(.cn-return-entry) .cn-home-actions > span:last-child {grid-column:3;grid-row:1/3;}
+.x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary:has(.cn-return-entry) .cn-home-actions:has(.cn-return-home-context) > svg ,
+.x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary:has(.cn-return-entry:not([data-bank-ready])) .cn-home-actions:has(.cn-home-work-context) > svg {grid-row:1/3;}
+.x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary:has(.cn-return-entry) .cn-home-actions:has(.cn-return-home-context) > span:last-child ,
+.x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary:has(.cn-return-entry:not([data-bank-ready])) .cn-home-actions:has(.cn-home-work-context) > span:last-child {grid-column:3;grid-row:1/3;}
 .x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary:has(.cn-return-entry:not([data-bank-ready])) .cn-home-actions > .cn-home-work-context,
 .x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary:has(.cn-return-entry[data-bank-ready]) .cn-home-actions > .cn-return-home-context,
 .x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary:has(.cn-return-entry) .cn-home-actions:not(:has(.cn-home-work-context)) > .cn-return-home-context {
