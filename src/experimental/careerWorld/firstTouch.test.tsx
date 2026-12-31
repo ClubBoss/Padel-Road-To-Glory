@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { FirstTouch, nextTouch, readTouches, writeTouches, touchLessonVisible } from './firstTouch';
+import { FirstTouch, firstSetAimCue, nextTouch, readTouches, writeTouches, touchLessonVisible } from './firstTouch';
 import { pointWords } from './pointWords';
 import { HomeRoom, type HomeRoomLife } from './HomeRoom';
 
@@ -21,6 +21,14 @@ describe('the first touches', () => {
     expect(touchLessonVisible('full', true, false)).toBe(true);
     expect(touchLessonVisible('points3', false, true)).toBe(false);
     expect(touchLessonVisible('games2', false, true)).toBe(false);
+  });
+  it('invites optional aim only in the first set, with either hand and explicit tips off honored',()=>{
+    expect(firstSetAimCue(1,undefined,false,false)).toBe('Auto · Drag right to aim');
+    expect(firstSetAimCue(1,undefined,false,true)).toBe('Auto · Drag left to aim');
+    expect(firstSetAimCue(1,undefined,false,false,'assisted')).toBe('Assisted · Drag right to aim');
+    expect(firstSetAimCue(1,false,false,false)).toBeUndefined();
+    expect(firstSetAimCue(1,true,true,false)).toBeUndefined();
+    expect(firstSetAimCue(2,undefined,false,false)).toBeUndefined();
   });
   it('is shown again when the phone keeps nothing, and never throws', () => {
     const broken = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } };

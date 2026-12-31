@@ -28,6 +28,11 @@ export const nextTouch = (learned: Learned): Touch | undefined => ORDER.find(t =
 export const touchLessonVisible = (format: string | undefined, requested: boolean | undefined, tried: boolean) =>
   requested ?? (format === 'points3' || tried);
 
+// A short opt-in invitation in the existing status chip, not a tutorial or extra control.
+export function firstSetAimCue(seq:number|undefined, requested:boolean|undefined, tried:boolean, aimOnLeft:boolean, control:'auto'|'assisted'='auto'):string|undefined {
+  return seq===1 && requested!==false && !tried ? `${control==='assisted'?'Assisted':'Auto'} · Drag ${aimOnLeft?'left':'right'} to aim` : undefined;
+}
+
 /** `made` is the gesture the court has just accepted from the player's thumb. */
 export function useFirstTouch(active: boolean, made: Touch | undefined): Readonly<{ show?: Touch; done?: Touch }> {
   const [learned, setLearned] = useState<Learned>(() => readTouches()), [done, setDone] = useState<Touch>();

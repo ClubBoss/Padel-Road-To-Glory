@@ -132,7 +132,7 @@ import { ComfortCourt } from '../careerWorld/ComfortCourt';
 import { HandBack, readControl, useControl } from '../careerWorld/controlMode';
 import { calmMotion, canBuzz, readComfort } from '../careerWorld/comfort';
 import { CourtSpectacle, crowdReaction, type PointEnd } from '../careerWorld/courtSpectacle';
-import { FirstTouch, useFirstTouch, touchLessonVisible } from '../careerWorld/firstTouch';
+import { FirstTouch, useFirstTouch, touchLessonVisible, firstSetAimCue } from '../careerWorld/firstTouch';
 import { pointWords } from '../careerWorld/pointWords';
 import { aimSpread } from '../careerWorld/aimForecast';
 import { leadingElement } from '../careerWorld/courtElements';
@@ -2160,6 +2160,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const showTactileIntro = !enhancedCourt || touchTips === true || control !== 'auto';
   const touchTipsOpen = showTactileIntro && touchLessonVisible(hud.set?.format, touchTips, triedManual);
   const touchVisible = teaching && touchTipsOpen && live && teachableRally && !hud.manualServeWindow && !menuOpen && !hud.set?.winner && Boolean(firstTouch.show || firstTouch.done);
+  const firstAimInvitation = englishCareerCourt && control!=='manual' && teaching && live && !menuOpen && !pacing.locked &&
+    authority==='auto' && !touchVisible && !hud.set?.winner && !hud.changeover &&
+    (hud.phase==='ready'||hud.phase==='live') ? firstSetAimCue(disposable?.loaded.setup.seq,touchTips,triedManual,aimOnLeft,control) : undefined;
   const catalogueLegend = !ownServiceGuide && manualTechniqueLegend(disposable?.loaded.setup.manualServiceCareerV1,
     disposable?.loaded.setup.techniqueLoadoutV1,Boolean(rankedCourt) && !wholeCourt,locale==='ru');
   const serviceGestureHelp = aimOnLeft
@@ -2381,9 +2384,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           </div>
         </header>
         {playtest && hud.set && !hud.set.winner && (live || hud.phase === 'paused') && (
-          <div className="playtest-status" data-quiet-mode={englishCareerCourt && hud.phase === 'ready' && authority === 'auto' && !showFastTouchHint || undefined} role={competitionReadout ? 'group' : 'status'}>
-            <span className="live-practice-authority" data-mode={hud.phase === 'paused' ? 'paused' : authority} data-auto-touch={showFastTouchHint || undefined}>
-              <i aria-hidden="true" />{showFastTouchHint ? <>
+          <div className="playtest-status" data-quiet-mode={englishCareerCourt && hud.phase === 'ready' && authority === 'auto' && !showFastTouchHint && !firstAimInvitation || undefined} role={competitionReadout ? 'group' : 'status'}>
+            <span className="live-practice-authority" data-mode={hud.phase === 'paused' ? 'paused' : authority} data-auto-touch={showFastTouchHint || Boolean(firstAimInvitation) || undefined}>
+              <i aria-hidden="true" />{firstAimInvitation ? <span data-testid="cw-first-aim-invite">{firstAimInvitation}</span> : showFastTouchHint ? <>
                 <span className="live-practice-auto-default">{modeLabel}</span>
                 <span className="live-practice-auto-touch">{englishCareerCourt && control === 'assisted' ? 'Assisted · Touch for 1×' : translated('Auto · Touch for 1× control', 'Авто · Касание: управление 1×')}</span>
               </> : modeLabel}

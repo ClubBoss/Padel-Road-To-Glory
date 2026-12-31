@@ -167,3 +167,21 @@ button.cw-case-saved { border: 0; color: inherit; font: inherit; cursor: pointer
   @keyframes cw-tap-pulse { 0%, 100% { opacity: .74; transform: scale(1); } 50% { opacity: 1; transform: scale(1.03); } }
   @keyframes cw-brawl-pop { from { opacity: 0; transform: scale(.58) translateY(16px); } 65% { opacity: 1; transform: scale(1.05) translateY(-4px); } to { opacity: 1; transform: none; } }
 }
+
+/* Routine reward: one item-forward scene, no extra currency pages or step meter.
+   Keep the same deliberate opening and the same voluntary kit/upgrade actions. */
+.x2[data-court-noir] .cw-case[data-compact-reveal] .cw-reveal-heading:has(> small:only-child) {
+  grid-template-columns: 1fr; justify-items: center;
+}
+.x2.x2.x2.x2.x2[data-court-noir] .cw-case[data-compact-reveal][data-page=summary][data-v7-single-prize] .cw-reveal-item {
+  min-height: min(64vw, 31svh, 224px);
+}
+.x2.x2.x2.x2.x2[data-court-noir] .cw-case[data-compact-reveal][data-page=summary][data-v7-single-prize] .alpha-item-frame {
+  width: min(60vw, 30svh, 218px); height: min(60vw, 30svh, 218px);
+}
+.x2[data-court-noir] .cw-case[data-compact-reveal] .cw-case-extra {
+  gap: 6px; flex-wrap: nowrap;
+}
+.x2[data-court-noir] .cw-case[data-compact-reveal] .cw-case-extra > span {
+  flex: 0 1 auto; min-height: 38px; border-color: transparent; background: transparent;
+}

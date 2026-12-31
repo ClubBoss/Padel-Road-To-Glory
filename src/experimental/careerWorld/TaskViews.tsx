@@ -58,24 +58,39 @@ export function DailyTasks({ state, world, disabled, onSwap, onLook, actionFor }
 
 type NextTime = ReturnType<typeof tomorrowPreview> & { active: number; best: number };
 export function DailyList({ board, canSwap, onSwap, nextTime, action, streak, bonus }: { bonus?:NonNullable<ReturnType<typeof taskPPStatus>>; action?: DailyAction; streak?: {current:number;best:number}; board: DailyBlock; nextTime?: NextTime; canSwap: (kind: DailyKind) => boolean; onSwap: (kind: DailyKind) => void }) {
-  const weekSection = useRef<HTMLElement>(null);
+  const weekSection = useRef<HTMLElement>(null), swapPicker = useRef<HTMLDetailsElement>(null);
   const { week } = board, big = week.have >= week.n;
   const rows = board.open.map(row => ({ row, change: canSwap(row.k) }));
   // Keep one recommended action attached to its real task; no repeated card.
   const shownRows = action ? [...rows.filter(({row}) => row.k === action.kind), ...rows.filter(({row}) => row.k !== action.kind)] : rows;
-  const available = rows.some(r => r.change);
+  const changeRows = rows.filter(r => r.change);
+  const available = changeRows.length > 0;
   const nextMark = WEEK_MARKS.find(mark => mark > week.done);
   const used = board.swapped !== undefined && board.swapped >= board.day;
+  const featured = shownRows[0]?.row.k;
+  const changeTask = (row: DailyRow) => {
+    if (swapPicker.current) swapPicker.current.open=false;
+    onSwap(row.k);
+  };
   return <div className="cw-tasks">
     {rows.length > 0 && <div className="cw-task-intro"><strong>Daily <span>{rows.length} open</span></strong>
-      <small data-testid="cw-task-change-note"><RefreshCw size={13} aria-hidden="true" />{available ? '1 change available' : used ? 'Change used today' : 'One change a day'}</small></div>}
+      <small data-testid="cw-task-change-note">{available ? '1 change available' : used ? 'Change used today' : 'One change a day'}</small></div>}
     {bonus && <p className="cw-task-pp" data-testid="cw-task-pp-daily"><PadelBallIcon size={16}/><span>{bonus.pendingPP?`+${bonus.pendingPP} PP ready after a set`:bonus.daily?'Daily PP earned':'First daily task · +1 PP'}</span>{bonus.daily&&!bonus.pendingPP&&<Check size={16} aria-hidden="true"/>}</p>}
+    {(available || rows.length > 3 || action && rows.length === 3) && <div className="cw-task-shortcuts">
+    {changeRows.length===1 && <button type="button" className="cw-task-change" data-testid="cw-task-swap" aria-label={`Change “${dailyName(changeRows[0]!.row)}” for another`} onClick={() => changeTask(changeRows[0]!.row)}>
+      <RefreshCw size={16} aria-hidden="true"/>Change task
+    </button>}
+    {changeRows.length>1 && <details className="cw-task-change-picker" ref={swapPicker}>
+      <summary className="cw-task-change" data-testid="cw-task-swap-picker"><RefreshCw size={16} aria-hidden="true"/>Change one task<ChevronDown size={16} aria-hidden="true"/></summary>
+      <div className="cw-task-change-options">{changeRows.map(({row})=><button type="button" key={row.k} data-testid="cw-task-swap"
+        aria-label={`Change “${dailyName(row)}” for another`} onClick={() => changeTask(row)}>{dailyName(row)}<RefreshCw size={16} aria-hidden="true"/></button>)}</div>
+    </details>}
     {(rows.length > 3 || action && rows.length === 3) && <button type="button" className="cw-task-week-jump" onClick={() => weekSection.current?.scrollIntoView({block:'start', behavior:'instant'})} data-testid="cw-task-week-jump"><span>Week below · {week.done} done</span><ChevronDown size={16} aria-hidden="true" /></button>}
-    {rows.length ? <ul>{shownRows.map(({ row, change }) => { const times = board.done[row.k] ?? 0, rank = rankOfTask(times), focus = action?.kind === row.k ? action : undefined; return <li key={row.k} data-testid="cw-task" data-kind={row.k} data-can-swap={change || undefined} data-recommended={Boolean(focus) || undefined}>
+    </div>}
+    {rows.length ? <ul>{shownRows.map(({ row }) => { const times = board.done[row.k] ?? 0, rank = rankOfTask(times), focus = action?.kind === row.k ? action : undefined; return <li key={row.k} data-testid="cw-task" data-kind={row.k} data-featured={featured===row.k || undefined} data-recommended={Boolean(focus) || undefined}>
       <BoardArt name={TASK_ART[row.k]} className="cw-task-art" />
       <span className="cw-task-name">{dailyName(row)}{rank > 0 && <small title={`Done ${times} times`}>{RANK[rank]}</small>}</span>
       <Progress row={row} />
-      {change && <button type="button" data-testid="cw-task-swap" aria-label={`Change “${dailyName(row)}” for another`} onClick={() => onSwap(row.k)}><RefreshCw size={17} aria-hidden="true" /></button>}
       {focus && <button type="button" className="x2-btn cw-task-action" data-testid="cw-task-action" data-kind={focus.kind} aria-label={`${focus.label}: ${focus.detail}`} onClick={event => focus.open(event.detail === 0)}>
         <span><strong>{focus.label}</strong></span><ChevronRight size={18} aria-hidden="true" />
       </button>}

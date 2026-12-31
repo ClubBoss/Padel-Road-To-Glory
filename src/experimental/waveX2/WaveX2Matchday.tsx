@@ -1003,6 +1003,7 @@ export function WaveX2Matchday({
   // Career World: the one choice of this screen comes first, what is known about the rivals right under it.
   const planFirst = careerWorldPage(), calm = planFirst && Boolean(rivalMemory), called = (Boolean(call) || groundVenue !== undefined) && calm, prepared = premiumOrdinary || premiumTitlePrep || called, scouting = !invalid && !draft && rivalName && rivalMemory?.(rivalName);
   const noirPlan = courtNoir && calm && showMatch;
+  const v7PrepPlan = noirPlan && !ru && state.archive?.rarityPoolV1===7;
   // This is the same already-legal Live action as the ordinary Matchday
   // footer. A native modal must close before invoking it; no extra prepare,
   // alternate live mode, Quick result or draft recovery is introduced.
@@ -1496,10 +1497,17 @@ export function WaveX2Matchday({
             {noirPlan && scoutNote && tacticAction}
             {!premiumTitlePrep && <>{programStakes}{firstLiveGuide}{sessionNote}</>}
           </>}
+          {v7PrepPlan && <div className="cn-prep-direct" data-testid="cw-prep-direct-plan">
+            <div className="cn-prep-plan" data-fit={scoutRead?.fit}><strong>Game plan</strong>{scoutRead?.tendency?.style && <span>{scoutRead.fit > 0 ? 'Style edge' : scoutRead.fit < 0 ? 'Style pressure' : 'Even style'}</span>}</div>
+            <LivingPlans plan={displayPlan} labels={PLAN_LABELS[lang]} onSelect={onSelectPlan} locked={Boolean(draft) || livePreparationBusy || disabled || pending}
+              label="Game plan for this set" describedBy="cw-prep-plan-hint" testIdPrefix="wx-prep-plan" t={t}/>
+            <p className="x2-small" id="cw-prep-plan-hint" aria-live="polite">{WORLD_PLAN_HINT[lang][displayPlan]}</p>
+          </div>}
+          {v7PrepPlan && preparePlay}
           {opponentPreparation(noirPlan && !ru)}
-          {noirPlan && !ru && preparePlay}
+          {!v7PrepPlan && noirPlan && !ru && preparePlay}
           {noirPlan && !ru ? <>
-            {scoutRead?.tendency?.style && <div className="cn-prep-plan" data-fit={scoutRead.fit}>
+            {!v7PrepPlan && scoutRead?.tendency?.style && <div className="cn-prep-plan" data-fit={scoutRead.fit}>
               <span>Your plan <strong>{WORLD_PLAN[displayPlan][0]}</strong></span>
               <span>{scoutRead.fit > 0 ? 'Style edge' : scoutRead.fit < 0 ? 'Style pressure' : 'Even style'}</span>
             </div>}
@@ -1525,7 +1533,7 @@ export function WaveX2Matchday({
               </div>
             )}
             <MatchDisclosure id="road8-prep-notes" title="Tactics &amp; match notes">
-              {notesOwnTactic && tacticAction}
+              {!v7PrepPlan && notesOwnTactic && tacticAction}
               {!premiumTitlePrep && <>{programStakes}{firstLiveGuide}{sessionNote}{longerPrepCues}</>}{preparationDetails}{liveBuild}
             </MatchDisclosure>
           </> : <>

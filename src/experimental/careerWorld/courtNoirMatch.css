@@ -807,3 +807,10 @@
     overflow-wrap: normal;
   }
 }
+
+/* V7 preparation directly edits the same plan as Matchday. Keep the choice
+   and legal play action above optional rival/gear details. */
+.x2[data-court-noir] .cn-prep-direct { display:grid; gap:5px; padding-block:2px; }
+.x2[data-court-noir] .cn-prep-direct > .x2-small { margin:0; color:#c5d7d4; font-size:12px; line-height:1.3; }
+.x2[data-court-noir] .cn-prep-direct .living-plans > button { min-height:48px!important; padding:4px 2px!important; gap:2px!important; font-size:11px!important; }
+.x2[data-court-noir] .cn-prep-direct .living-plans > button svg { max-height:24px!important; }

@@ -129,3 +129,33 @@
 .cw-week-marks[data-pp] li b small { font-size: 12px; font-weight: 500; }
 .cw-week-mark-reward { display: inline-flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; }
 .cw-week-mark-reward:has(svg) { color: var(--x2-gold, #f1d477); font-weight: 700; }
+
+/* One inviting real task and one optional replacement entry. All other
+   existing tasks remain in the same scroll, with exactly the old progress. */
+.x2 .cw-tasks ul > li[data-featured] {
+  grid-template-columns:54px minmax(0,1fr) auto;
+  grid-template-areas:'art name name' 'art bar count';
+  min-height:74px;gap:5px 8px;padding:8px 10px;
+  border:1px solid #7e875f;border-radius:13px;
+  background:radial-gradient(ellipse at 15% 24%,#415747,#203439 76%);
+  box-shadow:inset 0 1px 0 #f1d4772b;
+}
+.x2 .cw-tasks ul > li[data-featured][data-recommended] {grid-template-areas:'art name name' 'art bar count' 'action action action'}
+.x2 .cw-tasks ul > li[data-featured] .cw-task-art {width:54px;height:54px}
+.x2 .cw-tasks ul > li[data-featured] .cw-task-name {font-size:16px;font-weight:750}
+.x2 .cw-tasks ul > li[data-featured] .cw-task-action {background:linear-gradient(175deg,#f6dfa0,#e8b84e);color:#142025;box-shadow:inset 0 1px 0 #fff4c6,0 2px 0 #8b6b29}
+.x2 .cw-tasks .cw-task-change,.x2 .cw-tasks .cw-task-change-options > button {
+  display:flex;align-items:center;gap:7px;justify-content:flex-start;width:100%;min-height:44px;padding:7px 9px;
+  border:0;border-bottom:1px solid #465c58;background:transparent;color:#b9d8d0;text-align:left;list-style:none;cursor:pointer;
+  font:650 13px/1.2 var(--cn-body,inherit);
+}
+.x2 .cw-tasks .cw-task-change svg,.x2 .cw-tasks .cw-task-change-options svg {flex:none}
+.x2 .cw-tasks .cw-task-change > svg:last-child:not(:first-child),.x2 .cw-tasks .cw-task-change-options svg {margin-inline-start:auto}
+.x2 .cw-tasks .cw-task-change::-webkit-details-marker {display:none}
+.x2 .cw-tasks .cw-task-change-options {padding-inline-start:12px}
+
+.x2 .cw-tasks .cw-task-shortcuts {display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:4px}
+.x2 .cw-tasks .cw-task-shortcuts:has(.cw-task-change-picker[open]) .cw-task-change-picker {grid-column:1/-1}
+.x2 .cw-tasks .cw-task-shortcuts > * {min-width:0}
+.x2 .cw-tasks .cw-task-shortcuts .cw-task-week-jump {padding:0 4px;gap:3px;line-height:1.15}
+.x2 .cw-tasks .cw-task-shortcuts .cw-task-week-jump svg {flex:none}
