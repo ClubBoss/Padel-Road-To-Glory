@@ -92,7 +92,11 @@ jobs:
   # in each engine reads in the others, edited saves stay closed and untouched.
   signed-careers:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [main-check-no-headers, branch]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -106,13 +110,24 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.63.0
           node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium firefox webkit
-      - name: Signed careers across Chromium, Firefox and WebKit
+      - name: TEMPORARY comparison, twelve runs of main's check against twelve of this branch's
         run: |
-          node scripts/qa/signed-career-cross-engine.mjs --driver playwright \
-            --playwright-root "$RUNNER_TEMP/padel-browser" --out artifacts/signed-careers
+          check=scripts/qa/signed-career-cross-engine.mjs
+          if [ "${{ matrix.side }}" != branch ]; then
+            git fetch --quiet --depth=1 origin main
+            git show FETCH_HEAD:$check > scripts/qa/main-check.mjs
+            check=scripts/qa/main-check.mjs
+          fi
+          failed=0
+          for i in $(seq 1 12); do
+            node $check --driver playwright --playwright-root "$RUNNER_TEMP/padel-browser" \
+              --out artifacts/signed-careers || failed=$((failed+1))
+          done
+          echo "::notice title=comparison::${{ matrix.side }} failed runs $failed of 12"
+          test "$failed" = 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: signed-careers-evidence
+          name: signed-careers-evidence-${{ matrix.side }}
           path: artifacts/signed-careers
           if-no-files-found: error
