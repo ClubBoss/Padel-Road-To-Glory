@@ -1,3 +1,4 @@
+import { taskPPForSet } from '../careerWorld/taskPPTest';
 import { pilotRewardForSet } from '../economyPilot/rewards';
 import { archivePrice, archivePurchaseAllowed, archiveTier } from '../bplus/archive';
 import type { VerifiedLivePpBlock } from '../liveSettlement/candidateSave';
@@ -35,7 +36,7 @@ export function resultCaseOpportunity(state:DeltaState,reward:WaveXRewardInfo,pr
       block.scoreLabel===reward.scoreLabel&&block.casePpHalf===(earned?.ppHalf??0)?block.blockPP:0;
     // The fresh transient delta is populated by the existing committed before/after write.
     // On reload use only the verified block plus exact earned case.
-    gainHalf=proof.resultPP===undefined?(earned?.ppHalf??0)+blockPP*2+pilotHalf:proof.resultPP*2;
+    gainHalf=proof.resultPP===undefined?(earned?.ppHalf??0)+blockPP*2+pilotHalf+2*taskPPForSet(state,state.matchSeq):proof.resultPP*2;
   }else{
     const last=state.last,score=last?.match.finalScore;
     if(!last||!score||last.champion||last.arenaEvent||last.arenaElite||last.cashCents!==reward.cashCents||

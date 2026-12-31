@@ -1,4 +1,6 @@
 import { useContext } from 'react';
+import { Footprints, HeartPulse, Target, Zap } from 'lucide-react';
+import './playingProfileV7.css';
 import { NoirDevelopment } from '../athleteMastery9/noirDevelopmentContext';
 import { useLongTerm } from '../longTerm/context';
 import { PrimeCadence } from '../longTerm/PrimeCadence';
@@ -15,6 +17,12 @@ import { gearValue, ordinaryKitBonus } from './gearCompare';
 import { eligibleOrdinaryTechniqueNames } from '../talentV03/ordinaryTechniqueCopy';
 import { TECHNIQUE_PROFILE_V1 } from '../athleteMastery9/techniqueRegistryV1';
 import { AXIS, type T } from './waveX2Model';
+
+const statPresentation = {
+  power: { icon: Zap, meaning: 'Shot speed', color: 'power' },
+  agility: { icon: Footprints, meaning: 'Move & reach', color: 'agility' },
+  control: { icon: Target, meaning: 'Shot accuracy', color: 'control' },
+} as const;
 
 type Ranks = Partial<DeltaState['athlete']['axes']>;
 const courtRole = {
@@ -78,9 +86,27 @@ export function AthletePlayingProfile({state, ranks, rpg, ru, t, openTraining, o
     : !rpg.learnedAngle ? t('Free to learn; equipping uses one point.', 'Изучение бесплатное; оснащение стоит одно очко.')
     : !rpg.activeAngle && points === 0 ? t('Need one free point to equip.', 'Для оснащения нужно одно свободное очко.')
     : undefined;
+  const visualProfile = state.archive.rarityPoolV1 === 7 && !ru;
   const content = <>
     {rpg && !hideCadence && <SavedAthleteCadence rpg={rpg} t={t} state={state} />}
-    <details className="em2-progression" data-testid="wx-playing-profile">
+    <details className="em2-progression" data-testid="wx-playing-profile" data-profile-v7={visualProfile || undefined}
+      onToggle={event => {
+        const disclosure = event.currentTarget;
+        if (!visualProfile || event.target !== disclosure || !disclosure.open ||
+          !window.matchMedia('(max-width: 350px)').matches || !disclosure.closest('.cn-club-profile')) return;
+        // Native disclosure has a scrollable profile sheet. Bring its own
+        // heading and all four stat rows into view, not the entire long sheet.
+        const body = disclosure.closest<HTMLElement>('.cw-sheet-body');
+        const board = disclosure.querySelector<HTMLElement>('.pp7-stat-board');
+        if (!body || !board) return;
+        requestAnimationFrame(() => {
+          if (!disclosure.open || !disclosure.isConnected) return;
+          const viewport = body.getBoundingClientRect();
+          if (board.getBoundingClientRect().bottom > viewport.bottom - 8) {
+            body.scrollTop += disclosure.getBoundingClientRect().top - viewport.top;
+          }
+        });
+      }}>
       <summary>{t('How I play', 'Моя игра')}{catalogue ? (catalogue.length > 0 ? t(` · Live: ${catalogue.length} techniques`, ` · Live: ${catalogue.length} приём(а)`) : '') : rpg?.learnedAngle && rpg.activeAngle && angleAccess(rpg)
         ? t(' · Live: Soft Angle equipped', ' · Live: «Мягкий угол» оснащён') : ''}</summary>
       <p className="x2-small">{state.draft
@@ -88,7 +114,27 @@ export function AthletePlayingProfile({state, ranks, rpg, ru, t, openTraining, o
             'Подготовленный сет сохраняет свои настройки. Здесь параметры для новой подготовки к Live.')
         : t('Your inputs for a new Live setup, before tactics and match conditions.',
             'Ваши параметры для новой подготовки к Live, до учёта тактики и условий матча.')}</p>
-      <table style={{width:'100%', tableLayout:'fixed', textAlign:'center'}} className="x2-small">
+      {visualProfile ? <section className="pp7-stat-board" aria-label="Match stat inputs">
+        {DELTA_AXES.map(axis => {
+          const stat = statPresentation[axis], Icon = stat.icon;
+          return <article key={axis} className="pp7-stat" data-stat={stat.color} data-testid={`wx-playing-profile-${axis}`}>
+            <div className="pp7-stat-heading"><Icon size={23} aria-hidden="true"/><div><strong>{AXIS.en[axis]}</strong><small>{stat.meaning}</small></div></div>
+            <dl className="pp7-stat-values">
+              <div><dt>Base</dt><dd>{gearValue(state.athlete.axes[axis])}</dd></div>
+              <div><dt>Ranks</dt><dd>+{gearValue(ranks[axis] ?? 0)}</dd></div>
+              <div><dt>Gear points</dt><dd>+{displayGearPoints(worn[axis],state.archive)}</dd></div>
+            </dl>
+          </article>;
+        })}
+        <article className="pp7-stat" data-stat="endurance" data-testid="wx-playing-profile-gear-endurance">
+          <div className="pp7-stat-heading"><HeartPulse size={23} aria-hidden="true"/><div><strong>Endurance</strong><small>Less fatigue</small></div></div>
+          <dl className="pp7-stat-values pp7-endurance">
+            <div><dt>Body</dt><dd>Trains separately</dd></div>
+            <div><dt>Gear points</dt><dd>+{integerPoolEndurancePoints(kitItems(state.archive))}</dd></div>
+          </dl>
+        </article>
+        <p className="pp7-stat-note">Ranks come from development, not gear. Arena Quick uses base stats.</p>
+      </section> : <table style={{width:'100%', tableLayout:'fixed', textAlign:'center'}} className="x2-small">
         <caption>{t('Arena Quick uses the base column', 'Быстрый сет Арены учитывает базу')}</caption>
         <thead><tr>
           <th scope="col">{t('On court','На корте')}</th>
@@ -102,8 +148,8 @@ export function AthletePlayingProfile({state, ranks, rpg, ru, t, openTraining, o
           <td>+{gearValue(ranks[axis] ?? 0)}</td>
           <td>+{displayGearPoints(worn[axis],state.archive)}</td>
         </tr>)}{(state.archive.rarityPoolV1===5||(state.archive.rarityPoolV1===6||state.archive.rarityPoolV1===7))&&<tr data-testid="wx-playing-profile-gear-endurance"><th scope="row">Endurance<br/><small>Less fatigue</small></th><td>—</td><td>—</td><td>+{integerPoolEndurancePoints(kitItems(state.archive))}</td></tr>}</tbody>
-      </table>
-      {(state.archive.rarityPoolV1===4||(state.archive.rarityPoolV1===5||(state.archive.rarityPoolV1===6||state.archive.rarityPoolV1===7)))&&<p className="x2-small">Training and gear improve match stats. Only your base athlete stats unlock techniques.</p>}
+      </table>}
+      {(state.archive.rarityPoolV1===4||(state.archive.rarityPoolV1===5||(state.archive.rarityPoolV1===6||state.archive.rarityPoolV1===7)))&&<p className={visualProfile ? "pp7-stat-note" : "x2-small"}>Training and gear improve match stats. Only your base athlete stats unlock techniques.</p>}
       {mastery&&state.archive.rarityPoolV1!==7&&<p className="x2-small">{t('Live kit includes item upgrades and matching outfit effects. Quick and protected matches retain their own rules.',
         'В Live учтены Merge и бонус комплекта. Быстрые и защищённые матчи сохраняют свои правила.')}</p>}
       {state.archive.rarityPoolV1!==7&&<p className="x2-small">{(state.archive.rarityPoolV1===5||state.archive.rarityPoolV1===6)?'Body endurance trains separately. Gear Endurance reduces exertion; it cannot unlock a technique.':t(

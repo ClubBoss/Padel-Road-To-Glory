@@ -1,3 +1,4 @@
+import { taskPPWorldValid } from "../careerWorld/taskPPTest";
 import { hasWholeCourtMark, isWholeCourt } from '../livePractice/wholeCourt';
 import { hasCourtLawMark } from '../livePractice/courtLaw';
 import { validCareer } from '../careerReputation/model';
@@ -353,6 +354,13 @@ function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: s
     const prov = delta.athlete.economy.legacyProvenance;
     if (!prov || next.matchSeq > prov.migratedAtMatchSeq) return false;
   }
+  const taskBefore=before.archive?.taskPPV1,taskAfter=delta.archive?.taskPPV1;
+  if(Boolean(taskBefore)!==Boolean(taskAfter))return false;
+  if(taskBefore&&taskAfter){
+    const list=taskAfter.receipts, prior=taskBefore.receipts;
+    if(list.length<prior.length||list.length>prior.length+1||digestOf(list.slice(0,prior.length))!==digestOf(prior))return false;
+    if(list.length>prior.length){const receipt=list.at(-1)!;if(!next||receipt.seq!==delta.matchSeq||receipt.matchId!==result.record.matchId||digestOf(receipt.deferred??[])!==digestOf(taskBefore.pending??[])||next.archive?.eligibility?.at(-1)!=='1'||result.record.setup.champion||result.record.setup.clubRevisitV1||hasRankedCupMark(result.record.setup)||hasRankedEventMark(result.record.setup)||result.record.outcome.finalScore.gamesPlayer===0)return false;}
+  }
   const valid = Boolean(next && Number.isSafeInteger(result.receipt?.reservation) && result.receipt.reservation >= 1 &&
     digestOf(makeReceipt(before, next, result.record, result.preparation, result.receipt.reservation)) === digestOf(result.receipt) &&
     delta.matchSeq === next.matchSeq && delta.wins === next.wins && delta.localWins === next.localWins &&
@@ -593,6 +601,9 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
     const enrolled=parsed.rarityPoolEnrolledV1===1;
     const adoption=allowRarityPool==='ordinary-v7';
     if(Object.hasOwn(parsed,'rarityPoolEnrolledV1')&&(!enrolled||!adoption))return null;
+    const taskMark=(a:unknown)=>Boolean(a&&Object.hasOwn(a,'taskPPV1'));
+    const taskMarked=taskMark(markers.delta?.archive);
+    if(taskMarked&&(!adoption||!enrolled)||parsed.result?.source==='live'&&taskMark(markers.preparation?.archive)!==taskMarked||parsed.inc?.world&&Object.hasOwn(parsed.inc.world,'economyRewardsV1'))return null;
     const expectedPool=adoption?(enrolled?7:undefined):allowRarityPool;
     const bindsPool=(p:Record<string,unknown>|undefined)=>expectedPool?p?.rarityPoolV1===expectedPool:!p||!Object.hasOwn(p,'rarityPoolV1');
     if(expectedPool&&(allowUnifiedWorld!==1||allowClubSeason!==1)||!bindsPool(markers.delta?.archive)||parsed.result?.source==='live'&&!bindsPool(markers.preparation?.archive))return null;
@@ -731,6 +742,7 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
     const crownSeries=readCrownSeries(rawSeries,delta);
     const save: CandidateSave = {...stored,delta,...(crownSeries ? {crownSeries} : {})};
     if (!validWorldJournal(save,Boolean(allowVisionLongTerm))) return null;
+    if(taskMarked&&(!taskPPWorldValid(save as import("../incrementalV02/extension").IncSave)||result?.source!=='live'&&save.delta.archive?.taskPPV1?.receipts.at(-1)?.seq===delta.matchSeq))return null;
     const rankedMarked=Object.hasOwn(save,'rankedWorldV1'),ranked=save.rankedWorldV1;
     if(rankedMarked){
       const evidence=worldEvidence(save);
@@ -785,7 +797,8 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
         (save.earth !== undefined && (!save.rpg || !save.earth || typeof save.earth.id !== 'string' || !save.earth.id.startsWith(save.identity + ':earth:') ||
           save.rpg.claimedTraining.includes(save.earth.id) || !Number.isSafeInteger(save.earth.remaining) ||
           save.earth.remaining < 1 || save.earth.remaining > 60000))) return null;
-    if(save.rpg?.rebuildReceiptV1&&(!allowRebuild&&!allowVisionLongTerm||delta.cleared<FRONTIERS.length))return null;
+    if(save.rpg?.rebuildReceiptV1&&(!allowRebuild&&!allowVisionLongTerm||delta.cleared<(taskMarked?1:FRONTIERS.length)))return null;
+    if(taskMarked&&(Boolean(save.rpg?.rebuildReceiptV1)!==(delta.archive?.freeRespecAtV1!==undefined)||save.rpg?.rebuildReceiptV1?.paidCents))return null;
     if(allowClubRevisit&&!validClubRevisitWins(save.clubRevisitWins,delta,save.rpg?.earnedSets,result?.source==='live'?result.record:undefined))return null;
     if (allowDevelopment && save.rpg) {
       const crowned=delta.cleared>=FRONTIERS.length;

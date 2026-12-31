@@ -120,3 +120,17 @@ it('allows the profile owner to move the single earned XP cadence into its ident
  expect(html).toContain('wx-playing-profile-power');
  expect(html).toContain('Arena Quick uses the base column');
 });
+
+it('V7 uses meaningful independent stat values and keeps the old profile table for older careers', () => {
+  const base = createArchiveCareer(1000, 'sport-stable');
+  const state = {...base,archive:{...base.archive!,rarityPoolV1:7 as const}};
+  const html = renderToStaticMarkup(<AthletePlayingProfile state={state} ranks={{power:3}} ru={false} t={en=>en}/>);
+  expect(html).toContain('data-profile-v7="true"');
+  expect(html).toMatch(/wx-playing-profile-power".*?<dt>Base<\/dt><dd>4<\/dd>.*?<dt>Ranks<\/dt><dd>\+3<\/dd>.*?<dt>Gear points<\/dt><dd>\+0<\/dd>/);
+  expect(html).toContain('Shot speed');
+  expect(html).toContain('Move &amp; reach');
+  expect(html).toContain('Shot accuracy');
+  expect(html).toContain('Trains separately');
+  expect(html).toContain('Only your base athlete stats unlock techniques');
+  expect(html).not.toContain('<table');
+});

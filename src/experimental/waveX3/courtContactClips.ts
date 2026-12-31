@@ -82,7 +82,7 @@ function earnedTechniqueClips(points:readonly Pick<LivePoint,'events'>[],setup?:
       found[applied.kind]={kind:applied.kind,technique:applied.id,point:i+1,steps:steps.slice(start,final+1),focus:contact-start,terminal};
     }
   }
-  return (['rush','angle','drive','finish','counter'] as const).map(kind=>found[kind]).filter((clip):clip is CourtContactClip=>clip!==undefined);
+  return (['rush','angle','drive','finish','counter','reset','patient'] as const).map(kind=>found[kind]).filter((clip):clip is CourtContactClip=>clip!==undefined);
 }
 
 // Select the clips before asking for position samples, never a trajectory.

@@ -731,7 +731,7 @@ export function WaveX2Athlete({
   const clubPosterStyle = { '--club-poster-bg': `url("/assets/career-art/stages/stage-club-${Math.min(3,state.cleared)}.webp")` } as CSSProperties;
   const posterExtra = <>{talentWorkbench && subTabs.includes('talents') && tab!=='talents' && <button type="button" className="x2-btn is-quiet" data-testid="r9-profile-techniques" onClick={()=>{closeSheets();onTab('talents');}}>Manage techniques</button>}
     {displayNameEditor && <details className="r8-fold"><summary>Name &amp; appearance</summary>{displayNameEditor}</details>}
-    {playingProfile(true)}</>;
+    {state.archive?.rarityPoolV1 !== 7 && playingProfile(true)}</>;
   const posterProfile = noirDevelop && playingRpg && (training || athleteProfileCard) ? <div className="cn-club-profile">
     <section className="cn-profile-poster" data-testid="cn-profile-poster" style={clubPosterStyle}>
       <HeroFace full alt="" className="cn-profile-poster-face" width={160} height={160}/>
@@ -747,6 +747,7 @@ export function WaveX2Athlete({
       else if(tab!=='training')onTab('training');
     }}>{freeSp>0 && progressionPanel ? `Review ${freeSp} skill ${freeSp===1?'point':'points'}` : 'Back to training'}</button>
     {playingRpg.techniqueProfileV1==='ordinary-techniques-v1' ? <AthleteSpecializationCard rpg={playingRpg} delta={state} ru={false} t={t} poster posterDetails={posterExtra}/> : <details className="r8-fold"><summary>Profile details</summary>{posterExtra}</details>}
+    {state.archive?.rarityPoolV1 === 7 && playingProfile(true)}
   </div> : undefined;
   const profileTool = () => (athleteProfileCard || training) && <Tool id="cw-tool-profile" label="Profile" title="Athlete profile" icon={IdCard}><NoirDevelopment.Provider value={noirDevelop}>{posterProfile ?? <>{trainingIdentity}{athleteProfileCard}</>}</NoirDevelopment.Provider></Tool>;
   const unfoldContext = (node: HTMLDetailsElement) => {
@@ -2278,8 +2279,8 @@ export function WaveX2Athlete({
             <Tool id="cw-tool-elements" label="Mastery" title="Mastery training" icon={Sparkles}><NoirDevelopment.Provider value={true}>{elementTraining}</NoirDevelopment.Provider></Tool>}
           {training && door('goals') && <Tool id="cw-tool-goals" label="Goals" title="Training goals and plans" icon={ClipboardList}>{noirDevelop ? <div className="r8-goals-sheet">
             {state.development?.home && <p role="status" className="r8-kicker" data-testid="r8-active-drill">{state.development.home.axis} drill · {state.development.home.paused ? 'paused' : 'in progress'}</p>}
-            {plan && <details className="r8-fold" open={careerPlanLabel ? true : undefined} onToggle={event=>{if(event.target===event.currentTarget)unfoldContext(event.currentTarget);}}>
-              <summary data-testid="r8-change-plan">{careerPlanLabel ? <>Training plan · <span>{careerPlanLabel}</span></> : "Choose training focus"}</summary><div><NoirDevelopment.Provider value={true}>{plan}</NoirDevelopment.Provider></div></details>}
+            {plan && (!careerPlanLabel && state.archive?.rarityPoolV1 === 7 ? <NoirDevelopment.Provider value={true}>{plan}</NoirDevelopment.Provider> : <details className="r8-fold" open={careerPlanLabel ? true : undefined} onToggle={event=>{if(event.target===event.currentTarget)unfoldContext(event.currentTarget);}}>
+              <summary data-testid="r8-change-plan">{careerPlanLabel ? <>Training plan · <span>{careerPlanLabel}</span></> : "Choose training focus"}</summary><div><NoirDevelopment.Provider value={true}>{plan}</NoirDevelopment.Provider></div></details>)}
             {!careerPlanLabel && journey}{careerPlanLabel && journey && <details className="r8-fold"><summary>Other career goals</summary>{journey}</details>}
           </div> : <>{trainingContext}{courtNoir && !elementFirst && elementTraining && <details className="cn-athlete-fold"><summary data-testid="cw-tool-elements"><Flame size={19} aria-hidden="true" />Element training</summary><div>{elementTraining}</div></details>}</>}</Tool>}
           {door('profile') && profileTool()}
