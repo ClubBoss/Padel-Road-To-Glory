@@ -8,8 +8,8 @@ import type { LoadedSetup } from '../livePractice/careerSetup';
 
 const LivePractice = piece(() => import('../livePractice/LivePractice').then(module => ({default:module.LivePractice})));
 
-export function OwnWarmupDialog({ loaded, locale, close, partnerRole, contactDrill, cancel, notice, returnTo, onShotStar, shotStar }: {
-  loaded: LoadedSetup; locale: 'en' | 'ru'; close: () => void; onShotStar?: () => void; shotStar?: boolean; cancel?: () => void; notice?: string; returnTo?: 'racket-choice' | 'partner-choice';
+export function OwnWarmupDialog({ loaded, locale, close, partnerRole, contactDrill, cancel, notice, returnTo, onShotStar, shotStar, shotPlay }: {
+  loaded: LoadedSetup; locale: 'en' | 'ru'; close: () => void; onShotStar?: () => void; shotStar?: boolean; shotPlay?:{rival:string;start:()=>void}; cancel?: () => void; notice?: string; returnTo?: 'racket-choice' | 'partner-choice';
 } & ({partnerRole?: PartnerWarmupRole; contactDrill?: never} | {partnerRole?: never; contactDrill: 'glass' | 'volley' | 'lob' | 'smash'})) {
   const dialog = useRef<HTMLDialogElement>(null);
   const ru = locale === 'ru';
@@ -19,6 +19,9 @@ export function OwnWarmupDialog({ loaded, locale, close, partnerRole, contactDri
   const partnerName=partnerWarmupName(loaded.setup.partnerId,ru);
   // The court binds onBack once when mounted; forward it to the latest guard.
   const onBack = useRef(close);
+  const playRef=useRef(shotPlay);
+  const playOnce=useRef(false);
+  useLayoutEffect(()=>{playRef.current=shotPlay;},[shotPlay]);
   useLayoutEffect(() => { onBack.current = close; }, [close]);
   useLayoutEffect(() => {
     const title = document.title;
@@ -36,7 +39,7 @@ export function OwnWarmupDialog({ loaded, locale, close, partnerRole, contactDri
       <p role="status">{ru ? 'Корт загружается…' : 'Loading practice court…'}</p>
       <button type="button" autoFocus onClick={close}>{returnTo==='racket-choice' ? ru ? 'К выбору ракетки' : 'Back to racket choice' : returnTo==='partner-choice' ? ru?'К выбору напарника':'Back to partner choice' : ru ? 'К подготовке матча' : 'Back to Matchday'}</button>
     </div>}>
-      <LivePractice disposable={{kind:'own-warmup',locale,loaded,...(onShotStar ? {onShotStar, shotStar} : {}),...(contactDrill ? {contactDrill} : {partnerRole}),physical:true,physicalScale:contactDrill && !tuned && !netRush ? PHYSICAL_COORDINATION_SCALE : CONVERGENCE_SCALE,visualMode:'premium-v1',
+      <LivePractice disposable={{kind:'own-warmup',locale,loaded,...(onShotStar ? {onShotStar, shotStar} : {}),...(shotPlay?{shotPlay:{rival:shotPlay.rival,start:()=>{if(playOnce.current||!playRef.current)return;playOnce.current=true;dialog.current?.close();playRef.current.start();}}}:{}),...(contactDrill ? {contactDrill} : {partnerRole}),physical:true,physicalScale:contactDrill && !tuned && !netRush ? PHYSICAL_COORDINATION_SCALE : CONVERGENCE_SCALE,visualMode:'premium-v1',
         onBack:()=>onBack.current(),returnTo,notice:notice ?? (contactDrill ? ru
           ? 'Стандартная подача мяча и тренировочный атлет. Это не повтор очка. Без наград.'
           : 'Standard feed and practice athlete. This is not a replay. No rewards.' : partnerRole ? ru

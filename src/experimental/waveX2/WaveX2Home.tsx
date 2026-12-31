@@ -123,7 +123,7 @@ export function WaveX2Home({
   clubGoalLine,
   crownSeriesResume,
   displayName, athleteKitColor, onEditPlayer,
-  returnPanel, returnEntry = false, returnCue, returnInviteReady = false, recoveryCue, titlePlanAdvice, activeCompetition, competitionEntry, onChooseOpponent,
+  returnPanel, returnEntry = false, returnWorkoutReady = false, returnCue, returnInviteReady = false, recoveryCue, titlePlanAdvice, activeCompetition, competitionEntry, onChooseOpponent,
 }: {
   /** Opens Matchday with this lawful opponent preselected; it never starts the match. */
   onChooseOpponent?: (choice: MatchChoice, keyboard: boolean) => void;
@@ -132,6 +132,7 @@ export function WaveX2Home({
   /** Isolated return TEST: inside the existing household sheet only. */
   returnCue?: ReactNode;
   returnInviteReady?: boolean;
+  /** Verified completed return workout can guide the next development step without another Home row. */ returnWorkoutReady?: boolean;
   /** Existing lawful alternate club pair, shown only after repeated ordinary losses. */
   recoveryCue?: ReactNode;
   titlePlanAdvice?: Extract<Advice,{id:'plan'}>;
@@ -810,8 +811,8 @@ export function WaveX2Home({
       {noir && !compactCase && world?.reward}
       {roomFirst ? <div className="cn-home-secondary">
         {returnEntry&&returnPanel}
-        <button type="button" className="cn-home-actions" data-testid="cn-home-actions" data-attention={firstDoors || noirSpReady || returnInviteReady || Boolean(recoveryCue) || undefined} aria-haspopup="dialog" onClick={() => openSheet(householdSheet.current)}>
-          <House size={19} aria-hidden="true"/><strong>Home activities{recoveryCue ? <em className="cw-return-activity-indicator" data-testid="cw-home-recovery-indicator">Try another pair</em> : returnInviteReady && <em className="cw-return-activity-indicator" data-testid="cw-return-activity-indicator">Rematch ready</em>}</strong>
+        <button type="button" className="cn-home-actions" data-testid="cn-home-actions" data-attention={firstDoors || noirSpReady || returnInviteReady || returnWorkoutReady || Boolean(recoveryCue) || undefined} aria-haspopup="dialog" onClick={() => openSheet(householdSheet.current)}>
+          <House size={19} aria-hidden="true"/><strong>Home activities{recoveryCue ? <em className="cw-return-activity-indicator" data-testid="cw-home-recovery-indicator">Try another pair</em> : returnInviteReady ? <em className="cw-return-activity-indicator" data-testid="cw-return-activity-indicator">Rematch ready</em> : returnWorkoutReady && <em className="cw-return-activity-indicator" data-testid="cw-return-workout-indicator">Workout complete</em>}</strong>
           {noirCollect && world ? <small className="cn-home-work-context">Work · {formatCashCents(world.bankCents)} ready</small>
             : firstDoors ? <small>{doorsLabel}</small>
             : noirSpReady ? <small>Skill point ready</small> : world?.living?.hint ? <small>{world.living.hint}</small> : null}
@@ -821,10 +822,11 @@ export function WaveX2Home({
         <Sheet ref={householdSheet} id="cn-home-activities-sheet" title="Home activities">
           {recoveryCue}
           {returnCue}
+          {returnWorkoutReady&&!returnEntry&&returnPanel}
           {/* A step that leads elsewhere leaves this sheet too, so the room is there when the player comes back. */}
           {world?.ready && <div onClick={e => { if ((e.target as Element).closest('.lh-goal,#lh-ready-sheet [data-testid^="lh-"]')) leaveHousehold(); }}>{world.ready}</div>}
           {householdRail}
-          <details className="cn-home-recent"><summary><History size={17} aria-hidden="true"/>Recent activity</summary>{!returnEntry&&returnPanel}
+          <details className="cn-home-recent"><summary><History size={17} aria-hidden="true"/>Recent activity</summary>{!returnEntry&&!returnWorkoutReady&&returnPanel}
             {/* The chapter sheet is mounted inside this sheet. Keep its parent open while the child is modal; closing the ancestor hides the chapter. */}
             <div>{world?.story}</div>
           </details>

@@ -494,7 +494,7 @@ export type StandaloneClubExhibition = ExhibitionPresentation
   & { [K in Exclude<keyof DisposableLiveSet, keyof ExhibitionPresentation | 'kind'>]?: never };
 
 export type StandaloneOwnWarmup = ExhibitionPresentation
-  & { kind: 'own-warmup'; locale: 'en' | 'ru'; /** A shot drill: shown by the player's own hands it earns the star once. Nothing of the career changes. */ onShotStar?: () => void; shotStar?: boolean; returnTo?: 'racket-choice' | 'partner-choice' }
+  & { kind: 'own-warmup'; locale: 'en' | 'ru'; /** A shot drill: shown by the player's own hands it earns the star once. Nothing of the career changes. */ onShotStar?: () => void; shotStar?: boolean; shotPlay?:{rival:string;start:()=>void}; returnTo?: 'racket-choice' | 'partner-choice' }
   & ({partnerRole?: PartnerWarmupRole; contactDrill?: never} | {partnerRole?: never; contactDrill: 'glass' | 'volley' | 'lob' | 'smash'})
   & { [K in Exclude<keyof DisposableLiveSet, keyof ExhibitionPresentation | 'kind'>]?: never };
 
@@ -2603,7 +2603,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             </a>
           </> : shotDrill && skill && hud.rehearsalContact ? <ShotDrillResult drill={shotDrill}
             star={shotAttempt.earned} previouslyLearned={shotAttempt.previouslyLearned} contact={hud.rehearsalContact} made={skill.made} firstContact={hud.firstPracticeContact} placement={hud.firstPracticePlacement}
-            won={hud.result.winner==='near'} reason={hud.result.reason} onAgain={() => controls.current?.start(hud.scenario)} onBack={() => controls.current?.back()} /> : skill && hud.rehearsalContact ? <>
+            won={hud.result.winner==='near'} reason={hud.result.reason} onAgain={() => controls.current?.start(hud.scenario)} onBack={() => controls.current?.back()} play={personalWarmup?disposable.shotPlay:undefined} /> : skill && hud.rehearsalContact ? <>
             <strong data-testid="rehearsal-contact">
               {hud.rehearsalContact === 'no-contact' ? translated('Alex did not hit the ball', 'Алекс не коснулся мяча')
                 : hud.rehearsalContact === 'missed' ? translated('Alex’s first shot missed the drill objective', 'Первый удар Алекса не соответствовал заданию')

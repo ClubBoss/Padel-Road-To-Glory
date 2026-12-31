@@ -3,6 +3,7 @@ import { useRef, type ReactNode } from 'react';
 import { Sheet, openSheet } from '../careerWorld/Sheet';
 import { formatCashCents } from '../../core/economy/ledger';
 import '../careerWorld/careerWorld.css';
+import './returnWorkout.css';
 import type { HorizonGoal } from './careerHorizonPlan';
 import { awayLabel, type ReturnLine } from './returnSummary';
 import type { T } from './waveX2Model';
@@ -18,7 +19,7 @@ export function ReturnSummaryCard({ awayMs, lines, collectable, onCollect, next,
   /** English room-first Home: voluntary entry, never automatically opens or collects. */ dedicated?: boolean;
   /** Career World: the partner's first words after hours away. They lead back to the court, so the other goal steps aside. */ word?: ReactNode;
   awayMs: number; lines: readonly ReturnLine[]; collectable: number; onCollect?: () => void;
-  next?: HorizonGoal; onNext?: (keyboard: boolean) => void; onPlay?: (keyboard: boolean) => void; onRepeat?: { label: string; run: () => void }; onClose: () => void; t: T; ru: boolean; disabled?: boolean;
+  next?: HorizonGoal; onNext?: (keyboard: boolean) => void; onPlay?: (keyboard: boolean) => void; onRepeat?: { label: string; detail?: string; run: () => void }; onClose: () => void; t: T; ru: boolean; disabled?: boolean;
 }) {
   const [en, rus] = awayLabel(awayMs), sheet=useRef<HTMLDialogElement>(null);
   if (dedicated && !ru) {
@@ -75,8 +76,8 @@ export function ReturnSummaryCard({ awayMs, lines, collectable, onCollect, next,
         {nextAction && onNext && <button type="button" className="cw-return-next" data-testid="return-summary-go" disabled={disabled} onClick={event => onNext(event.detail === 0)}>
           <span>{ru ? nextAction.title[1] : nextAction.title[0]}</span><ChevronRight size={15} aria-hidden="true" />
         </button>}
-        {!nextAction && onRepeat && <button type="button" className="cw-return-next" data-testid="return-summary-repeat" disabled={disabled} onClick={onRepeat.run}>
-          <RotateCcw size={14} aria-hidden="true" /><span>{onRepeat.label}</span>
+        {!nextAction && onRepeat && <button type="button" className="cw-return-next" data-testid="return-summary-repeat" data-workout={onRepeat.detail?true:undefined} disabled={disabled} onClick={onRepeat.run}>
+          <RotateCcw size={14} aria-hidden="true" /><span>{onRepeat.label}{onRepeat.detail&&<small>{onRepeat.detail}</small>}</span>
         </button>}
       </div>}
       {otherFacts.length > 0 && <details className="cw-return-more" data-testid="return-summary-more">

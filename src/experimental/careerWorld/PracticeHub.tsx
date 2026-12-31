@@ -1,10 +1,11 @@
 import { Star, Timer } from 'lucide-react';
 import type { ReactNode, Ref } from 'react';
-import { SHOT_NAME, type ShotDrill } from '../livePractice/ShotDrillResult';
+import { SHOT_CUE, SHOT_NAME, type ShotDrill } from '../livePractice/ShotDrillResult';
 import { pairFace } from './pairFace';
 import { Sheet } from './Sheet';
 import { SHOT_DRILLS } from './shotStars';
 import './practiceHub.css';
+import type { PracticeTransferReview } from './practiceTransfer';
 
 /** The court from the side: glass on the left, the net in the middle, the way of the ball in gold and the hit as a dot. */
 const PATH: Readonly<Record<ShotDrill, readonly [way: string, x: number, y: number]>> = {
@@ -19,9 +20,9 @@ export function ShotDrawing({ drill }: { drill: ShotDrill }) {
 }
 export type FriendlyPair = Readonly<{ club: number; rival: string; style: string }>;
 /** Everything that is played for nothing but the game itself: one sheet, one tap to the court. */
-export function PracticeHub({ ref, general, stars, pairs, recommended, onShot, onPair }: {
+export function PracticeHub({ ref, general, stars, pairs, recommended, onShot, onPair, transfer }: {
   ref?: Ref<HTMLDialogElement>; /** The free rally of half a minute. */ general?: () => void; stars: readonly ShotDrill[]; pairs: readonly FriendlyPair[];
-  recommended?: ShotDrill;
+  recommended?: ShotDrill; transfer?:PracticeTransferReview;
   onShot: (drill: ShotDrill) => void; onPair?: (pair: FriendlyPair, opener: HTMLButtonElement, keyboard: boolean) => void;
 }) {
   const close = (act: () => void) => (e: { currentTarget: HTMLElement }) => { e.currentTarget.closest('dialog')?.close(); act(); };
@@ -35,7 +36,8 @@ export function PracticeHub({ ref, general, stars, pairs, recommended, onShot, o
     <div className="ph-body">
       <section aria-label="Shots"><h3>Shots<small>{stars.length ? `${stars.length} of ${SHOT_DRILLS.length} learned` : 'Show it once for a star'}</small></h3>
         <div className="ph-shots">{SHOT_DRILLS.map(drill => { const has = stars.includes(drill); return <button type="button" key={drill} data-testid={`ph-shot-${drill}`} data-star={has || undefined} data-recommended={drill === recommended || undefined}
-          aria-label={`${SHOT_NAME[drill]}${has ? ', learned' : ''}${drill === recommended ? ', suggested for this pair' : ''}`} onClick={close(() => onShot(drill))}>{drill === recommended && <small className="ph-recommended">For this pair</small>}<ShotDrawing drill={drill} /><strong>{SHOT_NAME[drill]}</strong><Star size={16} aria-hidden="true" /></button>; })}</div></section>
+          aria-label={`${SHOT_NAME[drill]}${has ? ', learned' : ''}${drill === recommended ? ', suggested for this pair' : ''}`} onClick={close(() => onShot(drill))}>{drill === recommended && <small className="ph-recommended">For this pair</small>}<ShotDrawing drill={drill} /><strong>{SHOT_NAME[drill]}</strong><span className="ph-shot-cue">{SHOT_CUE[drill]}</span><Star size={16} aria-hidden="true" /></button>; })}</div></section>
+      {transfer?.uses.length ? <section className="ph-transfer" aria-label="Verified shots in the last Live set" data-testid="ph-transfer"><h3>On the court<small>vs {transfer.rival}</small></h3>{transfer.uses.map(use=><div key={use.drill} data-testid={`ph-used-${use.drill}`}><strong>{SHOT_NAME[use.drill]} · {use.kph} km/h</strong><small>{use.afterPractice?'Used after practice':'Last Live set'} · {use.flight==='bounce'?'landed':'rival returned'}{use.pointWon?' · point won':''}</small></div>)}</section>:null}
       {general && <button type="button" className="ph-general" data-testid="ph-general" onClick={close(general)}><Timer size={18} aria-hidden="true" /><strong>Free rally</strong><small>30 s</small></button>}
       {rows}
     </div>

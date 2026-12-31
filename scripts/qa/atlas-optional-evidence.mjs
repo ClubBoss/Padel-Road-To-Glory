@@ -95,7 +95,7 @@ async function shots(page,before,photo){
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[origin]});
   await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{...origin,x:origin.x+delta.x,y:origin.y+delta.y}]});
   await ended.waitFor({timeout:40000});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();
-  await id('shot-star-'+drill).waitFor();assert.equal(await stage.locator('.shot-drill-actions').getAttribute('data-primary'),'back');
+  await id('shot-star-'+drill).waitFor();assert.equal(await stage.locator('.shot-drill-actions').getAttribute('data-primary'),await id('shot-drill-play').isVisible()?'play':'back');if(await id('shot-drill-play').isVisible())await geometry(id('shot-drill-play'));
   const manual={contact:await id('rehearsal-contact').innerText(),point:await id('rehearsal-point-outcome').innerText(),star:await id('shot-star-'+drill).innerText(),again:await geometry(id('academy-skill-repeat')),back:await geometry(id('shot-drill-back')),gesture:delta,aimSide:left?'left':'right'};
   await photo(drill+'-manual');await id('shot-drill-back').tap();await id('wx-own-warmup-dialog').waitFor({state:'hidden'});await id('wx-selected-rival-name').waitFor();
   assert.equal((await id('wx-selected-rival-name').innerText()).trim(),rival);assert.equal(await id('wx-play-now').innerText(),play);assert(await id('wx-play-now').isEnabled());assert.deepEqual(protect(await snapshot(page)),before);

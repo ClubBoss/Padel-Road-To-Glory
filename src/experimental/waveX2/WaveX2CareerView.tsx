@@ -277,6 +277,7 @@ import { HomeShop, RoomThings } from '../careerWorld/OffCourt';
 import { thingsOpen } from '../careerWorld/life';
 import { NextTimeLine, nextTimeOf } from '../careerWorld/nextTime';
 import { openSavedHomePlan, SavingChip, savingFor } from '../careerWorld/saving';
+import { returnWorkoutOf } from './returnWorkout';
 import { HomeArchiveFold, HomeLifeSection, HomeReturnSummary, useReturnSummary } from './HomeLifeSection';
 import type { HorizonRoutes } from './CareerHorizonCard';
 import { UNIFIED_A633_FLAG, unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
@@ -2033,6 +2034,7 @@ export function WaveX2CareerView({
     ? { axis: livingReady.weakest, target: livingReady.ask.body, title: livingReadyTitle } : undefined;
   const livingGearReq = livingReady && livingReadyTitle ? { title: livingReadyTitle, need: livingReady.ask.gear } : undefined;
   const courtNoir = world && unifiedLife && visualPilot;
+  const returnWorkout = courtNoir&&!ru&&homeLife&&!livingBusy&&!disabled&&!pendingPlay&&!onReopen&&!problemText&&homeInc ? returnWorkoutOf(state, homeInc, returning.summary, livingReady||undefined) : undefined;
   const titleContinuityFact = courtNoir && !ru && !worldBlocked && !modal && !competitionActive && !crownSeries?.book?.active &&
     !preparedDevelopment && liveRecord && liveRecord.slot===`${state.athlete.createdAtMs}:delta:${state.matchSeq}` &&
     liveRecord.setup.frontierIndex===state.cleared && !liveRecord.setup.bo3Leg &&
@@ -3235,9 +3237,10 @@ export function WaveX2CareerView({
             returnCue={returnCue}
             returnInviteReady={Boolean(returnCue && returnEligible && returnLoss?.rival!==homePrimary?.rivalName)}
             recoveryCue={recoveryCue} titlePlanAdvice={homeTitlePlan}
+            returnWorkoutReady={Boolean(returnWorkout)}
             returnEntry={courtNoir&&!ru&&!living2&&Boolean(incremental?.inc.world)}
             returnPanel={homeLife && incremental && !state.draft && !tourShut ? <HomeReturnSummary courtNoir={courtNoir} roomEntry={courtNoir&&!ru&&!living2&&Boolean(incremental.inc.world)} rival={homeRival} cups={reputationCups} state={state} rpg={convergence?.rpg}
-              inc={homeInc!} act={incremental.act} returning={returning} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} t={t} ru={ru}
+              inc={homeInc!} act={incremental.act} returning={returning} workout={returnWorkout} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} t={t} ru={ru}
               disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} /> : undefined}
             clubhouse={clubhouse}
             premium2={premium2}
