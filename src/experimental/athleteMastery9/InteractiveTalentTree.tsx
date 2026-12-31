@@ -33,6 +33,7 @@ import './noirDevelopment.css';
 import { TechniqueCourt } from '../careerWorld/CourtEffect';
 import { careerWorldPage } from '../careerWorld/flag';
 import { AXIS_WORD, techniqueStand, useBodyLevels } from '../livingHome/body';
+import { ENDURANCE_RANKS } from '../livingHome/rules';
 import { closeSheets } from '../careerWorld/Sheet';
 import { unifiedAlphaEnabled } from './techniqueMasteryFlag';
 import { bringTool, MoreTools, Tool } from '../careerWorld/Tool';
@@ -340,7 +341,7 @@ export function InteractiveTalentTree({
             <div className="am9-pv-requirements" aria-label={t('Requirements','Условия')}>
               {info.requirements.map(([axis, rank], index) => <span key={axis} data-met={permanentRank(rpg, axis) >= rank || undefined}>
                 {permanentRank(rpg, axis) >= rank && <Check size={12} aria-hidden="true" />}
-                {courtScenes ? permanentRank(rpg, axis) >= rank ? `${STAT_NAMES[axis][0]} rank ${rank}` : `${STAT_NAMES[axis][0]} rank ${rank} · ${permanentRank(rpg, axis)}/${rank}` : info.stats[index]}
+                {courtScenes ? <><i className="am9-rank-star" aria-hidden="true">★</i>{permanentRank(rpg, axis) >= rank ? `${STAT_NAMES[axis][0]} rank ${rank}` : `${STAT_NAMES[axis][0]} rank ${rank} · ${permanentRank(rpg, axis)}/${rank}`}</> : info.stats[index]}
               </span>)}
               {!witness && <span><Lock size={12} aria-hidden="true"/>{t('Finish 1 ordinary Live set','Завершите 1 обычный Live-сет')}</span>}
             </div>
@@ -356,7 +357,10 @@ export function InteractiveTalentTree({
                 ? 'Ranks met — finish 1 set on Matchday to unlock learning.'
                 : !witness
                   ? 'Play 1 Live set on Matchday and build permanent ranks to unlock.'
-                  : 'Build permanent ranks via Training or skill points (gear does not qualify).';
+                  // Home drills raise levels, not ★; only Living Endurance training opens ★ by itself.
+                  : body && missingRanks.some(([axis]) => axis === 'endurance')
+                    ? `Endurance ★ comes from skipping rope (Lv ${ENDURANCE_RANKS.join(' and ')}) or a skill point. Gear never counts.`
+                    : '★ comes from skill points and late Mastery sessions. Training levels and gear never count.';
               return <p className="cn-talent-next-step" data-testid="cn-talent-next-step">
                 <Sparkles size={13} aria-hidden="true" /><span>{tip}</span>
               </p>;
