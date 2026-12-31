@@ -116,6 +116,14 @@ describe('Match -> Result -> Reward -> Next Match UX wave invariants', () => {
     expect(css).toMatch(/\.pv-home-objective > \.cr-pips\.cr-plain\[data-open\]\s*\{[^}]*position: static;[^}]*order: -1;[^}]*translate: none;/);
   });
 
+  it('gives a diagnosed, still-open title defeat the same compact upper receipt as an ordinary loss', () => {
+    const css = readFileSync(new URL('../careerWorld/screensPolish.css', import.meta.url), 'utf8');
+    const scoped = '.is-defeat:is([data-receipt-adaptive], :where(:has(.cr-road[data-open][data-lost]):has(.living-result-earned-development:not([data-title-recovery]) > [data-testid="result-development"]))):has(.cw-loss > :is([data-testid="cw-loss-drill"], [data-testid="cw-loss-practice"]))';
+    for (const part of ['.living-result-main', '.living-result-scorecard', '.living-result-top', '.living-result-board', '.cw-loss > .cw-loss-diagnosis']) {
+      expect(css).toContain(scoped + ' ' + part + ' {');
+    }
+  });
+
   it('Court Noir Result uses a real painted matchday venue backdrop element and de-boxed hierarchy', () => {
     const css = readFileSync(new URL('../careerWorld/courtNoirResult.css', import.meta.url), 'utf8');
     expect(css).toContain('> .cn-result-venue-art');
