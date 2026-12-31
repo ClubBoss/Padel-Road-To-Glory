@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { releaseHeaders } from './release-headers.mjs';
+import { UNSHOWN } from './release-page.mjs';
 
 /** Older screens that the release never shows; their code and art stay out of the offline copy. */
 const OLD = /\/(DeltaView|WaveXCareerView|AthleteEquipmentPreview)\.tsx$/;
@@ -40,6 +41,8 @@ export function offlineList(bundle, html, publicDir) {
   const entry = Object.values(bundle).find(item => item.type === 'chunk' && item.isEntry).fileName;
   const names = reach(bundle, [entry], true), css = cssOf(bundle, names);
   const text = [...names.map(name => bundle[name].code), ...css.map(name => String(bundle[name].source))].join('\n');
+  const missing = UNSHOWN.find(folder => text.includes(`assets/${folder}/`));
+  if (missing) throw new Error(`Release build: a screen asks for assets/${missing}/, which the package leaves out`);
   const core = { '/': mark(html) }, rest = {};
   for (const name of [...names, ...css]) core['/' + name] = mark(bundle[name].code ?? bundle[name].source);
   for (const item of Object.values(bundle)) {

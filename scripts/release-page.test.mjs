@@ -73,3 +73,8 @@ test('return streak TEST is explicit loopback only and cannot displace remembere
  }
  expect(new URLSearchParams(open('http://127.0.0.1/',{career:'living'}).page.search).get('livingHomeV1')).toBe('1');
 });
+test('the player page never carries the mark that asks for the double-size item pictures left out of the package', () => {
+  for (const path of ['', '?lang=ru', '?career=living', '?sportfirst=bplus-sport-premium-racket']) {
+    expect(open('https://game.example/' + path).page.search).not.toContain('sportfirst');
+  }
+});

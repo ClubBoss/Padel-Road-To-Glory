@@ -39,6 +39,8 @@ self.addEventListener('message', event => {
   // A finished newer build takes over when a page has just opened and no other tab still runs the old one (src/release.tsx).
   if (event.data === 'padel-switch') event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     .then(tabs => tabs.length > 1 ? event.source.postMessage('padel-stay') : self.skipWaiting()));
+  // Pictures the page showed before this copy could see them (the first visit). The browser still holds them.
+  if (Array.isArray(event.data?.keep)) event.waitUntil(fill(event.data.keep.filter(path => Object.hasOwn(marks, path)), 2).catch(() => undefined));
   if (event.data === 'padel-fill') event.waitUntil(fill(Object.keys(LIST.rest), 2).catch(() => undefined));
 });
 

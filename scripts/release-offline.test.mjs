@@ -30,7 +30,7 @@ test('the offline copy holds the reachable game and leaves the older screens out
 });
 
 /** The worker with a tiny in-memory phone: caches, network and tabs. */
-function worker({ rev, files, stores = new Map(), net, tabs = 1 }) {
+function worker({ rev, files, rest = {}, stores = new Map(), net, tabs = 1 }) {
   const on = {}, said = [];
   const store = name => {
     if (!stores.has(name)) stores.set(name, new Map());
@@ -38,7 +38,7 @@ function worker({ rev, files, stores = new Map(), net, tabs = 1 }) {
     return { match: async key => map.get(key)?.clone(), put: async (key, answer) => { map.set(key, answer); } };
   };
   const self = {
-    __PADEL_LIST__: { rev, core: files, rest: {} }, location: { origin: 'https://g' }, addEventListener: (name, run) => { on[name] = run; },
+    __PADEL_LIST__: { rev, core: files, rest }, location: { origin: 'https://g' }, addEventListener: (name, run) => { on[name] = run; },
     skipWaiting: () => said.push('switch'), clients: { claim() {}, matchAll: async () => Array(tabs).fill(0) },
   };
   runInNewContext(readFileSync('scripts/release-worker.js', 'utf8'), {
@@ -72,4 +72,14 @@ test('a new build waits while another tab still plays the old one', async () => 
   await busy.run('message', { data: 'padel-switch', source });
   await free.run('message', { data: 'padel-switch', source });
   expect([busy.said, free.said]).toEqual([['padel-stay'], ['switch']]);
+});
+test('pictures the page already showed are kept, and nothing outside the list is', async () => {
+  const phone = worker({ rev: 'a', files: { '/': '1' }, net, rest: { '/assets/face.webp': '1' } });
+  await phone.run('message', { data: { keep: ['/assets/face.webp', '/sw.js', '/assets/unknown.webp', 'constructor'] } });
+  expect(phone.said).toEqual(['/assets/face.webp']);
+  expect([...phone.stores.get('padel-release-a').keys()]).toEqual(['/assets/face.webp?mark=1']);
+});
+test('a screen that asks for art left out of the package stops the build', () => {
+  const asking = { ...bundle, 'assets/l.js': chunk('assets/l.js', 'LivePractice.tsx', [], [], '"/assets/w13/pro-shop.png"') };
+  expect(() => offlineList(asking, '<html>', 'public')).toThrow('assets/w13/');
 });

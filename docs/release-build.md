@@ -13,8 +13,10 @@
   manifest is written at build time. `og:image` is a root path; some networks want the full address, so set it once the host is known.
 - **Without a connection.** `scripts/release-offline.mjs` lists the files of the build and writes `sw.js` (source: `release-worker.js`). Five seconds
   after opening, the phone starts keeping the page, all code and the ordinary court; twenty seconds after opening, the remaining art (skipped when the phone saves data).
-  Large spare art is left out. A new build is fetched beside the old one, only changed files, and starts at the next opening unless another
+  Pictures already on screen are kept as soon as the copy starts, also with data saving. Large spare art is left out. A new build is fetched beside the old one, only changed files, and starts at the next opening unless another
   tab still plays the old one. Saves are not part of this copy. To switch it off, publish an `sw.js` that calls `registration.unregister()`.
+- **Left out of the package.** Art that only the older screens draw (`UNSHOWN` in `release-page.mjs`) and the double-size item
+  pictures of those screens. The build stops if a reachable screen starts naming one of those folders.
 - **First load.** The page asks for the first screen's code and styles at once instead of step by step (`preloadTags`).
 - **Host.** Any static host over HTTPS with `index.html` at the root. No server, account or key.
   `_headers` (Cloudflare Pages, Netlify) lets browsers keep content-named files and sets the security headers;
