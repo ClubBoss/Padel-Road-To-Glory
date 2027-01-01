@@ -2,7 +2,7 @@
 import { createContext, useContext } from 'react';
 import { Play } from 'lucide-react';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
-import { ROAD_SIZES, ROAD_TITLE_AT, roadDraw, roadNext, roadOpponent, roadRounds, type RoadCareer, type RoadKind, type RoadMark, type RoadSeat } from '../longTerm/preCrownRoad';
+import { ROAD_SIZES, ROAD_TITLE_AT, roadChampionPath, roadDraw, roadNext, roadOpponent, roadRounds, type RoadCareer, type RoadKind, type RoadMark, type RoadSeat } from '../longTerm/preCrownRoad';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import './roadView.css';
 
@@ -36,13 +36,21 @@ function RoadPath({ view, run }: { view: RoadView; run: Run }) {
     {Array.from({ length: roadRounds(run.chapter) }, (_, round) => {
       const block = seats.slice(2 ** round, 2 ** (round + 1));
       const who = round <= now ? roadOpponent(view.career, run, round).name
-        : block.length === 2 ? `${block[0]!.name} or ${block[1]!.name}`
         : run.kind === 'title' && round === roadRounds(run.chapter) - 1 ? FRONTIERS[run.chapter]!.champion.name
+        : block.length === 2 ? `${block[0]!.name} or ${block[1]!.name}`
         : `One of ${block.length} pairs`;
       const state = round < now ? 'won' : round === now ? 'now' : 'later';
       return <li key={round} data-state={state}><small>{roundName(run.chapter, round)}</small><span>{who}</span><b>{state === 'won' ? 'Won' : state === 'now' ? 'Next' : ''}</b></li>;
     })}
   </ol>;
+}
+
+/** Championship only: the champion goes through the other half round by round, beside the player. */
+function ChampionPath({ view, run }: { view: RoadView; run: Run }) {
+  const way = roadChampionPath(view.career, run), now = run.wins.length, champion = FRONTIERS[run.chapter]!.champion.name;
+  const beaten = way.slice(0, now).map(s => s.name).join(', then ');
+  return <p className="rd-champion" data-testid="road-champion">Other half: {champion} {now === 0 ? `play ${way[0]!.name}.`
+    : now < way.length ? `beat ${beaten}. They play ${way[now]!.name} next.` : `beat ${beaten} to reach the final.`}</p>;
 }
 
 function lastLine(view: RoadView) {
@@ -67,9 +75,10 @@ export function RoadTicket() {
       <div className="rd-rival"><X3PairArt name={rival.name} variant="chip" eager className="is-rival" /><strong>{rival.name}<small>{kindOf(rival)}</small></strong></div>
       <button type="button" className="x2-cta is-block" data-testid="road-play" disabled={disabled} onClick={view.play}><Play size={18} aria-hidden="true" /> Play the {roundName(run.chapter, next.mark.round).toLowerCase()}</button>
       <RoadPath view={view} run={run} />
+      {run.kind === 'title' && <ChampionPath view={view} run={run} />}
       <details className="rd-draw"><summary>The draw · {ROAD_SIZES[run.chapter]} pairs</summary>
         <ol data-testid="road-draw">{Array.from({ length: seats!.length / 2 }, (_, i) => <li key={i}>{seats![2 * i]!.name} <i>v</i> {seats![2 * i + 1]!.name}</li>)}</ol>
-        <p>{run.kind === 'title' ? `${FRONTIERS[run.chapter]!.champion.name} wait in the final. Their other games have no scores.` : 'Anyone can be beaten in an Open, the champions too.'}</p>
+        <p>{run.kind === 'title' ? `${FRONTIERS[run.chapter]!.champion.name} go through the other half by the story. Those games have no scores.` : 'Anyone can be beaten in an Open, the champions too.'}</p>
       </details>
     </> : <>
       {lastLine(view)}

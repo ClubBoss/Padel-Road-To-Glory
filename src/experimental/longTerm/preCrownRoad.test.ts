@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { ordinaryRoster } from '../liveSettlement/threePairRoster';
 import { deltaRival, type DeltaState } from '../w19/deltaEngine';
-import { admittedRoadFoe, freshRoad, ROAD_SIZES, ROAD_TITLE_AT, roadChampionAxes, roadDraw, roadEnter, roadForfeit, roadHolds, roadNext, roadOpponent, roadPools,
+import { admittedRoadFoe, freshRoad, ROAD_SIZES, ROAD_TITLE_AT, roadChampionAxes, roadChampionPath, roadDraw, roadEnter, roadForfeit, roadHolds, roadNext, roadOpponent, roadPools,
   roadRounds, roadSettle, roadSurvivor, validRoad, type RoadCareer, type RoadKind, type RoadV1 } from './preCrownRoad';
 
 const career = (identity: number, cleared = 0, road: RoadV1 = freshRoad()): RoadCareer => ({ athlete: { createdAtMs: identity }, cleared, roadV1: road, clubRatingV1: { pairs: 3 } });
@@ -109,6 +109,17 @@ describe('road to the Crown: brackets', () => {
       // The court set and the save's own check ask the same function, with either opening.
       for (const opening of ['w19', 'club'] as const) expect(deltaRival(state, true, opening).axes).toEqual(edged);
       expect(deltaRival({ ...state, roadV1: undefined }, true, 'w19').axes).toEqual(card);
+    }
+  });
+
+  it('the Championship champion has a pair to beat in every round before the final', () => {
+    for (let chapter = 0; chapter < 4; chapter++) for (let i = 0; i < 50; i++) {
+      const c = career(700 + i, chapter), event = { kind: 'title' as const, chapter, edition: 1 };
+      const seats = roadDraw(c, event), half = seats.length / 2, way = roadChampionPath(c, event);
+      expect(way).toHaveLength(roadRounds(chapter) - 1);
+      way.forEach((pair, round) => expect(seats.slice(half + 2 ** round, half + 2 ** (round + 1)).map(s => s.name)).toContain(pair.name));
+      // The same pairs on every look: nothing about the other half is drawn again.
+      expect(roadChampionPath(c, event)).toEqual(way);
     }
   });
 

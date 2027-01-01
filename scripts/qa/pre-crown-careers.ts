@@ -43,7 +43,7 @@ function state(save: IncSave) {
   };
 }
 const club = () => ({ sets: 0, wins: 0, waitingSets: 0, waitingWins: 0, titleSets: 0, titleWins: 0, openEntries: 0, openWon: 0, titleEntries: 0,
-  failed: { open: 0, title: 0 }, champion: [0, 0], final: [0, 0], opponents: new Set<string>(), plans: {} as Record<string, number>, ratingIn: 0, ratingOut: 0,
+  failed: { open: 0, title: 0 }, champion: [0, 0], final: [0, 0], /** Power + agility + control of the pair met, set by set. */ strength: [] as number[], opponents: new Set<string>(), plans: {} as Record<string, number>, ratingIn: 0, ratingOut: 0,
   gateAtSet: 0, start: undefined as ReturnType<typeof state> | undefined, end: undefined as ReturnType<typeof state> | undefined });
 
 async function main() {
@@ -67,6 +67,7 @@ async function main() {
       const row = clubs[mark.chapter]!, kind = mark.kind, rounds = Math.log2(ROAD_SIZES[mark.chapter]!);
       if (!row.start) { row.start = state(save); row.ratingIn = rating; }
       total = n; row.sets++; row.wins += Number(won); row.plans[plan] = (row.plans[plan] ?? 0) + 1; row.opponents.add(setup.rivalName);
+      const far = setup.athletes[2]!.effective; row.strength.push(far.power + far.agility + far.control);
       if (kind === 'open') { row.waitingSets++; row.waitingWins += Number(won); } else { row.titleSets++; row.titleWins += Number(won); }
       if (kind === 'title' && !row.gateAtSet) row.gateAtSet = row.sets;
       if (mark.edition !== event) { event = mark.edition; if (kind === 'open') row.openEntries++; else row.titleEntries++; }

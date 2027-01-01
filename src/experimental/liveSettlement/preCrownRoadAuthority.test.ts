@@ -154,6 +154,9 @@ describe('road to the Crown TEST: bracket events settled on court', () => {
     await act(c, await c.open(), { type: 'road-enter', event: 'open' }, start);
     const first = roadNext((await c.open()).save.delta)!, started = await begin(c, roadSet, start), before = started.save;
     const out = await act(c, started, forfeitOf(started), start);
+    // One surrender is counted once: the same one again changes nothing.
+    expect((await c.writeSnapshot(out, forfeitOf(started), start)).status).not.toBe('applied');
+    expect((await c.open()).save.ratingV1!.log).toHaveLength(1);
     expect(out.save.delta.matchSeq).toBe(before.delta.matchSeq);
     expect(out.save.delta.athlete.economy.cashCents).toBe(before.delta.athlete.economy.cashCents);
     expect(out.save.delta.roadV1).toEqual({ v: 1, entered: 1, opens: 0, held: { open: { chapter: 0, draw: 1 } }, last: { kind: 'open', chapter: 0, edition: 1, wins: [], end: 'forfeit', at: 1 } });

@@ -123,6 +123,15 @@ export function roadOpponent(career: RoadCareer, event: Event, round: number): R
   return roadSurvivor(career, event, seats, 2 ** round, 2 ** round);
 }
 
+/**
+ * The champion's way through a Championship: whom they meet in each round before the final, in step with the player's own
+ * rounds. The champion wins each of these by the story; there is no score.
+ */
+export function roadChampionPath(career: RoadCareer, event: Event): readonly RoadSeat[] {
+  const seats = roadDraw(career, event), half = seats.length / 2;
+  return Array.from({ length: roadRounds(event.chapter) - 1 }, (_, round) => roadSurvivor(career, event, seats, half + 2 ** round, 2 ** round));
+}
+
 /** The next set of the open event, as it is frozen on the prepared match. */
 export function roadNext(career: RoadCareer): { mark: RoadMark; champion: boolean; name: string } | undefined {
   const run = career.roadV1?.active;
