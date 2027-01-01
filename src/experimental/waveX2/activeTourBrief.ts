@@ -11,7 +11,7 @@ export function activeTourBrief(state: DeltaState, selected?: DeltaArenaEvent) {
   for (const event of ordered) {
     if (completed.includes(event)) continue;
     const next = matchIntent(state, { kind: 'cup', event });
-    const plans = deltaTourAllowedPlans(state.tour, event);
+    const plans = deltaTourAllowedPlans(state.tour,event,state.archive?.arenaWinTourTestV1===1);
     if (next?.arenaEvent !== event || !plans.length) continue;
     return { completed, format: tour.format, next: { event, rival: next.rivalName, plans, selected: event === selected } };
   }

@@ -1,3 +1,4 @@
+import { mantelSeenKey } from '../careerWorld/arenaWinTourTest';
 import { Medal } from 'lucide-react';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { DELTA_ARENA_EVENTS, type DeltaState } from '../w19/deltaEngine';
@@ -25,7 +26,6 @@ export function homeMantel(state: DeltaState, cups: Record<CupTier, number> | un
 }
 
 type Seen = Readonly<{ titles: number; medals: string[]; home: number }>;
-const SEEN_KEY = 'padel.cm.mantel-seen.v2';
 /** What arrived since the mantel was last seen: a title, an Arena medal or a home. The first visit only records. */
 export function mantelArrivals(seen: Seen | undefined, now: Seen) {
   if (!seen) return { titles: [] as number[], medals: [] as string[], home: false };
@@ -47,7 +47,7 @@ export function HomeMantel({ state, rpg, inc, t, ru, readOnly = false }: { state
   const cm = useCollectionMastery();
   const now: Seen = { titles: Math.min(state.cleared, FRONTIERS.length), medals: [...(state.arenaMedals ?? [])], home: inc?.tier ?? 0 };
   const key = `${now.titles}|${now.medals.join(',')}|${now.home}`;
-  const seenKey = cm?.variant === 2 && cm.identity ? `${SEEN_KEY}.${cm.identity}` : undefined;
+  const seenKey = cm?.variant === 2 && cm.identity ? mantelSeenKey(cm.identity) : undefined;
   const [arrivals, setArrivals] = useState<ReturnType<typeof mantelArrivals>>();
   useEffect(() => {
     if (!seenKey) { setArrivals(undefined); return; }

@@ -35,6 +35,7 @@ import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { AthleteState, BackgroundId, CourtSide, PrimaryAxes, PrimaryAxisId } from '../../core/types';
 import { recordPairProgress } from '../../core/world/pairHistory';
 import { admittedCallPair, callAxes, hasCallMark, type CallPairV1 } from '../longTerm/callPair';
+import { roadChampionAxes, roadFinalDue, roadNext, roadSettle, type RoadFoe, type RoadMark, type RoadV1 } from '../longTerm/preCrownRoad';
 import { canPrepareClubRevisit, hasClubRevisitMark, veteranRevisitRival, validClubRevisitAxes, type ClubRevisitV1 } from '../road8/clubRevisit';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { INTEGRATED_RPG_V4, INTEGRATED_RPG_V5, type HeroMasteryV1 } from '../livePractice/heroMasteryV1';
@@ -159,10 +160,10 @@ export function deltaTourFeatured(tour: DeltaTourState): { event: DeltaArenaEven
 /** Legal choices must leave a complete assignment for the remaining cups.
  * A player can still play a normal match with any tactic; it just will not
  * count toward Styles if that choice would strand the featured cup. */
-export function deltaTourAllowedPlans(tour: DeltaTourState, event: DeltaArenaEvent): MatchPlan[] {
+export function deltaTourAllowedPlans(tour: DeltaTourState, event: DeltaArenaEvent, winOnly = false): MatchPlan[] {
   const active = tour.active;
   if (!active || active.rounds.some(round => round.event === event)) return [];
-  if (active.format !== 'styles') return [...DELTA_PLANS];
+  if (winOnly || active.format !== 'styles') return [...DELTA_PLANS];
   const featured = deltaTourFeatured(tour);
   const remaining = DELTA_ARENA_EVENTS.filter(cup => cup !== event && !active.rounds.some(round => round.event === cup));
   const available = DELTA_PLANS.filter(plan => !active.rounds.some(round => round.tactic === plan));
@@ -192,6 +193,12 @@ export function cancelDeltaTour(s: DeltaState): DeltaState {
 interface ArenaSet { readonly tactic?: MatchPlan; readonly won: boolean; readonly achieved: (fallback?: DeltaArenaObjectiveVersion) => boolean }
 const arenaSetOf = (e: DeltaEncounter, match: PracticeMatch): ArenaSet => ({ tactic: match.tacticalShift ?? match.plan, won: match.winner === 'player_pair',
   achieved: fallback => Boolean(e.arenaEvent && deltaCupObjective(e.arenaEvent, match, e.arenaObjectiveVersion ?? fallback).achieved) });
+/** The win-only law: a lost, or forfeited, cup set that the open run still needed ends that run. */
+export const tourRunRidesOn = (s: DeltaState, e: Pick<DeltaEncounter, 'arenaEvent' | 'arenaElite'>): boolean =>
+  s.archive?.arenaWinTourTestV1===1 && Boolean(e.arenaEvent && s.tour?.active &&
+    Boolean(s.tour.active.elite)===Boolean(e.arenaElite) && !s.tour.active.rounds.some(r=>r.event===e.arenaEvent));
+/** The tour without its open run: completed tours and their journal stay. */
+export function endedTourRun(tour: DeltaTourState): DeltaTourState { const { active: _, ...history } = tour; return history; }
 function recordDeltaTour(s: DeltaState, e: DeltaEncounter, match: ArenaSet, capture: boolean): DeltaTourState | undefined {
   const tour = s.tour;
   const active = tour?.active;
@@ -199,9 +206,14 @@ function recordDeltaTour(s: DeltaState, e: DeltaEncounter, match: ArenaSet, capt
   const tactic = match.tactic;
   if (!tour || !active || !event || !tactic || !DELTA_PLANS.includes(tactic) ||
       Boolean(active.elite) !== Boolean(e.arenaElite) ||
-      !match.won || active.rounds.some(round => round.event === event)) return tour;
-  if (active.format === 'mastery' && !match.achieved(DELTA_ARENA_OBJECTIVE_VERSION)) return tour;
-  if (active.format === 'styles') {
+      active.rounds.some(round => round.event === event)) return tour;
+  const winOnly = s.archive?.arenaWinTourTestV1===1;
+  if (!match.won) {
+    if (!winOnly) return tour;
+    return endedTourRun(tour);
+  }
+  if (!winOnly && active.format === 'mastery' && !match.achieved(DELTA_ARENA_OBJECTIVE_VERSION)) return tour;
+  if (!winOnly && active.format === 'styles') {
     if (!deltaTourAllowedPlans(tour, event).includes(tactic)) return tour;
   }
   const rounds = [...active.rounds, { event, tactic, seq: e.seq }];
@@ -267,7 +279,7 @@ interface DeltaEncounter {
   readonly thirdPairV1?:1;
   readonly worldCourtV1?:WorldCourtProfileV1;
   readonly primeQuickV1?:PrimaryAxes;
-  readonly clubRevisitV1?:ClubRevisitV1; /** Career World TEST: a pair of the world that came for the Crown. */ readonly callV1?:CallPairV1;
+  readonly clubRevisitV1?:ClubRevisitV1; /** Career World TEST: a pair of the world that came for the Crown. */ readonly callV1?:CallPairV1; /** Road to the Crown TEST: the bracket round this set plays. */ readonly roadGameV1?:RoadMark;
   readonly rankedEventV1?:import("../longTerm/rankedEventMark").RankedEventMark;
   readonly premiumJourneyV1?:1|2|3;
   readonly manualServiceCareerV1?:1|2|3|4|5|6;
@@ -313,6 +325,8 @@ export interface DeltaState {
   localWins: number;
   /** New careers only: a win moves toward the title match, a loss takes a little back, an open title match stays open. */
   clubRatingV1?: { points: number; open: boolean; /** Three ordinary pairs in a club instead of two, from the first day of a career. */ pairs?: 3 };
+  /** Road to the Crown TEST: bracket events before the Crown. */
+  roadV1?: RoadV1;
   cleared: number;
   titles: number;
   arenaMedals?: DeltaArenaEvent[];
@@ -401,14 +415,17 @@ export function isPostCrownOrdinaryLiveDraft(career: DeltaState): boolean {
     (hasWorldCourtMark(d)?admittedWorldCourtPair(d,String(s.athlete.createdAtMs)):hasCallMark(d)?postCrownOrdinaryLivePair(s,deltaFrontier(s).ordinaryRivals[0].name)&&admittedCallPair(d,String(s.athlete.createdAtMs)):hasClubRevisitMark(d)?Boolean(d.clubRevisitV1&&canPrepareClubRevisit({...s,draft:null},d.clubRevisitV1.club,d.rivalName)&&validClubRevisitAxes(d,d.rivalAxes)):postCrownOrdinaryLivePair(s, d.rivalName)));
 }
 
-export function deltaRival(s: DeltaState, champion: boolean, opening: DeltaOpening = 'club', arenaEvent?: DeltaArenaEvent, elite = false, ordinaryName?: string, revisitClub?:number,worldCourtV1?:WorldCourtProfileV1,call?:CallPairV1) {
+export function deltaRival(s: DeltaState, champion: boolean, opening: DeltaOpening = 'club', arenaEvent?: DeltaArenaEvent, elite = false, ordinaryName?: string, revisitClub?:number,worldCourtV1?:WorldCourtProfileV1,call?:CallPairV1,foe?:RoadFoe) {
   const f = deltaFrontier(s);
+  if(foe&&!champion)return {name:foe.name,style:foe.style,axes:foe.axes};
   if(call&&!champion)return {name:call.name,style:call.style,axes:callAxes(call.style)};
   if(worldCourtV1&&!champion)return {name:worldCourtV1.name,style:worldCourtV1.style,axes:worldCourtV1.axes};
   const choice = !champion&&s.world?.functional&&ordinaryName ? f.ordinaryRivals.findIndex(r=>r.name===ordinaryName) : -1;
   const slot = choice>=0?choice:s.matchSeq % f.ordinaryRivals.length;
   const rival = champion ? f.champion : f.ordinaryRivals[slot]!;
   if(revisitClub!==undefined&&ordinaryName && !champion && canPrepareClubRevisit({...s,draft:null},revisitClub,ordinaryName))return veteranRevisitRival(revisitClub,ordinaryName)!;
+  // Road to the Crown TEST: before the Crown a title set is a Championship final, where a champion can carry more.
+  if (champion && s.roadV1 && s.cleared < FRONTIERS.length) return { ...f.champion, axes: roadChampionAxes('title', s.cleared) };
   if (opening === 'w19') return rival;
   if (champion && s.cleared === FRONTIERS.length) {
     return deltaArenaRival(arenaEvent ?? (s.titles % 2 === 0 ? 'glass' : 'overhead'), Boolean(arenaEvent && elite), s.eliteCalibration);
@@ -781,13 +798,18 @@ function movedRating(s: DeltaState, e: Pick<DeltaEncounter, 'champion' | 'clubRe
   const points = Math.max(0, Math.min(CLUB_RATING.open, r.points + (won ? CLUB_RATING.win : -CLUB_RATING.loss)));
   return { ...r, points, open: r.open || points === CLUB_RATING.open };
 }
+/** The title meter after a set that was lost, by the same rule as at settlement. A forfeited set costs it exactly this. */
+export const lostSetMeter = (s: DeltaState, e: Pick<DeltaEncounter, 'champion' | 'clubRevisitV1' | 'worldCourtV1'>): DeltaState['clubRatingV1'] =>
+  s.clubRatingV1 ? movedRating(s, e, false, false) : undefined;
 export function canPlayChampion(s: DeltaState): boolean {
+  // Road to the Crown TEST: before the Crown the only title set is a Championship final reached through its bracket.
+  if (s.roadV1 && s.cleared < FRONTIERS.length) return roadFinalDue(s);
   return (s.localWins >= 2 && (!s.clubRatingV1 || s.clubRatingV1.open || s.cleared >= FRONTIERS.length) && titleReady(s)) || (s.sportResearch === 'durable-arena' && s.cleared === FRONTIERS.length);
 }
 /** Build a frozen, disposable match projection. No XP or cash is granted here. */
-function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifierMode, opening: DeltaOpening, arenaEvent?: DeltaArenaEvent, elite = false, ordinaryName?: string, revisitClub?:number,primeQuickV1?:PrimaryAxes,worldCourtV1?:WorldCourtProfileV1,call?:CallPairV1) {
+function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifierMode, opening: DeltaOpening, arenaEvent?: DeltaArenaEvent, elite = false, ordinaryName?: string, revisitClub?:number,primeQuickV1?:PrimaryAxes,worldCourtV1?:WorldCourtProfileV1,call?:CallPairV1,road?:RoadMark) {
   const f = deltaFrontier(s);
-  const rival = deltaRival(s, champion, opening, arenaEvent, elite, ordinaryName,revisitClub,worldCourtV1,call);
+  const rival = deltaRival(s, champion, opening, arenaEvent, elite, ordinaryName,revisitClub,worldCourtV1,call,road?.foe);
   const axes = withPrimeQuick(effectiveAxes(s, mode),primeQuickV1);
   const perk = s.equipped ? DELTA_PERKS[s.equipped] : undefined;
   const baselineMastery = { ...s.athlete.perkMastery };
@@ -803,14 +825,14 @@ function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifier
     loadout: perk ? { ...s.athlete.loadout, equippedPerkIds: [perk] } : s.rpg?{...s.athlete.loadout,equippedPerkIds:[]}:s.athlete.loadout,
     perkMastery: perk ? { ...s.athlete.perkMastery, [perk]: deltaTechniqueRank(s, s.equipped!) } : baselineMastery };
   const encounter: DeltaEncounter = {
-    seq: s.matchSeq + 1, frontierIndex: f.index, champion,...(worldCourtV1?{worldCourtV1}:{}),...(call?{callV1:call}:{}),...(primeQuickV1?{primeQuickV1}:{}),
+    seq: s.matchSeq + 1, frontierIndex: f.index, champion,...(worldCourtV1?{worldCourtV1}:{}),...(call?{callV1:call}:{}),...(road?{roadGameV1:road}:{}),...(primeQuickV1?{primeQuickV1}:{}),
     ...(revisitClub===undefined?{}:{clubRevisitV1:{version:1 as const,club:revisitClub}}),
     ...(s.equipment ? { equipmentFrame: s.equipment.equipped } : {}),
     ...(s.athleteKit?{kitLoadout:{...s.athleteKit.active}}:{}),
     ...(s.archive ? { archiveLoadout: { ...s.archive.equipped } } : {}),
     ...(arenaEvent ? { arenaEvent, arenaObjectiveVersion: s.sportingEngine ? 3 as const : DELTA_ARENA_OBJECTIVE_VERSION, ...(elite ? { arenaElite: true as const } : {}) } : {}),
     partnerId: athlete.selectedPartnerId, rivalName: rival.name,
-    ...(!champion&&s.cleared<FRONTIERS.length&&hasThirdPairs(s)&&threePairCard(f.index,rival.name)?{thirdPairV1:1 as const}:{}),
+    ...(!champion&&s.cleared<FRONTIERS.length&&!road?.foe&&hasThirdPairs(s)&&threePairCard(f.index,rival.name)?{thirdPairV1:1 as const}:{}),
     rivalAxes: { ...rival.axes }, athleteAxes: axes,
   };
   return { athlete, rival, encounter, seed: s.athlete.createdAtMs + ':delta:' + encounter.seq };
@@ -830,7 +852,7 @@ function archiveSportReward(s: DeltaState, e: RewardedSet, score: SportingScore,
   const active = s.tour?.active;
   const tactic = arena?.tactic ?? 'balanced';
   const tourAttempt = Boolean(event && active && Boolean(active.elite) === Boolean(e.arenaElite) &&
-    deltaTourAllowedPlans(s.tour!, event).includes(tactic));
+    deltaTourAllowedPlans(s.tour!, event,s.archive?.arenaWinTourTestV1===1).includes(tactic));
   const newMastery = Boolean(event && arena && !s.arenaMastery?.includes(event) && arena.achieved());
   const league = e.rankedEventV1?.div;
   const relevant = league ? true : e.champion
@@ -856,7 +878,7 @@ function archiveSportReward(s: DeltaState, e: RewardedSet, score: SportingScore,
 /** The wins that carry an item: the two that open a title, the title itself, the first medal of a cup and the last cup of an elite styles tour. */
 function bringsItem(s: DeltaState, set: Pick<DeltaEncounter, 'champion' | 'arenaEvent' | 'arenaElite' | 'clubRevisitV1'>, plan: MatchPlan): boolean {
   const event = set.arenaEvent, active = s.tour?.active;
-  if (event && set.arenaElite) return Boolean(active?.elite && active.format === 'styles' && active.rounds.length === DELTA_ARENA_EVENTS.length - 1 && deltaTourAllowedPlans(s.tour!, event).includes(plan) &&
+  if (event && set.arenaElite) return Boolean(active?.elite && (s.archive?.arenaWinTourTestV1===1 || active.format === 'styles') && active.rounds.length === DELTA_ARENA_EVENTS.length - 1 && deltaTourAllowedPlans(s.tour!, event,s.archive?.arenaWinTourTestV1===1).includes(plan) &&
     s.archive!.cases.filter(c => c.kind === 'earned' && c.milestone.startsWith('milestone:elite:')).length < ELITE_CASE_CAP);
   if (event) return !s.arenaMedals?.includes(event);
   if (s.cleared >= FRONTIERS.length || set.clubRevisitV1) return false;
@@ -876,6 +898,9 @@ export function winPrize(s: DeltaState, set: Pick<DeltaEncounter, 'champion' | '
 function settleEncounter(s: DeltaState, e: DeltaEncounter, score: SportingScore, match?: PracticeMatch, captureTour = false, live?: ArenaSet): DeltaState {
   if (e.seq !== s.matchSeq + 1 || e.frontierIndex !== deltaFrontier(s).index ||
       (e.champion && !canPlayChampion(s))) return s;
+  // A bracket set moves its event; one whose round is not the open one settles nothing.
+  const road = e.roadGameV1 ? s.roadV1 && roadSettle(s.roadV1, e.roadGameV1, e.seq, score.winner === 'player_pair') : s.roadV1;
+  if (e.roadGameV1 && !road) return s;
   const f = deltaFrontier(s);
   const won = score.winner === 'player_pair';
   const arena = match ? arenaSetOf(e, match) : live;
@@ -909,10 +934,12 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, score: SportingScore,
     ...(equipmentFrame ? { equipmentFrame } : {}), ...(e.kitLoadout ? { kitLoadout: e.kitLoadout } : {}),
     ...(e.arenaEvent ? { arenaEvent: e.arenaEvent, ...(e.arenaObjectiveVersion !== undefined ? { arenaObjectiveVersion: e.arenaObjectiveVersion } : {}) } : {}),
     ...(mastered ? { arenaMastered: true } : {}), ...(e.arenaElite ? { arenaElite: true } : {}) };
+  const eliminated = Boolean(arena && !won) && tourRunRidesOn(s, e);
   const settled: DeltaState = { ...paid, matchSeq: e.seq, wins: s.wins + Number(won),
-    localWins: titleWon ? 0 : s.localWins + Number(!e.champion && won && !e.clubRevisitV1&&!e.worldCourtV1),
+    localWins: titleWon || eliminated ? 0 : s.localWins + Number(!e.champion && won && !e.clubRevisitV1&&!e.worldCourtV1),
     ...(s.clubRatingV1 ? { clubRatingV1: movedRating(s, e, won, advanced) } : {}),
     cleared: s.cleared + Number(advanced), titles: s.titles + Number(titleWon),
+    ...(road ? { roadV1: road } : {}),
     ...(e.arenaEvent && won ? { arenaMedals: [...new Set([...(s.arenaMedals ?? []), e.arenaEvent])] } : {}),
     ...(e.arenaEvent && mastered ? { arenaMastery: [...(s.arenaMastery ?? []), e.arenaEvent] } : {}),
     ...(s.tour && arena ? { tour: recordDeltaTour(s, e, arena, captureTour) } : {}),
@@ -936,17 +963,22 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, score: SportingScore,
   return attachEquipmentReward(s, settled);
 }
 /** The owner opens a deliberate set; the three canonical continuations share a frozen opening. */
-export function prepareDeltaMatch(s: DeltaState, champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite = false, ordinaryName?: string,revisitClub?:number,primeQuickV1?:PrimaryAxes,worldCourtV1?:WorldCourtProfileV1,call?:CallPairV1): DeltaState {
+export function prepareDeltaMatch(s: DeltaState, champion: boolean, plan: MatchPlan, arenaEvent?: DeltaArenaEvent, elite = false, ordinaryName?: string,revisitClub?:number,primeQuickV1?:PrimaryAxes,worldCourtV1?:WorldCourtProfileV1,call?:CallPairV1,onRoad?:boolean): DeltaState {
+  // Road to the Crown TEST: a bracket set takes its pair from the draw, never from the caller; a title set is always one.
+  const round = onRoad || s.roadV1 && champion && s.cleared < FRONTIERS.length ? roadNext(s) : undefined;
+  if ((onRoad || s.roadV1 && champion && s.cleared < FRONTIERS.length) && (!round || champion !== round.champion ||
+      (ordinaryName !== undefined && ordinaryName !== round.name) || arenaEvent || elite || revisitClub !== undefined || primeQuickV1 || worldCourtV1 || call)) return s;
+  if (onRoad && !champion) ordinaryName = round!.name;
   if(call&&(ordinaryName!==call.name||revisitClub!==undefined||primeQuickV1||worldCourtV1||arenaEvent||elite||!postCrownOrdinaryLivePair(besideTour(s),deltaFrontier(s).ordinaryRivals[0].name)||
     !admittedCallPair({callV1:call,rivalName:call.name,frontierIndex:deltaFrontier(s).index,champion},String(s.athlete.createdAtMs))))return s;
   if(worldCourtV1&&(!validWorldCourtProfile(worldCourtV1,String(s.athlete.createdAtMs))||ordinaryName!==worldCourtV1.name||s.cleared!==FRONTIERS.length||s.titles<FRONTIERS.length||!s.world?.functional||!s.development||s.archive?.mode!=='sport-stable'||s.athlete.economy.ledgerVersion!==2||champion||arenaEvent||elite||revisitClub!==undefined||primeQuickV1||s.tour?.active||s.trialPartner||s.sportResearch))return s;
   if(primeQuickV1&&(!validPrimeQuickForm(primeQuickV1)||champion||arenaEvent||elite||revisitClub!==undefined||!postCrownOrdinaryLivePair(s,ordinaryName)))return s;
   if(revisitClub!==undefined&&(champion||arenaEvent||elite||!canPrepareClubRevisit(s,revisitClub,ordinaryName)))return s;
-  if (!worldCourtV1&&!call&&revisitClub===undefined&&ordinaryName!==undefined&&(champion||!s.world?.functional||!deltaFrontier(s).ordinaryRivals.some(r=>r.name===ordinaryName)))return s;
+  if (!worldCourtV1&&!call&&!round?.mark.foe&&revisitClub===undefined&&ordinaryName!==undefined&&(champion||!s.world?.functional||!deltaFrontier(s).ordinaryRivals.some(r=>r.name===ordinaryName)))return s;
   if (s.draft || (champion && !canPlayChampion(s)) ||
       (arenaEvent !== undefined && (!champion || s.cleared !== FRONTIERS.length || !DELTA_ARENA_EVENTS.includes(arenaEvent))) ||
       (elite && (!arenaEvent || !s.tour?.active?.elite || !deltaEliteUnlocked(s)))) return s;
-  const { athlete, rival, encounter, seed } = encounterSnapshot(s, champion, 'additive', 'club', arenaEvent, elite, ordinaryName,revisitClub,primeQuickV1,worldCourtV1,call);
+  const { athlete, rival, encounter, seed } = encounterSnapshot(s, champion, 'additive', 'club', arenaEvent, elite, ordinaryName,revisitClub,primeQuickV1,worldCourtV1,call,round?.mark);
   const choices = {
     balanced: simulatePracticeMatch(athlete, seed, rival, plan, 'balanced', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries)), s.sportingEngine,undefined,rpgMatchInput(s)),
     net_pressure: simulatePracticeMatch(athlete, seed, rival, plan, 'net_pressure', true, s.development && s.equipped ? {perkId:DELTA_PERKS[s.equipped],baseAxis:s.athlete.axes[s.equipped]} : undefined, Boolean(s.world && (!s.world.integrated || s.world.finishImportedSeries)), s.sportingEngine,undefined,rpgMatchInput(s)),
@@ -962,7 +994,7 @@ export function lockDeltaTactic(s: DeltaState, tactic: MatchPlan): DeltaState {
 export function settleDeltaMatch(s: DeltaState, tactic: MatchPlan, captureTour = false): DeltaState {
   if(s.draft&&Object.hasOwn(s.draft,'partnerGrowthV1'))return s;
   const d = s.draft;
-  if (!d || hasWorldCourtMark(d)||hasClubRevisitMark(d) || Object.hasOwn(d,'opponentPolicyV1') || hasLateLiveMark(d) || !DELTA_PLANS.includes(tactic) ||
+  if (!d || d.roadGameV1 || hasWorldCourtMark(d)||hasClubRevisitMark(d) || Object.hasOwn(d,'opponentPolicyV1') || hasLateLiveMark(d) || !DELTA_PLANS.includes(tactic) ||
       (d.selected && d.selected !== tactic) || (s.archive && !d.selected)) return s;
   return settleEncounter(s, d, d.choices[tactic], d.choices[tactic], captureTour);
 }

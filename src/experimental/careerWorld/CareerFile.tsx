@@ -69,19 +69,20 @@ export function CareerFile({ files, recovery = false }: { files: CareerFiles; /*
   const pick = (file: File | undefined) => file && run(async () => {
     setAsked(undefined);
     const found = file.size > FILE_LIMIT ? { problem: 'foreign' as const } : files.read(await file.text());
-    if ('problem' in found) setNote({ text: found.problem === 'foreign' ? `This file is not a career copy. Look for one named ${files.trial ? TRIAL_FILE : MAIN_FILE}.` : TROUBLE[found.problem], bad: true }); else await ask(found);
+    if ('problem' in found) setNote({ text: found.problem === 'foreign' ? `This file is not a career copy. Look for one named ${files.rated ? 'padel-rating-test' : files.trial ? TRIAL_FILE : MAIN_FILE}.` : TROUBLE[found.problem], bad: true }); else await ask(found);
   }, 'This file could not be read. Try again.');
   const restore = (found: FoundCareer) => run(async () => {
-    if (!await files.restore(found)) { setAsked(undefined); setNote({ text: 'The career could not be restored. Nothing was changed.', bad: true }); }
+    // The rating TEST also refuses while a started match waits to be finished or forfeited.
+    if (!await files.restore(found)) { setAsked(undefined); setNote({ text: files.rated ? 'Not restored. Nothing was changed. If a match is under way, finish or forfeit it first.' : 'The career could not be restored. Nothing was changed.', bad: true }); }
   }, 'The career could not be restored. Nothing was changed.');
 
   const replaces = asked?.now;
-  const expectedFile = files.trial ? TRIAL_FILE : MAIN_FILE;
+  const expectedFile = files.rated ? 'padel-rating-test' : files.trial ? TRIAL_FILE : MAIN_FILE;
   const cancel = () => { setAsked(undefined); requestAnimationFrame(() => ((origin.current === 'previous' ? previous.current : null) ?? open.current)?.focus()); };
   return <section className="cw-file" data-testid="cw-file" aria-label="Career copy" aria-busy={busy}>
     <div className="cw-file-head">
       <h3 tabIndex={-1}><ShieldCheck size={16} aria-hidden="true" />{files.trial ? 'Living home trial copy' : 'Career copy'}</h3>
-      <span className="cw-file-scope">{files.trial ? 'Living trial' : 'Main career'}</span>
+      <span className="cw-file-scope">{files.rated ? 'Rating TEST' : files.trial ? 'Living trial' : 'Main career'}</span>
     </div>
     <p className="cw-file-lead">{recovery ? 'Save a copy of the career stored here first. Have an earlier copy? Restore brings it back.' : files.trial ? 'The trial is stored separately. Save a copy before changing phones or clearing browser data.' : 'Your career is stored on this device. Save a copy before changing phones or clearing browser data.'}</p>
     {!recovery && current && <div className="cw-file-current" data-testid="cw-file-current">

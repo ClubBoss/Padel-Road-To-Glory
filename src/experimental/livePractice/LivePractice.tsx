@@ -3,6 +3,7 @@ import { CourtHighlights, type Highlight } from './highlightFrames';
 import { firstPracticeContact, firstPracticePlacement, heldAimLane, manualContactReadout, observedCourtRival, observedProfileAction, partnerLandingReadout, practiceContactText, practiceTechniqueContact } from './courtContactReadout';
 import { aimNameplateClip, courtPairNames, courtRivalHabit, firstCourtName, seenRivalHabit, servingSide, umpireCall, partnerCall, observedPartnerCall, currentPartnerCall, type PartnerCallText, type CourtCall } from './courtLife';
 import { thirdPairCast } from '../liveSettlement/threePairRoster';
+import { roadFoeCast } from '../longTerm/preCrownRoad';
 import { ControlChoice } from '../careerWorld/ControlChoice';
 import { firstServer, matchFormat, type MatchFormat } from './courtLaw';
 import { outcomeWord } from '../careerWorld/scouting';
@@ -481,6 +482,8 @@ export interface DisposableLiveSet {
   allowChangeover?: boolean;
   club4ChangeoverTest?:boolean;
   onFinish?: (recorder: LiveMatchRecorder, active?: PracticePoint) => Promise<FinishResult>;
+  /** Unified rating TEST: persists that this set has started. No point moves before it has answered true. */
+  ratedStart?: () => Promise<boolean>;
   onBack: () => void;
   returnSurface?: 'cup';
   notice: string;
@@ -799,7 +802,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         mateo:partnerWarmupName(loadedSetup.setup.partnerId,locale==='ru')}} : {}),
     };
     const [mia, leo] = loadedSetup.setup.rivalName.split(' & ');
-    return { equipment: loadedSetup.equipment,...(rankedCourt?.generated&&loadedSetup.setup.worldCourtV1?{generatedCast:{style:loadedSetup.setup.worldCourtV1.style}}:thirdPairCast(loadedSetup.setup)), names: {
+    return { equipment: loadedSetup.equipment,...(rankedCourt?.generated&&loadedSetup.setup.worldCourtV1?{generatedCast:{style:loadedSetup.setup.worldCourtV1.style}}:{...thirdPairCast(loadedSetup.setup),...roadFoeCast(loadedSetup.setup)}), names: {
       alex: athleteIdentity?.name ?? loadedSetup.setup.athletes[0].name, mateo: loadedSetup.setup.athletes[1].name,
       mia: mia ?? loadedSetup.setup.rivalName, leo: leo ?? loadedSetup.setup.rivalName,
     } };
@@ -1059,6 +1062,21 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     settingsBeforeCourtControls.current = false;
 
     let reachPrepVisibleAfter = -1;
+    // The rated-start mark is written at the first frame that would move the court, not when the court is merely opened.
+    let rated: 'no' | 'writing' | 'yes' = disposable?.ratedStart ? 'no' : 'yes';
+    function ratedGate() {
+      if (rated === 'no') {
+        rated = 'writing';
+        void disposable!.ratedStart!().catch(() => false).then(saved => {
+          if (abort.signal.aborted || transferred.current) return;
+          if (saved) { rated = 'yes'; return; }
+          stopPlayback();
+          update({ phase: 'paused' });
+          setFinishing('failed');
+        });
+      }
+      return rated === 'yes';
+    }
     function pause() {
       cancelAssist();
       readiness.interrupt(display.phase);
@@ -1389,7 +1407,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
         if (lastTime !== null && display.phase === 'live' && courtSharpness.frame(now - lastTime, dpr)) resize();
       }
       lastTime = now;
-      if ((display.phase === 'ready' || display.phase === 'live') && !display.changeover && (!academy || display.academyRun)) {
+      if ((display.phase === 'ready' || display.phase === 'live') && !display.changeover && (!academy || display.academyRun) && ratedGate()) {
         // Takeover is decided before any input is sampled or any of this frame's ticks advance.
         if (playback.takeover(manualState())) {
           endKeyOnly();
