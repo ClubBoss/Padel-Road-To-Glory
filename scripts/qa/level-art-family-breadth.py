@@ -110,6 +110,25 @@ def render(base,family,slot,level):
     elif name=='crystal':
      pts=[(x,y-size*.85),(x+size*.52,y),(x,y+size*.85),(x-size*.52,y)]
      d.polygon(px(pts),fill=color(1,165));line(pts+[pts[0]],3,c);line([(x,y-size*.85),(x,y+size*.85)],2,2)
+    elif name=='serve':
+     line([(x-size*.55,y+size*.6),(x-size*.55,y-size*.55),(x+size*.6,y-size*.55)],3,c)
+     line([(x-size*.12,y+size*.15),(x+size*.48,y+size*.15)],3,c)
+    elif name=='rally':
+     line([(x-size*.6,y),(x-size*.15,y+size*.45),(x+size*.65,y-size*.4)],3,c)
+     line([(x-size*.35,y-size*.45),(x+size*.15,y-size*.45)],3,c)
+    elif name=='harbor':
+     d.ellipse([*px([(x-size*.18,y-size*.7)])[0],*px([(x+size*.18,y-size*.32)])[0]],outline=color(c),width=3*S)
+     line([(x,y-size*.32),(x,y+size*.55)],3,c)
+     line([(x-size*.55,y-size*.06),(x+size*.55,y-size*.06)],3,c)
+     line([(x-size*.55,y+size*.25),(x-size*.28,y+size*.55),(x+size*.28,y+size*.55),(x+size*.55,y+size*.25)],3,c)
+    elif name=='dune':
+     d.arc([*px([(x-size*.65,y-size*.5)])[0],*px([(x+size*.65,y+size*.55)])[0]],180,360,fill=color(c),width=3*S)
+     line([(x-size*.7,y+size*.08),(x+size*.7,y+size*.08)],3,c)
+     line([(x-size*.5,y+size*.40),(x,y+size*.28),(x+size*.5,y+size*.40)],3,c)
+    elif name=='vortex':
+     line([(x-size*.6,y+size*.5),(x+size*.18,y-size*.65),(x+size*.55,y-size*.4),(x-size*.2,y+size*.65)],4,c)
+    elif name=='pulse':
+     line([(x-size*.8,y+.2*size),(x-size*.4,y+.2*size),(x-size*.16,y-.62*size),(x+size*.15,y+.55*size),(x+size*.39,y-.08*size),(x+size*.8,y-.08*size)],3,c)
     else: # engraved wheat sprig
      line([(x,y+size*.65),(x,y-size*.65)],3,c)
      for t in [-.45,-.1,.25]:

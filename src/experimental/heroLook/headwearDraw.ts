@@ -1,4 +1,6 @@
 declare const __PADEL_ALPHA_ART_LOCAL__: boolean;
+import {isUpperLevelFamily,drawUpperHeadwearFinish} from '../integratedMatch/gearLevelUpperFinish';
+import { isLowerMidFamily,drawLowerMidHeadwear } from '../integratedMatch/lowerMidLevelFinish';
 import { levelArtFamily, type ArtLevel } from '../waveX2/gearLevelArtTest';
 import { isMirroredBody } from '../integratedMatch/strokePoses';
 import type { ProcessedSprite } from '../integratedMatch/spriteAtlas';
@@ -129,7 +131,9 @@ export function drawHeadwear(ctx:CanvasRenderingContext2D,recipe:HeadwearRecipe,
     ctx.strokeStyle=rgb(recipe.accent);ctx.lineWidth=.09;ctx.beginPath();ctx.moveTo(-.53,.015);ctx.quadraticCurveTo(0,.11,.53,.015);ctx.stroke();
   }
   const family=level>1?levelArtFamily(recipe.id):undefined;
-  if(family){
+  if(isUpperLevelFamily(family)){drawUpperHeadwearFinish(ctx,family,level,recipe.kind);}
+  else if(family&&isLowerMidFamily(family)){drawLowerMidHeadwear(ctx,family,level);}
+  else if(family){
     const metro=family==='metro',chef=family==='pizza-maestro',glacier=family==='glacier';
     const trim=metro?'#ec702e':chef?'#af743f':glacier?'#badcf1':'#7cb6ed';
     ctx.strokeStyle=trim;ctx.lineWidth=.065;ctx.beginPath();

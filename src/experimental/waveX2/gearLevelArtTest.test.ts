@@ -9,8 +9,8 @@ import {integerPoolPointsV7} from '../bplus/integerRarityPoolV7';
 import {finishRacketPixels,finishWardrobePixels} from '../integratedMatch/gearLevelFinish';
 const url=()=>{const u=careerWorldUrl();u.searchParams.set('lowerCatalogArtTest','1');u.searchParams.set('headwearTest','1');u.searchParams.set('levelArtTest','1');return u;};
 afterEach(()=>vi.unstubAllGlobals());
-it('contains 36 exact level-I sources and 144 distinct derived level variants; no shift to ordinary art or unknown ID',()=>{
- expect(Object.keys(LEVEL_ART_PROOF)).toHaveLength(36);
+it('contains 108 exact level-I sources and 432 distinct derived level variants; no shift to ordinary art or unknown ID',()=>{
+ expect(Object.keys(LEVEL_ART_PROOF)).toHaveLength(108);
  expect(Object.values(LEVEL_ART_PROOF).filter(e=>!e.family)).toHaveLength(12);
  const hash=new Set<string>();
  for(const [id,e] of Object.entries(LEVEL_ART_PROOF)){
@@ -24,11 +24,11 @@ it('contains 36 exact level-I sources and 144 distinct derived level variants; n
    expect(createHash('sha256').update(art).digest('hex')).toBe(v.sha256);hash.add(v.sha256);
   }
  }
- expect(hash.size).toBe(144);expect(levelArtTestEnabled(url().href,false)).toBe(false);
+ expect(hash.size).toBe(432);expect(levelArtTestEnabled(url().href,false)).toBe(false);
  const id='r:racket:common:drive',before=integerPoolPointsV7(id,5);
  expect(levelArtPath(id,5)).toBeUndefined();vi.stubGlobal('location',url());
  expect(levelArtPath(id,1)).toBeUndefined();expect(levelArtPath(id,5)).toContain('street-racket-l5.svg');
- expect(levelArtPath('r:racket:rare:allround',5)).toBeUndefined();expect(levelArtPath(id,6)).toBeUndefined();expect(integerPoolPointsV7(id,5)).toEqual(before);
+ expect(levelArtPath('r:racket:unregistered:drive',5)).toBeUndefined();expect(levelArtPath(id,6)).toBeUndefined();expect(integerPoolPointsV7(id,5)).toEqual(before);
 });
 it('court projects only exact equipped IDs from real frozen levels, rejects duplicated or foreign entries without save mutation',()=>{
  const raw={racket:'r:racket:common:drive',jersey:'r:jersey:ultra:motion',shoes:'r:shoes:common:sprint'} as const;
@@ -67,7 +67,7 @@ it('four new material families map only exact registered models and retain indep
  expect(levelArtFamily('r:racket:rare:drive')).toBeUndefined();vi.stubGlobal('location',url());
  const ids=['r:racket:rare:drive','r:racket:epic:precision','r:racket:mythic:precision','r:racket:legendary:allround'] as const;
  expect(ids.map(levelArtFamily)).toEqual(['metro','protector','glacier','pizza-maestro']);
- expect(levelArtFamily('r:racket:rare:allround')).toBeUndefined();
+ expect(levelArtFamily('r:racket:mythic:drive')).toBe('solar');
  for(const id of ids)expect(levelArtPath(id,5)).toMatch(/l5\.webp$/);
  const w=48,h=80,a={width:w,height:h,anchorX:24,anchorY:70,sweetSpotOffsetX:0,sweetSpotOffsetY:-40};
  const data=new Uint8ClampedArray(w*h*4);
@@ -78,4 +78,29 @@ it('four new material families map only exact registered models and retain indep
   expect(f).not.toEqual(data);for(let i=3;i<data.length;i+=4)expect(f[i]).toBe(data[i]);seen.add(createHash('sha256').update(f).digest('hex'));
  }
  expect(seen.size).toBe(4);
+});
+
+it('the six lower/mid additions select exact independent family finishes, not a rarity-wide substitute',()=>{
+ vi.stubGlobal('location',url());
+ const ids=['r:racket:common:precision','r:racket:common:allround','r:racket:rare:precision','r:racket:rare:allround','r:racket:epic:drive','r:racket:epic:allround'] as const;
+ expect(ids.map(levelArtFamily)).toEqual(['first-serve','rally','harbor','dune','vortex','pulse']);
+ const w=48,h=80,a={width:w,height:h,anchorX:24,anchorY:70,sweetSpotOffsetX:0,sweetSpotOffsetY:-40};
+ const data=new Uint8ClampedArray(w*h*4);
+ for(let y=15;y<60;y++)for(let x=12;x<35;x++)data.set([75,90,100,255],4*(y*w+x));
+ const seen=new Set<string>();
+ for(const id of ids){
+  expect(levelArtPath(id,5)).toMatch(/l5\.webp$/);
+  const f=finishRacketPixels(data,w,h,a,5,1,id,undefined);
+  expect(f).not.toEqual(data);for(let i=3;i<data.length;i+=4)expect(f[i]).toBe(data[i]);seen.add(createHash('sha256').update(f).digest('hex'));
+ }
+ expect(seen.size).toBe(6);
+});
+
+it('remaining upper six families use exact source identities, independent visual levels and distinct material finishes',()=>{
+ vi.stubGlobal('location',url());
+ const ids=['r:racket:mythic:drive','r:racket:mythic:allround','r:racket:legendary:drive','r:racket:legendary:precision','r:racket:ultra:precision','r:racket:ultra:allround'] as const;
+ expect(ids.map(levelArtFamily)).toEqual(['solar','emerald','street-stop','table-ace','disco-set','court-chord']);
+ for(const id of ids)for(const level of [2,3,4,5])expect(levelArtPath(id,level)).toMatch(/\.webp$/);
+ expect(levelArtPath('not-a-model',5)).toBeUndefined();
+ expect(levelArtPath(ids[0],1)).toBeUndefined();
 });

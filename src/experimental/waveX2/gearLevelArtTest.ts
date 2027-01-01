@@ -1,13 +1,15 @@
 import { ART_TEST_BUILD, ALPHA_ART_LOCAL_BUILD, localAlphaArtRoute } from './alphaArtBuild';
 import { catalogArtTestEnabled } from './catalogArtTest';
 import raw from './gearLevelArtTestData.json';
+import {isUpperLevelFamily,type UpperLevelFamily} from '../integratedMatch/gearLevelUpperFinish';
 import type { EquipmentChannel,EquipmentLoadout } from '../integratedMatch/contract';
 import { rarityPoolModel } from '../bplus/rarityPool';
 // Keep the same compile flag literal at the registry boundary: ordinary release
 // must dead-code-eliminate the registry even when exported helpers stay referenced.
 declare const __PADEL_ALPHA_ART_LOCAL__: boolean;
 export type ArtLevel=1|2|3|4|5;
-export type LevelArtFamily='metro'|'protector'|'glacier'|'pizza-maestro';
+export type LowerMidArtFamily='first-serve'|'rally'|'harbor'|'dune'|'vortex'|'pulse';
+export type LevelArtFamily='metro'|'protector'|'glacier'|'pizza-maestro'|LowerMidArtFamily|UpperLevelFamily;
 type VisualEntry={family?:string;base:string;sha256:string;levels:Readonly<Record<string,{path:string;sha256:string}>>};
 export const LEVEL_ART_PROOF:Readonly<Record<string,VisualEntry>>=raw;
 export function levelArtTestEnabled(href:unknown,dev:boolean,alphaBuild=ALPHA_ART_LOCAL_BUILD):boolean{
@@ -49,5 +51,5 @@ export function levelArtFamily(id:string|undefined):LevelArtFamily|undefined{
  if(!import.meta.env.DEV&&!(typeof __PADEL_ALPHA_ART_LOCAL__!=='undefined'&&__PADEL_ALPHA_ART_LOCAL__===true))return;
  if(!levelArtActive()||!id)return;
  const family=LEVEL_ART_PROOF[id]?.family;
- return family==='metro'||family==='protector'||family==='glacier'||family==='pizza-maestro'?family:undefined;
+ return isUpperLevelFamily(family)||family==='metro'||family==='protector'||family==='glacier'||family==='pizza-maestro'||family==='first-serve'||family==='rally'||family==='harbor'||family==='dune'||family==='vortex'||family==='pulse'?family:undefined;
 }

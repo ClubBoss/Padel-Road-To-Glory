@@ -814,5 +814,1661 @@
         "sha256": "130ca40feb3a4d3627c626d9ee1b104f5a6d469519e5cca1ebace2290011a906"
       }
     }
+  },
+  "r:racket:common:precision": {
+    "base": "/assets/career-art/rarity-gear/common/racket-precision.webp",
+    "sha256": "1ebca8f5f944065007833f35f672329860b3a5219a94837020b3c049937bc284",
+    "family": "first-serve",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/first-serve-racket-l2.webp",
+        "sha256": "dff78b973a8d6cf86ecdb939b484a99d3ef9fc2ac9e8833aaf2427589bd28246"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/first-serve-racket-l3.webp",
+        "sha256": "11038916e82c5346209fdc3a288f49786c9cf3fc077d09d83222637c7b86784f"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/first-serve-racket-l4.webp",
+        "sha256": "ac67af833701d5ab6602b60826b6b6c95edab0292d55dab69708a2e6c5972a41"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/first-serve-racket-l5.webp",
+        "sha256": "9f243ef35ce45894f27a66778bde746fd4db4202d8d7b1d7497486dcd0a010f1"
+      }
+    }
+  },
+  "r:shoes:common:stability": {
+    "base": "/assets/career-art/lower-catalog-test/r-shoes-common-stability.webp",
+    "sha256": "7691644d1b68b27553059c88532c9336df95afbb18e88a9ee42701b814ba1f50",
+    "family": "first-serve",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/first-serve-shoes-l2.webp",
+        "sha256": "738d14578de30a2d1e7239a9e760d96b715046e6ff672df6d6ea8888dbe15bf9"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/first-serve-shoes-l3.webp",
+        "sha256": "b373154ddb915253b8d2934561ba72d8fca8e7bc703861c93b09611adb2fbebe"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/first-serve-shoes-l4.webp",
+        "sha256": "8a6d42f21f61cef45933b0f6b8b99812d2e60a761860ab7cde1438fa98a325fc"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/first-serve-shoes-l5.webp",
+        "sha256": "6ffbcb9b5882b6312e279f03d3c485e729be2850f55d93066993c0a105cc199a"
+      }
+    }
+  },
+  "r:jersey:common:focus": {
+    "base": "/assets/career-art/lower-catalog-test/r-jersey-common-focus.webp",
+    "sha256": "d2f6aff30cf22aaf470b1d0e6202de0654ddc8e05ab278a083f128f33595a2c6",
+    "family": "first-serve",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/first-serve-jersey-l2.webp",
+        "sha256": "5b627d37333d4f8699e2c40a2738d3da162584289cd24395a5e2ccb098b77d99"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/first-serve-jersey-l3.webp",
+        "sha256": "ba3d44fae44dbdc3c8dd56101a76ea69aba47b0a3098ca0fd684b394400166d4"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/first-serve-jersey-l4.webp",
+        "sha256": "ac2b8002aa1d5b4968d7dde3ad6b95266c60359bbef7c5d7e93c7ed0b74b1cfd"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/first-serve-jersey-l5.webp",
+        "sha256": "26de3b9048e1163e96fc141840b3e288b294a762c117937c643e8dbffde69764"
+      }
+    }
+  },
+  "r:shorts:common:balance": {
+    "base": "/assets/career-art/lower-catalog-test/r-shorts-common-balance.webp",
+    "sha256": "3eccdfb1cbbee64a075f5587594df01d0be5ccc5c088c5dc0f5e8c65ddc3e47f",
+    "family": "first-serve",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/first-serve-shorts-l2.webp",
+        "sha256": "171ce288ecd995747c180be6195b08108bf3e578bd158cd03c525353c1b38fe8"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/first-serve-shorts-l3.webp",
+        "sha256": "a4c0e3ae8c7eb5515c452ede66f3f6d5deab6b32ac823411123b5195b03ec98a"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/first-serve-shorts-l4.webp",
+        "sha256": "0c3675d4bdeca3d098a09f4a0360420af9528e02db7fb798479729429aede7d8"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/first-serve-shorts-l5.webp",
+        "sha256": "5758c3ce64b44d292015943cb7c4675ce0cab72ff416cc608b57e205b5f8fc68"
+      }
+    }
+  },
+  "r:overgrip:common:touch": {
+    "base": "/assets/career-art/lower-catalog-test/r-overgrip-common-touch.webp",
+    "sha256": "6b5fb599d7b0bbeb8991a542357d94315b7da234dbe2c8060fb02c418b6680f2",
+    "family": "first-serve",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/first-serve-overgrip-l2.webp",
+        "sha256": "d76f7347b00f4fcb895a3e3bd36cdab232c32cb31d782299455ade6712213e5c"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/first-serve-overgrip-l3.webp",
+        "sha256": "4474f7f9b66eee7b8c4f990e0c5859ae3cd6fd67ef9b0b0df26ecb93840fbd42"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/first-serve-overgrip-l4.webp",
+        "sha256": "a4871a8432c2443ebbe026109254e4e13bedbfc86b58fb11cffaddd68efc38ef"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/first-serve-overgrip-l5.webp",
+        "sha256": "bc081f97d74e548ef20130c26d8cb7e80c24afa1cca0e472ea26f91bb99c44d5"
+      }
+    }
+  },
+  "r:wristband:common:swift": {
+    "base": "/assets/career-art/headwear-test/r-wristband-common-swift.webp",
+    "sha256": "bbe1e166441e28b2667c87aa37722a1bbadecd602fd553f85a1912f5d4719bd4",
+    "family": "first-serve",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/first-serve-wristband-l2.webp",
+        "sha256": "eec83e0a56821b7de81e9ec4ecae0ff7747eca0465ede53201d6025879633d03"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/first-serve-wristband-l3.webp",
+        "sha256": "222c875795135ac17af0f53efe21ab27e7ae83851c099a4dfcf51c94cf052a61"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/first-serve-wristband-l4.webp",
+        "sha256": "2a0ba28e74e29adabef5780e662e10344d8801f28b3230631d86861edce0c698"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/first-serve-wristband-l5.webp",
+        "sha256": "01d86dc3ffcc82978fcc3af39281e258e8f15c457742ad741baa1e60a4f9bba9"
+      }
+    }
+  },
+  "r:racket:common:allround": {
+    "base": "/assets/career-art/rarity-gear/common/racket-allround.webp",
+    "sha256": "b443e0800bebcb5bb65bbb5397d984072938ce937d9220ed415e78d66d458506",
+    "family": "rally",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/rally-racket-l2.webp",
+        "sha256": "f9dfd18f12949a61872d56c8b33745c2d6f4d71a103f02d092838721e044320e"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/rally-racket-l3.webp",
+        "sha256": "074ecee6cf6f9411f0e9c16bedfcd22700034d0dc99e1a5ac6fdd049b47d3001"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/rally-racket-l4.webp",
+        "sha256": "c56956e92ca2b58e7fc5791599f815ba1b2850897e25f3f71cb440bd0986bd8f"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/rally-racket-l5.webp",
+        "sha256": "4743670bedfe2b9159763ac2bd4c33425f829a15c3e15e7d859c7d794037d728"
+      }
+    }
+  },
+  "r:shoes:common:tempo": {
+    "base": "/assets/career-art/lower-catalog-test/r-shoes-common-tempo.webp",
+    "sha256": "7d9e41a1c9508ab036468b0926c51c8636bf3b215261ee952c50a8896dfb0898",
+    "family": "rally",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/rally-shoes-l2.webp",
+        "sha256": "324a15f1fadc6ee9b8e635c306361f4a221992dafae25fb8d21dbeebace572b4"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/rally-shoes-l3.webp",
+        "sha256": "647b111361f9decd2edcff8a2afa7f01aaa64162f2c2f43c4593eb061b80dd90"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/rally-shoes-l4.webp",
+        "sha256": "f71f336d4a1d02229fba973ea479c8b049e0f054bf692abcae8560cbc0f19d61"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/rally-shoes-l5.webp",
+        "sha256": "229e62230e74a3e5a7015f255f35fbd15f618ce1931b94f80a00d6d097544ead"
+      }
+    }
+  },
+  "r:jersey:common:versatile": {
+    "base": "/assets/career-art/lower-catalog-test/r-jersey-common-versatile.webp",
+    "sha256": "16c4a0813dacbe91275326f6e0f0ec7379f79b84d1bdc059e8d40179685c14ed",
+    "family": "rally",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/rally-jersey-l2.webp",
+        "sha256": "6fc18563268d7702f9bd4d53bcaeb78a3ae85b977478db0e1371ec5f043bbaa3"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/rally-jersey-l3.webp",
+        "sha256": "49db7623e812d9f53a66e811c18bb010b5d9d69bc47013fee5b298610bafdd00"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/rally-jersey-l4.webp",
+        "sha256": "44c7dd9b09f423f26d39ff6861c299287bb1c83730c36ad9b55a1db07b551b52"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/rally-jersey-l5.webp",
+        "sha256": "d805a6412a615d5a391c5d862407e21c9e40de62e63592d318acf6bfcc80e023"
+      }
+    }
+  },
+  "r:shorts:common:stride": {
+    "base": "/assets/career-art/lower-catalog-test/r-shorts-common-stride.webp",
+    "sha256": "fd226d4c138e9468681a87080530412f83c5319d405fd46ebda23673b4960788",
+    "family": "rally",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/rally-shorts-l2.webp",
+        "sha256": "e4e68bbe0da904a8f68be3de4c3c69236bb94ce94201d69afdddabd470c7ad8f"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/rally-shorts-l3.webp",
+        "sha256": "eb2ee4f8052a9b20b529e0711b90ebf28db6242d5f9c08fd3158f67768be4a9f"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/rally-shorts-l4.webp",
+        "sha256": "2874d4db343ac62cf03093d88fac9e7d81f6a2bb8a905eb236fa26205928df5b"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/rally-shorts-l5.webp",
+        "sha256": "69f0254be2e7d6a91d418dcb37f76c8a2418e86d9bd44f1ba27576c9991a093f"
+      }
+    }
+  },
+  "r:overgrip:common:hybrid": {
+    "base": "/assets/career-art/lower-catalog-test/r-overgrip-common-hybrid.webp",
+    "sha256": "728dd35fa26c79f916b10ca85c585f22e04dd628240033c2b94dda70d3c5d185",
+    "family": "rally",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/rally-overgrip-l2.webp",
+        "sha256": "a6669f8b772291be37ff072ba1b472adbb54d7c92b95535b9f744c16ed785c86"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/rally-overgrip-l3.webp",
+        "sha256": "665cf7b2840a760777aeec135e6ed9151a64e05f5a535512411460ffe43287a8"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/rally-overgrip-l4.webp",
+        "sha256": "006f51a1026a08c52aa118488db2c1b7f61a84ece6793abea1239720447a59e7"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/rally-overgrip-l5.webp",
+        "sha256": "f3f3babe3a9444cc0db6da8f7d26d8b875db95aaca5302aa513eac7d67e56537"
+      }
+    }
+  },
+  "r:wristband:common:flex": {
+    "base": "/assets/career-art/headwear-test/r-wristband-common-flex.webp",
+    "sha256": "532d49f5594deb0ddc1d821bcb24190715cbb559d2553f43dfa7b7dddaed38a4",
+    "family": "rally",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/rally-wristband-l2.webp",
+        "sha256": "b1088a317101efe5e1ec207607aaa794748be48cbec7bbeee9372b0b9d7253f8"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/rally-wristband-l3.webp",
+        "sha256": "983eea09afaf8a1a8f74cd93abd4dc7ab2400dac4fba709f771c9802f8aed77c"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/rally-wristband-l4.webp",
+        "sha256": "4de94c71fa66431b8899c1c08c98e374fcce55add5c8df1fb4595b6c710ad62e"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/rally-wristband-l5.webp",
+        "sha256": "cb6e908c00119545a0e78e2a7ea1a69f5f8321a79c09e5d9f732e002960a42ab"
+      }
+    }
+  },
+  "r:racket:rare:precision": {
+    "base": "/assets/career-art/rarity-gear/rare/racket-precision.webp",
+    "sha256": "a3b3b80d6ddf351f4439eca0714461fed415c897cd74e174d07de64a738121d5",
+    "family": "harbor",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/harbor-racket-l2.webp",
+        "sha256": "79d544ec805cb0655417a6b0180c71a7022f7b54a8580c51b617f82cc72dd54d"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/harbor-racket-l3.webp",
+        "sha256": "50b2873b20e687dc3ce1a9d48e2832afc71ac31486570517cfa25557dead2ef5"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/harbor-racket-l4.webp",
+        "sha256": "c0528d99aaf5a8360c032011a83afe08bd7354a115ef0dea5b30aa278de8726e"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/harbor-racket-l5.webp",
+        "sha256": "9c5ca0d8fb8d7874269f715935dc86ecf61551f470091eb98ed293deeec7e1e0"
+      }
+    }
+  },
+  "r:shoes:rare:stability": {
+    "base": "/assets/career-art/lower-catalog-test/r-shoes-rare-stability.webp",
+    "sha256": "0c59215919df8ce002b41ae5cc942b29a2c24e1c57e9d1796ac0845649e8db9b",
+    "family": "harbor",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/harbor-shoes-l2.webp",
+        "sha256": "14aa11eaa34c920bad933d7b1a5d2a45ad4b231294213d926c77032ec766eb7a"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/harbor-shoes-l3.webp",
+        "sha256": "2d2bb7c847d20fe7290b7a1832cb4717b4b0519eb5343ec4ceb1e069ac1f769e"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/harbor-shoes-l4.webp",
+        "sha256": "cd2acbee73ef721b142c96bf37617095b28de71d3741c03e0628b367783313a4"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/harbor-shoes-l5.webp",
+        "sha256": "3bd0adce8bfe68848160d87fea6b976db07d0498285537e5fc13359aad2eace2"
+      }
+    }
+  },
+  "r:jersey:rare:focus": {
+    "base": "/assets/career-art/lower-catalog-test/r-jersey-rare-focus.webp",
+    "sha256": "461be0c79af3c1a5f0e39c08af2d1d149088244cc7fe903e3685e1aaa799dee9",
+    "family": "harbor",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/harbor-jersey-l2.webp",
+        "sha256": "6106a2ab341fd4781c89ccea1f4ff261b5719e0bbc779170c18b3e8375a2018d"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/harbor-jersey-l3.webp",
+        "sha256": "329ea145442958c8b56230d6a99306ee4d8e3213a00cdf3d03a2d8e8b960ef1c"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/harbor-jersey-l4.webp",
+        "sha256": "0898bf18b80c6bb87559451713efddd94a779166ac7766cfc04af2d77fa43842"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/harbor-jersey-l5.webp",
+        "sha256": "0f15ef8377049853773a45f0e0e1822f5423d880b57cbfb0924166f9a04ecf56"
+      }
+    }
+  },
+  "r:shorts:rare:balance": {
+    "base": "/assets/career-art/lower-catalog-test/r-shorts-rare-balance.webp",
+    "sha256": "5973b57be3a24f9d87471093e6d3268dee531cf94adb1c482a9158d4cae70a8e",
+    "family": "harbor",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/harbor-shorts-l2.webp",
+        "sha256": "9745409b933bad18c7d4c34448918697fb82e89a6c4f0d911c5fe3f9e981783c"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/harbor-shorts-l3.webp",
+        "sha256": "78de2ec660e67ba2dfe90a45d51a4855c2448edfe49259e8cf2e602ee3f405ff"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/harbor-shorts-l4.webp",
+        "sha256": "da5521b88e45d36881b72855583dbb6a0615029c6adfbe88c7076e54b9fd9145"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/harbor-shorts-l5.webp",
+        "sha256": "1f2387d42cec2f492117e51c6caf1c03bb5bcfa72d9a522c09080cc80d6ee644"
+      }
+    }
+  },
+  "r:overgrip:rare:touch": {
+    "base": "/assets/career-art/lower-catalog-test/r-overgrip-rare-touch.webp",
+    "sha256": "0af2d1e67cf9cc95ff07b3cd0c9bb045602e989ebe952c23039f64f9b8ae1e9d",
+    "family": "harbor",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/harbor-overgrip-l2.webp",
+        "sha256": "5294ab4a3ebe63544d4e7034ba0d39602df32193220e3af5d5563fb7344e414f"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/harbor-overgrip-l3.webp",
+        "sha256": "d6160b57c37fe86dd92543adf1a064622d1c706b4ce9354524900d9ada1be3d4"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/harbor-overgrip-l4.webp",
+        "sha256": "5ab4625fc0ead310bdb977fa36825fa38f352d066b05203d6ec9ea378c867898"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/harbor-overgrip-l5.webp",
+        "sha256": "4da3c6db052582d7d42245ca629aa534f23be62b4e0f92971de47649f3c9050d"
+      }
+    }
+  },
+  "r:wristband:rare:swift": {
+    "base": "/assets/career-art/headwear-test/r-wristband-rare-swift.webp",
+    "sha256": "41977a0151e20e4a5ee7e84d4ff122472d5d5f0cadb39cbeadcac9c30e10939c",
+    "family": "harbor",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/harbor-wristband-l2.webp",
+        "sha256": "4d817985bc97dadf5355fef4faa5a1dc10e698b77cfecd9a2ad5ae2bdbac0a34"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/harbor-wristband-l3.webp",
+        "sha256": "bee3e23c2dc3f82a6d647f2adb5e63178163e9d91deeb25e64273d6e4cd3279f"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/harbor-wristband-l4.webp",
+        "sha256": "f77fc25ac9c9367be865d3f9f101a401c582b64b46d84e04f21608eaafaae57f"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/harbor-wristband-l5.webp",
+        "sha256": "db90005c3f6cf74a31012dfdf1685d8ff5828dd8373ecb91ff552094b11c6c5f"
+      }
+    }
+  },
+  "r:racket:rare:allround": {
+    "base": "/assets/career-art/rarity-gear/rare/racket-allround.webp",
+    "sha256": "47dd0d554ba489712ef62cd464e8ae24245636551522e980fb4326a7adc1f9cd",
+    "family": "dune",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/dune-racket-l2.webp",
+        "sha256": "3f3819935672a83948bbf3848da3e87ba6bdaf39d7f967baa0b89c41dada5e19"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/dune-racket-l3.webp",
+        "sha256": "69c0b9a32ae0935165e24c37022e9696856504c0f07d00225ab2b8947daa6070"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/dune-racket-l4.webp",
+        "sha256": "7120a19373540065c61c733fe2765ceae60a7cfca69fddb787eae2b3219778b3"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/dune-racket-l5.webp",
+        "sha256": "e74b7dd3732af631c279da3efa05ab38f807ceb747be87e727682bd3de9327ea"
+      }
+    }
+  },
+  "r:shoes:rare:tempo": {
+    "base": "/assets/career-art/lower-catalog-test/r-shoes-rare-tempo.webp",
+    "sha256": "2a4fba712f40564d0b7d7ed6d823b5278dc2cf204860802790316ae3384bf4e2",
+    "family": "dune",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/dune-shoes-l2.webp",
+        "sha256": "e59274f96068af99518f1a01a95cf2e0b27db0ac052a59f8331ebbb7eca8240e"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/dune-shoes-l3.webp",
+        "sha256": "140e2d8645ad2e0e8762c6d66775d08221a6b3fe39951ca03ad25093c84f3e45"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/dune-shoes-l4.webp",
+        "sha256": "d77e0bc5ea5944c4cc7e257417e9377fd45e1dac0dc3b380300d2fa65b1b0aae"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/dune-shoes-l5.webp",
+        "sha256": "c95364a14673a5341d1efa50873f64fd22d900fd7556cdbb3937cbdcfaab205e"
+      }
+    }
+  },
+  "r:jersey:rare:versatile": {
+    "base": "/assets/career-art/lower-catalog-test/r-jersey-rare-versatile.webp",
+    "sha256": "28a2429ab8cd76938c68108ead6298d6e4638c8d9a8bc512d10c11e7eb53d9f1",
+    "family": "dune",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/dune-jersey-l2.webp",
+        "sha256": "a4cdccfdf1ced8b4143dde7dce560afc547264ebc292afb01c83d2ef9147c2f3"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/dune-jersey-l3.webp",
+        "sha256": "94863c48d40de73757f374cf82afbfb48cc861dedf358e0b473ba950b8f1ab28"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/dune-jersey-l4.webp",
+        "sha256": "ed184500417ef2f27c6141b34715e8b8312e5b85ab2c72200880566cac6f3814"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/dune-jersey-l5.webp",
+        "sha256": "ae8167ff2cad3ca13ca53ddb6faa0b930e90d351e1f349be32d531be80e0bdfb"
+      }
+    }
+  },
+  "r:shorts:rare:stride": {
+    "base": "/assets/career-art/lower-catalog-test/r-shorts-rare-stride.webp",
+    "sha256": "f2bdbeda2c0ef7baa79352569c28bc82a1938926e8631da3754b8e9dfb6791ea",
+    "family": "dune",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/dune-shorts-l2.webp",
+        "sha256": "476f285e135881419d0afd55b6f2b1c4f9c59f43d9fb68fce87db7e2ea42b8c2"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/dune-shorts-l3.webp",
+        "sha256": "0145727b4440ea323bc69b7b533369e6d6561314a6bf42b466ff756b8fa3234a"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/dune-shorts-l4.webp",
+        "sha256": "4f141547b58eac88f8c5c675aca2fdc402378711d8945db2d8a654614fdc80dd"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/dune-shorts-l5.webp",
+        "sha256": "3ed0d66a993397631b7fcb9ffa373940ba1fe3bf0bfcc08f6bf852aa9ad64663"
+      }
+    }
+  },
+  "r:overgrip:rare:hybrid": {
+    "base": "/assets/career-art/lower-catalog-test/r-overgrip-rare-hybrid.webp",
+    "sha256": "60fd66f3ac52482e5af1a6d047f296369dbec96af1739e67e80fb2758a7e5040",
+    "family": "dune",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/dune-overgrip-l2.webp",
+        "sha256": "ffe57a2a10ca83decdea20ce77873498d953a039585ebe0cc314c547cc84378e"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/dune-overgrip-l3.webp",
+        "sha256": "93b451359c607537397a986e7d4673c10d53ec122f2c2e9d73418fba6f6e3250"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/dune-overgrip-l4.webp",
+        "sha256": "848a98c951ada6fa7bac131abe33a57c0bd5cb8cbef7325ca7c2ed1600324ac9"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/dune-overgrip-l5.webp",
+        "sha256": "7f7add2c300f270a6e5d5bcf0d0fb1d9a8ceb210342ebd1086ebb47b053459b7"
+      }
+    }
+  },
+  "r:wristband:rare:flex": {
+    "base": "/assets/career-art/headwear-test/r-wristband-rare-flex.webp",
+    "sha256": "b3a04dd691b9ac44f1c196a9a57fea6c4565b8de79642d348088d33c0ce7587a",
+    "family": "dune",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/dune-wristband-l2.webp",
+        "sha256": "43d3ef1c5dd256be8d4e2936a116ad2c5107f4e61602fa5ecca7757ca13b76d6"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/dune-wristband-l3.webp",
+        "sha256": "7cf969840192f6a7baeea5eefe4795ad6e90374d5e9d20f2c6e0ab9f89f71da3"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/dune-wristband-l4.webp",
+        "sha256": "fb6306a2f2bcb6c9c5ede7804ba1090037eb9d715189d6c7a412e381f0bbb797"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/dune-wristband-l5.webp",
+        "sha256": "b398e60c4c7221a17c33612c6f24e3f90138b16411a23397ed39f9aa21e927db"
+      }
+    }
+  },
+  "r:racket:epic:drive": {
+    "base": "/assets/career-art/rarity-gear/epic/racket-drive.webp",
+    "sha256": "cb1732f9836720540c40f1545e41ceb09f3893e83b93609c4a6c2d17c7bdcd3e",
+    "family": "vortex",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/vortex-racket-l2.webp",
+        "sha256": "03a791e71cd566dca9064e1188acd4331047b92d10c9860c3464f20e23d61ac7"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/vortex-racket-l3.webp",
+        "sha256": "1c1d4725e972243f4a56c8105a3c95d4c4a7af8d1e483f8516028549d2f5712e"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/vortex-racket-l4.webp",
+        "sha256": "12bd5be108b92434654c5d9be9a5aa35b038988dc9b87f95aa90da90a504b656"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/vortex-racket-l5.webp",
+        "sha256": "bc3357cb22fba23cd3dc8675b1926ab5dbccdc4a7c0cc682aeb9bc6cdfa38c9a"
+      }
+    }
+  },
+  "r:shoes:epic:sprint": {
+    "base": "/assets/career-art/lower-catalog-test/r-shoes-epic-sprint.webp",
+    "sha256": "2bb94ba8dd76ca82bafb0bfe8e4870071e40c99e97bcfc37e3ea1af67367bbdd",
+    "family": "vortex",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/vortex-shoes-l2.webp",
+        "sha256": "4b4d9530b0accf5aed8caae5e962e3c337950d64d829ff09eecb355ad8924bf9"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/vortex-shoes-l3.webp",
+        "sha256": "06b41266aa34dfaf1e82851d2b9d3ed27ff57e7e8424a25b62d75c08ea3d68ee"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/vortex-shoes-l4.webp",
+        "sha256": "d548dea00889f7ed6c7bf8eb0d3730672f272fdace674285373f0eb9abf9fbaf"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/vortex-shoes-l5.webp",
+        "sha256": "92c7af786e6d0909e32fad096df1f0ee1759c1041ae898299260f3469d4d2b28"
+      }
+    }
+  },
+  "r:jersey:epic:motion": {
+    "base": "/assets/career-art/lower-catalog-test/r-jersey-epic-motion.webp",
+    "sha256": "94c5d56116bdefbfd0457cba31ab7ea3530c225360803cd72ac1e2944cdb1c7c",
+    "family": "vortex",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/vortex-jersey-l2.webp",
+        "sha256": "a1965731304bc6d612b9468f13aa0839947075b881b37093365419f69ce0ddc8"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/vortex-jersey-l3.webp",
+        "sha256": "7e47c96aeb131efce3445ce273a9bb3d5fe44b005aa804ac504b0e7ad23aea9d"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/vortex-jersey-l4.webp",
+        "sha256": "f3877834941db59b9d8abc688fb5d7717983587bcfdd134ab62e51ce9db676ae"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/vortex-jersey-l5.webp",
+        "sha256": "be71240694c2f02bba94a2bb09420c92b4840422155ba22686e6b072ae2da646"
+      }
+    }
+  },
+  "r:shorts:epic:flex": {
+    "base": "/assets/career-art/lower-catalog-test/r-shorts-epic-flex.webp",
+    "sha256": "5c238808519b471519691821cb89e4bcba2dce7ad381111acde17a422d409ad1",
+    "family": "vortex",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/vortex-shorts-l2.webp",
+        "sha256": "5c9bb743e6611841fda2396c76894ee9f6d2330847efb9680312335775892b5a"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/vortex-shorts-l3.webp",
+        "sha256": "3d7180720bca1b3c87c12cb5598dd286cca0477f27dafce9cbd9b547b71876ff"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/vortex-shorts-l4.webp",
+        "sha256": "602f7b031106fad8f8e84a8ad316a15cc806dadb6014c0c5d4027308cd1b0fb3"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/vortex-shorts-l5.webp",
+        "sha256": "83cb487e0506d1461193a273b7d9f4705b529bf1894cff2a65ea203a1d7015dc"
+      }
+    }
+  },
+  "r:overgrip:epic:firm": {
+    "base": "/assets/career-art/lower-catalog-test/r-overgrip-epic-firm.webp",
+    "sha256": "435baf09fa118f992654b24866aee24c9b0725a439332c2c108b8f67502e646c",
+    "family": "vortex",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/vortex-overgrip-l2.webp",
+        "sha256": "f012d3a3caca370c7c12a91c2f8ae6777098e9d6a7102d3c3dad4d456583c9ef"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/vortex-overgrip-l3.webp",
+        "sha256": "35838c4999358aefbb0035e7c0845b764a8d6e634384e3bf6ff4702f63809078"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/vortex-overgrip-l4.webp",
+        "sha256": "d2f3bb8627f21e859ada12453e58c1bf9463a379aae30a49e2d63a08a3bffa6e"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/vortex-overgrip-l5.webp",
+        "sha256": "66e0be31493de8b42a20908573b1d3d2b99f6f8e0317ee39318a01a8952c04f2"
+      }
+    }
+  },
+  "r:wristband:epic:steady": {
+    "base": "/assets/career-art/headwear-test/r-wristband-epic-steady.webp",
+    "sha256": "fd84b1ca51d3a61c07bcc8b17d686b6fbc684ad5a1fddd594161195fcf845ec4",
+    "family": "vortex",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/vortex-wristband-l2.webp",
+        "sha256": "8b37abf38544015c64e6b6958bcb571efcf302acead788d6a155d2eff4e6c2aa"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/vortex-wristband-l3.webp",
+        "sha256": "a7fc38ec620873d3e57acf81a308f8e659a270f34d8dc3b962b489cb3ec660a2"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/vortex-wristband-l4.webp",
+        "sha256": "e90ebbaf36edfa22630b7bd36a10aa877fd56f649df23261b216752ff7767d26"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/vortex-wristband-l5.webp",
+        "sha256": "e30b746c5ce66fe671a31c3bfcce649fd8d7ecf4b29aabca25d8d37e24fdabe1"
+      }
+    }
+  },
+  "r:racket:epic:allround": {
+    "base": "/assets/career-art/rarity-gear/epic/racket-allround.webp",
+    "sha256": "bc905127e8b6034056daba6a86efd1c0900693ea6b2709189805c2ec26d6bf08",
+    "family": "pulse",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/pulse-racket-l2.webp",
+        "sha256": "7856f0f24672ca842fbb7397f6d9fa00d29df91ef8100d72ec2243469ba5f37f"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/pulse-racket-l3.webp",
+        "sha256": "ddf47e6140bf7c9793e1139ba2f6898ab7ce2a370211861703961d6b23e15df8"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/pulse-racket-l4.webp",
+        "sha256": "e2a3bd42aa394012ec917d457152aa84213a9dec9c5ef586e0b49688cdf9393b"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/pulse-racket-l5.webp",
+        "sha256": "97be9101815080e1996820df03a9fa902357c2eb333439357dc7bd3f52c9c11c"
+      }
+    }
+  },
+  "r:shoes:epic:tempo": {
+    "base": "/assets/career-art/lower-catalog-test/r-shoes-epic-tempo.webp",
+    "sha256": "43c4bc96467094400b1da80470bd3499e500bbe24cc5faef3be42bf057d9a6ab",
+    "family": "pulse",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/pulse-shoes-l2.webp",
+        "sha256": "cdd8729aa707c7d02d5699dcd80ca28c25e4b2109e646f47abfbbc69dc1cb4c2"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/pulse-shoes-l3.webp",
+        "sha256": "734e4bb702c67ea78a52638c23d5f1a072024d36b4b18ab81b3c719b468a4978"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/pulse-shoes-l4.webp",
+        "sha256": "ccb2b7436f80e0a845d790833cba55206f5318b5d80a275bf51a856a7cc26cf0"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/pulse-shoes-l5.webp",
+        "sha256": "75e731f8874a38646d4e73f3cafdb4f8f04ee89d7a301404031f4e253b28419d"
+      }
+    }
+  },
+  "r:jersey:epic:versatile": {
+    "base": "/assets/career-art/lower-catalog-test/r-jersey-epic-versatile.webp",
+    "sha256": "43b0aa2823e0e176484d39d6aaf1bb29f62d292cc8187f214d21e4b4d52efaac",
+    "family": "pulse",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/pulse-jersey-l2.webp",
+        "sha256": "41ee3caa1fd4e126c45557cf947d6acf323da94066fe2e42d89d866ed75db8d9"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/pulse-jersey-l3.webp",
+        "sha256": "21e0f228002c9dbe8bc8366a986f3f7b1c09ad658103f82d44f778ece14fee84"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/pulse-jersey-l4.webp",
+        "sha256": "00423a6b337b4fe793e1a818a3d356a97e84e3a23ce462ff57b9f79699090626"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/pulse-jersey-l5.webp",
+        "sha256": "e0eda067a5f6ea50fc803209b5168f14f0ccd67bb214c9a10de80cb1ed607a8c"
+      }
+    }
+  },
+  "r:shorts:epic:stride": {
+    "base": "/assets/career-art/lower-catalog-test/r-shorts-epic-stride.webp",
+    "sha256": "cd010d122c82350045bea985cb95b9d316605238e16b9d42409e0f6819dfcef1",
+    "family": "pulse",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/pulse-shorts-l2.webp",
+        "sha256": "edd53510275513d0cf91ae640dfecd27a6f39dc675f8ae5f9a66b9fce2a40711"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/pulse-shorts-l3.webp",
+        "sha256": "182b359459e9cf4d1d5a7307403f9e6e5f37ecc0c3ce186dd68abf5c8a24426c"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/pulse-shorts-l4.webp",
+        "sha256": "c6fcf91dc55b8de4792a2c26138a46f44f5d59b05dda3a2ef69d37529d73a261"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/pulse-shorts-l5.webp",
+        "sha256": "d5f5c8fdff94615b2c5befed8453f1d0c74b3931727370a5bfe1cec78d6eaf7a"
+      }
+    }
+  },
+  "r:overgrip:epic:hybrid": {
+    "base": "/assets/career-art/lower-catalog-test/r-overgrip-epic-hybrid.webp",
+    "sha256": "9cff2bcc1e8dfb05025df21f269ed423803f2fb7599e15671a5c135cc8f793cd",
+    "family": "pulse",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/pulse-overgrip-l2.webp",
+        "sha256": "8a6423d0dacbebfcf4c7e180df744b3f34390dcf8b549e760ddea90960d6df02"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/pulse-overgrip-l3.webp",
+        "sha256": "7ac15b4cf2dcae0461a7310080c2c26a134084b05115a1964c9d91f5bda84cd0"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/pulse-overgrip-l4.webp",
+        "sha256": "fa7498d3ac39825f61824b5491b3c339a815c5e3d227a4b3270a3f94a566dd32"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/pulse-overgrip-l5.webp",
+        "sha256": "f71d29271fafdc9514e1ea57588b221e783671eb2914b7bfd826375dbe19b765"
+      }
+    }
+  },
+  "r:wristband:epic:flex": {
+    "base": "/assets/career-art/headwear-test/r-wristband-epic-flex.webp",
+    "sha256": "6fe98735d0893d4ddb49a3f628c90570436ec7f42d16b6169d86f0062fd47eda",
+    "family": "pulse",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/pulse-wristband-l2.webp",
+        "sha256": "7be61391fd57167c2e290d330804d4a5f276efd8dc767b905c560932b16a5e79"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/pulse-wristband-l3.webp",
+        "sha256": "423adda21edbe4f2d05f837e3286c5356f5716f6eee336537223e10869517b21"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/pulse-wristband-l4.webp",
+        "sha256": "d808b8a5b2473c336c7a6a65fd720299d227658930da46e32f1a403dfdefe814"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/pulse-wristband-l5.webp",
+        "sha256": "299e8c9025cf14131f5279ce2b8146b429f79838869b007453b1beedce2ace84"
+      }
+    }
+  },
+  "r:racket:mythic:drive": {
+    "base": "/assets/career-art/mythic-racket-test/meteor.png",
+    "sha256": "38df5922345d70090e02f26ecd21edfccf8bd67f42b02f9076ed6305904cd2be",
+    "family": "solar",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/solar-racket-l2.webp",
+        "sha256": "7cd1a8b74b5e59691b1a99dbcd4c06874c720e983c97f94d182b1a9f4c30109a"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/solar-racket-l3.webp",
+        "sha256": "5e404141a8a2a5a6f0b93e16985e5e328e473bf04e028bdc9e1d60354877a4fe"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/solar-racket-l4.webp",
+        "sha256": "776513bdbd13b167cd0250faec9a0689aff4d266f87c6267a5e5399bbf0fae63"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/solar-racket-l5.webp",
+        "sha256": "2641ecb128e540feb9d50916cdfe9cff3c35af4630798bc0b6d2ba849531533b"
+      }
+    }
+  },
+  "r:shoes:mythic:sprint": {
+    "base": "/assets/career-art/mythic-catalog-test/r-shoes-mythic-sprint.webp",
+    "sha256": "db717256c7486e2bdbee775996c734a797197f606b904c2495b147c72da70241",
+    "family": "solar",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/solar-shoes-l2.webp",
+        "sha256": "b88aa135cdcf0570191230e1860ecb01faecc9e4c51de8f20f52e536f631f86d"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/solar-shoes-l3.webp",
+        "sha256": "3312d6f5e658762220b24f942702eaf6f5449ae105f78859e05b02add3c309ca"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/solar-shoes-l4.webp",
+        "sha256": "c0a4345529551378a39bdeff0bcc556fd099e8fed6df510f1413f0d74db236ce"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/solar-shoes-l5.webp",
+        "sha256": "bbed6447f31119d3cfcc33a44af7a52a6b535fb527c57499bc75d442e5207d25"
+      }
+    }
+  },
+  "r:jersey:mythic:motion": {
+    "base": "/assets/career-art/mythic-catalog-test/r-jersey-mythic-motion.webp",
+    "sha256": "5ce5d30e7c1a95d3a3f9f4c6623249d0a2dbe8edbae9a9ec76f4e9224495d672",
+    "family": "solar",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/solar-jersey-l2.webp",
+        "sha256": "585cac3af6e171e9eddb1ffc35084ab32f75c6e4164553298ce322f5b1ed275b"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/solar-jersey-l3.webp",
+        "sha256": "7d45ea445bbb4ed50d49ee6ed8b2e9ee4322f45e5a463390d0ca4b1d9d43fb0d"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/solar-jersey-l4.webp",
+        "sha256": "7df020bae1260a55cc98080e5eeefed9999c3369ab7b7e539e0833806bd66465"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/solar-jersey-l5.webp",
+        "sha256": "e594dfaff0e47f700e1a3f0f40205a31412fe0145596c2133ce7164f113dc55d"
+      }
+    }
+  },
+  "r:shorts:mythic:flex": {
+    "base": "/assets/career-art/mythic-catalog-test/r-shorts-mythic-flex.webp",
+    "sha256": "523d7829e3de4785e669e0ded1caa00b0cea24fd16d1c17a56d90c4a72bc3fea",
+    "family": "solar",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/solar-shorts-l2.webp",
+        "sha256": "193f63dbfab1a92ed99c86878f492f980385f9c2c90012fe3b180356869e2e0a"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/solar-shorts-l3.webp",
+        "sha256": "04c51a6af171d38c486fca9bd9dacab717ec957bc8589886f4c2d314e8fdf86f"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/solar-shorts-l4.webp",
+        "sha256": "b6d4b7cce02e2cc071382d14cfd94444d035e2e88064416f5224cc77c0f00113"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/solar-shorts-l5.webp",
+        "sha256": "b28b5185d0fd905ebb524a99839555fe41a75561ab986f227a4440cfcb6c439e"
+      }
+    }
+  },
+  "r:overgrip:mythic:firm": {
+    "base": "/assets/career-art/mythic-catalog-test/r-overgrip-mythic-firm.webp",
+    "sha256": "38096d53f147c04b8bd03531ced038066b5243a04e485d7aac2043dc39ecad09",
+    "family": "solar",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/solar-overgrip-l2.webp",
+        "sha256": "addbda9e93069f91bca0f7b2d0d469648a57234d80c64968c29974d745f07a48"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/solar-overgrip-l3.webp",
+        "sha256": "9522f086dae7a6b9fc30d7e270e0abdf0ea43141b1ff5c20137d62a9f990a5c0"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/solar-overgrip-l4.webp",
+        "sha256": "084e66751ad4e3b0f297aff4337d66b4649731563d8c5e6485196c2976102ef2"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/solar-overgrip-l5.webp",
+        "sha256": "08f1b6d092b6cff95b20a6808afc30198894cf7d20a2082fa0921a5eee4ad74f"
+      }
+    }
+  },
+  "r:racket:mythic:allround": {
+    "base": "/assets/career-art/mythic-racket-test/aurora.png",
+    "sha256": "13fd25f30d539203606bc54cf7832d03b0e4598eb9d1bcefe469a095eff822fd",
+    "family": "emerald",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/emerald-racket-l2.webp",
+        "sha256": "a59c61bc894d173a23e8adf770729ffa1d49a0ec326c115ed6a03b4db52a879e"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/emerald-racket-l3.webp",
+        "sha256": "a6601eb03e2cb8040d5ac626f87dddfc1930f378e21c6a6045fede1fc5dc1ffb"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/emerald-racket-l4.webp",
+        "sha256": "05f42585ee4f496b1d2b867a06a720325676f369e8c55d728fa3a4dd6d9d6e4c"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/emerald-racket-l5.webp",
+        "sha256": "c17a3c5f5632f3f60a70f54ec0cefde78e9f695f7957eea4d90c272fbd2ddcb6"
+      }
+    }
+  },
+  "r:shoes:mythic:tempo": {
+    "base": "/assets/career-art/mythic-catalog-test/r-shoes-mythic-tempo.webp",
+    "sha256": "d49e9c10d80df70aaaa8141bacc8e2c4aea44b5938b1697858f64d341f54e84d",
+    "family": "emerald",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/emerald-shoes-l2.webp",
+        "sha256": "ddfe237bf4e3788624a6ddb363193e33e1100ce37b3736000f6997485b42c894"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/emerald-shoes-l3.webp",
+        "sha256": "4247e6302418ecc6b206eb8b67e59b48038cd6d182770a3512821d4ebb93fe8e"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/emerald-shoes-l4.webp",
+        "sha256": "ca550df550bc0785f80c23d0916f4b0cc8193e3349ff53234bb0007d1f91bbed"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/emerald-shoes-l5.webp",
+        "sha256": "9f0f2ca2f0c6b292730d02c5d00c2cc673e22fd894b3225bc4c2c3b2b4c8d729"
+      }
+    }
+  },
+  "r:jersey:mythic:versatile": {
+    "base": "/assets/career-art/mythic-catalog-test/r-jersey-mythic-versatile.webp",
+    "sha256": "93bee11e3a3170c5041dfcce8db179a4c72cfa8f5666f07461aaa9c6fdc26aed",
+    "family": "emerald",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/emerald-jersey-l2.webp",
+        "sha256": "976c758b4aa66803da767502189e749e43236ce22f1cce978d093fd3296f7080"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/emerald-jersey-l3.webp",
+        "sha256": "c1b7bd7af969b48273253597f3672d22861e097116673ca01df66b86b9f1c78e"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/emerald-jersey-l4.webp",
+        "sha256": "f3c4cc259afe0158640c9771227b7d4fadbdd84116aa6d21496e239bab74bde8"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/emerald-jersey-l5.webp",
+        "sha256": "29d36eb6e6ac82ee1c10084b0c4f09923a1d5da06c5ad2f75150806ea7bc0142"
+      }
+    }
+  },
+  "r:shorts:mythic:stride": {
+    "base": "/assets/career-art/mythic-catalog-test/r-shorts-mythic-stride.webp",
+    "sha256": "5dd68e88b1e10b418d1d021d1ac64698141ce2be21be66e3ad22c7b4e4b29652",
+    "family": "emerald",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/emerald-shorts-l2.webp",
+        "sha256": "1ed1dd93199326657ac2d1334323e0775f55011cc72d0a97ba3c232bc0cc9a88"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/emerald-shorts-l3.webp",
+        "sha256": "e2d669196e68d8e153d16e24c62550ad3270a6e7ef6ca6146c7f34601bdb9068"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/emerald-shorts-l4.webp",
+        "sha256": "43d8578164011aecdc54ee3d67be6a8cda2a4f747ba3fb160ec43b39dea4c146"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/emerald-shorts-l5.webp",
+        "sha256": "0306076e469ba1fb30f367ef580786dfa7c42b45e3581cae787e0c8bd547a299"
+      }
+    }
+  },
+  "r:overgrip:mythic:hybrid": {
+    "base": "/assets/career-art/mythic-catalog-test/r-overgrip-mythic-hybrid.webp",
+    "sha256": "cd6650d835fd45fb1b10d68f9944c874fe4926ae989b9149212345e744aaf18f",
+    "family": "emerald",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/emerald-overgrip-l2.webp",
+        "sha256": "0235bfb41fea274c12dd170bd1243bd2122dd0e06490a4d7def172be9adf0555"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/emerald-overgrip-l3.webp",
+        "sha256": "5c7410d5dd83905703232e05a9386558b7507f546418e6f69436bf4ca1bace05"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/emerald-overgrip-l4.webp",
+        "sha256": "ed1051f84f180c2b4ec4722c11e0a49d47534e93ca6c57a927994b52bbf63398"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/emerald-overgrip-l5.webp",
+        "sha256": "9bfcaff1fcafb34ba4e373a5ebd29de148115144615272bdae4e9a650325e305"
+      }
+    }
+  },
+  "r:racket:legendary:drive": {
+    "base": "/assets/career-art/literal-family-test/street-stop-racket.png",
+    "sha256": "5ea8de1e92ad61aad3715b1e990703d11239319815f7611fc6716d1d46c4ae32",
+    "family": "street-stop",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/street-stop-racket-l2.webp",
+        "sha256": "26b5fe2834afdeefca19751a644288afea770ec86745b5294b7484d692dbb893"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/street-stop-racket-l3.webp",
+        "sha256": "9fdcaebfe9541332cbca732e2e57ea11991678833f25edaf52150fa7fb88ccc4"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/street-stop-racket-l4.webp",
+        "sha256": "ad3bf631227b3f294a36a14e4c2c0ad3c15600112699266e470924b8bedb5f4f"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/street-stop-racket-l5.webp",
+        "sha256": "a21d08d26b4c3cd7259ff9523661bfd53831724c2299446e4f7c5c2590ef60a0"
+      }
+    }
+  },
+  "r:shoes:legendary:sprint": {
+    "base": "/assets/career-art/literal-family-test/street-stop-shoes.png",
+    "sha256": "af78ca6dc3b14b818c58972be86a8eb9e7a6ff61e3cbdec8160e059ce983c9ee",
+    "family": "street-stop",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/street-stop-shoes-l2.webp",
+        "sha256": "9c4e6ae8eb54e8f77d8370b6a92259f7855e951a4479b5b3881caca657d61ded"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/street-stop-shoes-l3.webp",
+        "sha256": "c547ddefb064100f896998ababd27c8bec696bf01ef700007475c6c89ae29dad"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/street-stop-shoes-l4.webp",
+        "sha256": "794318494283f28489d410f5810cf20957969e8a168da9a5412c5081abc566ff"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/street-stop-shoes-l5.webp",
+        "sha256": "4e8e6648188309d7498c0d5a175a66b17d8681cb6990c7cb7d6546769140b457"
+      }
+    }
+  },
+  "r:jersey:legendary:motion": {
+    "base": "/assets/career-art/literal-family-test/street-stop-jersey.png",
+    "sha256": "bf2bf3f32cc1dc9e5637e2d4621faeeb235f0c74ecc62b3056196f7c549abd24",
+    "family": "street-stop",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/street-stop-jersey-l2.webp",
+        "sha256": "1f598f6275125921d4f73958b2e9982bf4b8560b632bfa2c8ffb06f8938f01d6"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/street-stop-jersey-l3.webp",
+        "sha256": "d77053952cdff7c038e60952858382dda71d64798fc5b38d5834e09f6388f8b0"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/street-stop-jersey-l4.webp",
+        "sha256": "72ceb92254db99333e6aebe66b5a5a5ea6301d8c8565d5946c444bcad1b5782c"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/street-stop-jersey-l5.webp",
+        "sha256": "6bcf2ce29c0f7b669adcaf87ece7c2e3a38160521e3d64a175290167617ec351"
+      }
+    }
+  },
+  "r:shorts:legendary:flex": {
+    "base": "/assets/career-art/literal-family-test/street-stop-shorts.png",
+    "sha256": "335e06662bc447a9de2232d5e66f28a8051c64017a4c462cc181c71ca9b1702e",
+    "family": "street-stop",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/street-stop-shorts-l2.webp",
+        "sha256": "2aa1bb43a57f5598061ee073c3b9b3ccd1d9f2d52b3db6166ecdf676b4b4a460"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/street-stop-shorts-l3.webp",
+        "sha256": "75201cb91c5a091178389e8385582ef6cee9b9b4c1e7ca76fbbd415233004cbb"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/street-stop-shorts-l4.webp",
+        "sha256": "e7aefca9ca235dc7cc7f0f8c0bb9f7e0eed9490d36ddb19e4aa281a500966231"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/street-stop-shorts-l5.webp",
+        "sha256": "2ff9a83a887b5a4d4e77064d0ca29f6e82f34d7dcf2a0b715ce63f6b5f6b4bba"
+      }
+    }
+  },
+  "r:overgrip:legendary:firm": {
+    "base": "/assets/career-art/literal-family-test/street-stop-overgrip.png",
+    "sha256": "ca9ad810dccfba8325e638050b46fd183f862dd2440d3b0d30fb7fd72d3e01c8",
+    "family": "street-stop",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/street-stop-overgrip-l2.webp",
+        "sha256": "bcf9a0b4d8dc310a88364b6860086cef72731d4e186091d4b1f01074f08afad3"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/street-stop-overgrip-l3.webp",
+        "sha256": "b3363ba28691009e49502f88164db46d63e38ed2bb2a0d402018cd0e825eaeb1"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/street-stop-overgrip-l4.webp",
+        "sha256": "912d8ba2148de410e67ee9dd01b40d894481bcd94557edb0cc986d9f4bc4b0ba"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/street-stop-overgrip-l5.webp",
+        "sha256": "adceebb9f0abedcc5c171ba741d89efe2947361dd4d830de3be8b7293d78b215"
+      }
+    }
+  },
+  "r:wristband:legendary:steady": {
+    "base": "/assets/career-art/literal-family-test/street-stop-headwear.png",
+    "sha256": "3e5d1c277173c49479e6016fc8370298400859f80258ce72b7ab0b2c0b3c3729",
+    "family": "street-stop",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/street-stop-wristband-l2.webp",
+        "sha256": "60376740d18e49e24bb51b1ff63951551ced14ed3d7b196c1012b78fd84d4605"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/street-stop-wristband-l3.webp",
+        "sha256": "adaae290fdda0ea1e98d815dbe5fd3b375611b33e69367ca48dfbe7139e5524d"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/street-stop-wristband-l4.webp",
+        "sha256": "7a37b9d582444f8e22a54e0f2c695068c41123a1ba7bd92cb4eb76fd0680ebfd"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/street-stop-wristband-l5.webp",
+        "sha256": "b7fb4acbd2209d6f9ec178fed433ecced939599aa68c5fe44a14335d4969acbd"
+      }
+    }
+  },
+  "r:racket:legendary:precision": {
+    "base": "/assets/career-art/literal-family-test/table-ace-racket.png",
+    "sha256": "40c6aa745641d9b137a9477b5bfd5a5250296cdc523e89893a94f689521c6359",
+    "family": "table-ace",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/table-ace-racket-l2.webp",
+        "sha256": "65ff5aeb2d37dd97f3a3e47cffa70578a0431e21e2061267cd9c2a6b318506a8"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/table-ace-racket-l3.webp",
+        "sha256": "8084e3378ce5f0c07ee51e1744576bec5fce04fb626ad30b55712ac221e80f56"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/table-ace-racket-l4.webp",
+        "sha256": "13afb5532e5266bea5e42895b92b046d31ae0a09dc38458123f8aa2ac0a7315d"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/table-ace-racket-l5.webp",
+        "sha256": "657072269de575fa1913532079dab157e42c22d95b3f1d57fb5b8e8dc650d9a9"
+      }
+    }
+  },
+  "r:shoes:legendary:stability": {
+    "base": "/assets/career-art/literal-family-test/table-ace-shoes.png",
+    "sha256": "2ed1f1f04c12c9b7bd5428d35ef65c857061b4023c9e567efe848c6e8ce6bd31",
+    "family": "table-ace",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/table-ace-shoes-l2.webp",
+        "sha256": "2865a2fc50ba043b044d4486d0569324cdc2fbeef11c69a7799da7b68fa282ae"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/table-ace-shoes-l3.webp",
+        "sha256": "2c243ae6b4af70249e0f439ecacb311f72da78c4ed99de20504b9d1129a4f6fb"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/table-ace-shoes-l4.webp",
+        "sha256": "e3e42a0e9a11d3c0c69f98a09e6cf1220dd903e5f7a126d9e891083c2453c4ba"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/table-ace-shoes-l5.webp",
+        "sha256": "3856ed4bc2dfd4bd82c9b660cbc756857b18d385664e0ed84a639b6239bd988d"
+      }
+    }
+  },
+  "r:jersey:legendary:focus": {
+    "base": "/assets/career-art/literal-family-test/table-ace-jersey.png",
+    "sha256": "0dd866a21e6cb52cbb0dea77841b8d8b358e3b8009eae111c9b5e20c40156cd3",
+    "family": "table-ace",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/table-ace-jersey-l2.webp",
+        "sha256": "41e5cbcafe08a236ae51504c0d6cb1f625e3b3f8f5f305b4f6c0c2f273109323"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/table-ace-jersey-l3.webp",
+        "sha256": "d31b5af56eeadeb105916eb82421b4159e12578ae3d9d02bb910fbb738be0256"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/table-ace-jersey-l4.webp",
+        "sha256": "a561802944825baf013aec434fb9fea57cd497e35e37cd596b3cfaec0c632cdf"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/table-ace-jersey-l5.webp",
+        "sha256": "aeddbeb82fbdbb2399323d36eaa96719c7887c8036e92fb55645820739990262"
+      }
+    }
+  },
+  "r:shorts:legendary:balance": {
+    "base": "/assets/career-art/literal-family-test/table-ace-shorts.png",
+    "sha256": "ba7e50ec2a2e7e44118b9bba39a29a3b6880c21404881d478701f31fac69e4ec",
+    "family": "table-ace",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/table-ace-shorts-l2.webp",
+        "sha256": "9fa5e5940e138fd314c3259a43178b793decc2e100eb09b8f33e2baa7e2b6e5a"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/table-ace-shorts-l3.webp",
+        "sha256": "6b8e56266626d2d78c88ada1ac09b4c49acfe1429b099dda6c7fbbcc3bcfc4c5"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/table-ace-shorts-l4.webp",
+        "sha256": "6279c8309c2ac208fefb39e9937e6e7e6300232c3674d3963fcf3bd6017d481f"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/table-ace-shorts-l5.webp",
+        "sha256": "90e97f8e8c30d2bc28d98e6128b530241e2151299e2bce14da176bd26fb1010c"
+      }
+    }
+  },
+  "r:overgrip:legendary:touch": {
+    "base": "/assets/career-art/literal-family-test/table-ace-overgrip.png",
+    "sha256": "8b7602d45d715b5d206d3bc3e336c0672d0a7cc0d3cf421a07d11af28053bc4f",
+    "family": "table-ace",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/table-ace-overgrip-l2.webp",
+        "sha256": "66f0920655ec59f62d345a7758443b2c36d19f315ea0da1c7f5a633c7f0d00c0"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/table-ace-overgrip-l3.webp",
+        "sha256": "906d9e7d363d900e3ae0b49b697f8d6d4fef20a59e2df7672428ac74bdcfe68a"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/table-ace-overgrip-l4.webp",
+        "sha256": "53defc50c5ac55a8371577f7218b7b7cf799052c2f049fc28a8f49fec2869648"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/table-ace-overgrip-l5.webp",
+        "sha256": "9a85c214db44eced746ab1c51901bee16415210befe258ef3af5205b52a4452c"
+      }
+    }
+  },
+  "r:wristband:legendary:swift": {
+    "base": "/assets/career-art/literal-family-test/table-ace-headwear.png",
+    "sha256": "d5d83271e1ba0716e7f156a51e5399b88492f1d1162d36668530c3246f4a905f",
+    "family": "table-ace",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/table-ace-wristband-l2.webp",
+        "sha256": "0086eee4c4c9ad61c00b29de824fdb6d57fcfcbeaf13e93d8bc48a76bf36c9bf"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/table-ace-wristband-l3.webp",
+        "sha256": "46fbddc00d83402de8ca0257efbdc59d363131878020f675160579a6baa30818"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/table-ace-wristband-l4.webp",
+        "sha256": "e4b4e13c46a69a6af7e550bb0f6c23e43ea50d23012028041808945e8eb7d6a2"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/table-ace-wristband-l5.webp",
+        "sha256": "43f61fc3045881f2b1e991f5140952cf6e2cfd561cfdd86561ffd41819c31344"
+      }
+    }
+  },
+  "r:racket:ultra:allround": {
+    "base": "/assets/career-art/literal-family-test/court-chord-racket.png",
+    "sha256": "b2559f9589a34f07bb9b23706e23da724a82b3737373f6697d42538e7d58cfb1",
+    "family": "court-chord",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/court-chord-racket-l2.webp",
+        "sha256": "d277569fea5abf4de7da968bd0ac4ac1e4af7610a6fd08cd766d8c43e106e2d8"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/court-chord-racket-l3.webp",
+        "sha256": "5314ad4d2a9cb0e8a18e7605476ccdee7d635bbb2f47156479fde9df30363e78"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/court-chord-racket-l4.webp",
+        "sha256": "0473eb6281f2f58d4d1be85a75ba4aeee5a5954ae81804207d24baf60ce00534"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/court-chord-racket-l5.webp",
+        "sha256": "3baa9163e6889c28cab40e2bf7c5269d4d8bbbe586d4c3bcd6ccff3c1a20a3a1"
+      }
+    }
+  },
+  "r:shoes:ultra:tempo": {
+    "base": "/assets/career-art/literal-family-test/court-chord-shoes.png",
+    "sha256": "e31f921feda307552aa355d47d8f7f73cfe88d61e39085fc1d3102d1d2f4e654",
+    "family": "court-chord",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/court-chord-shoes-l2.webp",
+        "sha256": "1459f442ba692de53098815a0721b57aa1a4bcf09cfda788ae2542b3e04ad336"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/court-chord-shoes-l3.webp",
+        "sha256": "bb66bb4f3ca9566eca3c3c41cf301282323c723a7bcae17d67aa610b14cd72d0"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/court-chord-shoes-l4.webp",
+        "sha256": "35b33f54380347e8b2e6ac72abd268dff9245041c6110e036eecf1aff990f0e6"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/court-chord-shoes-l5.webp",
+        "sha256": "eddfdcb96d5654f83502e2ad82c9825f251adfd5c604a8d176935f9c900d54b7"
+      }
+    }
+  },
+  "r:jersey:ultra:versatile": {
+    "base": "/assets/career-art/literal-family-test/court-chord-jersey.png",
+    "sha256": "6bb1772a25c2c5afc8c50af92620177e100e942847e0ba1aab2a5a53a8555d62",
+    "family": "court-chord",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/court-chord-jersey-l2.webp",
+        "sha256": "2208d7f27812c3c7f3ce2d8e04c1e78a86376bf68d74ee6d2c5c1140fcc7d287"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/court-chord-jersey-l3.webp",
+        "sha256": "c645abc6c5466cb01ad38d7332563ede2cc865bb94a82569a0b8ad412df907a8"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/court-chord-jersey-l4.webp",
+        "sha256": "77f98d3ad584041f56e5e45a04f0b0dc6c856301e5d43b37039ea0590835666d"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/court-chord-jersey-l5.webp",
+        "sha256": "345893d8e782694abc0a2df452f3488aab053b6edaf02088b4c49fc5ed383726"
+      }
+    }
+  },
+  "r:shorts:ultra:stride": {
+    "base": "/assets/career-art/literal-family-test/court-chord-shorts.png",
+    "sha256": "1682fd547f674582f88b0d81569dc3e2e45b0201daac815d36f4b1b100606086",
+    "family": "court-chord",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/court-chord-shorts-l2.webp",
+        "sha256": "d9af3ba8f3e13adec809994e4ca0bd3b99f2ed579b893fdfd0bf9bb589f604a1"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/court-chord-shorts-l3.webp",
+        "sha256": "598d27f20a141707e749b286acda08bd937a2b0da3db73018f46efd071713016"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/court-chord-shorts-l4.webp",
+        "sha256": "43bf3004bbd055c28e0a5d2c73f190f97dc0dc0e65007d4e9c5e4aedaa919590"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/court-chord-shorts-l5.webp",
+        "sha256": "75122354a0830eef8500acc36825f06fb3c62f78bd980c47c97a4b8d0ecbc1f0"
+      }
+    }
+  },
+  "r:overgrip:ultra:hybrid": {
+    "base": "/assets/career-art/literal-family-test/court-chord-overgrip.png",
+    "sha256": "7749db570197a6e78f471f2caf69d9bd57f3b1453ca6094109f5339660ae6550",
+    "family": "court-chord",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/court-chord-overgrip-l2.webp",
+        "sha256": "c78c48d615928826f2a919cd302e778572fb2f98bdc72af681577f5ff16b3cf5"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/court-chord-overgrip-l3.webp",
+        "sha256": "b596e23fbf2969a6823bd14ea31ccc1c7366178a23dcfce97b40456d89697c5e"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/court-chord-overgrip-l4.webp",
+        "sha256": "248164dee55bef1acb3dc3c602d7f2983f44c8a29442c325d8b957c189c4b19c"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/court-chord-overgrip-l5.webp",
+        "sha256": "6662822dbb646251459b9f87c639ed39eb1106f730ff0ec9fe07c0098b19814b"
+      }
+    }
+  },
+  "r:wristband:ultra:flex": {
+    "base": "/assets/career-art/literal-family-test/court-chord-headwear.png",
+    "sha256": "29d893e8a3f2d3300a8a2ea5de0540a220cf45c4a2f9187de8882cfcf18c5aea",
+    "family": "court-chord",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/court-chord-wristband-l2.webp",
+        "sha256": "e50cdff5538747f143a00055247a77a5d45d96f237c28d31d21fda56b0d782d9"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/court-chord-wristband-l3.webp",
+        "sha256": "7912d27d6e51f45f804354fd646775caf830bb74c386523bdb5eb707076c63fe"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/court-chord-wristband-l4.webp",
+        "sha256": "aad583f4056168b4f8d40af6d8685be55487519da355e37cd1cb1c6c5e744068"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/court-chord-wristband-l5.webp",
+        "sha256": "fa9f2253504bf6b321dec772ea013181173ab9e26fcfc2a8a3cca6ec9d684086"
+      }
+    }
+  },
+  "r:racket:ultra:precision": {
+    "base": "/assets/career-art/literal-family-test/mirrorball-x-racket.png",
+    "sha256": "1b9e43ca2e23df4cfe374e4a269780fffaf015ed2408406c17a618fd2f4232df",
+    "family": "disco-set",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/disco-set-racket-l2.webp",
+        "sha256": "36d6b4995f78cedbeecff8e12969a58368cf9795f2914a13ac694ed950bdc334"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/disco-set-racket-l3.webp",
+        "sha256": "563ab0066911cfabb12aea2b0222c6928221f45999c9178de752490faee28e16"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/disco-set-racket-l4.webp",
+        "sha256": "66ecdacbfc4e0ae9a9a374da22315d6bafb693e96a56591e6606ca4a6ca408c8"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/disco-set-racket-l5.webp",
+        "sha256": "17c019128c34316d12f6276080ca60d040507ac7d4ea146b40a132c5e5770dd2"
+      }
+    }
+  },
+  "r:shoes:ultra:stability": {
+    "base": "/assets/career-art/literal-family-test/mirrorball-x-shoes.png",
+    "sha256": "3f327b31a50bb15bfde07b3adfb1545368b4406d0badb29a9455c8f56c7a5130",
+    "family": "disco-set",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/disco-set-shoes-l2.webp",
+        "sha256": "2f643b8e71b08c21a93d05ace2e562bde80ccf750ae43ed0ed229bc652f151fa"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/disco-set-shoes-l3.webp",
+        "sha256": "fe773999d23c38a18d88273ea6e27f515980d0ae4959b9d62209ded19bbbb57d"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/disco-set-shoes-l4.webp",
+        "sha256": "698b19b1bd7e7e4ebc58aaf807be465276e5e705782543bc7c29008bb8cf356f"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/disco-set-shoes-l5.webp",
+        "sha256": "5de9d3a4a7d7b7819200e7d85aa213b65a5346992098e8e67466cbb3fee2e586"
+      }
+    }
+  },
+  "r:jersey:ultra:focus": {
+    "base": "/assets/career-art/literal-family-test/mirrorball-x-jersey.png",
+    "sha256": "ee1fc953b277388af2e66547f2ef29cad4a2e0b411999f97eaa2db0dd0381242",
+    "family": "disco-set",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/disco-set-jersey-l2.webp",
+        "sha256": "c90c0210f993d42e8e286ac3b507e0e44a453dc27e22c20a4c0eb3d3b98b0105"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/disco-set-jersey-l3.webp",
+        "sha256": "487289ebb696b310e3e3a833fa0fc188d8d93db0df56e1bc1eb07c50c7d5a8c1"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/disco-set-jersey-l4.webp",
+        "sha256": "856b519b9f85dca8483a954b918cc66e5604ca9f16b52173541473f360627866"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/disco-set-jersey-l5.webp",
+        "sha256": "17e42d59a0fe0fbbbe61e6a034d432bc873f204eab7cb1ff657ad4b6ee24a5d4"
+      }
+    }
+  },
+  "r:shorts:ultra:balance": {
+    "base": "/assets/career-art/literal-family-test/mirrorball-x-shorts.png",
+    "sha256": "a9fd7f0e9a285bb4c01e5a293f09d1335dd0f5b847b23b8e507002921703c87f",
+    "family": "disco-set",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/disco-set-shorts-l2.webp",
+        "sha256": "c9291af6e5bbb1349e551394a77eec316c51dbe22a2b0146fc844336b74d329d"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/disco-set-shorts-l3.webp",
+        "sha256": "ac0b1ef525c3f8024ea248fd1913ccc4fc6e24b409ce62fa73ffe99d08fa2b07"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/disco-set-shorts-l4.webp",
+        "sha256": "d152e5e8e43d5bc5c742a5d2a36e940099063052fa78321ad51f4441be2c6481"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/disco-set-shorts-l5.webp",
+        "sha256": "75937a2eebb38a5f86f2c321c48977c9eb34d37425414e2fdfad4b51bfdf358a"
+      }
+    }
+  },
+  "r:overgrip:ultra:touch": {
+    "base": "/assets/career-art/literal-family-test/mirrorball-x-overgrip.png",
+    "sha256": "0441125644af480ed29d87480d09945f47cdbf3465a73271998eac47376bb343",
+    "family": "disco-set",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/disco-set-overgrip-l2.webp",
+        "sha256": "d3f5161b5153e18352018977579cb5b890b00e22367c9e117357e1c23dc12876"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/disco-set-overgrip-l3.webp",
+        "sha256": "6871e93e3a987448cacc83c8ab5d1133a739f04b51eff0604fab5872f0621e24"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/disco-set-overgrip-l4.webp",
+        "sha256": "8458e40f4d654dca5e62a104d965bb31af9b06f4010d5fbc7c4062282d6462d9"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/disco-set-overgrip-l5.webp",
+        "sha256": "522d85de185a81ee9b0b94972ad71f7a1df911c8eb629aa499365f0164a549e0"
+      }
+    }
+  },
+  "r:wristband:ultra:swift": {
+    "base": "/assets/career-art/literal-family-test/mirrorball-x-headwear.png",
+    "sha256": "8f62679c93737648db9749abbb4108b0cd643ca349d461fa2cdd5e7b526a4c02",
+    "family": "disco-set",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/disco-set-wristband-l2.webp",
+        "sha256": "eb0a30f401146b87f4225b67a2480fb35fcf2446bf9b3e9613a76b394101604f"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/disco-set-wristband-l3.webp",
+        "sha256": "90edc573d3f395c5c63990d9ca65dd79d4d61488ef76064965f70253f75a34e2"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/disco-set-wristband-l4.webp",
+        "sha256": "7a9275617056653b302caaba0567237527120d4ab8e508d4ff6ea9052da5ae7a"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/disco-set-wristband-l5.webp",
+        "sha256": "3b52832a37316c3cec51526442a2475fe1870be15bdc5c538085b13a36c8fbae"
+      }
+    }
+  },
+  "r:wristband:mythic:steady": {
+    "base": "/assets/career-art/headwear-test/r-wristband-mythic-steady.webp",
+    "sha256": "e65ae39db6be70478929b25af3c277f8f38c71c0543b4a0ea7ee4f8327a664fb",
+    "family": "solar",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/solar-wristband-l2.webp",
+        "sha256": "607bb95f8850c912dd09a3d3d8b60ef8bbeda5a214139adb2301ca3d2c492f78"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/solar-wristband-l3.webp",
+        "sha256": "a30d4a37946c2209c9d8df8791d9242122b81de6444ce83e13559cf9058da30d"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/solar-wristband-l4.webp",
+        "sha256": "28b0a6c779d102b9d9f2884be76e44659b0870e4abaa146c6029788596df946b"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/solar-wristband-l5.webp",
+        "sha256": "4f46c695b3aa4f659842cba76f14b7946662cdc30a67719295099e649275dc32"
+      }
+    }
+  },
+  "r:wristband:mythic:flex": {
+    "base": "/assets/career-art/headwear-test/r-wristband-mythic-flex.webp",
+    "sha256": "310ea715137555d738cd7f1b64fa2e10bdc8e09541b888d2438f52ee4c40330d",
+    "family": "emerald",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/emerald-wristband-l2.webp",
+        "sha256": "fa5ff426c930e3fb30bb4bafc23c8353d21f5d29780213940601e2b9e44a92e9"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/emerald-wristband-l3.webp",
+        "sha256": "05d23134c72809abdaccbf842a2b4370ab96f0c9b8e7e44119f1c864b3fc1ccc"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/emerald-wristband-l4.webp",
+        "sha256": "a157379175118129c410b6d015fab808741e5ccd4364277abd1831d6ba6936cc"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/emerald-wristband-l5.webp",
+        "sha256": "4355fb185af7363f10c2358be88d34f451ddba17f0510a52101527d78010ab49"
+      }
+    }
   }
 }
