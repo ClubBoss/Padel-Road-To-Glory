@@ -15,7 +15,7 @@ const HINT: Readonly<Record<ShotDrill, string>> = { glass: 'Aim down for the gla
 const REASON: Readonly<Record<Finish, string>> = { second_bounce: 'Second bounce', own_floor: 'Own-side bounce', direct_wall: 'Direct wall', own_mesh: 'Own-side mesh', net: 'Net', out: 'Out', service_fault: 'Serve fault' };
 /** Half court, seen from the player: target ring and recorded bounce/reply.
  * Solid marker is always from the actual first contact's uninterrupted flight. */
-function PlacementReceipt({ placement, learnedContact }: { placement: PracticePlacement; learnedContact?: string }) {
+export function PlacementReceipt({ placement, learnedContact }: { placement: PracticePlacement; learnedContact?: string }) {
   const xy = ({ x, z }: PracticePlacement['target']) => [4 + (x + COURT_WORLD.HALF_W) * 6.4, 4 + (z + COURT_WORLD.HALF_L) * 6.4] as const;
   const [tx, ty] = xy(placement.target);
   const [ox, oy] = xy(placement.observed.point);

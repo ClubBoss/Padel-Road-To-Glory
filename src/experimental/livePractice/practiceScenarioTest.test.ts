@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import { scenarioGoal, nextScenarioLevel, scenarioTestEnabled, inScenarioTarget, readScenarioAttempt } from './practiceScenarioTest';
+import { DEFAULT_SEED, RACKET_COORDINATION_V1, type PracticeEvent, type PracticePoint } from './simulation';
+
+type Stroke = Extract<PracticeEvent, { kind: 'stroke' }>;
+type Attempt = Parameters<typeof readScenarioAttempt>[2];
+const hit = (props: Partial<Stroke> = {}): Stroke => ({
+  kind: 'stroke', tick: 12, actor: 'alex', x: -1, y: 1, z: 2, action: 'volley_fh',
+  offGlass: false, incoming: 10, speed: 12, stretch: .2, reach: 1, requested: 'pressure', resolved: 'pressure',
+  target: { x: -3, z: -7 }, ...props,
+});
+const bounce = (team: 'near' | 'far', z: number, x = -3): PracticeEvent =>
+  ({ kind: 'surface', tick: 13, surface: 'floor', team, x, y: 0, z });
+const glass: PracticeEvent = { kind: 'surface', tick: 9, surface: 'glass', wall: 'rear_near', team: 'near', x: -3, y: 1, z: 10 };
+const result = { winner: 'far', reason: 'second_bounce' } as const;
+const attempt = (scenario: PracticePoint['scenario'], events: readonly PracticeEvent[]): Attempt => ({
+  scenario, seed: DEFAULT_SEED, racketVersion: RACKET_COORDINATION_V1, receiver: 'near', serve: undefined,
+  result, events: [...events, { kind: 'point', tick: 30, ...result }],
+});
+
+// Synthetic event fixtures only, not actual reachability proof.
+describe('DEV scenario test isolation', () => {
+  it('requires development, actual eligible disposable drill, loopback and a single explicit flag', () => {
+    const url = new URL('http://127.0.0.1:5173/?practiceScenariosTest=1');
+    expect(scenarioTestEnabled(url, true, true)).toBe(true);
+    expect(scenarioTestEnabled(url, false, true)).toBe(false);
+    expect(scenarioTestEnabled(url, true, false)).toBe(false);
+    for (const unsafe of ['https://example.com/?practiceScenariosTest=1', 'https://localhost.example.com/?practiceScenariosTest=1',
+      'http://localhost/?practiceScenariosTest=1&practiceScenariosTest=1', 'http://localhost/?practiceScenariosTest=0', 'http://localhost/']) {
+      expect(scenarioTestEnabled(new URL(unsafe), true, true)).toBe(false);
+    }
+  });
+  it('uses nested court targets, with no nonfinite or out-of-court credit', () => {
+    expect(inScenarioTarget(2, { x: 3, z: -7 })).toBe(true);
+    expect(inScenarioTarget(3, { x: 3, z: -7 })).toBe(false);
+    expect(inScenarioTarget(3, { x: -3, z: -7 })).toBe(true);
+    expect(inScenarioTarget(2, { x: -3, z: -3 })).toBe(false);
+    expect(inScenarioTarget(3, { x: -7, z: -7 })).toBe(false);
+    expect(inScenarioTarget(3, { x: -3, z: -11 })).toBe(false);
+    expect(inScenarioTarget(3, { x: NaN, z: -7 })).toBe(false);
+    expect([1, 2, 3].map(n => nextScenarioLevel(n as 1 | 2 | 3))).toEqual([2, 3, 1]);
+    expect(scenarioGoal(3)).toContain('back-left');
+  });
+  it('rejects wrong feed, seed, server, receiver, execution or unfinished attempt', () => {
+    const valid = attempt('prep_volley', [hit(), bounce('far', -7)]);
+    for (const bad of [{ ...valid, scenario: 'glass' as const }, { ...valid, seed: 99 }, { ...valid, receiver: 'far' as const },
+      { ...valid, racketVersion: undefined }, { ...valid, result: undefined }, { ...valid, events: [hit()] },
+      { ...valid, serve: { server: 'mia' as const, attempt: 1 as const, deuce: true } }]) {
+      expect(readScenarioAttempt('volley', 1, bad).status).toBe('unavailable');
+    }
+  });
+  it('uses the real four current academy predicates; later point loss is not failure', () => {
+    expect(readScenarioAttempt('glass', 1, attempt('glass', [bounce('near', 6), glass,
+      hit({ action: 'glass_recover_fh', offGlass: true, requested: 'finesse', resolved: 'finesse' }), bounce('far', -7)])).status).toBe('pass');
+    expect(readScenarioAttempt('lob', 1, attempt('reach', [bounce('near', 6),
+      hit({ action: 'lob', requested: 'finesse', resolved: 'finesse' }), bounce('far', -7)])).status).toBe('pass');
+    expect(readScenarioAttempt('volley', 1, attempt('prep_volley', [hit(), bounce('far', -7)])).status).toBe('pass');
+    expect(readScenarioAttempt('smash', 1, attempt('prep_attack', [hit({ action: 'smash', y: 2.6 }), bounce('far', -7)])).status).toBe('pass');
+  });
+  it('requires the actual bounce, not aim marker, for higher levels', () => {
+    expect(readScenarioAttempt('volley', 3, attempt('prep_volley', [hit(), bounce('far', -7)])).status).toBe('pass');
+    expect(readScenarioAttempt('volley', 3, attempt('prep_volley', [hit(), bounce('far', -7, 3)])).message).toBe('First bounce outside the target.');
+    const reply = attempt('prep_volley', [hit(), hit({ actor: 'mia', z: -7 })]);
+    expect(readScenarioAttempt('volley', 1, reply).status).toBe('pass');
+    expect(readScenarioAttempt('volley', 2, reply).message).toContain('before the bounce');
+  });
+  it('does not reward a mismatched command, wrong shot or illegal first contact', () => {
+    expect(readScenarioAttempt('volley', 1, attempt('prep_volley', [hit({ resolved: 'placed' }), bounce('far', -7)])).message).toContain('Aim not applied');
+    expect(readScenarioAttempt('volley', 1, attempt('prep_volley', [hit({ action: 'forehand' }), bounce('far', -7)])).message).toContain('Different shot');
+    expect(readScenarioAttempt('volley', 1, attempt('prep_volley', [bounce('near', 3), hit(), bounce('far', -7)])).status).toBe('retry');
+    expect(readScenarioAttempt('volley', 1, attempt('prep_volley', [])).status).toBe('retry');
+  });
+});
