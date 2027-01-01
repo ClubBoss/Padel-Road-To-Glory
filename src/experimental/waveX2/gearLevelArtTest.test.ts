@@ -2,9 +2,11 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {afterEach,expect,it,vi} from 'vitest';
 import {careerWorldUrl} from '../../../scripts/career-world-profile.mjs';
-import {LEVEL_ART_PROOF,levelArtPath,levelArtTestEnabled,equippedVisualLevel,levelArtFamily} from './gearLevelArtTest';
+import {LEVEL_ART_PROOF,levelArtPath,levelArtTestEnabled,equippedVisualLevel,levelArtFamily,upperQualityArtPath} from './gearLevelArtTest';
 import {mapNativeArchiveToEquipmentLoadout} from '../integratedMatch/contract';
 import {rarityPoolModel} from '../bplus/rarityPool';
+import quality from './gearLevelUpperQualityData.json';
+import {rarityItemArt} from './rarityItemArt';
 import {integerPoolPointsV7} from '../bplus/integerRarityPoolV7';
 import {finishRacketPixels,finishWardrobePixels} from '../integratedMatch/gearLevelFinish';
 const url=()=>{const u=careerWorldUrl();u.searchParams.set('lowerCatalogArtTest','1');u.searchParams.set('headwearTest','1');u.searchParams.set('levelArtTest','1');return u;};
@@ -19,7 +21,7 @@ it('contains 108 exact level-I sources and 432 distinct derived level variants; 
   for(const [level,v] of Object.entries(e.levels)){
    expect(+level).toBeGreaterThan(1);expect(+level).toBeLessThanOrEqual(5);
    const art=readFileSync('public'+v.path);
-   if(e.family){expect(art.subarray(0,4).toString()).toBe('RIFF');expect(art.subarray(8,12).toString()).toBe('WEBP');}
+   if(e.family||v.path.startsWith('/assets/career-art/level-art-quality-test/')){expect(art.subarray(0,4).toString()).toBe('RIFF');expect(art.subarray(8,12).toString()).toBe('WEBP');}
    else expect(art.toString()).toContain('mask="url(#object)"');
    expect(createHash('sha256').update(art).digest('hex')).toBe(v.sha256);hash.add(v.sha256);
   }
@@ -103,4 +105,38 @@ it('remaining upper six families use exact source identities, independent visual
  for(const id of ids)for(const level of [2,3,4,5])expect(levelArtPath(id,level)).toMatch(/\.webp$/);
  expect(levelArtPath('not-a-model',5)).toBeUndefined();
  expect(levelArtPath(ids[0],1)).toBeUndefined();
+});
+
+it('ten material-quality overrides retain exact old source bytes and use only the local art gate',()=>{
+ const revised=Object.entries(quality);
+ expect(revised).toHaveLength(10);expect(revised.flatMap(([,e])=>Object.keys(e.levels))).toHaveLength(40);
+ for(const [id,e] of revised){
+  expect(createHash('sha256').update(readFileSync('public'+e.sourceBase)).digest('hex')).toBe(e.sourceSha256);
+  expect(levelArtPath(id,1)).toBeUndefined();
+ }
+ vi.stubGlobal('location',url());
+ for(const [id,e] of revised)for(const [level,asset] of Object.entries(e.levels)){
+  expect(upperQualityArtPath(id,+level,'http:'+'//127.0.0.1:6306/?unifiedAlphaTest=1',true)).toEqual(asset.path);
+  expect(upperQualityArtPath(id,+level,url().href,true)).toBeUndefined();
+  expect(levelArtPath(id,+level)).not.toEqual(asset.path);
+  expect(createHash('sha256').update(readFileSync('public'+asset.path)).digest('hex')).toBe(asset.sha256);
+ }
+ expect(rarityItemArt('r:shoes:ultra:sprint')).not.toContain('level-art-quality-test');
+ expect(levelArtPath('r:racket:common:drive',1)).toBeUndefined();
+ vi.stubGlobal('location',new URL('http:'+'//127.0.0.1:6306/'));
+ expect(levelArtPath('r:shoes:ultra:sprint',1)).toBeUndefined();
+ expect(rarityItemArt('r:shoes:ultra:sprint')).not.toContain('level-art-quality-test');
+});
+
+it('new quality is loopback-only and Iron base material finishes match the revised cards',async()=>{
+ const {qualityGripFinish,qualityGarmentFinish,upperQualityApplies}=await import('../integratedMatch/gearLevelUpperQualityFinish');
+ const local='http:'+'//127.0.0.1:6306/?unifiedAlphaTest=1';
+ expect(upperQualityArtPath('r:shoes:ultra:sprint',1,local,true)).toBe(quality['r:shoes:ultra:sprint'].levels['1'].path);
+ expect(upperQualityArtPath('r:shoes:ultra:sprint',1,local,false)).toBeUndefined();
+ expect(upperQualityArtPath('r:shoes:ultra:sprint',1,'https:'+'//example.com/?unifiedAlphaTest=1',true)).toBeUndefined();
+ expect(upperQualityApplies('r:shoes:ultra:sprint',1)).toBe(true);
+ expect(qualityGarmentFinish('r:shoes:ultra:sprint',.5,.72,1)).toBeDefined();
+ expect(qualityGarmentFinish('r:shorts:ultra:flex',.85,.42,1)).toBeDefined();
+ expect(qualityGripFinish('r:overgrip:ultra:firm',-.08,0,1)).toBeDefined();
+ expect(qualityGripFinish('r:overgrip:ultra:hybrid',-.08,0,1)).toBeUndefined();
 });

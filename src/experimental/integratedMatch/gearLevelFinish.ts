@@ -1,12 +1,14 @@
 import { ART_TEST_BUILD } from '../waveX2/alphaArtBuild';
 import type { EquipmentLoadout,EquipmentChannel } from './contract';
 import type { ProcessedSprite } from './spriteAtlas';
-import { equippedVisualLevel,levelArtFamily,type LevelArtFamily,type ArtLevel } from '../waveX2/gearLevelArtTest';
+import { equippedVisualLevel,levelArtFamily,upperQualityArtActive,type LevelArtFamily,type ArtLevel } from '../waveX2/gearLevelArtTest';
 import { copyVisibleFabric } from './discomanFabric';
 import { wornMaskRect } from './wornEquipment';
 import { LOWER_MID_TRIM,isLowerMidFamily,lowerMidFaceFinish,lowerMidGarmentColor } from './lowerMidLevelFinish';
 
 import {UPPER_TRIM,isUpperLevelFamily,upperRacketFinish,upperGripOffset,upperGarmentFinish} from './gearLevelUpperFinish';
+
+import {upperQualityApplies,qualityRacketFinish,qualityGripFinish,qualityGarmentFinish} from './gearLevelUpperQualityFinish';
 
 type Rgb=readonly [number,number,number];
 const tierFinish=(id:string|undefined,level:ArtLevel):Rgb=>id?.includes(':ultra:')?(level===5?[239,193,117]:level===4?[216,214,178]:[190,133,77]):(level===5?[234,222,196]:level===4?[226,206,157]:[222,77,61]);
@@ -77,7 +79,8 @@ function familyGarmentColor(family:LevelArtFamily,slot:'jersey'|'shorts'|'shoes'
 }
 export function finishRacketPixels(data:Uint8ClampedArray,w:number,h:number,anchor:{width:number;height:number;anchorX:number;anchorY:number;sweetSpotOffsetX:number;sweetSpotOffsetY:number},level:ArtLevel,wrap:ArtLevel,racketId:string|undefined,gripId:string|undefined){
  const dx=anchor.sweetSpotOffsetX,dy=anchor.sweetSpotOffsetY,d2=dx*dx+dy*dy;
- if(d2<=0||level===1&&wrap===1)return data;
+ const improve=upperQualityArtActive(),qualityRacket=improve&&upperQualityApplies(racketId,level),qualityGrip=improve&&upperQualityApplies(gripId,wrap);
+ if(d2<=0||level===1&&wrap===1&&!qualityGrip)return data;
  const out=new Uint8ClampedArray(data);
  const racketFamily=levelArtFamily(racketId),gripFamily=levelArtFamily(gripId);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
@@ -87,7 +90,8 @@ export function finishRacketPixels(data:Uint8ClampedArray,w:number,h:number,anch
   let rgb:Rgb|undefined;
   if(level>1&&q>.72&&Math.abs(u)<.48){
    const edge=x>0&&x<w-1&&y>0&&y<h-1&&[i-4,i+4,i-w*4,i+w*4].some(p=>data[p+3]===0);
-   if(racketFamily)rgb=faceFinish(racketFamily,q,u,level,edge);
+   if(qualityRacket)rgb=qualityRacketFinish(q,u,level,edge);
+   else if(racketFamily)rgb=faceFinish(racketFamily,q,u,level,edge);
    else {
    if(level>=3&&edge)rgb=tierFinish(racketId,level);
    if(Math.abs(q-.88-u*.55)<.035&&Math.abs(u)<.24)rgb=tierFinish(racketId,level);
@@ -95,8 +99,9 @@ export function finishRacketPixels(data:Uint8ClampedArray,w:number,h:number,anch
    if(level===5&&Math.abs(q-1.19)+Math.abs(u+.13)<.07)rgb=racketId?.includes(':ultra:')?[255,226,154]:[237,223,192];
    }
   }
-  if(wrap>1&&q>=-.075&&q<.27&&Math.abs(u)<.125){
-   if(gripFamily){
+  if((wrap>1||qualityGrip)&&q>=-.075&&q<.27&&Math.abs(u)<.125){
+   if(qualityGrip&&gripId)rgb=qualityGripFinish(gripId,q,u,wrap);
+   else if(gripFamily){
     const offset=isUpperLevelFamily(gripFamily)?upperGripOffset(gripFamily,u):gripFamily==='metro'?u*.22:gripFamily==='glacier'?Math.abs(u)*.19:0;
     if(Math.floor((q+.08+offset)*(wrap>=4?37:23))%3===0)rgb=familyTrim(gripFamily,wrap);
     if(wrap===5&&q<.02)rgb=FAMILY_TRIM[gripFamily][1];
@@ -112,7 +117,7 @@ export function finishRacketPixels(data:Uint8ClampedArray,w:number,h:number,anch
 type Levels=Readonly<Partial<Record<'jersey'|'shorts'|'shoes',ArtLevel>>>;
 export function wardrobeFinishLevels(kit?:Partial<EquipmentLoadout>):Levels{
  const result:Partial<Record<'jersey'|'shorts'|'shoes',ArtLevel>>={};
- for(const slot of ['jersey','shorts','shoes'] as const){const level=equippedVisualLevel(kit,slot);if(level>1)result[slot]=level;}
+ for(const slot of ['jersey','shorts','shoes'] as const){const level=equippedVisualLevel(kit,slot);if(level>1||upperQualityArtActive()&&upperQualityApplies(kit?.rawNative?.[slot],level))result[slot]=level;}
  return result;
 }
 export function finishWardrobePixels(painted:Uint8ClampedArray,source:Uint8ClampedArray,mask:Uint8ClampedArray,w:number,h:number,kit:Partial<EquipmentLoadout>,levels:Levels){
@@ -124,19 +129,21 @@ export function finishWardrobePixels(painted:Uint8ClampedArray,source:Uint8Clamp
   if(shirt(i)&&Math.floor(i/4/w)>h*.12&&Math.floor(i/4/w)<h*.72)return 'jersey';
  };
  for(const slot of ['jersey','shorts','shoes'] as const){
-  const level=levels[slot];if(!level||level===1)continue;
-  const family=levelArtFamily(kit.rawNative?.[slot]);
+  const level=levels[slot];if(!level)continue;
+  const id=kit.rawNative?.[slot],family=levelArtFamily(id);
+  const quality=upperQualityArtActive()&&upperQualityApplies(id,level);
+  if(level===1&&!quality)continue;
   let left=w,right=-1,top=h,bottom=-1;
   for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(slotAt((y*w+x)*4)===slot){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}
   const width=Math.max(1,right-left),height=Math.max(1,bottom-top);
   for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
    const i=(y*w+x)*4;if(slotAt(i)!==slot)continue;
    const rx=(x-left)/width,ry=(y-top)/height,trim=family?familyTrim(family,level):tierFinish(kit.rawNative?.[slot as EquipmentChannel],level);
-   const familyColor=family?familyGarmentColor(family,slot,rx,ry,level):undefined;
-   const mark=family?Boolean(familyColor):slot==='jersey'?(Math.abs(ry-(.36-.30*rx))<.025||level>=3&&(ry<.14&&Math.abs(rx-.5)>.22)||level>=4&&ry>.94||level===5&&Math.abs(rx-.33)+Math.abs(ry-.28)<.075)
+   const familyColor=quality&&id?qualityGarmentFinish(id,rx,ry,level):family?familyGarmentColor(family,slot,rx,ry,level):undefined;
+   const mark=quality||family?Boolean(familyColor):slot==='jersey'?(Math.abs(ry-(.36-.30*rx))<.025||level>=3&&(ry<.14&&Math.abs(rx-.5)>.22)||level>=4&&ry>.94||level===5&&Math.abs(rx-.33)+Math.abs(ry-.28)<.075)
     :slot==='shorts'?(Math.abs(rx-.15)<.025||Math.abs(rx-.85)<.025||level>=3&&ry>.91||level>=4&&ry<.08||level===5&&Math.abs(rx-.70)+Math.abs(ry-.30)<.06)
     :ry>.78&&level>=3||Math.abs(ry-(.4+.2*rx))<.065||level>=4&&Math.abs(rx-.65)<.06&&ry<.5||level===5&&ry<.22&&Math.abs(rx-.3)<.12;
-   if(mark){const rgb=familyColor??trim,strength=family?.68:.8;for(let c=0;c<3;c++)out[i+c]=Math.round(rgb[c]!*strength+painted[i+c]!*(1-strength));}
+   if(mark){const rgb=familyColor??trim,strength=quality?.76:family?.68:.8;for(let c=0;c<3;c++)out[i+c]=Math.round(rgb[c]!*strength+painted[i+c]!*(1-strength));}
   }
  }
  return out;
