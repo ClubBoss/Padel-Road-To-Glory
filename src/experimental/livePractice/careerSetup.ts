@@ -53,7 +53,7 @@ export function unifiedCareerSetup(query: URLSearchParams): LoadedSetup | null {
       arenaEvent: DELTA_ARENA_EVENTS.includes(arenaEvent) ? arenaEvent : undefined,
       elite: query.get('elite') === '1',
     });
-    return setup ? { setup, builds: setupBuilds(setup), source: 'career', equipment: mapNativeArchiveToEquipmentLoadout(career.draft?.archiveLoadout ?? career.archive?.equipped) } : null;
+    return setup ? { setup, builds: setupBuilds(setup), source: 'career', equipment: mapNativeArchiveToEquipmentLoadout(career.draft?.archiveLoadout ?? career.archive?.equipped,setup.unifiedKitV1) } : null;
   } catch {
     return null;
   }

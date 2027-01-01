@@ -103,7 +103,7 @@ export function sportingWarmup(state:DeltaState,rpg:RpgState,target:Target,plan:
   if(!setup || setup.unifiedAlphaV1!==1 || executionForSetup(setup,CONVERGENCE_SCALE)!==(manualServiceCareerV1===6?RACKET_SPORTING_CHOICE_CAREER_V1:manualServiceCareerV1===5?RACKET_MANUAL_CATALOGUE_CAREER_V1:variant==='a633-v2'?RACKET_D23_STAMINA_A633_TECHNIQUES_V2:variant==='a633'?RACKET_D23_STAMINA_A633_TECHNIQUES:RACKET_D23_STAMINA_TECHNIQUES) ||
     !validStaminaCareerSetup(setup,CONVERGENCE_SCALE))return;
   return {setup,builds:setupBuilds(setup,CONVERGENCE_SCALE),source:'career',sportingWarmup:true,
-    equipment:mapNativeArchiveToEquipmentLoadout(state.archive.equipped)};
+    equipment:mapNativeArchiveToEquipmentLoadout(state.archive.equipped,setup.unifiedKitV1)};
 }
 
 /** Ordinary rehearsals remain served points. Extra unscored incoming feeds stay

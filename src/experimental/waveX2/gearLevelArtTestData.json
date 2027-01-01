@@ -1,0 +1,266 @@
+{
+  "r:racket:common:drive": {
+    "base": "/assets/career-art/rarity-gear/common/racket-drive.webp",
+    "sha256": "f4f8bbaf900c38d879d2d82b0bdf15a8d97ca0d8d9389f0d149d51791803564b",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/street-racket-l2.svg",
+        "sha256": "2b1bdf26ee6671b13604fc44f226e725bcce16ae679badb464139218f4a91298"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/street-racket-l3.svg",
+        "sha256": "083a19afc6a16262825f5a626affd5dad0188cedaed753229c7c242c093cf333"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/street-racket-l4.svg",
+        "sha256": "6d774453691eff754408f4fe11a427bbb119ed97553f9b99e8192fac0d6edb62"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/street-racket-l5.svg",
+        "sha256": "9e329b6c6870450c9705abe46de28c503701b8542013fc09ab5ec1e563acd9ce"
+      }
+    }
+  },
+  "r:shoes:common:sprint": {
+    "base": "/assets/career-art/lower-catalog-test/r-shoes-common-sprint.webp",
+    "sha256": "5928e2802cbd04b5e424cc3a85977d9fa2e6bf37d8398ffa431ab53c075add81",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/street-shoes-l2.svg",
+        "sha256": "678b9f6b74eab2b272b6457d44d4e5e766d2f5d09518fb82fc1725ef57f9b34c"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/street-shoes-l3.svg",
+        "sha256": "f117fe77ea1bed1d225da1da3b72fac27c1cdee198aa53802a03df54b178aa67"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/street-shoes-l4.svg",
+        "sha256": "36641c2a5ca90e1b839d28ef6461af92307cf421e1c25c75c919a23d11c880c9"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/street-shoes-l5.svg",
+        "sha256": "02efc300eeaead3dab02c7a408ddffbaf2dae873123ead7d2dd0eb381bd907b0"
+      }
+    }
+  },
+  "r:jersey:common:motion": {
+    "base": "/assets/career-art/lower-catalog-test/r-jersey-common-motion.webp",
+    "sha256": "d610b1124faa01f467ff3c7297eca953e26e9b22a7f694a373cac63b8480a1ec",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/street-jersey-l2.svg",
+        "sha256": "ff9bcb556079d48fe1d2fa53f5649f6d468470f6e904eea5cdd55f1b949ef54b"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/street-jersey-l3.svg",
+        "sha256": "8e5de7fd11fb3794d09e974a2c8fe3faa3c042d3d588968cb12c582c9d93ed82"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/street-jersey-l4.svg",
+        "sha256": "253f41d57206a323e998a4649d321bbedd994022d47315cc77f32fe7042edb24"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/street-jersey-l5.svg",
+        "sha256": "785432277b0d5ad18c816aaadd693a897dddeccb5390e66a1c35e713d650a1dc"
+      }
+    }
+  },
+  "r:shorts:common:flex": {
+    "base": "/assets/career-art/lower-catalog-test/r-shorts-common-flex.webp",
+    "sha256": "3d8278f33b9bb03ee7cd4a108bb225f196e0f96ff05160f3431f913bf0e313b6",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/street-shorts-l2.svg",
+        "sha256": "d263854b4d0244fc0f7f43db972c17ea9f81df0353a7579b4c9472e5e7653b4e"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/street-shorts-l3.svg",
+        "sha256": "67f4f1d5ec1427a83ab841b86f586bf66bcbb0130743ce6ec82474ee5787e561"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/street-shorts-l4.svg",
+        "sha256": "53a2b6439fda2ef99ee36948908b8aa6f42fbc598c547441df114568576b840e"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/street-shorts-l5.svg",
+        "sha256": "45ffcd46fa77e6b9d4c5ee8781113e677a8ce40ea647d90fe8f4efc7af698d18"
+      }
+    }
+  },
+  "r:overgrip:common:firm": {
+    "base": "/assets/career-art/lower-catalog-test/r-overgrip-common-firm.webp",
+    "sha256": "9029d104c69d18164bf2fb5243abb8c71a21cb315d3f6822dd2bbb95d5875d92",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/street-overgrip-l2.svg",
+        "sha256": "6e86a1b13296b87073b454886e6a333561faa5488a19ee06d24236bae9fa56a0"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/street-overgrip-l3.svg",
+        "sha256": "42849c7c9c1a338fd67d5b582ad7315ca57ac0e26d7b234fae78699ad23842df"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/street-overgrip-l4.svg",
+        "sha256": "43314384ccaa7e426a73370e99e4856a4ea8fefadab71d4f4fd39bae13908be2"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/street-overgrip-l5.svg",
+        "sha256": "901578c3db4fc89bae939e160530e6b07039df6465fec0449152266c5bf89463"
+      }
+    }
+  },
+  "r:wristband:common:steady": {
+    "base": "/assets/career-art/headwear-test/r-wristband-common-steady.webp",
+    "sha256": "38255853c98fe8c17b663636ccd23cd84eb72683291b5c4476d5e3597df30aa5",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/street-headwear-l2.svg",
+        "sha256": "c50db30e3e36c316985c82b8a9b815ca818e8d9ef47c198956747023adbd5a9c"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/street-headwear-l3.svg",
+        "sha256": "14d6b02f2c187cd52e73792612578642a61c153c5d79ae6b5b51899ee2b7d9d5"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/street-headwear-l4.svg",
+        "sha256": "db3ab480f392098c4d4127e38e05dbcdda54648d98fc5bb653797e21b6f2e762"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/street-headwear-l5.svg",
+        "sha256": "166093b207a81611fdbbaf1dd979be28b54f14678a2288dcb34b6c5a2a633e74"
+      }
+    }
+  },
+  "r:racket:ultra:drive": {
+    "base": "/assets/career-art/literal-family-test/iron-survivor-racket.webp",
+    "sha256": "25afe0008603424e3b253144979c05ba89004865491d65c87ea5e4f14adee9ec",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/iron-survivor-racket-l2.svg",
+        "sha256": "0ddf723948c3d20000d5d889061377e5ce5d0ed4d5504117bb5146d68cb5a68d"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/iron-survivor-racket-l3.svg",
+        "sha256": "79b644f65314c516f208a6ba5630a18b921db402cdef62caf45b9b1381324ea5"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/iron-survivor-racket-l4.svg",
+        "sha256": "6819ab5893cca04a36888e7016cd9faeec1a41cd02eedd85398fd978c1488760"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/iron-survivor-racket-l5.svg",
+        "sha256": "1cd5c1769b729a981720d3f14b55b25ad572c10770fda55ececca38b330cc7bc"
+      }
+    }
+  },
+  "r:shoes:ultra:sprint": {
+    "base": "/assets/career-art/literal-family-test/iron-survivor-shoes.webp",
+    "sha256": "d8fed82568e577af0571cf66e0600dd4268f893b8606f304004206fc14351790",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/iron-survivor-shoes-l2.svg",
+        "sha256": "eada056d815ce42ecee7c535271fb12edc83653ad86ed7b78b06aba0f4fbe4db"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/iron-survivor-shoes-l3.svg",
+        "sha256": "62c5f9fff3d3d0df77eb31e960c65c5cd6f246f1977a0758ea637c8f00abb99c"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/iron-survivor-shoes-l4.svg",
+        "sha256": "93ae3b8d86915654692d0967b7c8b1286ef0aac0ca97fdedbed6c6e6035fe868"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/iron-survivor-shoes-l5.svg",
+        "sha256": "5a7632b29eb930e363f667943cee7e6b40d414a93226cc2aff08dd7991662014"
+      }
+    }
+  },
+  "r:jersey:ultra:motion": {
+    "base": "/assets/career-art/literal-family-test/iron-survivor-jersey.webp",
+    "sha256": "49cf269cdc3e555bb835d79ea5e9896f22db785637a5d59855f419902cacd4b2",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/iron-survivor-jersey-l2.svg",
+        "sha256": "d9fe49680cfa519c59c79caeae54582c029735ed3afe7bae7a7f11068c7790fd"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/iron-survivor-jersey-l3.svg",
+        "sha256": "6970ca7604554d41f7e9cb6e68ea69a2075a776fdb3513ee764b0669856bea15"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/iron-survivor-jersey-l4.svg",
+        "sha256": "2490865a30fe0599fd81213e11c41bc5bd75bbd143e5e049babf8dabe5f099e2"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/iron-survivor-jersey-l5.svg",
+        "sha256": "88c2abc5b58176ddabc4d2929093c61296ec3d9a79f2d0587d2b4422948d2333"
+      }
+    }
+  },
+  "r:shorts:ultra:flex": {
+    "base": "/assets/career-art/literal-family-test/iron-survivor-shorts.webp",
+    "sha256": "45fcb168f062e2cb3f6aed4a8e10bff2cb3ab48eae65d0951c49a483fb3a5bb5",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/iron-survivor-shorts-l2.svg",
+        "sha256": "6c843a0f4e895cd89ac9e4f343bea924e56f474ffb57dc561275aa06775c4e83"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/iron-survivor-shorts-l3.svg",
+        "sha256": "ed0f07c98bce7d6a14a948697a9921b976217cd51f6b28a9c2205e4a54730b4b"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/iron-survivor-shorts-l4.svg",
+        "sha256": "ec0f6c5aae28d0bebfc5e1e6a8e5c0c51bb28be8f5d2865a6cc7d8abef5fa9ea"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/iron-survivor-shorts-l5.svg",
+        "sha256": "e56e320919dc1e98feadabe31efc62adbfea874b99da7c4a329e552ea487f3e9"
+      }
+    }
+  },
+  "r:overgrip:ultra:firm": {
+    "base": "/assets/career-art/literal-family-test/iron-survivor-overgrip.webp",
+    "sha256": "1ffd511444fc55d10c36c23dc82b584786d8856b365efb1b3676695ff444356e",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/iron-survivor-overgrip-l2.svg",
+        "sha256": "10f77bdff95b9bfabfe493e96bb65243f957a7c7e2dfce2f090d1d4e90b16ab3"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/iron-survivor-overgrip-l3.svg",
+        "sha256": "8ae9fc770b1f8ac48c618abfc522504c4ff6e9d78ced4e9733ae2ca094667e9f"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/iron-survivor-overgrip-l4.svg",
+        "sha256": "2b7a1c63022acc235b536e645770a68b7f883c5690b9c45d860559ecf3409fbe"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/iron-survivor-overgrip-l5.svg",
+        "sha256": "04d296206d2a099c0a308289feb304c13dbf69845646dba3fc48224e2ff939c2"
+      }
+    }
+  },
+  "r:wristband:ultra:steady": {
+    "base": "/assets/career-art/literal-family-test/iron-survivor-headwear.webp",
+    "sha256": "94f194659c597a5c7d357c55a5ae5c9ef99f5e4b2cd2e65aa3cb63f963dd387f",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-test/iron-survivor-headwear-l2.svg",
+        "sha256": "ace355747491820fec2a08958e4f7f110a519db5f941c114a3299f671fd2da33"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-test/iron-survivor-headwear-l3.svg",
+        "sha256": "79f60379b8c6fe1370f27c96f24f95e16c5ee5880e2a1c3ef12b738b81669283"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-test/iron-survivor-headwear-l4.svg",
+        "sha256": "660ca671a982d2d42f5158c26686253cae7e7aed76ce651391b1709d91fb3045"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-test/iron-survivor-headwear-l5.svg",
+        "sha256": "e7aa534a1e86e9a947c26799b752473a27f67db8fff69de0aa1aff8c60ec4e52"
+      }
+    }
+  }
+}
