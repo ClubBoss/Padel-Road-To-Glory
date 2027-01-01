@@ -36,7 +36,7 @@ export function makePreCrownToolkit(){
    const anchor=all.pairs.find(p=>p.kind==='authored'&&canonicalName(p.name)===canonicalName(spec.champion));
    const eligible=p=>Object.hasOwn(ratings,p.id)&&Number.isFinite(ratings[p.id])&&ratings[p.id]>=band.low&&ratings[p.id]<=band.high;
    if(!anchor||!eligible(anchor))return bad('champion-rank-unavailable');
-   
+
    const excludedUnknown=all.pairs.filter(p=>!Object.hasOwn(ratings,p.id)||!Number.isFinite(ratings[p.id])).length;
    const candidates=all.pairs.filter(p=>p.id!==anchor.id&&eligible(p)&&!chapterSpecs.some(s=>canonicalName(s.champion)===canonicalName(p.name)));
    candidates.sort((a,b)=>hash(identity,chapter,edition,a.id)-hash(identity,chapter,edition,b.id)||cmp(a.id,b.id));
