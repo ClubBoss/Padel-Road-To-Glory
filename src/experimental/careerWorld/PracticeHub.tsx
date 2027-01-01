@@ -32,6 +32,7 @@ export function PracticeHub({ ref, general, stars, pairs, recommended, onShot, o
   const close = (act: () => void) => (e: { currentTarget: HTMLElement }) => { e.currentTarget.closest('dialog')?.close(); act(); };
   const [path, setPath] = useState<'auto' | 'manual'>(() => learning?.control === 'auto' ? 'auto' : 'manual');
   const next = learning ? nextLesson(stars, learning.progress, recommended) : undefined;
+  const allMastered=learning&&SHOT_DRILLS.every(drill=>nextStage(drill,stars,learning.progress)===undefined);
   let rows: ReactNode = null;
   if (onPair && pairs.length) rows = <section aria-label="Friendly set"><h3>Friendly set<small>No rewards, nothing to lose</small></h3>
     <div className="ph-pairs">{pairs.map(pair => <button type="button" key={`${pair.club}:${pair.rival}`} data-testid="ph-pair" aria-label={`Friendly set against ${pair.rival}, ${pair.style}`}
@@ -46,10 +47,10 @@ export function PracticeHub({ ref, general, stars, pairs, recommended, onShot, o
           <button type="button" aria-pressed={path==='manual'} onClick={()=>setPath('manual')}>Manual</button>
         </div>
         {path==='manual' ? <>
-          <button type="button" className="ph-learning-next" onClick={close(()=>learning.onStage(next.drill,next.level))} data-testid="practice-learning-continue"><strong>Continue</strong><span>{SHOT_NAME[next.drill]} · {SCENARIO_STAGE_NAME[next.level]}</span></button>
+          <button type="button" className="ph-learning-next" onClick={close(()=>learning.onStage(next.drill,next.level))} data-testid="practice-learning-continue"><strong>{allMastered?'Practice again':'Continue'}</strong><span>{SHOT_NAME[next.drill]} · {SCENARIO_STAGE_NAME[next.level]}</span></button>
           <div className="ph-learning-skills">
-            {SHOT_DRILLS.map(drill=>{const done=completedStages(drill,stars,learning.progress),level=nextStage(drill,stars,learning.progress)??1;return <button type="button" className="ph-learning-skill" key={drill} onClick={close(()=>learning.onStage(drill,level))} aria-label={SHOT_NAME[drill]+', '+done.length+' of 3 stages, '+SCENARIO_STAGE_NAME[level]}>
-              <strong>{SHOT_NAME[drill]}</strong><span>{SCENARIO_STAGE_NAME[level]}</span><ShotDrawing drill={drill} />
+            {SHOT_DRILLS.map(drill=>{const done=completedStages(drill,stars,learning.progress),pending=nextStage(drill,stars,learning.progress),level=pending??1;return <button type="button" className="ph-learning-skill" key={drill} onClick={close(()=>learning.onStage(drill,level))} aria-label={SHOT_NAME[drill]+', '+done.length+' of 3 stages, '+(pending===undefined?'Mastered, replay Tutorial':SCENARIO_STAGE_NAME[level])}>
+              <strong>{SHOT_NAME[drill]}</strong><span>{pending===undefined?'Mastered · Replay':SCENARIO_STAGE_NAME[level]}</span><ShotDrawing drill={drill} />
               <span className="ph-learning-stars" aria-hidden="true">{([1,2,3] as const).map(stage=><Star key={stage} size={16} data-done={done.includes(stage)||undefined}/>)}</span>
             </button>})}
           </div><small className="ph-learning-note">Tutorial · Challenge · Master<br/>New stage marks stay in this visit.</small>

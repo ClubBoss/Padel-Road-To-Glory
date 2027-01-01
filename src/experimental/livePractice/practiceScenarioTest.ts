@@ -8,12 +8,24 @@ import { DEFAULT_SEED, RACKET_COORDINATION_V1, type PracticePoint } from './simu
 import { type ScenarioLevel } from './practiceScenarioGate';
 export { scenarioTestEnabled, type ScenarioLevel } from './practiceScenarioGate';
 import { assessBackGlass } from './glassAcademy';
-export const scenarioGoal = (level: ScenarioLevel): string => level === 1 ? 'Play the correct first shot'
-  : level === 2 ? 'First bounce in the back half' : 'First bounce in the back-left quarter';
+/** Fixed-feed reachability: defensive feeds are intercepted before the first bounce;
+ * target the rival's actual contact instead. Attack drills retain actual bounce goals.
+ * No aim marker, outcome winner or CPU-idle demonstration qualifies. */
+export function scenarioTarget(drill: ShotDrill, level: ScenarioLevel) {
+  return { kind: drill === 'glass' || drill === 'lob' ? 'reply' as const : 'bounce' as const,
+    depth: drill === 'smash' ? -7 : -5, left: level === 3, leftEdge: drill === 'glass' ? -2 : -2.5 };
+}
+export function scenarioGoal(level: ScenarioLevel, drill: ShotDrill): string {
+  if (level === 1) return 'Play the correct first shot';
+  const target = scenarioTarget(drill, level);
+  const zone = target.left ? (drill === 'glass' ? 'back-left zone' : 'back-left corner') : drill === 'smash' ? 'deep third' : 'back half';
+  return (target.kind === 'reply' ? 'Rival contact: ' : 'First bounce: ') + zone;
+}
 export const nextScenarioLevel = (level: ScenarioLevel): ScenarioLevel => level === 1 ? 2 : level === 2 ? 3 : 1;
-export function inScenarioTarget(level: ScenarioLevel, p: { x: number; z: number }): boolean {
+export function inScenarioTarget(level: ScenarioLevel, p: { x: number; z: number }, drill: ShotDrill): boolean {
   if (!Number.isFinite(p.x) || !Number.isFinite(p.z) || Math.abs(p.x) > 5 || p.z < -10 || p.z >= 0) return false;
-  return level === 1 || (p.z <= -5 && (level === 2 || p.x <= -2.5));
+  const target = scenarioTarget(drill, level);
+  return level === 1 || (p.z <= target.depth && (!target.left || p.x <= target.leftEdge));
 }
 type Attempt = Pick<PracticePoint, 'scenario' | 'seed' | 'receiver' | 'serve' | 'racketVersion' | 'events' | 'result'>;
 export type ScenarioResult = Readonly<{ status: 'pass' | 'retry' | 'unavailable'; message: string }>;
@@ -36,10 +48,13 @@ export function readScenarioAttempt(drill: ShotDrill, level: ScenarioLevel, poin
   }
   if (level === 1) return { status: 'pass', message: 'Correct first shot.' };
   const placement = firstPracticePlacement(point.events);
-  if (!placement) return { status: 'retry', message: 'No measured first bounce. Try the same ball.' };
-  if (placement.observed.kind === 'reply') return { status: 'retry', message: 'Rival reached the ball before the bounce.' };
-  return inScenarioTarget(level, placement.observed.point)
-    ? { status: 'pass', message: 'Target hit.' } : { status: 'retry', message: 'First bounce outside the target.' };
+  const target = scenarioTarget(drill, level);
+  if (!placement) return { status: 'retry', message: 'No measured first bounce or rival contact. Try the same ball.' };
+  if (placement.observed.kind !== target.kind) return { status: 'retry', message: placement.observed.kind === 'reply'
+    ? 'Rival reached the ball before the bounce.' : 'Ball bounced before the rival contact.' };
+  const name = target.kind === 'reply' ? 'Rival contact' : 'First bounce';
+  return inScenarioTarget(level, placement.observed.point, drill)
+    ? { status: 'pass', message: name + ' inside the target.' } : { status: 'retry', message: name + ' outside the target.' };
 }
 
 /** Watch-only evidence from the already-settled fixed glass feed. Never credit a star. */

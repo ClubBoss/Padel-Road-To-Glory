@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { scenarioGoal, nextScenarioLevel, scenarioTestEnabled, inScenarioTarget, readAutoGlassDemo, readScenarioAttempt } from './practiceScenarioTest';
-import { DEFAULT_SEED, RACKET_COORDINATION_V1, type PracticeEvent, type PracticePoint } from './simulation';
+import { DEFAULT_SEED, RACKET_COORDINATION_V1, PracticePoint, type PracticeEvent } from './simulation';
+import { shotDrillSetup } from './shotDrillSetup';
+import { heldAimV2 } from './joystick';
+import { forgivingAim } from '../careerWorld/aimGuide';
 
 type Stroke = Extract<PracticeEvent, { kind: 'stroke' }>;
 type Attempt = Parameters<typeof readScenarioAttempt>[2];
@@ -40,15 +43,18 @@ describe('DEV scenario test isolation', () => {
     }
   });
   it('uses nested court targets, with no nonfinite or out-of-court credit', () => {
-    expect(inScenarioTarget(2, { x: 3, z: -7 })).toBe(true);
-    expect(inScenarioTarget(3, { x: 3, z: -7 })).toBe(false);
-    expect(inScenarioTarget(3, { x: -3, z: -7 })).toBe(true);
-    expect(inScenarioTarget(2, { x: -3, z: -3 })).toBe(false);
-    expect(inScenarioTarget(3, { x: -7, z: -7 })).toBe(false);
-    expect(inScenarioTarget(3, { x: -3, z: -11 })).toBe(false);
-    expect(inScenarioTarget(3, { x: NaN, z: -7 })).toBe(false);
+    expect(inScenarioTarget(2, { x: 3, z: -7 }, 'volley')).toBe(true);
+    expect(inScenarioTarget(3, { x: 3, z: -7 }, 'volley')).toBe(false);
+    expect(inScenarioTarget(3, { x: -3, z: -7 }, 'volley')).toBe(true);
+    expect(inScenarioTarget(2, { x: -3, z: -3 }, 'volley')).toBe(false);
+    expect(inScenarioTarget(3, { x: -7, z: -7 }, 'volley')).toBe(false);
+    expect(inScenarioTarget(3, { x: -3, z: -11 }, 'volley')).toBe(false);
+    expect(inScenarioTarget(3, { x: NaN, z: -7 }, 'volley')).toBe(false);
     expect([1, 2, 3].map(n => nextScenarioLevel(n as 1 | 2 | 3))).toEqual([2, 3, 1]);
-    expect(scenarioGoal(3)).toContain('back-left');
+    expect(scenarioGoal(3,'volley')).toContain('back-left');
+    expect(scenarioGoal(3,'glass')).toBe('Rival contact: back-left zone');
+    expect(inScenarioTarget(3,{x:-2.1,z:-5.2},'glass')).toBe(true);
+    expect(inScenarioTarget(3,{x:-2.1,z:-5.2},'lob')).toBe(false);
   });
   it('rejects wrong feed, seed, server, receiver, execution or unfinished attempt', () => {
     const valid = attempt('prep_volley', [hit(), bounce('far', -7)]);
@@ -94,4 +100,36 @@ describe('watch Auto is evidence only', () => {
     expect(readAutoGlassDemo(attempt('glass',[])).status).toBe('retry');
     expect(readAutoGlassDemo({...autoReturn,seed:99}).status).toBe('unavailable');
   });
+});
+
+
+describe('actual fixed-feed stage reachability with real manual intent', () => {
+  const routes = [
+    ['glass','glass',1,-20,1,'reply'],
+    ['lob','reach',1,-40,1,'reply'],
+    ['volley','prep_volley',-1,-60,.8,'bounce'],
+    ['smash','prep_attack',-1,-45,1,'bounce'],
+  ] as const;
+  for (const [drill,feed,sign,cornerAngle,cornerPower,kind] of routes) {
+    it(drill+' has a real Tutorial, Challenge and Master with shaped thumb input and excludes idle Auto',()=>{
+      const {setup,builds}=shotDrillSetup();
+      const play=(angle:number,power:number,manual=true)=>{
+        const radians=angle*Math.PI/180;
+        const held=heldAimV2({x:Math.sin(radians)*power,z:Math.cos(radians)*power*sign},null)!;
+        const shaped=forgivingAim({x:held.x,z:held.y},1).aim;
+        const aim={x:shaped.x,y:shaped.z};
+        const p=new PracticePoint(feed,undefined,setup.styles,builds,'near',undefined,RACKET_COORDINATION_V1);
+        while(!p.result&&p.tick<1800)p.step(null,manual?aim:null,manual?{held:true}:undefined);
+        expect(p.result).toBeDefined();return p;
+      };
+      const center=play(0,1),corner=play(cornerAngle,cornerPower),auto=play(0,1,false);
+      expect(readScenarioAttempt(drill,1,center).status).toBe('pass');
+      expect(readScenarioAttempt(drill,2,center).status).toBe('pass');
+      expect(readScenarioAttempt(drill,3,center).status).toBe('retry');
+      const master=readScenarioAttempt(drill,3,corner);
+      expect(master.status).toBe('pass');
+      expect(master.message).toBe(kind==='reply'?'Rival contact inside the target.':'First bounce inside the target.');
+      expect(([1,2,3] as const).map(level=>readScenarioAttempt(drill,level,auto).status)).toEqual(['retry','retry','retry']);
+    });
+  }
 });
