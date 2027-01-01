@@ -1,5 +1,5 @@
 import { rarityPoolModel } from '../bplus/rarityPool';
-import { rarityItemArt } from './RarityKitRoom';
+import { rarityItemArt } from './rarityItemArt';
 import { EQUIPMENT_MASTERY_THRESHOLDS, MASTERY_ROMAN, masteryLevel, masteryItemRate } from '../bplus/equipmentMastery';
 import { archiveIdentityName, archiveSeriesName, archiveRarityName, displayMasteryRate } from '../bplus/archiveLabels';
 import { archiveModel, racketRoleOf, type ArchiveProgress, type ArchiveLoadout } from '../bplus/archive';

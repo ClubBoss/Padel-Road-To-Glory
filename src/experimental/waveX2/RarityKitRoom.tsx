@@ -18,6 +18,7 @@ import { courtShifts } from './attributeReadout';
 import { CourtShiftList } from './CourtShiftList';
 import type { RpgState } from '../../lib/legacies/progression';
 import './rarityKitRoom.css';
+import { rarityItemArt } from './rarityItemArt';
 
 const ROMAN=['','I','II','III','IV','V'];
 const SLOTS: Record<ArchiveSlot,string>={racket:'Racket',shoes:'Shoes',jersey:'Jersey',shorts:'Shorts',overgrip:'Grip',wristband:'Band'};
@@ -32,8 +33,6 @@ const STAT_VISUAL = {
 const capital=(s:string)=>s[0]!.toUpperCase()+s.slice(1);
 const fmt=(n:number)=>Number(n.toFixed(2)).toString();
 const name=(id:ModelId)=>{const m=rarityPoolModel(id);return m?capital(m.role)+' '+(m.slot==='overgrip'?'Overgrip':m.slot==='wristband'?'Wristband':SLOTS[m.slot]):'Gear';};
-const artIndex:Record<PoolRarity,number>={common:1,rare:2,epic:3,mythic:4,legendary:4,ultra:4};
-const alt=new Set(['stability','focus','balance','touch','swift']);
 /** A visible collection goal is the next existing six-slot series, not a new
  * reward or guarantee. Choose one missing model as an example, never a sealed draw. */
 export function rarityCollectionGoal(archive:ArchiveProgress,visibleOwned:readonly ModelId[]){
@@ -48,13 +47,6 @@ export function rarityCollectionGoal(archive:ArchiveProgress,visibleOwned:readon
 export function rarityDiscoveryText(rarity:PoolRarity,chance:number){
  return {label:`${fmt(chance)}% ${capital(rarity)} chance`,
   note:chance===0?'Not available in the next case: the Legendary+ guarantee is active.':'Next-case rarity chance, not this exact model.'};
-}
-export function rarityItemArt(id?:ModelId,slot?:ArchiveSlot){
-  const m=id&&rarityPoolModel(id);
-  if(!m)return '/assets/career-art/icons/kit-'+slot+'.webp';
-  let v=artIndex[m.rarity];
-  if(m.slot!=='racket'&&alt.has(m.role))v=v===1?2:v===4?3:v===2?1:4;
-  return '/assets/career-art/gear/'+v+'-'+m.slot+(m.slot==='racket'?'-'+(m.role==='allround'?'drive':m.role):'')+'.webp';
 }
 interface Props {
  archive:ArchiveProgress; visibleCases:readonly ArchiveCase[];
@@ -123,7 +115,7 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
   const m=id&&rarityPoolModel(id),p=id&&manualMergeProgress(archive,id,visibleCases);
   return <button type="button" className="rk-card" data-rarity={m?.rarity} key={id??s} data-testid={id?'rk-item-'+id:'rk-slot-'+s} data-owned={id?owned.includes(id):undefined} aria-label={id?name(id)+' '+capital(m!.rarity)+' '+ROMAN[p?.level??1]+(owned.includes(id)?'':' · not owned'):'Find '+SLOTS[s]} onClick={()=>id?show(id):(setTab('owned'),setSlot(s))}>
    <span className="rk-slot">{id&&tab==='owned'?capital(m!.role):SLOTS[s]}</span>{p&&<b className="rk-roman">{ROMAN[p.level]}</b>}
-   <img src={rarityItemArt(id,s)} alt="" decoding="async"/><small>{m?capital(m.rarity):'Not equipped'}</small>
+   <img src={rarityItemArt(id,s)} alt="" decoding="async"/><small>{m?capital(m.rarity):'Not equipped'}{id&&tab==='owned'&&browse&&!owned.includes(id)&&<span className="rk-card-ownership">Not owned</span>}</small>
    {id&&owned.includes(id)&&isReady(id)&&<em aria-label="Upgrade ready">↑</em>}
   </button>;
  };
@@ -185,7 +177,7 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
     {favoriteRow}
   </>}
   {tab==='owned'&&(premiumCollection?<div className="rk-collection-tools">{collectionTools}</div>:collectionTools)}
-  <div className="rk-grid">{tab==='kit'?ARCHIVE_SLOTS.map(s=>card(s,archive.equipped[s])):(browse?catalogue.map(m=>m.id):owned).filter(id=>slot==='all'||rarityPoolModel(id)?.slot===slot).sort((a,b)=>RARITY_POOL_ORDER.indexOf(rarityPoolModel(b)!.rarity)-RARITY_POOL_ORDER.indexOf(rarityPoolModel(a)!.rarity)).map(id=>card(rarityPoolModel(id)!.slot,id))}</div>
+  <div className="rk-grid" data-browse={tab==='owned'&&browse?true:undefined}>{tab==='kit'?ARCHIVE_SLOTS.map(s=>card(s,archive.equipped[s])):(browse?catalogue.map(m=>m.id):owned).filter(id=>slot==='all'||rarityPoolModel(id)?.slot===slot).sort((a,b)=>RARITY_POOL_ORDER.indexOf(rarityPoolModel(b)!.rarity)-RARITY_POOL_ORDER.indexOf(rarityPoolModel(a)!.rarity)).map(id=>card(rarityPoolModel(id)!.slot,id))}</div>
   {tab==='owned'&&!browse&&!owned.some(id=>slot==='all'||rarityPoolModel(id)?.slot===slot)&&<p className="rk-note">Open a Sport case to start collecting gear.</p>}
   {!(premiumCollection&&tab==='owned')&&favoriteRow}
   {earnedRow}
@@ -196,7 +188,7 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
   {returnMatch&&<button type="button" className="rk-secondary" data-testid="gear-return-matchday" disabled={pending} onClick={e=>returnMatch.open(e.detail===0)}>Return to {returnMatch.rival} setup</button>}
   <dialog ref={modal} className="rk-dialog" data-premium={archive.rarityPoolV1===7||undefined} onClose={close} onCancel={close} aria-label={guide?'Rarity guide':targetPicker?'Choose favorite gear':'Gear details'}>
    <div className="rk-sheet"><header className="rk-heading"><h2>{guide?'Six rarities':targetPicker?'Favorite gear':receipt?'Case opened':selectedModel?name(selected!):'Gear'}</h2><button className="rk-close" type="button" aria-label="Close" onClick={close}>×</button></header>
-    {guide&&<>{premiumCollection&&<small className="rk-note">Next-case rarity odds · {totalOwned}/{catalogue.length} models collected</small>}<div className="rk-grid">{RARITY_POOL_ORDER.map(r=>{const m=catalogue.find(m=>m.slot==='racket'&&m.role==='drive'&&m.rarity===r)!;return <div className="rk-card rk-guide-card" key={r} data-rarity={r}><span className="rk-slot">{capital(r)}</span><img src={rarityItemArt(m.id)} alt=""/><small data-testid={premiumCollection?'rk-odds-'+r:undefined}>{fmt(ranks[r])+'%'}</small></div>;})}</div><p className="rk-note">{premiumCollection?'Rarity odds, not a specific model guarantee.':'Actual next-case odds.'} All awarded cases count, even unopened. After 15 misses, Legendary+ odds rise; the 30th guarantees Legendary+ if none dropped. Natural Ultra chance stays 0.05%.</p>{(archive.rarityPoolV1===6||archive.rarityPoolV1===7)&&<p className="rk-note">Level V matches the next rarity’s level II in total gear points. Points combine across your whole kit; their court effect grows more gradually.</p>}<p className="rk-note">Top rarity and new model art temporarily reused; the card color and name show actual rarity.</p></>}
+    {guide&&<>{premiumCollection&&<small className="rk-note">Next-case rarity odds · {totalOwned}/{catalogue.length} models collected</small>}<div className="rk-grid">{RARITY_POOL_ORDER.map(r=>{const m=catalogue.find(m=>m.slot==='racket'&&m.role==='drive'&&m.rarity===r)!;return <div className="rk-card rk-guide-card" key={r} data-rarity={r}><span className="rk-slot">{capital(r)}</span><img src={rarityItemArt(m.id)} alt=""/><small data-testid={premiumCollection?'rk-odds-'+r:undefined}>{fmt(ranks[r])+'%'}</small></div>;})}</div><p className="rk-note">{premiumCollection?'Rarity odds, not a specific model guarantee.':'Actual next-case odds.'} All awarded cases count, even unopened. After 15 misses, Legendary+ odds rise; the 30th guarantees Legendary+ if none dropped. Natural Ultra chance stays 0.05%.</p>{(archive.rarityPoolV1===6||archive.rarityPoolV1===7)&&<p className="rk-note">Level V matches the next rarity’s level II in total gear points. Points combine across your whole kit; their court effect grows more gradually.</p>}<p className="rk-note">Some models share pictures while their own art is prepared. The card color and name show actual rarity.</p></>}
     {targetPicker&&<>
      <p className="rk-note">Fill the meter for an extra exact copy. New cases add 1 step (max-level duplicate: 2). Already banked cases are unchanged.</p>
      <details className="rk-target-rules"><summary>How favorites work</summary><p className="rk-note">Choose owned gear below level V. A natural exact copy resets its meter. Progress stays with each item. A sealed case keeps the favorite selected when it was awarded; progress is shown only after opening.</p></details>
