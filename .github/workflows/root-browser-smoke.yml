@@ -90,7 +90,16 @@ jobs:
 
   # Signed careers in all three engines: the 27 audit fixtures open, a set written
   # in each engine reads in the others, edited saves stay closed and untouched.
-  signed-careers:
+  signed-careers-phase:
+    name: signed-careers phase (${{ matrix.partition }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - partition: history
+            phases: open,refuse
+          - partition: cross-write
+            phases: write
     runs-on: ubuntu-24.04
     # Official Playwright v1.63.0-noble (Ubuntu 24.04), Linux amd64.
     # Immutable registry manifest: browsers and their native dependencies are preinstalled.
@@ -134,24 +143,45 @@ jobs:
         env:
           # GitHub's mounted HOME belongs to the host user; Firefox requires its own HOME.
           HOME: /root
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          SIGNED_PHASES: ${{ matrix.phases }}
         run: |
           node scripts/qa/signed-career-cross-engine.mjs --driver playwright \
-            --playwright-root "$RUNNER_TEMP/padel-browser" --out artifacts/signed-careers
-      - name: Require exact browser versions and complete proof
+            --phases "$SIGNED_PHASES" --playwright-root "$RUNNER_TEMP/padel-browser" --out artifacts/signed-careers
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: signed-careers-phase-${{ matrix.partition }}
+          path: artifacts/signed-careers
+          if-no-files-found: error
+
+  signed-careers:
+    needs: [signed-careers-phase]
+    if: ${{ always() && !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require all signed-career phase runners
+        env:
+          PHASE_RESULT: ${{ needs['signed-careers-phase'].result }}
+        run: test "$PHASE_RESULT" = success
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-careers-phase-history
+          path: artifacts/phase-history
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-careers-phase-cross-write
+          path: artifacts/phase-cross-write
+      - name: Verify exact 126-check union and combine evidence
+        env:
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          node --input-type=module - <<'NODE'
-          import assert from 'node:assert/strict';
-          import {readFileSync} from 'node:fs';
-          const r = JSON.parse(readFileSync('artifacts/signed-careers/report.json', 'utf8'));
-          assert.equal(r.node, 'v22.23.5');
-          assert.match(r.verdict, /^PASS: 126\/126 checks in \d+ s$/);
-          assert.deepEqual(r.engines, [
-            'playwright chromium 153.0.8010.12: open 27/27, write 3/3, read 9/9, refuse 3/3',
-            'playwright firefox 155.0: open 27/27, write 3/3, read 9/9, refuse 3/3',
-            'playwright webkit 26.6: open 27/27, write 3/3, read 9/9, refuse 3/3',
-          ]);
-          assert.equal(r.results.filter(x=>x.phase!=='start'&&x.result==='PASS').length,126);
-          NODE
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          node scripts/ci/merge-signed-career-reports.mjs artifacts/phase-history artifacts/phase-cross-write artifacts/signed-careers
       - uses: actions/upload-artifact@v4
         if: always()
         with:
