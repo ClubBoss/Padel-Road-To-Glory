@@ -222,3 +222,15 @@
 .rk-room>.rk-grid[data-browse=true]>.rk-card em{bottom:34px}
 .rk-room>.rk-grid[data-browse=true]>.rk-card[data-rarity=ultra] img{filter:brightness(1.13) drop-shadow(0 2px 2px #0c1d23b0)}
 @media(max-width:379px){.rk-room>.rk-grid[data-browse=true]>.rk-card{height:119px}.rk-room>.rk-grid[data-browse=true]>.rk-card img{inset:21px 4px 31px;height:calc(100% - 52px)}}
+
+/* Explicit isolated alpha art build only: same item area switches to a native pose.
+   Never adds an equip/upgrade action or a second primary CTA. */
+.rk-dialog[data-premium] .rk-hero[data-alpha-closeup]{padding-inline:8px}
+.rk-dialog[data-premium] .rk-hero[data-alpha-closeup] img{width:94%;height:clamp(140px,27dvh,184px)}
+.rk-dialog[data-premium] .rk-hero[data-alpha-closeup] .rk-court-pose{height:clamp(140px,27dvh,184px);width:100%;position:relative;background:radial-gradient(ellipse at 50% 36%,#294e60 0%,#112c39 60%,transparent 90%);border-radius:8px}
+.rk-court-pose canvas{display:block;height:100%;width:auto;margin:auto;max-width:100%;object-fit:contain;image-rendering:pixelated}
+.rk-court-pose small[role=status]{position:absolute;inset:40% 5px auto;color:#c8d6d8;text-align:center}
+.rk-room .rk-pose-toggle{min-height:44px;padding:0 12px;color:#d4e5df;background:transparent;border:0;box-shadow:none;text-decoration:underline;text-underline-offset:4px}
+.rk-hero[data-alpha-closeup] .rk-hero-status{margin:0}
+.rk-dialog[data-premium] .rk-hero[data-alpha-closeup] .rk-roman{z-index:2}
+.rk-dialog[data-premium] .rk-hero[data-alpha-closeup] .rk-pose-toggle{background:transparent!important;border:0!important;box-shadow:none!important;text-shadow:none!important}
