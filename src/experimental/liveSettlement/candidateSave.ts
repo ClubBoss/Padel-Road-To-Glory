@@ -379,7 +379,8 @@ function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: s
     rememberLivePpBlock(result, before, next);
     const event = before.draft?.arenaEvent, measured = event && replay.ok ? liveCupObjective(event, replay.objectives, replay.outcome.winner) : undefined;
     if (event && measured?.status === 'available') settledCups.set(result, Object.freeze({ event, elite: before.draft?.arenaElite === true, measured,
-      mastered: Boolean(next.arenaMastery?.includes(event)) && !before.arenaMastery?.includes(event) }));
+      mastered: Boolean(next.arenaMastery?.includes(event)) && !before.arenaMastery?.includes(event),
+      ...(before.archive?.arenaWinTourTestV1===1&&before.tour?.active&&!next.tour?.active&&replay.ok&&replay.outcome.winner==='far' ? {eliminated:true as const}: {}) }));
     const {setup, matchId, changeover, version} = result.record;
     if (version === 2 && changeover) verifiedChangeovers.set(result, Object.freeze({
       from: setup.styles.near === 'attacking' ? 'net_pressure' : setup.styles.near === 'defensive' ? 'patient_defense' : 'balanced',
@@ -588,7 +589,7 @@ export async function decodeClockCandidate(raw:string,...profile:DecodeProfile):
   } catch { return null; }
 }
 function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>, replayHistory:typeof settledHistory, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career: boolean|2 = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5|6=false, allowRegionalRotation?:1, allowRacketRoles?:1, allowRarityOverlap?:1, allowWorldDraw?:1, allowUnifiedPremium?:1, allowClub4Changeover?:1, allowUnifiedWorld?:1, allowClubSeason?:1,allowRarityPool?:1|2|3|4|5|6|7|'ordinary-v7'): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5|6=false, allowRegionalRotation?:1, allowRacketRoles?:1, allowRarityOverlap?:1, allowWorldDraw?:1, allowUnifiedPremium?:1, allowClub4Changeover?:1, allowUnifiedWorld?:1, allowClubSeason?:1,allowRarityPool?:1|2|3|4|5|6|7|'ordinary-v7',allowArenaWinTourTest?:1): CandidateSave | null {
   try {
     if (!parsed) return null;
     const unified=allowUnifiedPremium===1;
@@ -613,6 +614,9 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
     const masteryMarked=masteryMark(markers.delta?.archive);
     const validMasteryArchive=(a:Record<string,unknown>|undefined)=>!Object.hasOwn(a??{},'lawWaveTestV1')&&(!masteryMark(a)||a?.sportMasteryEnrolledV1===1&&adoption&&enrolled);
     if(!validMasteryArchive(markers.delta?.archive)||parsed.result?.source==='live'&&(!validMasteryArchive(markers.preparation?.archive)||masteryMark(markers.preparation?.archive)!==masteryMarked))return null;
+    const arenaWinTest=allowArenaWinTourTest===1;
+    const bindsArena=(a:Record<string,unknown>|undefined)=>arenaWinTest?a?.arenaWinTourTestV1===1:!Object.hasOwn(a??{},'arenaWinTourTestV1');
+    if(allowArenaWinTourTest!==undefined&&(!arenaWinTest||!adoption||!enrolled||!taskMarked||!masteryMarked)||!bindsArena(markers.delta?.archive)||parsed.result?.source==='live'&&!bindsArena(markers.preparation?.archive))return null;
     const expectedPool=adoption?(enrolled?7:undefined):allowRarityPool;
     const bindsPool=(p:Record<string,unknown>|undefined)=>expectedPool?p?.rarityPoolV1===expectedPool:!p||!Object.hasOwn(p,'rarityPoolV1');
     if(expectedPool&&(allowUnifiedWorld!==1||allowClubSeason!==1)||!bindsPool(markers.delta?.archive)||parsed.result?.source==='live'&&!bindsPool(markers.preparation?.archive))return null;

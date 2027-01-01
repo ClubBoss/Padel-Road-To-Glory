@@ -139,7 +139,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
             !a.rounds.every((r, i) => DELTA_ARENA_EVENTS.includes(r.event) &&
               DELTA_PLANS.includes(r.tactic) && Number.isSafeInteger(r.seq) &&
               r.seq > (i ? a.rounds[i - 1]!.seq : 0) && r.seq <= s.matchSeq)) return null;
-        if (a.format === 'styles') {
+        if (a.format === 'styles' && s.archive?.arenaWinTourTestV1!==1) {
           const featured = deltaTourFeatured(tour);
           if (new Set(a.rounds.map(r => r.tactic)).size !== a.rounds.length ||
               a.rounds.some(r => r.event === featured.event && r.tactic === featured.usualPlan)) return null;
@@ -147,7 +147,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
       }
       if (Object.hasOwn(tour,'latest')) {
         const {latest:_raw,...baseTour} = tour;
-        const latest = readTourJournal(tour,s.matchSeq);
+        const latest = readTourJournal(tour,s.matchSeq,s.archive?.arenaWinTourTestV1===1);
         // This retrospective metadata is supplemental. Never reject an honest
         // and otherwise decodable career because its optional journal is bad.
         s.tour = latest ? {...baseTour,latest} : baseTour;

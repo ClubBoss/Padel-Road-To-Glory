@@ -40,6 +40,7 @@ export function arenaMatchdayBrief(state:DeltaState,event:DeltaArenaEvent|undefi
   const version=draft ? draft.arenaObjectiveVersion??1 : state.sportingEngine?3:DELTA_ARENA_OBJECTIVE_VERSION;
   // On court the kernel plays no vibora, so only a smash counts there.
   const live=Boolean(intent?.lateLive||draft?.lateLiveV1);
+  if (tour&&state.archive?.arenaWinTourTestV1===1) return tour.rounds.some(r=>r.event===event)?'Round already won. This set is not part of your run.': 'Win to advance. A loss ends this run.';
   if (tour?.format==='mastery') {
     if (tour.rounds.some(round=>round.event===event))
       return t('This round already counted. Replaying it adds no tour round.','Этот раунд уже засчитан. Повтор не добавит раунд тура.');
@@ -122,7 +123,7 @@ function arenaRouteContext(state:DeltaState){
 function eligibleTourRound(state:DeltaState,preferred?:DeltaArenaEvent){
   if(!state.tour?.active)return;
   const events=preferred?[preferred,...DELTA_ARENA_EVENTS.filter(event=>event!==preferred)]:DELTA_ARENA_EVENTS;
-  return events.map(event=>({event,plans:deltaTourAllowedPlans(state.tour!,event)})).find(entry=>entry.plans.length);
+  return events.map(event=>({event,plans:deltaTourAllowedPlans(state.tour!,event,state.archive?.arenaWinTourTestV1===1)})).find(entry=>entry.plans.length);
 }
 function buildArenaContinuation(state:DeltaState,nextEvent:DeltaArenaEvent,plans:readonly MatchPlan[],retry:boolean,prior?:MatchPlan,ordinaryRetry?:string){
   const active=state.tour?.active;
@@ -148,6 +149,7 @@ function buildArenaContinuation(state:DeltaState,nextEvent:DeltaArenaEvent,plans
 export function arenaResultContinuation(state:DeltaState,reward:WaveXRewardInfo) {
   if (reward.source==='live') {
     const cup=liveArenaReceipt(state,reward), touring=state.tour?.active;
+    if(cup?.eliminated)return;
     // A court set belongs here only when it was a cup, or a qualifying set of the open tour.
     if (!arenaRouteContext(state)||!cup&&(!touring||reward.champion||reward.arenaEvent)||touring&&!deltaTourUnlocked(state)||cup&&cup.elite!==Boolean(touring?.elite)) return;
     const round=eligibleTourRound(state,cup?.event);

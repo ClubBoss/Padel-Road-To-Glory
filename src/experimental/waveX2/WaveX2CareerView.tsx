@@ -2048,7 +2048,7 @@ export function WaveX2CareerView({
   const saving = incremental?.inc.world && sectionOpen('invest') ? savingFor(state, incremental.inc, chosen(incremental.inc)) : undefined;
   // Living Home TEST: the next big match, its three demands and the ways to meet them.
   const living2 = state.livingV1 && incremental?.inc, livingStage = living2 && state.cleared >= FRONTIERS.length ? nextStage(rankedCup?.titles, rankedCompetition?.view.road?.div) : undefined;
-  const livingReady = living2 ? clubReadiness(state) ?? (livingStage && readiness(state, stageAsk(livingStage))) : undefined;
+  const livingReady = living2 && state.archive?.arenaWinTourTestV1!==1 ? clubReadiness(state) ?? (livingStage && readiness(state, stageAsk(livingStage))) : undefined;
   const livingBusy = Boolean(state.draft || state.tour?.active || competitionActive), livingWins = state.cleared < FRONTIERS.length ? { have: titleProgress(state).wins, need: 2 } : undefined;
   const livingGear = livingReady && !livingBusy ? gearGuidance(known,livingReady.ask.gear,plan,sealed.length) : undefined;
   const livingNow = drillOf(state.livingV1?.now?.drill);
