@@ -14,7 +14,8 @@ type Rule = Readonly<{ id: Feature; name: Pair; /** What opens it, in the player
 type Facts = Readonly<{ state: DeltaState; inc: IncState; rpg?: RpgState }>;
 
 export const wornItems = (state: DeltaState) => Object.values(state.archive?.equipped ?? {}).filter(id => id && id !== BASE_RACKET_V1).length;
-const anyPoint = (rpg?: RpgState) => Boolean(rpg && (rpg.learnedAngle || rpg.learnedNetRush || Object.values(rpg.ranks).some(n => n > 0)));
+const skillPointsUsed = (rpg?: RpgState) => Boolean(rpg?.skillWebV1 && Object.values(rpg.skillWebV1.ranks).some(n => n > 0));
+const anyPoint = (rpg?: RpgState) => Boolean(rpg && (skillPointsUsed(rpg) || rpg.learnedAngle || rpg.learnedNetRush || Object.values(rpg.ranks).some(n => n > 0)));
 
 /** In the order a career meets them. Every rule has a way in by sets played, so a run of defeats never keeps a door shut. */
 export const FEATURES: readonly Rule[] = [
@@ -23,7 +24,7 @@ export const FEATURES: readonly Rule[] = [
   // The court itself comes first; the hall for trying shots follows once there has been a set or two to try them against.
   { id: 'practice', name: ['Practice', 'Practice'], after: ['after 2 sets', 'after 2 sets'], open: ({ state }) => state.matchSeq >= 2 || state.cleared > 0, used: ({ state }) => state.matchSeq > 6 },
   { id: 'invest', name: ['Invest', 'Вложения'], after: ['after 3 sets', 'после 3 сетов'], open: ({ state, inc }) => state.matchSeq >= 3 || inc.tier > 0, used: ({ inc }) => inc.tier > 0 || inc.spentCents > 0 },
-  { id: 'talents', name: ['Talents', 'Таланты'], after: ['after 4 sets', 'после 4 сетов'], open: ({ state, rpg }) => state.matchSeq >= 4 || anyPoint(rpg) || Boolean(rpg && availableSp(rpg) > 1), used: ({ rpg }) => Boolean(rpg?.learnedAngle || rpg?.learnedNetRush) },
+  { id: 'talents', name: ['Talents', 'Таланты'], after: ['after 4 sets', 'после 4 сетов'], open: ({ state, rpg }) => state.matchSeq >= 4 || anyPoint(rpg) || Boolean(rpg && availableSp(rpg) > 1), used: ({ rpg }) => Boolean(skillPointsUsed(rpg) || rpg?.learnedAngle || rpg?.learnedNetRush) },
   { id: 'clips', name: ['Clips', 'Ролики'], after: ['after 5 sets', 'после 5 сетов'], open: ({ state, inc }) => state.matchSeq >= 5 || inc.contentDone > 0 || Boolean(inc.content), used: ({ inc }) => inc.contentDone > 0 || Boolean(inc.content) },
   { id: 'pairs', name: ['Pairs and challenges', 'Пары и вызовы'], after: ['after 6 sets', 'после 6 сетов'], open: ({ state }) => state.matchSeq >= 6 || state.cleared > 0 },
   { id: 'tasks', name: ['Tasks', 'Tasks'], after: ['after 7 sets', 'after 7 sets'], open: ({ state }) => dailyOpen({ seq: state.matchSeq, cleared: state.cleared }) },

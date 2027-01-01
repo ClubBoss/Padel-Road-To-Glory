@@ -111,6 +111,8 @@ export interface SportingSetup {
   /** Physical execution law v7, old profiles/records have no such mark. */
   readonly highCourtV1?:1;
   readonly equipmentBalanceV1?:1;
+  /** Both independently authorized TESTs, frozen only for their dedicated combined career. */
+  readonly athleteIntegrationV1?:1;
   readonly unifiedKitV1?: readonly { readonly id: ModelId; readonly level: 1|2|3|4|5 }[];
   readonly techniqueLoadoutV1?: TechniqueLoadoutV1;
   readonly skillWebV1?: FrozenSkillWebV1;
@@ -254,7 +256,8 @@ function validThirdPairSetup(setup:SportingSetup){
 export const validStaminaCareerSetup = (setup: SportingSetup, scale: ScaleId): boolean =>
   validThirdPairSetup(setup) &&
   (!Object.hasOwn(setup,'equipmentBalanceV1')||(setup.equipmentBalanceV1===1&&setup.highCourtV1===1)) &&
-  (!Object.hasOwn(setup,'skillWebV1') || (!Object.hasOwn(setup,'equipmentBalanceV1')&&setup.manualServiceCareerV1===6&&setup.unifiedAlphaV1===1&&setup.primeSportV1===3&&setup.primeRecoveryV1===1000&&setup.primeFormV1!==undefined&&Object.values(setup.primeFormV1).every(n=>n===0)&&validFrozenSkillWeb(setup.skillWebV1)&&setup.techniqueLoadoutV1?.profile==='ordinary-techniques-v2'&&canonicalJson(setup.techniqueLoadoutV1.active)===canonicalJson(ownedTechniques(setup.skillWebV1).filter(t=>t.id==='soft_angle'||t.id==='net_rush')))) &&
+  (Object.hasOwn(setup,'athleteIntegrationV1') ? setup.athleteIntegrationV1===1&&setup.equipmentBalanceV1===1&&Object.hasOwn(setup,'skillWebV1') : !(Object.hasOwn(setup,'equipmentBalanceV1')&&Object.hasOwn(setup,'skillWebV1'))) &&
+  (!Object.hasOwn(setup,'skillWebV1') || (setup.manualServiceCareerV1===6&&setup.unifiedAlphaV1===1&&setup.primeSportV1===3&&setup.primeRecoveryV1===1000&&setup.primeFormV1!==undefined&&Object.values(setup.primeFormV1).every(n=>n===0)&&validFrozenSkillWeb(setup.skillWebV1)&&setup.techniqueLoadoutV1?.profile==='ordinary-techniques-v2'&&canonicalJson(setup.techniqueLoadoutV1.active)===canonicalJson(ownedTechniques(setup.skillWebV1).filter(t=>t.id==='soft_angle'||t.id==='net_rush')))) &&
   (!Object.hasOwn(setup,'highCourtV1') || (setup.highCourtV1===1&&Object.hasOwn(setup,'gearEnduranceV2')&&!Object.hasOwn(setup,'gearEnduranceV1')&&isCourtLaw(setup.courtLawV1)&&setup.primeSportV1===3&&setup.staminaCareerV1===1&&setup.shotSkillV1===1&&validKitLaw(setup.kitLawV1))) &&
   (!Object.hasOwn(setup,'gearEnduranceV2') || (!Object.hasOwn(setup,'gearEnduranceV1')&&setup.staminaCareerV1===1&&setup.rarityOverlapV1===1&&scale===CONVERGENCE_SCALE&&Array.isArray(setup.unifiedKitV1)&&setup.unifiedKitV1.every(item=>item&&typeof item.id==='string'&&!!(setup.highCourtV1===1?integerPoolPointsV7:integerPoolPointsV6)(item.id,item.level))&&validKitLaw(setup.kitLawV1)&&compatibleSmoothKitPoints(setup.kitLawV1.points,kitPoints(setup.unifiedKitV1.map(item=>({...item,...(setup.equipmentBalanceV1===1?{balanceV1:1 as const}:{}),...(setup.highCourtV1===1?{integerV7:1 as const}:{integerV6:1 as const})}))))&&Number.isInteger(setup.gearEnduranceV2)&&setup.gearEnduranceV2===(setup.equipmentBalanceV1===1?rawKitPointsBalance:setup.highCourtV1===1?rawKitPointsV7:rawKitPointsV6)(setup.unifiedKitV1).endurance)) &&
   (!Object.hasOwn(setup,'gearEnduranceV1') || (setup.staminaCareerV1===1&&setup.rarityOverlapV1===1&&scale===CONVERGENCE_SCALE&&Array.isArray(setup.unifiedKitV1)&&setup.unifiedKitV1.every(item=>item&&typeof item.id==='string'&&!!integerPoolPointsV5(item.id,item.level))&&validKitLaw(setup.kitLawV1)&&canonicalJson(setup.kitLawV1.points)===canonicalJson(kitPoints(setup.unifiedKitV1.map(item=>({...item,integerV5:1 as const}))))&&Number.isInteger(setup.gearEnduranceV1)&&setup.gearEnduranceV1===integerPoolEndurancePoints(setup.unifiedKitV1))) &&

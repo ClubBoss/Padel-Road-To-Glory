@@ -99,3 +99,13 @@ test('skill and equipment TEST requests cannot select a combined profile, even o
   expect(local.shown).toBe('/?skillWebTest=invalid&equipmentBalanceTest=invalid&lang=en');
  }
 });
+
+test('combined athlete experiment requires a separate exact actual loopback selector, not either standalone flag',()=>{
+ const valid=open('http://127.0.0.1:6306/?athleteIntegrationTest=1',{career:'living'});
+ expect(valid.shown).toBe('/?athleteIntegrationTest=1&lang=en');
+ const q=new URLSearchParams(valid.page.search);expect(q.get('athleteIntegrationTest')).toBe('1');
+ expect(q.has('skillWebTest')).toBe(false);expect(q.has('equipmentBalanceTest')).toBe(false);
+ for(const url of ['https://game.example/?athleteIntegrationTest=1','http://localhost/?athleteIntegrationTest=1&athleteIntegrationTest=1','http://localhost/?athleteIntegrationTest=1&career=living','http://localhost/?athleteIntegrationTest=1&skillWebTest=1','http://localhost/?athleteIntegrationTest=1&equipmentBalanceTest=1','http://localhost/?athleteIntegrationTest=1&rarityPoolTest=7','http://localhost/?athleteIntegrationTest=2'])
+  expect(new URLSearchParams(open(url).page.search).get('athleteIntegrationTest')).toBe('invalid');
+ expect(new URLSearchParams(open('https://game.example/').page.search).has('athleteIntegrationTest')).toBe(false);
+});

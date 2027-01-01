@@ -1,14 +1,15 @@
 import {writeFileSync} from 'node:fs';
 import {expect,it} from 'vitest';
 import { careerOptions } from '../../../scripts/economy-pilot/playable';
-import { incExtension } from '../incrementalV02/extension';
+import { incExtension, type IncSave } from '../incrementalV02/extension';
 import { MemoryAuthority } from './authority';
 import { CandidateCareer } from './candidateCareer';
 import { preparedLiveSetup } from './deltaAdapter';
 import { CONVERGENCE_SCALE,setupBuilds,validStaminaCareerSetup } from '../livePractice/sportingSetup';
-import { LiveMatchRecorder,SKILL_WEB_CAREER_KERNEL,verifyLiveRecord } from './record';
+import { LiveMatchRecorder,SKILL_WEB_CAREER_KERNEL,ATHLETE_INTEGRATION_KERNEL,verifyLiveRecord } from './record';
 import {canPlayChampion} from '../w19/deltaEngine';
 import {fileText,readCareerFile,careerFiles} from './careerFile';
+import {opening} from '../careerWorld/opening';
 import { availableSp } from '../../lib/legacies/progression';
 it('ordinary, skill and equipment TEST profiles remain mutually exclusive in storage, backups and prepared court',async()=>{
  const profiles=[make(new MemoryAuthority()),make(new MemoryAuthority(),1),make(new MemoryAuthority(),undefined,1)],dbs=['normal','normal_skill_web_test_v1','normal_equipment_balance_test_v1'];
@@ -33,7 +34,7 @@ it('ordinary, skill and equipment TEST profiles remain mutually exclusive in sto
 });
 const slots:string[]=[];
 const start=Date.UTC(2026,11,28,8);
-const make=(a:MemoryAuthority,skillWeb?:1,balance?:1)=>new CandidateCareer(a,true,true,
+const make=(a:MemoryAuthority,skillWeb?:1|2,balance?:1)=>new CandidateCareer(a,true,true,
  incExtension('phase2-200',2,'rpg3',true,true,true,false,true,false,true,false,true,true),true,false,{
  ...careerOptions,economyPilot:true,incremental3:true,upgradeTarget:2,a633Career:2,clubRevisit:true,premiumJourney:3,controlJourney:true,visionLongTerm:7,rankedRosterPolicy:2,partnerGrowthV1:1,
  unifiedPremiumTestV1:1,unifiedCareerWorldV1:1,club4ChangeoverV1:1,racketRolesV1:1,rarityOverlapV1:1,worldDrawV1:1,regionalRotationV1:1,manualServiceCareer:6,clubSeasonV1:1,
@@ -50,7 +51,7 @@ async function play(c:CandidateCareer,at:number){
  const p0=recorder.newPoint();expect(JSON.stringify(p0.replayData())).not.toContain('skillTest');
  while(!recorder.finished){const p=recorder.newPoint();while(!p.result&&recorder.withinBudget(p))p.step(null,null);recorder.complete(p);}
  const record=recorder.build(),reservation=ready.snapshot.save.reservation!;
- expect(record.kernelVersion).toBe(SKILL_WEB_CAREER_KERNEL);expect(verifyLiveRecord(record).ok).toBe(true);expect(verifyLiveRecord({...record,kernelVersion:'live-kernel-d23-vision-sporting-choice-1'}).ok).toBe(false);
+ expect(record.kernelVersion).toBe(setup.athleteIntegrationV1===1?ATHLETE_INTEGRATION_KERNEL:SKILL_WEB_CAREER_KERNEL);expect(verifyLiveRecord(record).ok).toBe(true);expect(verifyLiveRecord({...record,kernelVersion:'live-kernel-d23-vision-sporting-choice-1'}).ok).toBe(false);
  expect(await c.write(ready.snapshot,{type:'checkpoint',checkpoint:recorder.checkpoint(),finished:record})).toBe('applied');
  expect((await c.settle(record,reservation,at)).status).toBe('applied');
  slots.push(record.slot);
@@ -91,3 +92,44 @@ it('fresh isolated V7 earns points, buys rank once, rejects legacy and foreign p
 
 
 },20_000);
+
+it('combined TEST is a fourth explicit authority, with reciprocal backup and setup rejection and a genuine gear plus perk-set witness',async()=>{
+ const auth=new MemoryAuthority(),combined=make(auth,2,1),profiles=[make(new MemoryAuthority()),make(new MemoryAuthority(),1),make(new MemoryAuthority(),undefined,1),combined];
+ expect(()=>make(new MemoryAuthority(),2)).toThrow();
+ expect(()=>make(new MemoryAuthority(),1,1)).toThrow();
+ const snapshots=await Promise.all(profiles.map(c=>c.open(start)));
+ const dbs=['normal','normal_skill_web_test_v1','normal_equipment_balance_test_v1','normal_athlete_integration_test_v1_equipment_balance_test_v1'];
+ const empty=()=>({length:0,key:()=>null,getItem:()=>null,setItem:()=>{},removeItem:()=>{}});
+ const files=profiles.map((c,i)=>careerFiles(c,dbs[i]!,'test',()=>{},empty));
+ const copies=await Promise.all(files.map(f=>f.save()));
+ expect(JSON.parse(copies[3]!.text).kind).toBe('padel-athlete-integration-test-career-v1');
+ for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+   expect(Boolean(profiles[i]!.readForeign(snapshots[j]!.row.payload))).toBe(i===j);
+   expect('problem' in files[i]!.read(copies[j]!.text)).toBe(i!==j);
+ }
+ let snap=snapshots[3]!;
+ expect(snap.save.delta.archive).toMatchObject({equipmentBalanceV1:1,sportMasteryEnrolledV1:1,rarityPoolV1:7});
+ expect(snap.save.rpg?.skillWebV1?.ranks).toEqual({});
+ for(let i=0;i<3;i++){
+   snap=await play(combined,start+(i+1)*3600000);
+   if(snap.save.delta.archive?.owned.length)break;
+ }
+ const owned=snap.save.delta.archive!.owned[0];expect(owned).toBeDefined();
+ const gear=await combined.writeSnapshot(snap,{type:'equip',model:owned!});expect(gear.status).toBe('applied');if(gear.status!=='applied')throw Error('equip');snap=gear.snapshot;
+ const bought=await combined.writeSnapshot(snap,{type:'skill-web-buy',id:'air_foundation',rank:1});expect(bought.status).toBe('applied');if(bought.status!=='applied')throw Error('perk');
+ snap=await play(combined,start+4*3600000);
+ const result=snap.save.result;if(result?.source!=='live')throw Error('signed result');
+ expect(result.record.setup).toMatchObject({athleteIntegrationV1:1,equipmentBalanceV1:1,skillWebV1:{ranks:{air_foundation:1}}});
+ expect(snap.save.delta.matchSeq).toBeLessThan(4);
+ expect(opening(snap.save.delta,(snap.save as IncSave).inc!,snap.save.rpg).has('talents')).toBe(true);
+ expect(opening(snap.save.delta,(snap.save as IncSave).inc!,snap.save.rpg).fresh.some(f=>f.id==='talents')).toBe(false);
+ expect(result.record.setup.unifiedKitV1?.some(i=>i.id===owned)).toBe(true);
+ expect(result.record.kernelVersion).toBe(ATHLETE_INTEGRATION_KERNEL);
+ expect(verifyLiveRecord({...result.record,kernelVersion:SKILL_WEB_CAREER_KERNEL}).ok).toBe(false);
+ const {athleteIntegrationV1:mark,...without}=result.record.setup;expect(mark).toBe(1);
+ expect(validStaminaCareerSetup(without,CONVERGENCE_SCALE)).toBe(false);
+ expect((await make(auth,2,1).open()).row.payload).toBe(snap.row.payload);
+ for(const c of profiles.slice(0,3))expect(c.readForeign(snap.row.payload)).toBeNull();
+ const copy=await files[3]!.save();expect(files[3]!.read(copy.text)).not.toHaveProperty('problem');
+ if(process.env.ATHLETE_INTEGRATION_PROOF)writeFileSync(process.env.ATHLETE_INTEGRATION_PROOF,JSON.stringify({row:snap.row,backup:copy.text,claims:await Promise.all(Array.from({length:snap.save.delta.matchSeq},(_,i)=>auth.claim(snap.save.delta.athlete.createdAtMs+':delta:'+(i+1)))),owned,rank:snap.save.rpg?.skillWebV1?.ranks}));
+},30_000);

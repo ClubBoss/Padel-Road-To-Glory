@@ -14,7 +14,9 @@ import type { KnownCareer } from './reopenKnownCareer';
 /** A career as a file the player keeps: the save byte for byte as this phone stores it, and the small notes the phone keeps beside it. */
 const KIND = 'padel-career';
 const SKILL_KIND='padel-skill-web-test-career-v1';
-const isSkillWeb=(db:string)=>db.endsWith('_skill_web_test_v1');
+const INTEGRATION_KIND='padel-athlete-integration-test-career-v1';
+const isIntegration=(db:string)=>db.endsWith('_athlete_integration_test_v1'+EQUIPMENT_BALANCE_DB_SUFFIX);
+const isSkillWeb=(db:string)=>isIntegration(db)||db.endsWith('_skill_web_test_v1');
 function matchesSkillWeb(db:string,career:string){try{return Object.hasOwn(JSON.parse(JSON.parse(career).payload).rpg??{},'skillWebV1')===isSkillWeb(db);}catch{return false;}}
 const RETURN_KIND = 'padel-return-test-career';
 const RARITY_KIND='padel-rarity-test-career';
@@ -33,7 +35,7 @@ function matchesRarity(db:string,career:string){
     return test===8?!hasEnrollment&&a?.rarityPoolV1===7&&a?.equipmentBalanceV1===1:!Object.hasOwn(a??{},'equipmentBalanceV1')&&(test?!hasEnrollment&&a?.rarityPoolV1===test:enrolled&&!isTrial(db)&&!isReturnStreak(db)?a?.rarityPoolV1===7:!hasEnrollment&&!Object.hasOwn(a??{},'rarityPoolV1'));
   }catch{return false;}
 }
-const fileKind=(db:string)=>isSkillWeb(db)?SKILL_KIND:isRarity(db)===8?BALANCE_KIND:isRarity(db)===7?RARITY_KIND_V7:isRarity(db)===6?RARITY_KIND_V6:isRarity(db)===5?RARITY_KIND_V5:isRarity(db)===4?RARITY_KIND_V4:isRarity(db)===3?RARITY_KIND_V3:isRarity(db)===2?RARITY_KIND_V2:isRarity(db)?RARITY_KIND:isReturnStreak(db)?RETURN_KIND:KIND;
+const fileKind=(db:string)=>isIntegration(db)?INTEGRATION_KIND:isSkillWeb(db)?SKILL_KIND:isRarity(db)===8?BALANCE_KIND:isRarity(db)===7?RARITY_KIND_V7:isRarity(db)===6?RARITY_KIND_V6:isRarity(db)===5?RARITY_KIND_V5:isRarity(db)===4?RARITY_KIND_V4:isRarity(db)===3?RARITY_KIND_V3:isRarity(db)===2?RARITY_KIND_V2:isRarity(db)?RARITY_KIND:isReturnStreak(db)?RETURN_KIND:KIND;
 /** About fifty times a long career. A bigger file is not one of ours, and reading it could hang the phone. */
 export const FILE_LIMIT = 10_000_000;
 const NOTE_LIMIT = 20_000;
@@ -91,10 +93,10 @@ export function writeNotes(db: string, id: number, notes: Notes, store: Store): 
   } catch { /* Same as above. */ }
 }
 
-export const fileText = (copy: CareerCopy, streakTest=false, rarityTest=0,skillWeb=false): string => JSON.stringify({ kind: skillWeb?SKILL_KIND:rarityTest===8?BALANCE_KIND:rarityTest===7?RARITY_KIND_V7:rarityTest===6?RARITY_KIND_V6:rarityTest===5?RARITY_KIND_V5:rarityTest===4?RARITY_KIND_V4:rarityTest===3?RARITY_KIND_V3:rarityTest===2?RARITY_KIND_V2:rarityTest?RARITY_KIND:streakTest?RETURN_KIND:KIND, v: 1, ...copy });
+export const fileText = (copy: CareerCopy, streakTest=false, rarityTest=0,skillWeb=false): string => JSON.stringify({ kind: skillWeb&&rarityTest===8?INTEGRATION_KIND:skillWeb?SKILL_KIND:rarityTest===8?BALANCE_KIND:rarityTest===7?RARITY_KIND_V7:rarityTest===6?RARITY_KIND_V6:rarityTest===5?RARITY_KIND_V5:rarityTest===4?RARITY_KIND_V4:rarityTest===3?RARITY_KIND_V3:rarityTest===2?RARITY_KIND_V2:rarityTest?RARITY_KIND:streakTest?RETURN_KIND:KIND, v: 1, ...copy });
 export function fileName(at: number, trial = false, streakTest = false,rarityTest=0,skillWeb=false): string {
   const d = new Date(at), two = (n: number) => String(n).padStart(2, '0');
-  return `${skillWeb?'padel-skill-web-test-v1':rarityTest===8?'padel-equipment-balance-test-v1':rarityTest===7?'padel-rarity-test-v7':rarityTest===6?'padel-rarity-test-v6':rarityTest===5?'padel-rarity-test-v5':rarityTest===4?'padel-rarity-test-v4':rarityTest===3?'padel-rarity-test-v3':rarityTest===2?'padel-rarity-test-v2':rarityTest?'padel-rarity-test':streakTest ? 'padel-return-test' : trial ? TRIAL_FILE : MAIN_FILE}-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.json`;
+  return `${skillWeb&&rarityTest===8?'padel-athlete-integration-test-v1':skillWeb?'padel-skill-web-test-v1':rarityTest===8?'padel-equipment-balance-test-v1':rarityTest===7?'padel-rarity-test-v7':rarityTest===6?'padel-rarity-test-v6':rarityTest===5?'padel-rarity-test-v5':rarityTest===4?'padel-rarity-test-v4':rarityTest===3?'padel-rarity-test-v3':rarityTest===2?'padel-rarity-test-v2':rarityTest?'padel-rarity-test':streakTest ? 'padel-return-test' : trial ? TRIAL_FILE : MAIN_FILE}-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.json`;
 }
 
 /** `decode` is the running game's own strict reader, so a file can bring in nothing that a save could not. */
