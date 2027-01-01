@@ -1,0 +1,51 @@
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {afterEach,expect,it,vi} from 'vitest';
+import {careerWorldUrl} from '../../../scripts/career-world-profile.mjs';
+import {LEVEL_ART_PROOF,levelArtPath,levelArtTestEnabled,equippedVisualLevel} from './gearLevelArtTest';
+import {mapNativeArchiveToEquipmentLoadout} from '../integratedMatch/contract';
+import {rarityPoolModel} from '../bplus/rarityPool';
+import {integerPoolPointsV7} from '../bplus/integerRarityPoolV7';
+import {finishRacketPixels,finishWardrobePixels} from '../integratedMatch/gearLevelFinish';
+const url=()=>{const u=careerWorldUrl();u.searchParams.set('lowerCatalogArtTest','1');u.searchParams.set('headwearTest','1');u.searchParams.set('levelArtTest','1');return u;};
+afterEach(()=>vi.unstubAllGlobals());
+it('contains 12 exact level-I sources and 48 distinct derived level variants; no shift to ordinary art or unknown ID',()=>{
+ expect(Object.keys(LEVEL_ART_PROOF)).toHaveLength(12);
+ const hash=new Set<string>();
+ for(const [id,e] of Object.entries(LEVEL_ART_PROOF)){
+  expect(rarityPoolModel(id)).toBeDefined();
+  expect(createHash('sha256').update(readFileSync('public'+e.base)).digest('hex')).toBe(e.sha256);
+  for(const [level,v] of Object.entries(e.levels)){
+   expect(+level).toBeGreaterThan(1);expect(+level).toBeLessThanOrEqual(5);
+   const svg=readFileSync('public'+v.path,'utf8');expect(svg).toContain('mask="url(#object)"');
+   expect(createHash('sha256').update(svg).digest('hex')).toBe(v.sha256);hash.add(v.sha256);
+  }
+ }
+ expect(hash.size).toBe(48);expect(levelArtTestEnabled(url().href,false)).toBe(false);
+ const id='r:racket:common:drive',before=integerPoolPointsV7(id,5);
+ expect(levelArtPath(id,5)).toBeUndefined();vi.stubGlobal('location',url());
+ expect(levelArtPath(id,1)).toBeUndefined();expect(levelArtPath(id,5)).toContain('street-racket-l5.svg');
+ expect(levelArtPath('r:racket:rare:drive',5)).toBeUndefined();expect(levelArtPath(id,6)).toBeUndefined();expect(integerPoolPointsV7(id,5)).toEqual(before);
+});
+it('court projects only exact equipped IDs from real frozen levels, rejects duplicated or foreign entries without save mutation',()=>{
+ const raw={racket:'r:racket:common:drive',jersey:'r:jersey:ultra:motion',shoes:'r:shoes:common:sprint'} as const;
+ const frozen=[{id:raw.racket,level:4},{id:raw.jersey,level:3},{id:raw.shoes,level:5},{id:raw.shoes,level:1},{id:'r:shorts:common:flex',level:5}];
+ const previous=JSON.stringify([raw,frozen]);expect(mapNativeArchiveToEquipmentLoadout(raw,frozen).visualLevels).toBeUndefined();
+ vi.stubGlobal('location',url());const mapped=mapNativeArchiveToEquipmentLoadout(raw,frozen);
+ expect(mapped.visualLevels).toEqual({racket:4,jersey:3});expect(equippedVisualLevel(mapped,'racket')).toBe(4);expect(equippedVisualLevel(mapped,'jersey')).toBe(3);expect(equippedVisualLevel(mapped,'shoes')).toBe(1);
+ expect(JSON.stringify([raw,frozen])).toBe(previous);
+});
+it('native finish remains inside original visible alpha and preserves unrelated slot and skin',()=>{
+ const w=48,h=80,data=new Uint8ClampedArray(w*h*4);
+ for(let y=15;y<60;y++)for(let x=12;x<35;x++)data.set([75,90,100,255],4*(y*w+x));
+ const a={width:48,height:80,anchorX:24,anchorY:70,sweetSpotOffsetX:0,sweetSpotOffsetY:-40};
+ const f=finishRacketPixels(data,w,h,a,5,5,'r:racket:ultra:drive','r:overgrip:ultra:firm');
+ expect(f).not.toEqual(data);for(let i=3;i<data.length;i+=4)expect(f[i]).toBe(data[i]);
+ expect(finishRacketPixels(data,w,h,a,1,1,undefined,undefined)).toBe(data);
+ const mask=new Uint8ClampedArray(data.length),painted=new Uint8ClampedArray(data);
+ for(let y=20;y<40;y++)for(let x=14;x<30;x++)mask.set([255,0,0,255],4*(y*w+x));
+ const kit={rawNative:{shorts:'r:shorts:common:flex'}} as const;
+ const wardrobe=finishWardrobePixels(painted,data,mask,w,h,kit,{shorts:5});
+ expect(wardrobe).not.toEqual(painted);
+ for(let i=0;i<painted.length;i+=4){expect(wardrobe[i+3]).toBe(painted[i+3]);if(mask[i]!==255)expect(wardrobe.slice(i,i+4)).toEqual(painted.slice(i,i+4));}
+});

@@ -1,3 +1,5 @@
+import { finishRacketPixels } from './gearLevelFinish';
+import type { ArtLevel } from '../waveX2/gearLevelArtTest';
 import { itemAppearance, type ArtRgb } from './equipmentAppearance';
 import { rarityPoolModel, type PoolRarity } from '../bplus/rarityPool';
 import type { ModelId } from '../bplus/archive';
@@ -116,11 +118,11 @@ function authoredPropPixels(base:ProcessedSprite,data:Uint8ClampedArray):Process
   ctx.drawImage(small,0,0,canvas.width,canvas.height);
   return {...base,canvas};
 }
-export function authoredModelRacket(base:ProcessedRacketSet,model:CourtArtModel,grip:OvergripVisualId,gripRgb?:ArtRgb):ProcessedRacketSet {
+export function authoredModelRacket(base:ProcessedRacketSet,model:CourtArtModel,grip:OvergripVisualId,gripRgb?:ArtRgb,level:ArtLevel=1,wrap:ArtLevel=1,gripId?:string):ProcessedRacketSet {
   const variant=import.meta.env.DEV?literalCatalogArtTestEntry(model):undefined;
   const concepts:Record<string,LiteralPropConcept>={'Pizza Maestro':'pizza-peel','Table Ace':'table-paddle','Street Stop':'stop-sign','Iron Survivor':'skillet','Court Chord':'ukulele','Disco Set':'glass'};
   const concept=import.meta.env.DEV&&variant?concepts[variant.family]:undefined,role=courtRole(model);
-  const pixels=(anchor:Anchor)=>concept&&role?literalRacketPrototypePixels(concept,role,anchor,grip,48,80,gripRgb):racketArtPixels(model,anchor,grip,48,80,gripRgb);
+  const pixels=(anchor:Anchor)=>{const data=concept&&role?literalRacketPrototypePixels(concept,role,anchor,grip,48,80,gripRgb):racketArtPixels(model,anchor,grip,48,80,gripRgb);return import.meta.env.DEV&&(level>1||wrap>1)?finishRacketPixels(data,48,80,anchor,level,wrap,model,gripId):data;};
   return {upright:authoredPropPixels(base.upright,pixels(base.upright)),angled:authoredPropPixels(base.angled,pixels(base.angled))};
 }
 
@@ -150,7 +152,7 @@ export function authoredLiteralRacketPrototype(base:ProcessedRacketSet,kind:Lite
 
 /** Recolour only original wrapped handle pixels for an independently equipped
  * literal grip on a base (non-model) racket. No alpha or metadata change. */
-export function literalGripRacketSet(base:ProcessedRacketSet,rgb:ArtRgb):ProcessedRacketSet{
+export function literalGripRacketSet(base:ProcessedRacketSet,rgb:ArtRgb,level:ArtLevel=1,id?:string):ProcessedRacketSet{
   const tint=(sprite:ProcessedSprite):ProcessedSprite=>{
     const canvas=document.createElement('canvas');canvas.width=sprite.canvas.width;canvas.height=sprite.canvas.height;
     const ctx=canvas.getContext('2d',{willReadFrequently:true})!;ctx.drawImage(sprite.canvas,0,0);
@@ -165,6 +167,7 @@ export function literalGripRacketSet(base:ProcessedRacketSet,rgb:ArtRgb):Process
       const gain=Math.max(.27,Math.min(1.15,(data.data[i]!*.299+data.data[i+1]!*.587+data.data[i+2]!*.114)/177));
       for(let channel=0;channel<3;channel++)data.data[i+channel]=Math.round(Math.min(255,rgb[channel]!*gain));
     }
+    if(import.meta.env.DEV&&level>1)data.data.set(finishRacketPixels(data.data,canvas.width,canvas.height,sprite,1,level,undefined,id));
     ctx.putImageData(data,0,0);return {...sprite,canvas};
   };
   return {upright:tint(base.upright),angled:tint(base.angled)};

@@ -778,7 +778,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
       athleteIdentity: name || kitColor || look ? { name, kitColor, ...(look ? { look } : {}) } : undefined,
       returnOwner: bindReturn ? { row: current.row, identity: save.identity, reservation } : undefined,
       loaded: { setup, builds: setupBuilds(setup, courtScale), source: 'career',
-        equipment: mapNativeArchiveToEquipmentLoadout(delta.draft?.archiveLoadout) },
+        equipment: mapNativeArchiveToEquipmentLoadout(delta.draft?.archiveLoadout,setup.unifiedKitV1) },
     });
   }
   function abandonCourtOpening() {

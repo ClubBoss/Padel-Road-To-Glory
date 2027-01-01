@@ -106,7 +106,7 @@ export function DisposableCareer() {
     const current = court.current;
     return <LivePractice disposable={{
       loaded: { setup: current.setup, builds: setupBuilds(current.setup, physical ? physicalScale : undefined), source: 'career',
-        equipment: mapNativeArchiveToEquipmentLoadout(current.snapshot.save.delta.draft?.archiveLoadout) },
+        equipment: mapNativeArchiveToEquipmentLoadout(current.snapshot.save.delta.draft?.archiveLoadout,current.setup.unifiedKitV1) },
       checkpoint: current.snapshot.save.interrupted?.checkpoint, physical, physicalScale, fastForward: power, visualMode, onAttempt: recordAttempt, notice: noticeText,
       onBack: () => { setPlaying(false); setBusy(true); void queue.current.then(refresh); },
     }} />;

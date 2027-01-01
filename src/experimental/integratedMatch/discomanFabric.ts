@@ -37,3 +37,9 @@ export function mirrorVisibleFabric(from:HTMLCanvasElement,to:HTMLCanvasElement)
  for(let y=0;y<h;y++)for(let x=0;x<w;x++)mirrored[y*w+w-1-x]=mask[y*w+x]!;
  rememberFabric(to,mirrored);
 }
+
+/** A visual finish can derive a new canvas without losing the exact fabric mask. */
+export function copyVisibleFabric(from:HTMLCanvasElement,to:HTMLCanvasElement):void{
+ if(!import.meta.env.DEV)return;const mask=coverage.get(from);
+ if(mask&&from.width===to.width&&from.height===to.height)rememberFabric(to,mask);
+}

@@ -28,6 +28,8 @@ export type JerseyVisualId = 'starter' | 'backyard' | 'club_slate';
 export type OvergripVisualId = 'cream' | 'teal' | 'coral';
 export type WristbandVisualId = 'navy' | 'teal' | 'amber';
 
+import { frozenVisualLevels,type FrozenArtPiece,type ArtLevel } from '../waveX2/gearLevelArtTest';
+
 export interface EquipmentLoadout {
   readonly racket: RacketVisualId | string;
   readonly jersey: JerseyVisualId | string;
@@ -37,6 +39,8 @@ export interface EquipmentLoadout {
   readonly shorts?: string;
   /** Original native archive IDs preserved for honest coverage reporting */
   readonly rawNative?: Readonly<Partial<Record<EquipmentChannel, string>>>;
+  /** Local DEV presentation only, projected from the exact frozen equipped kit. */
+  readonly visualLevels?: Readonly<Partial<Record<EquipmentChannel,ArtLevel>>>;
 }
 
 export type SlotRenderMode = 'authored_geometry' | 'palette_layer' | 'fallback_base' | 'unsupported';
@@ -360,6 +364,7 @@ export function resolveNativeActorIdentity(
  */
 export function mapNativeArchiveToEquipmentLoadout(
   archiveLoadout?: ArchiveLoadout,
+  frozenKit?:readonly FrozenArtPiece[],
 ): EquipmentLoadout {
   const raw = archiveLoadout ?? {};
 
@@ -400,6 +405,7 @@ export function mapNativeArchiveToEquipmentLoadout(
     wristband = 'teal';
   }
 
+  const levels=import.meta.env.DEV?frozenVisualLevels(raw,frozenKit):undefined;
   if(equippedHeadwear(raw.wristband))wristband='navy'; // visual neutral base; exact sixth ID retained below
   return {
     racket,
@@ -408,6 +414,7 @@ export function mapNativeArchiveToEquipmentLoadout(
     wristband,
     shoes: raw.shoes ?? 'starter:shoes',
     shorts: raw.shorts ?? 'starter:shorts',
+    ...(levels?{visualLevels:levels}:{}),
     rawNative: {
       racket: raw.racket ?? 'starter:racket',
       jersey: raw.jersey ?? 'starter:jersey',

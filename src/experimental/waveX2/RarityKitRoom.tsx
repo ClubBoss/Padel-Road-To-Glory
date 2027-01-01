@@ -1,3 +1,4 @@
+import { levelArtPath } from './gearLevelArtTest';
 import { headwearTestActive } from '../heroLook/headwearTest';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Zap, Footprints, Target, Hourglass, CircleHelp, Check, ChevronsUp } from 'lucide-react';
@@ -119,7 +120,7 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
   const m=id&&rarityPoolModel(id),p=id&&manualMergeProgress(archive,id,visibleCases);
   return <button type="button" className="rk-card" data-rarity={m?.rarity} key={id??s} data-testid={id?'rk-item-'+id:'rk-slot-'+s} data-owned={id?owned.includes(id):undefined} aria-label={id?name(id)+' '+capital(m!.rarity)+' '+ROMAN[p?.level??1]+(owned.includes(id)?'':' · not owned'):'Find '+slotName(s)} onClick={()=>id?show(id):(setTab('owned'),setSlot(s))}>
    <span className="rk-slot">{id&&tab==='owned'?capital(m!.role):slotName(s)}</span>{p&&<b className="rk-roman">{ROMAN[p.level]}</b>}
-   <img src={rarityItemArt(id,s)} alt="" decoding="async"/><small>{m?capital(m.rarity):'Not equipped'}{id&&tab==='owned'&&browse&&!owned.includes(id)&&<span className="rk-card-ownership">Not owned</span>}</small>
+   <img src={import.meta.env.DEV?levelArtPath(id,p?.level)??rarityItemArt(id,s):rarityItemArt(id,s)} alt="" decoding="async"/><small>{m?capital(m.rarity):'Not equipped'}{id&&tab==='owned'&&browse&&!owned.includes(id)&&<span className="rk-card-ownership">Not owned</span>}</small>
    {id&&owned.includes(id)&&isReady(id)&&<em aria-label="Upgrade ready">↑</em>}
   </button>;
  };
@@ -201,7 +202,7 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
       const info=rarityTargetInfo(archive,id,visibleCases);if(!info)return null;
       const m=rarityPoolModel(id)!;
       return <button key={id} type="button" className="rk-target-choice" data-testid={'rk-target-'+id} data-active={info.active||undefined} aria-pressed={info.active} disabled={disabled||pending||!onRarityTarget||info.active} onClick={()=>void chooseTarget(id)}>
-       <img src={rarityItemArt(id)} alt=""/><span><strong>{name(id)}</strong><small>{capital(m.rarity)} · Level {ROMAN[manualMergeProgress(archive,id,visibleCases).level]}</small></span>{!targetGap&&<span className="rk-favorite-meter"><b>{info.progress}/{info.required}</b><progress max={info.required} value={info.progress} aria-label={name(id)+' favorite progress'}/></span>}
+       <img src={import.meta.env.DEV?levelArtPath(id,manualMergeProgress(archive,id,visibleCases).level)??rarityItemArt(id):rarityItemArt(id)} alt=""/><span><strong>{name(id)}</strong><small>{capital(m.rarity)} · Level {ROMAN[manualMergeProgress(archive,id,visibleCases).level]}</small></span>{!targetGap&&<span className="rk-favorite-meter"><b>{info.progress}/{info.required}</b><progress max={info.required} value={info.progress} aria-label={name(id)+' favorite progress'}/></span>}
       </button>;
      })}</div>
      {!owned.some(id=>!rarityTargetInfo(archive,id,visibleCases)?.maxed)&&<p className="rk-note">Open gear first, then choose a favorite below level V.</p>}
@@ -228,7 +229,7 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
      })():undefined;
      return <><div className="rk-hero" data-rarity={selectedModel.rarity}>
       {premium&&<strong className="rk-rarity-badge">{capital(selectedModel.rarity)}</strong>}
-      <b className="rk-roman">{ROMAN[p.level]}</b><img src={rarityItemArt(selected)} alt=""/>
+      <b className="rk-roman">{ROMAN[p.level]}</b><img src={import.meta.env.DEV?levelArtPath(selected,p.level)??rarityItemArt(selected):rarityItemArt(selected)} alt=""/>
       {!premium&&<strong>{capital(selectedModel.rarity)} · {name(selected)}</strong>}
       <small className={premium?'rk-hero-status':undefined}>{premium&&worn&&<Check size={15} aria-hidden="true"/>}{worn?'Equipped':!ownedSelected?(premium?'Not collected yet':'Not owned · available in any case'):capital(selectedModel.role)+' · '+slotName(selectedModel.slot)}</small></div>
       {premium&&!ownedSelected&&<div className="rk-discovery" data-testid="rk-discovery-odds">

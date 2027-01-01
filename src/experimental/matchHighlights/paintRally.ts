@@ -15,7 +15,7 @@ export const SAMPLE_TICKS=2;
 export function recordedKit(record: LiveMatchRecord) {
   const slots:ArchiveLoadout={};
   for(const piece of record.setup.unifiedKitV1??[]) slots[archiveModel(piece.id).slot]=piece.id;
-  return mapNativeArchiveToEquipmentLoadout(slots);
+  return mapNativeArchiveToEquipmentLoadout(slots,record.setup.unifiedKitV1);
 }
 
 /** Bounded render snapshots from the verifier's exact scored input; never query the current athlete/inventory. */

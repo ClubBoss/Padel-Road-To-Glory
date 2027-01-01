@@ -1,3 +1,4 @@
+import type { ArtLevel } from '../waveX2/gearLevelArtTest';
 import { isMirroredBody } from '../integratedMatch/strokePoses';
 import type { ProcessedSprite } from '../integratedMatch/spriteAtlas';
 import { courtHeroParts } from './courtHero';
@@ -49,7 +50,7 @@ const rgb=(color:readonly number[])=>'rgb('+color.join(',')+')';
 export const headwearTop=(recipe:HeadwearRecipe,head:HeadBounds,width:number,height:number)=>
   head.y*height+head.h*height*.32-head.w*width*(recipe.kind==='mirrorball'?1.03:recipe.kind==='toque'?1.23:recipe.kind==='helmet'||recipe.kind==='cap'?.68:['hardhat','outdoor-helmet','trilby'].includes(recipe.kind)?.76:0);
 
-export function drawHeadwear(ctx:CanvasRenderingContext2D,recipe:HeadwearRecipe,head:HeadBounds,x:number,y:number,w:number,h:number,facing:HeadFacing='front'):void {
+export function drawHeadwear(ctx:CanvasRenderingContext2D,recipe:HeadwearRecipe,head:HeadBounds,x:number,y:number,w:number,h:number,facing:HeadFacing='front',level:ArtLevel=1):void {
   const hw=head.w*w,hh=head.h*h;
   if(hw<=0||hh<=0)return;
   ctx.save();ctx.translate(x+(head.x+head.w*.5)*w,y+head.y*h+hh*.32);ctx.scale(hw,hw);
@@ -126,9 +127,16 @@ export function drawHeadwear(ctx:CanvasRenderingContext2D,recipe:HeadwearRecipe,
     ctx.lineTo(.69,.13);ctx.quadraticCurveTo(0,.23,-.69,.13);ctx.closePath();finish();
     ctx.strokeStyle=rgb(recipe.accent);ctx.lineWidth=.09;ctx.beginPath();ctx.moveTo(-.53,.015);ctx.quadraticCurveTo(0,.11,.53,.015);ctx.stroke();
   }
+  if(import.meta.env.DEV&&level>1&&(recipe.kind==='band'||recipe.kind==='outdoor-helmet')){
+    const iron=recipe.kind==='outdoor-helmet';
+    ctx.strokeStyle=iron?(level===5?'#e9bd76':'#cc8d52'):(level===5?'#efe1c0':'#d95146');
+    ctx.lineWidth=level>=3?.09:.055;ctx.beginPath();ctx.moveTo(-.43,iron?-.12:.11);ctx.quadraticCurveTo(0,iron?-.015:.18,.43,iron?-.12:.11);ctx.stroke();
+    if(level>=4){ctx.strokeStyle='#e8d8b5';ctx.lineWidth=.045;ctx.beginPath();ctx.moveTo(-.35,iron?-.36:.025);ctx.quadraticCurveTo(0,iron?-.27:.08,.35,iron?-.36:.025);ctx.stroke();}
+    if(level===5){ctx.fillStyle=iron?'#e9bd76':'#f3e8c8';ctx.fillRect(-.11,iron?-.26:.075,.22,.105);}
+  }
   ctx.restore();
 }
-export function drawCourtHeadwear(ctx:CanvasRenderingContext2D,recipe:HeadwearRecipe,sprite:ProcessedSprite,x:number,y:number,w:number,h:number):boolean {
+export function drawCourtHeadwear(ctx:CanvasRenderingContext2D,recipe:HeadwearRecipe,sprite:ProcessedSprite,x:number,y:number,w:number,h:number,level:ArtLevel=1):boolean {
   const anchor=courtHeadBounds(sprite);if(!anchor)return false;
-  drawHeadwear(ctx,recipe,anchor,x,y,w,h,courtHeadFacing(sprite));return true;
+  drawHeadwear(ctx,recipe,anchor,x,y,w,h,courtHeadFacing(sprite),level);return true;
 }
