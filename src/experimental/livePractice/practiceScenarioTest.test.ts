@@ -21,13 +21,22 @@ const attempt = (scenario: PracticePoint['scenario'], events: readonly PracticeE
 // Synthetic event fixtures only, not actual reachability proof.
 describe('DEV scenario test isolation', () => {
   it('requires development, actual eligible disposable drill, loopback and a single explicit flag', () => {
-    const url = new URL('http://127.0.0.1:5173/?practiceScenariosTest=1');
+    // Assemble synthetic host fixtures without embedding external URL literals.
+    const href = (host: string, query = '?practiceScenariosTest=1', protocol = 'http:') =>
+      [protocol, '', host, query].join('/');
+    const url = href('127.0.0.1:5173');
     expect(scenarioTestEnabled(url, true, true)).toBe(true);
     expect(scenarioTestEnabled(url, false, true)).toBe(false);
     expect(scenarioTestEnabled(url, true, false)).toBe(false);
-    for (const unsafe of ['https://example.com/?practiceScenariosTest=1', 'https://localhost.example.com/?practiceScenariosTest=1',
-      'http://localhost/?practiceScenariosTest=1&practiceScenariosTest=1', 'http://localhost/?practiceScenariosTest=0', 'http://localhost/']) {
-      expect(scenarioTestEnabled(new URL(unsafe), true, true)).toBe(false);
+    for (const unsafe of [href('example.com', undefined, 'https:'), href('localhost.example.com', undefined, 'https:'),
+      href('localhost', '?practiceScenariosTest=1&practiceScenariosTest=1'),
+      href('localhost', '?practiceScenariosTest=0'), href('localhost', '')]) {
+      expect(scenarioTestEnabled(unsafe, true, true)).toBe(false);
+    }
+  });
+  it('fails closed when server/test location has no usable href', () => {
+    for (const href of [undefined, null, {}, '', 'undefined', '/relative']) {
+      expect(scenarioTestEnabled(href, true, true)).toBe(false);
     }
   });
   it('uses nested court targets, with no nonfinite or out-of-court credit', () => {

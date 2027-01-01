@@ -6,8 +6,11 @@ import { firstPracticeContact, firstPracticePlacement, practiceContactText } fro
 import { DEFAULT_SEED, RACKET_COORDINATION_V1, type PracticePoint } from './simulation';
 
 export type ScenarioLevel = 1 | 2 | 3;
-export function scenarioTestEnabled(url: URL, dev: boolean, eligible: boolean): boolean {
-  return dev && eligible && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) &&
+export function scenarioTestEnabled(href: unknown, dev: boolean, eligible: boolean): boolean {
+  if (!dev || !eligible || typeof href !== 'string') return false;
+  let url: URL;
+  try { url = new URL(href); } catch { return false; }
+  return ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) &&
     ['http:', 'https:'].includes(url.protocol) && url.searchParams.getAll('practiceScenariosTest').length === 1 &&
     url.searchParams.get('practiceScenariosTest') === '1';
 }

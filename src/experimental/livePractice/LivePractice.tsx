@@ -745,7 +745,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const [lobLearned, setLobLearned] = useState(() => physicalCandidate && !staminaMode && !angleLabActive && !rehearsal && !personalWarmup && !disposable?.unified && readLobLearning(localStorage));
   const lobLearnedRef = useRef(lobLearned);
   const racketVersion = manualServiceTest ? (manualServiceVersion === 3 ? RACKET_SERVICE_RULES_LAB_V3 : manualServiceVersion === 2 ? RACKET_SERVICE_FENCE_LAB_V2 : RACKET_MANUAL_SERVICE_LAB_V1) : staminaMode ? staminaMode === 'control' ? RACKET_POWER_V1 : staminaV2 ? RACKET_UNIFIED_STAMINA_V2 : RACKET_UNIFIED_STAMINA_V1 : physicalCareer && disposable ? executionForSetup(disposable.loaded.setup,disposable.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : angleLabActive ? RACKET_SOFT_ANGLE_A1 : physicalCandidate ? (params().get('capability') === '2' ? RACKET_COORDINATION_V1 : params().get('capability') === '1' ? RACKET_CAPABILITY_V1 : params().get('prep') === 'b' ? RACKET_PREP_B : params().get('prep') === 'c' ? RACKET_PREP_C : params().get('racket') === 'release' ? RACKET_V1 : RACKET_HELD_V1) : undefined;
-  const scenarioTest = scenarioTestEnabled(new URL(location.href), import.meta.env.DEV,
+  const scenarioTest = scenarioTestEnabled(typeof location === 'undefined' ? undefined : location.href, import.meta.env.DEV,
     Boolean(personalWarmup && shotDrill && !sportingPractice && !partnerRole && !academy && !reachPrepOptIn &&
       !angleLabSeed && racketVersion === RACKET_COORDINATION_V1 && locale === 'en' && !disposable?.onAttempt && !disposable?.onFinish));
   if (scenarioTest) giveShotStar.current = undefined;
