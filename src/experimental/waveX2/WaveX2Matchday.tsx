@@ -1,3 +1,4 @@
+import { ForfeitButton, useRating } from '../careerWorld/ratingView';
 import { pairsOf, threePairCard } from '../liveSettlement/threePairRoster';
 import { contractMatchHint, type ContractChallenge } from './careerChallenge';
 import { MatchDisclosure } from './MatchDisclosure';
@@ -305,6 +306,7 @@ export function WaveX2Matchday({
 }) {
   const premiumVisual = usePremiumVisualPilot();
   const rivalSheet = useRef<HTMLDialogElement>(null), prepareSheet = useRef<HTMLDialogElement>(null);
+  const rating = useRating();
   const discardDialog = useRef<HTMLDialogElement>(null);
   const nextPlay = useRef<HTMLButtonElement>(null);
   const returnAction = useRef<HTMLButtonElement>(null);
@@ -516,7 +518,7 @@ export function WaveX2Matchday({
       compactClubStakes = firstCase
         ? t('First win: gear case', 'Первая победа: кейс')
         : !progress.ready
-          ? progress.rating ? `Club rating ${progress.rating.points}/${progress.rating.of} · Win +${CLUB_RATING.win} · Loss −${CLUB_RATING.loss}`
+          ? progress.rating ? `${rating ? 'Title progress' : 'Club rating'} ${progress.rating.points}/${progress.rating.of} · Win +${CLUB_RATING.win} · Loss −${CLUB_RATING.loss}`
           : progress.wins + 1 === progress.needed
             ? t('Win to unlock title set', 'Победа откроет титульный сет')
             : t(`Title qualifying wins: ${progress.wins}/${progress.needed}`, `Отбор к титулу: ${progress.wins}/${progress.needed}`)
@@ -1722,7 +1724,8 @@ export function WaveX2Matchday({
                   <FastForward size={15} aria-hidden="true" />
                   {t('Quick result', 'Быстрый результат')}
                 </button>}
-                <button type="button" className="x2-btn is-quiet" data-testid="wx-cancel-prep" disabled={disabled}
+                {/* A started rated set can only be resumed or forfeited. Saved points that cannot be read leave the free cancel. */}
+                {rating?.ledger.open && !liveCheckpointProblem ? <ForfeitButton /> : <button type="button" className="x2-btn is-quiet" data-testid="wx-cancel-prep" disabled={disabled}
                   ref={blockedSet ? returnAction : undefined} aria-describedby={blockedSet ? 'wx-saved-set-status' : undefined}
                   onClick={event => {
                     if (needsDiscardConfirmation) discardDialog.current?.showModal();
@@ -1730,7 +1733,7 @@ export function WaveX2Matchday({
                   }}>
                   <X size={15} aria-hidden="true" />
                   {safeDraftExit ? needsDiscardConfirmation ? t('Discard set…', 'Удалить сет…') : t('Cancel set', 'Отменить сет') : t('Cancel', 'Отмена')}
-                </button>
+                </button>}
               </div>
             )}
             {savedSet ? <p className="x2-small" id="wx-saved-set-status" data-testid="wx-saved-set-status">{savedSet.detail}</p>

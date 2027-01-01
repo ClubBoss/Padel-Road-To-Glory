@@ -1,4 +1,6 @@
 import { sportMasteryEnrolled, validSportMastery } from '../careerWorld/sportMastery';
+import { ratedKindOf, recordRatedMatch, type RatingV1 } from './ratingLedger';
+import { ratingHolds } from './ratedSave';
 import { setupForHistoricalDigest } from './setupCompatibility';
 import { taskPPWorldValid } from "../careerWorld/taskPPTest";
 import { hasWholeCourtMark, isWholeCourt } from '../livePractice/wholeCourt';
@@ -137,6 +139,8 @@ export interface CandidateSave {
   premiumPartnerGrowthV1?:1;
   visionLongTermV1?:1|2|3|4|5|6|7;
   rankedCupV1?:RankedCupV1;
+  /** Unified rating TEST. Written when its career is created and never added to another one. */
+  ratingV1?:RatingV1;
   rankedWorldV1?:RankedWorldV1;
   worldJournalV1?:WorldLedgerV1;
   crownSeries?: CrownSeries;
@@ -255,7 +259,9 @@ export function applyCandidateLive(save: CandidateSave, record: LiveMatchRecord,
   const witness=flatDriveWitness(save.rpg,record);
   const sharedWitness=techniqueWitness(save.rpg,record);
   const revisitWins=save.clubRevisitV1===1?appendClubRevisitWin(save.clubRevisitWins,save.delta,next,record,outcome.winner):undefined;
-  return { ...save, ...(cupAfter?{rankedCupV1:cupAfter}:{}), ...(rankedAfter?{rankedWorldV1:rankedAfter}:{}), ...(revisitWins?{clubRevisitWins:revisitWins}:{}), delta: archive === next.archive ? next : {...next,archive}, reservation: null, interrupted: null,
+  // Every verified career set on court is rated, in the same write as its reward.
+  const ratingV1=save.ratingV1&&draft?recordRatedMatch(save.ratingV1,{seq:next.matchSeq,matchId:record.matchId,kind:ratedKindOf(draft),rival:draft.rivalName,won:outcome.winner==='near'}):undefined;
+  return { ...save, ...(ratingV1?{ratingV1}:{}), ...(cupAfter?{rankedCupV1:cupAfter}:{}), ...(rankedAfter?{rankedWorldV1:rankedAfter}:{}), ...(revisitWins?{clubRevisitWins:revisitWins}:{}), delta: archive === next.archive ? next : {...next,archive}, reservation: null, interrupted: null,
     ...(save.rpg ? {rpg: {...creditSet(save.rpg, {id: record.matchId, won: outcome.winner === 'near'}), ...(witness?{flatDriveOrdinaryMatch:witness}:{}), ...(sharedWitness?{techniqueOrdinaryMatch:sharedWitness}:{})}} : {}),
     result: { source: 'live', record, preparation, ...(save.rpg ? { preparationRpg: save.rpg } : {}), receipt: makeReceipt(save.delta, next, record, preparation, save.reservation) } };
 }
@@ -329,7 +335,7 @@ export function settledLiveCup(save: CandidateSave): SettledCup | undefined {
   return result?.source === 'live' && result.receipt.seq === delta.matchSeq ? settledCups.get(result) : undefined;
 }
 
-function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: string,allowPaid:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,replayHistory=settledHistory): boolean {
+function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: string,allowPaid:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,replayHistory=settledHistory,forfeitedRun=false): boolean {
   if(hasPartnerGrowthMark(result.record.setup)&&!allowPartnerGrowth)return false;
   if(hasRankedEventMark(result.record.setup)&&allowPaid!==5&&allowPaid!==6&&allowPaid!==7||hasRankedCupMark(result.record.setup)&&allowPaid!==6&&allowPaid!==7)return false;
   if(hasWorldCourtMark(result.record.setup)&&allowPaid!==7)return false;
@@ -365,7 +371,7 @@ function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: s
   }
   const valid = Boolean(next && Number.isSafeInteger(result.receipt?.reservation) && result.receipt.reservation >= 1 &&
     digestOf(makeReceipt(before, next, result.record, result.preparation, result.receipt.reservation)) === digestOf(result.receipt) &&
-    delta.matchSeq === next.matchSeq && delta.wins === next.wins && delta.localWins === next.localWins &&
+    delta.matchSeq === next.matchSeq && delta.wins === next.wins && (delta.localWins === next.localWins || forfeitedRun && delta.localWins === 0) &&
     delta.cleared === next.cleared && delta.titles === next.titles && digestOf(delta.arenaMedals ?? null) === digestOf(next.arenaMedals ?? null) && delta.archive?.eligibility === next.archive?.eligibility &&
     (!hasEconomyPilotMark(delta.archive) || digestOf(delta.archive?.economyPilotHistory)===digestOf(next.archive?.economyPilotHistory)) &&
     // The journal can advance between matches without changing the settled sporting world.
@@ -589,7 +595,7 @@ export async function decodeClockCandidate(raw:string,...profile:DecodeProfile):
   } catch { return null; }
 }
 function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>, replayHistory:typeof settledHistory, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career: boolean|2 = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5|6=false, allowRegionalRotation?:1, allowRacketRoles?:1, allowRarityOverlap?:1, allowWorldDraw?:1, allowUnifiedPremium?:1, allowClub4Changeover?:1, allowUnifiedWorld?:1, allowClubSeason?:1,allowRarityPool?:1|2|3|4|5|6|7|'ordinary-v7',allowArenaWinTourTest?:1): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5|6=false, allowRegionalRotation?:1, allowRacketRoles?:1, allowRarityOverlap?:1, allowWorldDraw?:1, allowUnifiedPremium?:1, allowClub4Changeover?:1, allowUnifiedWorld?:1, allowClubSeason?:1,allowRarityPool?:1|2|3|4|5|6|7|'ordinary-v7',allowArenaWinTourTest?:1,allowRating?:1): CandidateSave | null {
   try {
     if (!parsed) return null;
     const unified=allowUnifiedPremium===1;
@@ -732,8 +738,11 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
         (result.preparationRpg?.flatDrivePilotV1!==1 ||
          parsed.rpg?.flatDriveOrdinaryMatch!==flatDriveWitness(result.preparationRpg,result.record))) return null;
 
+    // A forfeited tour run resets the qualifying count without a match. Only the rating TEST writes that, and only to zero.
+    const forfeitedRun = (state: DeltaState) => allowRating === 1 && Array.isArray(parsed.ratingV1?.log) &&
+      (parsed.ratingV1.log as { t?: unknown; kind?: unknown; seq?: unknown }[]).some(e => e?.t === 'forfeit' && e.kind === 'tour' && e.seq === state.matchSeq + 1);
     const delta = result?.source === 'live'
-      ? deserializeDeltaWithExternalResult(parsed.delta, state => validLiveResult(result, state, parsed.identity,allowVisionLongTerm,allowPartnerGrowth&&markedPartner,replayHistory),true)
+      ? deserializeDeltaWithExternalResult(parsed.delta, state => validLiveResult(result, state, parsed.identity,allowVisionLongTerm,allowPartnerGrowth&&markedPartner,replayHistory,forfeitedRun(state)),true)
       : deserializeLiveCandidateDelta(parsed.delta);
     const profileActive=allowEquipmentMastery && allowStaminaCareer && allowCrownMastery && (!allowA633Career || allowDevelopment===3);
     const archiveInPreparation = result?.source==='live'?markers.preparation?.archive:undefined;
@@ -890,6 +899,8 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
       if (!matches || (finished && (finished.slot !== checkpoint.slot || finished.setupDigest !== checkpoint.setupDigest ||
           digestOf(finished.attempts) !== digestOf(checkpoint.attempts)))) save.interrupted = null;
     }
+    // The rating TEST and every other profile reject each other's saves unchanged.
+    if(allowRating!==undefined ? allowRating!==1||!save.ratingV1||!ratingHolds(save) : Object.hasOwn(parsed,'ratingV1'))return null;
     return save;
   } catch { return null; }
 }

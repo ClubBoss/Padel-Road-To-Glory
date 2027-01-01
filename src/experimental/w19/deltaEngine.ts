@@ -192,6 +192,12 @@ export function cancelDeltaTour(s: DeltaState): DeltaState {
 interface ArenaSet { readonly tactic?: MatchPlan; readonly won: boolean; readonly achieved: (fallback?: DeltaArenaObjectiveVersion) => boolean }
 const arenaSetOf = (e: DeltaEncounter, match: PracticeMatch): ArenaSet => ({ tactic: match.tacticalShift ?? match.plan, won: match.winner === 'player_pair',
   achieved: fallback => Boolean(e.arenaEvent && deltaCupObjective(e.arenaEvent, match, e.arenaObjectiveVersion ?? fallback).achieved) });
+/** The win-only law: a lost, or forfeited, cup set that the open run still needed ends that run. */
+export const tourRunRidesOn = (s: DeltaState, e: Pick<DeltaEncounter, 'arenaEvent' | 'arenaElite'>): boolean =>
+  s.archive?.arenaWinTourTestV1===1 && Boolean(e.arenaEvent && s.tour?.active &&
+    Boolean(s.tour.active.elite)===Boolean(e.arenaElite) && !s.tour.active.rounds.some(r=>r.event===e.arenaEvent));
+/** The tour without its open run: completed tours and their journal stay. */
+export function endedTourRun(tour: DeltaTourState): DeltaTourState { const { active: _, ...history } = tour; return history; }
 function recordDeltaTour(s: DeltaState, e: DeltaEncounter, match: ArenaSet, capture: boolean): DeltaTourState | undefined {
   const tour = s.tour;
   const active = tour?.active;
@@ -203,8 +209,7 @@ function recordDeltaTour(s: DeltaState, e: DeltaEncounter, match: ArenaSet, capt
   const winOnly = s.archive?.arenaWinTourTestV1===1;
   if (!match.won) {
     if (!winOnly) return tour;
-    const { active: _eliminated, ...history } = tour;
-    return history;
+    return endedTourRun(tour);
   }
   if (!winOnly && active.format === 'mastery' && !match.achieved(DELTA_ARENA_OBJECTIVE_VERSION)) return tour;
   if (!winOnly && active.format === 'styles') {
@@ -915,8 +920,7 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, score: SportingScore,
     ...(equipmentFrame ? { equipmentFrame } : {}), ...(e.kitLoadout ? { kitLoadout: e.kitLoadout } : {}),
     ...(e.arenaEvent ? { arenaEvent: e.arenaEvent, ...(e.arenaObjectiveVersion !== undefined ? { arenaObjectiveVersion: e.arenaObjectiveVersion } : {}) } : {}),
     ...(mastered ? { arenaMastered: true } : {}), ...(e.arenaElite ? { arenaElite: true } : {}) };
-  const eliminated = s.archive?.arenaWinTourTestV1===1 && Boolean(arena && !won && e.arenaEvent && s.tour?.active &&
-    Boolean(s.tour.active.elite)===Boolean(e.arenaElite) && !s.tour.active.rounds.some(r=>r.event===e.arenaEvent));
+  const eliminated = Boolean(arena && !won) && tourRunRidesOn(s, e);
   const settled: DeltaState = { ...paid, matchSeq: e.seq, wins: s.wins + Number(won),
     localWins: titleWon || eliminated ? 0 : s.localWins + Number(!e.champion && won && !e.clubRevisitV1&&!e.worldCourtV1),
     ...(s.clubRatingV1 ? { clubRatingV1: movedRating(s, e, won, advanced) } : {}),

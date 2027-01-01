@@ -73,6 +73,16 @@ test('return streak TEST is explicit loopback only and cannot displace remembere
  }
  expect(new URLSearchParams(open('http://127.0.0.1/',{career:'living'}).page.search).get('livingHomeV1')).toBe('1');
 });
+test('unified rating TEST is explicit loopback only and cannot displace a remembered ordinary or Living profile',()=>{
+ const marked = it => new URLSearchParams(it.page.search).get('ratingTest');
+ const local=open('http://127.0.0.1:8999/?ratingTest=1',{career:'living'});
+ expect(marked(local)).toBe('1');
+ expect(local.shown).toBe('/?ratingTest=1&lang=en');
+ expect(new URLSearchParams(local.page.search).has('livingHomeV1')).toBe(false);
+ for(const path of ['https://game.example/?ratingTest=1','http://127.0.0.1/?ratingTest=1&ratingTest=1','http://127.0.0.1/?career=living&ratingTest=1','http://127.0.0.1/?returnStreakTest=1&ratingTest=1','http://127.0.0.1/']){
+  expect(marked(open(path))).toBeNull();
+ }
+});
 test('the player page never carries the mark that asks for the double-size item pictures left out of the package', () => {
   for (const path of ['', '?lang=ru', '?career=living', '?sportfirst=bplus-sport-premium-racket']) {
     expect(open('https://game.example/' + path).page.search).not.toContain('sportfirst');
