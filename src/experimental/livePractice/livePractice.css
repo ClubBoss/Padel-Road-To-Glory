@@ -2756,13 +2756,140 @@ dialog.court-highlight {
 }
 .live-practice[data-shot-drill] .shot-drill-use {font-size:12px;line-height:1.25;color:#b9d4cc;max-width:100%;text-align:center; }
 
-/* DEV scenario actions keep the existing tactile primary hierarchy. */
+/* DEV Academy & Challenges on-court header and result presentation (Skill Web palette). */
+.live-practice[data-shot-drill] .scenario-header {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 5px 10px;
+  border-radius: 12px;
+  background: rgba(11, 21, 34, 0.9);
+  border: 1px solid #355470;
+  box-shadow: 0 4px 12px rgba(4, 10, 18, 0.45);
+}
+.live-practice[data-shot-drill] .scenario-header[data-scenario-tier="challenge"] { border-color: #c88d42; }
+.live-practice[data-shot-drill] .scenario-header[data-scenario-tier="master"] { border-color: #f0c878; }
+.live-practice[data-shot-drill] .scenario-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.live-practice[data-shot-drill] .scenario-header-row strong {
+  font-size: 13.5px;
+  font-weight: 750;
+  color: #f4f1ea;
+}
+.live-practice[data-shot-drill] .scenario-tier-pill {
+  padding: 1px 6px;
+  border-radius: 99px;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  background: #1a3752;
+  color: #9dd4ff;
+  border: 1px solid #3d7cb0;
+}
+.live-practice[data-shot-drill] .scenario-header[data-scenario-tier="challenge"] .scenario-tier-pill {
+  background: #3b2a14; color: #ffd48a; border-color: #c88d42;
+}
+.live-practice[data-shot-drill] .scenario-header[data-scenario-tier="master"] .scenario-tier-pill {
+  background: #3e211a; color: #ffe09e; border-color: #f0c878;
+}
+.live-practice[data-shot-drill] .scenario-header[data-scenario-tier="demo"] .scenario-tier-pill {
+  background: #1c2e40; color: #b8cddb; border-color: #4c6c88;
+}
+.live-practice[data-shot-drill] .live-practice-result:has(.scenario-result-card) {
+  background: radial-gradient(120% 80% at 50% 0%, #17304a, #0e1c2b 76%);
+  border: 1.5px solid #355470;
+  box-shadow: 0 10px 28px rgba(4, 10, 18, 0.65);
+  padding: 11px 12px;
+}
+.live-practice[data-shot-drill] .live-practice-result:has(.scenario-result-card[data-status="pass"]) {
+  border-color: #f0c878;
+  box-shadow: inset 0 2px 0 rgba(240, 200, 120, 0.35), 0 10px 28px rgba(4, 10, 18, 0.65);
+}
+.live-practice[data-shot-drill] .live-practice-result:has(.scenario-result-card[data-status="retry"]) {
+  border-color: #d98256;
+  box-shadow: inset 0 2px 0 rgba(232, 114, 68, 0.35), 0 10px 28px rgba(4, 10, 18, 0.65);
+}
+.live-practice[data-shot-drill] .scenario-result-card {
+  width: 100%;
+  display: grid;
+  gap: 6px;
+}
+.live-practice[data-shot-drill] .scenario-result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.live-practice[data-shot-drill] .scenario-result-head strong {
+  font-size: 16px;
+  font-weight: 800;
+  color: #f4f1ea;
+}
+.live-practice[data-shot-drill] .scenario-result-card[data-status="pass"] .scenario-result-head strong { color: #f0c878; }
+.live-practice[data-shot-drill] .scenario-result-card[data-status="retry"] .scenario-result-head strong { color: #ffb391; }
+.live-practice[data-shot-drill] .scenario-result-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.live-practice[data-shot-drill] .scenario-result-stars i {
+  font-style: normal;
+  font-size: 15px;
+  line-height: 1;
+  color: #46617a;
+}
+.live-practice[data-shot-drill] .scenario-result-stars i[data-done] { color: #f0c878; text-shadow: 0 0 8px rgba(240, 200, 120, 0.45); }
+.live-practice[data-shot-drill] .scenario-result-stars i[data-current]:not([data-done]) { color: #a7c0d4; }
+.live-practice[data-shot-drill] .scenario-demo-pill {
+  padding: 2px 7px;
+  border-radius: 99px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: #1a2d40;
+  border: 1px solid #496985;
+  color: #b8cddb;
+}
+.live-practice[data-shot-drill] .scenario-result-why {
+  font-size: 13px;
+  font-weight: 600;
+  color: #e6eff5;
+  text-align: start;
+}
+.live-practice[data-shot-drill] .scenario-result-tip {
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: #b5c8d6;
+  text-align: start;
+}
+.live-practice[data-shot-drill] .practice-placement-key i[data-marker="goal"] {
+  border-color: #74e8a6;
+  background: rgba(74, 222, 128, 0.35);
+  border-radius: 2px;
+}
+.live-practice[data-shot-drill] .scenario-drill-actions {
+  margin-top: 2px;
+}
+.live-practice[data-shot-drill] .scenario-drill-actions button {
+  background: #152a40;
+  border-color: #355470;
+  color: #e6eff5;
+}
 .live-practice[data-shot-drill] .scenario-drill-actions[data-primary="again"] [data-testid="practice-scenario-repeat"],
 .live-practice[data-shot-drill] .scenario-drill-actions[data-primary="next"] [data-testid="practice-scenario-next"],
 .live-practice[data-shot-drill] .scenario-drill-actions[data-primary="back"] [data-testid="practice-scenario-back"] {
-  background:linear-gradient(180deg,#ffe5a0,#edba51);border-color:#ffecba;color:#14202c;
-  box-shadow:inset 0 -3px #ad813b,inset 0 1px #fff3cd;font-weight:800;
+  background: linear-gradient(180deg, #f6da92, #dfb558);
+  border-color: #ffecba;
+  color: #16212a;
+  box-shadow: 0 3px 0 #8a6a2c;
+  font-weight: 800;
 }
 .live-practice[data-shot-drill] .scenario-drill-actions[data-primary="next"] [data-testid="practice-scenario-next"] {
-  grid-column:1/-1;grid-row:1;
+  grid-column: 1 / -1;
+  grid-row: 1;
 }

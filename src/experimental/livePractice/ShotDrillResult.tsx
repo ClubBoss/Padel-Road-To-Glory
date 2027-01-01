@@ -22,20 +22,20 @@ export function PlacementReceipt({ placement, learnedContact, challengeTarget }:
   const observed = placement.observed.kind === 'bounce' ? 'First bounce' : 'Rival contact';
   return <div className="practice-placement" data-testid="practice-placement" data-observed={placement.observed.kind}>
     <svg viewBox="0 0 72 76" role="img" aria-label={placement.observed.kind === 'bounce' ? 'Rival half of court: recorded aim and actual first bounce' : 'Rival half of court: recorded aim and rival contact before bounce'}>
-      <rect x="4" y="4" width="64" height="64" rx="3" fill="#17434a" stroke="#b4d6ce" strokeWidth="1"/>
-      {challengeTarget && <rect data-testid="practice-challenge-target" x="4" y="4" width={challengeTarget.left?(challengeTarget.leftEdge+COURT_WORLD.HALF_W)*6.4:64} height={(challengeTarget.depth+COURT_WORLD.HALF_L)*6.4} fill="#74d6a8" fillOpacity=".3" stroke="#74d6a8" strokeDasharray="2 2" />}
-      <path d={`M4 ${4 + (COURT_WORLD.HALF_L - COURT_WORLD.SERVICE_LINE_Z) * 6.4}H68 M36 ${4 + (COURT_WORLD.HALF_L - COURT_WORLD.SERVICE_LINE_Z) * 6.4}V68 M4 68H68`} stroke="#9cbfb9" strokeWidth="1" fill="none"/>
+      <rect x="4" y="4" width="64" height="64" rx="3" fill="#123346" stroke="#8fb8cc" strokeWidth="1.1"/>
+      {challengeTarget && <rect data-testid="practice-challenge-target" x="4" y="4" width={challengeTarget.left?(challengeTarget.leftEdge+COURT_WORLD.HALF_W)*6.4:64} height={(challengeTarget.depth+COURT_WORLD.HALF_L)*6.4} fill="#4ade80" fillOpacity=".32" stroke="#74e8a6" strokeWidth="1.2" strokeDasharray="2.5 2" />}
+      <path d={`M4 ${4 + (COURT_WORLD.HALF_L - COURT_WORLD.SERVICE_LINE_Z) * 6.4}H68 M36 ${4 + (COURT_WORLD.HALF_L - COURT_WORLD.SERVICE_LINE_Z) * 6.4}V68 M4 68H68`} stroke="#6e98b0" strokeWidth="1" fill="none"/>
       <line x1={tx} y1={ty} x2={ox} y2={oy} stroke="#ede2ab" strokeDasharray="2 2" strokeWidth="1.3" />
-      <circle data-testid="practice-observed-mark" cx={ox} cy={oy} r="3.5" stroke="#102429" strokeWidth="1.2" fill="#ffdc7b" />
-      <circle data-testid="practice-aim-mark" cx={tx} cy={ty} r="5" stroke="#a5fff0" strokeWidth="1.5" fill="none"/>
-      <path d="M4 69H68" stroke="#d1e4e0" strokeWidth="2" strokeDasharray="2 1"/>
+      <circle data-testid="practice-observed-mark" cx={ox} cy={oy} r="3.6" stroke="#0b1522" strokeWidth="1.3" fill="#f0c878" />
+      <circle data-testid="practice-aim-mark" cx={tx} cy={ty} r="5" stroke="#93e9ff" strokeWidth="1.6" fill="none"/>
+      <path d="M4 69H68" stroke="#d7e7f0" strokeWidth="2" strokeDasharray="2 1"/>
     </svg>
     <div className="practice-placement-key">
       {learnedContact && <b>{learnedContact}</b>}
-      {challengeTarget && <small>Green area: goal</small>}
+      {challengeTarget && <span className="practice-placement-goal"><i data-marker="goal" aria-hidden="true" />Target zone</span>}
       <span><i data-marker="aim" aria-hidden="true" />Your aim</span>
       <span><i data-marker="recorded" aria-hidden="true" />{observed}</span>
-      {placement.observed.kind === 'reply' && <small>Before the bounce</small>}
+      <small>{placement.observed.kind === 'reply' ? 'Intercepted before bounce' : 'Landed in rival half'}</small>
     </div>
   </div>;
 }

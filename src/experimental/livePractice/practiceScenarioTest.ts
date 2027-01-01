@@ -5,22 +5,9 @@ import { academyShotFeed, advanceAcademyShot } from './academyShotMastery';
 import { firstPracticeContact, firstPracticePlacement, practiceContactText } from './courtContactReadout';
 import { DEFAULT_SEED, RACKET_COORDINATION_V1, type PracticePoint } from './simulation';
 
-import { type ScenarioLevel } from './practiceScenarioGate';
-export { scenarioTestEnabled, type ScenarioLevel } from './practiceScenarioGate';
+import { scenarioTarget, type ScenarioLevel } from './practiceScenarioGate';
+export { scenarioGoal, scenarioTarget, scenarioTestEnabled, type ScenarioLevel } from './practiceScenarioGate';
 import { assessBackGlass } from './glassAcademy';
-/** Fixed-feed reachability: defensive feeds are intercepted before the first bounce;
- * target the rival's actual contact instead. Attack drills retain actual bounce goals.
- * No aim marker, outcome winner or CPU-idle demonstration qualifies. */
-export function scenarioTarget(drill: ShotDrill, level: ScenarioLevel) {
-  return { kind: drill === 'glass' || drill === 'lob' ? 'reply' as const : 'bounce' as const,
-    depth: drill === 'smash' ? -7 : -5, left: level === 3, leftEdge: drill === 'glass' ? -2 : -2.5 };
-}
-export function scenarioGoal(level: ScenarioLevel, drill: ShotDrill): string {
-  if (level === 1) return 'Play the correct first shot';
-  const target = scenarioTarget(drill, level);
-  const zone = target.left ? (drill === 'glass' ? 'back-left zone' : 'back-left corner') : drill === 'smash' ? 'deep third' : 'back half';
-  return (target.kind === 'reply' ? 'Rival contact: ' : 'First bounce: ') + zone;
-}
 export const nextScenarioLevel = (level: ScenarioLevel): ScenarioLevel => level === 1 ? 2 : level === 2 ? 3 : 1;
 export function inScenarioTarget(level: ScenarioLevel, p: { x: number; z: number }, drill: ShotDrill): boolean {
   if (!Number.isFinite(p.x) || !Number.isFinite(p.z) || Math.abs(p.x) > 5 || p.z < -10 || p.z >= 0) return false;
