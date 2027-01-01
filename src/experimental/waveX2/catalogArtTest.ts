@@ -2,6 +2,7 @@ import { unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
 import { careerWorldFlag } from '../careerWorld/flag';
 import { rarityPoolModel } from '../bplus/rarityPool';
 import { LOWER_CATALOG_ART, type CatalogArtEntry } from './catalogArtTestData';
+import { MYTHIC_CATALOG_ART } from './mythicCatalogArtTestData';
 import { PIZZA_CATALOG_ART } from './pizzaCatalogArtTestData';
 import { LITERAL_FAMILY_ART } from './literalFamilyArtTestData';
 
@@ -26,7 +27,7 @@ export function catalogArtTestEntry(id: string | undefined): CatalogArtEntry | u
   if (!cachedGate?.enabled) return;
   const model = id && rarityPoolModel(id);
   if(!model)return;
-  return literalCatalogArtTestEntry(model.id)??LOWER_CATALOG_ART[model.id];
+  return literalCatalogArtTestEntry(model.id)??LOWER_CATALOG_ART[model.id]??MYTHIC_CATALOG_ART[model.id];
 }
 
 /** Pizza uses the same existing combined DEV profile and headwear gate; never
