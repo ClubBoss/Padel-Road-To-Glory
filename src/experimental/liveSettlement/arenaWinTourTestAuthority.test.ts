@@ -45,14 +45,14 @@ it('only newly created isolated V7 has mark; own reader accepts, opposite and sp
 it('backup identity, header forgery, restore and presentation notes are reciprocally isolated',async()=>{
  const normal=await phone(false),test=await phone(true),other=await phone(true,start+1000);
  const key='padel_rtg_career_world_side_v1';
- normal.store.setItem(careerNoteKey(key,false,0,false),JSON.stringify({id:start,side:'left'}));
- test.store.setItem(careerNoteKey(key,false,0,true),JSON.stringify({id:start,side:'right'}));
+ normal.store.setItem(careerNoteKey(key,false,0,false,false),JSON.stringify({id:start,side:'left'}));
+ test.store.setItem(careerNoteKey(key,false,0,false,true),JSON.stringify({id:start,side:'right'}));
  test.store.setItem(mantelSeenKey(start,true),'test-mantel');
  test.store.setItem(mantelSeenKey(start,false),'ordinary-mantel');
  const mainFile=await normal.files.save(),testFile=await test.files.save();
  expect(testFile.name).toMatch(/^padel-arena-win-tour-test-v1-/);
  expect(JSON.parse(testFile.text).kind).toBe(ARENA_WIN_TOUR_TEST_BACKUP_KIND);
- expect(JSON.parse(testFile.text).notes).toEqual({[careerNoteKey(key,false,0,true)]:JSON.stringify({id:start,side:'right'}),[mantelSeenKey(start,true)]:'test-mantel'});
+ expect(JSON.parse(testFile.text).notes).toEqual({[careerNoteKey(key,false,0,false,true)]:JSON.stringify({id:start,side:'right'}),[mantelSeenKey(start,true)]:'test-mantel'});
  expect(normal.files.read(testFile.text)).toEqual({problem:'foreign'});
  expect(test.files.read(mainFile.text)).toEqual({problem:'foreign'});
  expect(normal.files.read(JSON.stringify({...JSON.parse(testFile.text),kind:'padel-career'}))).toEqual({problem:'version'});
