@@ -1,3 +1,4 @@
+import { ART_TEST_BUILD } from '../waveX2/alphaArtBuild';
 import { equippedVisualLevel } from '../waveX2/gearLevelArtTest';
 import { drawCourtHeadwear } from '../heroLook/headwearDraw';
 import { equippedHeadwear, headwearHidden, headwearTestActive } from '../heroLook/headwearTest';
@@ -1772,7 +1773,7 @@ export class PadelMatchRenderer {
       const headwear=actor.isHero&&actor.identity==='alex'?equippedHeadwear(actor.equipment.rawNative?.wristband):undefined;
       const visibleHeadwear=headwear&&!headwearHidden()?headwear:undefined;
       if(actor.isHero&&headwearTestActive()){
-        const drawn=visibleHeadwear&&drawCourtHeadwear(ctx,visibleHeadwear,sprite,l.localDrawX,l.localDrawY,l.drawW,l.drawH,import.meta.env.DEV?equippedVisualLevel(actor.equipment,'wristband'):1);
+        const drawn=visibleHeadwear&&drawCourtHeadwear(ctx,visibleHeadwear,sprite,l.localDrawX,l.localDrawY,l.drawW,l.drawH,ART_TEST_BUILD?equippedVisualLevel(actor.equipment,'wristband'):1);
         const id=drawn?visibleHeadwear?.id:undefined;
         if(ctx.canvas.dataset.headwearId!==id){if(id)ctx.canvas.dataset.headwearId=id;else delete ctx.canvas.dataset.headwearId;}
       }
@@ -1780,7 +1781,7 @@ export class PadelMatchRenderer {
         const from = l.blend.sprite, size = (l.drawH / sprite.height) / sprite.heightScale * sprite.height * from.heightScale / from.height;
         ctx.globalAlpha *= l.blend.ghost;
         ctx.drawImage(dressed(from).canvas, -from.anchorX * size, l.localDrawY + l.drawH - from.height * size, from.width * size, from.height * size);
-        if(visibleHeadwear)drawCourtHeadwear(ctx,visibleHeadwear,from,-from.anchorX*size,l.localDrawY+l.drawH-from.height*size,from.width*size,from.height*size,import.meta.env.DEV?equippedVisualLevel(actor.equipment,'wristband'):1);
+        if(visibleHeadwear)drawCourtHeadwear(ctx,visibleHeadwear,from,-from.anchorX*size,l.localDrawY+l.drawH-from.height*size,from.width*size,from.height*size,ART_TEST_BUILD?equippedVisualLevel(actor.equipment,'wristband'):1);
       }
       ctx.restore();
     };

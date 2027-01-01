@@ -406,7 +406,7 @@ export function mapNativeArchiveToEquipmentLoadout(
     wristband = 'teal';
   }
 
-  const levels=import.meta.env.DEV?frozenVisualLevels(raw,frozenKit):undefined;
+  const levels=ART_TEST_BUILD?frozenVisualLevels(raw,frozenKit):undefined;
   if(equippedHeadwear(raw.wristband))wristband='navy'; // visual neutral base; exact sixth ID retained below
   return {
     racket,

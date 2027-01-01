@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { rarityPoolModel } from '../bplus/rarityPool';
 import type { ArchiveLoadout, ModelId } from '../bplus/archive';
+import { equippedVisualLevel, type FrozenArtPiece } from './gearLevelArtTest';
 import { mapNativeArchiveToEquipmentLoadout } from '../integratedMatch/contract';
 import { loadPadelSpritePack, resolveIdentityActionBank, resolveRacketSet, type ProcessedSprite } from '../integratedMatch/spriteAtlas';
 import { heldBank } from '../integratedMatch/grips';
@@ -20,13 +21,14 @@ export function previewKit(current: ArchiveLoadout, selected: ModelId): ArchiveL
 /** Enlarged static native ready pose: same dressed sprite bank, calibrated hand
  * and foot anchors, face, held prop, headwear and hand layering as the court.
  * Unlike a match, it has no ball, sporting engine, input, settlement or stats. */
-export default function GearCourtPreview({current,selected,kitColor}:{
- current:ArchiveLoadout;selected:ModelId;kitColor?:AthleteKitColor;
+export default function GearCourtPreview({current,selected,kitColor,pieces}:{
+ current:ArchiveLoadout;selected:ModelId;kitColor?:AthleteKitColor;pieces?:readonly FrozenArtPiece[];
 }){
  const ref=useRef<HTMLCanvasElement>(null);
  const look=useHeroLook(),hidden=useHeadwearHidden();
  const [status,setStatus]=useState<'loading'|'ready'|'error'>('loading');
- const equipment=useMemo(()=>mapNativeArchiveToEquipmentLoadout(previewKit(current,selected)),[current,selected]);
+ const pieceKey=JSON.stringify(pieces??[]);
+ const equipment=useMemo(()=>mapNativeArchiveToEquipmentLoadout(previewKit(current,selected),JSON.parse(pieceKey) as readonly FrozenArtPiece[]),[current,selected,pieceKey]);
  useEffect(()=>{
   let active=true;setStatus('loading');
   void loadPadelSpritePack(equipment).then(pack=>{
@@ -47,7 +49,7 @@ export default function GearCourtPreview({current,selected,kitColor}:{
    // Ratio from the native Framing C crop; zoom changes display size only.
    const rs=h*.70*(.048/.134)/racket.height;
    const headwear=equippedHeadwear(equipment.rawNative?.wristband);
-   const drawBody=()=>{ctx.imageSmoothingEnabled=false;ctx.drawImage(body.canvas,x,y,sw,sh);if(headwear&&!hidden)drawCourtHeadwear(ctx,headwear,sprite,x,y,sw,sh);};
+   const drawBody=()=>{ctx.imageSmoothingEnabled=false;ctx.drawImage(body.canvas,x,y,sw,sh);if(headwear&&!hidden)drawCourtHeadwear(ctx,headwear,sprite,x,y,sw,sh,equippedVisualLevel(equipment,'wristband'));};
    const drawRacket=()=>{ctx.save();ctx.translate(handX,handY);ctx.rotate(sprite.racketAngle);ctx.imageSmoothingEnabled=false;
     ctx.beginPath();ctx.rect(-racket.height*rs,-racket.height*rs*1.2,racket.height*rs*2,racket.height*rs*1.2+Math.max(2,sh*.012));ctx.clip();
     ctx.drawImage(racket.canvas,-racket.anchorX*rs,-racket.anchorY*rs,racket.width*rs,racket.height*rs);ctx.restore();};
@@ -58,7 +60,7 @@ export default function GearCourtPreview({current,selected,kitColor}:{
   }).catch(()=>{if(active)setStatus('error');});
   return()=>{active=false;};
  },[equipment,look,hidden,kitColor]);
- return <div className="rk-court-pose" data-testid="rk-court-preview" data-status={status} data-model={selected} data-loadout={JSON.stringify(equipment.rawNative)}>
+ return <div className="rk-court-pose" data-testid="rk-court-preview" data-status={status} data-model={selected} data-loadout={JSON.stringify(equipment.rawNative)} data-levels={JSON.stringify(equipment.visualLevels??{})}>
    <canvas ref={ref} width={300} height={300} role="img" aria-label="Enlarged native court outfit preview"/>
    {status!=='ready'&&<small role="status">{status==='loading'?'Loading court appearance…':'Court appearance unavailable'}</small>}
  </div>;

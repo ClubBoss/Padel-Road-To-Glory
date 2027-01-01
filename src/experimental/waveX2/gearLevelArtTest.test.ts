@@ -49,3 +49,13 @@ it('native finish remains inside original visible alpha and preserves unrelated 
  expect(wardrobe).not.toEqual(painted);
  for(let i=0;i<painted.length;i+=4){expect(wardrobe[i+3]).toBe(painted[i+3]);if(mask[i]!==255)expect(wardrobe.slice(i,i+4)).toEqual(painted.slice(i,i+4));}
 });
+
+it('dedicated compiled root Alpha activates the same exact art but remote, ordinary and legacy routes remain off',()=>{
+ const root='http:'+'//127.0.0.1:6306/?unifiedAlphaTest=1&lang=en';
+ expect(levelArtTestEnabled(root,false,true)).toBe(true);
+ expect(levelArtTestEnabled(root,false,false)).toBe(false);
+ expect(levelArtTestEnabled(root,true,false)).toBe(false);
+ expect(levelArtTestEnabled('http:'+'//example.com/?unifiedAlphaTest=1',false,true)).toBe(false);
+ expect(levelArtTestEnabled('http:'+'//localhost/?unifiedAlphaTest=1&levelArtTest=1',false,true)).toBe(false);
+ expect(levelArtTestEnabled(url().href,true,false)).toBe(true);
+});
