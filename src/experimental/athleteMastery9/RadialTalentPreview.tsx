@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
-import { Check, Flame, Footprints, Lock, Mountain, Target, GitMerge } from 'lucide-react';
+import { Check, Flame, Footprints, Lock, Mountain, Target, GitMerge, Sparkles } from 'lucide-react';
 import type { Axis } from '../../lib/legacies/progression';
 import type { TechniqueIdV1 } from './techniqueRegistryV1';
 if (import.meta.env.DEV) void import('./radialTalentPreview.css');
@@ -13,12 +13,12 @@ export const RADIAL_NODES: readonly Node[] = [
   {key:'net_rush',x:85,y:50,label:'Air',axes:['agility'],technique:'net_rush'},
   {key:'reset_lob',x:50,y:86,label:'Earth',axes:['endurance'],technique:'reset_lob'},
   {key:'soft_angle',x:15,y:50,label:'Water',axes:['control'],technique:'soft_angle'},
-  {key:'overhead_finish',x:82,y:25,label:'Fire × Air',axes:['power','agility'],technique:'overhead_finish'},
-  {key:'glass_counter',x:82,y:75,label:'Air × Earth',axes:['agility','endurance'],technique:'glass_counter'},
-  {key:'patient_bandeja',x:18,y:75,label:'Earth × Water',axes:['endurance','control'],technique:'patient_bandeja'},
-  {key:'heavy_angle',x:18,y:25,label:'Water × Fire',axes:['control','power'],concept:'heavy_angle'},
-  {key:'sustained_attack',x:50,y:42,label:'Fire × Earth',axes:['power','endurance'],concept:'sustained_attack'},
-  {key:'moving_placement',x:50,y:58,label:'Air × Water',axes:['agility','control'],concept:'moving_placement'},
+  {key:'overhead_finish',x:82,y:23,label:'Fire × Air',axes:['power','agility'],technique:'overhead_finish'},
+  {key:'glass_counter',x:82,y:77,label:'Air × Earth',axes:['agility','endurance'],technique:'glass_counter'},
+  {key:'patient_bandeja',x:18,y:77,label:'Earth × Water',axes:['endurance','control'],technique:'patient_bandeja'},
+  {key:'heavy_angle',x:18,y:23,label:'Water × Fire',axes:['control','power'],concept:'heavy_angle'},
+  {key:'sustained_attack',x:50,y:40,label:'Fire × Earth',axes:['power','endurance'],concept:'sustained_attack'},
+  {key:'moving_placement',x:50,y:60,label:'Air × Water',axes:['agility','control'],concept:'moving_placement'},
 ];
 const AXIS = {power:'Power',agility:'Agility',control:'Control',endurance:'Endurance'} as const;
 const COLOR:Record<Axis,string>={power:'#ff9b79',agility:'#91eadb',control:'#8accff',endurance:'#efcb8a'};
@@ -56,7 +56,7 @@ export function RadialTalentPreview({ranks,techniques,selected,concept,onTechniq
 }) {
  const focus=useRef<HTMLElement>(null);
  useLayoutEffect(()=>{
-   if(concept){focus.current?.scrollIntoView({block:'nearest',behavior:'instant'});focus.current?.focus({preventScroll:true});}
+   if(concept){focus.current?.scrollIntoView({block:'center',behavior:'instant'});focus.current?.focus({preventScroll:true});}
  },[concept]);
  const active=concept??selected;
  function tile(n:Node){
@@ -64,21 +64,22 @@ export function RadialTalentPreview({ranks,techniques,selected,concept,onTechniq
    const title=t?.name??c?.title??n.label, single=n.axes.length===1, Icon=single?ICON[n.axes[0]!]:GitMerge;
    const status=t?.admitted?t.status:'planned', state=stateLabel(t);
    const isCrossover=n.x===50&&!single;
-   const note=single?`${AXIS[n.axes[0]!]} R${ranks[n.axes[0]!]} · ${state}`:state;
+   const rank=single?`${AXIS[n.axes[0]!]} R${ranks[n.axes[0]!]}`:undefined;
+   const note=rank?`${rank} · ${state}`:state;
    return <button key={n.key} type="button" className={`rt-node ${single?'rt-pole':isCrossover?'rt-cross':'rt-bridge'}`}
      data-testid={`rt-${n.key}`} data-tone={status} aria-pressed={active===n.key}
      aria-label={`${n.label}: ${title}, ${note}`} style={{'--rt-a':COLOR[n.axes[0]!],'--rt-b':COLOR[n.axes[1]??n.axes[0]!],left:n.x+'%',top:n.y+'%'} as CSSProperties}
      onClick={e=>{if(n.technique)onTechnique(n.technique,e.detail===0);else if(n.concept)onConcept(n.concept);}}>
-     <span className="rt-emblem"><Icon size={single?25:16} aria-hidden="true"/>{status==='equipped'?<Check className="rt-mark" size={12} aria-hidden="true"/>:status==='locked'||status==='planned'?<Lock className="rt-mark" size={11} aria-hidden="true"/>:null}</span>
-     <strong>{n.label}</strong><small>{title}</small><em>{note}</em>
+     <span className="rt-emblem"><Icon size={single?25:16} aria-hidden="true"/>{status==='equipped'?<Check className="rt-mark" size={12} aria-hidden="true"/>:status==='locked'||status==='planned'?<Lock className="rt-mark" size={11} aria-hidden="true"/>:status==='ready-to-learn'||status==='ready-to-equip'?<Sparkles className="rt-mark is-ready" size={12} aria-hidden="true"/>:null}</span>
+     <strong>{n.label}</strong><small>{rank?rank.replace('Endurance','End'):state}</small>
    </button>;
  }
  return <section className="rt-preview" aria-label="Radial technique map" data-testid="radial-talent-preview">
-  <header><div><strong>Find your game</strong><small>Four schools · six connections</small></div><span>TEST</span></header>
+  <header><div><strong>Find your game</strong></div><span>TEST</span></header>
   <div className="rt-map">
    <svg className="rt-lines" viewBox="0 0 300 340" preserveAspectRatio="none" aria-hidden="true">
      <ellipse cx="150" cy="170" rx="105" ry="122" className="rt-ring"/>
-     <path className="rt-arc" d="M150 48Q211 42 246 85Q255 125 255 170Q252 221 246 255Q205 294 150 292Q95 294 54 255Q45 221 45 170Q45 119 54 85Q89 42 150 48Z"/>
+     <path className="rt-arc" d="M150 48Q211 42 246 78Q255 125 255 170Q252 221 246 262Q205 294 150 292Q95 294 54 262Q45 221 45 170Q45 119 54 78Q89 42 150 48Z"/>
      <path className="rt-opposite" d="M150 48V292M45 170H255"/>
      <ellipse cx="150" cy="170" rx="71" ry="101" className="rt-inner"/>
    </svg>

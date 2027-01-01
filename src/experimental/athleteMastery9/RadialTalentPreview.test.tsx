@@ -36,6 +36,9 @@ it('renders only parent-provided status and never a concept purchase or a duplic
   expect(initial).toContain('Fire: Flat Drive, Power R2 · On court');
   expect(initial).toContain('Earth: Reset Lob, Endurance R0 · Concept');
   expect(initial).not.toContain('ordinary-technique-');
+  expect(initial).not.toContain('<small>Flat Drive</small>');
+  expect(initial).toContain('<small>Power R2</small>');
+  expect(initial).toContain('<small>Concept</small>');
   const concept=renderToStaticMarkup(<RadialTalentPreview {...props} concept="heavy_angle"/>);
   expect(concept).toContain('Design concept · not available in play. No points can be spent here.');
   expect(concept).not.toContain('ordinary-technique-');

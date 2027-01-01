@@ -616,7 +616,7 @@ export function InteractiveTalentTree({
         </span>
       )}
     </div>
-    <div className="cn-talent-slot-pills" role="group" aria-label={`Equipped techniques: ${used} of ${TECHNIQUE_ACTIVE_CAP_V1}`}>
+    {!radialTest&&<div className="cn-talent-slot-pills" role="group" aria-label={`Equipped techniques: ${used} of ${TECHNIQUE_ACTIVE_CAP_V1}`}>
       {Array.from({ length: TECHNIQUE_ACTIVE_CAP_V1 }, (_, idx) => {
         const id = equippedIds[idx];
         if (!id) {
@@ -629,7 +629,7 @@ export function InteractiveTalentTree({
           <AxisIcon axis={info.family} size={11} /><span>{info.copy.name}</span>
         </button>;
       })}
-    </div>
+    </div>}
   </div>;
   const loadout = (
     <div className="am9-loadout-dock" data-testid="am9-loadout-dock">
