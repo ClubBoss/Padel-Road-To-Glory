@@ -73,11 +73,16 @@ export function expectedGearOrder(): OrderEntry[] {
 
 export function validateManifest(source: string): OrderEntry[] {
   const rows = csvRows(source.replace(/^\uFEFF/, ''));
-  requireThat(rows.shift()?.join(',') === HEADER, 'Unexpected manifest header');
+  const header = rows.shift()?.join(',');
+  const indexed = header === HEADER;
+  // The original approved CSV has 11 columns. Library's rendered table
+  // supplies an additional index column; both retain strict canonical fields.
+  requireThat(indexed || header === HEADER.slice('index,'.length), 'Unexpected manifest header');
+  const manifestRows = indexed ? rows : rows.map((row, i) => [String(i), ...row]);
   const canonical = expectedGearOrder();
   const expected = new Map(canonical.map(r => [r.id, r]));
   const indexes = new Set<number>(), cells = new Set<string>(), seen = new Set<string>();
-  const result = rows.map((row, i) => {
+  const result = manifestRows.map((row, i) => {
     requireThat(row.length === 12, 'Unexpected CSV column count at row ' + (i + 2));
     const [index, priority, sheet, cell, id, output, rarity, slot, role] = row;
     const m = rarityPoolModel(id), entry = expected.get(id);

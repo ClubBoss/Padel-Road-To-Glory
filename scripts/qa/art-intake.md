@@ -6,6 +6,9 @@ with installed project dependencies, against a separate candidate delivery:
 
     npx tsx scripts/qa/art-intake.ts /path/to/candidate /path/to/NANOBANANA-GEAR-MANIFEST-108.csv > art-intake-report.json
 
+The original 11-column CSV and the indexed 12-column export are supported;
+raw row positions supply only the derived index, never model or path identity.
+
 The script derives the expected 87 model IDs, paths and sheet/cell assignments
 from the actual 108-model catalogue; it also checks the two pending Home strips
 and their registered-parts filenames (4 files). It never changes assets, creates
