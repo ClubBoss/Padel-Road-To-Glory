@@ -30,6 +30,7 @@ import {
   type TalentVisualStatus,
 } from '../rewardExperience/TalentTreePrimitives';
 import './noirDevelopment.css';
+import { RadialTalentPreview, radialTalentPreviewEnabled, type RadialConcept, type RadialTechniqueView } from './RadialTalentPreview';
 import { TechniqueCourt } from '../careerWorld/CourtEffect';
 import { careerWorldPage } from '../careerWorld/flag';
 import { AXIS_WORD, techniqueStand, useBodyLevels } from '../livingHome/body';
@@ -125,6 +126,8 @@ export function InteractiveTalentTree({
   const libraryRef = useRef<HTMLDivElement>(null);
   const heading = useId();
   const [chosenId, setSelectedId] = useState<TechniqueIdV1>();
+  const [radialConcept,setRadialConcept]=useState<RadialConcept>();
+  const radialTest=visualPilot && !ru && radialTalentPreviewEnabled();
   const [branchFilter, setBranchFilter] = useState<'all' | Axis | 'hybrid'>('all');
   const detailRefs = useRef<Partial<Record<TechniqueIdV1, HTMLDivElement>>>({});
   const [focusRequest, setFocusRequest] = useState<{id:TechniqueIdV1; keyboard:boolean}>();
@@ -266,6 +269,7 @@ export function InteractiveTalentTree({
   }
 
   function selectTreeNode(id: TechniqueIdV1, keyboard: boolean) {
+    setRadialConcept(undefined);
     closeSheets();
     setSelectedId(id);
     setBranchFilter('all');
@@ -597,7 +601,7 @@ export function InteractiveTalentTree({
     <div className="cn-guide-mode is-manual"><header><Crosshair size={14} aria-hidden="true"/><strong>Manual</strong></header><p>You choose every shot. Techniques never override your input.</p></div>
   </div></div>;
   // Do not show the same gold investment button twice on the first screen.
-  const spotlightOffersPoints = noirDeck && spotlight.status === 'locked' && witness && pointsEntry &&
+  const spotlightOffersPoints = noirDeck && !radialConcept && spotlight.status === 'locked' && witness && pointsEntry &&
     free > 0 && !locked && spotlight.requirements.some(([axis, rank]) => permanentRank(rpg, axis) < rank);
   const statusStrip = noirDeck && <div className="cn-talent-status-bar" data-testid="cn-talent-status-bar">
     <div className="cn-talent-status-head">
@@ -804,6 +808,9 @@ export function InteractiveTalentTree({
       </div>
   );
 
+  const radialViews=Object.fromEntries(allNodes.map(n=>[n.id,{name:n.copy.name,status:n.status,tier:n.tier,admitted:n.admitted}])) as Record<TechniqueIdV1,RadialTechniqueView>;
+  const radialRanks={power:permanentRank(rpg,'power'),agility:permanentRank(rpg,'agility'),control:permanentRank(rpg,'control'),endurance:permanentRank(rpg,'endurance')};
+
   return (
     <section
       className={`t3-live-choice am9-tree-shell${visualPilot ? ' am9-pv-tree pv-panel' : ''}`}
@@ -835,14 +842,19 @@ export function InteractiveTalentTree({
       </header>
 
       {statusStrip}
-      {visualPilot && spotlightCard}
-
-      {noirDeck
-        ? <details className="cn-technique-paths" data-testid="cn-technique-paths">
-            <summary data-testid="cn-technique-paths-open"><span><strong>Technique paths</strong><small>Permanent ranks &amp; unlocks</small></span><ChevronDown size={20} aria-hidden="true"/></summary>
-            {constellation}
-          </details>
-        : constellation}
+      {radialTest ? <>
+        <RadialTalentPreview ranks={radialRanks} techniques={radialViews} selected={selectedId} concept={radialConcept}
+          onTechnique={selectTreeNode} onConcept={id=>{closeSheets();setRadialConcept(id);}}/>
+        {!radialConcept&&spotlightCard}
+      </> : <>
+        {visualPilot && spotlightCard}
+        {noirDeck
+          ? <details className="cn-technique-paths" data-testid="cn-technique-paths">
+              <summary data-testid="cn-technique-paths-open"><span><strong>Technique paths</strong><small>Permanent ranks &amp; unlocks</small></span><ChevronDown size={20} aria-hidden="true"/></summary>
+              {constellation}
+            </details>
+          : constellation}
+      </>}
 
       {locked && !lockedUntil && (
         <p className="am9-locked-note">
