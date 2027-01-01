@@ -8,10 +8,10 @@ import { ARCHIVE_SLOTS, type ModelId } from '../bplus/archive';
 import { ACCEPTED_RARITY_ART, RARITY_ART_ROOT, rarityItemArt } from './rarityItemArt';
 import { CollectionItemArt } from './CollectionItemIdentity';
 
-it('maps exactly the 24 verified RGBA 256px original WebPs to canonical models',()=>{
+it('maps exactly the 25 verified RGBA 256px original WebPs to canonical models',()=>{
  const entries=Object.entries(ACCEPTED_RARITY_ART),root=join('public',RARITY_ART_ROOT);
  const files=readdirSync(root,{recursive:true,withFileTypes:true}).filter(f=>f.isFile()).map(f=>join(f.parentPath,f.name).slice(root.length).replace(/^\//,'')).sort();
- expect(entries).toHaveLength(24);
+ expect(entries).toHaveLength(25);
  expect(files).toEqual(entries.map(([,path])=>path).sort());
  const hashes=new Set<string>();
  for(const [id,path] of entries){
@@ -21,16 +21,17 @@ it('maps exactly the 24 verified RGBA 256px original WebPs to canonical models',
   hashes.add(createHash('sha256').update(bytes).digest('hex'));
   expect(rarityItemArt(id as ModelId)).toBe(RARITY_ART_ROOT+path);
  }
- expect(hashes.size).toBe(24);
+ expect(hashes.size).toBe(25);
  expect(entries.filter(([id])=>id.includes(':ultra:'))).toHaveLength(18);
- expect(entries.filter(([id])=>id.includes(':legendary:'))).toHaveLength(6);
+ expect(entries.filter(([id])=>id.includes(':legendary:'))).toHaveLength(7);
 });
 
 it('preserves every other numbered model and empty slot fallback without a speculative art request',()=>{
- const fallback=rarityPoolModels.filter(m=>!ACCEPTED_RARITY_ART[m.id]);expect(fallback).toHaveLength(84);
+ const fallback=rarityPoolModels.filter(m=>!ACCEPTED_RARITY_ART[m.id]);expect(fallback).toHaveLength(83);
  for(const m of fallback){const url=rarityItemArt(m.id);expect(url).toMatch(/^\/assets\/career-art\/gear\//);expect(existsSync(join('public',url))).toBe(true);}
  for(const slot of ARCHIVE_SLOTS){const url=rarityItemArt(undefined,slot);expect(existsSync(join('public',url))).toBe(true);}
- expect(rarityItemArt('r:racket:legendary:allround')).toBe('/assets/career-art/gear/4-racket-drive.webp');
+ expect(rarityItemArt('r:racket:legendary:allround')).toBe('/assets/career-art/rarity-gear/legendary/racket-allround.webp');
+ expect(rarityItemArt('r:shorts:legendary:balance')).toBe('/assets/career-art/gear/3-shorts.webp');
  expect(rarityItemArt('r:jersey:common:focus')).toBe('/assets/career-art/gear/2-jersey.webp');
 });
 

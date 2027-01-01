@@ -8,6 +8,7 @@ export const RARITY_ART_ROOT='/assets/career-art/rarity-gear/';
 export const ACCEPTED_RARITY_ART: Readonly<Partial<Record<RarityPoolId,string>>> = Object.freeze({
   'r:jersey:legendary:focus':'legendary/jersey-focus.webp',
   'r:jersey:legendary:motion':'legendary/jersey-motion.webp',
+  'r:racket:legendary:allround':'legendary/racket-allround.webp',
   'r:racket:legendary:drive':'legendary/racket-drive.webp',
   'r:racket:legendary:precision':'legendary/racket-precision.webp',
   'r:shoes:legendary:sprint':'legendary/shoes-sprint.webp',
