@@ -12,7 +12,7 @@ one rating +6/−2 with floor 0, confirmed forfeit, safe resume) and the W61 win
   champion included).
 - Each club has two events. An **Open** can be entered at any time, any number of times. Its champion plays the bracket like
   any other pair and can be knocked out early. A **Championship** opens at a player rating and is the only way to clear the
-  club. Its champion's way to the final is set by the story.
+  club. Its champion's way to the final is set by the story: the road screen names whom they beat in each round.
 - The player moves through a bracket only by winning the set on court. A lost or forfeited set ends the event. After a
   lost set the next entry is a new draw. After a forfeit it is not: the next entry to that event of that club has the same
   bracket, until a set of it is decided on court. Nothing else (tasks, challenges, gear, XP) moves a round.
@@ -83,20 +83,6 @@ All three careers reached the Crown, in 351, 269 and 272 sets.
 - In an Open the champion was knocked out before a final the player reached 0 to 3 times per club.
 - In club 4 both the rating and the bracket cost time: roughly the first third to two thirds of its sets were played while
   the rating climbed to 480, the rest to win a 16-pair Championship.
-
-### Longer and shorter horizons (estimate, not measured)
-
-Sets played in a club before its Championship opens, worked out from the first career's win rates and ratings, not from
-new runs:
-
-| Thresholds | Club 1 | Club 2 | Club 3 | Club 4 |
-|---|---|---|---|---|
-| 36 / 100 / 190 / 320 | about 12 | about 8 | about 1 | about 1 |
-| 50 / 150 / 290 / 480 (used then) | about 16 | about 26 | about 43 | about 75 |
-| 70 / 220 / 420 / 700 | about 22 | about 52 | about 97 | about 177 |
-
-With the low row the rating hardly matters after club 1 and the brackets alone set the length. With the high row the rating
-becomes the main wait in clubs 3 and 4.
 
 ## Careers with development (second batch)
 
@@ -193,32 +179,104 @@ kit / never developed 16 and no kit):
 The developed careers above are stronger than this "developed" what-if (they also have trainers, talent and techniques),
 so a stronger champion would probably slow them less than the table shows. That was not measured.
 
-## After the change
+## Calibration result: the recommended configuration (built)
 
-One developed career was played again (normal, career 1), same identity and brackets. Clubs 1–3 came out set for set the
-same, as they should.
+**4 / 8 / 8 / 16 brackets; Championship at 50 / 150 / 290 / 420; club 4 Championship champion +4 per attribute; a forfeit
+keeps the bracket.** Natural champion in Opens; in a Championship the champion goes through every round of the other half,
+and the road screen names whom they beat (no scores).
 
-| Club 4 | 480, plain champion | 420, champion +4 |
+### Same identities, three strategies
+
+Median (range) over three careers. Clubs 1–3 have the same rules before and after, so only club 4 differs.
+
+| Sets to the Crown | 480, plain champion | 420, champion +4 |
 |---|---|---|
-| Sets | 36 | 25 |
-| Open sets (waiting) | 32 | 21 |
-| Championship entries | 1 | 1 |
-| Championship sets won | 4 of 4 | 4 of 4 |
-| Rating at the end | 504 | 454 |
-| Sets to the Crown, whole road | 100 | 89 |
+| none, balanced tactic only (first batch) | 272 (269–351) | not played |
+| none, tactics in turn | 242 (230–266) | not played |
+| normal | 96 (92–100) | 89 (84–89) |
+| optimized | 95 (93–100) | 87 (81–91) |
 
-- The wait shortened as estimated.
-- **The stronger champion did not stop this athlete:** the final was won at the first entry. One career and one final cannot
-  show how much harder it became.
-- A weak athlete under the new values was not played. The what-if says the final gets harder for them (20% to 15%) while the
-  wait gets shorter.
+| Club 4 | normal 480 | normal 420 | optimized 480 | optimized 420 |
+|---|---|---|---|---|
+| Sets | 36 (32–37) | 25 (24–30) | 36 (32–45) | 28 (24–32) |
+| Open sets while the rating climbs | 32 (28–33) | 20 (20–21) | 32 (28–35) | 20 (20–24) |
+| Sets lost, % | 8 (3–11) | 8 (0–13) | 3 (0–16) | 7 (0–12) |
+| Championship entries | 1 (1–1) | 1 (1–4) | 1 (1–3) | 2 (1–2) |
+| Championship finals won / played | 3 / 3 | 3 / 3 | 3 / 4 | 3 / 5 |
+| Rating at the end | 504 (504–520) | 464 (454–470) | 526 (504–528) | 472 (454–474) |
 
-A forfeit now keeps the bracket in this road itself (unit test and court settlement test). The separate address that tried
-it first is gone, and the road's storage starts fresh (`_pre_crown_road_v2`).
+### Club by club (normal, 420 and +4)
+
+| Club | Sets | Sets lost, % | Entries Open / Champ. | Lost entries | Rating at end | Average attribute at end | Strength of pairs met, average / highest |
+|---|---|---|---|---|---|---|---|
+| 1 | 13 (12–15) | 8 | 6 / 1 | 1 | 72 | 10 | 19 / 23 |
+| 2 | 22 (18–24) | 14 | 7 / 1 | 3 | 178 | 16 | 28 / 32 |
+| 3 | 27 (24–28) | 7 | 7 / 1 | 2 | 320 | 18 | 36 / 40 |
+| 4 | 25 (24–30) | 8 | 5 / 1 | 2 | 464 | 19 | 47 / 62 |
+
+Strength is power + agility + control. The athlete without development ends the clubs at attributes 7 / 10 / 13 / 16.
+
+### Opponent ladder and difficulty jumps
+
+| Club | Club regulars | Visiting pairs | Champion |
+|---|---|---|---|
+| 1 | 15–18 | 15–21 | 23 |
+| 2 | 23–24 | 23–30 | 32 |
+| 3 | 31–33 | 31–38 | 40 |
+| 4 | 41–42 | 41–48 | 50 (62 in the Championship) |
+
+- Each club starts where the previous champion stood, so the ladder has no hole. A visiting pair's court strength rises with
+  its rating in the generated world (checked on the three identities). That world rating is a different scale from the
+  player's rating; the player's rating only opens Championships.
+- A developed athlete wins 86–96% of sets in every club (median): no spike. An athlete without development wins about
+  81 / 60 / 60 / 44%: club 4 is their step.
+- **The one sharp step is the club 4 final**, 62 against at most 48 in the earlier rounds. In these careers developed
+  athletes still won 6 of 8 such finals. A +2 champion would be little different (what-if: developed 60% against 58% at +4, never
+  developed 17% against 15%); the plain card gives 69% and 20%.
+
+### Where the wait is rating and where it is the bracket
+
+- Developed: **rating.** 71–88% of a club's sets are Opens played while the rating climbs. Championships are mostly won at
+  the first entry.
+- Without development: **the opponents.** They lose 40–56% of sets from club 2 on, so the rating climbs at about 2.8 a set
+  (1.5 in club 4) against 5.4, and club 4 takes 63–88 Open entries.
+
+### Other thresholds (a model, not runs)
+
+Sets per club from the measured rating per set. It gives 89 for the developed road at 420 (measured 87–89) and 100 at 480
+(measured 95–96). It keeps the number of Championship sets fixed, so it ignores the stronger final.
+
+| Thresholds | Developed: clubs, total | Without development: clubs, total |
+|---|---|---|
+| 36 / 100 / 190 / 320 | 11 / 14 / 18 / 26 = 70 | 11 / 19 / 29 / 92 = 151 |
+| **50 / 150 / 290 / 420** | 14 / 21 / 27 / 26 = **89** | 14 / 32 / 47 / 92 = **185** |
+| 50 / 150 / 290 / 480 | 14 / 21 / 27 / 38 = 100 | 14 / 32 / 47 / 132 = 225 |
+| 70 / 220 / 420 / 620 | 17 / 32 / 38 / 39 = 127 | 19 / 49 / 68 / 139 = 275 |
+
+Higher thresholds make the developed road longer only by adding Open sets. A longer road that stays interesting would need
+something other than a higher number, which this TEST does not add.
+
+### Surrender
+
+A forfeit keeps the bracket until a set of it is decided on court, with the rating floor at 0 and no other penalty. Checked
+on the court settlement: the draw after reload, one surrender counted once, a changed or invented result refused.
+
+## Readiness
+
+| Criterion | State |
+|---|---|
+| Developed athlete reaches the Crown | yes, 6 of 6 careers at 420 |
+| Athlete without development reaches the Crown | measured at 480 only |
+| No free new draw by surrender | yes |
+| Tests and CI on the TEST branch | see PR 356 |
+| A person has played club 4 | **no** |
+| Real phone, Manual play | **no** |
+| Merges with current `main` | **no**: PR 336 itself conflicts with `main` (7 files); this branch adds `record.ts` |
 
 ## Limits
 
 - No real player and no real phone. Auto only: a person playing Manual will win at a different rate.
+- The athlete without development was not played again at 420 and +4.
 - The strategies are scripts. "optimized" is one heuristic and came out level with "normal", which may mean the choices it
   optimizes do not matter much, or that better ones exist.
 - Nine careers on three identities: ranges, not averages to rely on.
@@ -230,7 +288,9 @@ it first is gone, and the road's storage starts fresh (`_pre_crown_road_v2`).
 - Rating notes on screen share their storage keys with the rating TEST.
 - English only.
 
-## Decisions for the owner
+## Open questions
 
-1. After a person has played club 4: keep 420 and +4, or move them.
-2. Whether this road goes further than a TEST.
+1. Is about 90 sets to the Crown long enough for a developed player?
+2. "Do not weaken club 4 in advance": 420 lowers its rating gate (chosen on a decision card); its opponents are not weakened
+   and its champion is stronger. If the gate should stay at 480, it is one number.
+3. After a person has played club 4: keep +4 or go back to the plain card.
