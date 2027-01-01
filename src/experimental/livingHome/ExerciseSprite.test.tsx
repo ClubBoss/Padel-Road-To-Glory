@@ -10,10 +10,18 @@ it('chooses only delivered poses, leaving the existing idle, rest and missing ex
   expect(paintedExercise('footwork')).toBe('footwork');
   expect(paintedExercise('ladder')).toBe('footwork');
   expect(paintedExercise('wall')).toBe('wall');
-  for (const pose of ['idle','rest','throws','overheads'] as const) expect(paintedExercise(pose)).toBeUndefined();
+  expect(paintedExercise('throws')).toBe('throws');
+  expect(paintedExercise('overheads')).toBe('overheads');
+  for (const pose of ['idle','rest',undefined] as const) expect(paintedExercise(pose)).toBeUndefined();
   const html=renderToStaticMarkup(<ExerciseSprite exercise="pushups" fallback={<b>Current athlete</b>} onReady={()=>{}} />);
   expect(html).toContain('Current athlete');
   expect(html).toContain('hidden=""');
+  for (const exercise of ['throws','overheads'] as const) {
+    const unloaded = renderToStaticMarkup(<ExerciseSprite exercise={exercise} fallback={<b>Current athlete</b>} onReady={()=>{}} />);
+    expect(unloaded).toContain('data-exercise="'+exercise+'"');
+    expect(unloaded).toContain('Current athlete');
+    expect(unloaded).toContain('hidden=""');
+  }
 });
 it('uses the actor and equipment palette only on the registered parts, never changes opacity', () => {
   const color = [70,90,115,255], parts = [0,1,2,3,4,5,6,7];
