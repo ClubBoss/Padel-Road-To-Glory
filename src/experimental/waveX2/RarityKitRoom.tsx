@@ -1,7 +1,7 @@
-import { ART_TEST_BUILD } from './alphaArtBuild';
+import { ART_TEST_BUILD, ALPHA_ART_LOCAL_BUILD, localAlphaArtRoute } from './alphaArtBuild';
 import { levelArtPath } from './gearLevelArtTest';
 import { headwearTestActive } from '../heroLook/headwearTest';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Zap, Footprints, Target, Hourglass, CircleHelp, Check, ChevronsUp } from 'lucide-react';
 import { ARCHIVE_SLOTS, type ArchiveCase, type ArchiveProgress, type ArchiveRequest, type ArchiveSlot, type ModelId } from '../bplus/archive';
 import { manualMergeProgress } from '../bplus/manualMerge';
@@ -24,6 +24,8 @@ import './rarityKitRoom.css';
 import './raritySurface.css';
 import { rarityItemArt } from './rarityItemArt';
 import { literalCatalogArtTestEntry } from './catalogArtTest';
+import type { AthleteKitColor } from './athleteDisplayName';
+const GearCourtPreview=ALPHA_ART_LOCAL_BUILD?lazy(()=>import('./GearCourtPreview')):undefined;
 
 const ROMAN=['','I','II','III','IV','V'];
 const SLOTS: Record<ArchiveSlot,string>={racket:'Racket',shoes:'Shoes',jersey:'Jersey',shorts:'Shorts',overgrip:'Grip',wristband:'Band'};
@@ -64,14 +66,16 @@ interface Props {
  /** The athlete wearing the kit, to say what an item or an upgrade changes on court. */
  court?:{state:DeltaState;rpg?:RpgState};
  tourActive?:boolean;
+ kitColor?:AthleteKitColor;
 }
 /** Marker-only render. Legacy careers use the unchanged wardrobe. Every action uses its existing native authority. */
-export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,onEquip,onEquipConfirmed,onClaim,onRarityTarget,earnedRow,focusSlot,review,caseReturn,titleGate,court,tourActive}:Props){
+export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,onEquip,onEquipConfirmed,onClaim,onRarityTarget,earnedRow,focusSlot,review,caseReturn,titleGate,court,tourActive,kitColor}:Props){
  const [tab,setTab]=useState<'kit'|'owned'>(focusSlot?'owned':'kit');
  const [slot,setSlot]=useState<ArchiveSlot|'all'>(focusSlot??'all');
  const [browse,setBrowse]=useState(false);
  const [detail,setDetail]=useState<ModelId|undefined>(review?.model);
  const [guide,setGuide]=useState(false);
+ const [previewModel,setPreviewModel]=useState<ModelId>();
  const [targetPicker,setTargetPicker]=useState(false);
  const [pending,setPending]=useState(false);
  const [error,setError]=useState('');
@@ -114,9 +118,9 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
   purchaseAt.current=undefined;setReceipt(paid);setGuide(false);setTargetPicker(false);
   const draw=paid.draws[0];if(draw)setDetail(draw.id);
  },[archive.cases]);
- const close=()=>{setUpgradedFrom(undefined);setDetail(undefined);setGuide(false);setTargetPicker(false);setReceipt(undefined);setError('');setMessage('');};
+ const close=()=>{setPreviewModel(undefined);setUpgradedFrom(undefined);setDetail(undefined);setGuide(false);setTargetPicker(false);setReceipt(undefined);setError('');setMessage('');};
  const isReady=(id:ModelId)=>manualMergeProgress(archive,id,visibleCases).ready;
- const show=(id:ModelId)=>{setUpgradedFrom(undefined);setError('');setMessage('');setReceipt(undefined);setGuide(false);setTargetPicker(false);setDetail(id);};
+ const show=(id:ModelId)=>{setPreviewModel(undefined);setUpgradedFrom(undefined);setError('');setMessage('');setReceipt(undefined);setGuide(false);setTargetPicker(false);setDetail(id);};
  const card=(s:ArchiveSlot,id?:ModelId)=>{
   const m=id&&rarityPoolModel(id),p=id&&manualMergeProgress(archive,id,visibleCases);
   return <button type="button" className="rk-card" data-rarity={m?.rarity} key={id??s} data-testid={id?'rk-item-'+id:'rk-slot-'+s} data-owned={id?owned.includes(id):undefined} aria-label={id?name(id)+' '+capital(m!.rarity)+' '+ROMAN[p?.level??1]+(owned.includes(id)?'':' · not owned'):'Find '+slotName(s)} onClick={()=>id?show(id):(setTab('owned'),setSlot(s))}>
@@ -228,11 +232,13 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
       if(upgradedFrom&&message.startsWith('Upgrade complete'))return {label:worn?'On court now':'Not worn yet: no change on court',shifts:worn?courtShifts('power',upgradedFrom,now):[]};
       return worn?{label:'This item adds on court',shifts:courtShifts('power',slotted(),now)}:{label:'On court if you wear it',shifts:courtShifts('power',now,slotted(selected))};
      })():undefined;
-     return <><div className="rk-hero" data-rarity={selectedModel.rarity}>
+     const canPreview=Boolean(GearCourtPreview&&typeof location!=='undefined'&&localAlphaArtRoute(location.href));
+     const preview=canPreview&&previewModel===selected;
+     return <><div className="rk-hero" data-alpha-closeup={canPreview||undefined} data-rarity={selectedModel.rarity}>
       {premium&&<strong className="rk-rarity-badge">{capital(selectedModel.rarity)}</strong>}
-      <b className="rk-roman">{ROMAN[p.level]}</b><img src={import.meta.env.DEV?levelArtPath(selected,p.level)??rarityItemArt(selected):rarityItemArt(selected)} alt=""/>
+      <b className="rk-roman">{ROMAN[p.level]}</b>{preview&&GearCourtPreview?<Suspense fallback={<div className="rk-court-pose"><small role="status">Loading court appearance…</small></div>}><GearCourtPreview current={archive.equipped} selected={selected} kitColor={kitColor}/></Suspense>:<img src={import.meta.env.DEV?levelArtPath(selected,p.level)??rarityItemArt(selected):rarityItemArt(selected)} alt=""/>}
       {!premium&&<strong>{capital(selectedModel.rarity)} · {name(selected)}</strong>}
-      <small className={premium?'rk-hero-status':undefined}>{premium&&worn&&<Check size={15} aria-hidden="true"/>}{worn?'Equipped':!ownedSelected?(premium?'Not collected yet':'Not owned · available in any case'):capital(selectedModel.role)+' · '+slotName(selectedModel.slot)}</small></div>
+      <small className={premium?'rk-hero-status':undefined}>{premium&&worn&&<Check size={15} aria-hidden="true"/>}{preview?(worn?'Preview · equipped':'Preview · not equipped'):worn?'Equipped':!ownedSelected?(premium?'Not collected yet':'Not owned · available in any case'):capital(selectedModel.role)+' · '+slotName(selectedModel.slot)}</small>{canPreview&&<button className="rk-pose-toggle" type="button" data-testid="rk-see-on-court" aria-pressed={preview} onClick={()=>setPreviewModel(preview?undefined:selected)}>{preview?'Item close-up':'See on court'}</button>}</div>
       {premium&&!ownedSelected&&<div className="rk-discovery" data-testid="rk-discovery-odds">
         <strong>{rarityDiscoveryText(selectedModel.rarity,ranks[selectedModel.rarity]).label}</strong>
         <small>{rarityDiscoveryText(selectedModel.rarity,ranks[selectedModel.rarity]).note}</small>
