@@ -1,3 +1,4 @@
+import {validFrozenSkillWeb,ownedTechniques,type FrozenSkillWebV1} from '../skillWeb/careerPlan';
 import { compatibleSmoothKitPoints } from '../bplus/smoothKitCompatibility';
 import {markedThirdPair,threePairCard} from '../liveSettlement/threePairRoster';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
@@ -111,6 +112,7 @@ export interface SportingSetup {
   readonly highCourtV1?:1;
   readonly unifiedKitV1?: readonly { readonly id: ModelId; readonly level: 1|2|3|4|5 }[];
   readonly techniqueLoadoutV1?: TechniqueLoadoutV1;
+  readonly skillWebV1?: FrozenSkillWebV1;
   readonly heroMasteryV1?: HeroMasteryV1;
   readonly opponentPolicyV1?: OpponentPolicyV1;
   readonly progression?: Build["progression"];
@@ -250,6 +252,7 @@ function validThirdPairSetup(setup:SportingSetup){
 }
 export const validStaminaCareerSetup = (setup: SportingSetup, scale: ScaleId): boolean =>
   validThirdPairSetup(setup) &&
+  (!Object.hasOwn(setup,'skillWebV1') || (setup.manualServiceCareerV1===6&&setup.unifiedAlphaV1===1&&setup.primeSportV1===3&&setup.primeRecoveryV1===1000&&setup.primeFormV1!==undefined&&Object.values(setup.primeFormV1).every(n=>n===0)&&validFrozenSkillWeb(setup.skillWebV1)&&setup.techniqueLoadoutV1?.profile==='ordinary-techniques-v2'&&canonicalJson(setup.techniqueLoadoutV1.active)===canonicalJson(ownedTechniques(setup.skillWebV1).filter(t=>t.id==='soft_angle'||t.id==='net_rush')))) &&
   (!Object.hasOwn(setup,'highCourtV1') || (setup.highCourtV1===1&&Object.hasOwn(setup,'gearEnduranceV2')&&!Object.hasOwn(setup,'gearEnduranceV1')&&isCourtLaw(setup.courtLawV1)&&setup.primeSportV1===3&&setup.staminaCareerV1===1&&setup.shotSkillV1===1&&validKitLaw(setup.kitLawV1))) &&
   (!Object.hasOwn(setup,'gearEnduranceV2') || (!Object.hasOwn(setup,'gearEnduranceV1')&&setup.staminaCareerV1===1&&setup.rarityOverlapV1===1&&scale===CONVERGENCE_SCALE&&Array.isArray(setup.unifiedKitV1)&&setup.unifiedKitV1.every(item=>item&&typeof item.id==='string'&&!!(setup.highCourtV1===1?integerPoolPointsV7:integerPoolPointsV6)(item.id,item.level))&&validKitLaw(setup.kitLawV1)&&compatibleSmoothKitPoints(setup.kitLawV1.points,kitPoints(setup.unifiedKitV1.map(item=>({...item,...(setup.highCourtV1===1?{integerV7:1 as const}:{integerV6:1 as const})}))))&&Number.isInteger(setup.gearEnduranceV2)&&setup.gearEnduranceV2===(setup.highCourtV1===1?rawKitPointsV7:rawKitPointsV6)(setup.unifiedKitV1).endurance)) &&
   (!Object.hasOwn(setup,'gearEnduranceV1') || (setup.staminaCareerV1===1&&setup.rarityOverlapV1===1&&scale===CONVERGENCE_SCALE&&Array.isArray(setup.unifiedKitV1)&&setup.unifiedKitV1.every(item=>item&&typeof item.id==='string'&&!!integerPoolPointsV5(item.id,item.level))&&validKitLaw(setup.kitLawV1)&&canonicalJson(setup.kitLawV1.points)===canonicalJson(kitPoints(setup.unifiedKitV1.map(item=>({...item,integerV5:1 as const}))))&&Number.isInteger(setup.gearEnduranceV1)&&setup.gearEnduranceV1===integerPoolEndurancePoints(setup.unifiedKitV1))) &&
@@ -347,7 +350,7 @@ export function setupBuilds(setup: SportingSetup, scale: ScaleId = 'pair-relativ
       : setup.racketVariantV1 === CONTROL_RACKET_V2 ? 'control' : undefined) : undefined;
   const profile = {...(racketProfileV2 ? {racketProfileV2} as const : {}),...(setup.gearEnduranceV1===undefined?{}:{gearEnduranceV1:setup.gearEnduranceV1}),...(setup.gearEnduranceV2===undefined?{}:{gearEnduranceV2:setup.gearEnduranceV2})};
   const techniqueLoadout = hasTechniqueLoadoutV1(setup)
-    ? {techniqueLoadoutV1:setup.techniqueLoadoutV1} : {};
+    ? {techniqueLoadoutV1:setup.techniqueLoadoutV1,...(setup.skillWebV1?{skillWebV1:setup.skillWebV1}:{})} : {};
   if (setup.courtSideV1 !== undefined) {
     if (scale !== CONVERGENCE_SCALE || setup.bo3Leg || !setup.progression ||
         (setup.courtSideV1 !== 'left' && setup.courtSideV1 !== 'right')) throw new Error('invalid Live formation');

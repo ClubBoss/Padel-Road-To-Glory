@@ -1,3 +1,5 @@
+import {courtHooks} from '../skillWeb/courtHooks';
+import {ownedTechniques,validFrozenSkillWeb,type FrozenSkillWebV1} from '../skillWeb/careerPlan';
 import { CHARGE_TICKS, chargeMobility, chargePace } from './chargeLaw';
 import { assertNoSkillTestReplay, readContextualTestTechniques, type SkillTestHooks } from './skillTestHooks';
 import { brakeGrip, followMobility, STROKE_MOBILITY } from './stepLaw';
@@ -201,7 +203,7 @@ export type Gesture = 'pressure' | 'finesse' | 'placed';
 /** Match axes on the kernel scale (1-10, 5 neutral). `sync` is the partner's pair chemistry (0-100), read only for the second athlete of a pair. */
 /** Integrated RPG v3 only. Tier 1 is absent; each tier is frozen at preparation from permanent ranks. */
 export type RpgMasteryV3 = { readonly angle?: 2 | 3; readonly rush?: 2 | 3 };
-export interface Build extends HighCourtBuild { gearEnduranceV1?:number; gearEnduranceV2?:number; /** Rally law 1: share of the usual appetite for a risky smash (rallyLaw.ts). */ wait?: number; /** The club court of the set, on the athlete's build like the other laws of a set (ground.ts). */ ground?: Ground; /** Step law 1: only the thumb moves the player while it is down (stepLaw.ts). */ step?: 1; /** Where a hand-aimed drive goes decides how late the rivals reach it (placeLaw.ts). */ place?: 1; /** Depth law 1: `read` counts in parts of a tick. */ fine?: 1; /** Depth law 1: learned techniques look for their moment on more balls. */ wide?: 1; /** Share of a hard shot's surprise this player sees coming. */ read?: number; /** Shots follow the common difficulty table (shotSkill.ts). */ shotSkill?: 1; /** A held stroke charges slowly and costs speed from the start (chargeLaw.ts). */ charge?: 1; /** Shots this player does better than their stats say (playerFormula.ts). */ perk?: Readonly<Partial<Record<ShotId, number>>>; /** Partner only: whose shots they choose, instead of the pair's plan. */ manner?: Style; /** Developer TEST hooks (skillTestHooks.ts); no setup or record can carry them. */ skillTest?: SkillTestHooks; techniqueLoadoutV1?: TechniqueLoadoutV1; racketProfileV2?: 'power' | 'control'; courtSideV1?: 'left' | 'right'; progression?: { endurance:number; angle:boolean; tendency?: HeroTendency; mastery?: RpgMasteryV3; flatDrive?: 1 | 2 | 3 }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
+export interface Build extends HighCourtBuild { gearEnduranceV1?:number; gearEnduranceV2?:number; /** Rally law 1: share of the usual appetite for a risky smash (rallyLaw.ts). */ wait?: number; /** The club court of the set, on the athlete's build like the other laws of a set (ground.ts). */ ground?: Ground; /** Step law 1: only the thumb moves the player while it is down (stepLaw.ts). */ step?: 1; /** Where a hand-aimed drive goes decides how late the rivals reach it (placeLaw.ts). */ place?: 1; /** Depth law 1: `read` counts in parts of a tick. */ fine?: 1; /** Depth law 1: learned techniques look for their moment on more balls. */ wide?: 1; /** Share of a hard shot's surprise this player sees coming. */ read?: number; /** Shots follow the common difficulty table (shotSkill.ts). */ shotSkill?: 1; /** A held stroke charges slowly and costs speed from the start (chargeLaw.ts). */ charge?: 1; /** Shots this player does better than their stats say (playerFormula.ts). */ perk?: Readonly<Partial<Record<ShotId, number>>>; /** Partner only: whose shots they choose, instead of the pair's plan. */ manner?: Style; /** Developer TEST hooks (skillTestHooks.ts); no setup or record can carry them. */ skillTest?: SkillTestHooks; skillWebV1?:FrozenSkillWebV1; techniqueLoadoutV1?: TechniqueLoadoutV1; racketProfileV2?: 'power' | 'control'; courtSideV1?: 'left' | 'right'; progression?: { endurance:number; angle:boolean; tendency?: HeroTendency; mastery?: RpgMasteryV3; flatDrive?: 1 | 2 | 3 }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
 export const NEUTRAL_BUILD: Build = { power: 5, agility: 5, control: 5 };
 export const BUILD_PRESETS = {
   balanced: { power: 5, agility: 5, control: 5 },
@@ -597,7 +599,10 @@ export class PracticePoint {
   declare readonly opponentPolicyV1?: OpponentPolicyV1;
 
   constructor(readonly scenario: ScenarioId, readonly seed = DEFAULT_SEED, readonly styles: Styles = { near: 'balanced', far: 'balanced' }, readonly builds: Builds = {}, readonly receiver: Team = 'near', readonly serve?: ServeSpec, readonly racketVersion?: RacketVersion, readonly clubRivalReply?: 'lift', opponentPolicy?: OpponentPolicyV1, stamina?: StaminaV1) {
-    this.contextualTestTechniques = readContextualTestTechniques(builds.alex?.skillTest, builds.alex?.techniqueLoadoutV1);
+    const frozen=builds.alex?.skillWebV1;
+    if(Object.hasOwn(builds.alex??{},'skillWebV1')&&(!validFrozenSkillWeb(frozen)||racketVersion!==RACKET_SPORTING_CHOICE_CAREER_V1||Object.hasOwn(builds.alex??{},'skillTest')))throw new Error('Invalid frozen skill web TEST');
+    if(Object.entries(builds).some(([id,b])=>id!=='alex'&&Object.hasOwn(b,'skillWebV1')))throw new Error('Skill web TEST belongs to hero');
+    this.contextualTestTechniques = frozen?ownedTechniques(frozen):readContextualTestTechniques(builds.alex?.skillTest, builds.alex?.techniqueLoadoutV1);
     if (isServiceLab(racketVersion) && (scenario !== 'serve' || !serve || !stamina || opponentPolicy || clubRivalReply)) throw new Error('Manual service requires an unsaved served practice point');
     if (isA633Lab(racketVersion) &&
         ((scenario !== 'glass' && scenario !== 'prep_attack') || serve || clubRivalReply || opponentPolicy || stamina))
@@ -643,13 +648,14 @@ export class PracticePoint {
     const rot = (d: Direction): Direction => ({ x: d.x * flip, z: d.z * flip });
     this.ball = { ...start.ball, x: start.ball.x * flip, z: start.ball.z * flip, vx: start.ball.vx * flip, vz: start.ball.vz * flip,
       hitter: receiver === 'far' ? 'near' : 'far', bounced: false, offGlass: false, ...(builds.alex?.ground === undefined ? {} : { ground: builds.alex.ground }) };
+    const liveHeroBuild=frozen?{...builds.alex!,skillTest:courtHooks(frozen.ranks)}:builds.alex;
     this.athletes = receiver === 'far' ? [
-      athlete('alex', 'near', -1, { x: -2.4, z: 5.4 }, builds.alex),
+      athlete('alex', 'near', -1, { x: -2.4, z: 5.4 }, liveHeroBuild),
       athlete('mateo', 'near', 1, { x: 2.55, z: 5.2 }, builds.mateo),
       athlete('mia', 'far', -1, rot(start.mateo), builds.mia),
       athlete('leo', 'far', 1, rot(start.alex), builds.leo),
     ] : [
-      athlete('alex', 'near', -1, start.alex, builds.alex),
+      athlete('alex', 'near', -1, start.alex, liveHeroBuild),
       athlete('mateo', 'near', 1, start.mateo, builds.mateo),
       athlete('mia', 'far', -1, { x: -2.4, z: -5.4 }, builds.mia),
       athlete('leo', 'far', 1, { x: 2.55, z: -5.2 }, builds.leo),

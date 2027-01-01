@@ -78,3 +78,11 @@ test('the player page never carries the mark that asks for the double-size item 
     expect(open('https://game.example/' + path).page.search).not.toContain('sportfirst');
   }
 });
+
+test('Skill Web TEST only activates from exact real loopback request, never external or conflicting profile',()=>{
+ const valid=open('http://127.0.0.1:6306/?skillWebTest=1',{career:'living'});
+ expect(valid.shown).toBe('/?skillWebTest=1&lang=en');
+ expect(new URLSearchParams(valid.page.search).get('skillWebTest')).toBe('1');
+ for(const url of ['https://game.example/?skillWebTest=1','http://localhost/?skillWebTest=1&skillWebTest=1','http://localhost/?skillWebTest=1&career=living','http://localhost/?skillWebTest=1&returnStreakTest=1','http://localhost/?skillWebTest=2'])expect(new URLSearchParams(open(url).page.search).get('skillWebTest')).toBe('invalid');
+ expect(new URLSearchParams(open('https://game.example/').page.search).has('skillWebTest')).toBe(false);
+});

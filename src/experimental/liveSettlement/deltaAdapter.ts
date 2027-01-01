@@ -1,3 +1,5 @@
+import {freezeSkillWeb,ownedTechniques,validFrozenSkillWeb} from '../skillWeb/careerPlan';
+import {livingLevel} from '../livingHome/rules';
 import { onCurrentCourt } from '../livePractice/wholeCourt';
 import type { PrimaryAxes } from '../../core/types';
 import { rawKitPointsV7 } from '../bplus/integerRarityPoolV7';
@@ -109,7 +111,14 @@ function basePreparedLiveSetup(s: DeltaState, rpg?: RpgState):SportingSetup|null
       const earned=techniqueTierV1(id,axis=>permanentRank(rpg,axis)),tier=earned&&bodyTier(earned,techniqueAxes(id),bodyOf(s));
       return tier&&techniqueEquippedV1(rpg,id)&&techniqueLearnedV1(rpg,id)&&techniqueAccessV1(rpg,id)?[{id,tier}]:[];
     });
-    const techniqueLoadoutV1:TechniqueLoadoutV1={profile:rpg.techniqueCatalogueV2===1?TECHNIQUE_PROFILE_V2:TECHNIQUE_PROFILE_V1,active};
+    const frozen=rpg.skillWebV1&&s.livingV1?freezeSkillWeb(rpg.skillWebV1,rpg.xp,{power:livingLevel(s,'power'),agility:livingLevel(s,'agility'),control:livingLevel(s,'control'),endurance:livingLevel(s,'endurance')}):undefined;
+    if(frozen&&!validFrozenSkillWeb(frozen))return null;
+    const bindings=frozen?ownedTechniques(frozen).filter(t=>t.id==='soft_angle'||t.id==='net_rush'):active;
+    const techniqueLoadoutV1:TechniqueLoadoutV1={profile:frozen||rpg.techniqueCatalogueV2===1?TECHNIQUE_PROFILE_V2:TECHNIQUE_PROFILE_V1,active:bindings};
+    if(frozen){
+      const angle=bindings.find(t=>t.id==='soft_angle'),rush=bindings.find(t=>t.id==='net_rush');
+      projected={...projected,progression:{endurance:projected.progression.endurance,angle:Boolean(angle),...(rush?{tendency:'net_attacker' as const}:{}),...((angle&&angle.tier>1||rush&&rush.tier>1)?{mastery:{...(angle&&angle.tier>1?{angle:angle.tier as 2|3}:{}),...(rush&&rush.tier>1?{rush:rush.tier as 2|3}:{})}}:{})}};
+    }
     const unified = rpg.athleteDevelopmentV1===3;
     const copies = unified ? claimedMasteryCopies(s.archive) : undefined;
     const kit = copies && ARCHIVE_SLOTS.flatMap(slot => {
@@ -160,7 +169,13 @@ export function depthLawOf(s: DeltaState, rpg: RpgState | undefined, draft: Delt
   return { v: 1, rise: s.cleared < FRONTIERS.length ? 0 : rivalRise(tourKind(draft), draft.rivalName, draft.rivalAxes, draft.seq, draft.callV1?.style), ranks: { power: rank('power'), agility: rank('agility'), control: rank('control') } };
 }
 export function preparedLiveSetup(s: DeltaState,rpg?: RpgState): SportingSetup|null {
-  const setup = eventLiveSetup(s, rpg), draft = s.draft;
+  let setup = eventLiveSetup(s, rpg); const draft = s.draft;
+  if(rpg?.skillWebV1&&setup?.manualServiceCareerV1===6){
+    if(!s.livingV1||!setup.techniqueLoadoutV1)return null;
+    const skillWebV1=freezeSkillWeb(rpg.skillWebV1,rpg.xp,{power:livingLevel(s,'power'),agility:livingLevel(s,'agility'),control:livingLevel(s,'control'),endurance:livingLevel(s,'endurance')});
+    if(!validFrozenSkillWeb(skillWebV1))return null;
+    setup={...setup,skillWebV1};
+  }
   return setup && draft?.kitLawV1 === 1 && setup.shotSkillV1 === 1 ? { ...setup, kitLawV1: kitLawOf(s, rpg, draft.archiveLoadout, draft.partnerId), ...((s.archive?.rarityPoolV1===6||s.archive?.rarityPoolV1===7)?{gearEnduranceV2:(s.archive.rarityPoolV1===7?rawKitPointsV7:rawKitPointsV6)(kitItems(s.archive,draft.archiveLoadout)).endurance,...(s.archive.rarityPoolV1===7?{highCourtV1:1 as const}:{})}:s.archive?.rarityPoolV1===5?{gearEnduranceV1:integerPoolEndurancePoints(kitItems(s.archive,draft.archiveLoadout))}:{}), ...(draft.depthLawV1 === 1 ? { depthLawV1: depthLawOf(s, rpg, draft) } : {}) } : setup;
 }
 function eventLiveSetup(s: DeltaState,rpg?: RpgState): SportingSetup|null {

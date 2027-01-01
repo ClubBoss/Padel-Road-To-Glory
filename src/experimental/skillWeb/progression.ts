@@ -1,3 +1,4 @@
+import { skillThresholds } from './xpCurve';
 /**
  * Skill web, developer TEST: the proposed level curve, the point budget and what makes a build legal. Pure numbers.
  * Nothing here reads or writes a career, and none of it is a game law yet.
@@ -12,18 +13,8 @@ export const pointsAt = (level: number) => Math.max(0, Math.min(MAX_LEVEL, Math.
 
 /** Growth of the XP needed for the next level: the game's 2% up to Lv 25, easing to 3.5% by Lv 30. */
 export const SLOW_FROM = 25, SLOW_TO = 30, EARLY_GROWTH = .02, LATE_GROWTH = .035;
-const growthInto = (level: number) => EARLY_GROWTH + (LATE_GROWTH - EARLY_GROWTH) * Math.max(0, Math.min(1, (level - SLOW_FROM) / (SLOW_TO - SLOW_FROM)));
-/** XP total needed for level i+1. Lv 1-25 are the thresholds the game already has, so earned XP keeps its level there. */
-export const SKILL_THRESHOLDS: readonly number[] = (() => {
-  const out = LONG_ATHLETE_THRESHOLDS.slice(0, SLOW_FROM);
-  let step = out[SLOW_FROM - 1]! - out[SLOW_FROM - 2]!, xp = out[SLOW_FROM - 1]!;
-  for (let level = SLOW_FROM + 1; level <= MAX_LEVEL; level++) {
-    step *= 1 + growthInto(level);
-    xp += step;
-    out.push(Math.ceil(xp));
-  }
-  return Object.freeze(out);
-})();
+/** XP total needed for level i+1; shared with the marked career only. */
+export const SKILL_THRESHOLDS = skillThresholds(LONG_ATHLETE_THRESHOLDS);
 export const levelAt = (xp: number) => SKILL_THRESHOLDS.filter(n => n <= xp).length;
 
 /** Node id to owned rank. */
