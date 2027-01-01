@@ -16,7 +16,9 @@ const browserType = require('playwright')[browserName];
 const ROUNDS = Number(process.env.ROUNDS ?? 60);
 const ONLY = process.env.ONLY;
 
-const bundle = (await build({ entryPoints: ['scripts/live-settlement-harness.ts'], bundle: true, write: false, format: 'iife', target: 'es2022', logLevel: 'error' })).outputFiles[0].text;
+const bundle = (await build({ entryPoints: ['scripts/live-settlement-harness.ts'], bundle: true, write: false, format: 'iife', target: 'es2022', logLevel: 'error',
+  // Plain esbuild has no Vite env: the harness is a non-DEV build (the court setup it imports reads the flag on load).
+  define: { 'import.meta.env.DEV': 'false' } })).outputFiles[0].text;
 const server = http.createServer((req, res) => {
   if (req.url === '/app.js') { res.setHeader('content-type', 'text/javascript'); res.end(bundle); return; }
   res.setHeader('content-type', 'text/html'); res.end('<!doctype html><title>race</title><script src="/app.js"></script>');
