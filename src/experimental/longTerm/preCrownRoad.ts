@@ -10,6 +10,7 @@ import type { PrimaryAxes } from '../../core/types';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { ordinaryRoster } from '../liveSettlement/threePairRoster';
 import { hash, npcPopulation, type NpcStyle } from './npcWorld';
+import { isRoadField, roadPoints, type RoadFieldId, type RoadRole } from './roadFields';
 
 export const ROAD_MARK = 'preCrownTest';
 /** It carries the rating suffix for rated behavior, with a separate Road backup kind and note keys. */
@@ -35,10 +36,10 @@ export type RoadRun = Readonly<{ kind: RoadKind; chapter: number; edition: numbe
   /** The event number whose bracket this one plays again after a forfeit. */ draw?: number }>;
 export type RoadEnd = 'won' | 'lost' | 'forfeit';
 type Held = Readonly<{ chapter: number; draw: number }>;
-export type RoadV1 = Readonly<{ v: 1; entered: number; /** Open tournaments won. */ opens: number; active?: RoadRun; /** The event that ended last, and the set number that ended it. */ last?: RoadRun & Readonly<{ end: RoadEnd; at: number }>;
+export type RoadV1 = Readonly<{ v: 1; /** How strong the clubs are. Only a Unified Alpha career has it, from its first day. */ field?: RoadFieldId; entered: number; /** Open tournaments won. */ opens: number; active?: RoadRun; /** The event that ended last, and the set number that ended it. */ last?: RoadRun & Readonly<{ end: RoadEnd; at: number }>;
   /** Brackets left by a forfeit, waiting to be played out on court. */ held?: Readonly<Partial<Record<RoadKind, Held>>> }>;
 
-export const freshRoad = (): RoadV1 => ({ v: 1, entered: 0, opens: 0 });
+export const freshRoad = (field?: RoadFieldId): RoadV1 => ({ v: 1, ...(field ? { field } : {}), entered: 0, opens: 0 });
 
 /** What the road needs to know about a career. */
 export type RoadCareer = Readonly<{ athlete: { createdAtMs: number }; cleared: number; roadV1?: RoadV1; clubRatingV1?: { pairs?: 3 } }>;
@@ -100,6 +101,10 @@ export function roadDraw(career: RoadCareer, event: Event): readonly RoadSeat[] 
   return [player, ...rest.slice(0, size / 2 - 1), champion, ...rest.slice(size / 2 - 1)];
 }
 
+/** What a pair of a bracket counts: its card and what its club has gained. */
+const seatStrength = (career: RoadCareer, event: Event, seat: RoadSeat): number =>
+  sum(seat.axes) + roadPoints(career.roadV1?.field, event.chapter, seat.role === 'champion' ? event.kind === 'title' ? 'final' : 'champion' : 'pair');
+
 /** How much a strength edge decides a game between two other pairs. Smaller brackets need a softer curve. */
 export const ROAD_SCALE: Readonly<Record<number, number>> = { 4: 4, 8: 2, 16: 1.6 };
 
@@ -113,7 +118,7 @@ export function roadSurvivor(career: RoadCareer, event: Event, seats: readonly R
   const half = length / 2;
   const a = roadSurvivor(career, event, seats, from, half), b = roadSurvivor(career, event, seats, from + half, half);
   if (event.kind === 'title') { if (a.role === 'champion') return a; if (b.role === 'champion') return b; }
-  const p = 1 / (1 + Math.exp(-(sum(a.axes) - sum(b.axes)) / ROAD_SCALE[seats.length]!));
+  const p = 1 / (1 + Math.exp(-(seatStrength(career, event, a) - seatStrength(career, event, b)) / ROAD_SCALE[seats.length]!));
   return hash('road-game', String(career.athlete.createdAtMs), event.kind, event.chapter, seedOf(event), from, length) / 2 ** 32 < p ? a : b;
 }
 
@@ -196,9 +201,10 @@ function validRun(raw: unknown, road: RoadV1, matchSeq: number, extra: readonly 
 }
 /** The shape of the stored road. Whether its wins really happened is checked against the rating ledger. */
 export function validRoad(raw: unknown, career: Readonly<{ cleared: number; matchSeq: number }>): raw is RoadV1 {
-  if (!raw || typeof raw !== 'object' || !keys(raw, ['v', 'entered', 'opens', ...['active', 'last', 'held'].filter(k => Object.hasOwn(raw, k))])) return false;
+  if (!raw || typeof raw !== 'object' || !keys(raw, ['v', 'entered', 'opens', ...['field', 'active', 'last', 'held'].filter(k => Object.hasOwn(raw, k))])) return false;
   const road = raw as RoadV1;
   if (road.v !== 1 || !count(road.entered) || !count(road.opens) || road.opens > road.entered) return false;
+  if (Object.hasOwn(road, 'field') && !isRoadField(road.field)) return false;
   if (Object.hasOwn(road, 'held') && !(road.held && typeof road.held === 'object' && Object.keys(road.held).length > 0 &&
       Object.entries(road.held).every(([kind, h]) => (kind === 'open' || kind === 'title') && h && keys(h, ['chapter', 'draw']) && count(h.chapter) && h.chapter < FRONTIERS.length && count(h.draw) && h.draw >= 1 && h.draw <= road.entered))) return false;
   if (road.active !== undefined && (!validRun(road.active, road, career.matchSeq, []) || road.active.chapter !== career.cleared ||
@@ -223,6 +229,10 @@ export function roadHolds(career: RoadCareer & Readonly<{ matchSeq: number }>, l
     return log.some(e => e.t === 'match' && e.seq === seq && e.won === true && e.rival === rival && e.kind === (title ? 'title' : 'club'));
   }));
 }
+
+/** Who the pair of a prepared road set is in its club. */
+export const roadRole = (set: Readonly<{ champion?: boolean; roadGameV1?: RoadMark }>): RoadRole =>
+  set.champion ? 'final' : set.roadGameV1?.foe?.id === 'champion' ? 'champion' : 'pair';
 
 type MarkedPair = Readonly<{ roadGameV1?: RoadMark; roadFoeV1?: RoadFoe }>;
 /** The pair of the world, or the champion in an Open, that a prepared set or its court setup is against. */

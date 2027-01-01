@@ -7,6 +7,7 @@
  * that had started. Gear, XP, NPC strength and league points never touch it.
  */
 import { RATING_LAWS, ratingStep, type RatingLawId } from './ratingLaws';
+import { isRoadField, type RoadFieldId } from '../longTerm/roadFields';
 
 export const RATING_LAW = { win: 6, loss: 2, floor: 0 } as const;
 
@@ -24,9 +25,15 @@ export type ForfeitedRun = Readonly<{
  */
 export type RatedEvent = null | Readonly<{ ordinal: number; leg: number }> | Readonly<{ arena: string; run?: ForfeitedRun }> | Readonly<{ call: string }>;
 /** The one prepared set that a start mark, and later a forfeit, is bound to. `setup` is the digest of its frozen court setup. */
-export type RatedStart = Readonly<{ reservation: number; seq: number; kind: RatedKind; rival: string; setup: string; event: RatedEvent; foe?: number }>;
-/** `foe` is the strength of the pair on its card (power + agility + control). Only a Unified Alpha ledger has it. */
-export type RatingEntry = Readonly<{ seq: number; kind: RatedKind; rival: string; change: number; rating: number; foe?: number }> & (
+export type RatedStart = Readonly<{ reservation: number; seq: number; kind: RatedKind; rival: string; setup: string; event: RatedEvent } & CountedAs>;
+/** The round of a road bracket that a set was. */
+export type RatedRound = Readonly<{ kind: 'open' | 'title'; edition: number; round: number }>;
+/**
+ * Only in a Unified Alpha ledger: the strength the pair counted with, and the bracket round or null for an ordinary set.
+ * Both are worked out again from the career for every entry (ratedRoad.ts).
+ */
+export type CountedAs = Readonly<{ foe?: number; road?: RatedRound | null }>;
+export type RatingEntry = Readonly<{ seq: number; kind: RatedKind; rival: string; change: number; rating: number } & CountedAs> & (
   Readonly<{ t: 'match'; matchId: string; won: boolean }> |
   Readonly<{ t: 'forfeit'; reservation: number; setup: string; event: RatedEvent }>);
 /** The profile that a ledger belongs to. The first draft of this TEST wrote `v: 1` without it; those saves are not read. */
@@ -34,10 +41,11 @@ export const RATING_PROFILE = 'unified-rating-test';
 /** The Unified Alpha TEST keeps a ledger of its own shape: it names its law and the strength of every pair. */
 export const ALPHA_RATING_PROFILE = 'unified-alpha-test';
 export type RatingV1 = Readonly<{
-  v: 2 | 3;
+  v: 2 | 4;
   profile: typeof RATING_PROFILE | typeof ALPHA_RATING_PROFILE;
-  /** Only in the Unified Alpha TEST (`v` 3). */
+  /** Only in the Unified Alpha TEST (`v` 4): the law, and how strong the clubs are (the same as on the road). */
   law?: RatingLawId;
+  field?: RoadFieldId;
   /** The identity of the career that earned it. */
   career: string;
   rating: number;
@@ -47,7 +55,7 @@ export type RatingV1 = Readonly<{
 }>;
 
 export const freshRating = (career: string): RatingV1 => ({ v: 2, profile: RATING_PROFILE, career, rating: 0, log: [] });
-export const freshAlphaRating = (career: string, law: RatingLawId): RatingV1 => ({ v: 3, profile: ALPHA_RATING_PROFILE, law, career, rating: 0, log: [] });
+export const freshAlphaRating = (career: string, law: RatingLawId, field: RoadFieldId): RatingV1 => ({ v: 4, profile: ALPHA_RATING_PROFILE, law, field, career, rating: 0, log: [] });
 
 /** The pair's strength on its card. */
 export const foeStrength = (axes: Readonly<{ power: number; agility: number; control: number }>): number => Math.round(axes.power + axes.agility + axes.control);
@@ -63,11 +71,11 @@ export function ratingAfter(rating: number, won: boolean): { rating: number; cha
 
 /** One more result under the ledger's own law. */
 export const ledgerStep = (ledger: RatingV1, result: 'won' | 'lost' | 'forfeit', foe?: number): { rating: number; change: number } =>
-  ledger.law === undefined ? ratingAfter(ledger.rating, result === 'won') : ratingStep(ledger.law, ledger.rating, result, foe!);
+  ledger.law === undefined ? ratingAfter(ledger.rating, result === 'won') : ratingStep(ledger.law, ledger.rating, result, foe!, ledger.field!);
 
 export const withoutStart = ({ open: _, ...ledger }: RatingV1): RatingV1 => ledger;
 
-export function recordRatedMatch(ledger: RatingV1, set: { seq: number; matchId: string; kind: RatedKind; rival: string; won: boolean; foe?: number }): RatingV1 {
+export function recordRatedMatch(ledger: RatingV1, set: { seq: number; matchId: string; kind: RatedKind; rival: string; won: boolean } & CountedAs): RatingV1 {
   const next = ledgerStep(ledger, set.won ? 'won' : 'lost', set.foe);
   return { ...withoutStart(ledger), rating: next.rating, log: [...ledger.log, { t: 'match', ...set, ...next }] };
 }
@@ -95,7 +103,7 @@ export type RatingEvidence = Readonly<{
   /** One '1' or '0' per settled set, when the career keeps that history. */
   wins?: string;
   /** The prepared set, if there is one. */
-  prepared?: Readonly<{ reservation: number | null; kind: RatedKind; rival: string; foe?: number; event: RatedEvent; /** Whether its frozen court setup has this digest. */ setupIs(digest: string): boolean }>;
+  prepared?: Readonly<{ reservation: number | null; kind: RatedKind; rival: string; event: RatedEvent; /** Whether its frozen court setup has this digest. */ setupIs(digest: string): boolean } & CountedAs>;
   /** Cup and league events that were closed before their last leg. */
   closed: Readonly<Record<'cup' | 'league', readonly Readonly<{ ordinal: number; startedSeq: number; legs: readonly unknown[] }>[]>>;
   /** Sets lost by the Crown's own record, per pair id. A forfeited Crown set is one of them. */
@@ -103,8 +111,6 @@ export type RatingEvidence = Readonly<{
   /** The Arena events and tour formats that exist. */
   arenas: readonly string[];
   formats: readonly string[];
-  /** The strength of the pair of the last settled set, from its signed record. */
-  lastFoe?: Readonly<{ seq: number; foe: number }>;
   /** A checkpoint exists only for a set that has started. */
   checkpoint: boolean;
 }>;
@@ -129,24 +135,25 @@ function validEvent(kind: RatedKind, raw: unknown, seq: number, evidence: Rating
   const run = !!raw && typeof raw === 'object' && Object.hasOwn(raw, 'run');
   return shape(raw, ['arena', ...(run ? ['run'] : [])]) && evidence.arenas.includes(raw.arena as string) && (!run || validRun(raw.run, seq, raw.arena as string, evidence));
 }
-const sameEvent = (a: RatedEvent, b: RatedEvent) => JSON.stringify(ordered(a)) === JSON.stringify(ordered(b));
+const validRound = (x: unknown): boolean => x === null || shape(x, ['kind', 'edition', 'round']) && (x.kind === 'open' || x.kind === 'title') && int(x.edition, 1) && int(x.round);
+const sameEvent = (a: unknown, b: unknown) => JSON.stringify(ordered(a)) === JSON.stringify(ordered(b));
 const ordered = (x: unknown): unknown => Array.isArray(x) ? x.map(ordered) : x && typeof x === 'object'
   ? Object.fromEntries(Object.keys(x).sort().map(k => [k, ordered((x as Record<string, unknown>)[k])])) : x;
 
 export function validRating(raw: unknown, evidence: RatingEvidence): raw is RatingV1 {
   const opened = !!raw && typeof raw === 'object' && Object.hasOwn(raw, 'open');
-  const alpha = !!raw && typeof raw === 'object' && (raw as { v?: unknown }).v === 3, strength = alpha ? ['foe'] : [];
-  if (!shape(raw, ['v', 'profile', 'career', 'rating', 'log', ...(alpha ? ['law'] : []), ...(opened ? ['open'] : [])]) ||
-      (alpha ? raw.profile !== ALPHA_RATING_PROFILE || !RATING_LAWS.includes(raw.law as RatingLawId) : raw.v !== 2 || raw.profile !== RATING_PROFILE) ||
+  const alpha = !!raw && typeof raw === 'object' && (raw as { v?: unknown }).v === 4, counted = alpha ? ['foe', 'road'] : [];
+  if (!shape(raw, ['v', 'profile', 'career', 'rating', 'log', ...(alpha ? ['law', 'field'] : []), ...(opened ? ['open'] : [])]) ||
+      (alpha ? raw.profile !== ALPHA_RATING_PROFILE || !RATING_LAWS.includes(raw.law as RatingLawId) || !isRoadField(raw.field) : raw.v !== 2 || raw.profile !== RATING_PROFILE) ||
       raw.career !== evidence.career || !int(raw.rating) || !Array.isArray(raw.log) ||
       evidence.earnedSets.length !== evidence.matchSeq || evidence.wins !== undefined && evidence.wins.length !== evidence.matchSeq) return false;
   let rating = 0, lastMatch = 0, from = 1;
   const recorded = new Set<number>(), forfeits = new Set<string>(), crowns = new Map<string, number>();
   for (const entry of raw.log as unknown[]) {
     const match = !!entry && typeof entry === 'object' && (entry as { t?: unknown }).t === 'match';
-    if (!shape(entry, ['t', 'seq', 'kind', 'rival', 'change', 'rating', ...strength, ...(match ? ['matchId', 'won'] : ['reservation', 'setup', 'event'])]) ||
+    if (!shape(entry, ['t', 'seq', 'kind', 'rival', 'change', 'rating', ...counted, ...(match ? ['matchId', 'won'] : ['reservation', 'setup', 'event'])]) ||
         entry.t !== (match ? 'match' : 'forfeit') || !int(entry.seq, 1) || !KINDS.includes(entry.kind as string) || !text(entry.rival) ||
-        alpha && (!int(entry.foe, 3) || match && evidence.lastFoe?.seq === entry.seq && evidence.lastFoe.foe !== entry.foe)) return false;
+        alpha && (!int(entry.foe, 3) || !validRound(entry.road))) return false;
     const seq = entry.seq, kind = entry.kind as RatedKind;
     if (seq < from) return false;
     if (match) {
@@ -174,7 +181,7 @@ export function validRating(raw: unknown, evidence: RatingEvidence): raw is Rati
       }
       from = seq;
     }
-    const next = alpha ? ratingStep(raw.law as RatingLawId, rating, match ? entry.won === true ? 'won' : 'lost' : 'forfeit', entry.foe as number)
+    const next = alpha ? ratingStep(raw.law as RatingLawId, rating, match ? entry.won === true ? 'won' : 'lost' : 'forfeit', entry.foe as number, raw.field as RoadFieldId)
       : ratingAfter(rating, match && entry.won === true);
     if (entry.change !== next.change || entry.rating !== next.rating) return false;
     rating = next.rating;
@@ -184,7 +191,7 @@ export function validRating(raw: unknown, evidence: RatingEvidence): raw is Rati
   if (evidence.earnedSets.some((id, i) => !id.startsWith('quick:') && !recorded.has(i + 1))) return false;
   if (!opened) return !evidence.checkpoint;
   const open = raw.open, prepared = evidence.prepared;
-  return shape(open, ['reservation', 'seq', 'kind', 'rival', 'setup', 'event', ...strength]) && !!prepared && open.foe === (alpha ? prepared.foe : undefined) && int(open.reservation, 1) && open.reservation === prepared.reservation &&
+  return shape(open, ['reservation', 'seq', 'kind', 'rival', 'setup', 'event', ...counted]) && !!prepared && open.foe === prepared.foe && sameEvent(open.road ?? null, prepared.road ?? null) && int(open.reservation, 1) && open.reservation === prepared.reservation &&
     open.seq === evidence.matchSeq + 1 && open.kind === prepared.kind && open.rival === prepared.rival &&
     validEvent(prepared.kind, open.event, open.seq, evidence) && sameEvent(open.event, prepared.event) && digest(open.setup) && prepared.setupIs(open.setup);
 }

@@ -1,5 +1,6 @@
 import {SkillWebPanel} from '../skillWeb/SkillWebPanel';
 import { manualMergeProgress, visibleManualMergeCount } from '../bplus/manualMerge';
+import { RatingStakes } from '../careerWorld/ratingView';
 import { onRoad, RoadRound, roadStep, RoadTicket, useRoad } from '../careerWorld/roadView';
 import type { ClaimManualMerge } from './ManualMergePresentation';
 import { pairsOf, threePairCard } from '../liveSettlement/threePairRoster';
@@ -3755,7 +3756,7 @@ export function WaveX2CareerView({
           {competitionCards()}
         </>}
         {(tab === 'matchday' && !openArena && !matchdayQualification || tab === 'career') && readyCard}
-        {tab === 'matchday' && <RoadRound mark={state.draft?.roadGameV1}/>}
+        {tab === 'matchday' && <><RoadRound mark={state.draft?.roadGameV1}/><RatingStakes/></>}
         {tab === 'matchday' && !competitionActive && (
           <WaveX2Matchday titlePlanAdvice={matchTitlePlan} titleQualification={matchdayQualification} practiceOpen={!incremental?.inc.world || sectionOpen('practice')} onPracticeLook={() => noteSection('practice')} skillPoints={matchSkillPoints} friendly={friendlyPairs.length && convergence ? { pairs: friendlyPairs, start: (pair, opener, keyboard) => {
               if (quickBusy.current || matchdayKitWrite.current || worldBlocked || clubExhibition) return;

@@ -4,6 +4,9 @@ Status: isolated developer TEST, draft for review. Not merged, not published, no
 Open it on a local player build only: `/?unifiedAlphaTest=1`. Any other host, path, value, repeat or a second TEST in the same
 address shows "Invalid Unified Alpha TEST" and opens no save.
 
+> This page describes the base TEST (PR #374). The continuation with stronger clubs and the strength-based rating law is
+> [unified-alpha-challenge.md](unified-alpha-challenge.md); where the two differ, a build with that page plays what it says.
+
 ## What is in it
 
 | System | Source | In this career |

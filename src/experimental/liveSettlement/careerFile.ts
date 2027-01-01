@@ -46,7 +46,7 @@ function matchesRarity(db:string,career:string){
 const isRatingTest = (db:string)=>isAlphaTest(db)||db.endsWith(RATING_TEST_DB_SUFFIX);
 /** A rated ledger belongs to the rating TEST alone; no other profile takes it, and that profile takes nothing without it. */
 function matchesRating(db:string,career:string) {
-  try { const payload=JSON.parse(JSON.parse(career).payload), delta=JSON.parse(JSON.parse(payload.delta).payload); return Object.hasOwn(payload,'ratingV1')===isRatingTest(db)&&(payload.ratingV1?.v===3)===isAlphaTest(db)&&Object.hasOwn(delta,'roadV1')===isRoadTest(db); }
+  try { const payload=JSON.parse(JSON.parse(career).payload), delta=JSON.parse(JSON.parse(payload.delta).payload); return Object.hasOwn(payload,'ratingV1')===isRatingTest(db)&&(payload.ratingV1?.v===4)===isAlphaTest(db)&&Object.hasOwn(delta,'roadV1')===isRoadTest(db); }
   catch { return false; }
 }
 /** The W61 win-only law is carried by its own TEST and by the rating TEST. */
