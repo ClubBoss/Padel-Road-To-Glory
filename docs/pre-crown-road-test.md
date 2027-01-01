@@ -76,7 +76,8 @@ All three careers reached the Crown, in 351, 269 and 272 sets.
   at 16–17 each the whole road).
 - Opponent variety: 7–10 different pairs in club 1, 15–23 in club 2, 20–21 in club 3, 22 in club 4.
 - In an Open the champion was knocked out before a final the player reached 0 to 3 times per club.
-- By club 4 the rating is far above its threshold, so winning the bracket decides the length, not the rating.
+- In club 4 both the rating and the bracket cost time: roughly the first third to two thirds of its sets were played while
+  the rating climbed to 480, the rest to win a 16-pair Championship.
 
 ### Longer and shorter horizons (estimate, not measured)
 
