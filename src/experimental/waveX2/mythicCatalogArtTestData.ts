@@ -1,22 +1,23 @@
-// Provisional reviewed Mythic L1 TEST: 12 exact archived accessory bytes and 3 retained dedicated rackets. Headwear uses its existing separate gate.
+// Provisional reviewed Mythic L1 TEST: 12 exact archived accessory bytes and 3 reused stylized racket candidates. Original dedicated racket files preserved. Headwear uses existing separate gate.
 import type { RarityPoolId } from '../bplus/rarityPool';
 import type { CatalogArtEntry } from './catalogArtTestData';
 export const MYTHIC_CATALOG_ART:Readonly<Partial<Record<RarityPoolId,CatalogArtEntry>>> = /* @__PURE__ */ Object.freeze({
   "r:racket:mythic:drive": {
     "family": "Solar Set",
-    "path": "/assets/career-art/rarity-gear/mythic/racket-drive.webp",
+    "path": "/assets/career-art/mythic-racket-test/meteor.png",
     "body": [
-      46,
+      58,
       49,
-      55
-    ],
-    "accent": [
-      216,
-      59,
       46
     ],
-    "sha256": "97a1dba434cb28806433c96ce886cb2c2922b0334f880ec56a1eb4eb61ce9a73",
-    "origin": "existing-dedicated-racket"
+    "accent": [
+      220,
+      114,
+      50
+    ],
+    "sha256": "38df5922345d70090e02f26ecd21edfccf8bd67f42b02f9076ed6305904cd2be",
+    "origin": "reviewed-retained-ultra-concept",
+    "sourceSha256": "9a0beae3869014574c06cc8ac70e0dda222fa96cd3ccab3ef915e4b537ab4c75"
   },
   "r:shoes:mythic:sprint": {
     "family": "Solar Set",
@@ -88,19 +89,20 @@ export const MYTHIC_CATALOG_ART:Readonly<Partial<Record<RarityPoolId,CatalogArtE
   },
   "r:racket:mythic:precision": {
     "family": "Glacier Set",
-    "path": "/assets/career-art/rarity-gear/mythic/racket-precision.webp",
+    "path": "/assets/career-art/mythic-racket-test/prism.png",
     "body": [
-      47,
-      73,
-      98
+      44,
+      66,
+      95
     ],
     "accent": [
-      94,
-      154,
-      208
+      151,
+      137,
+      222
     ],
-    "sha256": "ce9f68c6ac1f1e17b78f110ae2ef38d9d87052077c1329ce6bff8a99b643b163",
-    "origin": "existing-dedicated-racket"
+    "sha256": "a7d46e3d076d75024e704c46985e9bde14901fef391b6aba6fee15e84a572a39",
+    "origin": "reviewed-retained-ultra-concept",
+    "sourceSha256": "9a0beae3869014574c06cc8ac70e0dda222fa96cd3ccab3ef915e4b537ab4c75"
   },
   "r:shoes:mythic:stability": {
     "family": "Glacier Set",
@@ -172,19 +174,20 @@ export const MYTHIC_CATALOG_ART:Readonly<Partial<Record<RarityPoolId,CatalogArtE
   },
   "r:racket:mythic:allround": {
     "family": "Emerald Set",
-    "path": "/assets/career-art/rarity-gear/mythic/racket-allround.webp",
+    "path": "/assets/career-art/mythic-racket-test/aurora.png",
     "body": [
-      39,
-      79,
-      65
+      42,
+      91,
+      74
     ],
     "accent": [
-      91,
-      174,
-      115
+      211,
+      189,
+      104
     ],
-    "sha256": "090ead355f85777344452160d76de966a4a9e3932fa8d5f0a5983cd6497f3e72",
-    "origin": "existing-dedicated-racket"
+    "sha256": "13fd25f30d539203606bc54cf7832d03b0e4598eb9d1bcefe469a095eff822fd",
+    "origin": "reviewed-retained-ultra-concept",
+    "sourceSha256": "9a0beae3869014574c06cc8ac70e0dda222fa96cd3ccab3ef915e4b537ab4c75"
   },
   "r:shoes:mythic:tempo": {
     "family": "Emerald Set",

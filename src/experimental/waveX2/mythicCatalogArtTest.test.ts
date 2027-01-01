@@ -14,20 +14,27 @@ const models=rarityPoolModels.filter(m=>m.rarity==='mythic');
 const entries=Object.entries(MYTHIC_CATALOG_ART);
 const url=()=>{const u=careerWorldUrl();u.searchParams.set('lowerCatalogArtTest','1');u.searchParams.set('headwearTest','1');return u;};
 afterEach(()=>vi.unstubAllGlobals());
-it('registers 15 exact Mythic IDs and 12 new reviewed, distinct RGBA derivatives while preserving the three existing dedicated rackets',()=>{
+it('registers 15 exact Mythic IDs and 12 new reviewed, distinct RGBA derivatives and three exact reused stylized racket candidates with original reserves unchanged',()=>{
  expect(entries).toHaveLength(15);
  expect(entries.map(([id])=>id).sort()).toEqual(models.filter(m=>m.slot!=='wristband').map(m=>m.id).sort());
  const hashes=new Set<string>();const newNames:string[]=[];
  for(const [id,entry] of entries){
   const m=models.find(m=>m.id===id)!;
   const bytes=readFileSync('public'+entry!.path);
-  expect(bytes.toString('ascii',0,4)).toBe('RIFF');expect(bytes.toString('ascii',8,16)).toBe('WEBPVP8X');
-  expect(bytes[20]!&0x10).toBe(0x10);expect(bytes.readUIntLE(24,3)+1).toBe(256);expect(bytes.readUIntLE(27,3)+1).toBe(256);
+  if(m.slot==='racket'){expect(bytes.readUInt32BE(16)).toBe(256);expect(bytes.readUInt32BE(20)).toBe(256);expect(bytes[25]).toBe(6);}
+  else{expect(bytes.toString('ascii',0,4)).toBe('RIFF');expect(bytes.toString('ascii',8,16)).toBe('WEBPVP8X');expect(bytes[20]!&0x10).toBe(0x10);expect(bytes.readUIntLE(24,3)+1).toBe(256);expect(bytes.readUIntLE(27,3)+1).toBe(256);}
   expect(createHash('sha256').update(bytes).digest('hex')).toBe(entry!.sha256);hashes.add(entry!.sha256);
-  if(m.slot==='racket'){expect(entry!.path).toBe(RARITY_ART_ROOT+ACCEPTED_RARITY_ART[m.id]);expect(entry!.origin).toBe('existing-dedicated-racket');}
+  if(m.slot==='racket'){
+   expect(entry!.path).toBe('/assets/career-art/mythic-racket-test/'+({drive:'meteor',precision:'prism',allround:'aurora'} as Record<string,string>)[m.role]+'.png');
+   expect(entry!.origin).toBe('reviewed-retained-ultra-concept');expect(entry!.sourceSha256).toBe('9a0beae3869014574c06cc8ac70e0dda222fa96cd3ccab3ef915e4b537ab4c75');
+   const old=readFileSync('public'+RARITY_ART_ROOT+ACCEPTED_RARITY_ART[m.id]);
+   const oldHash=({drive:'97a1dba434cb28806433c96ce886cb2c2922b0334f880ec56a1eb4eb61ce9a73',precision:'ce9f68c6ac1f1e17b78f110ae2ef38d9d87052077c1329ce6bff8a99b643b163',allround:'090ead355f85777344452160d76de966a4a9e3932fa8d5f0a5983cd6497f3e72'} as Record<string,string>)[m.role];
+   expect(createHash('sha256').update(old).digest('hex')).toBe(oldHash);
+  }
   else {expect(entry!.origin).toBe('reviewed-mythic-l1-source');expect(entry!.sourceSha256).toMatch(/^[0-9a-f]{64}$/);newNames.push(entry!.path.split('/').at(-1)!);}
  }
  expect(hashes.size).toBe(15);
+ expect(readdirSync('public/assets/career-art/mythic-racket-test').sort()).toEqual(['aurora.png','meteor.png','prism.png']);
  expect(readdirSync('public/assets/career-art/mythic-catalog-test').sort()).toEqual(newNames.sort());
 });
 it('same exact TEST gate, independent mixed slots, existing headwear preserved and no stat or ordinary art change',()=>{
