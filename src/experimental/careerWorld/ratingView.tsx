@@ -6,6 +6,8 @@ import './ratingView.css';
 
 export type RatingView = Readonly<{
   ledger: RatingV1;
+  /** What the prepared set would change, when that depends on the pair (Unified Alpha TEST). */
+  stakes?: Readonly<{ win: number; loss: number }>;
   disabled: boolean;
   /** Opens the confirmation. Nothing is written before the player confirms it. */
   askForfeit(): void;
@@ -19,6 +21,12 @@ const signed = (n: number) => n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '±0';
 export function RatingChip() {
   const view = useRating();
   return view ? <span className="rt-chip" data-testid="rating-chip">Rating <b>{view.ledger.rating}</b></span> : null;
+}
+
+/** Match: what this set is worth, before it starts. */
+export function RatingStakes() {
+  const stakes = useRating()?.stakes;
+  return stakes ? <p className="rt-stakes" data-testid="rating-stakes">Rating: win <b>{signed(stakes.win)}</b> · loss <b>{signed(stakes.loss)}</b></p> : null;
 }
 
 /** The change made by the set that a result screen is about. */

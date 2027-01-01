@@ -1,29 +1,36 @@
 /**
- * Candidate laws of the one earned rating, Unified Alpha TEST only (docs/unified-alpha-test.md). None is chosen: the
- * TEST plays `fixed`, the accepted hypothesis of the rating TEST, and the others exist to be measured on the same careers.
+ * Candidate laws of the one earned rating, Unified Alpha TEST only (docs/unified-alpha-challenge.md). None is
+ * final: the TEST plays `hybrid`, the owner's main challenger, and the others exist to be measured on the same careers.
  *
  * Integers in, integers out, and no Math.exp or Math.pow: every engine derives the same ledger from the same bytes.
- * `foe` is the strength of the pair across the net: power + agility + control of its card, as the prepared set has it.
+ * `foe` is the strength of the pair across the net: power + agility + control of its card and what its club gained (roadFields.ts).
  */
+import { ROAD_TITLE_AT } from '../longTerm/preCrownRoad';
+import { roadPoints, type RoadFieldId } from '../longTerm/roadFields';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
+
 export const RATING_LAWS = ['fixed', 'eased', 'rival', 'hybrid'] as const;
 export type RatingLawId = typeof RATING_LAWS[number];
 /** What the Unified Alpha TEST plays until the owner chooses. */
-export const ALPHA_RATING_LAW: RatingLawId = 'fixed';
+export const ALPHA_RATING_LAW: RatingLawId = 'hybrid';
 
-/** Strength to rating: a club's champion stands at the rating that opens that club's Championship. Frozen with the law. */
-export const FOE_SCALE: readonly (readonly [strength: number, rating: number])[] = [[15, 0], [23, 50], [32, 150], [40, 290], [50, 420]];
-export function foeRating(foe: number): number {
-  if (foe <= FOE_SCALE[0]![0]) return 0;
-  const at = FOE_SCALE.findIndex(([s]) => foe <= s), i = at < 1 ? FOE_SCALE.length - 1 : at;
-  const [s0, r0] = FOE_SCALE[i - 1]!, [s1, r1] = FOE_SCALE[i]!;
+/** Strength to rating: a club's champion, as strong as the field makes them, stands at the rating that opens that club's Championship. */
+export const foeScale = (field: RoadFieldId): readonly (readonly [strength: number, rating: number])[] =>
+  [[15, 0], ...FRONTIERS.map((f, club) => [f.champion.axes.power + f.champion.axes.agility + f.champion.axes.control + roadPoints(field, club, 'champion'), ROAD_TITLE_AT[club]!] as const)];
+export function foeRating(foe: number, field: RoadFieldId): number {
+  const scale = foeScale(field);
+  if (foe <= scale[0]![0]) return 0;
+  const at = scale.findIndex(([s]) => foe <= s), i = at < 1 ? scale.length - 1 : at;
+  const [s0, r0] = scale[i - 1]!, [s1, r1] = scale[i]!;
   return r0 + Math.floor((foe - s0) * (r1 - r0) / (s1 - s0));
 }
 const clamp = (n: number, low: number, high: number) => Math.max(low, Math.min(high, n));
 /** Steps of `size` rating points between the pair and the player, rounded to zero. */
-const gap = (rating: number, foe: number, size: number) => Math.trunc((foeRating(foe) - rating) / size);
+const gap = (rating: number, standing: number, size: number) => Math.trunc((standing - rating) / size);
 
 /** What a win adds and a loss takes, before the floor. Both are never negative. */
-export function ratingStakes(law: RatingLawId, rating: number, foe: number): Readonly<{ win: number; loss: number }> {
+export function ratingStakes(law: RatingLawId, rating: number, strength: number, field: RoadFieldId): Readonly<{ win: number; loss: number }> {
+  const foe = foeRating(strength, field);
   // Newcomers lose nothing below 50; then wins pay a little less and losses cost a little more with every hundred points.
   const win = Math.max(3, 8 - Math.floor(rating / 100)), loss = Math.min(3, Math.floor((rating + 50) / 100));
   switch (law) {
@@ -36,8 +43,8 @@ export function ratingStakes(law: RatingLawId, rating: number, foe: number): Rea
   }
 }
 /** The rating after one more result and the change shown with it. A forfeit is never cheaper than the accepted −2. */
-export function ratingStep(law: RatingLawId, rating: number, result: 'won' | 'lost' | 'forfeit', foe: number): { rating: number; change: number } {
-  const { win, loss } = ratingStakes(law, rating, foe);
+export function ratingStep(law: RatingLawId, rating: number, result: 'won' | 'lost' | 'forfeit', foe: number, field: RoadFieldId): { rating: number; change: number } {
+  const { win, loss } = ratingStakes(law, rating, foe, field);
   const next = result === 'won' ? rating + win : Math.max(0, rating - (result === 'lost' ? loss : Math.max(2, loss)));
   return { rating: next, change: next - rating };
 }

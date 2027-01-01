@@ -3,7 +3,8 @@ import { newGame, type TestMarks } from '../../../scripts/economy-pilot/playable
 import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
 import { ALPHA_TEST_BACKUP_KIND, ALPHA_TEST_DB_SUFFIX } from '../careerWorld/alphaTest';
 import { ROAD_DB_SUFFIX, ROAD_TITLE_AT, roadDraw, roadNext, type RoadV1 } from '../longTerm/preCrownRoad';
-import type { DeltaState } from '../w19/deltaEngine';
+import { ROAD_FIELDS } from '../longTerm/roadFields';
+import type { DeltaMatchDraft, DeltaState } from '../w19/deltaEngine';
 import { claimedMasteryCopies } from '../bplus/manualMerge';
 import { mantelSeenKey } from '../careerWorld/arenaWinTourTest';
 import { careerNoteKey } from '../careerWorld/careerChoice';
@@ -12,10 +13,10 @@ import { MemoryAuthority } from './authority';
 import type { CandidateAction, CandidateCareer, CandidateSnapshot } from './candidateCareer';
 import { CANDIDATE_SLOT, encodeCandidate, type CandidateSave } from './candidateSave';
 import { careerFiles } from './careerFile';
-import { preparedLiveSetup } from './deltaAdapter';
+import { depthLawOf, preparedLiveSetup } from './deltaAdapter';
 import { ATHLETE_INTEGRATION_KERNEL, LiveMatchRecorder } from './record';
 import { forfeitEnds, forfeitMeter } from './ratedSave';
-import { foeStrength } from './ratingLedger';
+import { foeStrength, type RatingEntry, type RatingV1 } from './ratingLedger';
 import { ratingStep } from './ratingLaws';
 
 const start = Date.UTC(2026, 11, 28, 8), HOUR = 3_600_000;
@@ -42,8 +43,13 @@ async function begin(c: CandidateCareer, at = start): Promise<CandidateSnapshot>
   const ready = await act(c, open, roadSet, at);
   return act(c, ready, { type: 'rated-start', reservation: ready.save.reservation! }, at);
 }
-async function play(c: CandidateCareer, at = start) {
-  const started = await begin(c, at), reservation = started.save.reservation!, next = roadNext(started.save.delta)!;
+/** An ordinary set against a regular pair of the club instead of a bracket set. */
+async function beginOrdinary(c: CandidateCareer, pair: string, at: number): Promise<CandidateSnapshot> {
+  const ready = await act(c, await c.open(), { type: 'prepare', args: [false, 'balanced', undefined, false, pair] }, at);
+  return act(c, ready, { type: 'rated-start', reservation: ready.save.reservation! }, at);
+}
+async function play(c: CandidateCareer, at = start, ordinary?: string) {
+  const started = ordinary ? await beginOrdinary(c, ordinary, at) : await begin(c, at), reservation = started.save.reservation!, next = roadNext(started.save.delta)!;
   const recorder = new LiveMatchRecorder(preparedLiveSetup(started.save.delta, started.save.rpg)!, CONVERGENCE_SCALE);
   while (!recorder.finished) { const p = recorder.newPoint(); while (!p.result && recorder.withinBudget(p)) p.step(null, null); recorder.complete(p); }
   const record = recorder.build();
@@ -79,6 +85,7 @@ describe('Unified Alpha TEST: one isolated career', () => {
     // No part of it can be left out, and a rating law cannot be chosen outside it.
     for (const missing of ['skillWeb', 'equipmentBalanceV1', 'arenaWinTourTestV1', 'ratingTestV1', 'preCrownTestV1'] as const) expect(() => alpha(new MemoryAuthority(), { [missing]: undefined }), missing).toThrow();
     expect(() => profile(new MemoryAuthority(), { ...ROAD, ratingLaw: 'eased' })).toThrow('rating law');
+    expect(() => profile(new MemoryAuthority(), { ...ROAD, roadField: 'even' })).toThrow('strength of the clubs');
   }, 60_000);
 
   it('keeps its own small notes on the phone', () => {
@@ -90,8 +97,8 @@ describe('Unified Alpha TEST: one isolated career', () => {
 
   it('starts with every system and plays them in one signed set, with gear and a skill, across reloads', async () => {
     const a = new MemoryAuthority(), c = alpha(a), fresh = (await c.open(start)).save;
-    expect(fresh.ratingV1).toMatchObject({ v: 3, profile: 'unified-alpha-test', law: 'fixed', rating: 0, log: [] });
-    expect(fresh.delta.roadV1).toEqual({ v: 1, entered: 0, opens: 0 });
+    expect(fresh.ratingV1).toMatchObject({ v: 4, profile: 'unified-alpha-test', law: 'hybrid', field: 'ladder', rating: 0, log: [] });
+    expect(fresh.delta.roadV1).toEqual({ v: 1, field: 'ladder', entered: 0, opens: 0 });
     expect(fresh.delta.archive).toMatchObject({ rarityPoolV1: 7, equipmentBalanceV1: 1, sportMasteryEnrolledV1: 1, arenaWinTourTestV1: 1 });
     expect(fresh.rpg!.skillWebV1!.ranks).toEqual({});
     let last = await play(c), hour = 1;
@@ -140,7 +147,7 @@ describe('Unified Alpha TEST: one isolated career', () => {
     expect(forfeitEnds(started.save)).toBe('Open');
     expect(forfeitMeter({ ...started.save, delta: { ...started.save.delta, clubRatingV1: { ...started.save.delta.clubRatingV1!, points: 6 } } })).toBeUndefined();
     const out = await act(c, started, { type: 'rated-forfeit', reservation: open.reservation, setup: open.setup });
-    expect(out.save.ratingV1).toMatchObject({ rating: 0, log: [{ t: 'forfeit', foe: open.foe, ...ratingStep('fixed', 0, 'forfeit', open.foe!) }] });
+    expect(out.save.ratingV1).toMatchObject({ rating: 0, log: [{ t: 'forfeit', foe: open.foe, ...ratingStep('hybrid', 0, 'forfeit', open.foe!, 'ladder') }] });
     const { road: _r, rating: _a, ...kept } = before, { road: _r2, rating: _a2, ...left } = earned(out.save);
     expect(left).toEqual(kept);
     const again = await begin(c);
@@ -158,12 +165,46 @@ describe('Unified Alpha TEST: one isolated career', () => {
     expect(reads(encodeCandidate(weaker))).toBeNull();
   }, 120_000);
 
-  it('a settled set keeps the strength of its pair: a stronger one cannot be written in to earn more', async () => {
-    const c = alpha(new MemoryAuthority(), { ratingLaw: 'rival' }); await c.open(start);
-    const { save } = (await play(c)).settled, [entry] = save.ratingV1!.log;
-    const read = (ledger: object) => c.readForeign(encodeCandidate({ ...save, ratingV1: ledger as typeof save.ratingV1 }));
-    expect(read(save.ratingV1!)).not.toBeNull();
-    const foe = entry!.foe! + 25, next = ratingStep('rival', 0, (entry as { won: boolean }).won ? 'won' : 'lost', foe);
-    expect(read({ ...save.ratingV1, rating: next.rating, log: [{ ...entry, foe, ...next }] })).toBeNull();
-  }, 60_000);
+  it('keeps the strength and the round of every set, old ones too: no entry can be made worth more', async () => {
+    const c = alpha(new MemoryAuthority()); await c.open(start);
+    let { save } = (await play(c)).settled;
+    // A forfeit, an ordinary set against a regular pair, and bracket sets again.
+    const left = await begin(c, start + HOUR), open = left.save.ratingV1!.open!;
+    await act(c, left, { type: 'rated-forfeit', reservation: open.reservation, setup: open.setup }, start + HOUR);
+    await play(c, start + 2 * HOUR, 'Mia & Leo');
+    for (let n = 3; n < 6; n++) save = (await play(c, start + n * HOUR)).settled.save;
+    const ledger = save.ratingV1!, read = (x: RatingV1) => c.readForeign(encodeCandidate({ ...save, ratingV1: x }));
+    expect(ledger.log.map(e => e.t)).toEqual(['match', 'forfeit', 'match', 'match', 'match', 'match']);
+    expect(ledger.log[2]).toMatchObject({ rival: 'Mia & Leo', road: null, foe: 12 });
+    /** The ledger with one entry changed and every later rating worked out again, so that only the binding can refuse it. */
+    const rewritten = (at: number, edit: Partial<RatingEntry>): RatingV1 => {
+      let rating = 0;
+      const log = ledger.log.map((entry, i) => {
+        const next = { ...entry, ...(i === at ? edit : {}) } as RatingEntry, step = ratingStep('hybrid', rating, next.t === 'forfeit' ? 'forfeit' : next.won ? 'won' : 'lost', next.foe!, 'ladder');
+        rating = step.rating;
+        return { ...next, ...step };
+      });
+      return { ...ledger, rating, log };
+    };
+    expect(read(rewritten(0, {}))).not.toBeNull();
+    for (const [i, entry] of ledger.log.entries()) {
+      for (const foe of [entry.foe! - 3, entry.foe! + 1, 62]) expect(read(rewritten(i, { foe })), `${i} strength ${foe}`).toBeNull();
+      expect(read(rewritten(i, { rival: entry.rival === 'Inez & Dani' ? 'Nora & Sam' : 'Inez & Dani' })), `${i} pair`).toBeNull();
+      expect(read(rewritten(i, { road: entry.road ? null : { kind: 'open', edition: 2, round: 0 } })), `${i} round`).toBeNull();
+    }
+    expect(read({ ...ledger, law: 'fixed' })).toBeNull();
+    expect(read({ ...ledger, field: 'even' })).toBeNull();
+    expect(c.readForeign(encodeCandidate({ ...save, delta: { ...save.delta, roadV1: { ...save.delta.roadV1!, field: 'card' } } }))).toBeNull();
+  }, 120_000);
+
+  it('a stronger club is in the frozen set itself, by club and pair, and never by the athlete', () => {
+    const own = (chapter: number, set: object, athlete = {}) => depthLawOf({ cleared: chapter, roadV1: { v: 1, field: 'ladder', entered: 1, opens: 0 }, ...athlete } as DeltaState, undefined, set as DeltaMatchDraft).rise;
+    for (let chapter = 0; chapter < 4; chapter++) {
+      const pair = own(chapter, {}), champion = own(chapter, { roadGameV1: { foe: { id: 'champion' } } }), final = own(chapter, { champion: true });
+      expect([pair, champion, final]).toEqual([ROAD_FIELDS.ladder.pair[chapter], ROAD_FIELDS.ladder.champion[chapter], ROAD_FIELDS.ladder.final[chapter]]);
+      expect(own(chapter, {}, { matchSeq: 500, wins: 400, titles: 3 })).toBe(pair);
+    }
+    expect(own(3, {}, { roadV1: { v: 1, entered: 1, opens: 0 } })).toBe(0);
+    expect(own(3, {}, { roadV1: undefined })).toBe(0);
+  });
 });

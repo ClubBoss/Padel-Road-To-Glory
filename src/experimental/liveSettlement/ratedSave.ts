@@ -13,7 +13,8 @@ import { checkpointScale } from './finishCareer';
 import { restoreCheckpoint } from './isolation';
 import { setupDigestOf } from './record';
 import { setupForHistoricalDigest } from './setupCompatibility';
-import { foeStrength, ratedKindOf, recordForfeit, validRating, withoutStart, type ForfeitedRun, type RatedEvent, type RatingEvidence, type RatingV1 } from './ratingLedger';
+import { countedAs, ledgerHoldsRoad } from './ratedRoad';
+import { ledgerStep, ratedKindOf, recordForfeit, validRating, withoutStart, type ForfeitedRun, type RatedEvent, type RatedRound, type RatingEvidence, type RatingV1 } from './ratingLedger';
 
 /** The part of the career world that a forfeit can touch. */
 const worldOf = (save: CandidateSave) => (save as { inc?: { world?: WorldBlock } }).inc?.world;
@@ -39,6 +40,8 @@ const digestOfSet = (save: CandidateSave) => {
   return setup ? setupDigestOf(setup, CONVERGENCE_SCALE) : undefined;
 };
 
+/** What a Unified Alpha ledger writes about the prepared set besides its pair. */
+const counted = (save: CandidateSave): { foe?: number; road?: RatedRound | null } => save.ratingV1?.law && save.delta.roadV1?.field ? countedAs(save.delta, save.delta.draft!) : {};
 export function ratingEvidence(save: CandidateSave): RatingEvidence {
   const { delta } = save, draft = delta.draft;
   return {
@@ -46,7 +49,7 @@ export function ratingEvidence(save: CandidateSave): RatingEvidence {
     matchSeq: delta.matchSeq,
     earnedSets: save.rpg?.earnedSets ?? [],
     wins: delta.archive?.economyPilotHistory?.wins,
-    prepared: draft ? { reservation: save.reservation, kind: ratedKindOf(draft), rival: draft.rivalName, foe: foeStrength(draft.rivalAxes), event: ratedEvent(save),
+    prepared: draft ? { reservation: save.reservation, kind: ratedKindOf(draft), rival: draft.rivalName, event: ratedEvent(save), ...counted(save),
       setupIs: digest => {
         const setup = preparedLiveSetup(delta, save.rpg);
         return Boolean(setup && setupForHistoricalDigest(setup, CONVERGENCE_SCALE, digest));
@@ -55,15 +58,14 @@ export function ratingEvidence(save: CandidateSave): RatingEvidence {
     crownLost: Object.fromEntries(Object.entries(worldOf(save)?.crown?.met ?? {}).map(([id, row]) => [id, Number(row?.[1]) || 0])),
     arenas: DELTA_ARENA_EVENTS,
     formats: DELTA_TOUR_FORMATS,
-    ...(save.result?.source === 'live' && save.result.receipt.seq === delta.matchSeq
-      ? { lastFoe: { seq: delta.matchSeq, foe: foeStrength(save.result.record.setup.athletes[2]!.permanent) } } : {}),
     checkpoint: Boolean(save.interrupted),
   };
 }
 /** Road to the Crown TEST: every round the road calls won is a won set of the ledger. A career without a road has nothing to check. */
 export const savedRoadHolds = (save: CandidateSave): boolean => save.delta.roadV1 === undefined || Boolean(save.ratingV1) && roadHolds(save.delta, save.ratingV1!.log);
 /** A career without a ledger has nothing to check. */
-export const ratingHolds = (save: CandidateSave): boolean => save.ratingV1 === undefined || validRating(save.ratingV1, ratingEvidence(save));
+export const ratingHolds = (save: CandidateSave): boolean => save.ratingV1 === undefined ||
+  validRating(save.ratingV1, ratingEvidence(save)) && (save.ratingV1.law === undefined || ledgerHoldsRoad(save.delta, save.ratingV1));
 
 /** The prepared set that has started in a rated career. It can be finished or forfeited, not cancelled. */
 export const ratedSetStarted = (save: CandidateSave): boolean => save.ratingV1?.open !== undefined;
@@ -74,7 +76,13 @@ export function startRatedSet(save: CandidateSave, reservation: number): Candida
   if (!ledger || ledger.open || !draft || save.reservation !== reservation || save.interrupted) return null;
   const setup = digestOfSet(save);
   return setup ? { ...save, ratingV1: { ...ledger, open: { reservation, seq: save.delta.matchSeq + 1, kind: ratedKindOf(draft), rival: draft.rivalName,
-    setup, event: ratedEvent(save), ...(ledger.law ? { foe: foeStrength(draft.rivalAxes) } : {}) } } } : null;
+    setup, event: ratedEvent(save), ...counted(save) } } } : null;
+}
+
+/** What the prepared set would change in a ledger whose law looks at the pair. Undefined for the accepted +6/−2. */
+export function ratingStakesOf(save: CandidateSave): { win: number; loss: number } | undefined {
+  const ledger = save.ratingV1, { foe } = save.delta.draft ? counted(save) : { foe: undefined };
+  return ledger?.law && ledger.law !== 'fixed' && foe !== undefined ? { win: ledgerStep(ledger, 'won', foe).change, loss: ledgerStep(ledger, 'lost', foe).change } : undefined;
 }
 
 export type EndedRun = 'Cup run' | 'League event' | 'Tour run' | 'Open' | 'Championship';

@@ -1,7 +1,8 @@
 import {validSkillWeb} from '../skillWeb/careerPlan';
 import {livingLevel} from '../livingHome/rules';
 import { sportMasteryEnrolled, validSportMastery } from '../careerWorld/sportMastery';
-import { foeStrength, ratedKindOf, recordRatedMatch, type RatingV1 } from './ratingLedger';
+import { countedAs } from './ratedRoad';
+import { ratedKindOf, recordRatedMatch, type RatingV1 } from './ratingLedger';
 import { ratingHolds, savedRoadHolds, sinceLastSet } from './ratedSave';
 import { setupForHistoricalDigest } from './setupCompatibility';
 import { taskPPWorldValid } from "../careerWorld/taskPPTest";
@@ -264,7 +265,7 @@ export function applyCandidateLive(save: CandidateSave, record: LiveMatchRecord,
   const sharedWitness=techniqueWitness(save.rpg,record);
   const revisitWins=save.clubRevisitV1===1?appendClubRevisitWin(save.clubRevisitWins,save.delta,next,record,outcome.winner):undefined;
   // Every verified career set on court is rated, in the same write as its reward.
-  const ratingV1=save.ratingV1&&draft?recordRatedMatch(save.ratingV1,{seq:next.matchSeq,matchId:record.matchId,kind:ratedKindOf(draft),rival:draft.rivalName,won:outcome.winner==='near',...(save.ratingV1.law?{foe:foeStrength(draft.rivalAxes)}:{})}):undefined;
+  const ratingV1=save.ratingV1&&draft?recordRatedMatch(save.ratingV1,{seq:next.matchSeq,matchId:record.matchId,kind:ratedKindOf(draft),rival:draft.rivalName,won:outcome.winner==='near',...(save.ratingV1.law?countedAs(save.delta,draft):{})}):undefined;
   return { ...save, ...(ratingV1?{ratingV1}:{}), ...(cupAfter?{rankedCupV1:cupAfter}:{}), ...(rankedAfter?{rankedWorldV1:rankedAfter}:{}), ...(revisitWins?{clubRevisitWins:revisitWins}:{}), delta: archive === next.archive ? next : {...next,archive}, reservation: null, interrupted: null,
     ...(save.rpg ? {rpg: {...creditSet(save.rpg, {id: record.matchId, won: outcome.winner === 'near'}), ...(witness?{flatDriveOrdinaryMatch:witness}:{}), ...(sharedWitness?{techniqueOrdinaryMatch:sharedWitness}:{})}} : {}),
     result: { source: 'live', record, preparation, ...(save.rpg ? { preparationRpg: save.rpg } : {}), receipt: makeReceipt(save.delta, next, record, preparation, save.reservation) } };
@@ -914,7 +915,7 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
           digestOf(finished.attempts) !== digestOf(checkpoint.attempts)))) save.interrupted = null;
     }
     // The rating TEST and every other profile reject each other's saves unchanged.
-    if(allowRating!==undefined ? allowRating!==1||!save.ratingV1||(save.ratingV1.v===3)!==(allowAlpha===1)||!ratingHolds(save) : Object.hasOwn(parsed,'ratingV1'))return null;
+    if(allowRating!==undefined ? allowRating!==1||!save.ratingV1||(save.ratingV1.v===4)!==(allowAlpha===1)||!ratingHolds(save) : Object.hasOwn(parsed,'ratingV1'))return null;
     // The road TEST and every other profile, the rating TEST among them, reject each other's saves unchanged.
     if(allowRoad===1 ? !save.delta.roadV1||!savedRoadHolds(save) : save.delta.roadV1!==undefined)return null;
     return save;

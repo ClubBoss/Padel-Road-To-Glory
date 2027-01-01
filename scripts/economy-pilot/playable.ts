@@ -78,8 +78,8 @@ function trainWeakest(ext:ReturnType<typeof incExtension>,save:IncSave):IncSave{
 export type PreCrownPlay=Readonly<{marks:TestMarks;
  /** The tactic for a pair of this style, chosen as a person does from the scouting: prepare, read, discard, prepare. */ plan?:(far:string)=>MatchPlan;
  /** Spends skill points and lessons between sets. */ perks:(rpg:RpgState,n:number,save:IncSave)=>RpgState;
- enter:(save:IncSave)=>'open'|'title';
- note:(row:{n:number;mark:NonNullable<NonNullable<IncSave['delta']['draft']>['roadGameV1']>;won:boolean;plan:MatchPlan;setup:NonNullable<ReturnType<typeof preparedLiveSetup>>;save:IncSave})=>void}>;
+ /** The event to enter when none is open, or a club pair for an ordinary set instead. */ enter:(save:IncSave)=>'open'|'title'|Readonly<{pair:string}>;
+ note:(row:{n:number;/** Absent for an ordinary set. */mark?:NonNullable<IncSave['delta']['draft']>['roadGameV1'];won:boolean;plan:MatchPlan;setup:NonNullable<ReturnType<typeof preparedLiveSetup>>;save:IncSave})=>void}>;
 export type SnapshotCallback=(save:IncSave,n:number,authority:MemoryAuthority)=>Promise<void>|void;
 
 export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=300,policy:TourPolicy='mixed',callback?:SnapshotCallback,marks:readonly number[]=[],share=.6,cases:'top'|'collector'|'commission'='top',fixedFocus?:'control'|'test',commissionControl=false,upgrade:0|1|2=0,premiumB=false,deferCases=false,
@@ -126,8 +126,9 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    const bound=road?rankedEventBinding(start.save.rankedWorldV1)??rankedCupBinding(start.save.rankedCupV1):undefined;
    const late=d.cleared===FRONTIERS.length,elite=Boolean(event&&d.tour?.active?.elite),name=prepareDeltaMatch(d,champion,plan,event,elite).draft?.rivalName;
    const bracket=async()=>{
-     if(!start.save.delta.roadV1!.active)await go({type:'road-enter',event:preCrown!.enter(start.save as IncSave)});
-     const set=async(tactic:MatchPlan)=>{await go({type:'prepare',road:true,args:[false,tactic]});return preparedLiveSetup(start.save.delta,start.save.rpg)!;};
+     const wish=start.save.delta.roadV1!.active?undefined:preCrown!.enter(start.save as IncSave),pair=typeof wish==='object'?wish.pair:undefined;
+     if(wish&&typeof wish!=='object')await go({type:'road-enter',event:wish});
+     const set=async(tactic:MatchPlan)=>{await go(pair?{type:'prepare',args:[false,tactic,undefined,false,pair]}:{type:'prepare',road:true,args:[false,tactic]});return preparedLiveSetup(start.save.delta,start.save.rpg)!;};
      const first=await set(plan),wanted=preCrown!.plan?.(first.styles.far)??plan;
      if(wanted!==plan){await go({type:'discard'});await set(wanted);}
      playedMark=start.save.delta.draft!.roadGameV1;playedPlan=wanted;
@@ -315,7 +316,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
        await callback(save,n,authority);
      }
    }
-   if(preCrown){preCrown.note({n,mark:playedMark!,won,plan:playedPlan,setup:playedSetup!,save});if(save.delta.cleared===FRONTIERS.length)break;}
+   if(preCrown){preCrown.note({n,mark:playedMark,won,plan:playedPlan,setup:playedSetup!,save});if(save.delta.cleared===FRONTIERS.length)break;}
  }
  return rows;
 }

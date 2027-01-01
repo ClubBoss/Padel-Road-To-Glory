@@ -75,7 +75,7 @@ import { configOf, incCurve, validInc } from '../incrementalV02/state';
 import { inc2CareerDb, inc2Carry, inc2EcoV2Enabled, inc2Enabled, inc2Ladder } from '../incrementalV02/flag';
 import { talent3Carry, talent3Enabled } from '../talentV03/flag';
 import { RIVAL_IDENTITY_DB_SUFFIX, rivalIdentityTest } from '../careerWorld/rivalIdentity';
-import { forfeitCrown, forfeitEnds, forfeitMeter } from './ratedSave';
+import { forfeitCrown, forfeitEnds, forfeitMeter, ratingStakesOf } from './ratedSave';
 import { RATING_TEST_DB_SUFFIX, RATING_TEST_MARK, ratingTestRoute } from '../careerWorld/ratingTest';
 import { ALPHA_TEST_DB_SUFFIX,ALPHA_TEST_MARK,alphaTestRoute } from '../careerWorld/alphaTest';
 import { ROAD_DB_SUFFIX, ROAD_MARK } from '../longTerm/preCrownRoad';
@@ -915,7 +915,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
     change: fn => change({ type: 'develop', change: fn }),
   };
 
-  const ratingView: RatingView | undefined = save.ratingV1 ? { ledger: save.ratingV1, disabled: busy, askForfeit: () => {
+  const ratingView: RatingView | undefined = save.ratingV1 ? { ledger: save.ratingV1, stakes: ratingStakesOf(save), disabled: busy, askForfeit: () => {
     const open = latest.current?.save.ratingV1?.open;
     if (open) setForfeitAsk({ reservation: open.reservation, setup: open.setup });
   } } : undefined;
