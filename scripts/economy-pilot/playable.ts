@@ -95,7 +95,9 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
   /** With `living`: the home rules as a new ordinary career has them, not as the separate trial. */ main?:boolean;
   /** Explicit QA-only fresh ordinary V7 profile, with the real release's adopted Home/weekly/rival/streak/task markers. Uses one coherent seed-based calendar. */ v7?:boolean;
   /** A new career with daily cases and the club rating; the number is how many sets are played in a day. */ season?:number;/** Leaves every upgrade by hand untaken. */ hoard?:boolean;
-  /** A saved career to go on from instead of a new one. */ start?:string;/** Road to the Crown TEST: walks its brackets to the Crown; needs `v7`. */ preCrown?:PreCrownPlay;/** Sees every prepared court set before it is played. */ onSet?:(setup:NonNullable<ReturnType<typeof preparedLiveSetup>>,n:number)=>void}={}){
+  /** A saved career to go on from instead of a new one. */ start?:string;/** Road to the Crown TEST: walks its brackets to the Crown; needs `v7`. */ preCrown?:PreCrownPlay;/** Sees every prepared court set before it is played. */ onSet?:(setup:NonNullable<ReturnType<typeof preparedLiveSetup>>,n:number)=>void;
+  /** With `start` after the road TEST: its marks, how points are spent, and what each set after the Crown was. */ testMarks?:TestMarks;perks?:PreCrownPlay['perks'];
+  after?:(row:{n:number;won:boolean;kind:'list'|'call'|'road'|'arena'|'ordinary';event?:string;setup:NonNullable<ReturnType<typeof preparedLiveSetup>>;save:IncSave})=>void}={}){
  let preferred:ModelId|undefined;
  const v7=life.v7===true;
  if(v7)assert(pilot==='rpg3'&&premiumB&&life.unified&&life.main&&life.living&&life.court&&life.season&&Number.isSafeInteger(life.season)&&life.season>0&&!life.rivalIdentity&&!fixedFocus&&!commissionControl&&cases!=='commission','V7 pace requires the ordinary Live release profile; no trial/commission/focus');
@@ -104,7 +106,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
  const reputation=Boolean(life.reputation),world=Boolean(life.world),unified=Boolean(life.unified),living=life.living,main=Boolean(life.main),trial=Boolean(living)&&!main,rivalIdentity=Boolean(life.rivalIdentity),ext=unified?(v7?incExtension('phase2-200',2,pilot,true,true,true,false,true,false,true,false,true,true):incExtension('phase2-200',2,pilot,true,true,true,trial,false,false,false,rivalIdentity,false,main)):incExtension('phase2-200',2,pilot,reputation,world);
  const preCrown=life.preCrown;
  if(preCrown)assert(v7&&!life.road&&!life.crown&&!life.list,'the road TEST is walked by a fresh V7 career, to the Crown');
- const game=(authority:MemoryAuthority)=>newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified,trial,Boolean(life.season),rivalIdentity,false,main,v7,preCrown?.marks);
+ const game=(authority:MemoryAuthority)=>newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified,trial,Boolean(life.season),rivalIdentity,false,main,v7,preCrown?.marks??life.testMarks);
  let playedMark:NonNullable<IncSave['delta']['draft']>['roadGameV1'],playedPlan:MatchPlan='balanced';
  let save=(await game(new MemoryAuthority()).open(seed)).save as IncSave;
  if(life.start){const authority=new MemoryAuthority();await authority.adopt(CANDIDATE_SLOT,life.start);save=(await game(authority).open(seed)).save as IncSave;}
@@ -138,6 +140,8 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    const ready=preCrown?await bracket():await career.writeSnapshot(start,bound?{type:road==='league'?'prepare-ranked-world':'prepare-ranked-cup',ordinal:bound.ordinal,leg:bound.leg,plan}:event?{type:'prepare',args:[true,plan,event,elite,undefined],lateLive:true}
      :late?{type:'prepare',...(call?{crownCall:true as const}:{}),args:[false,plan,undefined,false,call??name],postCrownLive:true,...(d.tour?.active?{lateLive:true as const}:{})}:{type:'prepare',args:[champion,plan,undefined,false]});
    assert(ready.status==='applied',`court set ${d.matchSeq+1} ${champion} ${event} ${name}: ${ready.status}`);
+   // A rated career marks the set as started before it keeps a point of it, as the Match screen does.
+   if(!preCrown&&ready.snapshot.save.ratingV1){start=ready.snapshot;await go({type:'rated-start',reservation:start.save.reservation!});Object.assign(ready,{snapshot:start});}
    const setup=preparedLiveSetup(ready.snapshot.save.delta,ready.snapshot.save.rpg);assert(setup,'no court set');playedSetup=setup;life.onSet?.(setup,d.matchSeq+1);
    const set=new LiveMatchRecorder(setup,CONVERGENCE_SCALE);
    while(!set.finished){const p=set.newPoint();while(!p.result&&set.withinBudget(p)){p.step(null,null);courtClock.steps++;}courtClock.points++;set.complete(p);}
@@ -222,7 +226,8 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    let d=save.delta,rpg=save.rpg!;
    const axis=AXES[(n-1)%AXES.length]!;
    if(!entered)for(const a of [axis,...AXES.filter(x=>x!==axis)]) d=improveDeltaAxis(d,a);
-   if(preCrown)rpg=preCrown.perks(rpg,n,{...save,delta:d});else if(!entered&&availableSp(rpg)>0)rpg=allocate(rpg,axis);
+   const perks=preCrown?.perks??life.perks;
+   if(perks)rpg=perks(rpg,n,{...save,delta:d});else if(!entered&&availableSp(rpg)>0)rpg=allocate(rpg,axis);
    if(d.tour?.active&&attemptsInTour>=16&&policy==='mixed'){d=cancelDeltaTour(d);attemptsInTour=0;}
    if((!life.road||life.tours&&!entered&&!roadEvent({...save,delta:d,rpg}))&&d.cleared===FRONTIERS.length&&deltaTourUnlocked(d)&&!d.tour?.active){
      const format=policy==='mixed'&&tourStarts%2===1?'mastery':'styles';
@@ -316,6 +321,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
        await callback(save,n,authority);
      }
    }
+   life.after?.({n,won,kind:listed?'list':due?'call':road?'road':event?'arena':'ordinary',event:road??event,setup:playedSetup!,save});
    if(preCrown){preCrown.note({n,mark:playedMark,won,plan:playedPlan,setup:playedSetup!,save});if(save.delta.cleared===FRONTIERS.length)break;}
  }
  return rows;

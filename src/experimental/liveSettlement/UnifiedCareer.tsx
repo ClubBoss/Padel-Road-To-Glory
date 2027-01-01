@@ -921,7 +921,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   } } : undefined;
   const roadView: RoadView | undefined = save.delta.roadV1 && save.ratingV1 ? { career: save.delta, rating: save.ratingV1.rating, disabled,
     enter: kind => { void change({ type: 'road-enter', event: kind }); },
-    play: () => { void change({ type: 'prepare', road: true, args: [false, 'balanced'] }); } } : undefined;
+    play: plan => { void change({ type: 'prepare', road: true, args: [false, plan ?? 'balanced'] }); } } : undefined;
 
   if (waveX) {
     const liveCup = settledLiveCup(save);

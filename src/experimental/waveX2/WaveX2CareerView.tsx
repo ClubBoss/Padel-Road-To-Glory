@@ -2,6 +2,8 @@ import {SkillWebPanel} from '../skillWeb/SkillWebPanel';
 import { manualMergeProgress, visibleManualMergeCount } from '../bplus/manualMerge';
 import { RatingStakes } from '../careerWorld/ratingView';
 import { onRoad, RoadRound, roadStep, RoadTicket, useRoad } from '../careerWorld/roadView';
+import { alphaRoad, RoadDoor, RoundBack, RoundCard, StallHelp, waitingRound } from '../careerWorld/AlphaGuide';
+import type { Help } from '../careerWorld/alphaHelp';
 import type { ClaimManualMerge } from './ManualMergePresentation';
 import { pairsOf, threePairCard } from '../liveSettlement/threePairRoster';
 import { quickMatchPairs, quickMatchSetup } from './quickMatch';
@@ -648,6 +650,8 @@ export function WaveX2CareerView({
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `state` changes every second; one proof belongs to one record.
   [world, liveRecord?.matchId, talkCredit]);
   useEffect(() => { if (localeOpening) writePreparationTarget(localeOpening.key); }, [localeOpening]);
+  // Unified Alpha TEST: Match opens on the round that waits; an ordinary set is asked for and forgotten on leaving Match.
+  const [ordinaryInstead, setOrdinaryInstead] = useState(false);
   const [choice, setChoice] = useState<MatchChoice | undefined>(() => localeOpening?.target
     ? { kind:'ordinary', name:localeOpening.target.rival } : undefined);
   const [openArena, setOpenArena] = useState(false);
@@ -891,6 +895,7 @@ export function WaveX2CareerView({
   }
 
   function chooseMatchday(choice: MatchChoice) {
+    setOrdinaryInstead(true);
     if ((preserveRematchPlan || preparedDevelopment) && preparation && preparedIntent) {
       const sameIntent = choice.kind === 'ordinary' ? !preparation.champion && choice.name === preparation.rival
         : choice.kind === 'title' && preparation.champion;
@@ -1361,8 +1366,15 @@ export function WaveX2CareerView({
   }
 
   const [academyVisit, setAcademyVisit] = useState<VerifiedRearGlassSetback>();
+  const roundFirst = Boolean(waitingRound(road)) && !state.draft && !ordinaryInstead && !choice;
+  const stallGo = (to: Help['to'], keyboard: boolean) => {
+    if (to !== 'training') { goFromControl('athlete', keyboard, to); return; }
+    goFromControl('home', keyboard); afterRoute('home', openLivingTraining);
+  };
+  const stallHelp = <StallHelp state={state} rpg={convergence?.rpg} disabled={disabled || pendingPlay || Boolean(onReopen) || Boolean(problemText)} onGo={stallGo} />;
   const go = (next: Tab, sub?: X2AthleteTab) => {
     closeSheets();
+    if (next !== 'matchday') setOrdinaryInstead(false);
     setUniversePrep(undefined);
     if (next !== 'matchday') { setAcademyVisit(undefined); setGlassKitReturn(undefined); setVeteranPick(undefined); setVeteranPickerOpen(false); }
     if (next !== 'athlete') {setVeteranReview(undefined);setRankedEntryReview(undefined);}
@@ -1861,6 +1873,7 @@ export function WaveX2CareerView({
     }
     if (fix.do === 'practice') {
       if (competitionActive || state.tour?.active) return;
+      setOrdinaryInstead(true);
       goFromControl('matchday', keyboard);
       afterRoute('matchday', () => { document.querySelector<HTMLButtonElement>('[data-testid="cw-practice-open"]')?.click(); });
       return;
@@ -1909,6 +1922,7 @@ export function WaveX2CareerView({
   const caseRow = !showReward && sealed.length > 0 && !state.draft ? <CaseRow count={sealed.length} disabled={worldBlocked} onOpen={() => openOne(sealed[0]!)} /> : undefined;
   const worldCareer = incremental?.inc.world ? careerGoals(state, convergence?.rpg, incremental.inc, homeVeteranProgress, Boolean(rankedWorldContext), reputationCups, false,!ru&&worldSeason?{season:worldSeason,plan,waitingCases:sealed.length,allowVeteran:Boolean(homeVeteranProgress),listOffer,callOffer:matchdayIntent}:undefined) : undefined;
   const worldNext = worldCareer?.goals[0];
+  const worldGoalLine = worldNext && `Goal: ${worldNext.title[0]}${worldNext.need > 1 && worldNext.need <= 100 && !/\d\/\d/.test(worldNext.title[0]) ? ` · ${worldNext.have}/${worldNext.need}` : ''}`;
   // Career World: which sections this career has met, the chapter it is living and the scene being watched.
   // A section that opened with the last set is told first; one the player has passed by for a while may wait.
   const openNow = opening(state, incremental?.inc, convergence?.rpg), openBefore = opening({ ...state, matchSeq: state.matchSeq - 1 }, incremental?.inc, convergence?.rpg);
@@ -3290,7 +3304,9 @@ export function WaveX2CareerView({
             onChooseOpponent={visualPilot ? homeLifeRoutes.choose : undefined}
             displayName={athleteName.value} athleteKitColor={athleteKit.value}
             onEditPlayer={displayNameScope && incremental?.inc.world && !disabled && !pendingPlay && !onReopen && !problemText && !state.draft ? () => setHeroEdit(true) : undefined}
-            activeCompetition={onRoad(road)&&!state.draft?<RoadTicket/>:eventNow?<EventTicket event={eventNow} disabled={competitionDisabled} onGo={rankedOpen}/>:competitionActive?competitionCards():undefined}
+            afterTicket={stallHelp}
+            goalLine={alphaRoad(road)&&state.cleared>=FRONTIERS.length&&!state.draft?worldGoalLine:undefined}
+            activeCompetition={onRoad(road)&&!state.draft?<RoadTicket plan={alphaRoad(road)?plan:undefined}/>:eventNow?<EventTicket event={eventNow} disabled={competitionDisabled} onGo={rankedOpen}/>:competitionActive?competitionCards():undefined}
             returnCue={returnCue}
             returnInviteReady={Boolean(returnCue && returnEligible && returnLoss?.rival!==homePrimary?.rivalName)}
             recoveryCue={recoveryCue} titlePlanAdvice={homeTitlePlan}
@@ -3757,7 +3773,9 @@ export function WaveX2CareerView({
         </>}
         {(tab === 'matchday' && !openArena && !matchdayQualification || tab === 'career') && readyCard}
         {tab === 'matchday' && <><RoadRound mark={state.draft?.roadGameV1}/><RatingStakes/></>}
-        {tab === 'matchday' && !competitionActive && (
+        {tab === 'matchday' && !competitionActive && roundFirst && <RoundCard plan={plan} onPlan={setPlan} onOrdinary={() => setOrdinaryInstead(true)} />}
+        {tab === 'career' && <RoundCard plan={plan} onPlan={setPlan} />}
+        {tab === 'matchday' && !competitionActive && !roundFirst && (
           <WaveX2Matchday titlePlanAdvice={matchTitlePlan} titleQualification={matchdayQualification} practiceOpen={!incremental?.inc.world || sectionOpen('practice')} onPracticeLook={() => noteSection('practice')} skillPoints={matchSkillPoints} friendly={friendlyPairs.length && convergence ? { pairs: friendlyPairs, start: (pair, opener, keyboard) => {
               if (quickBusy.current || matchdayKitWrite.current || worldBlocked || clubExhibition) return;
               const loaded = quickMatchSetup(state, convergence.rpg, pair, plan, courtSideEnabled ? courtSide : undefined, crypto.randomUUID());
@@ -3900,6 +3918,7 @@ export function WaveX2CareerView({
             onCancelTour={() => void onDevelop(cancelDeltaTour)}
           />
         )}
+        {tab === 'matchday' && !competitionActive && !openArena && !state.draft && <>{!roundFirst && <RoundBack onBack={() => { setOrdinaryInstead(false); setChoice(undefined); }} />}<RoadDoor />{stallHelp}</>}
         {!incremental?.inc.world && liveBuild}
         {tab === 'career' && clubhouse && !convergence?.cup && !onReopen && !problemText &&
           new URLSearchParams(location.search).get('cupRoad5') === '1' &&

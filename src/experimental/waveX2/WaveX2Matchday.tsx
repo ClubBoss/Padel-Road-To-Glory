@@ -761,7 +761,7 @@ export function WaveX2Matchday({
   const arenaTag = matchdayArenaContext({ step, called: Boolean(call || calledDraft), tourActive: Boolean(tour), cupSelected: Boolean(arenaEvent) });
   const formatTitle = selectedVeteran ? t('Veteran club Live','Ветеранский сет Live') : !showMatch ? t('No match selected', 'Матч не выбран') : call || calledDraft ? isGuestId((call ?? calledDraft)!.id) ? 'Old friends' : listRow?.pair.id === (call ?? calledDraft)!.id ? 'Your list' : 'Crown set' : arenaEvent
     ? ARENA_NAMES[lang][arenaEvent]
-    : isTitle ? titleLabel : arenaTag && step?.tour ? step.tour.name : living ? t('Club set', 'Клубный сет') : t('Club doubles', 'Клубная пара');
+    : isTitle ? titleLabel : arenaTag && step?.tour ? step.tour.name : state.roadV1?.field && state.draft?.roadGameV1 ? state.draft.roadGameV1.kind === 'open' ? 'Open set' : 'Championship set' : living ? t('Club set', 'Клубный сет') : t('Club doubles', 'Клубная пара');
 
   // Venue art and the two actual pairs form one program on valid Clubhouse
   // club routes. Never use a club plate to depict Arena or an unknown save.
