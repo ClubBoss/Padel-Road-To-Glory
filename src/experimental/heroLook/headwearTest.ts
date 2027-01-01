@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { rarityPoolModel } from '../bplus/rarityPool';
-import { catalogArtTestEnabled } from '../waveX2/catalogArtTest';
+import { catalogArtTestEnabled,pizzaCatalogArtTestEntry } from '../waveX2/catalogArtTest';
 import { HEADWEAR_ART_L1_TEST } from './headwearArtTestData';
 
 export type HeadwearKind = 'band' | 'visor' | 'cap' | 'toque' | 'helmet';
@@ -30,7 +30,12 @@ export function headwearRecipe(id?: string): HeadwearRecipe | undefined {
     body:kind==='toque'?[246,239,225]:[174,140,85],accent:kind==='toque'?[196,180,167]:[101,77,57]};
   recipes.set(m.id,recipe);return recipe;
 }
-export const equippedHeadwear=(id?:string):HeadwearRecipe|undefined=>headwearTestActive()?headwearRecipe(id):undefined;
+export const equippedHeadwear=(id?:string):HeadwearRecipe|undefined=>{
+  if(!headwearTestActive())return;
+  const pizza=import.meta.env.DEV?pizzaCatalogArtTestEntry(id):undefined;
+  if(pizza&&id==='r:wristband:legendary:flex')return {id,kind:'toque',art:pizza.path,body:pizza.body,accent:pizza.accent};
+  return headwearRecipe(id);
+};
 const KEY='padel:headwear-hidden:visual-test-v1';
 const listeners=new Set<()=>void>();
 let hidden: boolean | undefined;

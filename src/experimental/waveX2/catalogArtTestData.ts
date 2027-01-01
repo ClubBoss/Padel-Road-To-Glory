@@ -2,7 +2,7 @@
 import type { RarityPoolId } from '../bplus/rarityPool';
 export type CatalogRgb = readonly [number, number, number];
 export type CatalogArtEntry = Readonly<{
-  family: string; path: string; body: CatalogRgb; accent: CatalogRgb;
+  family: string; displayName?:string; path: string; body: CatalogRgb; accent: CatalogRgb;
   sha256: string; origin: string; sourceSha256?: string;
 }>;
 export const LOWER_CATALOG_ART: Readonly<Partial<Record<RarityPoolId, CatalogArtEntry>>> = Object.freeze({

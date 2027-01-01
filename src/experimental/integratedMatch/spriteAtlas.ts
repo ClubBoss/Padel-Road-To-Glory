@@ -1,6 +1,7 @@
 import { equipmentAppearance, type EquipmentAppearance } from './equipmentAppearance';
 import { authoredKitMotionEnabled, composeAuthoredKitMotion, paintAuthoredKitFrame } from './authoredKitMotion';
 import { authoredModelRacket, ownedCourtArtModel, type CourtArtModel } from './modelRacketArt';
+import { dressedPizzaPose,pizzaGarmentSlots,type PizzaGarmentSlots } from './pizzaCostumeTest';
 import type {
   EquipmentLoadout,
   AthleteActionKind,
@@ -1172,15 +1173,23 @@ export async function loadPadelSpritePack(kit?: Partial<EquipmentLoadout>): Prom
       const pack = await loading;
       await ensurePrebakedKit(pack, jersey, wristband);
       const tiers=wornTiers(kit),appearance=equipmentAppearance(kit);
-      if(tiers.shoes||tiers.shorts||tiers.jersey||appearance.wristband){
+      const pizza:PizzaGarmentSlots=import.meta.env.DEV?pizzaGarmentSlots(kit):{};
+      const pizzaActive=import.meta.env.DEV&&Boolean(pizza.jersey||pizza.shorts||pizza.shoes);
+      if(tiers.shoes||tiers.shorts||tiers.jersey||appearance.wristband||pizzaActive){
         // Isolate this dressed bank from cached original and all other loadouts.
         // A failure preserves the regular bank rather than falling into extraction.
         try {
           const atlas=await loadWornMaskAtlas();
           const src=pack.prebaked!;
           const dress=(sprite:ProcessedSprite,id:string)=>{
-            const base=tiers.jersey||appearance.wristband?wornBaseFrame(id):undefined;
-            return wornSprite(sprite,id,atlas,tiers,base?src.sprite(base):undefined,appearance);
+            const base=tiers.jersey||appearance.wristband||pizzaActive?wornBaseFrame(id):undefined;
+            const original=base?src.sprite(base):undefined;
+            const painted=wornSprite(sprite,id,atlas,tiers,original,appearance);
+            if(import.meta.env.DEV&&pizzaActive&&base&&original){
+              try{return dressedPizzaPose(painted,id,atlas,pizza,original,base);}
+              catch(error){console.warn('[spriteAtlas] retaining ordinary kit for Pizza pose',error);}
+            }
+            return painted;
           };
           const dressed=src.bank(src.manifest.layout.alexByJersey[jersey]![wristband]!,dress);
           const fitted={...pack,worn:tiers,appearance:{jersey:appearance.jersey,shorts:appearance.shorts,shoes:appearance.shoes,wristband:appearance.wristband},alexByJersey:{...pack.alexByJersey,[jersey]:{...pack.alexByJersey[jersey],[wristband]:dressed}}};
