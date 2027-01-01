@@ -16,6 +16,7 @@ After the Crown a career met the same two Arena pairs in turn. In three simulate
 - A pair always plays at the same club of the four (`docs/ground-1.md`), so its court is part of who it is.
 - During an Arena tour the call is played before the next set of the tour, and Home names it.
 - After every second call an old friend comes first, and won calls open the cups: `docs/world-road.md`.
+- A set played while the next pair is still on the way is not for the Crown, also when another pair holds it: a set of the list leaves the Crown where it is.
 - The call is offered first on Match. Any other pair can still be chosen, and an unplayed call never expires.
 
 What does **not** change: the club title stays won, a call pays what a repeated Arena set pays, it has the length of an Arena set, it counts as a club win toward the next cup, and it has no Quick because the Crown is played on court.
