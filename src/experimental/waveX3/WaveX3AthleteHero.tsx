@@ -1,3 +1,4 @@
+import { equipmentAppearance, recolorAppearanceLayer, type EquipmentAppearance } from '../integratedMatch/equipmentAppearance';
 import { useEffect, useRef, useState } from 'react';
 import { HeroFace, useHeroLook } from '../heroLook/HeroFace';
 import { paintedPicture } from '../heroLook/heroArt';
@@ -41,6 +42,7 @@ function loadLayerImage(src: string): Promise<HTMLImageElement> {
 export function resolveShowcaseLayerUrls(equipped?: ArchiveLoadout, enabled?:boolean): {
   readonly urls: readonly string[];
   readonly worn: WornTiers;
+  readonly appearance: EquipmentAppearance;
   readonly jersey: JerseyVisualId;
   readonly wristband: WristbandVisualId;
   readonly racket: RacketVisualId;
@@ -69,6 +71,7 @@ export function resolveShowcaseLayerUrls(equipped?: ArchiveLoadout, enabled?:boo
   return {
     urls,
     worn,
+    appearance:equipmentAppearance(loadout),
     jersey,
     wristband,
     racket,
@@ -83,6 +86,7 @@ export function resolveShowcaseLayerUrls(equipped?: ArchiveLoadout, enabled?:boo
 export function resolveHomeLayerUrls(equipped?: ArchiveLoadout, enabled?:boolean): {
   readonly urls: readonly string[];
   readonly worn: WornTiers;
+  readonly appearance: EquipmentAppearance;
   readonly jersey: JerseyVisualId;
   readonly wristband: WristbandVisualId;
   readonly racket: RacketVisualId;
@@ -103,6 +107,7 @@ export function resolveHomeLayerUrls(equipped?: ArchiveLoadout, enabled?:boolean
   return {
     urls,
     worn,
+    appearance:equipmentAppearance(loadout),
     jersey,
     wristband,
     racket,
@@ -193,7 +198,7 @@ function RoleHeroToggle({equipped,className,testId,onRenderedWorn}:{
     aria-label={court?(ru?'Показать портрет':'Show portrait'):(ru?'Посмотреть экипировку на корте':'Court view: your equipment on court')}
     onClick={()=>setCourt(v=>!v)} style={{padding:0,border:0,background:'transparent',display:'block',position:'relative',minWidth:44,minHeight:44,height:'100%',maxWidth:'100%'}}>
     {court?<RoleShowcaseHero {...{equipped,className,testId,onRenderedWorn}} />:
-      <HeroLayers key={urlsKey} {...{spec,pose:'showcase',urlsKey,className,testId,onRenderedWorn}} />}
+      <HeroLayers key={urlsKey+JSON.stringify(spec.appearance)} {...{spec,pose:'showcase',urlsKey,className,testId,onRenderedWorn}} />}
     <span aria-hidden="true" style={{position:'absolute',bottom:1,left:'50%',transform:'translateX(-50%)',whiteSpace:'nowrap',
       background:'#14242e',color:'#f4e6c9',borderRadius:5,padding:'3px 5px',fontSize:10,lineHeight:'13px'}}>
       {court?(ru?'Портрет':'Portrait'):(ru?'На корте':'Court view')} ↗
@@ -227,7 +232,7 @@ export function WaveX3AthleteHero({
   const spec = pose === 'showcase' ? resolveShowcaseLayerUrls(equipped) : resolveHomeLayerUrls(equipped);
   const urlsKey = (asleep && pose === 'home' ? ['/assets/wave-x3/alex/alex-home-asleep.webp', ...spec.urls.slice(1)] : spec.urls).join('|');
   // A kit change must retire the old canvas even if the replacement cannot load.
-  return <HeroLayers key={urlsKey} {...{ spec, pose, urlsKey, className, testId, onRenderedWorn }} />;
+  return <HeroLayers key={urlsKey+JSON.stringify(spec.appearance)} {...{ spec, pose, urlsKey, className, testId, onRenderedWorn }} />;
 }
 
 function HeroLayers({ spec, pose, urlsKey, className, testId, onRenderedWorn }: {
@@ -242,7 +247,7 @@ function HeroLayers({ spec, pose, urlsKey, className, testId, onRenderedWorn }: 
   const [failed, setFailed] = useState(false);
   const onRendered=useRef(onRenderedWorn);onRendered.current=onRenderedWorn;
   const [ready,setReady]=useState(false);
-  const look=useHeroLook(),lookKey=lookId(look);
+  const look=useHeroLook(),lookKey=lookId(look),appearanceKey=JSON.stringify(spec.appearance);
 
   useEffect(() => {
     let cancelled = false;
@@ -259,8 +264,17 @@ function HeroLayers({ spec, pose, urlsKey, className, testId, onRenderedWorn }: 
         if (!ctx) { setFailed(true); return; }
         ctx.clearRect(0, 0, w, h);
         ctx.imageSmoothingEnabled = false;
-        for (const layer of images) {
-          ctx.drawImage(layer, 0, 0, w, h);
+        const urls=urlsKey.split('|');
+        for (const [i,layer] of images.entries()) {
+          const url=urls[i]??'',item=url.includes('-jersey-')?spec.appearance.jersey:url.includes('-shorts-')?spec.appearance.shorts:
+            url.includes('-shoes-')?spec.appearance.shoes:url.includes('-wrist-')?spec.appearance.wristband:url.includes('-grip-')?spec.appearance.overgrip:undefined;
+          if(!item){ctx.drawImage(layer,0,0,w,h);continue;}
+          const prepared=document.createElement('canvas');prepared.width=w;prepared.height=h;
+          const pixels=prepared.getContext('2d',{willReadFrequently:true});
+          if(!pixels){ctx.drawImage(layer,0,0,w,h);continue;}
+          pixels.drawImage(layer,0,0,w,h);const frame=pixels.getImageData(0,0,w,h);
+          recolorAppearanceLayer(frame.data,item,url.includes('-shoes-'));pixels.putImageData(frame,0,0);
+          ctx.drawImage(prepared,0,0,w,h);
         }
         setReady(true);onRendered.current?.(spec.worn);
       })
@@ -271,7 +285,9 @@ function HeroLayers({ spec, pose, urlsKey, className, testId, onRenderedWorn }: 
     return () => {
       cancelled = true;
     };
-  }, [pose, urlsKey, lookKey]);
+    // Exact serialized recipe is stable across renders.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pose, urlsKey, lookKey, appearanceKey]);
 
   if (failed) return (
     <HeroFace alt="Alex" data-testid={testId} data-fallback="portrait"

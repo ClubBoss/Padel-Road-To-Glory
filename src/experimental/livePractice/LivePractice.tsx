@@ -2014,6 +2014,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       if(loaded.worn?.shorts)courtCanvas.dataset.shortsTier=loaded.worn.shorts;else delete courtCanvas.dataset.shortsTier;
       if(loaded.worn?.shoes)courtCanvas.dataset.shoesTier=loaded.worn.shoes;else delete courtCanvas.dataset.shoesTier;
       if(loaded.modelRacketArt)courtCanvas.dataset.racketModelArt=loaded.modelRacketArt.model;else delete courtCanvas.dataset.racketModelArt;
+      if(loaded.appearance)courtCanvas.dataset.appearanceKit=JSON.stringify(Object.fromEntries(Object.entries(loaded.appearance).filter(([,v])=>v).map(([k,v])=>[k,v!.id])));else delete courtCanvas.dataset.appearanceKit;
       update({ phase: 'ready' });
       raf = requestAnimationFrame(render);
       if (personalWarmup) controls.current?.start(sportingPractice ? loadedSetup?.sportingWarmupInitialFeed ?? 'reach' : 'reach');

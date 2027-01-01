@@ -1,3 +1,4 @@
+import { equipmentAppearance } from '../integratedMatch/equipmentAppearance';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ArchiveLoadout } from '../bplus/archive';
 import { useHeroLook } from '../heroLook/HeroFace';
@@ -34,20 +35,21 @@ const luminance = (data: Uint8ClampedArray, i: number) => .299 * data[i]! + .587
 export function recolorExercise(data: Uint8ClampedArray, register: Uint8ClampedArray,
   look: ReturnType<typeof useHeroLook>, kit: ReturnType<typeof mapNativeArchiveToEquipmentLoadout>, tiers: WornTiers = wornTiers(kit)) {
   if (data.length !== register.length) throw Error('Exercise mask dimensions');
+  const appearance=equipmentAppearance(kit);
   const parts = new Uint8Array(data.length / 4), worn = new Uint8ClampedArray(data.length);
   for (let p = 0; p < data.length; p += 4) {
     const label = register[p]!;
     if (label === 1 || label === 2) parts[p / 4] = label;
     if (label >= 4 && label <= 6) { worn[p + label - 4] = 255; worn[p+3] = 255; }
-    const rgb = label === 3 && tiers.jersey ? JERSEY_RGB[tiers.jersey]
-      : label === 7 && (kit.wristband === 'amber' || kit.wristband === 'teal') ? wristColor[kit.wristband] : undefined;
+    const rgb = label === 3 && tiers.jersey ? appearance.jersey?.body??JERSEY_RGB[tiers.jersey]
+      : label === 7 && (kit.wristband === 'amber' || kit.wristband === 'teal') ? appearance.wristband?.body??wristColor[kit.wristband] : undefined;
     if (rgb) {
       const gain = Math.max(.22, Math.min(1.25, luminance(data,p)/(label === 3 ? 112 : 64)));
       for(let c=0;c<3;c++) data[p+c] = Math.min(255,Math.round(rgb[c]! * gain));
     }
   }
   paintLook(data, parts, look);
-  applyWornPixels(data,worn,tiers);
+  applyWornPixels(data,worn,tiers,appearance);
 }
 /** Two rope positions per jump, with the curve emerging from each painted handle.
  * Draw under the body to keep the hand occlusion; the rope stays clear of the feet. */

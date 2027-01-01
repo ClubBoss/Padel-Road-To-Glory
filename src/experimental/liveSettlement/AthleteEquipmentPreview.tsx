@@ -136,7 +136,7 @@ export function AthleteEquipmentPreview({
     return total;
   })();
   const lang = ru ? 'ru' : 'en';
-  const kitKey = `${equipment.racket}|${equipment.jersey}|${equipment.overgrip}|${equipment.wristband}|${equipment.shorts}|${equipment.shoes}|${equipment.rawNative?.racket}`;
+  const kitKey = `${equipment.racket}|${equipment.jersey}|${equipment.overgrip}|${equipment.wristband}|${equipment.shorts}|${equipment.shoes}|${JSON.stringify(equipment.rawNative)}`;
 
   const coverage = buildEquipmentCoverageReport(equipment,loadedPack?.key===kitKey?loadedPack.pack.worn??{}:{});
 
@@ -218,8 +218,9 @@ export function AthleteEquipmentPreview({
           const label = isStarter
             ? t('Starter', 'Базовый')
             : archiveModelName(t, rawId as ModelId, false);
-          const visual = slot.renderMode !== 'unsupported';
-          const swatch = VISUAL_SWATCH[slot.visualId] ?? '#52657a';
+          const appeared=loadedPack?.key===kitKey?loadedPack.pack.appearance?.[slot.channel]:undefined;
+          const visual = rawId.startsWith('r:')?Boolean(appeared):slot.renderMode !== 'unsupported';
+          const swatch = appeared?`rgb(${appeared.body.join(',')})`:VISUAL_SWATCH[slot.visualId] ?? '#52657a';
           return (
             <li key={slot.channel} className="dc-gear-chip" data-channel={slot.channel} data-visual-slot={visual}>
               <i className="dc-gear-swatch" style={{ background: visual ? swatch : 'transparent' }} aria-hidden="true" />

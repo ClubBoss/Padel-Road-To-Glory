@@ -448,7 +448,7 @@ export function buildEquipmentCoverageReport(loadout: EquipmentLoadout, rendered
       honestNote: !racketSupported
         ? 'Unknown racket ID — falling back to Northglass base sprite'
         : exactRacketMapped
-          ? 'Independent authored pixel-art racket geometry'
+          ? raw.racket?.startsWith('r:') ? 'Role-specific court silhouette and simplified model coloration; not the full item illustration' : 'Independent authored pixel-art racket geometry'
           : 'Higher-tier frame mapped to authored Graphite Pro carbon fallback',
     },
     {

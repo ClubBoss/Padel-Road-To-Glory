@@ -1,3 +1,5 @@
+import { itemAppearance, type ArtRgb } from './equipmentAppearance';
+import { rarityPoolModel } from '../bplus/rarityPool';
 import type { ModelId } from '../bplus/archive';
 import { ROLE_FACE, courtRole, type RacketShapeRole } from './racketRoleShape';
 import { unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
@@ -60,9 +62,10 @@ function inside(x:number,y:number,poly:readonly Point[]) {
 /** Small deterministic pixel raster, authored from polygons instead of
  * copying any reference image. The transparent prop retains the exact
  * registered width, height, hand pivot and sweet-spot projection. */
-export function racketArtPixels(model:CourtArtModel, anchor:Anchor, grip:OvergripVisualId, w=48,h=80) {
+export function racketArtPixels(model:CourtArtModel, anchor:Anchor, grip:OvergripVisualId, w=48,h=80,gripRgb?:ArtRgb) {
   const role=courtRole(model);
-  const data=new Uint8ClampedArray(w*h*4),colors=role==='drive'
+  const art=itemAppearance(model,'racket'),grade=rarityPoolModel(model)?.rarity;
+  const data=new Uint8ClampedArray(w*h*4),colors=art?{border:[22,32,38] as RGB,rim:art.accent,edge:[220,222,214] as RGB,face:art.body,accent:art.accent}:role==='drive'
     ? {border:[28,31,39],rim:[231,146,100],edge:[255,224,163],face:[97,53,66],accent:[255,222,161]} as const
     : role==='precision' ? {border:[20,35,42],rim:[105,196,181],edge:[207,249,216],face:[33,72,84],accent:[208,241,204]} as const
     : COLORS[model==='4:racket:common'?'4:racket:common':'4:racket:epic'];
@@ -75,7 +78,7 @@ export function racketArtPixels(model:CourtArtModel, anchor:Anchor, grip:Overgri
     let color:RGB|undefined;
     if(inside(u,q,SHAFT)) {
       color=colors.border;
-      if(q<.27&&q>-.075&&Math.abs(u)<.065)color=Math.floor(q*43)%2===0?GRIP[grip]:colors.border;
+      if(q<.27&&q>-.075&&Math.abs(u)<.065)color=Math.floor(q*43)%2===0?(gripRgb??GRIP[grip]):colors.border;
       if(q>=.27&&q<.65&&Math.abs(u)<.04)color=colors.rim;
     }
     if(inside(u,q,outer))color=colors.border;
@@ -86,6 +89,11 @@ export function racketArtPixels(model:CourtArtModel, anchor:Anchor, grip:Overgri
       const a=Math.round(u/.12),b=Math.round((q-1)/.12);
       if(Math.abs(a)<=2&&Math.abs(b)<=2&&Math.hypot(u-a*.12,q-1-b*.12)<.025)color=[15,16,26];
       // Distinct small golden unbranded center inlay; the Epic carries twin diagonals.
+      if(art&&grade){
+        const richer=grade==='epic'||grade==='mythic'||grade==='legendary'||grade==='ultra';
+        if(role==='drive'&&Math.abs(q-1-u*.65)<.055||role==='precision'&&Math.abs(Math.hypot(u,q-1)-.18)<.03||role==='allround'&&Math.abs(q-1+u*.58)<.05)color=colors.accent;
+        if(richer&&Math.abs(q-1+u*.7)<.03&&Math.abs(u)<.25)color=colors.accent;
+      }
       if(model==='4:racket:common'&&Math.abs(u)+Math.abs(q-1)<.085)color=colors.accent;
       if(model==='4:racket:epic'&&Math.abs(q-1-u*.65)<.035&&Math.abs(u)<.16)color=colors.accent;
     }
@@ -93,12 +101,12 @@ export function racketArtPixels(model:CourtArtModel, anchor:Anchor, grip:Overgri
   }
   return data;
 }
-function authoredProp(base:ProcessedSprite,model:CourtArtModel,grip:OvergripVisualId):ProcessedSprite {
+function authoredProp(base:ProcessedSprite,model:CourtArtModel,grip:OvergripVisualId,gripRgb?:ArtRgb):ProcessedSprite {
   const small=document.createElement('canvas');
   small.width=48;small.height=80;
   const smallCtx=small.getContext('2d')!;
   const pixels=smallCtx.createImageData(48,80);
-  pixels.data.set(racketArtPixels(model,base,grip));
+  pixels.data.set(racketArtPixels(model,base,grip,48,80,gripRgb));
   smallCtx.putImageData(pixels,0,0);
   const canvas=document.createElement('canvas');
   canvas.width=base.canvas.width;canvas.height=base.canvas.height;
@@ -106,6 +114,6 @@ function authoredProp(base:ProcessedSprite,model:CourtArtModel,grip:OvergripVisu
   ctx.drawImage(small,0,0,canvas.width,canvas.height);
   return {...base,canvas};
 }
-export function authoredModelRacket(base:ProcessedRacketSet,model:CourtArtModel,grip:OvergripVisualId):ProcessedRacketSet {
-  return {upright:authoredProp(base.upright,model,grip),angled:authoredProp(base.angled,model,grip)};
+export function authoredModelRacket(base:ProcessedRacketSet,model:CourtArtModel,grip:OvergripVisualId,gripRgb?:ArtRgb):ProcessedRacketSet {
+  return {upright:authoredProp(base.upright,model,grip,gripRgb),angled:authoredProp(base.angled,model,grip,gripRgb)};
 }
