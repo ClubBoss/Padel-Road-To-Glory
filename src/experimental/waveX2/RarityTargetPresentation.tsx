@@ -2,6 +2,7 @@ import type { ArchiveCase } from '../bplus/archive';
 import { rarityPoolModel } from '../bplus/rarityPool';
 import { RARITY_TARGET_THRESHOLDS } from '../bplus/rarityTarget';
 import './rarityKitRoom.css';
+import './raritySurface.css';
 
 const capital=(s:string)=>s[0]!.toUpperCase()+s.slice(1);
 const label=(id:string)=>{const m=rarityPoolModel(id);return m?capital(m.role)+' '+capital(m.slot):'Favorite gear';};

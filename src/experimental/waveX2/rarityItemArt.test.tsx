@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
-import { rarityPoolModel, rarityPoolModels } from '../bplus/rarityPool';
+import { RARITY_POOL_ORDER, rarityPoolModel, rarityPoolModels } from '../bplus/rarityPool';
 import { ARCHIVE_SLOTS, type ModelId } from '../bplus/archive';
 import { ACCEPTED_RARITY_ART, RARITY_ART_ROOT, rarityItemArt } from './rarityItemArt';
 import { CollectionItemArt } from './CollectionItemIdentity';
@@ -38,5 +38,14 @@ it('uses the exact same original picture and programmatic rarity frame in item/r
  for(const id of ['r:racket:ultra:drive','r:shoes:legendary:stability','r:shoes:legendary:tempo'] as const){
   const html=renderToStaticMarkup(<CollectionItemArt id={id}/>);
   expect(html).toContain(`src="${rarityItemArt(id)}"`);expect(html).toContain(`data-rarity="${rarityPoolModel(id)!.rarity}"`);
+ }
+});
+
+it('binds the shared rarity surface to each of the six actual model grades, not the picture',()=>{
+ for(const rarity of RARITY_POOL_ORDER){
+  const id=`r:racket:${rarity}:precision` as const;
+  const html=renderToStaticMarkup(<CollectionItemArt id={id}/>);
+  expect(html).toContain('rk-receipt-art');expect(html).toContain(`data-rarity="${rarity}"`);
+  expect(html).toContain(`src="${rarityItemArt(id)}"`);
  }
 });
