@@ -75,8 +75,8 @@ import { configOf, incCurve, validInc } from '../incrementalV02/state';
 import { inc2CareerDb, inc2Carry, inc2EcoV2Enabled, inc2Enabled, inc2Ladder } from '../incrementalV02/flag';
 import { talent3Carry, talent3Enabled } from '../talentV03/flag';
 import { RIVAL_IDENTITY_DB_SUFFIX, rivalIdentityTest } from '../careerWorld/rivalIdentity';
-import { forfeitEnds } from './ratedSave';
-import { RATING_TEST_DB_SUFFIX, RATING_TEST_MARK, ratingTest } from '../careerWorld/ratingTest';
+import { forfeitEnds, forfeitMeter } from './ratedSave';
+import { RATING_TEST_DB_SUFFIX, RATING_TEST_MARK, ratingTestRoute } from '../careerWorld/ratingTest';
 import { ForfeitConfirm, ForfeitResult, RatingProvider, type ForfeitAsk, type ForfeitDone, type RatingView } from '../careerWorld/ratingView';
 
 // Wave X.2 is opt-in (?ux=wave-x2): load it on demand so the default and Wave X.1 routes keep their bundle size.
@@ -130,7 +130,7 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
     return <main role="alert">Invalid isolated Arena tournament TEST. No save was opened.</main>;
   if(q.has('rarityPoolTest') && (!RELEASE||!(exact('rarityPoolTest','1')||exact('rarityPoolTest','2')||exact('rarityPoolTest','3')||exact('rarityPoolTest','4')||exact('rarityPoolTest','5')||exact('rarityPoolTest','6')||exact('rarityPoolTest','7'))||!['localhost','127.0.0.1','[::1]'].includes(location.hostname)||q.has('career')||q.has('returnStreakTest')||q.has('rivalIdentityTest')))
     return <main role="alert">Invalid isolated rarity TEST. No save was opened.</main>;
-  if(q.has(RATING_TEST_MARK) && (!RELEASE||!ratingTest(q)||q.has(ARENA_WIN_TOUR_TEST_PARAM)||!['localhost','127.0.0.1','[::1]'].includes(location.hostname)||q.has('career')||q.has('returnStreakTest')||q.has('rivalIdentityTest')||q.has('rarityPoolTest')))
+  if(q.has(RATING_TEST_MARK) && (!RELEASE||!ratingTestRoute(q)))
     return <main role="alert">Invalid isolated rating TEST. No save was opened.</main>;
   if ((q.has('club4ChangeoverV1')&&(!unified||!exact('club4ChangeoverV1','1'))) || (q.has('unifiedPremiumTestV1')&&(!unified||!playtest||!unifiedAlphaEnabled(location.pathname,location.hostname,q)||!premiumSport4Enabled(q)||!longTermEnabled(q))) ||
       (!unified && ((q.has('worldDraw1')&&q.has('rarityOverlapV1')) || (q.has('careerReputation1')&&q.has('racketRolesV1')))))
@@ -272,7 +272,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   const [arenaWinTourTest]=useState(()=>RELEASE&&unifiedCareerWorldV1===1&&!livingHome&&!streakTest&&!rivalTest&&arenaWinTourTestRoute());
   const [rarityPoolTest]=useState(()=>{const flag=new URLSearchParams(location.search).get('rarityPoolTest');return RELEASE&&unifiedCareerWorldV1===1&&!livingHome&&!streakTest&&!rivalTest?(flag==='7'?7 as const:flag==='6'?6 as const:flag==='5'?5 as const:flag==='4'?4 as const:flag==='3'?3 as const:flag==='2'?2 as const:flag==='1'?1 as const:undefined):undefined;});
   /** Unified rating TEST: a new career with one earned rating under the W61 win-only tournament law, in its own storage. */
-  const [ratedTest]=useState(()=>RELEASE && unifiedCareerWorldV1===1 && !livingHome && !streakTest && !rivalTest && !rarityPoolTest && !arenaWinTourTest && ratingTest());
+  const [ratedTest]=useState(()=>RELEASE && unifiedCareerWorldV1===1 && !livingHome && !streakTest && !rivalTest && !rarityPoolTest && !arenaWinTourTest && ratingTestRoute());
   const winTourLaw=arenaWinTourTest||ratedTest;
   const db=controlDb+(worldDrawV1?'_world_draw_test_v1':'')+(rarityOverlapV1?'_rarity_overlap_test_v1':'')+(racketRolesV1?'_racket_roles_test_v1':'')+(regionalRotationV1?'_regional_roster_rotation_test_v1':'')+(manualServiceCareer===6?'_sporting_choice_test_v1':manualServiceCareer===5?'_manual_catalogue_career_test_v1':manualServiceCareer===4?'_manual_glass_career_test_v1':manualServiceCareer===3?'_service_rules_career_test_v3':manualServiceCareer===2?'_service_fence_career_test_v2':manualServiceCareer?'_manual_service_career_test_v1':'')+(careerReputation?CAREER_REPUTATION_DB_SUFFIX:'')+(unifiedPremiumTestV1?'_unified_premium_test_v1':'')+(club4ChangeoverV1?'_club4_changeover_test_v1':'')+(careerWorld?CAREER_WORLD_DB_SUFFIX:'')+(unifiedCareerWorldV1?'_single_drill_v1':'')+(livingHome?LIVING_HOME_DB_SUFFIX:'')+(streakTest?RETURN_STREAK_DB_SUFFIX:'')+(rivalTest?RIVAL_IDENTITY_DB_SUFFIX:'')+(rarityPoolTest===7?RARITY_POOL_HIGH_COURT_DB_SUFFIX:rarityPoolTest===6?RARITY_POOL_SMOOTH_DB_SUFFIX:rarityPoolTest===5?RARITY_POOL_FOUR_AXES_DB_SUFFIX:rarityPoolTest===4?RARITY_POOL_INTEGER_DB_SUFFIX:rarityPoolTest===3?RARITY_POOL_TARGET_DB_SUFFIX:rarityPoolTest===2?RARITY_POOL_108_DB_SUFFIX:rarityPoolTest===1?RARITY_POOL_DB_SUFFIX:'')+(arenaWinTourTest?ARENA_WIN_TOUR_TEST_DB_SUFFIX:'')+(ratedTest?RATING_TEST_DB_SUFFIX:'');
   const receiptKey = db + ':pending-receipt';
@@ -555,17 +555,17 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
 
   const [forfeitAsk, setForfeitAsk] = useState<ForfeitAsk>();
   const [forfeited, setForfeited] = useState<ForfeitDone>();
-  async function forfeit(reservation: number) {
+  async function forfeit({ reservation, setup }: ForfeitAsk) {
     const current = latest.current?.save, open = current?.ratingV1?.open;
-    if (!current || !open || open.reservation !== reservation) { setForfeitAsk(undefined); return; }
-    const run = forfeitEnds(current);
-    const done = await change({ type: 'rated-forfeit', reservation });
+    if (!current || !open || open.reservation !== reservation || open.setup !== setup) { setForfeitAsk(undefined); return; }
+    const run = forfeitEnds(current), title = forfeitMeter(current);
+    const done = await change({ type: 'rated-forfeit', reservation, setup });
     setForfeitAsk(undefined);
     const entry = latest.current?.save.ratingV1?.log.at(-1);
     if (!done || entry?.t !== 'forfeit') return;
     rememberReceipt(receiptKey);
     setReward(false);
-    setForfeited({ rating: entry.rating, change: entry.change, rival: entry.rival, run });
+    setForfeited({ rating: entry.rating, change: entry.change, rival: entry.rival, run, title });
   }
 
   function leaveCourt() {
@@ -905,7 +905,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
 
   const ratingView: RatingView | undefined = save.ratingV1 ? { ledger: save.ratingV1, disabled: busy, askForfeit: () => {
     const open = latest.current?.save.ratingV1?.open;
-    if (open) setForfeitAsk({ reservation: open.reservation });
+    if (open) setForfeitAsk({ reservation: open.reservation, setup: open.setup });
   } } : undefined;
 
   if (waveX) {
@@ -924,7 +924,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
     } : undefined;
     if (ux === 'wave-x2' || ux === 'wave-x3') {
       return <RatingProvider value={ratingView}>
-        {forfeitAsk && save.ratingV1 && <ForfeitConfirm ledger={save.ratingV1} ends={forfeitEnds(save)} onKeep={() => setForfeitAsk(undefined)} onForfeit={() => forfeit(forfeitAsk.reservation)}/>}
+        {forfeitAsk && save.ratingV1 && <ForfeitConfirm ledger={save.ratingV1} ends={forfeitEnds(save)} title={forfeitMeter(save)} onKeep={() => setForfeitAsk(undefined)} onForfeit={() => forfeit(forfeitAsk)}/>}
         {forfeited && <ForfeitResult done={forfeited} onClose={() => setForfeited(undefined)}/>}
         <LongTermProvider value={longTermView}><CollectionMasteryProvider value={collectionMastery?{variant:collectionMastery,identity:save.identity,record:earnedRecord(save.identity,save.rankedCupV1)}:undefined}><Suspense fallback={RELEASE ? <Boot /> : living ? <main className={frame}><p role="status">{t('Opening your career…', 'Открываем карьеру…')}</p></main> : null}>
         {liveChangeover && !integratedRpgV1 && <aside role="note" className="cgx-diagnostic-strip" data-testid="changeover-pilot-notice">

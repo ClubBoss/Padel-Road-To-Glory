@@ -792,6 +792,9 @@ function movedRating(s: DeltaState, e: Pick<DeltaEncounter, 'champion' | 'clubRe
   const points = Math.max(0, Math.min(CLUB_RATING.open, r.points + (won ? CLUB_RATING.win : -CLUB_RATING.loss)));
   return { ...r, points, open: r.open || points === CLUB_RATING.open };
 }
+/** The title meter after a set that was lost, by the same rule as at settlement. A forfeited set costs it exactly this. */
+export const lostSetMeter = (s: DeltaState, e: Pick<DeltaEncounter, 'champion' | 'clubRevisitV1' | 'worldCourtV1'>): DeltaState['clubRatingV1'] =>
+  s.clubRatingV1 ? movedRating(s, e, false, false) : undefined;
 export function canPlayChampion(s: DeltaState): boolean {
   return (s.localWins >= 2 && (!s.clubRatingV1 || s.clubRatingV1.open || s.cleared >= FRONTIERS.length) && titleReady(s)) || (s.sportResearch === 'durable-arena' && s.cleared === FRONTIERS.length);
 }

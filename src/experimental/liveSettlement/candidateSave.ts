@@ -1,6 +1,6 @@
 import { sportMasteryEnrolled, validSportMastery } from '../careerWorld/sportMastery';
 import { ratedKindOf, recordRatedMatch, type RatingV1 } from './ratingLedger';
-import { ratingHolds } from './ratedSave';
+import { ratingHolds, sinceLastSet } from './ratedSave';
 import { setupForHistoricalDigest } from './setupCompatibility';
 import { taskPPWorldValid } from "../careerWorld/taskPPTest";
 import { hasWholeCourtMark, isWholeCourt } from '../livePractice/wholeCourt';
@@ -335,7 +335,7 @@ export function settledLiveCup(save: CandidateSave): SettledCup | undefined {
   return result?.source === 'live' && result.receipt.seq === delta.matchSeq ? settledCups.get(result) : undefined;
 }
 
-function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: string,allowPaid:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,replayHistory=settledHistory,forfeitedRun=false): boolean {
+function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: string,allowPaid:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,replayHistory=settledHistory,ledger?:RatingV1): boolean {
   if(hasPartnerGrowthMark(result.record.setup)&&!allowPartnerGrowth)return false;
   if(hasRankedEventMark(result.record.setup)&&allowPaid!==5&&allowPaid!==6&&allowPaid!==7||hasRankedCupMark(result.record.setup)&&allowPaid!==6&&allowPaid!==7)return false;
   if(hasWorldCourtMark(result.record.setup)&&allowPaid!==7)return false;
@@ -356,7 +356,10 @@ function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: s
   // The day is the only thing a replay cannot know: the save says it, and either that day paid this win or nothing changed.
   const daily = delta.archive?.dailyWinsV1, granted = plain && daily ? grantDailyCase(before, plain, daily.day) : plain;
   const next = granted && digestOf(granted.archive?.dailyWinsV1 ?? null) === digestOf(daily ?? null) && granted.archive?.cases.some(c => c.kind === 'daily' && c.seq === granted.matchSeq) === delta.archive?.cases.some(c => c.kind === 'daily' && c.seq === granted.matchSeq) ? granted : plain;
-  if (plain && next && (digestOf(next.archive?.dailyWinsV1 ?? null) !== digestOf(daily ?? null) || digestOf(next.clubRatingV1 ?? null) !== digestOf(delta.clubRatingV1 ?? null) ||
+  // Only the rating TEST has a ledger, and only its confirmed forfeits may move these two after a settled set.
+  const left = next && ledger ? sinceLastSet(ledger, next, delta) : next || null;
+  if (next && !left) return false;
+  if (plain && next && (digestOf(next.archive?.dailyWinsV1 ?? null) !== digestOf(daily ?? null) || digestOf(left!.clubRatingV1 ?? null) !== digestOf(delta.clubRatingV1 ?? null) ||
     next.archive?.cases.some(c => c.kind === 'daily' && c.seq === next.matchSeq) !== delta.archive?.cases.some(c => c.kind === 'daily' && c.seq === next.matchSeq))) return false;
   if (next && deltaV2 && !beforeV2) {
     const prov = delta.athlete.economy.legacyProvenance;
@@ -371,7 +374,7 @@ function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: s
   }
   const valid = Boolean(next && Number.isSafeInteger(result.receipt?.reservation) && result.receipt.reservation >= 1 &&
     digestOf(makeReceipt(before, next, result.record, result.preparation, result.receipt.reservation)) === digestOf(result.receipt) &&
-    delta.matchSeq === next.matchSeq && delta.wins === next.wins && (delta.localWins === next.localWins || forfeitedRun && delta.localWins === 0) &&
+    delta.matchSeq === next.matchSeq && delta.wins === next.wins && delta.localWins === left!.localWins &&
     delta.cleared === next.cleared && delta.titles === next.titles && digestOf(delta.arenaMedals ?? null) === digestOf(next.arenaMedals ?? null) && delta.archive?.eligibility === next.archive?.eligibility &&
     (!hasEconomyPilotMark(delta.archive) || digestOf(delta.archive?.economyPilotHistory)===digestOf(next.archive?.economyPilotHistory)) &&
     // The journal can advance between matches without changing the settled sporting world.
@@ -738,11 +741,8 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
         (result.preparationRpg?.flatDrivePilotV1!==1 ||
          parsed.rpg?.flatDriveOrdinaryMatch!==flatDriveWitness(result.preparationRpg,result.record))) return null;
 
-    // A forfeited tour run resets the qualifying count without a match. Only the rating TEST writes that, and only to zero.
-    const forfeitedRun = (state: DeltaState) => allowRating === 1 && Array.isArray(parsed.ratingV1?.log) &&
-      (parsed.ratingV1.log as { t?: unknown; kind?: unknown; seq?: unknown }[]).some(e => e?.t === 'forfeit' && e.kind === 'tour' && e.seq === state.matchSeq + 1);
     const delta = result?.source === 'live'
-      ? deserializeDeltaWithExternalResult(parsed.delta, state => validLiveResult(result, state, parsed.identity,allowVisionLongTerm,allowPartnerGrowth&&markedPartner,replayHistory,forfeitedRun(state)),true)
+      ? deserializeDeltaWithExternalResult(parsed.delta, state => validLiveResult(result, state, parsed.identity,allowVisionLongTerm,allowPartnerGrowth&&markedPartner,replayHistory,allowRating===1?parsed.ratingV1:undefined),true)
       : deserializeLiveCandidateDelta(parsed.delta);
     const profileActive=allowEquipmentMastery && allowStaminaCareer && allowCrownMastery && (!allowA633Career || allowDevelopment===3);
     const archiveInPreparation = result?.source==='live'?markers.preparation?.archive:undefined;

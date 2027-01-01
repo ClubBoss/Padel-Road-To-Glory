@@ -1,3 +1,4 @@
+import { RATING_TEST_DB_SUFFIX, ratingTest } from './ratingTest';
 /** Owner-approved isolated law-wave experiment. Only release bootstrap can
  * expose this exact opt-in on a real loopback origin; no ordinary career opts in. */
 export const ARENA_WIN_TOUR_TEST_PARAM='arenaWinTourTest';
@@ -20,4 +21,4 @@ export function arenaWinTourPayloadMatches(raw:string,test:boolean):boolean {
   }catch{return false;}
 }
 
-export const mantelSeenKey=(id:string|number,test=arenaWinTourTestRoute())=>`padel.cm.mantel-seen.v2.${id}${test?ARENA_WIN_TOUR_TEST_DB_SUFFIX:''}`;
+export const mantelSeenKey=(id:string|number,test=arenaWinTourTestRoute(),rated=ratingTest())=>`padel.cm.mantel-seen.v2.${id}${test?ARENA_WIN_TOUR_TEST_DB_SUFFIX:rated?RATING_TEST_DB_SUFFIX:''}`;
