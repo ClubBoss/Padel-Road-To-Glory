@@ -1,3 +1,4 @@
+import { balanceThresholds } from './equipmentBalance';
 import type { ArchiveCase, ArchiveProgress, ModelId } from './archive';
 import type { DeltaState } from '../w19/deltaEngine';
 import { EQUIPMENT_MASTERY_THRESHOLDS, masteryCopies } from './equipmentMastery';
@@ -25,9 +26,10 @@ export function claimedMasteryCopies(p:ArchiveProgress):Map<ModelId,number> {
 }
 export function manualMergeProgress(p:ArchiveProgress,id:ModelId,visibleCases:readonly ArchiveCase[]=p.cases){
   const earned=earnedManualCopies(visibleCases).get(id)??0;
-  const claimed=claimedMasteryCopies(p).get(id)??0;
-  const level=(EQUIPMENT_MASTERY_THRESHOLDS.indexOf(claimed as 0|1|3|6|10)+1) as 1|2|3|4|5;
-  const target=EQUIPMENT_MASTERY_THRESHOLDS[Math.min(4,level)]!;
+  const encoded=claimedMasteryCopies(p).get(id)??0;
+  const level=(EQUIPMENT_MASTERY_THRESHOLDS.indexOf(encoded as 0|1|3|6|10)+1) as 1|2|3|4|5;
+  const thresholds=p.equipmentBalanceV1===1?balanceThresholds(id):EQUIPMENT_MASTERY_THRESHOLDS;
+  const claimed=thresholds[level-1]!,target=thresholds[Math.min(4,level)]!;
   const next=target-claimed, copies=Math.max(0,earned-claimed), surplus=Math.max(0,earned-target);
   return {level,copies,earned,claimed,target,next,surplus,ready:Boolean(p.manualMergeV1&&p.owned.includes(id)&&level<5&&earned>=target)};
 }
@@ -71,7 +73,7 @@ export function validManualMerge(s:DeltaState):boolean {
       !Number.isSafeInteger(c.revision)||c.revision<=prevRevision||c.revision>p.revision)return false;
     const before=p.cases.slice(0,c.caseCount);
     if(before.some(entry=>entry.seq>c.matchSeq)||c.revision<c.matchSeq+before.filter(e=>e.kind!=='earned'&&e.kind!=='daily').length+(++claimedCount)||
-       (earnedManualCopies(before).get(c.id)??0)<EQUIPMENT_MASTERY_THRESHOLDS[c.level-1]!)return false;
+       (earnedManualCopies(before).get(c.id)??0)<(p.equipmentBalanceV1===1?balanceThresholds(c.id):EQUIPMENT_MASTERY_THRESHOLDS)[c.level-1]!)return false;
     levels.set(c.id,c.level);prevCases=c.caseCount;prevMatch=c.matchSeq;prevRevision=c.revision;
   }
   return p.revision>=s.matchSeq+p.cases.filter(c=>c.kind!=='earned'&&c.kind!=='daily').length+m.claims.length;

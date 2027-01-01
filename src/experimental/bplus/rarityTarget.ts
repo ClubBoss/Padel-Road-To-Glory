@@ -36,11 +36,11 @@ export function selectRarityTarget(s:DeltaState,id:ModelId|null,revision:number)
 }
 /** An extra copy is a distinct receipt, not a second draw: it cannot reset Legendary pity.
  * Maxed means actually manually claimed level V before this case, not hidden stock. */
-export function rarityTargetReceipt(p:ArchiveProgress,draw:ArchiveCase['draws'][number]):RarityTargetReceipt|undefined{
+export function rarityTargetReceipt(p:ArchiveProgress,draw:ArchiveCase['draws'][number],draws:ArchiveCase['draws']=[draw]):RarityTargetReceipt|undefined{
  if((p.rarityPoolV1!==3&&p.rarityPoolV1!==4&&p.rarityPoolV1!==5&&(p.rarityPoolV1!==6&&p.rarityPoolV1!==7)))return;
  const id=p.rarityTargetV1?.target,info=id?rarityTargetInfo(p,id):undefined;
  if(!id||!info||info.maxed)return;
- if(draw.id===id&&draw.duplicate)return {id,steps:0,progress:0,reward:false};
+ if((p.equipmentBalanceV1===1?draws:[draw]).some(d=>d.id===id&&d.duplicate))return {id,steps:0,progress:0,reward:false};
  const steps=draw.duplicate&&manualMergeProgress(p,draw.id).level===5?2:1;
  const total=info.progress+steps,reward=total>=info.required;
  return {id,steps,progress:reward?0:total,reward};

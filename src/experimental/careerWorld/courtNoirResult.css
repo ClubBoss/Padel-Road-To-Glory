@@ -660,3 +660,19 @@
 .x2.x2.x2.x2[data-court-noir] .cw-case[data-court-noir-reveal][data-page=summary][data-v7-single-prize] .alpha-item-frame {
   width: min(48vw, 27svh, 205px); height: min(48vw, 27svh, 205px);
 }
+
+/* Isolated earned multi-item bag: all prizes fit one mobile summary without
+   shrinking the individual reveal or changing the ordinary case. */
+.x2[data-court-noir] .cw-case[data-balance-bag][data-page=summary] .cw-case-items[data-many] { grid-template-columns: 1fr; gap: 8px; }
+.x2[data-court-noir] .cw-case[data-balance-bag][data-page=summary] .cw-case-items[data-many] > li {
+  grid-template-columns: 62px minmax(0,1fr) 72px; grid-template-rows: auto auto auto;
+  align-items: center; justify-items: start; gap: 3px 8px; text-align: left; padding: 8px 0; border-bottom: 1px solid var(--cn-line);
+}
+.x2[data-court-noir] .cw-case[data-balance-bag][data-page=summary] .cw-case-items[data-many] .cw-reveal-item { grid-column: 1; grid-row: 1/4; width:62px; min-height:62px; }
+.x2.x2.x2.x2[data-court-noir] .cw-case[data-balance-bag][data-page=summary] .cw-case-items[data-many] .alpha-item-frame { width:62px; height:62px; border-radius:10px; box-shadow:none; }
+.x2[data-court-noir] .cw-case[data-balance-bag][data-page=summary] .cw-prize-rarity { grid-column: 2; grid-row: 1; padding:2px 7px; font-size:11px; }
+.x2[data-court-noir] .cw-case[data-balance-bag][data-page=summary] .cw-reveal-status { grid-column:3; grid-row:1; font-size:10px; text-align:center; justify-self:center; white-space:nowrap; }
+.x2[data-court-noir] .cw-case[data-balance-bag][data-page=summary] .cw-case-items[data-many] > li > strong { grid-column:2; grid-row:2; font-size:17px; }
+.x2.x2[data-court-noir] .cw-case[data-balance-bag][data-page=summary] .cw-case-items[data-many] > li > .cw-reveal-delta { grid-column:2; grid-row:3; border:0; background:none; padding:0; font-size:12px; justify-content:start; }
+.x2[data-court-noir] .cw-case[data-balance-bag][data-page=summary] .cw-case-items[data-many] > li > button { grid-column:3; grid-row:2/4; min-height:44px; width:72px; padding-inline:4px; }
+.x2[data-court-noir] .cw-case[data-balance-bag][data-page=summary] .cw-merge-prize { grid-column:2/4; grid-row:3; margin-top:0; width:100%; }

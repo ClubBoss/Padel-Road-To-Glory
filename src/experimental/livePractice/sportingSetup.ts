@@ -9,7 +9,7 @@ import type {WorldCourtProfileV1} from '../longTerm/worldCourtProfile';
 import {validRankedCupShape,type RankedCupMark} from '../longTerm/rankedCupMark';
 import {validRankedMatchShape,type RankedEventMark} from '../longTerm/rankedEventMark';
 import {validPrimeRecovery} from '../longTerm/primeEndurance';
-import { integerPoolPointsV7,rawKitPointsV7 } from '../bplus/integerRarityPoolV7';
+import { integerPoolPointsV7,rawKitPointsV7,rawKitPointsBalance } from '../bplus/integerRarityPoolV7';
 import { integerPoolPointsV6,rawKitPointsV6 } from '../bplus/integerRarityPoolV6';
 import { integerPoolEndurancePoints,integerPoolPointsV5 } from '../bplus/integerRarityPoolV5';
 import { rarityPoolModel } from '../bplus/rarityPool';
@@ -109,6 +109,7 @@ export interface SportingSetup {
   readonly gearEnduranceV2?:number;
   /** Physical execution law v7, old profiles/records have no such mark. */
   readonly highCourtV1?:1;
+  readonly equipmentBalanceV1?:1;
   readonly unifiedKitV1?: readonly { readonly id: ModelId; readonly level: 1|2|3|4|5 }[];
   readonly techniqueLoadoutV1?: TechniqueLoadoutV1;
   readonly heroMasteryV1?: HeroMasteryV1;
@@ -250,8 +251,9 @@ function validThirdPairSetup(setup:SportingSetup){
 }
 export const validStaminaCareerSetup = (setup: SportingSetup, scale: ScaleId): boolean =>
   validThirdPairSetup(setup) &&
+  (!Object.hasOwn(setup,'equipmentBalanceV1')||(setup.equipmentBalanceV1===1&&setup.highCourtV1===1)) &&
   (!Object.hasOwn(setup,'highCourtV1') || (setup.highCourtV1===1&&Object.hasOwn(setup,'gearEnduranceV2')&&!Object.hasOwn(setup,'gearEnduranceV1')&&isCourtLaw(setup.courtLawV1)&&setup.primeSportV1===3&&setup.staminaCareerV1===1&&setup.shotSkillV1===1&&validKitLaw(setup.kitLawV1))) &&
-  (!Object.hasOwn(setup,'gearEnduranceV2') || (!Object.hasOwn(setup,'gearEnduranceV1')&&setup.staminaCareerV1===1&&setup.rarityOverlapV1===1&&scale===CONVERGENCE_SCALE&&Array.isArray(setup.unifiedKitV1)&&setup.unifiedKitV1.every(item=>item&&typeof item.id==='string'&&!!(setup.highCourtV1===1?integerPoolPointsV7:integerPoolPointsV6)(item.id,item.level))&&validKitLaw(setup.kitLawV1)&&compatibleSmoothKitPoints(setup.kitLawV1.points,kitPoints(setup.unifiedKitV1.map(item=>({...item,...(setup.highCourtV1===1?{integerV7:1 as const}:{integerV6:1 as const})}))))&&Number.isInteger(setup.gearEnduranceV2)&&setup.gearEnduranceV2===(setup.highCourtV1===1?rawKitPointsV7:rawKitPointsV6)(setup.unifiedKitV1).endurance)) &&
+  (!Object.hasOwn(setup,'gearEnduranceV2') || (!Object.hasOwn(setup,'gearEnduranceV1')&&setup.staminaCareerV1===1&&setup.rarityOverlapV1===1&&scale===CONVERGENCE_SCALE&&Array.isArray(setup.unifiedKitV1)&&setup.unifiedKitV1.every(item=>item&&typeof item.id==='string'&&!!(setup.highCourtV1===1?integerPoolPointsV7:integerPoolPointsV6)(item.id,item.level))&&validKitLaw(setup.kitLawV1)&&compatibleSmoothKitPoints(setup.kitLawV1.points,kitPoints(setup.unifiedKitV1.map(item=>({...item,...(setup.equipmentBalanceV1===1?{balanceV1:1 as const}:{}),...(setup.highCourtV1===1?{integerV7:1 as const}:{integerV6:1 as const})}))))&&Number.isInteger(setup.gearEnduranceV2)&&setup.gearEnduranceV2===(setup.equipmentBalanceV1===1?rawKitPointsBalance:setup.highCourtV1===1?rawKitPointsV7:rawKitPointsV6)(setup.unifiedKitV1).endurance)) &&
   (!Object.hasOwn(setup,'gearEnduranceV1') || (setup.staminaCareerV1===1&&setup.rarityOverlapV1===1&&scale===CONVERGENCE_SCALE&&Array.isArray(setup.unifiedKitV1)&&setup.unifiedKitV1.every(item=>item&&typeof item.id==='string'&&!!integerPoolPointsV5(item.id,item.level))&&validKitLaw(setup.kitLawV1)&&canonicalJson(setup.kitLawV1.points)===canonicalJson(kitPoints(setup.unifiedKitV1.map(item=>({...item,integerV5:1 as const}))))&&Number.isInteger(setup.gearEnduranceV1)&&setup.gearEnduranceV1===integerPoolEndurancePoints(setup.unifiedKitV1))) &&
   (!Object.hasOwn(setup,'manualServiceCareerV1') || isManualServiceCareerSetup(setup) && setup.unifiedAlphaV1===1 && hasTechniqueLoadoutV1(setup) && scale===CONVERGENCE_SCALE) &&
   validFrozenPartnerGrowth(setup) &&

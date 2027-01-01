@@ -1,4 +1,4 @@
-import { RARITY_POOL_DB_SUFFIX,RARITY_POOL_108_DB_SUFFIX,RARITY_POOL_TARGET_DB_SUFFIX,RARITY_POOL_INTEGER_DB_SUFFIX,RARITY_POOL_FOUR_AXES_DB_SUFFIX,RARITY_POOL_SMOOTH_DB_SUFFIX,RARITY_POOL_HIGH_COURT_DB_SUFFIX } from '../bplus/rarityPool';
+import { EQUIPMENT_BALANCE_DB_SUFFIX,RARITY_POOL_DB_SUFFIX,RARITY_POOL_108_DB_SUFFIX,RARITY_POOL_TARGET_DB_SUFFIX,RARITY_POOL_INTEGER_DB_SUFFIX,RARITY_POOL_FOUR_AXES_DB_SUFFIX,RARITY_POOL_SMOOTH_DB_SUFFIX,RARITY_POOL_HIGH_COURT_DB_SUFFIX } from '../bplus/rarityPool';
 import { RETURN_STREAK_DB_SUFFIX } from '../careerWorld/returnStreak';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
 import { heroLookKey } from '../heroLook/heroLook';
@@ -21,15 +21,16 @@ const RARITY_KIND_V7='padel-rarity-test-career-v7';
 const RARITY_KIND_V6='padel-rarity-test-career-v6';
 const RARITY_KIND_V5='padel-rarity-test-career-v5';
 const RARITY_KIND_V4='padel-rarity-test-career-v4';
-const isRarity=(db:string)=>db.endsWith(RARITY_POOL_HIGH_COURT_DB_SUFFIX)?7:db.endsWith(RARITY_POOL_SMOOTH_DB_SUFFIX)?6:db.endsWith(RARITY_POOL_FOUR_AXES_DB_SUFFIX)?5:db.endsWith(RARITY_POOL_INTEGER_DB_SUFFIX)?4:db.endsWith(RARITY_POOL_TARGET_DB_SUFFIX)?3:db.endsWith(RARITY_POOL_108_DB_SUFFIX)?2:db.endsWith(RARITY_POOL_DB_SUFFIX)?1:0;
+const BALANCE_KIND='padel-equipment-balance-test-career-v1';
+const isRarity=(db:string)=>db.endsWith(EQUIPMENT_BALANCE_DB_SUFFIX)?8:db.endsWith(RARITY_POOL_HIGH_COURT_DB_SUFFIX)?7:db.endsWith(RARITY_POOL_SMOOTH_DB_SUFFIX)?6:db.endsWith(RARITY_POOL_FOUR_AXES_DB_SUFFIX)?5:db.endsWith(RARITY_POOL_INTEGER_DB_SUFFIX)?4:db.endsWith(RARITY_POOL_TARGET_DB_SUFFIX)?3:db.endsWith(RARITY_POOL_108_DB_SUFFIX)?2:db.endsWith(RARITY_POOL_DB_SUFFIX)?1:0;
 function matchesRarity(db:string,career:string){
   try{
     const payload=JSON.parse(JSON.parse(career).payload),delta=JSON.parse(JSON.parse(payload.delta).payload),a=delta.archive;
     const enrolled=payload.rarityPoolEnrolledV1===1,hasEnrollment=Object.hasOwn(payload,'rarityPoolEnrolledV1'),test=isRarity(db);
-    return test?!hasEnrollment&&a?.rarityPoolV1===test:enrolled&&!isTrial(db)&&!isReturnStreak(db)?a?.rarityPoolV1===7:!hasEnrollment&&!Object.hasOwn(a??{},'rarityPoolV1');
+    return test===8?!hasEnrollment&&a?.rarityPoolV1===7&&a?.equipmentBalanceV1===1:!Object.hasOwn(a??{},'equipmentBalanceV1')&&(test?!hasEnrollment&&a?.rarityPoolV1===test:enrolled&&!isTrial(db)&&!isReturnStreak(db)?a?.rarityPoolV1===7:!hasEnrollment&&!Object.hasOwn(a??{},'rarityPoolV1'));
   }catch{return false;}
 }
-const fileKind=(db:string)=>isRarity(db)===7?RARITY_KIND_V7:isRarity(db)===6?RARITY_KIND_V6:isRarity(db)===5?RARITY_KIND_V5:isRarity(db)===4?RARITY_KIND_V4:isRarity(db)===3?RARITY_KIND_V3:isRarity(db)===2?RARITY_KIND_V2:isRarity(db)?RARITY_KIND:isReturnStreak(db)?RETURN_KIND:KIND;
+const fileKind=(db:string)=>isRarity(db)===8?BALANCE_KIND:isRarity(db)===7?RARITY_KIND_V7:isRarity(db)===6?RARITY_KIND_V6:isRarity(db)===5?RARITY_KIND_V5:isRarity(db)===4?RARITY_KIND_V4:isRarity(db)===3?RARITY_KIND_V3:isRarity(db)===2?RARITY_KIND_V2:isRarity(db)?RARITY_KIND:isReturnStreak(db)?RETURN_KIND:KIND;
 /** About fifty times a long career. A bigger file is not one of ours, and reading it could hang the phone. */
 export const FILE_LIMIT = 10_000_000;
 const NOTE_LIMIT = 20_000;
@@ -87,10 +88,10 @@ export function writeNotes(db: string, id: number, notes: Notes, store: Store): 
   } catch { /* Same as above. */ }
 }
 
-export const fileText = (copy: CareerCopy, streakTest=false, rarityTest=0): string => JSON.stringify({ kind: rarityTest===7?RARITY_KIND_V7:rarityTest===6?RARITY_KIND_V6:rarityTest===5?RARITY_KIND_V5:rarityTest===4?RARITY_KIND_V4:rarityTest===3?RARITY_KIND_V3:rarityTest===2?RARITY_KIND_V2:rarityTest?RARITY_KIND:streakTest?RETURN_KIND:KIND, v: 1, ...copy });
+export const fileText = (copy: CareerCopy, streakTest=false, rarityTest=0): string => JSON.stringify({ kind: rarityTest===8?BALANCE_KIND:rarityTest===7?RARITY_KIND_V7:rarityTest===6?RARITY_KIND_V6:rarityTest===5?RARITY_KIND_V5:rarityTest===4?RARITY_KIND_V4:rarityTest===3?RARITY_KIND_V3:rarityTest===2?RARITY_KIND_V2:rarityTest?RARITY_KIND:streakTest?RETURN_KIND:KIND, v: 1, ...copy });
 export function fileName(at: number, trial = false, streakTest = false,rarityTest=0): string {
   const d = new Date(at), two = (n: number) => String(n).padStart(2, '0');
-  return `${rarityTest===7?'padel-rarity-test-v7':rarityTest===6?'padel-rarity-test-v6':rarityTest===5?'padel-rarity-test-v5':rarityTest===4?'padel-rarity-test-v4':rarityTest===3?'padel-rarity-test-v3':rarityTest===2?'padel-rarity-test-v2':rarityTest?'padel-rarity-test':streakTest ? 'padel-return-test' : trial ? TRIAL_FILE : MAIN_FILE}-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.json`;
+  return `${rarityTest===8?'padel-equipment-balance-test-v1':rarityTest===7?'padel-rarity-test-v7':rarityTest===6?'padel-rarity-test-v6':rarityTest===5?'padel-rarity-test-v5':rarityTest===4?'padel-rarity-test-v4':rarityTest===3?'padel-rarity-test-v3':rarityTest===2?'padel-rarity-test-v2':rarityTest?'padel-rarity-test':streakTest ? 'padel-return-test' : trial ? TRIAL_FILE : MAIN_FILE}-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.json`;
 }
 
 /** `decode` is the running game's own strict reader, so a file can bring in nothing that a save could not. */
