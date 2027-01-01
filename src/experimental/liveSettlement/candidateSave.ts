@@ -1,7 +1,7 @@
 import {validSkillWeb} from '../skillWeb/careerPlan';
 import {livingLevel} from '../livingHome/rules';
 import { sportMasteryEnrolled, validSportMastery } from '../careerWorld/sportMastery';
-import { ratedKindOf, recordRatedMatch, type RatingV1 } from './ratingLedger';
+import { foeStrength, ratedKindOf, recordRatedMatch, type RatingV1 } from './ratingLedger';
 import { ratingHolds, savedRoadHolds, sinceLastSet } from './ratedSave';
 import { setupForHistoricalDigest } from './setupCompatibility';
 import { taskPPWorldValid } from "../careerWorld/taskPPTest";
@@ -264,7 +264,7 @@ export function applyCandidateLive(save: CandidateSave, record: LiveMatchRecord,
   const sharedWitness=techniqueWitness(save.rpg,record);
   const revisitWins=save.clubRevisitV1===1?appendClubRevisitWin(save.clubRevisitWins,save.delta,next,record,outcome.winner):undefined;
   // Every verified career set on court is rated, in the same write as its reward.
-  const ratingV1=save.ratingV1&&draft?recordRatedMatch(save.ratingV1,{seq:next.matchSeq,matchId:record.matchId,kind:ratedKindOf(draft),rival:draft.rivalName,won:outcome.winner==='near'}):undefined;
+  const ratingV1=save.ratingV1&&draft?recordRatedMatch(save.ratingV1,{seq:next.matchSeq,matchId:record.matchId,kind:ratedKindOf(draft),rival:draft.rivalName,won:outcome.winner==='near',...(save.ratingV1.law?{foe:foeStrength(draft.rivalAxes)}:{})}):undefined;
   return { ...save, ...(ratingV1?{ratingV1}:{}), ...(cupAfter?{rankedCupV1:cupAfter}:{}), ...(rankedAfter?{rankedWorldV1:rankedAfter}:{}), ...(revisitWins?{clubRevisitWins:revisitWins}:{}), delta: archive === next.archive ? next : {...next,archive}, reservation: null, interrupted: null,
     ...(save.rpg ? {rpg: {...creditSet(save.rpg, {id: record.matchId, won: outcome.winner === 'near'}), ...(witness?{flatDriveOrdinaryMatch:witness}:{}), ...(sharedWitness?{techniqueOrdinaryMatch:sharedWitness}:{})}} : {}),
     result: { source: 'live', record, preparation, ...(save.rpg ? { preparationRpg: save.rpg } : {}), receipt: makeReceipt(save.delta, next, record, preparation, save.reservation) } };
@@ -604,10 +604,11 @@ export async function decodeClockCandidate(raw:string,...profile:DecodeProfile):
   } catch { return null; }
 }
 function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>, replayHistory:typeof settledHistory, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career: boolean|2 = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5|6=false, allowRegionalRotation?:1, allowRacketRoles?:1, allowRarityOverlap?:1, allowWorldDraw?:1, allowUnifiedPremium?:1, allowClub4Changeover?:1, allowUnifiedWorld?:1, allowClubSeason?:1,allowRarityPool?:1|2|3|4|5|6|7|'ordinary-v7'|'balance-v1',allowSkillWeb?:1|2,allowArenaWinTourTest?:1,allowRating?:1,allowRoad?:1): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5|6=false, allowRegionalRotation?:1, allowRacketRoles?:1, allowRarityOverlap?:1, allowWorldDraw?:1, allowUnifiedPremium?:1, allowClub4Changeover?:1, allowUnifiedWorld?:1, allowClubSeason?:1,allowRarityPool?:1|2|3|4|5|6|7|'ordinary-v7'|'balance-v1',allowSkillWeb?:1|2,allowArenaWinTourTest?:1,allowRating?:1,allowRoad?:1,allowAlpha?:1): CandidateSave | null {
   try {
     if (!parsed) return null;
     const skillMarked=Object.hasOwn(parsed.rpg??{},'skillWebV1');
+    if(allowAlpha!==undefined&&(allowAlpha!==1||allowSkillWeb!==2||allowRarityPool!=='balance-v1'||allowArenaWinTourTest!==1||allowRating!==1||allowRoad!==1))return null;
     if (skillMarked!==Boolean(allowSkillWeb)||allowSkillWeb!==undefined&&(allowSkillWeb!==1&&allowSkillWeb!==2||allowRarityPool!==(allowSkillWeb===2?'balance-v1':'ordinary-v7')||allowUnifiedWorld!==1)) return null;
     if(parsed.result?.source==='live' && (Object.hasOwn(parsed.result.preparationRpg??{},'skillWebV1')!==skillMarked || Object.hasOwn(parsed.result.record?.setup??{},'skillWebV1')!==skillMarked))return null;
     if(parsed.interrupted?.finished && Object.hasOwn(parsed.interrupted.finished.setup??{},'skillWebV1')!==skillMarked)return null;
@@ -635,7 +636,7 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
     if(balance&&!masteryMarked||!validMasteryArchive(markers.delta?.archive)||parsed.result?.source==='live'&&(!validMasteryArchive(markers.preparation?.archive)||masteryMark(markers.preparation?.archive)!==masteryMarked))return null;
     const arenaWinTest=allowArenaWinTourTest===1;
     const bindsArena=(a:Record<string,unknown>|undefined)=>arenaWinTest?a?.arenaWinTourTestV1===1:!Object.hasOwn(a??{},'arenaWinTourTestV1');
-    if(allowArenaWinTourTest!==undefined&&(!arenaWinTest||!adoption||!enrolled||!taskMarked||!masteryMarked)||!bindsArena(markers.delta?.archive)||parsed.result?.source==='live'&&!bindsArena(markers.preparation?.archive))return null;
+    if(allowArenaWinTourTest!==undefined&&(!arenaWinTest||(allowAlpha===1?!balance:!adoption||!enrolled)||!taskMarked||!masteryMarked)||!bindsArena(markers.delta?.archive)||parsed.result?.source==='live'&&!bindsArena(markers.preparation?.archive))return null;
     const expectedPool=balance?7:adoption?(enrolled?7:undefined):allowRarityPool;
     const bindsPool=(p:Record<string,unknown>|undefined)=>(balance?p?.equipmentBalanceV1===1:!Object.hasOwn(p??{},'equipmentBalanceV1'))&&(expectedPool?p?.rarityPoolV1===expectedPool:!p||!Object.hasOwn(p,'rarityPoolV1'));
     if([parsed.result?.record?.setup,parsed.interrupted?.finished?.setup].some(v=>v&&Object.hasOwn(v,'athleteIntegrationV1')!==(allowSkillWeb===2)))return null;
@@ -913,7 +914,7 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
           digestOf(finished.attempts) !== digestOf(checkpoint.attempts)))) save.interrupted = null;
     }
     // The rating TEST and every other profile reject each other's saves unchanged.
-    if(allowRating!==undefined ? allowRating!==1||!save.ratingV1||!ratingHolds(save) : Object.hasOwn(parsed,'ratingV1'))return null;
+    if(allowRating!==undefined ? allowRating!==1||!save.ratingV1||(save.ratingV1.v===3)!==(allowAlpha===1)||!ratingHolds(save) : Object.hasOwn(parsed,'ratingV1'))return null;
     // The road TEST and every other profile, the rating TEST among them, reject each other's saves unchanged.
     if(allowRoad===1 ? !save.delta.roadV1||!savedRoadHolds(save) : save.delta.roadV1!==undefined)return null;
     return save;

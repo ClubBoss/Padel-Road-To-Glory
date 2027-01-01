@@ -4,6 +4,7 @@ import { careerWorldFlag } from '../src/experimental/careerWorld/flag.ts';
 import { careerReputationFlag } from '../src/experimental/careerReputation/flag.ts';
 import { unifiedAlphaEnabled } from '../src/experimental/athleteMastery9/techniqueMasteryFlag.ts';
 import { OPEN_CAREER_KEY, TRIAL_ADDRESS } from '../src/experimental/careerWorld/careerChoice.ts';
+import { alphaTestRoute } from '../src/experimental/careerWorld/alphaTest.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { PAGE, releaseHtml, releaseManifest, releasePageScript } from './release-page.mjs';
 
@@ -163,4 +164,25 @@ test('the rating TEST and the equipment or skill TEST are never opened together'
     expect(q.get('ratingTest') ?? q.get('arenaWinTourTest') ?? q.get('preCrownTest'), query).toBe('invalid');
     expect(q.get(other), query).toBe(null);
   }
+});
+
+test('Unified Alpha TEST is exact loopback only, never mixes, and never opens a remembered career', () => {
+  const marks = it => new URLSearchParams(it.page.search);
+  for (const address of ['http://localhost:8999/?unifiedAlphaTest=1', 'http://127.0.0.1/?unifiedAlphaTest=1&lang=en', 'http://[::1]/?unifiedAlphaTest=1']) {
+    const entry = open(address, { career: 'living' });
+    expect(marks(entry).get('unifiedAlphaTest'), address).toBe('1');
+    expect(marks(entry).has('livingHomeV1')).toBe(false);
+    expect(alphaTestRoute(marks(entry), new URL(address).origin)).toBe(true);
+    expect(entry.shown ?? '/?unifiedAlphaTest=1&lang=en').toBe('/?unifiedAlphaTest=1&lang=en');
+  }
+  const others = ['ratingTest=1', 'preCrownTest=1', 'arenaWinTourTest=1', 'skillWebTest=1', 'equipmentBalanceTest=1', 'athleteIntegrationTest=1', 'rarityPoolTest=7', 'returnStreakTest=1', 'rivalIdentityTest=1', 'career=living'];
+  for (const address of ['https://game.example/?unifiedAlphaTest=1', 'http://127.0.0.1/?unifiedAlphaTest=2', 'http://127.0.0.1/?unifiedAlphaTest=1&unifiedAlphaTest=1', 'http://127.0.0.1/practice?unifiedAlphaTest=1',
+    ...others.flatMap(other => [`http://127.0.0.1/?unifiedAlphaTest=1&${other}`, `http://127.0.0.1/?${other}&unifiedAlphaTest=1`])]) {
+    const entry = open(address, { career: 'living' }), q = marks(entry);
+    expect(q.get('unifiedAlphaTest'), address).toBe('invalid');
+    expect(entry.shown).toBe('/?unifiedAlphaTest=invalid&lang=en');
+    for (const other of [...others.map(o => o.split('=')[0]), 'livingHomeV1']) expect(q.has(other), `${address} ${other}`).toBe(false);
+    expect(alphaTestRoute(q, new URL(address).origin)).toBe(false);
+  }
+  expect(marks(open('http://127.0.0.1/')).has('unifiedAlphaTest')).toBe(false);
 });

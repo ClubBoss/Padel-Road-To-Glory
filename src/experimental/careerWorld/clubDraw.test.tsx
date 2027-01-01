@@ -6,6 +6,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { matchIntent, nextMatch } from '../waveX2/waveX2Model';
+import { RoadProvider } from './roadView';
+import { freshRoad } from '../longTerm/preCrownRoad';
 import { ClubDraw } from './ClubDraw';
 import { clubDraw, pairSoFar, sinceLastTry } from './clubPairs';
 import { kitLawOf } from '../liveSettlement/deltaAdapter';
@@ -87,4 +89,12 @@ it('offers an unplayed, legal alternative without replacing the already selected
   expect(html).toContain('data-testid="cd-fresh-option"');
   expect(html.match(/data-testid="cw-draw-go"/g)).toHaveLength(1);
   expect(html).toContain('cd-pick-pair');
+});
+it('on the road to the Crown it names the Championship and the rating that opens it, never the old title meter', () => {
+  const c = at({ localWins: 1 }), draw = clubDraw(c.state, c.world)!;
+  const road = (rating: number) => renderToStaticMarkup(<RoadProvider value={{ career: { ...c.state, roadV1: freshRoad() }, rating, disabled: false, enter: () => {}, play: () => {} }}><ClubDraw draw={draw} /></RoadProvider>);
+  expect(road(12)).toContain('<small>Championship</small><b>Rating 12/50</b>');
+  expect(road(50)).toContain('<small>Championship</small><b>Open</b>');
+  expect(road(12)).not.toContain('Title set');
+  expect(renderToStaticMarkup(<ClubDraw draw={draw} />)).toContain('<small>Title set</small>');
 });

@@ -1,6 +1,7 @@
 import { ChevronDown, Medal } from 'lucide-react';
 import type { ArchiveProgress } from '../bplus/archive';
 import { collectionMilestones, isLocalCollectionMilestonesUrl, type CollectionTrack } from './collectionMilestoneModel';
+import { alphaTest } from './alphaTest';
 import './collectionMilestones.css';
 
 const roman={2:'II',3:'III',4:'IV'} as const;
@@ -16,7 +17,7 @@ function BadgeLine({label,track}:{label:string;track:CollectionTrack}) {
 }
 /** No writes, no new deed IDs, no renown or total-denominator changes. */
 export function CollectionMilestones({archive}:{archive?:ArchiveProgress}) {
-  if(typeof window==='undefined'||!isLocalCollectionMilestonesUrl(window.location.href))return null;
+  if(typeof window==='undefined'||!alphaTest()&&!isLocalCollectionMilestonesUrl(window.location.href))return null;
   const data=collectionMilestones(archive);if(!data)return null;
   return <section className="cw-collection-milestones" data-testid="cw-collection-milestones" aria-label="Collection milestones TEST">
     <header><Medal size={21} aria-hidden="true"/><div><h3>Collection milestones</h3><small>{`${data.discovered} / ${data.total} discovered · ${data.maxed} at V`}</small></div></header>
