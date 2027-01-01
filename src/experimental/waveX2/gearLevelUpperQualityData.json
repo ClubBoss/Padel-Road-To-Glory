@@ -1,0 +1,222 @@
+{
+  "r:shoes:ultra:sprint": {
+    "sourceBase": "/assets/career-art/literal-family-test/iron-survivor-shoes.webp",
+    "sourceSha256": "d8fed82568e577af0571cf66e0600dd4268f893b8606f304004206fc14351790",
+    "levels": {
+      "1": {
+        "path": "/assets/career-art/level-art-quality-test/iron-boot-l1.webp",
+        "sha256": "9de7681003887e46b35863b6f8a07f42b8859ec2134e0b67e77ba54e8fd813e7"
+      },
+      "2": {
+        "path": "/assets/career-art/level-art-quality-test/iron-boot-l2.webp",
+        "sha256": "5b3202c6c4d99dadaf4bb1a073ccd6d8d92f67677a7238540496792bd5481116"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-quality-test/iron-boot-l3.webp",
+        "sha256": "467dc3436d06808ad4842bc9d259bc5e65963069730901f98070ea123bdd8685"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-quality-test/iron-boot-l4.webp",
+        "sha256": "a7722421ab8c79e677bdec0370039b3bd3ca1ed7cbc3daf5fe6f8643c9279e09"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-quality-test/iron-boot-l5.webp",
+        "sha256": "2ad9a471abc58dcc4955a18c5659c70b1e61341a84dfd6e60262e9f33106eb57"
+      }
+    }
+  },
+  "r:shorts:ultra:flex": {
+    "sourceBase": "/assets/career-art/literal-family-test/iron-survivor-shorts.webp",
+    "sourceSha256": "45fcb168f062e2cb3f6aed4a8e10bff2cb3ab48eae65d0951c49a483fb3a5bb5",
+    "levels": {
+      "1": {
+        "path": "/assets/career-art/level-art-quality-test/iron-cargo-l1.webp",
+        "sha256": "d949fa2a5458c043f924a330c8e80ebce84e40125d1e2bec9faddce354daaaea"
+      },
+      "2": {
+        "path": "/assets/career-art/level-art-quality-test/iron-cargo-l2.webp",
+        "sha256": "b7202bd23dd9c40635cef0c7374170c5e08b7f1ebc33069861ff591978a4f8f3"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-quality-test/iron-cargo-l3.webp",
+        "sha256": "c77b9dace088c83ab00dd3f9263dc048e4324d3a0aac28b4ce68bdf247e1c42f"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-quality-test/iron-cargo-l4.webp",
+        "sha256": "350b59e1cb0f1baa7da603ac7432b0d106bded58b60f18108844708aae683fe8"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-quality-test/iron-cargo-l5.webp",
+        "sha256": "19891c92b5fd6d65adb65422c31d5bf296fffb0002b5f77a7c0503a58e9b20bb"
+      }
+    }
+  },
+  "r:overgrip:ultra:firm": {
+    "sourceBase": "/assets/career-art/literal-family-test/iron-survivor-overgrip.webp",
+    "sourceSha256": "1ffd511444fc55d10c36c23dc82b584786d8856b365efb1b3676695ff444356e",
+    "levels": {
+      "1": {
+        "path": "/assets/career-art/level-art-quality-test/iron-wrap-l1.webp",
+        "sha256": "3e329628b8c32fa18cc935dcbb83adcf68e0e263f6d7459955ffe79ca4ae0b2d"
+      },
+      "2": {
+        "path": "/assets/career-art/level-art-quality-test/iron-wrap-l2.webp",
+        "sha256": "90a4a7660c1a758c7b7cf525b04e9fb5ee75a4ec4da4f3204ec9e92589c76b7f"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-quality-test/iron-wrap-l3.webp",
+        "sha256": "f14c1046d02f9d385a5e7c984667ebed42c5a137979ba31a2aa995cffb6ff158"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-quality-test/iron-wrap-l4.webp",
+        "sha256": "ebe22967b1b6ed017481fed57fb6ea691e8616d8f50a77e05b3855a7d72bcc82"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-quality-test/iron-wrap-l5.webp",
+        "sha256": "7d8302e276f1fe866825aeb6908318e2eed8d60099c7888f611e668ec6a1bbaf"
+      }
+    }
+  },
+  "r:shoes:legendary:stability": {
+    "sourceBase": "/assets/career-art/literal-family-test/table-ace-shoes.png",
+    "sourceSha256": "2ed1f1f04c12c9b7bd5428d35ef65c857061b4023c9e567efe848c6e8ce6bd31",
+    "levels": {
+      "3": {
+        "path": "/assets/career-art/level-art-quality-test/table-shoe-l3.webp",
+        "sha256": "b32a2765090d2a66c5547acd0a399bee1deabd33c9954202805a539718630c59"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-quality-test/table-shoe-l4.webp",
+        "sha256": "ac555d6ef9e57ae63e68e4c231bf9f88edb44966e1407962440bdf9db209f8d9"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-quality-test/table-shoe-l5.webp",
+        "sha256": "fb1a1201a74d627078ec1ad6acdfdd2ec7ad5b6fbaa56ba91716d2280065f6cd"
+      }
+    }
+  },
+  "r:jersey:legendary:focus": {
+    "sourceBase": "/assets/career-art/literal-family-test/table-ace-jersey.png",
+    "sourceSha256": "0dd866a21e6cb52cbb0dea77841b8d8b358e3b8009eae111c9b5e20c40156cd3",
+    "levels": {
+      "3": {
+        "path": "/assets/career-art/level-art-quality-test/table-shirt-l3.webp",
+        "sha256": "c8439a25ae618eaca6950b27ca31c77e0aaf32408313706af48008e6cbdae3ff"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-quality-test/table-shirt-l4.webp",
+        "sha256": "026e4cf3578a874f37a19f29b716a44ea5d85e8e70a7938d6d0d7faadd9cf3f0"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-quality-test/table-shirt-l5.webp",
+        "sha256": "4134462dd07975d73a5f515d0249df37f8d1a1a352b176ceb6b98b2bad610002"
+      }
+    }
+  },
+  "r:shoes:ultra:tempo": {
+    "sourceBase": "/assets/career-art/literal-family-test/court-chord-shoes.png",
+    "sourceSha256": "e31f921feda307552aa355d47d8f7f73cfe88d61e39085fc1d3102d1d2f4e654",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-quality-test/chord-shoe-l2.webp",
+        "sha256": "be9081af44529d3dba8c16117bd30cceca9f39ed71e1a4f29d4324ccb400d80e"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-quality-test/chord-shoe-l3.webp",
+        "sha256": "129ba5e4e3c59febc44886d5d15fa5102b6fc48933e2f7314c001c5e87c1b944"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-quality-test/chord-shoe-l4.webp",
+        "sha256": "491348d7cff9f74de410d497bccf737becb9ad936042bbaa34a0870af46399d7"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-quality-test/chord-shoe-l5.webp",
+        "sha256": "6d9b5c8710e9fbc46fd44a163cfcc7e251711b8a143f33b55c4c652aec0931c3"
+      }
+    }
+  },
+  "r:jersey:ultra:versatile": {
+    "sourceBase": "/assets/career-art/literal-family-test/court-chord-jersey.png",
+    "sourceSha256": "6bb1772a25c2c5afc8c50af92620177e100e942847e0ba1aab2a5a53a8555d62",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-quality-test/chord-shirt-l2.webp",
+        "sha256": "9d9dcc8af60715c799d358047a2b5979527b97f912d513dd0ede1070bc9449be"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-quality-test/chord-shirt-l3.webp",
+        "sha256": "c5108bbb52cee8b80fbd5728f6a62730f903f34c408c8483f7c68f98cbf431dc"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-quality-test/chord-shirt-l4.webp",
+        "sha256": "dfcd376115d65a2f40115984093a6905b66da53559e8d42fef60a0f72e9bae33"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-quality-test/chord-shirt-l5.webp",
+        "sha256": "9078cfc3ec3d8b0e84107fb91751121a8e00c45e68629bf4ade493f4c65c1867"
+      }
+    }
+  },
+  "r:shorts:ultra:stride": {
+    "sourceBase": "/assets/career-art/literal-family-test/court-chord-shorts.png",
+    "sourceSha256": "1682fd547f674582f88b0d81569dc3e2e45b0201daac815d36f4b1b100606086",
+    "levels": {
+      "3": {
+        "path": "/assets/career-art/level-art-quality-test/chord-shorts-l3.webp",
+        "sha256": "11a7b91b8c252753c9e90a44bacb07be3a158a8ca775ea89ae9dd3552ee8d5f9"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-quality-test/chord-shorts-l4.webp",
+        "sha256": "84b73a83cf5afd2ffbdff5a6f31dce98a10016e0b0480e24f6bfbcda22a2bd78"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-quality-test/chord-shorts-l5.webp",
+        "sha256": "4f98b377dbe3be2e62a65fd1b3d17e5530416e6d50277c291b36a2837ee42cef"
+      }
+    }
+  },
+  "r:overgrip:ultra:hybrid": {
+    "sourceBase": "/assets/career-art/literal-family-test/court-chord-overgrip.png",
+    "sourceSha256": "7749db570197a6e78f471f2caf69d9bd57f3b1453ca6094109f5339660ae6550",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-quality-test/chord-wrap-l2.webp",
+        "sha256": "ab062cedb9e0fbc60c7425779ccda83e62851d765b42c712bc2c037b4f9b388a"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-quality-test/chord-wrap-l3.webp",
+        "sha256": "ed03df385464c78c7e67adbbff58d6646ddbbf01fa0178c335d39774f75e3cc4"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-quality-test/chord-wrap-l4.webp",
+        "sha256": "65d0cac30b6860972e0007baab2157371c1faf71e19cce904ac08b32ced82a13"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-quality-test/chord-wrap-l5.webp",
+        "sha256": "89ae2dd09cc1197feb0ce86b4897fdea9a4be61070dfea5cc24014b3747a892e"
+      }
+    }
+  },
+  "r:racket:ultra:precision": {
+    "sourceBase": "/assets/career-art/literal-family-test/mirrorball-x-racket.png",
+    "sourceSha256": "1b9e43ca2e23df4cfe374e4a269780fffaf015ed2408406c17a618fd2f4232df",
+    "levels": {
+      "2": {
+        "path": "/assets/career-art/level-art-quality-test/disco-glass-l2.webp",
+        "sha256": "203aa41590d84516ed6a038507274f791598ed59a031573e6047d44c2a0916b3"
+      },
+      "3": {
+        "path": "/assets/career-art/level-art-quality-test/disco-glass-l3.webp",
+        "sha256": "a3086ca5055965da4ad84b48b1856173ba896afa351833c2aa65302469dfbd6a"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-quality-test/disco-glass-l4.webp",
+        "sha256": "dc68439cb190afc928c2c8ac370bbc7af92be5907fa27b9792dd7f5bb2f5cb94"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-quality-test/disco-glass-l5.webp",
+        "sha256": "55bf2f3c6414cb8110668fb2f5f4fe9322f40ddbab2065a9f7f201424ed51021"
+      }
+    }
+  }
+}

@@ -1,0 +1,164 @@
+{
+  "r:racket:rare:drive": {
+    "family": "metro",
+    "source": "/assets/career-art/rarity-gear/rare/racket-drive.webp",
+    "sourceSha256": "d1bbd2c6f1205b0a9ec43a84ab54d28693c7b9c8a0e4979cd396396b38112392",
+    "levels": {
+      "1": {
+        "path": "/assets/career-art/racket-p1-test/metro-l1.webp",
+        "sha256": "d0219514a1cb4e9b90b29b491177e9ac2e2352396db42b320d2287cbbd303d69"
+      },
+      "2": {
+        "path": "/assets/career-art/racket-p1-test/metro-l2.webp",
+        "sha256": "c5857c9eb70a83cab4a4c5b5999cd31a88f47272c6e7dfba611a156bfc106c0c"
+      },
+      "3": {
+        "path": "/assets/career-art/racket-p1-test/metro-l3.webp",
+        "sha256": "bd40d450c544324defc4f8b6e58fb88f15905c69e41e24a0a9d305ece32c6c9a"
+      },
+      "4": {
+        "path": "/assets/career-art/racket-p1-test/metro-l4.webp",
+        "sha256": "3f94f41d359f87377b5f7a53af911e75e10a5e15a776c6b8ef07d9fa3a4b14ab"
+      },
+      "5": {
+        "path": "/assets/career-art/racket-p1-test/metro-l5.webp",
+        "sha256": "6b8d9af8d52ded2ee731f1b74fd3dc87a616c88d9eba8f2597380b8e68ccc112"
+      }
+    }
+  },
+  "r:racket:rare:precision": {
+    "family": "harbor",
+    "source": "/assets/career-art/rarity-gear/rare/racket-precision.webp",
+    "sourceSha256": "a3b3b80d6ddf351f4439eca0714461fed415c897cd74e174d07de64a738121d5",
+    "levels": {
+      "1": {
+        "path": "/assets/career-art/racket-p1-test/harbor-l1.webp",
+        "sha256": "1e235efa62858c79b454cad29e072786690c64bb60fe808d3f36b55c3cb68819"
+      },
+      "2": {
+        "path": "/assets/career-art/racket-p1-test/harbor-l2.webp",
+        "sha256": "3fee5029a53398b2cb2c61216f84fea5529eb36ab90fefed3389885145194224"
+      },
+      "3": {
+        "path": "/assets/career-art/racket-p1-test/harbor-l3.webp",
+        "sha256": "a73767c90c4004d6de7314799c89056645b6a8398f0b0c442313e5ea1947e65e"
+      },
+      "4": {
+        "path": "/assets/career-art/racket-p1-test/harbor-l4.webp",
+        "sha256": "680d51bb3d89ec621b689af21bafe3b2fbbc51b21b4bda01fdb19593c7a82585"
+      },
+      "5": {
+        "path": "/assets/career-art/racket-p1-test/harbor-l5.webp",
+        "sha256": "74f1cb7e88af12182849a3f8a390485e8a31f5229ed5e047efe3e9e3c2805753"
+      }
+    }
+  },
+  "r:racket:rare:allround": {
+    "family": "dune",
+    "source": "/assets/career-art/rarity-gear/rare/racket-allround.webp",
+    "sourceSha256": "47dd0d554ba489712ef62cd464e8ae24245636551522e980fb4326a7adc1f9cd",
+    "levels": {
+      "1": {
+        "path": "/assets/career-art/racket-p1-test/dune-l1.webp",
+        "sha256": "b8d38868a476b55a2e69b9dc703d2467c938a0e0a1d2fa88c58ea41542f289cb"
+      },
+      "2": {
+        "path": "/assets/career-art/racket-p1-test/dune-l2.webp",
+        "sha256": "c4b92d2206fde89d8b0ab68ede7746cb246e6968371a283533fc7b2f880f0c7c"
+      },
+      "3": {
+        "path": "/assets/career-art/racket-p1-test/dune-l3.webp",
+        "sha256": "f871c95eda798c28ddacf0e56b9334be3d3e4e200d3b0ee1e3367187693469fb"
+      },
+      "4": {
+        "path": "/assets/career-art/racket-p1-test/dune-l4.webp",
+        "sha256": "d4c532bae9f62b2f170acfa2f0e2c011d7a0426067531ecd742bc88210e6f7d8"
+      },
+      "5": {
+        "path": "/assets/career-art/racket-p1-test/dune-l5.webp",
+        "sha256": "30d2562dfebc9dfec7da0482694e7148da39019f1426d5053eff55761ecaa802"
+      }
+    }
+  },
+  "r:racket:epic:drive": {
+    "family": "vortex",
+    "source": "/assets/career-art/rarity-gear/epic/racket-drive.webp",
+    "sourceSha256": "cb1732f9836720540c40f1545e41ceb09f3893e83b93609c4a6c2d17c7bdcd3e",
+    "levels": {
+      "1": {
+        "path": "/assets/career-art/racket-p1-test/vortex-l1.webp",
+        "sha256": "858ccaa0ffd2d51fb51b1f8e977a0d98c8d998719aa6d503babab21317fb66df"
+      },
+      "2": {
+        "path": "/assets/career-art/racket-p1-test/vortex-l2.webp",
+        "sha256": "469f1b0d9f1049b0faec3b48bdf2b8b22d17569b790c858b87d267ddaffc5a79"
+      },
+      "3": {
+        "path": "/assets/career-art/racket-p1-test/vortex-l3.webp",
+        "sha256": "78df48865eb05189e4a002772f853230e332982c56c8b69a57dbce2c8a169703"
+      },
+      "4": {
+        "path": "/assets/career-art/racket-p1-test/vortex-l4.webp",
+        "sha256": "0e01b338769e5bbe07d8f79050618620cb6858d6e202ef2d70ee8cd741dd2431"
+      },
+      "5": {
+        "path": "/assets/career-art/racket-p1-test/vortex-l5.webp",
+        "sha256": "4181b52ebf9fc77e32e970c502068e84e50480ffa777d248dec236cff20bb70d"
+      }
+    }
+  },
+  "r:racket:epic:precision": {
+    "family": "protector",
+    "source": "/assets/career-art/rarity-gear/epic/racket-precision.webp",
+    "sourceSha256": "0a7414fa51dd4f4765011a2d0dc4a79f53d3825fb1ed1a056006dfa89365edc4",
+    "levels": {
+      "1": {
+        "path": "/assets/career-art/racket-p1-test/protector-l1.webp",
+        "sha256": "cd0cd774fd03b6b711bfe1ad964fdb5b6577b1f48df0b27ade92c62ad9252fae"
+      },
+      "2": {
+        "path": "/assets/career-art/racket-p1-test/protector-l2.webp",
+        "sha256": "3213155faf34e1d9fd1a69c82896d78fb98045a258991341fbc51ec829decf67"
+      },
+      "3": {
+        "path": "/assets/career-art/racket-p1-test/protector-l3.webp",
+        "sha256": "739340c2ea53eb265417daae94373b6e4fd87ea7543f392d185916f994001988"
+      },
+      "4": {
+        "path": "/assets/career-art/racket-p1-test/protector-l4.webp",
+        "sha256": "f13ea8d97963aefe16fb3b2b5470b67af322992a87d54da3d5802b20100779e8"
+      },
+      "5": {
+        "path": "/assets/career-art/racket-p1-test/protector-l5.webp",
+        "sha256": "0d2d0340b3a3528cf22fbd9dcd65307456b22a9dc39ac252d1fd1799173d0080"
+      }
+    }
+  },
+  "r:racket:epic:allround": {
+    "family": "pulse",
+    "source": "/assets/career-art/rarity-gear/epic/racket-allround.webp",
+    "sourceSha256": "bc905127e8b6034056daba6a86efd1c0900693ea6b2709189805c2ec26d6bf08",
+    "levels": {
+      "1": {
+        "path": "/assets/career-art/racket-p1-test/pulse-l1.webp",
+        "sha256": "7c97d9cf167733be3418699c55eaddb74a89e260e0027db93092b0f2bc0139a9"
+      },
+      "2": {
+        "path": "/assets/career-art/racket-p1-test/pulse-l2.webp",
+        "sha256": "a2e3890dd53f33c79dbb6e2363cdfd2b6dcaf10f1b4e619387f05d520813333c"
+      },
+      "3": {
+        "path": "/assets/career-art/racket-p1-test/pulse-l3.webp",
+        "sha256": "c14809b089279e746b997e4923d5df5c51114cf26ad1fde760416ea5cd9569a9"
+      },
+      "4": {
+        "path": "/assets/career-art/racket-p1-test/pulse-l4.webp",
+        "sha256": "afbd6a60ea6f1548aecc0e1589460eb90a6b7a430743515dd02360746ea037b2"
+      },
+      "5": {
+        "path": "/assets/career-art/racket-p1-test/pulse-l5.webp",
+        "sha256": "ccc07bed772d947609ebdf9bf8226e9b1b9b8c373823abeb5b7fba26f3eb0dbe"
+      }
+    }
+  }
+}
