@@ -1,4 +1,7 @@
+import {courtHooks} from '../skillWeb/courtHooks';
+import {ownedTechniques,validFrozenSkillWeb,type FrozenSkillWebV1} from '../skillWeb/careerPlan';
 import { CHARGE_TICKS, chargeMobility, chargePace } from './chargeLaw';
+import { assertNoSkillTestReplay, readContextualTestTechniques, type SkillTestHooks } from './skillTestHooks';
 import { brakeGrip, followMobility, STROKE_MOBILITY } from './stepLaw';
 import { passingRoom, placeBite } from './placeLaw';
 import type { Ground } from './ground';
@@ -200,7 +203,7 @@ export type Gesture = 'pressure' | 'finesse' | 'placed';
 /** Match axes on the kernel scale (1-10, 5 neutral). `sync` is the partner's pair chemistry (0-100), read only for the second athlete of a pair. */
 /** Integrated RPG v3 only. Tier 1 is absent; each tier is frozen at preparation from permanent ranks. */
 export type RpgMasteryV3 = { readonly angle?: 2 | 3; readonly rush?: 2 | 3 };
-export interface Build extends HighCourtBuild { gearEnduranceV1?:number; gearEnduranceV2?:number; /** Rally law 1: share of the usual appetite for a risky smash (rallyLaw.ts). */ wait?: number; /** The club court of the set, on the athlete's build like the other laws of a set (ground.ts). */ ground?: Ground; /** Step law 1: only the thumb moves the player while it is down (stepLaw.ts). */ step?: 1; /** Where a hand-aimed drive goes decides how late the rivals reach it (placeLaw.ts). */ place?: 1; /** Depth law 1: `read` counts in parts of a tick. */ fine?: 1; /** Depth law 1: learned techniques look for their moment on more balls. */ wide?: 1; /** Share of a hard shot's surprise this player sees coming. */ read?: number; /** Shots follow the common difficulty table (shotSkill.ts). */ shotSkill?: 1; /** A held stroke charges slowly and costs speed from the start (chargeLaw.ts). */ charge?: 1; /** Shots this player does better than their stats say (playerFormula.ts). */ perk?: Readonly<Partial<Record<ShotId, number>>>; /** Partner only: whose shots they choose, instead of the pair's plan. */ manner?: Style; techniqueLoadoutV1?: TechniqueLoadoutV1; racketProfileV2?: 'power' | 'control'; courtSideV1?: 'left' | 'right'; progression?: { endurance:number; angle:boolean; tendency?: HeroTendency; mastery?: RpgMasteryV3; flatDrive?: 1 | 2 | 3 }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
+export interface Build extends HighCourtBuild { gearEnduranceV1?:number; gearEnduranceV2?:number; /** Rally law 1: share of the usual appetite for a risky smash (rallyLaw.ts). */ wait?: number; /** The club court of the set, on the athlete's build like the other laws of a set (ground.ts). */ ground?: Ground; /** Step law 1: only the thumb moves the player while it is down (stepLaw.ts). */ step?: 1; /** Where a hand-aimed drive goes decides how late the rivals reach it (placeLaw.ts). */ place?: 1; /** Depth law 1: `read` counts in parts of a tick. */ fine?: 1; /** Depth law 1: learned techniques look for their moment on more balls. */ wide?: 1; /** Share of a hard shot's surprise this player sees coming. */ read?: number; /** Shots follow the common difficulty table (shotSkill.ts). */ shotSkill?: 1; /** A held stroke charges slowly and costs speed from the start (chargeLaw.ts). */ charge?: 1; /** Shots this player does better than their stats say (playerFormula.ts). */ perk?: Readonly<Partial<Record<ShotId, number>>>; /** Partner only: whose shots they choose, instead of the pair's plan. */ manner?: Style; /** Developer TEST hooks (skillTestHooks.ts); no setup or record can carry them. */ skillTest?: SkillTestHooks; skillWebV1?:FrozenSkillWebV1; techniqueLoadoutV1?: TechniqueLoadoutV1; racketProfileV2?: 'power' | 'control'; courtSideV1?: 'left' | 'right'; progression?: { endurance:number; angle:boolean; tendency?: HeroTendency; mastery?: RpgMasteryV3; flatDrive?: 1 | 2 | 3 }; power: number; agility: number; control: number; sync?: number; contextual?: ContextualBuild }
 export const NEUTRAL_BUILD: Build = { power: 5, agility: 5, control: 5 };
 export const BUILD_PRESETS = {
   balanced: { power: 5, agility: 5, control: 5 },
@@ -415,7 +418,7 @@ function moveAthlete(actor: Athlete, direction: Direction, ball: Ball, strokeMob
   if (actor.staminaV1 !== undefined) {
     const velocity = Math.hypot(actor.vx, actor.vz);
     actor.staminaV1 = velocity > 2.5
-      ? spendCourtStamina(actor.staminaV1,actor.build,(velocity - 2.5) * STEP * .016)
+      ? spendCourtStamina(actor.staminaV1,actor.build,(velocity - 2.5) * STEP * .016 * (actor.build.skillTest?.movementDrain(actor.staminaV1) ?? 1))
       : recoverStamina(actor.staminaV1, STEP * (1 - velocity / 2.5));
   }
   actor.stride = (actor.stride + Math.hypot(actor.vx, actor.vz) * STEP / 0.95) % 1;
@@ -587,12 +590,19 @@ export class PracticePoint {
   private lastHit = -60;
   private initiative: Team | undefined;
   private usedContextualSignature = false;
+  private readonly contextualTestTechniques?: TechniqueLoadoutV1['active'];
+  /** Set by `hit` only for a build with TEST hooks: what this contact costs instead. */
+  private contactEnergy: { scale: number; speed?: number } | undefined;
   private serveState: { spec: ServeSpec; phase: 'ready' | 'drop' | 'flight'; impact: number; settled: boolean; returnTeam: Team } | undefined;
 
   declare readonly unifiedStaminaV1?: StaminaV1;
   declare readonly opponentPolicyV1?: OpponentPolicyV1;
 
   constructor(readonly scenario: ScenarioId, readonly seed = DEFAULT_SEED, readonly styles: Styles = { near: 'balanced', far: 'balanced' }, readonly builds: Builds = {}, readonly receiver: Team = 'near', readonly serve?: ServeSpec, readonly racketVersion?: RacketVersion, readonly clubRivalReply?: 'lift', opponentPolicy?: OpponentPolicyV1, stamina?: StaminaV1) {
+    const frozen=builds.alex?.skillWebV1;
+    if(Object.hasOwn(builds.alex??{},'skillWebV1')&&(!validFrozenSkillWeb(frozen)||racketVersion!==RACKET_SPORTING_CHOICE_CAREER_V1||Object.hasOwn(builds.alex??{},'skillTest')))throw new Error('Invalid frozen skill web TEST');
+    if(Object.entries(builds).some(([id,b])=>id!=='alex'&&Object.hasOwn(b,'skillWebV1')))throw new Error('Skill web TEST belongs to hero');
+    this.contextualTestTechniques = frozen?ownedTechniques(frozen):readContextualTestTechniques(builds.alex?.skillTest, builds.alex?.techniqueLoadoutV1);
     if (isServiceLab(racketVersion) && (scenario !== 'serve' || !serve || !stamina || opponentPolicy || clubRivalReply)) throw new Error('Manual service requires an unsaved served practice point');
     if (isA633Lab(racketVersion) &&
         ((scenario !== 'glass' && scenario !== 'prep_attack') || serve || clubRivalReply || opponentPolicy || stamina))
@@ -614,6 +624,8 @@ export class PracticePoint {
     for (const [id, build] of Object.entries(builds)) {
       if (Object.hasOwn(build, 'techniqueLoadoutV1') && (!isTechniqueCareer(racketVersion) || id !== 'alex'))
         throw new Error('Ordinary techniques need a bound hero pilot setup');
+      if (build.skillTest && (!isTechniqueCareer(racketVersion) || id !== 'alex'))
+        throw new Error('Skill web TEST hooks need the ordinary technique kernel and the hero');
       const progression = build.progression;
       if (progression && Object.hasOwn(progression, 'flatDrive') &&
           (racketVersion !== RACKET_D23_STAMINA_FLAT_DRIVE || id !== 'alex' ||
@@ -636,13 +648,14 @@ export class PracticePoint {
     const rot = (d: Direction): Direction => ({ x: d.x * flip, z: d.z * flip });
     this.ball = { ...start.ball, x: start.ball.x * flip, z: start.ball.z * flip, vx: start.ball.vx * flip, vz: start.ball.vz * flip,
       hitter: receiver === 'far' ? 'near' : 'far', bounced: false, offGlass: false, ...(builds.alex?.ground === undefined ? {} : { ground: builds.alex.ground }) };
+    const liveHeroBuild=frozen?{...builds.alex!,skillTest:courtHooks(frozen.ranks)}:builds.alex;
     this.athletes = receiver === 'far' ? [
-      athlete('alex', 'near', -1, { x: -2.4, z: 5.4 }, builds.alex),
+      athlete('alex', 'near', -1, { x: -2.4, z: 5.4 }, liveHeroBuild),
       athlete('mateo', 'near', 1, { x: 2.55, z: 5.2 }, builds.mateo),
       athlete('mia', 'far', -1, rot(start.mateo), builds.mia),
       athlete('leo', 'far', 1, rot(start.alex), builds.leo),
     ] : [
-      athlete('alex', 'near', -1, start.alex, builds.alex),
+      athlete('alex', 'near', -1, start.alex, liveHeroBuild),
       athlete('mateo', 'near', 1, start.mateo, builds.mateo),
       athlete('mia', 'far', -1, { x: -2.4, z: -5.4 }, builds.mia),
       athlete('leo', 'far', 1, { x: 2.55, z: -5.2 }, builds.leo),
@@ -927,8 +940,8 @@ export class PracticePoint {
       const incoming = Math.hypot(this.ball.vx, this.ball.vy, this.ball.vz);
       const shot = this.hit(actor, stroke);
       if (actor.staminaV1 !== undefined) {
-        const intensity = clamp((Math.hypot(this.ball.vx, this.ball.vz) - 11) / 15, 0, 1);
-        actor.staminaV1 = spendCourtStamina(actor.staminaV1,actor.build,.016 + .060 * intensity);
+        const intensity = clamp(((this.contactEnergy?.speed ?? Math.hypot(this.ball.vx, this.ball.vz)) - 11) / 15, 0, 1);
+        actor.staminaV1 = spendCourtStamina(actor.staminaV1,actor.build,(.016 + .060 * intensity) * (this.contactEnergy?.scale ?? 1));
       }
       if (shot.action && shot.action !== stroke.action) {
         stroke = { ...stroke, action: shot.action };
@@ -1201,6 +1214,7 @@ export class PracticePoint {
     const hard = KERNEL.contactCost ? 1 : 0;
     const stretch = distance(actor, this.ball) / reachOf(actor);
     const fatigue = actor.staminaV1 === undefined ? 0 : staminaFatigue(actor.staminaV1);
+    this.contactEnergy = undefined;
     const power = physicalAxis(actor.build,'power') - .25 * fatigue;
     // Contact comfort: 1 for a ball in the hitting zone, falling to 0 as the athlete stretches. Fast shots need comfort, continuously.
     const comfort = Math.max(0, Math.min(1, 1 - stretch / 0.95));
@@ -1469,7 +1483,7 @@ export class PracticePoint {
     // New version only. The Flat Drive v1 branch above stays frozen; the same
     // vetted candidate now competes with other eligible offers through one selector.
     const techniques = isTechniqueCareer(this.racketVersion) && actor.id === 'alex'
-      ? actor.build.techniqueLoadoutV1?.active : undefined;
+      ? this.contextualTestTechniques ?? actor.build.techniqueLoadoutV1?.active : undefined;
     // The same learned Glass Counter window/flight for Auto and explicit Manual.
     // Manual chooses its own target and may accept risk; no Auto target or
     // ordinary-first ranking may replace that committed choice.
@@ -1532,7 +1546,7 @@ export class PracticePoint {
       const offers: TechShot[] = [];
       const rush = wide ? tierOf('net_rush') : undefined, angle = wide ? tierOf('soft_angle') : undefined, ground = stroke.action === 'forehand' || stroke.action === 'backhand' || stroke.action === 'lob';
       // Air: a deep ball behind a pair that is not at the net, and the team follows it in.
-      if (rush && !this.rivalsAtNet(actor.team) && stroke.action !== 'smash' && stretch < [0.55, 0.7, 0.85][rush - 1]! && this.ball.y > 0.5) {
+      if (rush && !this.rivalsAtNet(actor.team) && stroke.action !== 'smash' && stretch < [0.55, 0.7, 0.85][rush - 1]! + (actor.build.skillTest?.rushWindow ?? 0) && this.ball.y > 0.5) {
         const deep = openness(corners[1]!) > openness(corners[0]!) ? corners[1]! : corners[0]!;
         offers.push({ id: 'net_rush', target: protect(deep), arc: Math.min(requestedArc, 0.62), paceCap });
       }
@@ -1662,6 +1676,10 @@ export class PracticePoint {
         technique = 'soft_angle';
       }
     }
+    const skill = actor.build.skillTest?.contact({ action: profileAction ?? stroke.action, technique, ballY: this.ball.y, stretch, preparation,
+      offGlass, loft, crosscourt: this.ball.x * target.x < 0 && Math.abs(target.x) >= 2.5, actorSpeed: running, stamina: actor.staminaV1 ?? 1 });
+    const unmodifiedArc = requestedArc;
+    if (skill && skill.arc !== 1) { arc *= skill.arc; requestedArc *= skill.arc; }
     if (this.racketVersion) {
       // After the decision policy (including Auto safety), execution depends only on the
       // final target, arc, contact and actor. No input-authority or tactical accuracy bonus.
@@ -1679,9 +1697,9 @@ export class PracticePoint {
     const model = v5Features(this.racketVersion) && actor.id === 'alex'
       ? actor.build.racketProfileV2 : undefined;
     const shotRule = actor.build.shotSkill ? shotRow(profileAction ?? stroke.action, technique) : undefined;
-    const missing = shotRule ? missChance(shotRule, actor.build, stretch, actor.build.perk?.[technique ?? profileAction ?? stroke.action]) : 0;
+    const missing = shotRule ? missChance(shotRule, actor.build, stretch, (actor.build.perk?.[technique ?? profileAction ?? stroke.action] ?? 0) + (skill?.skill ?? 0)) : 0;
     const room = actor.build.place && intent && stroke.explicit && !loft ? passingRoom(this.ball, target, rivals) : undefined;
-    const landingSpread = (model === 'control' && offGlass ? 0.8 : 1) * steady;
+    const landingSpread = (model === 'control' && offGlass ? 0.8 : 1) * steady * (skill?.spread ?? 1);
     // Optional lab only: ambitious lateral angles have less room for execution
     // error. Control dampens the additional lateral scatter, never choosing a shot.
     const angleDispersion = this.racketVersion === RACKET_A633_LAB_V2 || isA633Career(this.racketVersion)
@@ -1727,12 +1745,21 @@ export class PracticePoint {
     else if (capability) driveToCapped(this.ball, targetX, targetZ, requestedArc, actor.team, paceCap, NET_MARGIN - sloppy);
     else driveTo(this.ball, targetX, targetZ, arc, actor.team, NET_MARGIN - sloppy);
     if (ordinaryHorizontalPace !== undefined && Math.hypot(this.ball.vx, this.ball.vz) >= ordinaryHorizontalPace - 1e-8) technique = undefined;
+    if (skill) {
+      let speed: number | undefined;
+      if (skill.holdEnergy && !miss) {
+        const unmodified = { ...this.ball };
+        if (driveToCapped(unmodified, targetX, targetZ, unmodifiedArc, actor.team, paceCap, NET_MARGIN - sloppy)) speed = Math.hypot(unmodified.vx, unmodified.vz);
+      }
+      this.contactEnergy = { scale: skill.energy, ...(speed === undefined ? {} : { speed }) };
+    }
     // A deep lob or a fast attacking shot takes the initiative; the other side then has to retreat and the shot's owner may advance.
     if (loft && Math.abs(targetZ) >= 7.0) this.initiative = actor.team;
     else if (needed >= INITIATIVE_PACE) this.initiative = actor.team;
     if (isPreparation(this.racketVersion) && !loft) stroke.end += Math.round(5 * preparation * comfort);
     if (KERNEL.contactCost) stroke.end += Math.round(8 * stretch * stretch * Math.max(0,1 - 0.3 * physicalAxis(actor.build,'agility')));
-    this.lastHit = this.tick; this.bite = (shotRule && !miss ? shotRule.bite : 0) + (room !== undefined && !miss ? placeBite(room) : 0);
+    if (skill?.recoveryCut) stroke.end = Math.max(this.tick + 1, stroke.end - skill.recoveryCut);
+    this.lastHit = this.tick; this.bite = (shotRule && !miss ? shotRule.bite + (skill?.bite ?? 0) : 0) + (room !== undefined && !miss ? placeBite(room) : 0);
     this.misread = { x: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vx + this.perceive() * 2.4, z: this.perceive() * 2 * PERCEPTION_ERROR * this.ball.vz };
     this.plan = undefined;
     this.coverage = undefined;
@@ -1807,6 +1834,7 @@ export class PracticePoint {
   }
 
   replayData() {
+    assertNoSkillTestReplay(this.builds);
     if (this.clubRivalReply) throw new Error('Exhibition opponent choices have no standard replay');
     return { version: RULES_VERSION, scenario: this.scenario, seed: this.seed, styles: this.styles, builds: this.builds, receiver: this.receiver, ...(this.serve ? { serve: this.serve } : {}), ...(this.racketVersion ? { racketVersion: this.racketVersion } : {}),
       ...(this.opponentPolicyV1 ? {opponentPolicyV1:this.opponentPolicyV1} : {}), ...(this.unifiedStaminaV1 ? {unifiedStaminaV1:this.unifiedStaminaV1} : {}), ticks: this.tick,
@@ -1816,6 +1844,7 @@ export class PracticePoint {
 
 export function replayPoint(record: Pick<ReturnType<PracticePoint['replayData']>, 'version' | 'scenario' | 'seed' | 'ticks' | 'inputs'> & { styles?: Styles; builds?: Builds; receiver?: Team; serve?: ServeSpec; racketVersion?: RacketVersion; opponentPolicyV1?: OpponentPolicyV1; unifiedStaminaV1?: StaminaV1; inspectTick?: (point: Readonly<PracticePoint>) => void }) {
   if (record.version !== RULES_VERSION || (record.racketVersion !== undefined && record.racketVersion !== RACKET_V1 && record.racketVersion !== RACKET_HELD_V1 && !isPreparation(record.racketVersion))) throw new Error('Unsupported practice replay version');
+  assertNoSkillTestReplay(record.builds);
   const point = new PracticePoint(record.scenario, record.seed, record.styles, record.builds, record.receiver, record.serve, record.racketVersion, undefined, record.opponentPolicyV1, record.unifiedStaminaV1);
   let index = 0;
   let move: Direction | null = null;

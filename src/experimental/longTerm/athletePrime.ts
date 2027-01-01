@@ -32,7 +32,7 @@ export function primeThreshold(k: number): number {
 }
 /** Prime levels reached: 0 until Lv 100. Requires the long athlete curve. */
 export function primeLevel(rpg: RpgState | undefined): number {
-  if (!rpg || !hasLongAthlete(rpg) || athleteLevel(rpg) < last) return 0;
+  if (!rpg || rpg.skillWebV1 || !hasLongAthlete(rpg) || athleteLevel(rpg) < last) return 0;
   let k = 0, xp = LONG_ATHLETE_THRESHOLDS[last - 1]!, step = lastStep;
   for (;;) { step = Math.ceil(step * PRIME_GROWTH); if (rpg.xp < xp + step) return k; xp += step; k++; }
 }
