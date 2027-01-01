@@ -35,17 +35,18 @@ function EventRoad({ event }: { event: EventNow }) {
 }
 
 /** Home: the same two lines and one button as before any other set. */
-export function EventTicket({ event, disabled, onGo }: { event: EventNow; disabled: boolean; onGo: (keyboard: boolean) => void }) {
+export function EventTicket({ event, journey, disabled, onGo }: { event: EventNow; journey?:ReactNode; disabled: boolean; onGo: (keyboard: boolean) => void }) {
   return <section className="x2-ticket cw-event-ticket" data-testid="cw-event-ticket" aria-label={`${event.name}, ${stageName(event)}`}>
     <div className="pv-home-rival"><X3PairArt name={event.next} variant="chip" eager className="is-rival" /><strong>{event.next}</strong></div>
     <p className="pv-home-objective">{event.name} · {stageName(event)}</p>
     <button type="button" className="x2-cta is-block" data-testid="cw-event-go" disabled={disabled} onClick={e => onGo(e.detail === 0)}><Play size={18} aria-hidden="true" /> Go to the set</button>
+    {journey}
   </section>;
 }
 
 /** Match: who plays, how far the event has come, the plan and one button, in the order of every other set. */
-export function EventSet({ event, you, partner, plan, records, onPlan, about, ground, resume, pending, disabled, canLeave, onPlay, onLeave, t }: {
-  event: EventNow; you: string; partner: string; plan: MatchPlan; records?: readonly { plan: MatchPlan; won: number; lost: number }[]; onPlan: (plan: MatchPlan) => void;
+export function EventSet({ event, journey, you, partner, plan, records, onPlan, about, ground, resume, pending, disabled, canLeave, onPlay, onLeave, t }: {
+  event: EventNow; journey?:ReactNode; you: string; partner: string; plan: MatchPlan; records?: readonly { plan: MatchPlan; won: number; lost: number }[]; onPlan: (plan: MatchPlan) => void;
   /** What is known about the pair, for the sheet. */ about?: ReactNode; ground?: ReactNode; /** The set has already been started. */ resume: boolean; pending: boolean; disabled: boolean; canLeave: boolean;
   onPlay: (keyboard: boolean) => void; onLeave: (keyboard: boolean) => void; t: T;
 }) {
@@ -61,6 +62,7 @@ export function EventSet({ event, you, partner, plan, records, onPlan, about, gr
     {ground}
     {!resume && <LivingPlans plan={plan} labels={PLAN_LABELS.en} onSelect={onPlan} locked={disabled} t={t} describedBy="cw-event-lock" testIdPrefix="ranked-plan" records={records} />}
     <button type="button" className="x2-cta is-block" data-testid={event.id === 'league' ? 'ranked-league-play' : 'ranked-cup-play'} disabled={disabled} onClick={e => onPlay(e.detail === 0)}><Play size={18} aria-hidden="true" /> {pending ? 'Heading to court…' : resume ? 'Back to the set' : 'Play on court'}</button>
+    {journey}
     {leaving ? <div className="cw-event-leave" role="group" aria-label="Leave the event?"><p>{event.played.length ? 'The set you played still counts for your career. The event itself will bring no place and no points.' : 'You can enter again later.'}</p>
       <div><button type="button" className="x2-btn is-quiet" autoFocus onClick={() => setLeaving(false)}>Keep playing</button><button type="button" className="x2-btn is-quiet" data-testid="cw-event-leave-yes" disabled={disabled || !canLeave} onClick={e => { setLeaving(false); onLeave(e.detail === 0); }}>Leave event</button></div></div>
       : <div className="cw-match-more">{about && <button type="button" data-testid="cw-event-about" aria-haspopup="dialog" onClick={() => openSheet(sheet.current)}><BarChart3 size={18} aria-hidden="true" />You and them</button>}

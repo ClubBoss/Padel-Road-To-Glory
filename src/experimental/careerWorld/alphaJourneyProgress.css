@@ -1,0 +1,35 @@
+/* Unified Alpha TEST: compact, read-only journey hierarchy in existing cards. */
+.aj-trail{list-style:none;margin:0;padding:0;display:grid;gap:4px;min-width:0}
+.aj-trail-clubs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.aj-trail-world{grid-template-columns:repeat(7,minmax(0,1fr))}
+.aj-trail>li{position:relative;min-width:0;display:grid;justify-items:center;align-content:start;gap:2px;border:1px solid transparent;border-radius:9px;padding:4px 1px;text-align:center;color:#cfdbde;background:#ffffff08}
+.aj-trail>li[data-state=now]{border-color:#d5b866;background:#d5b86616;color:#ffe3a3}
+.aj-trail>li[data-state=later]{color:#b3c2ca}
+.aj-trail>li[data-state=won]{color:#b6e2c9}
+.aj-trail-art{position:relative;height:28px;display:grid;place-items:center;line-height:1}
+.aj-trail-art img{object-fit:contain;display:block;max-height:28px}
+.aj-trail-art>svg:last-child:not(:first-child){position:absolute;right:-5px;bottom:-2px;background:#234d3c;border-radius:100%;color:#d9f5e4}
+.aj-trail>li>strong{font:700 11px/1.1 var(--x2-body,system-ui,sans-serif);margin:0;overflow-wrap:anywhere}
+.aj-trail>li>small{font:600 10px/1.2 var(--x2-body,system-ui,sans-serif)}
+.aj-trail-world>li{padding:3px 0}
+.aj-trail-world>li>strong{font-size:10px}
+.aj-trail-world .aj-trail-art{height:24px}
+.aj-world{display:grid;gap:4px;min-width:0}
+.aj-world>p{color:#e2e9e7;font:650 12px/1.25 var(--x2-body,system-ui,sans-serif);margin:0}
+.aj-round-progress{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#d0dedf;font:650 12px/1.25 var(--x2-body,system-ui,sans-serif)}
+.aj-round-progress ol{list-style:none;padding:0;margin:0;display:flex;gap:4px}
+.aj-round-progress li{width:22px;height:22px;display:grid;place-items:center;border-radius:50%;border:1px solid #667c83;color:#e0e9e8;font:700 11px/1 var(--x2-body,system-ui,sans-serif)}
+.aj-round-progress li[data-state=won]{background:#285542;border-color:#85b69a}
+.aj-round-progress li[data-state=now]{background:#d6bb75;color:#20282a;border-color:#f2d694}
+.aj-rating{display:grid;gap:4px;min-width:0}
+.aj-rating>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.aj-rating strong,.aj-rating b{font:700 13px/1.25 var(--x2-body,system-ui,sans-serif);margin:0}
+.aj-rating b{color:#efd080;font-variant-numeric:tabular-nums}
+.aj-rating-bar{height:5px;overflow:hidden;border-radius:5px;background:#ffffff25}
+.aj-rating-bar>i{display:block;width:var(--aj-progress);height:100%;border-radius:5px;background:#d5b866}
+.aj-career-primary{min-width:0;margin:0 0 8px}
+.aj-career-primary .ag-round,.aj-career-primary .rd-ticket{margin-inline:0}
+.aj-optional-goals{margin-top:8px}
+.aj-optional-goals>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font:700 14px/1.25 var(--x2-body,system-ui,sans-serif)}
+/* The nested Career host limits legacy buttons to 48%; its single road action must span the card. */
+.aj-career-primary .x2-cta.is-block{width:100%;max-width:none;min-width:0}

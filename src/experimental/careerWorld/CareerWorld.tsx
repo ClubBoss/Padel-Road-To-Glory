@@ -344,7 +344,7 @@ function goalActionLabel(next: HorizonGoal): string {
 }
 /** The road to the club title: the draw shows the same step with the pairs in it. */
 export const clubStep = (g: HorizonGoal) => !g.mine && (g.id === 'club-title' || g.id === 'first-win');
-export function CareerGoal({ side, onSide, draw, courtNoir = false, onResume, state, inc, act, career, disabled = false, next, onNext, t, ru }: { /** A second lawful set beside the next one. */ side?: HorizonGoal; onSide?: (goal: HorizonGoal, keyboard: boolean) => void; /** The club draw. It stands for the club goal and its button; a goal the player has chosen keeps its own card above it. */ draw?: ReactNode; courtNoir?: boolean; onResume?: (keyboard: boolean) => void; state: DeltaState; inc?: IncState; act?: Act; career?: CareerGoals; disabled?: boolean; next?: HorizonGoal; onNext?: (keyboard: boolean) => void; t: T; ru: boolean }) {
+export function CareerGoal({ side, onSide, draw, showRoad = true, worldJourney, courtNoir = false, onResume, state, inc, act, career, disabled = false, next, onNext, t, ru }: { /** A second lawful set beside the next one. */ side?: HorizonGoal; onSide?: (goal: HorizonGoal, keyboard: boolean) => void; /** The club draw. It stands for the club goal and its button; a goal the player has chosen keeps its own card above it. */ draw?: ReactNode; showRoad?: boolean; worldJourney?: ReactNode; courtNoir?: boolean; onResume?: (keyboard: boolean) => void; state: DeltaState; inc?: IncState; act?: Act; career?: CareerGoals; disabled?: boolean; next?: HorizonGoal; onNext?: (keyboard: boolean) => void; t: T; ru: boolean }) {
   const sheet=useRef<HTMLDialogElement>(null), notebook=courtNoir && !ru;
   const [open, setOpen] = useState(false), mine = career?.mine, may = Boolean(inc?.world && act && state.matchSeq >= FIRST_SETS);
   useEffect(() => {
@@ -358,9 +358,9 @@ export function CareerGoal({ side, onSide, draw, courtNoir = false, onResume, st
   const otherName = side?.veteran?.rival ?? (side?.choice && 'name' in side.choice ? side.choice.name : undefined);
   const other = Boolean(otherName) && !drawn && !state.draft && !state.tour?.active;
   return <section className="x2-card cw-goal" data-testid="wx-career-now" style={{ '--stage': clubLayers(club, inc?.career?.projects ?? 0) } as CSSProperties} aria-label={t('Career goal', 'Цель карьеры')}>
-{cups ? <WorldRoad cups={cups} t={t} ru={ru} /> : <ol className="cw-road" aria-label={t(`Club titles: ${state.cleared}/${FRONTIERS.length}`, `Титулы клубов: ${state.cleared}/${FRONTIERS.length}`)}>{FRONTIERS.map((f, i) => <li key={f.id} data-state={i < state.cleared ? 'won' : i === state.cleared ? 'now' : undefined}>
+{showRoad&&(cups ? worldJourney??<WorldRoad cups={cups} t={t} ru={ru} /> : <ol className="cw-road" aria-label={t(`Club titles: ${state.cleared}/${FRONTIERS.length}`, `Титулы клубов: ${state.cleared}/${FRONTIERS.length}`)}>{FRONTIERS.map((f, i) => <li key={f.id} data-state={i < state.cleared ? 'won' : i === state.cleared ? 'now' : undefined}>
       <button type="button" disabled={i > state.cleared} title={venueName(f.name, ru)} aria-label={`${venueName(f.name, ru)}${i < state.cleared ? t(', title won', ', титул взят') : ''}`} onClick={e => openClubRivals(i, e.detail === 0)}>
-        {i > state.cleared ? <Lock size={18} aria-hidden="true" /> : <img src={DUET_CLUB_EMBLEMS[i]} alt="" width={44} height={44} decoding="async" />}{i < state.cleared && <Check size={13} strokeWidth={3} aria-hidden="true" />}</button></li>)}</ol>}
+        {i > state.cleared ? <Lock size={18} aria-hidden="true" /> : <img src={DUET_CLUB_EMBLEMS[i]} alt="" width={44} height={44} decoding="async" />}{i < state.cleared && <Check size={13} strokeWidth={3} aria-hidden="true" />}</button></li>)}</ol>)}
     {cups && <WorldPlaceLine state={state} inc={inc} cups={cups} />}
     {drawn && draw}
     {next && !drawn && <div className="cw-goal-now">
@@ -895,7 +895,7 @@ export function TitleLog({ notebook=false, inc, owned, album, t, ru }: { noteboo
 }
 
 /** The career's own chapter list on the Career tab. */
-export function CareerWorldPanel({ up, courtNoir = false, extra = [], onResume, rpg, state, inc, act, disabled, t, ru, next, onNext, onCompete, onEventGear, onLeaveTour, onTraining, onPrepare, career, season, record, onAlbum, story, life, strip, mentor, mentorsOpen = true }: { /** The pair Match would open now. */ up?: string; courtNoir?: boolean; /** The road of the career above the goal. */ life?: Omit<RoadProps, 'state' | 'inc'> & { unwatched?: boolean };
+export function CareerWorldPanel({ primaryRoad, worldJourney, up, courtNoir = false, extra = [], onResume, rpg, state, inc, act, disabled, t, ru, next, onNext, onCompete, onEventGear, onLeaveTour, onTraining, onPrepare, career, season, record, onAlbum, story, life, strip, mentor, mentorsOpen = true }: { /** Unified Alpha's authoritative pre-Crown road replaces the obsolete generic primary club goal. */ primaryRoad?:ReactNode; worldJourney?:ReactNode; /** The pair Match would open now. */ up?: string; courtNoir?: boolean; /** The road of the career above the goal. */ life?: Omit<RoadProps, 'state' | 'inc'> & { unwatched?: boolean };
   /** Sections the Career tab adds: ranked events, pairs, records. */ extra?: readonly DeckCard[]; /** A started set or a running tour: the way back to it. */ onResume?: (keyboard: boolean) => void; /** The mentor the current chapter asks a lesson of. */ mentor?: number;
   /** The chapters of the story, what opens next and whether the mentors have been met. */ story?: ReactNode; strip?: ReactNode; mentorsOpen?: boolean;
   season?: SeasonSources; /** The last settled Live set, for its own replay. */ record?: LiveMatchRecord; onAlbum?: (goal: HorizonGoal, keyboard: boolean) => void;
@@ -906,14 +906,17 @@ export function CareerWorldPanel({ up, courtNoir = false, extra = [], onResume, 
 }) {
   const long = useLongTerm();
   if (!inc?.world || !careerView(state, inc)) return null;
-  const club = courtNoir && !ru && !disabled ? clubDraw(state, inc.world, inc) : undefined;
+  const club = !primaryRoad && courtNoir && !ru && !disabled ? clubDraw(state, inc.world, inc) : undefined;
   const draw = club && <ClubDraw school={mentorsOpen ? clubMentor(club.club,false)?.school : undefined} draw={club} up={next && clubStep(next) ? up : undefined} since={sinceLastTry(state, inc.world, rpg)} onClub={openClubRivals}
     onPick={onAlbum && ((choice, keyboard) => onAlbum({ id: 'club-draw', term: 'season', route: 'match', choice, have: club.wins, need: club.needed, title: [club.name, club.name] }, keyboard))} />;
   const side = courtNoir && !ru && career?.sources?.road ? sideRoad(state, inc.world, career.sources.road, next) : undefined;
   // Name the existing doorway after the Crown instead of adding another navigation row.
   const worldReached = courtNoir && !ru && state.cleared>=FRONTIERS.length;
   const panels = worldReached ? extra.map(c=>c.id==='pairs'?{...c,label:'World rivals'}:c) : extra;
-  return <>{life && <CareerRoad {...life} state={state} inc={inc} ru={ru} courtNoir={courtNoir} drawn={Boolean(draw)} />}<div className={life && 'cw-road-goal'}><CareerGoal side={side} onSide={disabled ? undefined : onAlbum} draw={draw} courtNoir={courtNoir} onResume={onResume} state={state} inc={inc} act={act} career={career} disabled={disabled} next={next} onNext={disabled ? undefined : onNext} t={t} ru={ru} /></div>
+  return <>{primaryRoad&&<div className="aj-career-primary" data-testid="alpha-career-primary">{primaryRoad}</div>}
+    {life && <CareerRoad {...life} state={state} inc={inc} ru={ru} courtNoir={courtNoir} drawn={Boolean(draw)||Boolean(primaryRoad)} />}
+    {primaryRoad ? (career?.mine || next?.mine || Boolean(act&&state.matchSeq>=FIRST_SETS)) && <details className="x2-card aj-optional-goals" data-testid="alpha-personal-goals"><summary>Personal development goals</summary><CareerGoal showRoad={false} courtNoir={courtNoir} state={state} inc={inc} act={act} career={career} disabled={disabled} next={next?.mine?next:undefined} onNext={next?.mine&&!disabled?onNext:undefined} t={t} ru={ru}/></details>
+      : <div className={life && 'cw-road-goal'}><CareerGoal side={side} onSide={disabled ? undefined : onAlbum} draw={draw} worldJourney={worldJourney} courtNoir={courtNoir} onResume={onResume} state={state} inc={inc} act={act} career={career} disabled={disabled} next={next} onNext={disabled ? undefined : onNext} t={t} ru={ru} /></div>}
     {strip}
     <Deck sheet id="cw-career-deck" label={t('Career', 'Карьера')} cards={[
       { id: 'story', label: t('Story', 'Сюжет'), icon: BookOpen, off: !story, mark: life?.unwatched, panel: story },

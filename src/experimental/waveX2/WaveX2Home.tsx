@@ -124,7 +124,7 @@ export function WaveX2Home({
   clubGoalLine,
   crownSeriesResume,
   displayName, athleteKitColor, onEditPlayer,
-  returnPanel, returnEntry = false, returnWorkoutReady = false, returnCue, returnInviteReady = false, recoveryCue, titlePlanAdvice, activeCompetition, competitionEntry, onChooseOpponent, afterTicket, goalLine,
+  returnPanel, returnEntry = false, returnWorkoutReady = false, returnCue, returnInviteReady = false, recoveryCue, titlePlanAdvice, activeCompetition, competitionEntry, onChooseOpponent, afterTicket, goalLine, worldJourney,
 }: {
   /** Opens Matchday with this lawful opponent preselected; it never starts the match. */
   onChooseOpponent?: (choice: MatchChoice, keyboard: boolean) => void;
@@ -143,6 +143,8 @@ export function WaveX2Home({
   /** Unified Alpha TEST: the help after a losing run, and after the Crown where the road leads. */
   afterTicket?: ReactNode;
   goalLine?: string;
+  /** Existing post-Crown path readout, Unified Alpha only. */
+  worldJourney?: ReactNode;
   competitionEntry?: ReactNode;
   displayName?: string;
   /** Opens the screen with the name, hair and skin of the player. */
@@ -810,6 +812,7 @@ export function WaveX2Home({
             {t(`Club Series · Round ${crownSeriesResume.round} vs ${crownSeriesResume.rival}`, `Клубная серия · раунд ${crownSeriesResume.round} против ${crownSeriesResume.rival}`)}
           </button>
         )}
+        {worldJourney}
       </section>}
       {afterTicket}
       {noir && !ru && !activeCompetition && showTrainingMatch && <TrainingMatchHandoff compact result={drillResult} receipt={drillReceipt} target={trainingMatch} continuation={continuation || undefined} ru={ru} t={t} />}

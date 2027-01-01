@@ -1,5 +1,7 @@
 /** Unified Alpha TEST only (docs/unified-alpha-journey.md). Nothing here renders in any other career. English only for now. */
 import { Play } from 'lucide-react';
+import { X3PairArt } from '../waveX3/X3PairArt';
+import { AlphaClubTrail, AlphaRatingGate, AlphaRoundStatus } from './AlphaJourneyProgress';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { RpgState } from '../../lib/legacies/progression';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -24,9 +26,10 @@ export function RoundCard({ plan, onPlan, onOrdinary }: { plan: MatchPlan; onPla
   if (!view || !run || !next) return null;
   const round = roundName(run.chapter, next.mark.round), rival = roadOpponent(view.career, run, run.wins.length);
   return <section className="ag-round" data-testid="alpha-round">
+    <AlphaClubTrail career={view.career}/>
     <p className="ag-eyebrow">{eventName(run)} · {round}</p>
-    <strong>vs {rival.name}</strong>
-    <small className="ag-kind">{kindOf(rival)}</small>
+    <div className="rd-rival"><X3PairArt name={rival.name} variant="chip" eager className="is-rival"/><strong>vs {rival.name}<small>{kindOf(rival)}</small></strong></div>
+    <AlphaRoundStatus run={run}/>
     <div className="ag-plans" role="group" aria-label="Game plan">{PLANS.map(([id, name]) => <button key={id} type="button" className="x2-btn is-quiet" aria-pressed={plan === id} data-testid={`alpha-plan-${id}`} onClick={() => onPlan(id)}>{name}</button>)}</div>
     <button type="button" className="x2-cta is-block" data-testid="alpha-round-play" disabled={view.disabled} onClick={() => view.play(plan)}><Play size={18} aria-hidden="true" /> Play the {round.toLowerCase()}</button>
     {onOrdinary && <button type="button" className="x2-btn is-quiet" data-testid="alpha-round-ordinary" onClick={onOrdinary}>Play an ordinary club set instead</button>}
@@ -37,7 +40,7 @@ export function RoundCard({ plan, onPlan, onOrdinary }: { plan: MatchPlan; onPla
 export function RoundBack({ onBack }: { onBack(): void }) {
   const view = useRoad(), run = waitingRound(view), next = run && roadNext(view!.career);
   if (!run || !next) return null;
-  return <div className="ag-round"><button type="button" className="x2-btn is-quiet ag-enter" data-testid="alpha-round-back" onClick={onBack}>Back to the {eventName(run)} {roundName(run.chapter, next.mark.round).toLowerCase()}</button></div>;
+  return <div className="ag-round"><button type="button" className="x2-btn is-quiet ag-enter" data-testid="alpha-round-back" aria-label={`Back to the ${eventName(run)} ${roundName(run.chapter,next.mark.round).toLowerCase()}`} onClick={onBack}>Back to the {run.kind==='open'?'Open':'Championship'} {roundName(run.chapter, next.mark.round).toLowerCase()}</button></div>;
 }
 
 /** Match, between events: an ordinary set counts for rating, but the road moves only through an event. */
@@ -47,7 +50,8 @@ export function RoadDoor() {
   const { career, rating, disabled } = view, need = ROAD_TITLE_AT[career.cleared]!, title = rating >= need;
   return <section className="ag-round" data-testid="alpha-road-door">
     <p className="ag-eyebrow">Road to the Crown · club {career.cleared + 1}</p>
-    <strong>{title ? 'The Championship is open' : `Rating ${rating} of ${need} for the Championship`}</strong>
+    <strong>{title ? 'The Championship is open' : 'Next: the club Championship'}</strong>
+    <AlphaRatingGate chapter={career.cleared} rating={rating}/>
     <button type="button" className="x2-btn is-quiet ag-enter" data-testid="alpha-door-enter" disabled={disabled} onClick={() => view.enter(title ? 'title' : 'open')}>
       {title ? 'Enter the Championship' : `Enter an Open · ${ROAD_SIZES[career.cleared]} pairs`}</button>
   </section>;
