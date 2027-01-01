@@ -15,7 +15,9 @@ from PIL import Image, ImageDraw, ImageFont, __version__ as pillow_version
 
 RENDER_PATHS = (
     "scripts/antigravity/cut-art.py", "scripts/antigravity/set.json",
-    "src/experimental/waveX2/rarityKitRoom.css", "src/experimental/waveX2/raritySurface.css",
+    "src/experimental/waveX2/RarityKitRoom.tsx", "src/experimental/waveX2/CollectionItemIdentity.tsx",
+    "src/experimental/waveX2/rarityItemArt.ts", "src/experimental/waveX2/rarityKitRoom.css",
+    "src/experimental/waveX2/raritySurface.css",
     "src/experimental/integratedMatch/equipmentAppearance.ts", "src/experimental/integratedMatch/wornEquipment.ts",
 )
 LEVELS = (1, 2, 3, 4, 5)
@@ -122,7 +124,7 @@ def run_batch(repo: Path, manifest_path: Path, out: Path, *, catalog=None) -> di
     require(isinstance(manifest, dict), "manifest must be an object")
     catalog = load_catalog(repo) if catalog is None else catalog
     entries = validate_manifest(manifest, catalog, manifest_path.parent)
-    min_margin, size_limit = 2, 100*1024
+    min_margin, size_limit, min_cell, min_fit = 2, 100*1024, 256, 230
     renderer = {name: filehash(repo/name) for name in RENDER_PATHS}
     expected_renderer = manifest.get("expected_renderer_sha256", {})
     require(isinstance(expected_renderer, dict), "expected_renderer_sha256 must be an object")
@@ -131,7 +133,8 @@ def run_batch(repo: Path, manifest_path: Path, out: Path, *, catalog=None) -> di
                 f"renderer hash mismatch: {name}")
     # Host codec/version changes and every normalization/threshold change invalidate derivatives.
     policy = {"helper_sha256": filehash(Path(__file__)), "renderer": renderer, "pillow": pillow_version,
-              "size": 256, "fit": .90, "min_margin_px": min_margin, "byte_limit": size_limit}
+              "size": 256, "fit": .90, "min_cell_px":min_cell, "min_fit_longest_px":min_fit,
+              "min_margin_px": min_margin, "byte_limit": size_limit}
     policy_key = stable(policy)
     cutter = load_cutter(repo)
     out.mkdir(parents=True, exist_ok=True)
@@ -166,8 +169,15 @@ def run_batch(repo: Path, manifest_path: Path, out: Path, *, catalog=None) -> di
         ci = cutter["cell_of"](source_img, {"cols": cols, "rows": rows}, cell-1)
         box = cutter["solid_box"](ci)
         rec.update(source_bbox_gt60=box, cell_size=list(ci.size))
+        if min(ci.size) < min_cell:
+            rec["errors"].append("source cell below 256 px; upscaling is not accepted")
+            continue
         if not box or box[0] <= 1 or box[1] <= 1 or box[2] >= ci.width-1 or box[3] >= ci.height-1:
             rec["errors"].append("empty or clipped source silhouette")
+            continue
+        standalone = cols == rows == cell == 1 and source_img.size == (256,256) and source_img.format == "WEBP"
+        if not standalone and max(box[2]-box[0],box[3]-box[1]) < min_fit:
+            rec["errors"].append("source silhouette would be upscaled by 90% fit")
             continue
         key = stable([source_hash, cols, rows, cell, model, item["levels"], policy_key])
         target, receipt = cache/(key+".webp"), cache/(key+".json")
@@ -184,7 +194,7 @@ def run_batch(repo: Path, manifest_path: Path, out: Path, *, catalog=None) -> di
             hits += 1
         else:
             # A standalone normalized WebP is checked byte-for-byte; sheets go through the existing fit/save.
-            if cols == rows == cell == 1 and source_img.size == (256,256) and source_img.format == "WEBP":
+            if standalone:
                 target.write_bytes(source.read_bytes())
             else:
                 tile, problems = cutter["fit"](ci, {"w":256,"h":256,"fit":"contain"})
@@ -245,7 +255,9 @@ def run_batch(repo: Path, manifest_path: Path, out: Path, *, catalog=None) -> di
               "catalog_ids":len(catalog),"manifest_sha256":filehash(manifest_path),"policy":policy,
               "items":reports,"contacts":contacts,"cache_hits":hits,"cache_invalidated":invalidated,
               "elapsed_s":round(time.perf_counter()-began,3),"failed":sum(bool(r["errors"]) for r in reports),
-              "levels_covered":sum(len(r["levels"]) for r in reports if not r["errors"])}
+              "distinct_candidate_artworks":sum(not r["errors"] for r in reports),
+              "mapped_level_states":sum(len(r["levels"]) for r in reports if not r["errors"]),
+              "validated_visual_variants":0}
     (out/"batch-report.json").write_text(json.dumps(report,indent=2)+"\n")
     return report
 
@@ -259,7 +271,7 @@ def main():
         report = run_batch(args.repo,args.manifest,args.out)
     except (OSError,ValueError,subprocess.SubprocessError) as e:
         parser.exit(1,f"FAIL: {e}\n")
-    print(json.dumps({k:report[k] for k in ("catalog_ids","cache_hits","cache_invalidated","elapsed_s","failed","levels_covered")},indent=2))
+    print(json.dumps({k:report[k] for k in ("catalog_ids","cache_hits","cache_invalidated","elapsed_s","failed","distinct_candidate_artworks","mapped_level_states","validated_visual_variants")},indent=2))
     return int(report["failed"] > 0)
 
 if __name__ == "__main__":

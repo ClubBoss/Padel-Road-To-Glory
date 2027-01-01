@@ -22,11 +22,11 @@ class BatchPreviewTest(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.manifest = self.root/"map.json"
         self.out = self.root/"qa"
-    def source(self, name, *, color=(90,100,110,255), clipped=False, opaque=False):
+    def source(self, name, *, color=(90,100,110,255), clipped=False, opaque=False, size=256, small=False):
         # Synthetic rectangles only exercise alpha and bounding-box logic.
         path = self.root/name
-        im = Image.new("RGBA", (64,64), (255,255,255,255) if opaque else (0,0,0,0))
-        ImageDraw.Draw(im).rectangle((0 if clipped else 8,8,55,55),fill=color)
+        im = Image.new("RGBA", (size,size), (255,255,255,255) if opaque else (0,0,0,0))
+        ImageDraw.Draw(im).rectangle((0 if clipped else 8,8,50 if small else size-9,50 if small else size-9),fill=color)
         im.save(path)
         return path
     def run_map(self, items, **extra):
@@ -54,6 +54,13 @@ class BatchPreviewTest(unittest.TestCase):
         duplicate=self.run_map([{"id":SHOES,"source":"one.png"},{"id":JERSEY,"source":"two.png"}])
         self.assertEqual(duplicate["failed"],2)
         self.assertTrue(all("duplicate bytes" in r["errors"][0] for r in duplicate["items"]))
+    def test_no_upscale_for_small_cells_or_subjects(self):
+        self.source("small-cell.png",size=128)
+        self.source("small-subject.png",small=True)
+        result=self.run_map([{"id":SHOES,"source":"small-cell.png"},{"id":JERSEY,"source":"small-subject.png"}])
+        self.assertEqual(result["failed"],2)
+        self.assertIn("below 256",result["items"][0]["errors"][0])
+        self.assertIn("upscaled",result["items"][1]["errors"][0])
     def test_reuse_integrity_and_manifest_level_group(self):
         a=self.source("a.png")
         b=self.source("b.png",color=(20,100,120,255))
@@ -61,7 +68,9 @@ class BatchPreviewTest(unittest.TestCase):
                {"id":SHOES,"source":b.name,"family":"street","levels":[3,4,5]}]
         first=self.run_map(items)
         self.assertEqual(first["failed"],0)
-        self.assertEqual(first["levels_covered"],5)
+        self.assertEqual(first["mapped_level_states"],5)
+        self.assertEqual(first["distinct_candidate_artworks"],2)
+        self.assertEqual(first["validated_visual_variants"],0)
         self.assertEqual(first["items"][0]["status"],"READY_FOR_VISUAL_REVIEW")
         again=self.run_map(items)
         self.assertEqual(again["cache_hits"],2)
