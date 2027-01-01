@@ -1,23 +1,30 @@
+import { ART_TEST_BUILD, ALPHA_ART_LOCAL_BUILD, localAlphaArtRoute } from './alphaArtBuild';
 import { catalogArtTestEnabled } from './catalogArtTest';
 import raw from './gearLevelArtTestData.json';
 import type { EquipmentChannel,EquipmentLoadout } from '../integratedMatch/contract';
 import { rarityPoolModel } from '../bplus/rarityPool';
+// Keep the same compile flag literal at the registry boundary: ordinary release
+// must dead-code-eliminate the registry even when exported helpers stay referenced.
+declare const __PADEL_ALPHA_ART_LOCAL__: boolean;
 export type ArtLevel=1|2|3|4|5;
 type VisualEntry={base:string;sha256:string;levels:Readonly<Record<string,{path:string;sha256:string}>>};
 export const LEVEL_ART_PROOF:Readonly<Record<string,VisualEntry>>=raw;
-export function levelArtTestEnabled(href:unknown,dev:boolean):boolean{
+export function levelArtTestEnabled(href:unknown,dev:boolean,alphaBuild=ALPHA_ART_LOCAL_BUILD):boolean{
+ if(localAlphaArtRoute(href,alphaBuild))return true;
  if(!dev||!catalogArtTestEnabled(href,dev)||typeof href!=='string')return false;
  const q=new URL(href).searchParams;
  return q.getAll('headwearTest').length===1&&q.get('headwearTest')==='1'&&q.getAll('levelArtTest').length===1&&q.get('levelArtTest')==='1';
 }
-export function levelArtActive():boolean{return Boolean(import.meta.env.DEV&&typeof location!=='undefined'&&levelArtTestEnabled(location.href,true));}
+export function levelArtActive():boolean{return Boolean(ART_TEST_BUILD&&typeof location!=='undefined'&&levelArtTestEnabled(location.href,import.meta.env.DEV));}
 const isLevel=(level:unknown):level is ArtLevel=>typeof level==='number'&&Number.isInteger(level)&&level>=1&&level<=5;
 export function levelArtPath(id:string|undefined,level:unknown):string|undefined{
+ if(!import.meta.env.DEV&&!(typeof __PADEL_ALPHA_ART_LOCAL__!=='undefined'&&__PADEL_ALPHA_ART_LOCAL__===true))return;
  if(!levelArtActive()||!id||!isLevel(level)||level===1)return;
  return LEVEL_ART_PROOF[id]?.levels[String(level)]?.path;
 }
 export type FrozenArtPiece=Readonly<{id:string;level:number}>;
 export function frozenVisualLevels(rawIds:Readonly<Partial<Record<EquipmentChannel,string>>>,pieces?:readonly FrozenArtPiece[]):EquipmentLoadout['visualLevels']{
+ if(!import.meta.env.DEV&&!(typeof __PADEL_ALPHA_ART_LOCAL__!=='undefined'&&__PADEL_ALPHA_ART_LOCAL__===true))return;
  if(!levelArtActive()||!pieces)return;
  const result:Partial<Record<EquipmentChannel,ArtLevel>>={};
  for(const [slot,id] of Object.entries(rawIds)){
@@ -29,6 +36,7 @@ export function frozenVisualLevels(rawIds:Readonly<Partial<Record<EquipmentChann
  return Object.keys(result).length?result:undefined;
 }
 export function equippedVisualLevel(kit:Partial<EquipmentLoadout>|undefined,slot:EquipmentChannel):ArtLevel{
+ if(!import.meta.env.DEV&&!(typeof __PADEL_ALPHA_ART_LOCAL__!=='undefined'&&__PADEL_ALPHA_ART_LOCAL__===true))return 1;
  if(!levelArtActive())return 1;
  const id=kit?.rawNative?.[slot],level=kit?.visualLevels?.[slot];
  return id&&LEVEL_ART_PROOF[id]&&rarityPoolModel(id)?.slot===slot&&isLevel(level)?level:1;

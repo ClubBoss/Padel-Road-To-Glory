@@ -1145,7 +1145,7 @@ function withModelRacketArt(pack:PadelSpritePack,kit?:Partial<EquipmentLoadout>)
   const appearance=equipmentAppearance(kit);
   if(!model){
     const id=kit?.rawNative?.overgrip,preview=ART_TEST_BUILD?catalogArtTestEntry(id):undefined;
-    const wrapLevel=import.meta.env.DEV?equippedVisualLevel(kit,'overgrip'):1;
+    const wrapLevel=ART_TEST_BUILD?equippedVisualLevel(kit,'overgrip'):1;
     const entry=ART_TEST_BUILD?(literalCatalogArtTestEntry(id)??(preview?.origin==='reviewed-mythic-l1-source'||wrapLevel>1||localAlphaArtRoute(typeof location==='undefined'?undefined:location.href)?preview:undefined)):undefined;
     if(id&&entry&&appearance.overgrip?.id===id){
       const racket:RacketVisualId=kit?.racket==='backyard'||kit?.racket==='graphite_pro'?kit.racket:'northglass';
@@ -1154,7 +1154,7 @@ function withModelRacketArt(pack:PadelSpritePack,kit?:Partial<EquipmentLoadout>)
     }
     return pack;
   }
-  try{return {...pack,appearance:{...pack.appearance,racket:appearance.racket,overgrip:appearance.overgrip},modelRacketArt:{model,grip,set:authoredModelRacket(pack.rackets.graphite_pro[grip],model,grip,appearance.overgrip?.body,import.meta.env.DEV?equippedVisualLevel(kit,'racket'):1,import.meta.env.DEV?equippedVisualLevel(kit,'overgrip'):1,kit?.rawNative?.overgrip)}};}
+  try{return {...pack,appearance:{...pack.appearance,racket:appearance.racket,overgrip:appearance.overgrip},modelRacketArt:{model,grip,set:authoredModelRacket(pack.rackets.graphite_pro[grip],model,grip,appearance.overgrip?.body,ART_TEST_BUILD?equippedVisualLevel(kit,'racket'):1,ART_TEST_BUILD?equippedVisualLevel(kit,'overgrip'):1,kit?.rawNative?.overgrip)}};}
   catch{return pack;}
 }
 
@@ -1193,7 +1193,7 @@ export async function loadPadelSpritePack(kit?: Partial<EquipmentLoadout>): Prom
       const tiers=wornTiers(kit),appearance=equipmentAppearance(kit);
       const literal:LiteralGarmentSlots=ART_TEST_BUILD?literalGarmentSlots(kit):{};
       const literalActive=ART_TEST_BUILD&&Boolean(literal.jersey||literal.shorts||literal.shoes);
-      const finishLevels=import.meta.env.DEV?wardrobeFinishLevels(kit):{};const finishActive=Object.keys(finishLevels).length>0;
+      const finishLevels=ART_TEST_BUILD?wardrobeFinishLevels(kit):{};const finishActive=Object.keys(finishLevels).length>0;
       if(tiers.shoes||tiers.shorts||tiers.jersey||appearance.wristband||literalActive||finishActive){
         // Isolate this dressed bank from cached original and all other loadouts.
         // A failure preserves the regular bank rather than falling into extraction.
@@ -1211,7 +1211,7 @@ export async function loadPadelSpritePack(kit?: Partial<EquipmentLoadout>): Prom
               try{result=dressLiteralWardrobe(painted,id,atlas,literal,original,base);}
               catch(error){console.warn('[spriteAtlas] retaining ordinary kit for literal pose',error);}
             }
-            if(import.meta.env.DEV&&finishActive&&original&&kit)result=finishWardrobeSprite(result,id,atlas,original,kit,finishLevels);
+            if(ART_TEST_BUILD&&finishActive&&original&&kit)result=finishWardrobeSprite(result,id,atlas,original,kit,finishLevels);
             if(literalActive||finishActive)dressedCache.set(id,result);return result;
           };
           const dressed=src.bank(src.manifest.layout.alexByJersey[jersey]![wristband]!,dress);

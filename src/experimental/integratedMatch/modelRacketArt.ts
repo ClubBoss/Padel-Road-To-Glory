@@ -123,7 +123,7 @@ export function authoredModelRacket(base:ProcessedRacketSet,model:CourtArtModel,
   const variant=ART_TEST_BUILD?literalCatalogArtTestEntry(model):undefined;
   const concepts:Record<string,LiteralPropConcept>={'Pizza Maestro':'pizza-peel','Table Ace':'table-paddle','Street Stop':'stop-sign','Iron Survivor':'skillet','Court Chord':'ukulele','Disco Set':'glass'};
   const concept=ART_TEST_BUILD&&variant?concepts[variant.family]:undefined,role=courtRole(model);
-  const pixels=(anchor:Anchor)=>{const data=concept&&role?literalRacketPrototypePixels(concept,role,anchor,grip,48,80,gripRgb):racketArtPixels(model,anchor,grip,48,80,gripRgb);return import.meta.env.DEV&&(level>1||wrap>1)?finishRacketPixels(data,48,80,anchor,level,wrap,model,gripId):data;};
+  const pixels=(anchor:Anchor)=>{const data=concept&&role?literalRacketPrototypePixels(concept,role,anchor,grip,48,80,gripRgb):racketArtPixels(model,anchor,grip,48,80,gripRgb);return ART_TEST_BUILD&&(level>1||wrap>1)?finishRacketPixels(data,48,80,anchor,level,wrap,model,gripId):data;};
   return {upright:authoredPropPixels(base.upright,pixels(base.upright)),angled:authoredPropPixels(base.angled,pixels(base.angled))};
 }
 
@@ -168,7 +168,7 @@ export function literalGripRacketSet(base:ProcessedRacketSet,rgb:ArtRgb,level:Ar
       const gain=Math.max(.27,Math.min(1.15,(data.data[i]!*.299+data.data[i+1]!*.587+data.data[i+2]!*.114)/177));
       for(let channel=0;channel<3;channel++)data.data[i+channel]=Math.round(Math.min(255,rgb[channel]!*gain));
     }
-    if(import.meta.env.DEV&&level>1)data.data.set(finishRacketPixels(data.data,canvas.width,canvas.height,sprite,1,level,undefined,id));
+    if(ART_TEST_BUILD&&level>1)data.data.set(finishRacketPixels(data.data,canvas.width,canvas.height,sprite,1,level,undefined,id));
     ctx.putImageData(data,0,0);return {...sprite,canvas};
   };
   return {upright:tint(base.upright),angled:tint(base.angled)};
