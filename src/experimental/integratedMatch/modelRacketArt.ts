@@ -1,15 +1,17 @@
 import { itemAppearance, type ArtRgb } from './equipmentAppearance';
-import { rarityPoolModel } from '../bplus/rarityPool';
+import { rarityPoolModel, type PoolRarity } from '../bplus/rarityPool';
 import type { ModelId } from '../bplus/archive';
 import { ROLE_FACE, courtRole, type RacketShapeRole } from './racketRoleShape';
 import { unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
 import type { EquipmentLoadout, OvergripVisualId } from './contract';
 import type { ProcessedRacketSet, ProcessedSprite } from './spriteAtlas';
+import { literalPropColor, type LiteralPropConcept } from './literalRacketPropTest';
+import { pizzaCatalogArtTestEntry } from '../waveX2/catalogArtTest';
 
 /** Original two-model visual-only TEST. Model reference: existing approved
  * visual-world/catalog/4-racket-{common,epic}.webp. No portrait resampling,
  * branding or changes to any sporting model. */
-type RoleProp = Extract<ModelId,`${string}:${RacketShapeRole}`>;
+type RoleProp = Extract<ModelId,`${string}:${RacketShapeRole}`> | `r:racket:${PoolRarity}:${RacketShapeRole}`;
 export type CourtArtModel = '4:racket:common'|'4:racket:epic'|RoleProp;
 export const MODEL_RACKET_ART_FLAG='realModelRacketArt1';
 export function modelRacketArtEnabled(path:string,host:string,query:URLSearchParams) {
@@ -101,12 +103,12 @@ export function racketArtPixels(model:CourtArtModel, anchor:Anchor, grip:Overgri
   }
   return data;
 }
-function authoredProp(base:ProcessedSprite,model:CourtArtModel,grip:OvergripVisualId,gripRgb?:ArtRgb):ProcessedSprite {
+function authoredPropPixels(base:ProcessedSprite,data:Uint8ClampedArray):ProcessedSprite {
   const small=document.createElement('canvas');
   small.width=48;small.height=80;
   const smallCtx=small.getContext('2d')!;
   const pixels=smallCtx.createImageData(48,80);
-  pixels.data.set(racketArtPixels(model,base,grip,48,80,gripRgb));
+  pixels.data.set(data);
   smallCtx.putImageData(pixels,0,0);
   const canvas=document.createElement('canvas');
   canvas.width=base.canvas.width;canvas.height=base.canvas.height;
@@ -115,5 +117,31 @@ function authoredProp(base:ProcessedSprite,model:CourtArtModel,grip:OvergripVisu
   return {...base,canvas};
 }
 export function authoredModelRacket(base:ProcessedRacketSet,model:CourtArtModel,grip:OvergripVisualId,gripRgb?:ArtRgb):ProcessedRacketSet {
-  return {upright:authoredProp(base.upright,model,grip,gripRgb),angled:authoredProp(base.angled,model,grip,gripRgb)};
+  const pizza=import.meta.env.DEV&&model==='r:racket:legendary:allround'&&Boolean(pizzaCatalogArtTestEntry(model));
+  const pixels=(anchor:Anchor)=>pizza?literalRacketPrototypePixels('pizza-peel','allround',anchor,grip,48,80,gripRgb):racketArtPixels(model,anchor,grip,48,80,gripRgb);
+  return {upright:authoredPropPixels(base.upright,pixels(base.upright)),angled:authoredPropPixels(base.angled,pixels(base.angled))};
+}
+
+/** Diagnostic only: no auto mapping to real inventory or app route. It uses
+ * the identical existing registration and raster path. Release cannot invoke
+ * the prototype; ordinary authoredModelRacket remains unchanged. */
+export function literalRacketPrototypePixels(kind:LiteralPropConcept,role:RacketShapeRole,anchor:Anchor,grip:OvergripVisualId,w=48,h=80,gripRgb?:ArtRgb) {
+  const data=new Uint8ClampedArray(w*h*4);
+  const dx=anchor.sweetSpotOffsetX,dy=anchor.sweetSpotOffsetY,d2=dx*dx+dy*dy;
+  if(d2<=0)return data;
+  for(let row=0;row<h;row++)for(let col=0;col<w;col++){
+    const x=(col+.5)*anchor.width/w-anchor.anchorX,y=(row+.5)*anchor.height/h-anchor.anchorY;
+    const q=(x*dx+y*dy)/d2,u=(-x*dy+y*dx)/d2/faceWidthProjection(anchor);
+    const color=literalPropColor(kind,role,u,q,gripRgb??GRIP[grip]);
+    if(color)data.set(color,(row*w+col)*4);
+  }
+  return data;
+}
+export function authoredLiteralRacketPrototype(base:ProcessedRacketSet,kind:LiteralPropConcept,role:RacketShapeRole,grip:OvergripVisualId,gripRgb?:ArtRgb):ProcessedRacketSet {
+  if(!import.meta.env.DEV || typeof location==='undefined' || !['localhost','127.0.0.1','[::1]'].includes(location.hostname))
+    return base;
+  return {
+    upright:authoredPropPixels(base.upright,literalRacketPrototypePixels(kind,role,base.upright,grip,48,80,gripRgb)),
+    angled:authoredPropPixels(base.angled,literalRacketPrototypePixels(kind,role,base.angled,grip,48,80,gripRgb)),
+  };
 }
