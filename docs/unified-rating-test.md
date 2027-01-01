@@ -36,6 +36,12 @@ settled without the court are not rated.
   the career. It writes one ledger entry and removes the draft in one transaction. No score, XP, money, case, case progress,
   set number or match receipt. An Arena tour run that still needed this cup ends and the qualifying count returns to 0,
   exactly as after a loss.
+- A set for the Crown (crown-defence.md): forfeiting it moves the Crown exactly as losing it would. A defence hands the
+  Crown to that pair; a second loss to its holder, played or forfeited, moves it on to another pair. The Crown keeps that
+  loss in its own record of the pair, which is all that is written about them. A forfeit plays no set, so the wait for the
+  next pair is counted from the sets already played. The dialog says what happens to the Crown before it is confirmed. The
+  start mark and the ledger entry name the pair (`event: { call }`), and a ledger with more forfeits against a pair than the
+  Crown records as losses is not read.
 - Event withdrawal: forfeiting a cup or league leg closes the event, as Abandon does before the start. Legs already played
   stay as they were. No score or result is made for the forfeited leg or the leg after it.
 - A finished record waiting to be settled is a real result and cannot be forfeited.
@@ -68,6 +74,7 @@ No Quick Match rewards or case logic are added here.
   `liveSettlement/fixtures/rating-after-title.json.gz`, a career that reached the title with every set played on court.
   `PADEL_RATING_LONG=1` plays that road again (about 150 sets); add `PADEL_RATING_FIXTURE=1` to rewrite the fixture. The
   league case enters its event directly, since the League opens much later; the cup case adds the Crown defences it asks for.
+  The Crown cases compare a forfeit with a lost set of the same saved career.
 - `liveSettlement/arenaWinTourTestAuthority.test.ts` (W61) and `scripts/release-page.test.mjs`.
 
 ## Limits
@@ -75,6 +82,7 @@ No Quick Match rewards or case logic are added here.
 - The save is local. Restoring an older backup by hand, or clearing the site data, rewinds the rating like everything else.
 - At rating 0 a loss and a forfeit cost nothing.
 - After a forfeit the next preparation of that set has the same seed, so forfeiting buys no new draw, but the player has seen it.
-- A forfeit is not a match. It does not touch a Crown defence after the title: the Crown stays with you and the run of
-  defences is not reset, where a lost defence would hand the Crown over. This needs a decision.
-- It adds nothing to the records of the opposing pair. The title series of old imported careers does not exist here.
+- A forfeit is not a match: apart from the Crown's own record, it adds nothing to the records of the opposing pair. The
+  title series of old imported careers does not exist here.
+- The Crown's rule, unchanged here and in the ordinary career: while a new holder is still two sets away, a set of the list
+  is treated as a set for the Crown, whether it is lost, won or forfeited.

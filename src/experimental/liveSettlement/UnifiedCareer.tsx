@@ -75,7 +75,7 @@ import { configOf, incCurve, validInc } from '../incrementalV02/state';
 import { inc2CareerDb, inc2Carry, inc2EcoV2Enabled, inc2Enabled, inc2Ladder } from '../incrementalV02/flag';
 import { talent3Carry, talent3Enabled } from '../talentV03/flag';
 import { RIVAL_IDENTITY_DB_SUFFIX, rivalIdentityTest } from '../careerWorld/rivalIdentity';
-import { forfeitEnds, forfeitMeter } from './ratedSave';
+import { forfeitCrown, forfeitEnds, forfeitMeter } from './ratedSave';
 import { RATING_TEST_DB_SUFFIX, RATING_TEST_MARK, ratingTestRoute } from '../careerWorld/ratingTest';
 import { ForfeitConfirm, ForfeitResult, RatingProvider, type ForfeitAsk, type ForfeitDone, type RatingView } from '../careerWorld/ratingView';
 
@@ -558,14 +558,14 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   async function forfeit({ reservation, setup }: ForfeitAsk) {
     const current = latest.current?.save, open = current?.ratingV1?.open;
     if (!current || !open || open.reservation !== reservation || open.setup !== setup) { setForfeitAsk(undefined); return; }
-    const run = forfeitEnds(current), title = forfeitMeter(current);
+    const run = forfeitEnds(current), title = forfeitMeter(current), crown = forfeitCrown(current);
     const done = await change({ type: 'rated-forfeit', reservation, setup });
     setForfeitAsk(undefined);
     const entry = latest.current?.save.ratingV1?.log.at(-1);
     if (!done || entry?.t !== 'forfeit') return;
     rememberReceipt(receiptKey);
     setReward(false);
-    setForfeited({ rating: entry.rating, change: entry.change, rival: entry.rival, run, title });
+    setForfeited({ rating: entry.rating, change: entry.change, rival: entry.rival, run, title, crown });
   }
 
   function leaveCourt() {
@@ -924,7 +924,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
     } : undefined;
     if (ux === 'wave-x2' || ux === 'wave-x3') {
       return <RatingProvider value={ratingView}>
-        {forfeitAsk && save.ratingV1 && <ForfeitConfirm ledger={save.ratingV1} ends={forfeitEnds(save)} title={forfeitMeter(save)} onKeep={() => setForfeitAsk(undefined)} onForfeit={() => forfeit(forfeitAsk)}/>}
+        {forfeitAsk && save.ratingV1 && <ForfeitConfirm ledger={save.ratingV1} ends={forfeitEnds(save)} title={forfeitMeter(save)} crown={forfeitCrown(save)} onKeep={() => setForfeitAsk(undefined)} onForfeit={() => forfeit(forfeitAsk)}/>}
         {forfeited && <ForfeitResult done={forfeited} onClose={() => setForfeited(undefined)}/>}
         <LongTermProvider value={longTermView}><CollectionMasteryProvider value={collectionMastery?{variant:collectionMastery,identity:save.identity,record:earnedRecord(save.identity,save.rankedCupV1)}:undefined}><Suspense fallback={RELEASE ? <Boot /> : living ? <main className={frame}><p role="status">{t('Opening your career…', 'Открываем карьеру…')}</p></main> : null}>
         {liveChangeover && !integratedRpgV1 && <aside role="note" className="cgx-diagnostic-strip" data-testid="changeover-pilot-notice">

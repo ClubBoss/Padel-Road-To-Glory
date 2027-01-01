@@ -16,8 +16,11 @@ export type ForfeitedRun = Readonly<{
   format: 'styles' | 'mastery'; elite: boolean; wins: number;
   rounds: readonly Readonly<{ event: string; tactic: string; seq: number }>[];
 }>;
-/** Which event and leg the set is: a cup or league leg, an Arena event (with the open run that still needs it), or neither. */
-export type RatedEvent = null | Readonly<{ ordinal: number; leg: number }> | Readonly<{ arena: string; run?: ForfeitedRun }>;
+/**
+ * Which event and leg the set is: a cup or league leg, an Arena event (with the open run that still needs it), a set for
+ * the Crown against the pair with this id, or none of these.
+ */
+export type RatedEvent = null | Readonly<{ ordinal: number; leg: number }> | Readonly<{ arena: string; run?: ForfeitedRun }> | Readonly<{ call: string }>;
 /** The one prepared set that a start mark, and later a forfeit, is bound to. `setup` is the digest of its frozen court setup. */
 export type RatedStart = Readonly<{ reservation: number; seq: number; kind: RatedKind; rival: string; setup: string; event: RatedEvent }>;
 export type RatingEntry = Readonly<{ seq: number; kind: RatedKind; rival: string; change: number; rating: number }> & (
@@ -80,6 +83,8 @@ export type RatingEvidence = Readonly<{
   prepared?: Readonly<{ reservation: number | null; kind: RatedKind; rival: string; event: RatedEvent; /** Whether its frozen court setup has this digest. */ setupIs(digest: string): boolean }>;
   /** Cup and league events that were closed before their last leg. */
   closed: Readonly<Record<'cup' | 'league', readonly Readonly<{ ordinal: number; startedSeq: number; legs: readonly unknown[] }>[]>>;
+  /** Sets lost by the Crown's own record, per pair id. A forfeited Crown set is one of them. */
+  crownLost: Readonly<Record<string, number>>;
   /** The Arena events and tour formats that exist. */
   arenas: readonly string[];
   formats: readonly string[];
@@ -101,7 +106,8 @@ function validRun(raw: unknown, seq: number, arena: string, evidence: RatingEvid
 }
 /** The shape that an event of this kind must have. */
 function validEvent(kind: RatedKind, raw: unknown, seq: number, evidence: RatingEvidence): raw is RatedEvent {
-  if (kind === 'club' || kind === 'title') return raw === null;
+  if (kind === 'title') return raw === null;
+  if (kind === 'club') return raw === null || shape(raw, ['call']) && typeof raw.call === 'string' && /^n\d{1,3}$/.test(raw.call);
   if (kind === 'cup' || kind === 'league') return shape(raw, ['ordinal', 'leg']) && int(raw.ordinal, 1) && int(raw.leg) && raw.leg <= 1;
   const run = !!raw && typeof raw === 'object' && Object.hasOwn(raw, 'run');
   return shape(raw, ['arena', ...(run ? ['run'] : [])]) && evidence.arenas.includes(raw.arena as string) && (!run || validRun(raw.run, seq, raw.arena as string, evidence));
@@ -116,7 +122,7 @@ export function validRating(raw: unknown, evidence: RatingEvidence): raw is Rati
       raw.career !== evidence.career || !int(raw.rating) || !Array.isArray(raw.log) ||
       evidence.earnedSets.length !== evidence.matchSeq || evidence.wins !== undefined && evidence.wins.length !== evidence.matchSeq) return false;
   let rating = 0, lastMatch = 0, from = 1;
-  const recorded = new Set<number>(), forfeits = new Set<string>();
+  const recorded = new Set<number>(), forfeits = new Set<string>(), crowns = new Map<string, number>();
   for (const entry of raw.log as unknown[]) {
     const match = !!entry && typeof entry === 'object' && (entry as { t?: unknown }).t === 'match';
     if (!shape(entry, ['t', 'seq', 'kind', 'rival', 'change', 'rating', ...(match ? ['matchId', 'won'] : ['reservation', 'setup', 'event'])]) ||
@@ -137,6 +143,11 @@ export function validRating(raw: unknown, evidence: RatingEvidence): raw is Rati
       const once = [`set:${seq}:${entry.reservation}`, ...(kind === 'cup' || kind === 'league' ? [`${kind}:${(event as { ordinal: number }).ordinal}`] : [])];
       if (once.some(key => forfeits.has(key))) return false;
       once.forEach(key => forfeits.add(key));
+      if (kind === 'club' && event) {
+        const { call } = event as { call: string }, count = (crowns.get(call) ?? 0) + 1;
+        if (count > (Object.hasOwn(evidence.crownLost, call) ? evidence.crownLost[call]! : 0)) return false;
+        crowns.set(call, count);
+      }
       if (kind === 'cup' || kind === 'league') {
         const { ordinal, leg } = event as { ordinal: number; leg: number };
         if (!evidence.closed[kind].some(e => e.ordinal === ordinal && e.legs.length === leg && e.startedSeq + leg + 1 === seq)) return false;

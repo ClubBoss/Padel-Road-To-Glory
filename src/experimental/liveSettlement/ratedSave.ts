@@ -1,4 +1,6 @@
 /** The rating ledger seen from a whole career save: its evidence and its two court transitions. */
+import { forfeitedCrown, type Crown } from '../careerWorld/crown';
+import type { WorldBlock } from '../careerWorld/model';
 import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
 import { cancelRankedCup, rankedCupBinding } from '../longTerm/rankedCup';
 import { cancelRankedEvent, rankedEventBinding } from '../longTerm/rankedWorld';
@@ -11,12 +13,22 @@ import { setupDigestOf } from './record';
 import { setupForHistoricalDigest } from './setupCompatibility';
 import { ratedKindOf, recordForfeit, validRating, withoutStart, type ForfeitedRun, type RatedEvent, type RatingEvidence, type RatingV1 } from './ratingLedger';
 
+/** The part of the career world that a forfeit can touch. */
+const worldOf = (save: CandidateSave) => (save as { inc?: { world?: WorldBlock } }).inc?.world;
+
+/** The Crown after a forfeit of the prepared set. Undefined: the set is not for the Crown. */
+function crownAfterForfeit(save: CandidateSave): Crown | undefined {
+  const draft = save.delta.draft, world = worldOf(save);
+  return draft?.callV1 && !draft.rankedEventV1 && world
+    ? forfeitedCrown(world, draft.callV1, save.delta.matchSeq, String(save.delta.athlete.createdAtMs)) : undefined;
+}
+
 /** The event and leg of the prepared set, read from the career and never from the screen. */
 function ratedEvent(save: CandidateSave): RatedEvent {
   const { delta } = save, draft = delta.draft!;
   const binding = draft.rankedCupEventV1 ? rankedCupBinding(save.rankedCupV1) : draft.rankedEventV1 ? save.rankedWorldV1 && rankedEventBinding(save.rankedWorldV1) : undefined;
   if (binding) return { ordinal: binding.ordinal, leg: binding.leg };
-  if (!draft.arenaEvent) return null;
+  if (!draft.arenaEvent) return crownAfterForfeit(save) ? { call: draft.callV1!.id } : null;
   const active = tourRunRidesOn(delta, draft) ? delta.tour!.active! : undefined;
   return { arena: draft.arenaEvent, ...(active ? { run: { format: active.format, elite: Boolean(active.elite), wins: delta.localWins, rounds: active.rounds } } : {}) };
 }
@@ -38,6 +50,7 @@ export function ratingEvidence(save: CandidateSave): RatingEvidence {
         return Boolean(setup && setupForHistoricalDigest(setup, CONVERGENCE_SCALE, digest));
       } } : undefined,
     closed: { cup: save.rankedCupV1?.cancelled ?? [], league: save.rankedWorldV1?.cancelled ?? [] },
+    crownLost: Object.fromEntries(Object.entries(worldOf(save)?.crown?.met ?? {}).map(([id, row]) => [id, Number(row?.[1]) || 0])),
     arenas: DELTA_ARENA_EVENTS,
     formats: DELTA_TOUR_FORMATS,
     checkpoint: Boolean(save.interrupted),
@@ -72,11 +85,21 @@ export function forfeitMeter(save: CandidateSave): { from: number; to: number } 
   return from === undefined || to === undefined || from === to ? undefined : { from, to };
 }
 
+export type CrownMove = Readonly<{ to: 'taken' | 'kept' | 'moved'; pair: string }>;
+/** What a forfeit of the prepared set would do to the Crown, as the player is told it. Undefined: nothing. */
+export function forfeitCrown(save: CandidateSave): CrownMove | undefined {
+  const pair = save.delta.draft?.callV1, after = crownAfterForfeit(save), holder = after?.holder;
+  if (!pair || !holder) return undefined;
+  return holder.id !== pair.id ? { to: 'moved', pair: holder.name }
+    : { to: worldOf(save)!.crown?.holder?.id === pair.id ? 'kept' : 'taken', pair: pair.name };
+}
+
 /**
  * The deliberate way out of a started set: one rating loss and no set. No score, XP, money, case or receipt is made.
  * The request names the reservation and the setup digest of the set it means, and the start mark must still agree with
  * the career: its identity, reservation, frozen setup, event and leg. Everything else costs what a lost set costs: the
- * title meter, and under the win-only law an open tour run with its qualifying count. A cup or league run ends here, as
+ * title meter, the Crown when the set was for it, and under the win-only law an open tour run with its qualifying count.
+ * A cup or league run ends here, as
  * when it is abandoned: the sets already played stay with it. A finished record waiting to be settled is a real result.
  */
 export function forfeitRatedSet(save: CandidateSave, reservation: number, setup: string): CandidateSave | null {
@@ -90,7 +113,9 @@ export function forfeitRatedSet(save: CandidateSave, reservation: number, setup:
   if (draft.rankedCupEventV1 && !cup || draft.rankedEventV1 && !league) return null;
   const meter = lostSetMeter(save.delta, draft);
   const tour = forfeitEnds(save) === 'Tour run' ? { tour: endedTourRun(save.delta.tour!), localWins: 0 } : {};
+  const crown = crownAfterForfeit(save), inc = (save as { inc?: { world?: WorldBlock } }).inc;
   return { ...save, ratingV1, ...(cup ? { rankedCupV1: cup } : {}), ...(league ? { rankedWorldV1: league } : {}),
+    ...(crown ? { inc: { ...inc!, world: { ...inc!.world!, crown } } } : {}),
     delta: { ...save.delta, ...(meter ? { clubRatingV1: meter } : {}), ...tour, draft: null }, reservation: null, interrupted: null };
 }
 

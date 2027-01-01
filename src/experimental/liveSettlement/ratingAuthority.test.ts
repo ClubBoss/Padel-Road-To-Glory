@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { careerOptions } from '../../../scripts/economy-pilot/playable';
 import { mantelSeenKey } from '../careerWorld/arenaWinTourTest';
 import { careerNoteKey } from '../careerWorld/careerChoice';
-import type { Crown } from '../careerWorld/crown';
+import { crownCall, type Crown } from '../careerWorld/crown';
+import { courtPair, listDue } from '../careerWorld/ladder';
 import { RATING_TEST_DB_SUFFIX, ratingTestRoute } from '../careerWorld/ratingTest';
 import { incExtension, type IncSave } from '../incrementalV02/extension';
 import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
@@ -20,6 +21,7 @@ import { CANDIDATE_SLOT, encodeCandidate, type CandidateSave } from './candidate
 import { careerFiles } from './careerFile';
 import { preparedLiveSetup } from './deltaAdapter';
 import { LiveMatchRecorder, setupDigestOf } from './record';
+import { forfeitCrown } from './ratedSave';
 import { freshRating, ratingAfter, type RatingEntry, type RatingV1 } from './ratingLedger';
 
 const start = Date.UTC(2026, 11, 28, 8);
@@ -454,5 +456,86 @@ describe('unified rating TEST: a forfeited event leg withdraws from the event', 
     expect(gone.save.ratingV1!.rating).toBe(snapshot.save.ratingV1!.rating - 2);
     expect(money(gone.save)).toEqual(money(cup.save));
     expect((await career(a).open()).save).toEqual(gone.save);
+  }, 60_000);
+});
+
+describe('unified rating TEST: a forfeited Crown defence hands the Crown over, as a lost one does', () => {
+  const worldOf = (save: CandidateSave) => (save as IncSave).inc!.world!;
+  const due = (save: CandidateSave) => crownCall(save.delta, worldOf(save))!;
+  const against = (name: string): CandidateAction => ({ type: 'prepare', args: [false, 'balanced', undefined, false, name], postCrownLive: true, crownCall: true });
+  /** That career with the Crown edited before it is read back. */
+  const withCrown = (crown: (save: CandidateSave) => Crown) => afterTitleCareer(save => {
+    const inc = save as IncSave;
+    return { ...inc, inc: { ...inc.inc!, world: { ...inc.inc!.world!, crown: crown(save) } } } as CandidateSave;
+  });
+
+  it('costs the Crown exactly what losing that very set costs, with no set played', async () => {
+    const { a, c } = await afterTitleCareer();
+    let compared = 0;
+    for (let i = 0; i < 40 && !compared; i++) {
+      const at = start + i * 3_600_000, open = await c.open(), call = due(open.save);
+      if (call.wait > 0 || call.guest) { await playSet(c, at, afterTitle); continue; }
+      const started = await begin(c, against(call.pair.name), at);
+      expect(started.save.ratingV1!.open).toMatchObject({ kind: 'club', event: { call: call.pair.id } });
+      const other = new MemoryAuthority(); await other.adopt(CANDIDATE_SLOT, (await payloadOf(a)).payload);
+      const fork = career(other), forked = await fork.open();
+      const { settled, won } = await finish(c, started, at);
+      if (won) continue;
+      const gone = await act(fork, forked, forfeitOf(forked), at);
+      const lost = worldOf(settled.save).crown!, kept = worldOf(gone.save).crown!;
+      // The wait is counted from the sets played, and the forfeit plays none: it ends exactly one set number earlier.
+      expect(kept).toEqual({ ...lost, from: lost.from - 1 });
+      expect(due(gone.save)).toEqual({ ...due(settled.save), crown: kept });
+      expect(money(gone.save)).toEqual(money(forked.save));
+      expect({ ...worldOf(gone.save), crown: undefined }).toEqual({ ...worldOf(forked.save), crown: undefined });
+      expect((await fork.open()).save).toEqual(gone.save);
+      compared++;
+    }
+    expect(compared).toBe(1);
+  }, 400_000);
+
+  it('the defence hands the Crown to that pair; forfeiting the rematch too moves it to another one; the ledger must match the Crown', async () => {
+    const { a, c, snapshot } = await afterTitleCareer();
+    const first = due(snapshot.save);
+    expect([first.wait, first.taken]).toEqual([0, false]);
+    let s = await begin(c, against(first.pair.name));
+    expect(forfeitCrown(s.save)).toEqual({ to: 'taken', pair: first.pair.name });
+    const before = s.save, taken = (await act(c, s, forfeitOf(s), start)).save, crown = worldOf(taken).crown!;
+    expect(crown).toMatchObject({ holder: { id: first.pair.id }, lost: 1, run: 0, from: before.delta.matchSeq });
+    expect(due(taken)).toMatchObject({ wait: 0, taken: true, pair: { id: first.pair.id } });
+    expect(taken.ratingV1!.log.at(-1)).toMatchObject({ t: 'forfeit', kind: 'club', event: { call: first.pair.id } });
+    expect(money(taken)).toEqual(money(before));
+    expect((await career(a).open()).save).toEqual(taken);
+    // The entry names the pair whose record in the Crown carries that loss; the Crown as it was before does not.
+    const ledger = taken.ratingV1!, entry = ledger.log.at(-1)!;
+    const withEvent = (event: unknown) => ({ ...taken, ratingV1: { ...ledger, log: [...ledger.log.slice(0, -1), { ...entry, event }] } as RatingV1 });
+    expect(reads(c, withEvent({ call: 'n99' }))).toBe(false);
+    expect(reads(c, withEvent({ call: 'x' }))).toBe(false);
+    expect(reads(c, { ...taken, inc: (before as IncSave).inc } as CandidateSave)).toBe(false);
+
+    // A start mark that hides the Crown from the set is not read.
+    s = await begin(c, against(first.pair.name));
+    expect(reads(c, { ...s.save, ratingV1: { ...s.save.ratingV1!, open: { ...s.save.ratingV1!.open!, event: null } } })).toBe(false);
+    expect(forfeitCrown(s.save)).toMatchObject({ to: 'moved' });
+    const named = forfeitCrown(s.save)!.pair, moved = (await act(c, s, forfeitOf(s), start)).save, after = worldOf(moved).crown!;
+    expect(after.holder!.name).toBe(named);
+    expect(after.holder!.id).not.toBe(first.pair.id);
+    expect(after).toMatchObject({ lost: 0, past: first.pair.name, n: crown.n + 1, from: moved.delta.matchSeq + 2 });
+    expect(due(moved)).toMatchObject({ wait: 2, taken: true });
+    expect(money(moved)).toEqual(money(before));
+    expect(moved.ratingV1!.log.filter(e => e.t === 'forfeit')).toHaveLength(2);
+    expect((await career(a).open()).save).toEqual(moved);
+  }, 60_000);
+
+  it('a set of the list while the Crown is still yours is not a defence and leaves it alone', async () => {
+    const { a, c, snapshot } = await withCrown(save => ({ n: 0, from: save.delta.matchSeq + 2, run: 0, best: 0, met: {} }));
+    const row = listDue(snapshot.save.delta, worldOf(snapshot.save))!;
+    expect(courtPair(snapshot.save.delta, worldOf(snapshot.save), row.pair.name)).toEqual(row.pair);
+    const started = await begin(c, against(row.pair.name));
+    expect(started.save.ratingV1!.open!.event).toBeNull();
+    expect(forfeitCrown(started.save)).toBeUndefined();
+    const gone = (await act(c, started, forfeitOf(started), start)).save;
+    expect(worldOf(gone).crown).toEqual(worldOf(snapshot.save).crown);
+    expect((await career(a).open()).save).toEqual(gone);
   }, 60_000);
 });

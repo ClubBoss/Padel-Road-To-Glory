@@ -58,13 +58,25 @@ export function crownCall(d: DeltaState, world: WorldBlock | undefined): CrownCa
 const atStake = (was: Crown, seq: number) => Boolean(was.holder) || seq > was.from;
 /** After the set was settled: whether it was this pair's call for the Crown. */
 export const wasCall = (crown: Crown, f: SetFact): boolean => Boolean(f.call && crown.met[f.call.id]?.[2] === crown.n - 1 && (crown.from === f.seq || crown.from === f.seq + CALL_REST));
+/** The Crown after one call. `played` is the number of sets played by then: the wait for the next pair is counted from it. */
+function answered(was: Crown, pair: CallPairV1, won: boolean, plan: MatchPlan | '', played: number, identity: string): Crown {
+  const old = Object.hasOwn(was.met, pair.id) ? was.met[pair.id] : undefined;
+  const met = { ...was.met, [pair.id]: [(old?.[0] ?? 0) + Number(won), (old?.[1] ?? 0) + Number(!won), was.n, pair.style, won ? plan : old?.[4] ?? ''] as const };
+  const run = won ? was.run + 1 : 0, lost = won ? 0 : (was.holder ? was.lost ?? 0 : 0) + 1, on = won || lost >= HOLD_TRIES;
+  const next: Crown = { n: was.n + 1, from: on ? played + CALL_REST : played, run, best: Math.max(was.best, run), met };
+  return won ? next : on ? { ...next, holder: callerOf(identity, next), lost: 0, past: pair.name } : { ...next, holder: pair, lost, ...(was.holder && was.past ? { past: was.past } : {}) };
+}
 export function settleCrown(world: WorldBlock, f: SetFact, identity: string): Crown | undefined {
   if (!f.call || isGuestId(f.call.id) || !atStake(crownOf(world)!, f.seq)) return world.crown;
-  const was = crownOf(world)!, pair = f.call, old = Object.hasOwn(was.met, pair.id) ? was.met[pair.id] : undefined;
-  const met = { ...was.met, [pair.id]: [(old?.[0] ?? 0) + Number(f.won), (old?.[1] ?? 0) + Number(!f.won), was.n, pair.style, f.won ? f.plan ?? '' : old?.[4] ?? ''] as const };
-  const run = f.won ? was.run + 1 : 0, lost = f.won ? 0 : (was.holder ? was.lost ?? 0 : 0) + 1, on = f.won || lost >= HOLD_TRIES;
-  const next: Crown = { n: was.n + 1, from: on ? f.seq + CALL_REST : f.seq, run, best: Math.max(was.best, run), met };
-  return f.won ? next : on ? { ...next, holder: callerOf(identity, next), lost: 0, past: pair.name } : { ...next, holder: pair, lost, ...(was.holder && was.past ? { past: was.past } : {}) };
+  return answered(crownOf(world)!, f.call, f.won, f.plan ?? '', f.seq, identity);
+}
+/**
+ * The unified rating TEST: a forfeited set against `pair` costs the Crown what a lost set against them costs. No set is
+ * played, so nothing is added to the set count. Undefined when the set being played was not for the Crown.
+ */
+export function forfeitedCrown(world: WorldBlock, pair: CallPairV1, played: number, identity: string): Crown | undefined {
+  const was = crownOf(world)!;
+  return isGuestId(pair.id) || !atStake(was, played + 1) ? undefined : answered(was, pair, false, '', played, identity);
 }
 const int = (n: unknown, hi: number): n is number => Number.isSafeInteger(n) && Number(n) >= 0 && Number(n) <= hi;
 const STYLES: readonly string[] = ['power', 'agility', 'control'], PLANS: readonly string[] = ['', 'balanced', 'net_pressure', 'patient_defense'];

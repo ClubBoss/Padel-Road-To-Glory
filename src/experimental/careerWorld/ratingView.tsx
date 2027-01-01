@@ -1,6 +1,6 @@
 /** What the screens show of the unified rating TEST. Nothing here renders in any other career. */
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import type { EndedRun } from '../liveSettlement/ratedSave';
+import type { CrownMove, EndedRun } from '../liveSettlement/ratedSave';
 import { ratingAfter, type RatingV1 } from '../liveSettlement/ratingLedger';
 import './ratingView.css';
 
@@ -36,7 +36,10 @@ export function ForfeitButton() {
 
 export type ForfeitAsk = Readonly<{ reservation: number; setup: string }>;
 type TitleMove = Readonly<{ from: number; to: number }>;
-export type ForfeitDone = Readonly<{ rating: number; change: number; rival: string; run?: EndedRun; title?: TitleMove }>;
+export type ForfeitDone = Readonly<{ rating: number; change: number; rival: string; run?: EndedRun; title?: TitleMove; crown?: CrownMove }>;
+
+const crownCost = ({ to, pair }: CrownMove) => to === 'taken' ? `${pair} take your Crown.` : to === 'kept' ? `${pair} keep your Crown.` : `Your Crown moves on to ${pair}.`;
+const crownNow = ({ to, pair }: CrownMove) => to === 'moved' ? `${pair} have your Crown now.` : to === 'kept' ? `${pair} keep your Crown.` : `${pair} have your Crown.`;
 
 function Dialog({ label, onClose, children }: { label: string; onClose(): void; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -47,7 +50,7 @@ function Dialog({ label, onClose, children }: { label: string; onClose(): void; 
   return <dialog ref={dialog} className="rt-dialog" aria-labelledby={label} onCancel={event => { event.preventDefault(); onClose(); }}>{children}</dialog>;
 }
 
-export function ForfeitConfirm({ ledger, ends, title, onKeep, onForfeit }: { ledger: RatingV1; ends?: EndedRun; title?: TitleMove; onKeep(): void; onForfeit(): Promise<unknown> }) {
+export function ForfeitConfirm({ ledger, ends, title, crown, onKeep, onForfeit }: { ledger: RatingV1; ends?: EndedRun; title?: TitleMove; crown?: CrownMove; onKeep(): void; onForfeit(): Promise<unknown> }) {
   const [busy, setBusy] = useState(false);
   const open = ledger.open;
   if (!open) return null;
@@ -56,6 +59,7 @@ export function ForfeitConfirm({ ledger, ends, title, onKeep, onForfeit }: { led
   return <Dialog label="rt-forfeit-title" onClose={onKeep}>
     <h2 id="rt-forfeit-title">Forfeit this match?</h2>
     <p data-testid="rating-forfeit-cost">Against {open.rival}. {after.change ? <>Rating {signed(after.change)}: <span className="rt-move">{ledger.rating} → {after.rating}</span>.</> : `Rating stays ${after.rating}.`}{title && <> Title progress: <span className="rt-move">{title.from} → {title.to}</span>.</>}{run}</p>
+    {crown && <p data-testid="rating-forfeit-crown"><strong>{crownCost(crown)}</strong></p>}
     <p className="rt-small">No score, XP, money or case. To play on later, keep the match.</p>
     <div className="rt-actions">
       <button type="button" autoFocus data-testid="rating-forfeit-keep" onClick={onKeep}>Keep match</button>
@@ -67,7 +71,7 @@ export function ForfeitConfirm({ ledger, ends, title, onKeep, onForfeit }: { led
 export function ForfeitResult({ done, onClose }: { done: ForfeitDone; onClose(): void }) {
   return <Dialog label="rt-forfeited-title" onClose={onClose}>
     <h2 id="rt-forfeited-title">Match forfeited</h2>
-    <p data-testid="rating-forfeited">{done.change ? `Rating ${signed(done.change)}, now ${done.rating}.` : `Rating stays ${done.rating}.`}{done.title ? ` Title progress now ${done.title.to}.` : ''}{done.run ? ` ${done.run} over.` : ''}</p>
+    <p data-testid="rating-forfeited">{done.change ? `Rating ${signed(done.change)}, now ${done.rating}.` : `Rating stays ${done.rating}.`}{done.title ? ` Title progress now ${done.title.to}.` : ''}{done.run ? ` ${done.run} over.` : ''}{done.crown ? ` ${crownNow(done.crown)}` : ''}</p>
     <p className="rt-small">No score or rewards.</p>
     <div className="rt-actions"><button type="button" autoFocus data-testid="rating-forfeited-ok" onClick={onClose}>OK</button></div>
   </Dialog>;
