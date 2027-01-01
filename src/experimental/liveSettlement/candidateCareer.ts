@@ -51,7 +51,7 @@ import { reconcileWorldJournal } from '../longTerm/worldLedger';
 import { freshRating } from './ratingLedger';
 import { cancellable, forfeitRatedSet, ratedSetStarted, ratingHolds, startRatedSet } from './ratedSave';
 import { claimManualMerge, validManualMerge } from '../bplus/manualMerge';
-import { startClubSeason, arenaLiveReady, besideTour, advanceDelta, type DeltaAdvanceOptions, DELTA_PLANS, lockDeltaTactic, postCrownOrdinaryLivePair, prepareDeltaMatch, settleDeltaMatch, startDeltaTour, cancelDeltaTour, type DeltaState, type DeltaTourFormat } from '../w19/deltaEngine';
+import { lostSetMeter, startClubSeason, arenaLiveReady, besideTour, advanceDelta, type DeltaAdvanceOptions, DELTA_PLANS, lockDeltaTactic, postCrownOrdinaryLivePair, prepareDeltaMatch, settleDeltaMatch, startDeltaTour, cancelDeltaTour, type DeltaState, type DeltaTourFormat } from '../w19/deltaEngine';
 import { deserializeDelta,serializeDelta } from '../w19/deltaStorage';
 import { applyCandidateLive, candidateTrialPartner, CANDIDATE_SLOT, decodeCandidate, encodeCandidate, hasRawOpponentPolicy, hasRawOpponentDraft, hasRawHeroDraft, hasRawHeroMastery, hasRawRacketChoice, hasRawStaminaCareer, hasRawCrownMastery, hasRawElementTraining, hasRawEquipmentMastery, hasRawFlatDrivePilot, hasRawTechniqueMastery, hasRawAthleteDevelopment, storedCareerProfileMatches, hasRawEconomyPilot, rawBindsEconomyPilot, wrapCandidate } from './candidateSave';
 import type { CandidateSave } from './candidateSave';
@@ -79,7 +79,7 @@ export type CandidateAction =
   | {type:'specialization-rebuild-v1'; after:AxisRanks; reviewed:string}
   | {type:'respec-v2'; after:AxisRanks; /** Final ranks: the returned points are placed again in the same write. */ place?:AxisRanks; reviewed:string; paidCents:number}
   | {type:'rated-start';reservation:number}
-  | {type:'rated-forfeit';reservation:number}
+  | {type:'rated-forfeit';reservation:number;setup:string}
   | {type:'ranked-cup-start';tier?:RankedCupTier}
   | {type:'ranked-cup-cancel';ordinal:number}
   | {type:'prepare-ranked-cup';ordinal:number;leg:0|1;plan:MatchPlan;courtSideV1?:'left'|'right'}
@@ -209,7 +209,7 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
   let crownSeries = save.crownSeries;
   switch (action.type) {
     case 'rated-start': return startRatedSet(save,action.reservation);
-    case 'rated-forfeit': return forfeitRatedSet(save,action.reservation);
+    case 'rated-forfeit': return forfeitRatedSet(save,action.reservation,action.setup);
     case 'ranked-cup-start': {
       const tier=action.tier??'open';
       if(!canStartRankedCup(save,tier,rosterPolicy))return null;
@@ -516,6 +516,10 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
   return { ...save, delta };
 }
 
+function hasRawRating(raw: string): boolean {
+  try { return Object.hasOwn(JSON.parse(JSON.parse(raw).payload), 'ratingV1'); } catch { return false; }
+}
+
 // Quarantine ownership even when a marked row fails ordinary decoding;
 // neither the fallback reset nor a generic corruption recovery can consume it.
 function hasRawLiveChangeover(raw: string): boolean {
@@ -541,6 +545,7 @@ export class CandidateCareer {
       throw new Error('Unified Career World requires its fresh single-drill extension and complete Premium TEST');
     if(outcomes.clubSeasonV1!==undefined&&(outcomes.clubSeasonV1!==1||outcomes.unifiedCareerWorldV1!==1))throw new Error('The club season belongs to the unified Career World');
     if(outcomes.arenaWinTourTestV1!==undefined&&(outcomes.arenaWinTourTestV1!==1||outcomes.rarityPoolFreshV1!==1||outcomes.taskRewardsFreshV1!==1||outcomes.sportMasteryFreshV1!==1||outcomes.visionLongTerm!==7))throw new Error('Arena tournament TEST requires isolated fresh V7');
+    if(outcomes.ratingTestV1!==undefined&&(outcomes.ratingTestV1!==1||outcomes.arenaWinTourTestV1!==1))throw new Error('Rating TEST requires the fresh V7 win-only tournament enrollment');
     if(outcomes.sportMasteryFreshV1!==undefined&&(outcomes.sportMasteryFreshV1!==1||outcomes.rarityPoolFreshV1!==1||outcomes.visionLongTerm!==7))throw new Error('Sport mastery requires fresh ordinary V7');
     if(outcomes.taskRewardsFreshV1!==undefined&&(outcomes.taskRewardsFreshV1!==1||outcomes.rarityPoolFreshV1!==1))throw new Error("Task rewards require fresh ordinary V7");
     if(outcomes.rarityPoolFreshV1!==undefined&&(outcomes.rarityPoolFreshV1!==1||outcomes.rarityPoolV1!==undefined||outcomes.clubSeasonV1!==1||outcomes.unifiedCareerWorldV1!==1))throw new Error('Ordinary rarity adoption requires its fresh club-season authority');
@@ -631,7 +636,7 @@ export class CandidateCareer {
 
   private initial(now: number): CandidateSave {
     const career=this.unratedInitial(now);
-    return this.outcomes.ratingTestV1===1 ? {...career,ratingV1:freshRating()} : career;
+    return this.outcomes.ratingTestV1===1 ? {...career,ratingV1:freshRating(career.identity)} : career;
   }
 
   private unratedInitial(now: number): CandidateSave {
@@ -681,9 +686,20 @@ export class CandidateCareer {
     try { return this.decodeRow({ careerId: CANDIDATE_SLOT, rev: 1, payload }).save; } catch { return null; }
   }
 
-  /** Only for a payload that `readForeign` accepted, after the player confirmed the replacement. */
-  restore(expectedRev: number | null, payload: string, keep?: { careerId: string; payload: string }) {
-    if(!arenaWinTourPayloadMatches(payload,this.outcomes.arenaWinTourTestV1===1))return Promise.resolve({ok:false,reason:'stale',currentRev:expectedRev} as const);
+  /**
+   * Only for a payload that `readForeign` accepted, after the player confirmed the replacement. The profile fences hold
+   * here too, whatever a screen has checked: a rated career and every other one refuse each other's saves. A rated career
+   * takes only a save that it can read itself, and never over a set that has started: the replacement is a compare and
+   * swap on the very row that was checked.
+   */
+  async restore(expectedRev: number | null, payload: string, keep?: { careerId: string; payload: string }) {
+    const refused = { ok: false, reason: 'stale', currentRev: expectedRev } as const, rated = this.outcomes.ratingTestV1 === 1;
+    if(!arenaWinTourPayloadMatches(payload,this.outcomes.arenaWinTourTestV1===1) || hasRawRating(payload) !== rated) return refused;
+    if (rated) {
+      if (!this.readForeign(payload)) return refused;
+      const row = await this.authority.read(CANDIDATE_SLOT);
+      if ((row?.rev ?? null) !== expectedRev || row && this.readForeign(row.payload)?.ratingV1?.open) return refused;
+    }
     this.replayCursor = undefined;
     return this.authority.restore({ careerId: CANDIDATE_SLOT, expectedRev, payload, keep });
   }
@@ -881,7 +897,9 @@ export class CandidateCareer {
     }
     // The rating and the cases of the day move only with a set that this very action has settled.
     const settledNow=(action.type==='canonical'||action.type==='crown-series-round')&&save.delta.matchSeq===before.delta.matchSeq+1;
-    if(!settledNow&&canonicalJson([save.delta.clubRatingV1??null,save.delta.archive?.dailyWinsV1??null])!==canonicalJson([before.delta.clubRatingV1??null,before.delta.archive?.dailyWinsV1??null]))return {status:'rejected'};
+    // A confirmed forfeit costs the title meter exactly what a lost set costs, and nothing else moves it without a set.
+    const meter=action.type==='rated-forfeit'&&before.delta.draft?lostSetMeter(before.delta,before.delta.draft):before.delta.clubRatingV1;
+    if(!settledNow&&canonicalJson([save.delta.clubRatingV1??null,save.delta.archive?.dailyWinsV1??null])!==canonicalJson([meter??null,before.delta.archive?.dailyWinsV1??null]))return {status:'rejected'};
     if(save.delta.archive?.arenaWinTourTestV1!==before.delta.archive?.arenaWinTourTestV1||Object.hasOwn(save.delta.archive??{},'arenaWinTourTestV1')!==(this.outcomes.arenaWinTourTestV1===1))return {status:'rejected'};
     if(save.delta.archive?.sportMasteryEnrolledV1!==before.delta.archive?.sportMasteryEnrolledV1||Object.hasOwn(save.delta.archive??{},'sportMasteryEnrolledV1')!==Object.hasOwn(before.delta.archive??{},'sportMasteryEnrolledV1'))return {status:'rejected'};
     if(canonicalJson(save.delta.archive?.taskPPV1??null)!==canonicalJson(trustedTaskLedger??null)||action.type!=='respec-v2'&&save.delta.archive?.freeRespecAtV1!==before.delta.archive?.freeRespecAtV1)return {status:'rejected'};
@@ -940,6 +958,8 @@ export class CandidateCareer {
         hasRawFlatDrivePilot(current.payload) || hasRawTechniqueMastery(current.payload) ||
         hasRawAthleteDevelopment(current.payload) || this.developmentPilot)) return 'rejected';
     if (old && (!this.acceptsChangeover(old) || this.extension?.incompatible?.(old))) return 'rejected';
+    // Starting over is not a way out of a started rated set either.
+    if (old?.ratingV1?.open) return 'rejected';
     const oldIdentity = Number(old?.identity) || 0;
     return this.commit(expectedRev, encodeCandidate(this.initial(Math.max(now, oldIdentity + 1))));
   }
@@ -964,6 +984,8 @@ export class CandidateCareer {
         const envelope = JSON.parse(raw);
         if (typeof envelope.payload !== 'string' || computeChecksum(envelope.payload) !== envelope.checksum) throw new Error('invalid career envelope');
         const payload = JSON.parse(envelope.payload);
+        // A rated set is settled only after its start mark. Refused here, before any claim on its slot is taken.
+        if (this.outcomes.ratingTestV1===1 && payload.reservation === reservation && payload.ratingV1?.open?.reservation !== reservation) return false;
         if (!rawBindsClubRevisit(raw,Boolean(this.outcomes.clubRevisit),this.outcomes.premiumJourney??false,Boolean(this.outcomes.specializationRebuild),Boolean(this.outcomes.masteryJourney),Boolean(this.outcomes.controlJourney),this.outcomes.visionLongTerm??false)||hasClubRevisitMark(record.setup)&&!this.outcomes.clubRevisit||record.setup.premiumJourneyV1!==((this.outcomes.premiumJourney===2||this.outcomes.premiumJourney===3)&&record.setup.a633CareerV1===2?this.outcomes.premiumJourney:this.outcomes.premiumJourney===true&&hasClubRevisitMark(record.setup)?1:undefined)||(this.outcomes.masteryJourney&&record.setup.premiumJourneyV1===2?record.setup.premiumMasteryJourneyV1!==1:Object.hasOwn(record.setup,"premiumMasteryJourneyV1"))||(this.outcomes.equipmentJourney?record.setup.equipmentJourneyV1!==1:Object.hasOwn(record.setup,"equipmentJourneyV1"))||payload?.identity !== careerIdentityOf(record.slot) || !rawBindsEconomyPilot(raw,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,this.outcomes.equipmentJourney)) return false;
         // The envelope contains a serialized Delta, not the decoded host the
         // economy compatibility check needs.

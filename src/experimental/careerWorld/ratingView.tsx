@@ -34,8 +34,9 @@ export function ForfeitButton() {
   return view?.ledger.open ? <button type="button" className="x2-btn is-quiet rt-forfeit" data-testid="rating-forfeit" disabled={view.disabled} onClick={view.askForfeit}>Forfeit match…</button> : null;
 }
 
-export type ForfeitAsk = Readonly<{ reservation: number }>;
-export type ForfeitDone = Readonly<{ rating: number; change: number; rival: string; run?: EndedRun }>;
+export type ForfeitAsk = Readonly<{ reservation: number; setup: string }>;
+type TitleMove = Readonly<{ from: number; to: number }>;
+export type ForfeitDone = Readonly<{ rating: number; change: number; rival: string; run?: EndedRun; title?: TitleMove }>;
 
 function Dialog({ label, onClose, children }: { label: string; onClose(): void; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -46,7 +47,7 @@ function Dialog({ label, onClose, children }: { label: string; onClose(): void; 
   return <dialog ref={dialog} className="rt-dialog" aria-labelledby={label} onCancel={event => { event.preventDefault(); onClose(); }}>{children}</dialog>;
 }
 
-export function ForfeitConfirm({ ledger, ends, onKeep, onForfeit }: { ledger: RatingV1; ends?: EndedRun; onKeep(): void; onForfeit(): Promise<unknown> }) {
+export function ForfeitConfirm({ ledger, ends, title, onKeep, onForfeit }: { ledger: RatingV1; ends?: EndedRun; title?: TitleMove; onKeep(): void; onForfeit(): Promise<unknown> }) {
   const [busy, setBusy] = useState(false);
   const open = ledger.open;
   if (!open) return null;
@@ -54,7 +55,7 @@ export function ForfeitConfirm({ ledger, ends, onKeep, onForfeit }: { ledger: Ra
   const run = ends ? ` Your ${ends.toLowerCase()} ends.` : '';
   return <Dialog label="rt-forfeit-title" onClose={onKeep}>
     <h2 id="rt-forfeit-title">Forfeit this match?</h2>
-    <p data-testid="rating-forfeit-cost">Against {open.rival}. {after.change ? <>Rating {signed(after.change)}: <span className="rt-move">{ledger.rating} → {after.rating}</span>.</> : `Rating stays ${after.rating}.`}{run}</p>
+    <p data-testid="rating-forfeit-cost">Against {open.rival}. {after.change ? <>Rating {signed(after.change)}: <span className="rt-move">{ledger.rating} → {after.rating}</span>.</> : `Rating stays ${after.rating}.`}{title && <> Title progress: <span className="rt-move">{title.from} → {title.to}</span>.</>}{run}</p>
     <p className="rt-small">No score, XP, money or case. To play on later, keep the match.</p>
     <div className="rt-actions">
       <button type="button" autoFocus data-testid="rating-forfeit-keep" onClick={onKeep}>Keep match</button>
@@ -66,7 +67,7 @@ export function ForfeitConfirm({ ledger, ends, onKeep, onForfeit }: { ledger: Ra
 export function ForfeitResult({ done, onClose }: { done: ForfeitDone; onClose(): void }) {
   return <Dialog label="rt-forfeited-title" onClose={onClose}>
     <h2 id="rt-forfeited-title">Match forfeited</h2>
-    <p data-testid="rating-forfeited">{done.change ? `Rating ${signed(done.change)}, now ${done.rating}.` : `Rating stays ${done.rating}.`}{done.run ? ` ${done.run} over.` : ''}</p>
+    <p data-testid="rating-forfeited">{done.change ? `Rating ${signed(done.change)}, now ${done.rating}.` : `Rating stays ${done.rating}.`}{done.title ? ` Title progress now ${done.title.to}.` : ''}{done.run ? ` ${done.run} over.` : ''}</p>
     <p className="rt-small">No score or rewards.</p>
     <div className="rt-actions"><button type="button" autoFocus data-testid="rating-forfeited-ok" onClick={onClose}>OK</button></div>
   </Dialog>;

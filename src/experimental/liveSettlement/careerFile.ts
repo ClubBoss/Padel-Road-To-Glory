@@ -76,8 +76,8 @@ export const MAIN_FILE = 'padel-career', TRIAL_FILE = 'padel-living-home';
 const OWN_NOTES = [...['sealed_cases', 'home_cards', 'side', 'shot_stars'].map(name => `padel_rtg_career_world_${name}_v1`), 'padel_rtg_living_delivery_v1'];
 /** Notes that belong to one career: its name, look and kit colour, builds, unopened cases, cards met, side, practice stars, delivery box. Settings of the phone stay with the phone. */
 function noteOf(db: string, id: number, key: string, value: string): boolean {
-  if ([athleteDisplayNameKey(db, id), athleteKitColorKey(db, id), heroLookKey(db, id), `${db}:career-build-v1:${id}`, `${db}:match-builds-v1:${id}`, mantelSeenKey(id,arenaWinTourTestDb(db))].includes(key)) return true;
-  if (!OWN_NOTES.some(name => key === careerNoteKey(name, isTrial(db),isRarity(db),arenaWinTourTestDb(db)))) return false;
+  if ([athleteDisplayNameKey(db, id), athleteKitColorKey(db, id), heroLookKey(db, id), `${db}:career-build-v1:${id}`, `${db}:match-builds-v1:${id}`, mantelSeenKey(id,arenaWinTourTestDb(db),isRatingTest(db))].includes(key)) return true;
+  if (!OWN_NOTES.some(name => key === careerNoteKey(name, isTrial(db),isRarity(db),arenaWinTourTestDb(db),isRatingTest(db)))) return false;
   try { return String((JSON.parse(value) as { id?: unknown } | null)?.id) === String(id); } catch { return false; }
 }
 export function readNotes(db: string, id: number, store: Store): Notes {
@@ -93,7 +93,7 @@ export function readNotes(db: string, id: number, store: Store): Notes {
 /** The restored career's notes take the place of what this phone remembers of it; the "while you were away" card starts afresh. */
 export function writeNotes(db: string, id: number, notes: Notes, store: Store): void {
   try {
-    for (const key of [...Object.keys(readNotes(db, id, store)), returnSnapshotKey(String(id),'seen',arenaWinTourTestDb(db)), returnSnapshotKey(String(id), 'session',arenaWinTourTestDb(db))]) store.removeItem(key);
+    for (const key of [...Object.keys(readNotes(db, id, store)), returnSnapshotKey(String(id),'seen',arenaWinTourTestDb(db),isRatingTest(db)), returnSnapshotKey(String(id), 'session',arenaWinTourTestDb(db),isRatingTest(db))]) store.removeItem(key);
     for (const [key, value] of Object.entries(notes)) if (noteOf(db, id, key, value)) store.setItem(key, value);
   } catch { /* Same as above. */ }
 }

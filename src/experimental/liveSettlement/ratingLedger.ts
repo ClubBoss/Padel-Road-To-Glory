@@ -11,19 +11,32 @@ export const RATING_LAW = { win: 6, loss: 2, floor: 0 } as const;
 /** What was played. Every kind counts the same in this TEST. A set that is not a career draft has no kind and is never rated. */
 export type RatedKind = 'club' | 'title' | 'tour' | 'cup' | 'league';
 const KINDS: readonly string[] = ['club', 'title', 'tour', 'cup', 'league'];
-export type RatedStart = Readonly<{ reservation: number; seq: number; kind: RatedKind; rival: string }>;
+/** The Arena tour run that a forfeit ends, as it stood then, and the qualifying count that goes with it. */
+export type ForfeitedRun = Readonly<{
+  format: 'styles' | 'mastery'; elite: boolean; wins: number;
+  rounds: readonly Readonly<{ event: string; tactic: string; seq: number }>[];
+}>;
+/** Which event and leg the set is: a cup or league leg, an Arena event (with the open run that still needs it), or neither. */
+export type RatedEvent = null | Readonly<{ ordinal: number; leg: number }> | Readonly<{ arena: string; run?: ForfeitedRun }>;
+/** The one prepared set that a start mark, and later a forfeit, is bound to. `setup` is the digest of its frozen court setup. */
+export type RatedStart = Readonly<{ reservation: number; seq: number; kind: RatedKind; rival: string; setup: string; event: RatedEvent }>;
 export type RatingEntry = Readonly<{ seq: number; kind: RatedKind; rival: string; change: number; rating: number }> & (
   Readonly<{ t: 'match'; matchId: string; won: boolean }> |
-  Readonly<{ t: 'forfeit' }>);
+  Readonly<{ t: 'forfeit'; reservation: number; setup: string; event: RatedEvent }>);
+/** The profile that a ledger belongs to. The first draft of this TEST wrote `v: 1` without it; those saves are not read. */
+export const RATING_PROFILE = 'unified-rating-test';
 export type RatingV1 = Readonly<{
-  v: 1;
+  v: 2;
+  profile: typeof RATING_PROFILE;
+  /** The identity of the career that earned it. */
+  career: string;
   rating: number;
   /** The persisted rated-start mark: this set has started, so it can now only be finished or forfeited. */
   open?: RatedStart;
   log: readonly RatingEntry[];
 }>;
 
-export const freshRating = (): RatingV1 => ({ v: 1, rating: 0, log: [] });
+export const freshRating = (career: string): RatingV1 => ({ v: 2, profile: RATING_PROFILE, career, rating: 0, log: [] });
 
 export const ratedKindOf = (draft: { champion?: boolean; arenaEvent?: unknown; rankedCupEventV1?: unknown; rankedEventV1?: unknown }): RatedKind =>
   draft.rankedCupEventV1 ? 'cup' : draft.rankedEventV1 ? 'league' : draft.arenaEvent ? 'tour' : draft.champion ? 'title' : 'club';
@@ -46,7 +59,7 @@ export function recordForfeit(ledger: RatingV1, reservation: number): RatingV1 |
   const open = ledger.open;
   if (!open || open.reservation !== reservation) return null;
   const next = ratingAfter(ledger.rating, false);
-  return { ...withoutStart(ledger), rating: next.rating, log: [...ledger.log, { t: 'forfeit', seq: open.seq, kind: open.kind, rival: open.rival, ...next }] };
+  return { ...withoutStart(ledger), rating: next.rating, log: [...ledger.log, { t: 'forfeit', ...open, ...next }] };
 }
 
 const int = (x: unknown, min = 0): x is number => typeof x === 'number' && Number.isSafeInteger(x) && x >= min;
@@ -56,28 +69,59 @@ const shape = (x: unknown, keys: readonly string[]): x is Record<string, unknown
 
 /** What the rest of the save says happened. The ledger has to agree with it exactly. */
 export type RatingEvidence = Readonly<{
+  /** The identity of the career being read. */
+  career: string;
   matchSeq: number;
   /** One id per settled set. A set settled without the court is `quick:N` and is not rated. */
   earnedSets: readonly string[];
   /** One '1' or '0' per settled set, when the career keeps that history. */
   wins?: string;
   /** The prepared set, if there is one. */
-  prepared?: Readonly<{ reservation: number | null; kind: RatedKind; rival: string }>;
+  prepared?: Readonly<{ reservation: number | null; kind: RatedKind; rival: string; event: RatedEvent; /** Whether its frozen court setup has this digest. */ setupIs(digest: string): boolean }>;
+  /** Cup and league events that were closed before their last leg. */
+  closed: Readonly<Record<'cup' | 'league', readonly Readonly<{ ordinal: number; startedSeq: number; legs: readonly unknown[] }>[]>>;
+  /** The Arena events and tour formats that exist. */
+  arenas: readonly string[];
+  formats: readonly string[];
   /** A checkpoint exists only for a set that has started. */
   checkpoint: boolean;
 }>;
 
+const digest = (x: unknown): x is string => typeof x === 'string' && /^[0-9a-f]{8,64}$/.test(x);
+function validRun(raw: unknown, seq: number, arena: string, evidence: RatingEvidence): boolean {
+  if (!shape(raw, ['format', 'elite', 'wins', 'rounds']) || !evidence.formats.includes(raw.format as string) || typeof raw.elite !== 'boolean' ||
+      !int(raw.wins) || !Array.isArray(raw.rounds) || raw.rounds.length >= evidence.arenas.length) return false;
+  let last = 0;
+  return raw.rounds.every((round: unknown) => {
+    if (!shape(round, ['event', 'tactic', 'seq']) || !evidence.arenas.includes(round.event as string) || round.event === arena || !text(round.tactic) ||
+        !int(round.seq, last + 1) || round.seq >= seq) return false;
+    last = round.seq;
+    return true;
+  });
+}
+/** The shape that an event of this kind must have. */
+function validEvent(kind: RatedKind, raw: unknown, seq: number, evidence: RatingEvidence): raw is RatedEvent {
+  if (kind === 'club' || kind === 'title') return raw === null;
+  if (kind === 'cup' || kind === 'league') return shape(raw, ['ordinal', 'leg']) && int(raw.ordinal, 1) && int(raw.leg) && raw.leg <= 1;
+  const run = !!raw && typeof raw === 'object' && Object.hasOwn(raw, 'run');
+  return shape(raw, ['arena', ...(run ? ['run'] : [])]) && evidence.arenas.includes(raw.arena as string) && (!run || validRun(raw.run, seq, raw.arena as string, evidence));
+}
+const sameEvent = (a: RatedEvent, b: RatedEvent) => JSON.stringify(ordered(a)) === JSON.stringify(ordered(b));
+const ordered = (x: unknown): unknown => Array.isArray(x) ? x.map(ordered) : x && typeof x === 'object'
+  ? Object.fromEntries(Object.keys(x).sort().map(k => [k, ordered((x as Record<string, unknown>)[k])])) : x;
+
 export function validRating(raw: unknown, evidence: RatingEvidence): raw is RatingV1 {
   const opened = !!raw && typeof raw === 'object' && Object.hasOwn(raw, 'open');
-  if (!shape(raw, ['v', 'rating', 'log', ...(opened ? ['open'] : [])]) || raw.v !== 1 || !int(raw.rating) || !Array.isArray(raw.log) ||
+  if (!shape(raw, ['v', 'profile', 'career', 'rating', 'log', ...(opened ? ['open'] : [])]) || raw.v !== 2 || raw.profile !== RATING_PROFILE ||
+      raw.career !== evidence.career || !int(raw.rating) || !Array.isArray(raw.log) ||
       evidence.earnedSets.length !== evidence.matchSeq || evidence.wins !== undefined && evidence.wins.length !== evidence.matchSeq) return false;
   let rating = 0, lastMatch = 0, from = 1;
-  const recorded = new Set<number>();
+  const recorded = new Set<number>(), forfeits = new Set<string>();
   for (const entry of raw.log as unknown[]) {
     const match = !!entry && typeof entry === 'object' && (entry as { t?: unknown }).t === 'match';
-    if (!shape(entry, ['t', 'seq', 'kind', 'rival', 'change', 'rating', ...(match ? ['matchId', 'won'] : [])]) ||
+    if (!shape(entry, ['t', 'seq', 'kind', 'rival', 'change', 'rating', ...(match ? ['matchId', 'won'] : ['reservation', 'setup', 'event'])]) ||
         entry.t !== (match ? 'match' : 'forfeit') || !int(entry.seq, 1) || !KINDS.includes(entry.kind as string) || !text(entry.rival)) return false;
-    const seq = entry.seq;
+    const seq = entry.seq, kind = entry.kind as RatedKind;
     if (seq < from) return false;
     if (match) {
       if (seq <= lastMatch || seq > evidence.matchSeq || !text(entry.matchId) || typeof entry.won !== 'boolean' ||
@@ -87,7 +131,16 @@ export function validRating(raw: unknown, evidence: RatingEvidence): raw is Rati
       from = seq + 1;
     } else {
       // A forfeit uses no set number: the next set played may carry the same one.
-      if (seq > evidence.matchSeq + 1) return false;
+      if (seq > evidence.matchSeq + 1 || !int(entry.reservation, 1) || !digest(entry.setup) || !validEvent(kind, entry.event, seq, evidence)) return false;
+      const event = entry.event;
+      // A forfeit is written once; and a cup or league leg that it names was closed exactly there.
+      const once = [`set:${seq}:${entry.reservation}`, ...(kind === 'cup' || kind === 'league' ? [`${kind}:${(event as { ordinal: number }).ordinal}`] : [])];
+      if (once.some(key => forfeits.has(key))) return false;
+      once.forEach(key => forfeits.add(key));
+      if (kind === 'cup' || kind === 'league') {
+        const { ordinal, leg } = event as { ordinal: number; leg: number };
+        if (!evidence.closed[kind].some(e => e.ordinal === ordinal && e.legs.length === leg && e.startedSeq + leg + 1 === seq)) return false;
+      }
       from = seq;
     }
     const next = ratingAfter(rating, match && entry.won === true);
@@ -99,6 +152,7 @@ export function validRating(raw: unknown, evidence: RatingEvidence): raw is Rati
   if (evidence.earnedSets.some((id, i) => !id.startsWith('quick:') && !recorded.has(i + 1))) return false;
   if (!opened) return !evidence.checkpoint;
   const open = raw.open, prepared = evidence.prepared;
-  return shape(open, ['reservation', 'seq', 'kind', 'rival']) && !!prepared && int(open.reservation, 1) && open.reservation === prepared.reservation &&
-    open.seq === evidence.matchSeq + 1 && open.kind === prepared.kind && open.rival === prepared.rival;
+  return shape(open, ['reservation', 'seq', 'kind', 'rival', 'setup', 'event']) && !!prepared && int(open.reservation, 1) && open.reservation === prepared.reservation &&
+    open.seq === evidence.matchSeq + 1 && open.kind === prepared.kind && open.rival === prepared.rival &&
+    validEvent(prepared.kind, open.event, open.seq, evidence) && sameEvent(open.event, prepared.event) && digest(open.setup) && prepared.setupIs(open.setup);
 }
