@@ -50,9 +50,12 @@ import type { MatchPlan } from '../../core/match/rallyTrace';
 import { partnerWarmupName, partnerWarmupReturn, partnerWarmupServe, type PartnerWarmupRole } from './partnerWarmup';
 import { advanceGlassMastery } from './academyGlassMastery';
 import { advanceVolleyMastery } from './academyVolleyMastery';
-import { PlacementReceipt, SHOT_HOW, SHOT_NAME, ShotDrillResult } from './ShotDrillResult';
+import { SHOT_HOW, SHOT_NAME, ShotDrillResult } from './ShotDrillResult';
+import { CourtPlan } from './AcademyArt';
+import { AcademyResult } from './AcademyResult';
+import { lessonLine } from './academyLessons';
 import { advanceAcademyShot, academyShotContact, academyShotFeed } from './academyShotMastery';
-import { nextScenarioLevel, readAutoGlassDemo, readScenarioAttempt, scenarioGoal, scenarioTarget, scenarioTestEnabled, type ScenarioLevel, type ScenarioResult } from './practiceScenarioTest';
+import { nextScenarioLevel, readAutoGlassDemo, readScenarioAttempt, scenarioTestEnabled, type ScenarioLevel, type ScenarioResult } from './practiceScenarioTest';
 import { SCENARIO_STAGE_NAME, type ScenarioLearning } from './practiceScenarioGate';
 import { academyHref, academyRoute, assessBackGlass, clearAcademy, isAcademyStorageKey, readAcademy, recordAcademy, type AcademyMode } from './glassAcademy';
 import { sameVisibleCourtFrame, type VisibleCourtFrame } from './visibleCourtFrame';
@@ -760,6 +763,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const [scenarioLevel, setScenarioLevel] = useState<ScenarioLevel>(learning?.level ?? 1);
   const scenarioLevelRef = useRef<ScenarioLevel>(learning?.level ?? 1);
   const [scenarioResult, setScenarioResult] = useState<ScenarioResult>();
+  // Presentation only: which stars this visit has lit, and whether the first hit had no aim at all.
+  const [courtStars, setCourtStars] = useState<readonly ScenarioLevel[]>([]);
+  const [scenarioIdle, setScenarioIdle] = useState(false);
   const manualServiceCareer = Boolean(disposable?.loaded.setup.manualServiceCareerV1) && isManualService(racketVersion);
   // A device preference for the isolated ordinary career court only. Never change
   // the sporting setup, athlete handedness, protected formats or replay identity.
@@ -1807,6 +1813,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               if (!recorder) {
                 const result=scenarioDemo?readAutoGlassDemo(point):readScenarioAttempt(shotDrill,scenarioLevelRef.current,point);
                 setScenarioResult(result);
+                const firstHit=point.events.find(e=>e.kind==='stroke'&&e.actor==='alex'&&e.incoming>0);
+                setScenarioIdle(firstHit?.kind==='stroke'&&firstHit.requested===undefined);
+                if(!scenarioDemo&&result.status==='pass'){const level=scenarioLevelRef.current;setCourtStars(stars=>stars.includes(level)?stars:[...stars,level]);}
                 if(!scenarioDemo&&result.status==='pass')passedStage.current?.(scenarioLevelRef.current);
               }
             } else if (shotDrill) {
@@ -2133,7 +2142,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     'High ball: move into position, then hold your aim. The incoming ball decides the shot.',
     'Высокий мяч: займите позицию и удерживайте прицел. Тип удара зависит от мяча.',
   ) : undefined;
-  const rehearsalHelp = shotDrill ? `Aim on the ${aimOnLeft ? 'left' : 'right'}. Hold through the first hit.` : a633OverheadHelp ?? (pairPlan ? translated('Watch where Mateo covers when the opponents hit back. Try both team plans on the same feed.',
+  const rehearsalHelp = scenarioTest && shotDrill ? scenarioDemo ? 'Watch. Do not touch the court.' : `Aim on the ${aimOnLeft ? 'left' : 'right'}. ${lessonLine(shotDrill,scenarioLevel,'how')}` : shotDrill ? `Aim on the ${aimOnLeft ? 'left' : 'right'}. Hold through the first hit.` : a633OverheadHelp ?? (pairPlan ? translated('Watch where Mateo covers when the opponents hit back. Try both team plans on the same feed.',
     'Посмотрите, где страхует Матео при ответе соперников. Сравните оба плана на одном мяче.') : skill && skill.goal + ' ' + translated('First contact counts. Aim on the right or watch Auto.', 'Считается первый удар. Прицельтесь справа или наблюдайте за автоигрой.'));
   const courtName = (name: string) => enhancedCourt ? firstCourtName(name) : name;
   const courtPair = (name: string) => enhancedCourt ? courtPairNames(name) : name;
@@ -2370,7 +2379,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       data-career-world={careerWorldPage() || undefined}
       data-closed-alpha-live={clubhouseHud && disposable?.unified && !personalWarmup &&
         typeof window !== 'undefined' && careerLifeEnabled(window.location) || undefined}
-      data-manual-service-career={manualServiceCareer || undefined} data-manual-service-test={manualServiceTest || undefined} data-assisted-manual={assistedManualTest || undefined} data-accelerated-handoff={assistedManualTest && acceleratedHandoff || undefined} data-ranked-court-stage={rankedCourt?.tier} data-ranked-court-round={rankedCourt?.final?'final':rankedCourt?.tier==='league'?undefined:rankedCourt?'semi':undefined} data-ordinary-court-fx={Boolean(renderedVenue) || undefined} data-live-signal-clarity={ordinarySignalClarity || undefined} data-a633={reachPrepTest || undefined} data-a633-scenario={reachPrepTest ? rehearsal : undefined} data-a633-law={reachPrepFixed ? 'pilot' : reachPrepWarmup ? 'current' : reachPrepCareer ? 'career-test' : undefined} data-athlete-kit-color={athleteIdentity?.kitColor === 'original' ? undefined : athleteIdentity?.kitColor} data-title-final-court={Boolean(titleFinalVenue) || undefined} data-playtest={playtest || undefined} data-experience={experience || undefined} data-premium2={disposable?.premium2 || undefined} data-premium-hud={premiumHud || undefined} data-ux-direction={clubhouseHud ? 'clubhouse' : undefined} data-alpha-art={disposable?.loaded.setup.unifiedAlphaV1===1 || undefined} data-aim-version={rehearsal ? HELD_FAMILY_V2 : disposable?.aimVersion} lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined} data-soft-angle-a1={angleLabActive ? angleLab : undefined} data-volley-rehearsal={rehearsal === 'volley' || undefined} data-rehearsal={rehearsal} data-academy={academy || undefined} data-shot-drill={shotDrill} data-quick-match={quickMatch || undefined} data-court-feel={enhancedCourt || undefined} data-academy-run={hud.academyRun} data-own-warmup={personalWarmup || undefined} data-partner-warmup={partnerRole}>
+      data-manual-service-career={manualServiceCareer || undefined} data-manual-service-test={manualServiceTest || undefined} data-assisted-manual={assistedManualTest || undefined} data-accelerated-handoff={assistedManualTest && acceleratedHandoff || undefined} data-ranked-court-stage={rankedCourt?.tier} data-ranked-court-round={rankedCourt?.final?'final':rankedCourt?.tier==='league'?undefined:rankedCourt?'semi':undefined} data-ordinary-court-fx={Boolean(renderedVenue) || undefined} data-live-signal-clarity={ordinarySignalClarity || undefined} data-a633={reachPrepTest || undefined} data-a633-scenario={reachPrepTest ? rehearsal : undefined} data-a633-law={reachPrepFixed ? 'pilot' : reachPrepWarmup ? 'current' : reachPrepCareer ? 'career-test' : undefined} data-athlete-kit-color={athleteIdentity?.kitColor === 'original' ? undefined : athleteIdentity?.kitColor} data-title-final-court={Boolean(titleFinalVenue) || undefined} data-playtest={playtest || undefined} data-experience={experience || undefined} data-premium2={disposable?.premium2 || undefined} data-premium-hud={premiumHud || undefined} data-ux-direction={clubhouseHud ? 'clubhouse' : undefined} data-alpha-art={disposable?.loaded.setup.unifiedAlphaV1===1 || undefined} data-aim-version={rehearsal ? HELD_FAMILY_V2 : disposable?.aimVersion} lang={locale} data-phase={hud.phase} data-speed={fastForward ? pacing.speed : undefined} data-visual={visualMode} data-equipment={equipmentTag} data-menu={menuOpen} data-exhibition={careerEntry && !disposable || undefined} data-wave3={physicalCandidate ? racketVersion : undefined} data-soft-angle-a1={angleLabActive ? angleLab : undefined} data-volley-rehearsal={rehearsal === 'volley' || undefined} data-rehearsal={rehearsal} data-academy={academy || undefined} data-shot-drill={shotDrill} data-academy-journey={scenarioTest || undefined} data-academy-level={scenarioTest ? scenarioLevel : undefined} data-quick-match={quickMatch || undefined} data-court-feel={enhancedCourt || undefined} data-academy-run={hud.academyRun} data-own-warmup={personalWarmup || undefined} data-partner-warmup={partnerRole}>
       {announceSettledScore && <OrdinaryLiveAnnouncement outcome={spokenOutcome} score={spokenScore} />}
       {showHighlight && highlight && <CourtHighlight {...highlight}
         reduced={window.matchMedia('(prefers-reduced-motion: reduce)').matches}
@@ -2394,7 +2403,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           {pairPlan || skill || partnerRole || sportingPractice ? <div className="live-practice-rehearsal-title">{partnerRole
             ? translated(`Practice with ${warmupPartnerName}`, `Тренировка в паре: ${warmupPartnerName}`)
             : freeRally ? (locale === 'en' ? 'General practice' : 'Practice rally') : sportingPractice ? projectedSportingRole ? translated(`Practice with ${projectedSportingPartnerName}`,`Тренировка: ${projectedSportingPartnerName}`) : translated('Your current build · practice','Текущая сборка · тренировка') : personalWarmup && !contactDrill ? translated('Your athlete · warm-up', 'Разминка своим атлетом') : pairPlan ? pairPlanName[pairPlan] : shotDrill ? (scenarioTest ? SHOT_NAME[shotDrill] + ' · ' + (scenarioDemo?'Watch Auto':SCENARIO_STAGE_NAME[scenarioLevel]) : SHOT_NAME[shotDrill]) : skill && skill.title}
-            <small>{freeRally ? 'No score' : sportingPractice ? (hud.scenario==='glass' ? translated('Back-glass feed · ','Мяч от стекла · ') : hud.scenario==='coverage' ? translated('High-ball feed · ','Высокий мяч · ') : hud.scenario==='chase'?translated('Chase the wide ball · ','Догоните широкий мяч · '):hud.scenario==='volley'?translated('Net volley · ','Удар с лёта у сетки · '):projectedSportingRole==='cover'?translated('Partner returns · ','Принимает напарник · '):translated('Return of serve · ','Приём подачи · ')) : selectedBuild ? buildName[selectedBuild] + ' · ' : ''}{!freeRally && (shotDrill?(scenarioTest ? scenarioDemo?'Watch without touching':scenarioGoal(scenarioLevel,shotDrill) + (scenarioLevel > 1 ? ' · TEST target' : '') : SHOT_HOW[shotDrill]):reachPrepFixed ? translated('Pilot · no rewards', 'Тест · без наград') : translated('No rewards', 'Без наград'))}</small></div> : <div className="live-practice-score" data-club-exhibition={clubExhibition || undefined} role={announceSettledScore ? 'group' : 'status'} aria-label={`${clubExhibitionLabel ? clubExhibitionLabel + ' · ' : ''}${translated('Your pair', 'Ваша пара')} (${nearName}) ${hud.near}, ${farName} ${hud.far}${(selective || premiumHud || announceSettledScore) && hud.set
+            <small>{freeRally ? 'No score' : sportingPractice ? (hud.scenario==='glass' ? translated('Back-glass feed · ','Мяч от стекла · ') : hud.scenario==='coverage' ? translated('High-ball feed · ','Высокий мяч · ') : hud.scenario==='chase'?translated('Chase the wide ball · ','Догоните широкий мяч · '):hud.scenario==='volley'?translated('Net volley · ','Удар с лёта у сетки · '):projectedSportingRole==='cover'?translated('Partner returns · ','Принимает напарник · '):translated('Return of serve · ','Приём подачи · ')) : selectedBuild ? buildName[selectedBuild] + ' · ' : ''}{!freeRally && (shotDrill?(scenarioTest ? scenarioDemo?'Watch only · no stars':lessonLine(shotDrill,scenarioLevel,'court') : SHOT_HOW[shotDrill]):reachPrepFixed ? translated('Pilot · no rewards', 'Тест · без наград') : translated('No rewards', 'Без наград'))}</small></div> : <div className="live-practice-score" data-club-exhibition={clubExhibition || undefined} role={announceSettledScore ? 'group' : 'status'} aria-label={`${clubExhibitionLabel ? clubExhibitionLabel + ' · ' : ''}${translated('Your pair', 'Ваша пара')} (${nearName}) ${hud.near}, ${farName} ${hud.far}${(selective || premiumHud || announceSettledScore) && hud.set
             ? `, ${pointsName} ${hud.set.points.join('–')}` : ''}`}>
             {clubExhibitionLabel && <small className="live-club-exhibition-label" data-testid="live-club-exhibition-label">{clubExhibitionLabel}</small>}
             {premiumHud ? <PremiumScore paired={clubhouseHud} beat={clubhouseHud ? scoreBeat(hud.phase, hud.set, hud.result?.winner, hud.gameBeat) : undefined}
@@ -2577,6 +2586,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           )}
         </div>
         {!shotDrill && !playtest && !freeRally && exhibitionSetup && !reachPrepWarmup && <span className="live-practice-exhibition">{disposable?.unified ? translated('Career set', 'Сет карьеры') : sportingPractice ? translated('Practice point · no reward','Тренировочное очко · без наград') : disposable ? translated('Disposable career set', 'Тестовый сет карьеры') : exhibitionNote}</span>}
+        {scenarioTest && shotDrill && !scenarioDemo && scenarioLevel > 1 && (hud.phase === 'ready' || hud.phase === 'live') && <figure className="ac ac-court-goal" data-testid="academy-court-goal" aria-label={'Goal: ' + lessonLine(shotDrill, scenarioLevel, 'goal')}>
+          <CourtPlan drill={shotDrill} level={scenarioLevel} small /><figcaption aria-hidden="true">Goal</figcaption></figure>}
         {hud.phase === 'loading' && <span className="live-practice-float" role="status">{t.loading}
           {fixedCourtPreferenceNote && <small className="court-preference-note" data-testid="court-preference-loading">{fixedCourtPreferenceNote}</small>}
         </span>}
@@ -2650,20 +2661,14 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             <a className="live-practice-rehearsal-link" href={pairRehearsalHref(locale, otherPlan)}>
               {translated(`Same feed: ${pairPlanName[otherPlan]}`, `Тот же мяч: ${pairPlanName[otherPlan]}`)}
             </a>
-          </> : scenarioTest && scenarioResult ? <>
-            <strong data-testid="practice-scenario-result" data-status={scenarioResult.status} aria-live="polite">{scenarioResult.status === 'pass' ? (scenarioDemo?'Demonstration shown':SCENARIO_STAGE_NAME[scenarioLevel]+' complete') : scenarioResult.status === 'unavailable' ? 'Challenge unavailable' : 'Try again'}</strong>
-            <span>{scenarioResult.message}</span>
-            {scenarioLevel > 1 && hud.firstPracticePlacement && <PlacementReceipt placement={hud.firstPracticePlacement} challengeTarget={shotDrill?scenarioTarget(shotDrill,scenarioLevel):undefined} />}
-            {scenarioLevel > 1 && <small>TEST goal · fixed practice feed.</small>}
-            <div className="shot-drill-actions scenario-drill-actions" data-primary={scenarioResult.status==='pass' ? (!scenarioDemo && (!learning || scenarioLevel!==3) ? 'next' : 'back') : 'again'}>
-              <button type="button" data-testid="practice-scenario-repeat" onClick={() => controls.current?.start(hud.scenario)}>{scenarioResult.status === 'pass' ? 'Repeat' : 'Try again'}</button>
-              {!scenarioDemo && (!learning || (scenarioResult.status==='pass' && scenarioLevel!==3)) && <button type="button" data-testid="practice-scenario-next" onClick={() => {
-                const next = nextScenarioLevel(scenarioLevelRef.current);
-                scenarioLevelRef.current = next; setScenarioLevel(next); controls.current?.start(hud.scenario);
-              }}>{SCENARIO_STAGE_NAME[nextScenarioLevel(scenarioLevel)]}</button>}
-              <button type="button" data-testid="practice-scenario-back" onClick={() => controls.current?.back()}>{learning?'Practice':'Matchday'}</button>
-            </div>
-          </> : shotDrill && skill && hud.rehearsalContact ? <ShotDrillResult drill={shotDrill}
+          </> : scenarioTest && scenarioResult && shotDrill ? <AcademyResult drill={shotDrill} level={scenarioLevel} result={scenarioResult} demo={scenarioDemo}
+            learning={Boolean(learning)} idle={scenarioIdle} done={[...new Set([...(learning?.done ?? []), ...courtStars])]} placement={hud.firstPracticePlacement}
+            onAgain={() => controls.current?.start(hud.scenario)} onBack={() => controls.current?.back()}
+            onNext={() => {
+              const next = nextScenarioLevel(scenarioLevelRef.current);
+              scenarioLevelRef.current = next; setScenarioLevel(next); controls.current?.start(hud.scenario);
+            }} />
+           : shotDrill && skill && hud.rehearsalContact ? <ShotDrillResult drill={shotDrill}
             star={shotAttempt.earned} previouslyLearned={shotAttempt.previouslyLearned} contact={hud.rehearsalContact} made={skill.made} firstContact={hud.firstPracticeContact} placement={hud.firstPracticePlacement}
             won={hud.result.winner==='near'} reason={hud.result.reason} onAgain={() => controls.current?.start(hud.scenario)} onBack={() => controls.current?.back()} play={personalWarmup?disposable.shotPlay:undefined} /> : skill && hud.rehearsalContact ? <>
             <strong data-testid="rehearsal-contact">
