@@ -1,6 +1,8 @@
+import { literalCatalogArtTestEntry } from '../waveX2/catalogArtTest';
 import { equipmentAppearance, type EquipmentAppearance } from './equipmentAppearance';
 import { authoredKitMotionEnabled, composeAuthoredKitMotion, paintAuthoredKitFrame } from './authoredKitMotion';
-import { authoredModelRacket, ownedCourtArtModel, type CourtArtModel } from './modelRacketArt';
+import { authoredModelRacket, ownedCourtArtModel,literalGripRacketSet, type CourtArtModel } from './modelRacketArt';
+import { dressLiteralWardrobe,literalGarmentSlots,type LiteralGarmentSlots } from './literalWardrobeTest';
 import type {
   EquipmentLoadout,
   AthleteActionKind,
@@ -130,6 +132,7 @@ export interface PadelSpritePack {
   regional?: Partial<Record<RegionalIdentityId, IdentityActionBank>>;
   readonly rackets: Record<RacketVisualId, Record<OvergripVisualId, ProcessedRacketSet>>;
   readonly modelRacketArt?: {model:CourtArtModel;grip:OvergripVisualId;set:ProcessedRacketSet};
+  readonly literalGripArt?: {id:string;racket:RacketVisualId;grip:OvergripVisualId;set:ProcessedRacketSet};
   readonly coverage: ReadonlyArray<IdentityCoverageSummary>;
   readonly ready: boolean;
 }
@@ -1014,6 +1017,7 @@ export function resolveRacketSet(
   racketId: string,
   overgripId: string,
   exactModel?:string,
+  exactGrip?:string,
 ): ProcessedRacketSet {
   const rKey: RacketVisualId =
     racketId === 'backyard' || racketId === 'graphite_pro' ? racketId : 'northglass';
@@ -1021,6 +1025,8 @@ export function resolveRacketSet(
     overgripId === 'teal' || overgripId === 'coral' ? overgripId : 'cream';
   const model=pack.modelRacketArt;
   if(rKey==='graphite_pro'&&model&&model.model===exactModel&&model.grip===gKey)return model.set;
+  const literal=import.meta.env.DEV?pack.literalGripArt:undefined;
+  if(literal&&literal.id===exactGrip&&literal.racket===rKey&&literal.grip===gKey)return literal.set;
   return pack.rackets[rKey][gKey];
 }
 
@@ -1132,9 +1138,17 @@ async function loadPrebakedPack(): Promise<PadelSpritePack> {
 
 function withModelRacketArt(pack:PadelSpritePack,kit?:Partial<EquipmentLoadout>):PadelSpritePack {
   const model=ownedCourtArtModel(kit);
-  if(!model)return pack;
   const grip:OvergripVisualId=kit?.overgrip==='coral'||kit?.overgrip==='teal'?kit.overgrip:'cream';
   const appearance=equipmentAppearance(kit);
+  if(!model){
+    const id=kit?.rawNative?.overgrip,entry=import.meta.env.DEV?literalCatalogArtTestEntry(id):undefined;
+    if(id&&entry&&appearance.overgrip?.id===id){
+      const racket:RacketVisualId=kit?.racket==='backyard'||kit?.racket==='graphite_pro'?kit.racket:'northglass';
+      try{return {...pack,appearance:{...pack.appearance,overgrip:appearance.overgrip},literalGripArt:{id,racket,grip,set:literalGripRacketSet(pack.rackets[racket][grip],entry.body)}};}
+      catch{return pack;}
+    }
+    return pack;
+  }
   try{return {...pack,appearance:{...pack.appearance,racket:appearance.racket,overgrip:appearance.overgrip},modelRacketArt:{model,grip,set:authoredModelRacket(pack.rackets.graphite_pro[grip],model,grip,appearance.overgrip?.body)}};}
   catch{return pack;}
 }
@@ -1172,15 +1186,25 @@ export async function loadPadelSpritePack(kit?: Partial<EquipmentLoadout>): Prom
       const pack = await loading;
       await ensurePrebakedKit(pack, jersey, wristband);
       const tiers=wornTiers(kit),appearance=equipmentAppearance(kit);
-      if(tiers.shoes||tiers.shorts||tiers.jersey||appearance.wristband){
+      const literal:LiteralGarmentSlots=import.meta.env.DEV?literalGarmentSlots(kit):{};
+      const literalActive=import.meta.env.DEV&&Boolean(literal.jersey||literal.shorts||literal.shoes);
+      if(tiers.shoes||tiers.shorts||tiers.jersey||appearance.wristband||literalActive){
         // Isolate this dressed bank from cached original and all other loadouts.
         // A failure preserves the regular bank rather than falling into extraction.
         try {
           const atlas=await loadWornMaskAtlas();
           const src=pack.prebaked!;
+          const dressedCache=new Map<string,ProcessedSprite>();
           const dress=(sprite:ProcessedSprite,id:string)=>{
-            const base=tiers.jersey||appearance.wristband?wornBaseFrame(id):undefined;
-            return wornSprite(sprite,id,atlas,tiers,base?src.sprite(base):undefined,appearance);
+            if(literalActive&&dressedCache.has(id))return dressedCache.get(id)!;
+            const base=tiers.jersey||appearance.wristband||literalActive?wornBaseFrame(id):undefined;
+            const original=base?src.sprite(base):undefined;
+            const painted=wornSprite(sprite,id,atlas,tiers,original,appearance);
+            if(import.meta.env.DEV&&literalActive&&base&&original){
+              try{const result=dressLiteralWardrobe(painted,id,atlas,literal,original,base);dressedCache.set(id,result);return result;}
+              catch(error){console.warn('[spriteAtlas] retaining ordinary kit for literal pose',error);}
+            }
+            return painted;
           };
           const dressed=src.bank(src.manifest.layout.alexByJersey[jersey]![wristband]!,dress);
           const fitted={...pack,worn:tiers,appearance:{jersey:appearance.jersey,shorts:appearance.shorts,shoes:appearance.shoes,wristband:appearance.wristband},alexByJersey:{...pack.alexByJersey,[jersey]:{...pack.alexByJersey[jersey],[wristband]:dressed}}};
