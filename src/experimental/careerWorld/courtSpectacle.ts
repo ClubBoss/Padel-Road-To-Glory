@@ -9,6 +9,7 @@ import { ballRadius } from '../integratedMatch/ballDepth';
 import type { GrowthTrace } from './growthShot';
 import { force, SMASH, STRONG, TRAIL, weightOf, type Weight } from './hitWeight';
 import { ducksInStands } from './duckFans';
+import type { ContactQuality } from './matchFeel';
 import { ELEMENT_LOOK, strokeElement, type CourtElement } from './courtElements';
 import { BANNER_HIGH, bannerCloth, bannerSpots, bannerWidth, courtFame, seatsFor } from './courtFame';
 
@@ -21,7 +22,7 @@ export const POWER_SPEED = STRONG, SPEED_TAG = SMASH;
 /** A long rally, about one point in four of a mature career. */
 export const LONG_RALLY = 12, EPIC_RALLY = 24;
 const FRAMING = 'Cplus';
-const STOP_MS = 85, SMASH_STOP_MS = 115, PUNCH_MS = 260, TAP_MS = 190, NET_MS = 620, FLASH_MS = 430, TAG_MS = 950, EASE_IN_MS = 420, EASE_OUT_MS = 380, MAX_BITS = 90, MARK_MS = 620, BOUNCE_MS = 750;
+const STOP_MS = 85, SMASH_STOP_MS = 115, PUNCH_MS = 260, TAP_MS = 190, NET_MS = 620, FLASH_MS = 430, TAG_MS = 950, EASE_IN_MS = 420, EASE_OUT_MS = 380, MAX_BITS = 90, MARK_MS = 620, BOUNCE_MS = 750, QUALITY_MS = 800;
 /** A new title: how long paper falls, how soon the trophy comes down, its height in the picture of a 390 px phone. */
 const TITLE_MS = 6000, TITLE_BITS = 190, TROPHY_AT = 420, TROPHY_IN = 760, TROPHY_SIZE = 74;
 /** The two ways of a ball after a point: when they start, how long they take, where the net stops the worse one. */
@@ -100,6 +101,7 @@ const GLASS = { left: 226, right: 670, top: 381, floor: 467 }, POSTS = [306, 397
 export class CourtSpectacle {
   private bits: Bit[] = [];
   private hits: Hit[] = [];
+  private quality?: { x: number; y: number; z: number; age: number; word: ContactQuality; still: boolean };
   private ripples: Ripple[] = [];
   private marks: Mark[] = [];
   /** Element of the ball in flight: `full` after a technique, otherwise only the tint of the hero's own stroke. */
@@ -139,7 +141,7 @@ export class CourtSpectacle {
   begin(key = false): void {
     this.trophy = undefined; this.papers = false; this.aimed = undefined; this.grown = undefined;
     this.ended = undefined; this.tension = key ? 0 : undefined; this.stop = 0; this.flight = 0; this.charged = undefined;
-    this.rally = 0; this.signature = undefined; this.heavy = 'plain'; this.netHit = undefined; this.taps = []; this.lobActive = false;
+    this.rally = 0; this.signature = undefined; this.heavy = 'plain'; this.netHit = undefined; this.taps = []; this.lobActive = false; this.quality = undefined;
     this.from = this.camera; this.away = 0;
     this.speeds.clear(); this.gait.reset(); this.windup.reset(); this.steps.clear(); this.server = undefined;
   }
@@ -192,6 +194,11 @@ export class CourtSpectacle {
     }
   }
 
+  /** Match Feel TEST: how comfortably Alex met this ball, by the racket for a moment. */
+  contact(e: Readonly<{ x: number; y: number; z: number }>, word: ContactQuality | undefined, still: boolean): void {
+    this.quality = word && { x: e.x, y: e.y, z: e.z, age: 0, word, still };
+  }
+
   /** Who turns for the coming ball. Once per tick. */
   prepare(point: Parameters<CourtWindup['advance']>[0]): void { this.windup.advance(point); }
 
@@ -229,7 +236,7 @@ export class CourtSpectacle {
   /** Share of real time the point advances at: a breath at the moment of a very hard hit. The ticks are the same ones. */
   pace(): number { return this.stop > 0 ? .12 : 1; }
   /** Something still moves although the sporting picture stands still. */
-  get moving(): boolean { return this.tension !== undefined || Boolean(this.ended && this.ended.age < (this.grand ? TITLE_MS + 2000 : 5000)) || this.away < EASE_OUT_MS || this.bits.length > 0 || this.hits.length > 0 || this.ripples.length > 0 || this.marks.length > 0 || this.punch < PUNCH_MS; }
+  get moving(): boolean { return this.tension !== undefined || Boolean(this.ended && this.ended.age < (this.grand ? TITLE_MS + 2000 : 5000)) || this.away < EASE_OUT_MS || Boolean(this.quality) || this.bits.length > 0 || this.hits.length > 0 || this.ripples.length > 0 || this.marks.length > 0 || this.punch < PUNCH_MS; }
 
   advance(ms: number): void {
     if (this.tension !== undefined && this.away >= EASE_OUT_MS) this.tension += ms;
@@ -249,6 +256,7 @@ export class CourtSpectacle {
     for (const list of [this.hits, this.ripples, this.marks, this.bounces, this.taps]) for (const h of list) h.age += ms;
     this.hits = this.hits.filter(h => h.age < TAG_MS);
     this.taps = this.taps.filter(t => t.age < TAP_MS);
+    if (this.quality && (this.quality.age += ms) > QUALITY_MS) this.quality = undefined;
     if (this.netHit && (this.netHit.age += ms) > NET_MS) this.netHit = undefined;
     this.ripples = this.ripples.filter(r => r.age < 420);
     this.marks = this.marks.filter(m => m.age < MARK_MS);
@@ -324,7 +332,7 @@ export class CourtSpectacle {
     return {
       backdrop: (ctx, stage, court) => { this.drawCrowd(ctx, stage, court, frame, calm); this.drawAmbience(ctx, stage, calm); },
       ground: (ctx, stage) => { this.drawEndGlow(ctx, stage, calm); this.drawBounces(ctx, stage, calm); this.drawLobHalo(ctx, stage, frame, calm); if (showPastAim) this.drawAimed(ctx, stage); this.drawMarks(ctx, stage, true); this.drawBits(ctx, stage, true); },
-      air: (ctx, stage) => { this.drawNet(ctx, stage); this.drawGrown(ctx, stage, calm); this.drawTaps(ctx, stage); this.drawRipples(ctx, stage, calm); this.drawMarks(ctx, stage, false); this.drawBits(ctx, stage, false); this.drawHits(ctx, stage); this.drawTrophy(ctx, stage, frame, calm); },
+      air: (ctx, stage) => { this.drawNet(ctx, stage); this.drawGrown(ctx, stage, calm); this.drawTaps(ctx, stage); this.drawRipples(ctx, stage, calm); this.drawMarks(ctx, stage, false); this.drawBits(ctx, stage, false); this.drawHits(ctx, stage); this.drawQuality(ctx, stage); this.drawTrophy(ctx, stage, frame, calm); },
       stepped: (id, x, z) => { this.steps.set(id, { x, z }); },
     };
   }
@@ -654,6 +662,20 @@ export class CourtSpectacle {
     ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     const w = size * Math.min(1, art.naturalWidth / art.naturalHeight), h = size * Math.min(1, art.naturalHeight / art.naturalWidth);
     ctx.drawImage(art, -w / 2, -h / 2, w, h);
+    ctx.restore();
+  }
+
+  /** Under the racket, so that it never meets the speed of a hard hit above it. */
+  private drawQuality(ctx: CanvasRenderingContext2D, stage: StageRect): void {
+    const q = this.quality;
+    if (!q) return;
+    const p = projectCourtToStage(q.x, q.y, q.z, stage, FRAMING), unit = stage.width / 390, t = q.age / QUALITY_MS;
+    const x = Math.min(stage.x + stage.width - 52 * unit, Math.max(stage.x + 52 * unit, p.x)), y = p.y + (30 - (q.still ? 0 : 6 * ease(t))) * unit;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, (1 - t) * 3.2);
+    ctx.font = `800 ${15 * unit}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#1a1420'; ctx.lineWidth = 4 * unit; ctx.fillStyle = q.word === 'Clean' ? '#9ff0d0' : '#ffb46b';
+    ctx.strokeText(q.word.toUpperCase(), x, y); ctx.fillText(q.word.toUpperCase(), x, y);
     ctx.restore();
   }
 

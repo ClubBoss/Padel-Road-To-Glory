@@ -1779,9 +1779,19 @@ export class PracticePoint {
    * The copy has its own draws, and only the bounds of the scatter leave it, never where the ball will land. */
   foreseeAim(ticks = 110): RehearsalAimRisk | undefined {
     if (this.result || !this.racketHeld || this.heldConsumed || this.ball.hitter !== 'far') return undefined;
-    const { events, inputs, builds, ...state } = this;
+    const { events, inputs, builds, ownLuck, ...state } = this;
     void inputs;
-    const ahead: PracticePoint = Object.assign(Object.create(PracticePoint.prototype) as PracticePoint, structuredClone(state), { events: [...events], inputs: [], builds, foreseeing: true });
+    // A learned Skill Web gives the hero's build its court hooks, which are functions and cannot be copied. They are set aside
+    // for the copy alone, on the same athlete object so that everything that points at it still does, and put back on both.
+    // The note of the last own shot holds that build too; the preview only replaces it, so the copy can share it.
+    const hero = this.athletes[0] as { build: Build }, own = hero.build;
+    let copy: typeof state;
+    try {
+      if (own.skillTest) hero.build = { ...own, skillTest: undefined };
+      copy = structuredClone(state);
+    } finally { hero.build = own; }
+    if (own.skillTest) (copy.athletes[0] as { build: Build }).build = own;
+    const ahead: PracticePoint = Object.assign(Object.create(PracticePoint.prototype) as PracticePoint, copy, { events: [...events], inputs: [], builds, ownLuck, foreseeing: true });
     const from = this.tick;
     for (let i = 0; i < ticks && !ahead.result && ahead.ball.hitter === 'far'; i++) ahead.step(this.lastMove, this.lastAim, { held: true, ...(this.racketKept ? { kept: true as const } : {}) });
     const risk = ahead.lastRehearsalAimRisk();
