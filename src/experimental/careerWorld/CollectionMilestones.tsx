@@ -1,6 +1,6 @@
 import { ChevronDown, Medal } from 'lucide-react';
 import type { ArchiveProgress } from '../bplus/archive';
-import { collectionMilestones, isLocalCollectionMilestonesUrl, type CollectionTrack } from './collectionMilestones';
+import { collectionMilestones, isLocalCollectionMilestonesUrl, type CollectionTrack } from './collectionMilestoneModel';
 import './collectionMilestones.css';
 
 const roman={2:'II',3:'III',4:'IV'} as const;

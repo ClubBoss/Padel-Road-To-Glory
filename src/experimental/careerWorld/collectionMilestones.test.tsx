@@ -9,7 +9,7 @@ import { freshCareerBlock } from '../careerReputation/model';
 import { freshWorldBlock } from './model';
 import { achievements, tally } from './achievements';
 import { veiled } from './sealedCases';
-import { collectionMilestones, isLocalCollectionMilestonesUrl } from './collectionMilestones';
+import { collectionMilestones, isLocalCollectionMilestonesUrl } from './collectionMilestoneModel';
 import { CollectionMilestones } from './CollectionMilestones';
 
 // Synthetic readout boundaries; no actual earned career or reward is simulated here.
