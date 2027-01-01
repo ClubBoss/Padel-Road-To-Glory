@@ -5,6 +5,8 @@ import type { IncState } from '../incrementalV02/state';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
 import { ThingArt } from './ThingArt';
+import type { ArchiveProgress } from '../bplus/archive';
+import { CollectionMilestones } from './CollectionMilestones';
 import { achievements, tally, type Feat, type Shelf, type ShelfId } from './achievements';
 import { awardArt } from './careerArt';
 import { doorOpen } from './opening';
@@ -155,7 +157,7 @@ function FeatRow({ notebook=false,feat, shelf, inc, onGo, ru }: { notebook?:bool
   return <li data-done={feat.done || undefined}>{!feat.done && feat.goal && onGo ? <button type="button" data-testid={`cw-feat-${feat.id}`} onClick={e => onGo(feat.goal!, e.detail === 0)}>{body}<ChevronRight size={18} aria-hidden="true" /></button>
     : <div>{body}{feat.done ? <Check size={18} strokeWidth={3} aria-label={ru ? 'Сделано' : 'Done'} /> : <Lock size={15} aria-hidden="true" />}</div>}</li>;
 }
-function Feats({ whole = true, courtNoir = false, shelves, inc, onGo, ru }: { whole?: boolean; courtNoir?: boolean; shelves: readonly Shelf[]; inc: IncState; onGo?: Go; ru: boolean }) {
+function Feats({ whole = true, courtNoir = false, shelves, collectionArchive, inc, onGo, ru }: { collectionArchive?: ArchiveProgress; whole?: boolean; courtNoir?: boolean; shelves: readonly Shelf[]; inc: IncState; onGo?: Go; ru: boolean }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [picked, pick] = useState<ShelfId>(), shown = shelves.find(s => s.id === picked), back = useRef<HTMLButtonElement>(null), l = (p: Pair) => p[ru ? 1 : 0], from = useRef<ShelfId>(undefined), leadLink=useRef(false), grid = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -169,6 +171,7 @@ function Feats({ whole = true, courtNoir = false, shelves, inc, onGo, ru }: { wh
     {notebook?<div className="cn-booklet">
       {shown.earned[0]&&<><h3>Earned</h3><ul className="cw-feat-list">{pickFeat(shown.earned[0],shown.id)}</ul></>}
       {shown.next[0]&&<><h3>Up next</h3><ul className="cw-feat-list">{pickFeat(shown.next[0],shown.id)}</ul></>}
+      {shown.id==='collection'&&<CollectionMilestones archive={collectionArchive}/>}
       {shown.earned.length>1&&<details className="cn-book-fold" data-testid="cn-award-history"><summary>Other earned awards · {shown.earned.length-1}</summary><ul className="cw-feat-list">{shown.earned.slice(1).map(f=>pickFeat(f,shown.id))}</ul></details>}
       {shown.memories.length>0&&<><h3>Sporting memories</h3><ul className="cw-feat-list" data-testid="cn-sporting-memories">{shown.memories.map(f=>pickFeat(f,shown.id))}</ul></>}
       {shown.next.length>1&&<details className="cn-book-fold"><summary>More milestones</summary><ul className="cw-feat-list">{shown.next.slice(1).map(f=>pickFeat(f,shown.id))}</ul></details>}
@@ -197,7 +200,7 @@ function Feats({ whole = true, courtNoir = false, shelves, inc, onGo, ru }: { wh
   </div>;
 }
 
-export function StoryBoard({ courtNoir = false, state, inc, cups, chapter, seen, tab, onTab, onScene, onGo, listOffer, ru }: { courtNoir?: boolean; state: DeltaState; inc: IncState | undefined; cups?: CupProgress; chapter?: Chapter; seen: number; tab: BoardTab; onTab: (tab: BoardTab) => void; onScene: (scene: SceneId) => void; onGo?: Go; listOffer?: ListOffer; ru: boolean }) {
+export function StoryBoard({ courtNoir = false, state, inc, cups, chapter, seen, tab, onTab, onScene, onGo, listOffer, collectionArchive, ru }: { collectionArchive?: ArchiveProgress; courtNoir?: boolean; state: DeltaState; inc: IncState | undefined; cups?: CupProgress; chapter?: Chapter; seen: number; tab: BoardTab; onTab: (tab: BoardTab) => void; onScene: (scene: SceneId) => void; onGo?: Go; listOffer?: ListOffer; ru: boolean }) {
   const tabs = useRef<HTMLDivElement>(null);
   if (!inc?.world) return null;
   const count = storyCount(state, cups), people = peopleOf(state, inc.world), shelves = achievements(state, inc, cups), total = tally(shelves), stars = starTally(rivalBook(state, inc.world));
@@ -216,7 +219,7 @@ export function StoryBoard({ courtNoir = false, state, inc, cups, chapter, seen,
   const page: Readonly<Record<BoardTab, ReactNode>> = {
     chapters: <Chapters notebook={courtNoir&&!ru} inc={inc} count={count} chapter={chapter} seen={seen} onScene={onScene} onGo={onGo} ru={ru} />,
     rivals: <RivalBook notebook={courtNoir && !ru} state={state} world={inc.world} onGo={onGo} listOffer={listOffer} />,
-    people: <People notebook={courtNoir} state={state} inc={inc} onScene={onScene} ru={ru} />, feats: <Feats whole={whole} courtNoir={courtNoir} shelves={shelves} inc={inc} onGo={onGo} ru={ru} /> };
+    people: <People notebook={courtNoir} state={state} inc={inc} onScene={onScene} ru={ru} />, feats: <Feats whole={whole} courtNoir={courtNoir} shelves={shelves} collectionArchive={collectionArchive} inc={inc} onGo={onGo} ru={ru} /> };
   return <section className="x2-card cw-club-board" data-testid="cw-story-shelf" aria-label={ru ? 'Доска клуба' : 'Club board'}>
     <div className="cw-tabs" data-tabs={TABS.length} role="tablist" aria-label={ru ? 'Доска клуба' : 'Club board'} ref={tabs} onKeyDown={move}>{TABS.map(([id, name, n, fresh]) => <button key={id} type="button" role="tab" id={`cw-tab-${id}`} aria-controls="cw-board-page" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} data-testid={`cw-board-${id}`} data-fresh={fresh || undefined} onClick={() => onTab(id)}><strong>{name[ru ? 1 : 0]}</strong><span className="x2-num">{n}</span></button>)}</div>
     <div role="tabpanel" id="cw-board-page" aria-labelledby={`cw-tab-${tab}`}>{page[tab]}</div>
