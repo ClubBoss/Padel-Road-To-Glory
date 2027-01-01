@@ -17,6 +17,7 @@ export interface AuthoredContact {
   control?: number;
   agility?: number;
   stamina?: number;
+  /** The hero's own speed into the ball. */ velocity?: { x: number; z: number };
 }
 type Commitment = { explicit: true; aim?: Aim };
 
@@ -44,6 +45,7 @@ export function playAuthoredContact(
     { vx:0, vz:0, stroke:null, staminaV1:fixture.stamina ?? .88, travel:8 }));
   point.athletes[0]!.stroke = { action:fixture.action, start:175, impact:180, end:195,
     madeContact:false, preparation:fixture.preparation ?? .7, ...(manual ? { explicit:true } : {}) };
+  if (fixture.velocity) Object.assign(point.athletes[0]!, { vx:fixture.velocity.x, vz:fixture.velocity.z });
   if (manual?.aim) {
     point['aimIntent'] = manual.aim;
     point['aimUntil'] = 180;
@@ -53,11 +55,15 @@ export function playAuthoredContact(
   const own = point.events.filter(isContact).find(e => e.actor==='alex');
   if (!own) throw new Error('Authored input did not make a reachable contact through step');
   const launch = { vx:point.ball.vx, vy:point.ball.vy, vz:point.ball.vz };
+  const hero = point.athletes[0]!;
+  // Read on the contact tick: energy this tick took, and ticks until the hero can act again.
+  const spent = (fixture.stamina ?? .88) - hero.staminaV1!, recovery = hero.stroke ? hero.stroke.end - own.tick : 0;
+  const missed = point['ownLuck']?.missed, bite = point['bite'];
   const rivalReply = (e: PracticeEvent): e is StrokeEvent =>
     isContact(e) && (e.actor==='mia' || e.actor==='leo') && e.tick>own.tick;
   while(!point.result && point.tick<380 && !point.events.some(rivalReply)) point.step(null);
   return {
-    own, launch, result:point.result, risk:point.lastRehearsalAimRisk(),
+    own, launch, spent, recovery, missed, bite, result:point.result, risk:point.lastRehearsalAimRisk(),
     reply:point.events.find(rivalReply),
     bounce:point.events.find(e=>e.kind==='surface' && e.surface==='floor' && e.tick>own.tick),
   };

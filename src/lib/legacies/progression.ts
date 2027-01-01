@@ -1,3 +1,6 @@
+import {skillThresholds} from '../../experimental/skillWeb/xpCurve';
+import {nodeOf} from '../../experimental/skillWeb/manifest';
+import type {SkillWebCareerV1} from '../../experimental/skillWeb/careerPlan';
 import { TECHNIQUE_PROFILE_V1, TECHNIQUE_REQUIREMENTS_V1, TECHNIQUE_ACTIVE_CAP_V1,
   techniqueAdmittedV1, type TechniqueIdV1 } from '../../experimental/athleteMastery9/techniqueRegistryV1';
 import type { RebuildReceipt } from "./specializationRebuild";
@@ -19,6 +22,7 @@ export type RpgState=Readonly<{
   activeTechniqueIdsV1?:readonly TechniqueIdV1[];
   techniqueCatalogueV2?:1;
   rebuildReceiptV1?:RebuildReceipt;
+  skillWebV1?:SkillWebCareerV1;
 }>;
 const zero=()=>({power:0,agility:0,control:0,endurance:0});
 export const freshRpg=():RpgState=>({version:1,xp:0,ranks:zero(),effort:zero(),sets:0,earnedSets:[],claimedTraining:[],learnedAngle:false,activeAngle:false});
@@ -30,21 +34,22 @@ export const LONG_ATHLETE_THRESHOLDS:readonly number[] = Object.freeze([
 ]);
 export const hasLongAthlete=(s:RpgState|undefined)=>s?.athleteDevelopmentV1===2 || s?.athleteDevelopmentV1===3;
 export const LONG_ATHLETE_POINT_LEVELS = [12,25,45] as const;
-export const athleteThresholds=(s:RpgState):readonly number[]=>hasLongAthlete(s)?LONG_ATHLETE_THRESHOLDS:thresholds;
+const SKILL_WEB_THRESHOLDS=skillThresholds(LONG_ATHLETE_THRESHOLDS);
+export const athleteThresholds=(s:RpgState):readonly number[]=>s.skillWebV1?SKILL_WEB_THRESHOLDS:hasLongAthlete(s)?LONG_ATHLETE_THRESHOLDS:thresholds;
 export const athleteLevel=(s:RpgState)=>athleteThresholds(s).filter(n=>n<=s.xp).length;
 export const nextAthleteXp=(s:RpgState)=>athleteThresholds(s).find(n=>n>s.xp);
-export const nextAthletePointXp=(s:RpgState)=>thresholds.find(n=>n>s.xp) ??
+export const nextAthletePointXp=(s:RpgState)=>s.skillWebV1?nextAthleteXp(s):thresholds.find(n=>n>s.xp) ??
   (hasLongAthlete(s)?LONG_ATHLETE_POINT_LEVELS.map(l=>LONG_ATHLETE_THRESHOLDS[l-1]).find(n=>n>s.xp):undefined);
-export const earnedSp=(s:RpgState)=>level(s)+(hasLongAthlete(s)?
+export const earnedSp=(s:RpgState)=>s.skillWebV1?athleteLevel(s):level(s)+(hasLongAthlete(s)?
   LONG_ATHLETE_POINT_LEVELS.filter(l=>LONG_ATHLETE_THRESHOLDS[l-1]<=s.xp).length:0);
-export const remainingSp=(s:RpgState)=>thresholds.length+(hasLongAthlete(s)?LONG_ATHLETE_POINT_LEVELS.length:0)-earnedSp(s);
+export const remainingSp=(s:RpgState)=>(s.skillWebV1?100:thresholds.length+(hasLongAthlete(s)?LONG_ATHLETE_POINT_LEVELS.length:0))-earnedSp(s);
 export const ELEMENT_TRAINING_AXES=['power','agility','control'] as const;
 export type ElementTrainingAxis=typeof ELEMENT_TRAINING_AXES[number];
 export const ELEMENT_TRAINING_EFFORT_CAP=90;
 export const canTrainElementAtCap=(s:RpgState)=>level(s)===thresholds.length;
 export const elementSessionAxis=(id:unknown):ElementTrainingAxis|undefined=>
   typeof id==='string' ? /^\d+:earth:[1-9]\d*:(power|agility|control)$/.exec(id)?.[1] as ElementTrainingAxis|undefined : undefined;
-export const availableSp=(s:RpgState)=>earnedSp(s)-axes.reduce((n,k)=>n+s.ranks[k],0)-Number(s.activeAngle)-Number(s.activeNetRush===true)-Number(s.activeFlatDrive===true)-(s.techniqueProfileV1===TECHNIQUE_PROFILE_V1?(s.activeTechniqueIdsV1?.length??0):0);
+export const availableSp=(s:RpgState)=>s.skillWebV1?earnedSp(s)-Object.entries(s.skillWebV1.ranks).reduce((sum,[id,n])=>sum+(nodeOf(id)?.costs.slice(0,n).reduce((a,b)=>a+b,0)??0),0):earnedSp(s)-axes.reduce((n,k)=>n+s.ranks[k],0)-Number(s.activeAngle)-Number(s.activeNetRush===true)-Number(s.activeFlatDrive===true)-(s.techniqueProfileV1===TECHNIQUE_PROFILE_V1?(s.activeTechniqueIdsV1?.length??0):0);
 export function creditSet(s:RpgState,{id,won}:{id:string;won:boolean}):RpgState {
   if(!id||s.earnedSets.includes(id))return s;
   return {...s,xp:s.xp+(won?12:10),sets:s.sets+1,earnedSets:[...s.earnedSets,id]};
@@ -55,8 +60,8 @@ export function creditTraining(s:RpgState,{id,axis,effort}:{id:string;axis:Axis;
   return {...s,effort:{...s.effort,[axis]:s.effort[axis]+effort},claimedTraining:[...s.claimedTraining,id]};
 }
 export const effortRank=(s:RpgState,axis:Axis)=> Number(s.effort[axis]>=30) + Number(s.effort[axis]>=90);
-export const permanentRank=(s:RpgState,axis:Axis)=>s.ranks[axis]+effortRank(s,axis);
-export const allocate=(s:RpgState,k:Axis):RpgState=>availableSp(s)>0?{...s,ranks:{...s.ranks,[k]:s.ranks[k]+1}}:s;
+export const permanentRank=(s:RpgState,axis:Axis)=>s.ranks[axis]+effortRank(s,axis)+(s.skillWebV1?.ranks[`${axis==='power'?'fire':axis==='agility'?'air':axis==='control'?'water':'earth'}_foundation`]??0);
+export const allocate=(s:RpgState,k:Axis):RpgState=>!s.skillWebV1&&availableSp(s)>0?{...s,ranks:{...s.ranks,[k]:s.ranks[k]+1}}:s;
 export const flatDriveAccess=(s:RpgState)=>s.flatDrivePilotV1===1 &&
   typeof s.flatDriveOrdinaryMatch==='string' && s.earnedSets.includes(s.flatDriveOrdinaryMatch) &&
   permanentRank(s,'power')>=2;

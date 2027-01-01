@@ -117,7 +117,8 @@ export const D23_SERVICE_RULES_CAREER_KERNEL = 'live-kernel-d23-vision-service-r
 export const D23_MANUAL_GLASS_CAREER_KERNEL = 'live-kernel-d23-vision-manual-glass-1' as const;
 export const D23_MANUAL_CATALOGUE_CAREER_KERNEL = 'live-kernel-d23-vision-manual-catalogue-1' as const;
 export const D23_SPORTING_CHOICE_CAREER_KERNEL = 'live-kernel-d23-vision-sporting-choice-1' as const;
-const serviceKernel=(s:SportingSetup)=>s.manualServiceCareerV1===6?D23_SPORTING_CHOICE_CAREER_KERNEL:s.manualServiceCareerV1===5?D23_MANUAL_CATALOGUE_CAREER_KERNEL:s.manualServiceCareerV1===4?D23_MANUAL_GLASS_CAREER_KERNEL:s.manualServiceCareerV1===3?D23_SERVICE_RULES_CAREER_KERNEL:s.manualServiceCareerV1===2?D23_SERVICE_FENCE_CAREER_KERNEL:D23_MANUAL_SERVICE_CAREER_KERNEL;
+export const SKILL_WEB_CAREER_KERNEL='live-kernel-skill-web-context-v1' as const;
+const serviceKernel=(s:SportingSetup)=>s.skillWebV1?SKILL_WEB_CAREER_KERNEL:s.manualServiceCareerV1===6?D23_SPORTING_CHOICE_CAREER_KERNEL:s.manualServiceCareerV1===5?D23_MANUAL_CATALOGUE_CAREER_KERNEL:s.manualServiceCareerV1===4?D23_MANUAL_GLASS_CAREER_KERNEL:s.manualServiceCareerV1===3?D23_SERVICE_RULES_CAREER_KERNEL:s.manualServiceCareerV1===2?D23_SERVICE_FENCE_CAREER_KERNEL:D23_MANUAL_SERVICE_CAREER_KERNEL;
 export const D23_VISION_PRIME_ENDURANCE_KERNEL = 'live-kernel-d23-vision-prime-endurance-1' as const;
 export const D23_VISION_PRIME_PHYSICAL_KERNEL = 'live-kernel-d23-vision-prime-physical-1' as const;
 export const D23_VISION_PRIME_KERNEL = 'live-kernel-d23-vision-prime-xp-1' as const;
@@ -147,6 +148,7 @@ export function isStaminaCareerRecord(record: Pick<LiveMatchRecord, 'setup' | 'k
 }
 
 const KERNELS = new Map<string, Replayer>([
+  [SKILL_WEB_CAREER_KERNEL,r=>replayPoint({...r,racketVersion:RACKET_SPORTING_CHOICE_CAREER_V1})],
   [D23_SPORTING_CHOICE_CAREER_KERNEL,r=>replayPoint({...r,racketVersion:RACKET_SPORTING_CHOICE_CAREER_V1})],
   [D23_MANUAL_CATALOGUE_CAREER_KERNEL,r=>replayPoint({...r,racketVersion:RACKET_MANUAL_CATALOGUE_CAREER_V1})],
   [D23_MANUAL_GLASS_CAREER_KERNEL,r=>replayPoint({...r,racketVersion:RACKET_MANUAL_GLASS_CAREER_V1})],
@@ -429,18 +431,19 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   if (Object.hasOwn(r.setup,'roadFoeV1') && !admittedRoadFoe(r.setup)) return reject('unsupported_version',undefined,true);
   if (hasGroundMark(r) || hasGroundMark(r.setup) && (!isGround(r.setup.groundV1) || !hasStepLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasWholeCourtMark(r) || hasWholeCourtMark(r.setup) && (!isWholeCourt(r.setup) || !hasPlaceLawMark(r.setup))) return reject('unsupported_version',undefined,true);
-  if (Object.hasOwn(r,'gearEnduranceV1') || Object.hasOwn(r,'gearEnduranceV2') || Object.hasOwn(r,'highCourtV1') || hasKitLawMark(r) || hasKitLawMark(r.setup) && (!validKitLaw(r.setup.kitLawV1) || !hasShotSkillMark(r.setup))) return reject('unsupported_version',undefined,true);
+  if (Object.hasOwn(r,'gearEnduranceV1') || Object.hasOwn(r,'gearEnduranceV2') || Object.hasOwn(r,'highCourtV1') || Object.hasOwn(r,'equipmentBalanceV1') || hasKitLawMark(r) || hasKitLawMark(r.setup) && (!validKitLaw(r.setup.kitLawV1) || !hasShotSkillMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasDepthLawMark(r) || hasDepthLawMark(r.setup) && (!validDepthLaw(r.setup.depthLawV1) || !hasKitLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasPartnerMannerMark(r) || hasPartnerMannerMark(r.setup) && (r.setup.partnerMannerV1 !== 1 || !hasCourtLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasCourtLawMark(r) || hasCourtLawMark(r.setup) && (!isCourtLaw(r.setup.courtLawV1) || r.setup.courtLawV1 === 2 && !r.setup.champion || r.scale !== CONVERGENCE_SCALE || leg !== undefined)) return reject('unsupported_version',undefined,true);
-  if (Object.hasOwn(r,'roadFoeV1')||Object.hasOwn(r,'thirdPairV1')||Object.hasOwn(r,'rarityOverlapV1')||Object.hasOwn(r,'racketRolesV1')||Object.hasOwn(r,'manualServiceCareerV1')||hasPartnerGrowthMark(r)||hasWorldCourtMark(r)||hasRankedCupMark(r)||hasRankedEventMark(r)||Object.hasOwn(r,'primeRecoveryV1')||Object.hasOwn(r,'primeSportV1')||Object.hasOwn(r,'primeFormV1')||Object.hasOwn(r,'premiumMasteryJourneyV1')||Object.hasOwn(r,'equipmentJourneyV1')||hasPremiumJourneyMark(r)||hasClubRevisitMark(r) || Object.hasOwn(r,'economyPilotV1') || (Object.hasOwn(r,'unifiedAlphaV1') || Object.hasOwn(r,'unifiedKitV1')) || hasTechniqueLoadoutV1(r) || hasFlatDrivePilotMark(r) || hasA633CareerMark(r) || hasStaminaCareerMark(r) || !validStaminaCareerSetup(r.setup,r.scale)) return reject('unsupported_version',undefined,true);
+  if (Object.hasOwn(r,'roadFoeV1')||Object.hasOwn(r,'skillWebV1')||Object.hasOwn(r,'thirdPairV1')||Object.hasOwn(r,'rarityOverlapV1')||Object.hasOwn(r,'racketRolesV1')||Object.hasOwn(r,'manualServiceCareerV1')||hasPartnerGrowthMark(r)||hasWorldCourtMark(r)||hasRankedCupMark(r)||hasRankedEventMark(r)||Object.hasOwn(r,'primeRecoveryV1')||Object.hasOwn(r,'primeSportV1')||Object.hasOwn(r,'primeFormV1')||Object.hasOwn(r,'premiumMasteryJourneyV1')||Object.hasOwn(r,'equipmentJourneyV1')||hasPremiumJourneyMark(r)||hasClubRevisitMark(r) || Object.hasOwn(r,'economyPilotV1') || (Object.hasOwn(r,'unifiedAlphaV1') || Object.hasOwn(r,'unifiedKitV1')) || hasTechniqueLoadoutV1(r) || hasFlatDrivePilotMark(r) || hasA633CareerMark(r) || hasStaminaCareerMark(r) || !validStaminaCareerSetup(r.setup,r.scale)) return reject('unsupported_version',undefined,true);
   const techniquesPilot = hasTechniqueLoadoutV1(r.setup);
   const flatDrivePilot = r.setup.flatDrivePilotV1 === 1;
   const revisit=hasClubRevisitMark(r.setup);
   const sportingJourney=r.setup.premiumJourneyV1===2;
   const visionJourney=r.setup.premiumJourneyV1===3;
   const manualService=isManualServiceCareerSetup(r.setup);
-  if((r.kernelVersion===D23_MANUAL_SERVICE_CAREER_KERNEL||r.kernelVersion===D23_SERVICE_FENCE_CAREER_KERNEL||r.kernelVersion===D23_SERVICE_RULES_CAREER_KERNEL||r.kernelVersion===D23_MANUAL_GLASS_CAREER_KERNEL||r.kernelVersion===D23_MANUAL_CATALOGUE_CAREER_KERNEL||r.kernelVersion===D23_SPORTING_CHOICE_CAREER_KERNEL)!==manualService||manualService&&r.setup.primeSportV1!==3)return reject('kernel_mismatch');
+  if((r.kernelVersion===D23_MANUAL_SERVICE_CAREER_KERNEL||r.kernelVersion===D23_SERVICE_FENCE_CAREER_KERNEL||r.kernelVersion===D23_SERVICE_RULES_CAREER_KERNEL||r.kernelVersion===D23_MANUAL_GLASS_CAREER_KERNEL||r.kernelVersion===D23_MANUAL_CATALOGUE_CAREER_KERNEL||r.kernelVersion===D23_SPORTING_CHOICE_CAREER_KERNEL||r.kernelVersion===SKILL_WEB_CAREER_KERNEL)!==manualService||manualService&&r.setup.primeSportV1!==3)return reject('kernel_mismatch');
+  if((r.kernelVersion===SKILL_WEB_CAREER_KERNEL)!==Object.hasOwn(r.setup,'skillWebV1'))return reject('kernel_mismatch');
   const prime=r.setup.primeSportV1===1,primePhysical=r.setup.primeSportV1===2,primeEndurance=r.setup.primeSportV1===3,ranked=!manualService&&hasRankedEventMark(r.setup),cup=!manualService&&hasRankedCupMark(r.setup),regional=r.setup.rankedCupEventV1?.format==='cup-regional-v1',national=r.setup.rankedCupEventV1?.format==='cup-national-v1',worldCup=r.setup.rankedCupEventV1?.format==='cup-world-v1';
   const masteryJourney=r.setup.premiumMasteryJourneyV1===1;
   const journey=r.setup.premiumJourneyV1===1;

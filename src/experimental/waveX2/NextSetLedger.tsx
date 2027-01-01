@@ -1,5 +1,5 @@
 import { kitItems } from '../bplus/kitPoints';
-import { rawKitPointsV7 } from '../bplus/integerRarityPoolV7';
+import { rawKitPointsBalance, rawKitPointsV7 } from '../bplus/integerRarityPoolV7';
 import { rawKitPointsV6 } from '../bplus/integerRarityPoolV6';
 import { claimedMasteryCopies } from '../bplus/manualMerge';
 import { careerWorldPage } from '../careerWorld/flag';
@@ -63,7 +63,7 @@ export function nextSetLedger(state: DeltaState, rpg: RpgState | undefined, plan
     baseTrainingMaxed: Boolean(state.development && AXES.every(axis => state.athlete.axes[axis] >= DEVELOPMENT_CAP)),
     ...(rankSession ? { rankSession } : {}),
     kit: kitLaw ? ordinaryKitBonus(archive, archive.equipped) : archiveBonus(state.archive?.equipped ?? {}),
-    ...((archive?.rarityPoolV1===6||archive?.rarityPoolV1===7)?{smoothGear:(archive.rarityPoolV1===7?rawKitPointsV7:rawKitPointsV6)(kitItems(archive)).endurance}:{}),
+    ...((archive?.rarityPoolV1===6||archive?.rarityPoolV1===7)?{smoothGear:(archive.equipmentBalanceV1===1?rawKitPointsBalance:archive.rarityPoolV1===7?rawKitPointsV7:rawKitPointsV6)(kitItems(archive)).endurance}:{}),
     ranks: rpg ? { power: permanentRank(rpg, 'power'), agility: permanentRank(rpg, 'agility'), control: permanentRank(rpg, 'control'),
       endurance: permanentRank(rpg, 'endurance') } : undefined,
     ...(program ? { training: { kind, axis: program.axis as PrimaryAxisId, remainingMs: program.remainingMs, paused: Boolean(program.paused),

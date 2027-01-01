@@ -1,3 +1,5 @@
+import {validSkillWeb} from '../skillWeb/careerPlan';
+import {livingLevel} from '../livingHome/rules';
 import { sportMasteryEnrolled, validSportMastery } from '../careerWorld/sportMastery';
 import { ratedKindOf, recordRatedMatch, type RatingV1 } from './ratingLedger';
 import { ratingHolds, savedRoadHolds, sinceLastSet } from './ratedSave';
@@ -192,6 +194,7 @@ function techniqueWitness(rpg:RpgState|undefined,record:LiveMatchRecord):string|
 
 export function validRpg(s: RpgState | undefined,allowPaid=false): boolean {
   if (s === undefined) return true;
+  if(Object.hasOwn(s,'skillWebV1')&&(!s.skillWebV1||!s.skillWebV1.ranks||axes.some(a=>s.ranks[a]!==0)||s.learnedAngle||s.activeAngle||s.learnedNetRush||s.activeNetRush||s.learnedTechniqueIdsV1||s.activeTechniqueIdsV1||s.rebuildReceiptV1||s.flatDrivePilotV1))return false;
   const int = (x: unknown) => typeof x === 'number' && Number.isSafeInteger(x) && x >= 0;
   const uniqueIds = (xs: unknown) => Array.isArray(xs) && xs.every(x => typeof x === 'string' && x.length > 0 && x.length < 200) && new Set(xs).size === xs.length;
   return Boolean(s && s.version === 1 && int(s.xp) && int(s.sets) && uniqueIds(s.earnedSets) &&
@@ -227,6 +230,7 @@ function makeReceipt(before: DeltaState, after: DeltaState, record: LiveMatchRec
 }
 
 export function applyCandidateLive(save: CandidateSave, record: LiveMatchRecord, outcome: LiveOutcome, racketChoice = false, objectives?: LiveObjectiveCounts): CandidateSave | null {
+  if(Object.hasOwn(record.setup,'skillWebV1')!==Object.hasOwn(save.rpg??{},'skillWebV1'))return null;
   if(!manualServiceBinding(record.setup,save.manualServiceCareerV1===1?true:save.manualServiceCareerV1??false))return null;
   if(record.setup.primeSportV1!==(record.setup.premiumJourneyV1===3?((save.visionLongTermV1===4||save.visionLongTermV1===5||save.visionLongTermV1===6||save.visionLongTermV1===7)?3:save.visionLongTermV1===3?2:save.visionLongTermV1===2?1:undefined):undefined))return null;
   if(record.setup.premiumJourneyV1!==((save.premiumJourneyV1===2||save.premiumJourneyV1===3)&&record.setup.a633CareerV1===2?save.premiumJourneyV1:save.premiumJourneyV1===1&&hasClubRevisitMark(record.setup)?1:undefined))return null;
@@ -343,6 +347,7 @@ function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: s
   // Preparation is a frozen draft snapshot. Its previous result is deliberately outside this snapshot.
   if(result.record.setup.primeSportV1!==(result.record.setup.premiumJourneyV1===3?((allowPaid===4||allowPaid===5||allowPaid===6||allowPaid===7)?3:allowPaid===3?2:allowPaid===2?1:undefined):undefined))return false;
   const before = deserializeDeltaWithExternalResult(result.preparation, prepared => Boolean(preparedLiveSetup(prepared, result.preparationRpg)),true);
+  if (before && result.preparationRpg?.skillWebV1 && (!before.livingV1 || !validSkillWeb(result.preparationRpg.skillWebV1,result.preparationRpg.xp,Object.fromEntries(axes.map(a=>[a,livingLevel(before,a)])) as Record<typeof axes[number],number>,before.clockMs,before.cleared)))return false;
   if (!before || candidateIdentity(before) !== identity || !matchesEconomyPilotMark(delta.archive,before.archive) || !matchesEconomyPilotMark(before.archive,result.record.setup)) return false;
   if (result.preparationRpg?.athleteDevelopmentV1 !== undefined &&
       !validDevelopmentHistory(result.preparationRpg,before.cleared>=FRONTIERS.length,identity)) return false;
@@ -447,6 +452,7 @@ export function rawBindsClubRevisit(raw:unknown,allowed:boolean,journey:boolean|
   return Boolean(p&&(allowed?p.clubRevisitV1===1:!Object.hasOwn(p,'clubRevisitV1'))&&
     (journey?p.premiumJourneyV1===(typeof journey==="number"?journey:1):!Object.hasOwn(p,'premiumJourneyV1'))&&(rebuild?p.specializationRebuildV1===1:!Object.hasOwn(p,'specializationRebuildV1'))&&(mastery?p.premiumMasteryJourneyV1===1:!Object.hasOwn(p,'premiumMasteryJourneyV1'))&&(control?p.premiumControlJourneyV1===1:!Object.hasOwn(p,'premiumControlJourneyV1'))&&(visionLongTerm?p.visionLongTermV1===(typeof visionLongTerm==='number'?visionLongTerm:1):!Object.hasOwn(p,'visionLongTermV1')));
 }
+export const hasRawSkillWeb=(raw:unknown)=>{const p=rawPayload(raw);return [p?.rpg,p?.result?.preparationRpg,p?.result?.record?.setup,p?.interrupted?.finished?.setup].some(x=>Object.hasOwn(x??{},'skillWebV1'));};
 export const hasRawVisionLongTerm=(raw:unknown)=>Object.hasOwn(rawPayload(raw)??{},'visionLongTermV1');
 export const hasRawHeroDraft = (rawDelta: unknown) => hasHeroMasteryMark(rawPayload(rawDelta)?.draft);
 /** Never treat unknown acquired-choice bytes as a disposable legacy parse failure. */
@@ -598,9 +604,13 @@ export async function decodeClockCandidate(raw:string,...profile:DecodeProfile):
   } catch { return null; }
 }
 function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>, replayHistory:typeof settledHistory, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career: boolean|2 = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5|6=false, allowRegionalRotation?:1, allowRacketRoles?:1, allowRarityOverlap?:1, allowWorldDraw?:1, allowUnifiedPremium?:1, allowClub4Changeover?:1, allowUnifiedWorld?:1, allowClubSeason?:1,allowRarityPool?:1|2|3|4|5|6|7|'ordinary-v7',allowArenaWinTourTest?:1,allowRating?:1,allowRoad?:1): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5|6=false, allowRegionalRotation?:1, allowRacketRoles?:1, allowRarityOverlap?:1, allowWorldDraw?:1, allowUnifiedPremium?:1, allowClub4Changeover?:1, allowUnifiedWorld?:1, allowClubSeason?:1,allowRarityPool?:1|2|3|4|5|6|7|'ordinary-v7'|'balance-v1',allowSkillWeb?:1,allowArenaWinTourTest?:1,allowRating?:1,allowRoad?:1): CandidateSave | null {
   try {
     if (!parsed) return null;
+    const skillMarked=Object.hasOwn(parsed.rpg??{},'skillWebV1');
+    if (skillMarked!==(allowSkillWeb===1)||allowSkillWeb===1&&(allowRarityPool!=='ordinary-v7'||allowUnifiedWorld!==1)) return null;
+    if(parsed.result?.source==='live' && (Object.hasOwn(parsed.result.preparationRpg??{},'skillWebV1')!==skillMarked || Object.hasOwn(parsed.result.record?.setup??{},'skillWebV1')!==skillMarked))return null;
+    if(parsed.interrupted?.finished && Object.hasOwn(parsed.interrupted.finished.setup??{},'skillWebV1')!==skillMarked)return null;
     const unified=allowUnifiedPremium===1;
     if(allowUnifiedPremium!==undefined?
        !unified || parsed.unifiedPremiumTestV1!==1 || parsed.inc?.career?.v!==1 || allowRarityOverlap!==1 ||
@@ -611,23 +621,24 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
        parsed.inc?.world?.singleDrillOnly!==true : Object.hasOwn(parsed,'unifiedCareerWorldV1') || (unified && parsed.inc?.world!==undefined))return null;
     const markers = markerSources(parsed);
     const enrolled=parsed.rarityPoolEnrolledV1===1;
-    const adoption=allowRarityPool==='ordinary-v7';
+    const adoption=allowRarityPool==='ordinary-v7',balance=allowRarityPool==='balance-v1';
     if(Object.hasOwn(parsed,'rarityPoolEnrolledV1')&&(!enrolled||!adoption))return null;
     const taskMark=(a:unknown)=>Boolean(a&&Object.hasOwn(a,'taskPPV1'));
     const taskMarked=taskMark(markers.delta?.archive);
-    if(taskMarked&&(!adoption||!enrolled)||parsed.result?.source==='live'&&taskMark(markers.preparation?.archive)!==taskMarked||parsed.inc?.world&&Object.hasOwn(parsed.inc.world,'economyRewardsV1'))return null;
+    if(balance&&!taskMarked||taskMarked&&(!balance&&(!adoption||!enrolled))||parsed.result?.source==='live'&&taskMark(markers.preparation?.archive)!==taskMarked||parsed.inc?.world&&Object.hasOwn(parsed.inc.world,'economyRewardsV1'))return null;
     // Enrollment may be absent on old ordinary V7 saves. TEST law markers
     // never enter the ordinary profile, and a live preparation must share
     // the same permanent enrollment as its settled delta.
     const masteryMark=(a:Record<string,unknown>|undefined)=>Object.hasOwn(a??{},'sportMasteryEnrolledV1');
     const masteryMarked=masteryMark(markers.delta?.archive);
-    const validMasteryArchive=(a:Record<string,unknown>|undefined)=>!Object.hasOwn(a??{},'lawWaveTestV1')&&(!masteryMark(a)||a?.sportMasteryEnrolledV1===1&&adoption&&enrolled);
-    if(!validMasteryArchive(markers.delta?.archive)||parsed.result?.source==='live'&&(!validMasteryArchive(markers.preparation?.archive)||masteryMark(markers.preparation?.archive)!==masteryMarked))return null;
+    const validMasteryArchive=(a:Record<string,unknown>|undefined)=>!Object.hasOwn(a??{},'lawWaveTestV1')&&(!masteryMark(a)||a?.sportMasteryEnrolledV1===1&&(balance||adoption&&enrolled));
+    if(balance&&!masteryMarked||!validMasteryArchive(markers.delta?.archive)||parsed.result?.source==='live'&&(!validMasteryArchive(markers.preparation?.archive)||masteryMark(markers.preparation?.archive)!==masteryMarked))return null;
     const arenaWinTest=allowArenaWinTourTest===1;
     const bindsArena=(a:Record<string,unknown>|undefined)=>arenaWinTest?a?.arenaWinTourTestV1===1:!Object.hasOwn(a??{},'arenaWinTourTestV1');
     if(allowArenaWinTourTest!==undefined&&(!arenaWinTest||!adoption||!enrolled||!taskMarked||!masteryMarked)||!bindsArena(markers.delta?.archive)||parsed.result?.source==='live'&&!bindsArena(markers.preparation?.archive))return null;
-    const expectedPool=adoption?(enrolled?7:undefined):allowRarityPool;
-    const bindsPool=(p:Record<string,unknown>|undefined)=>expectedPool?p?.rarityPoolV1===expectedPool:!p||!Object.hasOwn(p,'rarityPoolV1');
+    const expectedPool=balance?7:adoption?(enrolled?7:undefined):allowRarityPool;
+    const bindsPool=(p:Record<string,unknown>|undefined)=>(balance?p?.equipmentBalanceV1===1:!Object.hasOwn(p??{},'equipmentBalanceV1'))&&(expectedPool?p?.rarityPoolV1===expectedPool:!p||!Object.hasOwn(p,'rarityPoolV1'));
+    if([parsed.result?.record?.setup,parsed.interrupted?.finished?.setup].some(v=>v&&(balance?v.equipmentBalanceV1!==1:Object.hasOwn(v,'equipmentBalanceV1'))))return null;
     if(expectedPool&&(allowUnifiedWorld!==1||allowClubSeason!==1)||!bindsPool(markers.delta?.archive)||parsed.result?.source==='live'&&!bindsPool(markers.preparation?.archive))return null;
     if([parsed,parsed.rpg,parsed.result,parsed.result?.record,parsed.interrupted,parsed.interrupted?.checkpoint,parsed.interrupted?.finished].some(v => hasCourtLawMark(v) || hasLateLiveMark(v)) ||
        [parsed.result?.record?.setup,parsed.interrupted?.finished?.setup].some(hasLateLiveMark) ||
@@ -815,6 +826,7 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
     }
     if(digestOf(delta.worldCourtHistoryV1??null)!==digestOf(Object.keys(generated).length?generated:null))return null;
 
+    if(skillMarked && (!save.rpg?.skillWebV1 || !delta.livingV1 || !validSkillWeb(save.rpg.skillWebV1,save.rpg.xp,Object.fromEntries(axes.map(a=>[a,livingLevel(delta,a)])) as Record<typeof axes[number],number>,delta.clockMs,delta.cleared)))return null;
     if (delta.draft?.courtSideV1 && !save.rpg) return null;
     if (hasElementTraining(save) && (!save.rpg || !canTrainElementAtCap(save.rpg))) return null;
     if (!validRpg(save.rpg,Boolean(allowVisionLongTerm)) || (save.rpg && save.rpg.sets !== delta.matchSeq) ||

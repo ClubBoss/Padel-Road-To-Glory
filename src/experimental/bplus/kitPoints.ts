@@ -1,5 +1,5 @@
 import { stableSmoothKitUnits } from './smoothKitCompatibility';
-import { rawKitPointsV7 } from './integerRarityPoolV7';
+import { rawKitPointsBalance, rawKitPointsV7 } from './integerRarityPoolV7';
 import { rawKitPointsV6 } from './integerRarityPoolV6';
 import { integerPoolKernelPointsV5 } from './integerRarityPoolV5';
 import { integerPoolKernelPoints } from './integerRarityPool';
@@ -11,7 +11,7 @@ import { claimedMasteryCopies } from './manualMerge';
 import { masteryLevel } from './equipmentMastery';
 
 /** Career World TEST: what worn items are worth, in points, under kit law 1 (livePractice/kitLaw.ts). One source for the court and every screen. */
-export type KitItem = Readonly<{ id: ModelId; level: 1 | 2 | 3 | 4 | 5; integerV4?:1;integerV5?:1;integerV6?:1;integerV7?:1 }>;
+export type KitItem = Readonly<{ id: ModelId; level: 1 | 2 | 3 | 4 | 5; integerV4?:1;integerV5?:1;integerV6?:1;integerV7?:1;balanceV1?:1 }>;
 const AXES = ['power', 'agility', 'control'] as const;
 /** The three small slots gave a quarter of a racket or less; this makes each of the six worth looking for. */
 export const SLOT_WORTH: Readonly<Record<ArchiveSlot, number>> = { racket: 1, shoes: 1, overgrip: 1, jersey: 1.7, shorts: 1.8, wristband: 1.8 };
@@ -29,7 +29,7 @@ export function itemPoints({ id, level,integerV4,integerV5 }: KitItem): PrimaryA
 }
 /** Points of a whole kit, its outfit included, as every Career World screen shows them. */
 export function kitPoints(kit: readonly KitItem[]): PrimaryAxes {
-  if(kit.some(item=>item.integerV6===1||item.integerV7===1)){const raw=(kit.some(item=>item.integerV7===1)?rawKitPointsV7:rawKitPointsV6)(kit);return {power:stableSmoothKitUnits(raw.power),agility:stableSmoothKitUnits(raw.agility),control:stableSmoothKitUnits(raw.control)};}
+  if(kit.some(item=>item.integerV6===1||item.integerV7===1)){const raw=(kit.some(item=>item.balanceV1===1)?rawKitPointsBalance:kit.some(item=>item.integerV7===1)?rawKitPointsV7:rawKitPointsV6)(kit);return {power:stableSmoothKitUnits(raw.power),agility:stableSmoothKitUnits(raw.agility),control:stableSmoothKitUnits(raw.control)};}
   const equipped = Object.fromEntries(kit.map(x => [archiveModel(x.id).slot, x.id])) as ArchiveLoadout;
   const style = alphaOutfitBonus({ owned: kit.map(x => x.id), equipped }), sum = { power: 0, agility: style.agility, control: style.control };
   for (const item of kit) { const p = itemPoints(item); for (const a of AXES) sum[a] += p[a]; }
@@ -38,11 +38,11 @@ export function kitPoints(kit: readonly KitItem[]): PrimaryAxes {
 
 /** UI display bridge: keep the v4/v5 half-unit interface so existing formatters show true raw integer points, never a rounded physical number. */
 export function displayKitPoints(kit:readonly KitItem[]):PrimaryAxes{
-  if(kit.some(item=>item.integerV6===1||item.integerV7===1)){const p=(kit.some(item=>item.integerV7===1)?rawKitPointsV7:rawKitPointsV6)(kit);return {power:p.power/2,agility:p.agility/2,control:p.control/2};}
+  if(kit.some(item=>item.integerV6===1||item.integerV7===1)){const p=(kit.some(item=>item.balanceV1===1)?rawKitPointsBalance:kit.some(item=>item.integerV7===1)?rawKitPointsV7:rawKitPointsV6)(kit);return {power:p.power/2,agility:p.agility/2,control:p.control/2};}
   return kitPoints(kit);
 }
 
 /** The worn items with their levels, in slot order. */
 export function kitItems(archive: ArchiveProgress, kit: ArchiveLoadout | undefined = archive.equipped, copies: ReadonlyMap<ModelId, number> = claimedMasteryCopies(archive)): KitItem[] {
-  return ARCHIVE_SLOTS.flatMap(slot => { const id = kit?.[slot]; return id ? [{ id, level: masteryLevel(copies.get(id) ?? 0),...(archive.rarityPoolV1===7?{integerV7:1 as const}:archive.rarityPoolV1===6?{integerV6:1 as const}:archive.rarityPoolV1===5?{integerV5:1 as const}:archive.rarityPoolV1===4?{integerV4:1 as const}:{}) }] : []; });
+  return ARCHIVE_SLOTS.flatMap(slot => { const id = kit?.[slot]; return id ? [{ id, level: masteryLevel(copies.get(id) ?? 0),...(archive.equipmentBalanceV1===1?{balanceV1:1 as const}:{}),...(archive.rarityPoolV1===7?{integerV7:1 as const}:archive.rarityPoolV1===6?{integerV6:1 as const}:archive.rarityPoolV1===5?{integerV5:1 as const}:archive.rarityPoolV1===4?{integerV4:1 as const}:{}) }] : []; });
 }

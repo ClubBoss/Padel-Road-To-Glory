@@ -1,3 +1,4 @@
+import {SkillWebPanel} from '../skillWeb/SkillWebPanel';
 import { manualMergeProgress, visibleManualMergeCount } from '../bplus/manualMerge';
 import { onRoad, RoadRound, roadStep, RoadTicket, useRoad } from '../careerWorld/roadView';
 import type { ClaimManualMerge } from './ManualMergePresentation';
@@ -3497,7 +3498,7 @@ export function WaveX2CareerView({
                 });
               }} t={t} ru={ru} trainerBudget={trainerBudget}/> : undefined}
             earthActive={completeRpg && convergence?.earth !== undefined}
-            progressionPanel={premiumAthlete && convergence ? <details className="em2-progression" ref={node => {
+            progressionPanel={convergence?.rpg.skillWebV1 ? <button type="button" className="x2-card" onClick={()=>chooseAthleteSubtab('talents')}>Skill web · {availableSp(convergence.rpg)} SP</button> : premiumAthlete && convergence ? <details className="em2-progression" ref={node => {
               if (node && openAllocationFromResult.current) {
                 bringTool(node);
                 node.open = true;
@@ -3524,7 +3525,7 @@ export function WaveX2CareerView({
                 disabled={disabled || (reviewAllocation && Boolean(problemText || onReopen || pendingPlay))}
                 ru={ru} act={convergence.act} />
             </details> : undefined}
-            talentWorkbench={talent3 && convergence ? (
+            talentWorkbench={convergence?.rpg.skillWebV1 ? <SkillWebPanel rpg={convergence.rpg} delta={state} act={convergence.act} blocked={disabled||driveLocked||openArena||Boolean(competitionActive||state.draft||state.tour?.active||state.trialPartner||state.sportResearch||convergence.earth!==undefined||state.training||state.development?.home||state.development?.coach||state.livingV1?.now)} /> : talent3 && convergence ? (
               <>
               {schoolPrepCue}
               <Suspense fallback={<section className="x2-card" role="status">{t('Opening techniques…','Открываем приёмы…')}</section>}>

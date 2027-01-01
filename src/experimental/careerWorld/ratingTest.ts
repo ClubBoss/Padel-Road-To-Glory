@@ -11,7 +11,7 @@ export function ratingTest(query?: URLSearchParams): boolean {
   } catch { return false; }
 }
 /** Other isolated TESTs and profiles that an address must not ask for together with this one. */
-const OTHERS = ['arenaWinTourTest', 'career', 'livingHomeV1', 'rarityPoolTest', 'returnStreakTest', 'rivalIdentityTest'];
+const OTHERS = ['arenaWinTourTest', 'career', 'equipmentBalanceTest', 'livingHomeV1', 'rarityPoolTest', 'returnStreakTest', 'rivalIdentityTest', 'skillWebTest'];
 /** The one address that opens the rating TEST: asked exactly once, alone, on a loopback origin. Anything else fails closed. */
 export function ratingTestRoute(query?: URLSearchParams, origin?: string): boolean {
   try {

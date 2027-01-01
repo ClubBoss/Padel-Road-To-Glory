@@ -13,6 +13,8 @@ import type { CrownCall } from '../careerWorld/crown';
 import { isGuestId } from '../longTerm/callPair';
 import { practiceRally } from '../careerWorld/practiceRally';
 import { PracticeHub, type FriendlyPair } from '../careerWorld/PracticeHub';
+import { completeStage, type LearningProgress } from '../careerWorld/practiceLearningMap';
+import { scenarioTestEnabled, type ScenarioLearning, type ScenarioLevel } from '../livePractice/practiceScenarioGate';
 import { reviewPracticeTransfer, type PracticeTransferReview } from '../careerWorld/practiceTransfer';
 import { addShotStar, readShotProgress, readShotStars } from '../careerWorld/shotStars';
 import { SHOT_NAME, type ShotDrill } from '../livePractice/ShotDrillResult';
@@ -427,7 +429,8 @@ export function WaveX2Matchday({
   const tourPlans = playtest && arenaEvent && state.tour?.active
     ? deltaTourAllowedPlans(state.tour,arenaEvent,state.archive?.arenaWinTourTestV1===1) : undefined;
   /** Manual control: Quick stays only where there is no court set, so that nobody is stuck. */
-  const alone = useControl() === 'manual' && careerWorldPage();
+  const readLearningControl=useControl();
+  const alone = readLearningControl === 'manual' && careerWorldPage();
   const live = intent?.live ?? (!arenaEvent && !allCleared && !state.tour?.active);
   const crownLiveChoice = integratedSporting && clubhouse && matchProgram && allCleared &&
     intent?.postCrownOrdinaryLive === true && !live && !draft && !invalid && !isTitle && !arenaEvent &&
@@ -660,8 +663,14 @@ export function WaveX2Matchday({
   const practiceButton = useRef<HTMLButtonElement>(null), practiceHub = useRef<HTMLDialogElement>(null);
   const [shotStars, setShotStars] = useState(() => readShotStars(state.athlete.createdAtMs));
   const [practiceTransfer,setPracticeTransfer]=useState<PracticeTransferReview>();
-  const [shotDrill, setShotDrill] = useState<{ drill: ShotDrill; loaded: LoadedSetup }>();
+  const [learningSession,setLearningSession] = useState<{career:number; progress:LearningProgress}>();
+  const learningProgress = learningSession?.career === state.athlete.createdAtMs ? learningSession.progress : {};
+  const [shotDrill, setShotDrill] = useState<{ drill: ShotDrill; loaded: LoadedSetup; learning?:ScenarioLearning }>();
   const openShot = (drill: ShotDrill) => setShotDrill({ drill, loaded: shotDrillSetup() });
+  const openLearningStage=(drill:ShotDrill,level:ScenarioLevel)=>setShotDrill({drill,loaded:shotDrillSetup(),learning:{mode:'manual',level,
+    onPassed:passed=>setLearningSession(previous=>({career:state.athlete.createdAtMs,
+      progress:completeStage(drill,passed,shotStars,previous?.career===state.athlete.createdAtMs?previous.progress:{})}))}});
+  const openLearningDemo=()=>setShotDrill({drill:'glass',loaded:shotDrillSetup(),learning:{mode:'demo',level:1}});
   const openPractice = () => setPractice(livePairRpg && practiceRally(state, livePairRpg, displayPlan, receivingSide, manualServiceCareerV1));
   const closePairWarmup = () => {
     setPairWarmupSession(undefined);
@@ -1033,6 +1042,7 @@ export function WaveX2Matchday({
     : recommendedPlan === 'net_pressure' ? 'Move forward early and take the net.'
       : recommendedPlan === 'balanced' ? 'Hold the middle and mix your shots.' : undefined;
   const mayPractice = practiceOpen && careerWorldPage() && !quickRunning && !finished && Boolean(livePairRpg), hub = Boolean(noirPlan && mayPractice);
+  const learningMap = scenarioTestEnabled(typeof location==='undefined'?undefined:location.href,import.meta.env.DEV,hub&&!ru);
   const drillPlay = hub && !ru && live && !draft && !invalid && !disabled && !pending && !quickRunning && !finished && !selectedVeteran && !arenaEvent && !tour && (premiumOrdinary || premiumTitlePrep)
     ? {rival:rivalName,start:()=>{setShotDrill(undefined);launchLive();}} : undefined;
   const counterDrill = hub && !draft && !selectedVeteran && !arenaEvent && !tour ? counterPracticeFor(scoutRead?.tendency) : undefined;
@@ -1748,9 +1758,9 @@ export function WaveX2Matchday({
       {frozenReview && <div className="cn-frozen-notes" data-testid="cn-frozen-notes">{matchupScoutLine}{!prepared && preparationDetails}</div>}
       {careerWorldPage() && !draft && clubRevisitPicker}
       {!noirPlan && practiceAction}
-      {hub && <PracticeHub ref={practiceHub} general={openPractice} stars={shotStars} recommended={counterDrill} transfer={practiceTransfer} onShot={openShot} pairs={friendly?.pairs ?? []} onPair={friendly?.start} />}
-      {shotDrill && <OwnWarmupDialog loaded={shotDrill.loaded} locale={lang} contactDrill={shotDrill.drill} notice="" shotPlay={drillPlay} shotStar={shotStars.includes(shotDrill.drill)}
-        onShotStar={() => setShotStars(stars => addShotStar(state.athlete.createdAtMs, stars, shotDrill.drill, state.matchSeq))} close={() => { setShotDrill(undefined); requestAnimationFrame(() => practiceButton.current?.focus({ preventScroll: true })); }} />}
+      {hub && <PracticeHub ref={practiceHub} general={openPractice} stars={shotStars} recommended={counterDrill} transfer={practiceTransfer} onShot={openShot} learning={learningMap?{control:readLearningControl,progress:learningProgress,onStage:openLearningStage,onDemo:openLearningDemo}:undefined} pairs={friendly?.pairs ?? []} onPair={friendly?.start} />}
+      {shotDrill && <OwnWarmupDialog loaded={shotDrill.loaded} locale={lang} contactDrill={shotDrill.drill} notice="" shotPlay={shotDrill.learning?undefined:drillPlay} shotStar={shotStars.includes(shotDrill.drill)} scenarioLearning={shotDrill.learning}
+        onShotStar={() => setShotStars(stars => addShotStar(state.athlete.createdAtMs, stars, shotDrill.drill, state.matchSeq))} close={() => { const returnMap=Boolean(shotDrill.learning&&learningMap);setShotDrill(undefined); requestAnimationFrame(() => {if(returnMap)openSheet(practiceHub.current);else practiceButton.current?.focus({ preventScroll: true });}); }} />}
       {practice && <OwnWarmupDialog loaded={practice} locale={lang} notice="" close={() => { setPractice(undefined); requestAnimationFrame(() => practiceButton.current?.focus({ preventScroll: true })); }} />}
       {draft && !finished && needsDiscardConfirmation && (
         <dialog ref={discardDialog} className="living-discard-set" data-testid="wx-discard-dialog"

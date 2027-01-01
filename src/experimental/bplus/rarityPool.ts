@@ -2,6 +2,7 @@
 import type { PrimaryAxes } from '../../core/types';
 import { Mulberry32Rng } from '../../adapters/rng/prng';
 import type { ArchiveProgress, ArchiveCase, ArchiveSlot, ModelId } from './archive';
+export const EQUIPMENT_BALANCE_DB_SUFFIX='_equipment_balance_test_v1';
 export const RARITY_POOL_DB_SUFFIX='_six_rarity_test_v1';
 export const RARITY_POOL_108_DB_SUFFIX='_six_rarity_test_v2';
 export const RARITY_POOL_TARGET_DB_SUFFIX='_six_rarity_test_v3';

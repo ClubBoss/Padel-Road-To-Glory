@@ -13,3 +13,16 @@
 .cw-mastery-track progress{display:block;width:100%;height:7px;margin-block:8px 4px;accent-color:#8dd8b1}
 .cw-mastery-track small{font-size:12px;color:#c7e3da}
 .cw-mastery-track p{margin:6px 0 0;font-size:12px;color:#c7e3da;line-height:1.35}
+
+/* Opt-in local recognition collection, using only saved marked-set counters. */
+.cw-mastery-collection{margin-top:10px;padding-top:9px;border-top:1px solid #6b9d8c80}
+.cw-mastery-track .cw-mastery-collection header{font-size:13px}
+.cw-mastery-track .cw-mastery-collection p{font-size:11px;margin-block:5px 7px}
+.cw-mastery-collection ul{display:grid;gap:7px;list-style:none;margin:0;padding:0}
+.cw-mastery-collection li{min-width:0;padding:5px 0;border-top:1px solid #6b9d8c40}
+.cw-mastery-badge-count{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:2px 8px}
+.cw-mastery-badge-count strong{font-size:13px}
+.cw-mastery-track .cw-mastery-badge-count small{font-size:11px;font-variant-numeric:tabular-nums}
+.cw-mastery-badge-tiers{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
+.cw-mastery-badge-tiers span{border:1px solid #82b4a66b;border-radius:5px;padding:2px 6px;font:650 11px/1.15 var(--cn-body,system-ui,sans-serif);color:#c7e3da}
+.cw-mastery-badge-tiers .is-earned{background:#38654e;border-color:#9fe0ae;color:#f0ffe9}
