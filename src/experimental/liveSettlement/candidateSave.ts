@@ -588,7 +588,7 @@ export async function decodeClockCandidate(raw:string,...profile:DecodeProfile):
   } catch { return null; }
 }
 function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>, replayHistory:typeof settledHistory, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career: boolean|2 = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5|6=false, allowRegionalRotation?:1, allowRacketRoles?:1, allowRarityOverlap?:1, allowWorldDraw?:1, allowUnifiedPremium?:1, allowClub4Changeover?:1, allowUnifiedWorld?:1, allowClubSeason?:1,allowRarityPool?:1|2|3|4|5|6|7|'ordinary-v7'): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5|6=false, allowRegionalRotation?:1, allowRacketRoles?:1, allowRarityOverlap?:1, allowWorldDraw?:1, allowUnifiedPremium?:1, allowClub4Changeover?:1, allowUnifiedWorld?:1, allowClubSeason?:1,allowRarityPool?:1|2|3|4|5|6|7|'ordinary-v7'|'balance-v1'): CandidateSave | null {
   try {
     if (!parsed) return null;
     const unified=allowUnifiedPremium===1;
@@ -601,20 +601,21 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
        parsed.inc?.world?.singleDrillOnly!==true : Object.hasOwn(parsed,'unifiedCareerWorldV1') || (unified && parsed.inc?.world!==undefined))return null;
     const markers = markerSources(parsed);
     const enrolled=parsed.rarityPoolEnrolledV1===1;
-    const adoption=allowRarityPool==='ordinary-v7';
+    const adoption=allowRarityPool==='ordinary-v7',balance=allowRarityPool==='balance-v1';
     if(Object.hasOwn(parsed,'rarityPoolEnrolledV1')&&(!enrolled||!adoption))return null;
     const taskMark=(a:unknown)=>Boolean(a&&Object.hasOwn(a,'taskPPV1'));
     const taskMarked=taskMark(markers.delta?.archive);
-    if(taskMarked&&(!adoption||!enrolled)||parsed.result?.source==='live'&&taskMark(markers.preparation?.archive)!==taskMarked||parsed.inc?.world&&Object.hasOwn(parsed.inc.world,'economyRewardsV1'))return null;
+    if(balance&&!taskMarked||taskMarked&&(!balance&&(!adoption||!enrolled))||parsed.result?.source==='live'&&taskMark(markers.preparation?.archive)!==taskMarked||parsed.inc?.world&&Object.hasOwn(parsed.inc.world,'economyRewardsV1'))return null;
     // Enrollment may be absent on old ordinary V7 saves. TEST law markers
     // never enter the ordinary profile, and a live preparation must share
     // the same permanent enrollment as its settled delta.
     const masteryMark=(a:Record<string,unknown>|undefined)=>Object.hasOwn(a??{},'sportMasteryEnrolledV1');
     const masteryMarked=masteryMark(markers.delta?.archive);
-    const validMasteryArchive=(a:Record<string,unknown>|undefined)=>!Object.hasOwn(a??{},'lawWaveTestV1')&&(!masteryMark(a)||a?.sportMasteryEnrolledV1===1&&adoption&&enrolled);
-    if(!validMasteryArchive(markers.delta?.archive)||parsed.result?.source==='live'&&(!validMasteryArchive(markers.preparation?.archive)||masteryMark(markers.preparation?.archive)!==masteryMarked))return null;
-    const expectedPool=adoption?(enrolled?7:undefined):allowRarityPool;
-    const bindsPool=(p:Record<string,unknown>|undefined)=>expectedPool?p?.rarityPoolV1===expectedPool:!p||!Object.hasOwn(p,'rarityPoolV1');
+    const validMasteryArchive=(a:Record<string,unknown>|undefined)=>!Object.hasOwn(a??{},'lawWaveTestV1')&&(!masteryMark(a)||a?.sportMasteryEnrolledV1===1&&(balance||adoption&&enrolled));
+    if(balance&&!masteryMarked||!validMasteryArchive(markers.delta?.archive)||parsed.result?.source==='live'&&(!validMasteryArchive(markers.preparation?.archive)||masteryMark(markers.preparation?.archive)!==masteryMarked))return null;
+    const expectedPool=balance?7:adoption?(enrolled?7:undefined):allowRarityPool;
+    const bindsPool=(p:Record<string,unknown>|undefined)=>(balance?p?.equipmentBalanceV1===1:!Object.hasOwn(p??{},'equipmentBalanceV1'))&&(expectedPool?p?.rarityPoolV1===expectedPool:!p||!Object.hasOwn(p,'rarityPoolV1'));
+    if([parsed.result?.record?.setup,parsed.interrupted?.finished?.setup].some(v=>v&&(balance?v.equipmentBalanceV1!==1:Object.hasOwn(v,'equipmentBalanceV1'))))return null;
     if(expectedPool&&(allowUnifiedWorld!==1||allowClubSeason!==1)||!bindsPool(markers.delta?.archive)||parsed.result?.source==='live'&&!bindsPool(markers.preparation?.archive))return null;
     if([parsed,parsed.rpg,parsed.result,parsed.result?.record,parsed.interrupted,parsed.interrupted?.checkpoint,parsed.interrupted?.finished].some(v => hasCourtLawMark(v) || hasLateLiveMark(v)) ||
        [parsed.result?.record?.setup,parsed.interrupted?.finished?.setup].some(hasLateLiveMark) ||

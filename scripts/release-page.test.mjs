@@ -78,3 +78,9 @@ test('the player page never carries the mark that asks for the double-size item 
     expect(open('https://game.example/' + path).page.search).not.toContain('sportfirst');
   }
 });
+
+test('equipment balance opens only at the exact isolated loopback address',()=>{
+ const local=open('http://127.0.0.1:4173/?equipmentBalanceTest=1');expect(new URLSearchParams(local.page.search).get('equipmentBalanceTest')).toBe('1');expect(local.shown).toBe('/?equipmentBalanceTest=1&lang=en');
+ for(const url of ['https://game.example/?equipmentBalanceTest=1','http://localhost/?equipmentBalanceTest=1&equipmentBalanceTest=1','http://localhost/?equipmentBalanceTest=1&career=living','http://localhost/?equipmentBalanceTest=1&rarityPoolTest=7'])expect(new URLSearchParams(open(url).page.search).get('equipmentBalanceTest')).toBe('invalid');
+ expect(new URLSearchParams(open('https://game.example/').page.search).has('equipmentBalanceTest')).toBe(false);
+});

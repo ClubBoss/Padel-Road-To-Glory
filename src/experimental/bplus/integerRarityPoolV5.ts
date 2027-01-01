@@ -25,6 +25,6 @@ export function integerPoolPointsV5(id:string,level:number):GearAxesV5|undefined
 export function integerPoolKernelPointsV5(id:string,level:number):PrimaryAxes|undefined{
  const p=integerPoolPointsV5(id,level);return p&&{power:p.power*.5,agility:p.agility*.5,control:p.control*.5};
 }
-export const integerPoolEndurancePoints=(kit:readonly {id:string;level:number;integerV6?:1;integerV7?:1}[]):number=>kit.reduce((sum,item)=>sum+((item.integerV7===1?integerPoolPointsV7:item.integerV6===1?integerPoolPointsV6:integerPoolPointsV5)(item.id,item.level)?.endurance??0),0);
+export const integerPoolEndurancePoints=(kit:readonly {id:string;level:number;integerV6?:1;integerV7?:1;balanceV1?:1}[]):number=>kit.reduce((sum,item)=>sum+((item.integerV7===1?integerPoolPointsV7:item.integerV6===1?integerPoolPointsV6:integerPoolPointsV5)(item.id,item.level,item.balanceV1===1)?.endurance??0),0);
 export const MAX_GEAR_ENDURANCE_POINTS=36; // 4 slots × 9 points
 export const gearEnduranceCostFactor=(points:number)=>1-.008*Math.min(MAX_GEAR_ENDURANCE_POINTS,Math.max(0,points));
