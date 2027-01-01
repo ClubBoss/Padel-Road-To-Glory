@@ -1,22 +1,20 @@
-import { readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { expect, it } from 'vitest';
+import { sourceModuleCaseClashes, workingSourcePaths } from '../../scripts/ci/module-name-case.mjs';
 
-/** macOS and Windows see `Album.tsx` and `album.ts` as the same import path; Linux CI does not. */
-function clashes(folder: string): string[] {
-  const seen = new Map<string, string>();
-  const found: string[] = [];
-  for (const entry of readdirSync(folder, { withFileTypes: true })) {
-    if (entry.isDirectory()) { found.push(...clashes(join(folder, entry.name))); continue; }
-    const name = entry.name.match(/^(.+)\.(?:tsx?|mjs|jsx?)$/)?.[1];
-    if (!name) continue;
-    const before = seen.get(name.toLowerCase());
-    if (before && before !== name) found.push(join(folder, `${before} / ${name}`));
-    seen.set(name.toLowerCase(), name);
-  }
-  return found;
-}
-
+/** macOS and Windows see case-only module spellings as the same import path; Linux CI does not. */
 it('has no source modules whose import paths differ only by letter case', () => {
-  expect(clashes('src')).toEqual([]);
+  expect(sourceModuleCaseClashes(workingSourcePaths())).toEqual([]);
+});
+
+it('detects a PR361-style index collision even if a filesystem cannot expose both spellings', () => {
+  expect(sourceModuleCaseClashes([
+    'src/album/CollectionMilestones.tsx',
+    'src/album/collectionMilestones.ts',
+    'src/other/collectionMilestones.ts',
+  ])).toEqual(['src/album/CollectionMilestones / src/album/collectionMilestones']);
+  expect(sourceModuleCaseClashes([
+    'src/album/CollectionMilestones.tsx',
+    'src/album/collectionMilestoneModel.ts',
+    'src/other/collectionMilestones.ts',
+  ])).toEqual([]);
 });

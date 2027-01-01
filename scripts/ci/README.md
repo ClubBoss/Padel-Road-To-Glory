@@ -36,3 +36,17 @@ The slow PR314 Practice setup was 151s: apt provisioning about 142s, including 5
 - Root `unified-career-browser.mjs` uses one strictly sequential signed career, including real touch/manual handoff, persisted interrupted checkpoint, actual resume/settlement and exact replay. The current virtual-clock continuation already runs every timer and animation frame, yields for real IndexedDB writes, and fails closed; no additional timing, speed or assertion changes are justified.
 
 Browser sources: [PR314 Practice](https://github.com/ClubBoss/Padel-Road-To-Glory/actions/runs/52999627562), [PR314 root](https://github.com/ClubBoss/Padel-Road-To-Glory/actions/runs/52999627480), [PR315 Practice](https://github.com/ClubBoss/Padel-Road-To-Glory/actions/runs/53004037152), [PR315 root](https://github.com/ClubBoss/Padel-Road-To-Glory/actions/runs/53004037150).
+
+## Optional fast local feedback (not an acceptance gate)
+
+Before pushing a candidate, after the existing frozen-lockfile dependency install, use exact repository-relative test files relevant to your current change, for example:
+
+```sh
+npm run preflight -- tests/unit/moduleNameCase.test.ts src/experimental/careerWorld/collectionMilestones.test.tsx src/experimental/careerWorld/careerNotebook.test.tsx src/experimental/careerWorld/sealedCases.test.tsx
+```
+
+The underlying entry point is `node scripts/ci/preflight.mjs <exact files...>`, which may also be called directly. The preflight checks source module names against both the full Git index and existing working files before starting Vitest. This catches case-only import spellings such as the PR361 failure even when the local filesystem hides a tracked spelling. Stage intentional renames/deletions if an old indexed spelling still conflicts. It rejects an empty list, flags, directories, missing files and selections whose actual Vitest discovery does not match the requested files exactly. It runs these tests with the normal timeout, then the existing full static lint (which already includes strict TypeScript checking, so no duplicate separate typecheck is necessary). Any failed step stops the command.
+
+This is **selected-file feedback only**. Select all directly affected tests and relevant dependency/contract tests yourself; it is not a changed-file coverage predictor and cannot prove completeness, browser behavior, save/replay integrity across unrelated paths, or readiness. Larger selections may take longer. No CI job, timeout, assertion, test skip, required gate or merge rule is replaced.
+
+Measured on the exact 87097d9b baseline with warm locked dependencies in the Dot cloud: existing commands together took 28.3s (17.3s lint, 11.0s focused tests). The preflight on its isolated QA-only change took 23.8s for four selected files / 52 passing tests, including case-path checks and full lint. These are observed local wall times, not a guarantee or a replacement for full CI.
