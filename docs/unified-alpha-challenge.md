@@ -1,7 +1,7 @@
 # Unified Alpha TEST, continuation: sporting challenge and career pacing
 
-Status: isolated developer TEST, for review. Not merged, not published. The rating law and the strength of the clubs are a
-recommendation, not a decision. Base: [unified-alpha-test.md](unified-alpha-test.md) (PR #374), which stays a delivery of its own.
+Status: isolated developer TEST. Not merged, not published. On 1 January 2027 the owner accepted `hybrid` and `ladder` as the
+basis of this TEST; nothing is accepted for ordinary careers. Base: [unified-alpha-test.md](unified-alpha-test.md) (PR #374), which stays a delivery of its own.
 Same address on a local player build: `/?unifiedAlphaTest=1`.
 
 ## What changes against the base
@@ -145,7 +145,7 @@ Tests change, drop and reorder entries of whole roads for all four fields and ar
   is recommended because the clubs and their champions grow step by step and the Championship stays the harder event.
 - In club 4 a win pays only 3-5 under `hybrid`, and the club takes about 48 sets. It is the longest stretch without a new club and
   the first thing to look at with a person.
-- To decide: whether `hybrid` and `ladder` become the accepted law and clubs of the TEST.
+- Decided: `hybrid` and `ladder` are the basis of the TEST. Open: whether they hold up when a person plays.
 
 Run again (`C` = 0, 1, 2):
 

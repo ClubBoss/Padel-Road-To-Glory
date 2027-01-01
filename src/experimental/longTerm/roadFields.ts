@@ -23,7 +23,7 @@ export const ROAD_FIELDS = {
   champions: { pair: [0, 0, 1, 1], champion: [0, 5, 6, 5.5], final: [0, 6, 7, 4] },
 } as const satisfies Record<string, Record<RoadRole, PerClub>>;
 export type RoadFieldId = keyof typeof ROAD_FIELDS;
-/** What the Unified Alpha TEST plays until the owner chooses. */
+/** What the Unified Alpha TEST plays: the owner's choice of 1 January 2027, for this TEST only. */
 export const ALPHA_ROAD_FIELD: RoadFieldId = 'ladder';
 export const isRoadField = (id: unknown): id is RoadFieldId => typeof id === 'string' && Object.hasOwn(ROAD_FIELDS, id);
 

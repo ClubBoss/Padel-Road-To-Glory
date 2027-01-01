@@ -1,6 +1,6 @@
 /**
- * Candidate laws of the one earned rating, Unified Alpha TEST only (docs/unified-alpha-challenge.md). None is
- * final: the TEST plays `hybrid`, the owner's main challenger, and the others exist to be measured on the same careers.
+ * Candidate laws of the one earned rating, Unified Alpha TEST only (docs/unified-alpha-challenge.md).
+ * The TEST plays `hybrid`, which the owner accepted for it; the others exist to be measured on the same careers.
  *
  * Integers in, integers out, and no Math.exp or Math.pow: every engine derives the same ledger from the same bytes.
  * `foe` is the strength of the pair across the net: power + agility + control of its card and what its club gained (roadFields.ts).
@@ -11,7 +11,7 @@ import { FRONTIERS } from '../w181/idleBattlerEngine';
 
 export const RATING_LAWS = ['fixed', 'eased', 'rival', 'hybrid'] as const;
 export type RatingLawId = typeof RATING_LAWS[number];
-/** What the Unified Alpha TEST plays until the owner chooses. */
+/** What the Unified Alpha TEST plays: the owner's choice of 1 January 2027, for this TEST only. */
 export const ALPHA_RATING_LAW: RatingLawId = 'hybrid';
 
 /** Strength to rating: a club's champion, as strong as the field makes them, stands at the rating that opens that club's Championship. */
