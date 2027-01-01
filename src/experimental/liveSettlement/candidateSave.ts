@@ -598,7 +598,7 @@ export async function decodeClockCandidate(raw:string,...profile:DecodeProfile):
   } catch { return null; }
 }
 function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>, replayHistory:typeof settledHistory, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career: boolean|2 = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5|6=false, allowRegionalRotation?:1, allowRacketRoles?:1, allowRarityOverlap?:1, allowWorldDraw?:1, allowUnifiedPremium?:1, allowClub4Changeover?:1, allowUnifiedWorld?:1, allowClubSeason?:1,allowRarityPool?:1|2|3|4|5|6|7|'ordinary-v7',allowArenaWinTourTest?:1,allowRating?:1,allowRoad?:1): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5|6=false, allowRegionalRotation?:1, allowRacketRoles?:1, allowRarityOverlap?:1, allowWorldDraw?:1, allowUnifiedPremium?:1, allowClub4Changeover?:1, allowUnifiedWorld?:1, allowClubSeason?:1,allowRarityPool?:1|2|3|4|5|6|7|'ordinary-v7',allowArenaWinTourTest?:1,allowRating?:1,/** 1 the road TEST, 2 its keep-draw variant. */allowRoad?:1|2): CandidateSave | null {
   try {
     if (!parsed) return null;
     const unified=allowUnifiedPremium===1;
@@ -902,7 +902,7 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
     // The rating TEST and every other profile reject each other's saves unchanged.
     if(allowRating!==undefined ? allowRating!==1||!save.ratingV1||!ratingHolds(save) : Object.hasOwn(parsed,'ratingV1'))return null;
     // The road TEST and every other profile, the rating TEST among them, reject each other's saves unchanged.
-    if(allowRoad===1 ? !save.delta.roadV1||!savedRoadHolds(save) : save.delta.roadV1!==undefined)return null;
+    if(allowRoad ? !save.delta.roadV1||(save.delta.roadV1.keep===1)!==(allowRoad===2)||!savedRoadHolds(save) : save.delta.roadV1!==undefined)return null;
     return save;
   } catch { return null; }
 }

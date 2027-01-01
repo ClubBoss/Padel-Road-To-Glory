@@ -1,12 +1,12 @@
 /** Unified career rating, isolated TEST (docs/unified-rating-test.md). A new career of its own, in its own storage. */
-import { ROAD_MARK } from '../longTerm/preCrownRoad';
+import { ROAD_KEEP_MARK, ROAD_MARK } from '../longTerm/preCrownRoad';
 
 export const RATING_TEST_MARK = 'ratingTest';
 export const RATING_TEST_DB_SUFFIX = '_unified_rating_test_v1';
-/** A rated career: the rating TEST, or the road to the Crown TEST that is built on it. Never both marks at once. */
+/** A rated career: the rating TEST, or a road to the Crown TEST that is built on it. Never two marks at once. */
 export function ratingTest(query?: URLSearchParams): boolean {
   try {
-    const q = query ?? new URLSearchParams(location.search), marks = [RATING_TEST_MARK, ROAD_MARK].filter(mark => q.has(mark));
+    const q = query ?? new URLSearchParams(location.search), marks = [RATING_TEST_MARK, ROAD_MARK, ROAD_KEEP_MARK].filter(mark => q.has(mark));
     return marks.length === 1 && q.getAll(marks[0]!).length === 1 && q.get(marks[0]!) === '1';
   } catch { return false; }
 }

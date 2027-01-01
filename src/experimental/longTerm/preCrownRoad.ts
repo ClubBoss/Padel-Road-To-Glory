@@ -14,6 +14,12 @@ import { hash, npcPopulation, type NpcStyle } from './npcWorld';
 export const ROAD_MARK = 'preCrownTest';
 /** It ends with the rating TEST suffix, so the career file and the notes treat this career as a rated one. */
 export const ROAD_DB_SUFFIX = '_pre_crown_road_v1_unified_rating_test_v1';
+/**
+ * A second road TEST, apart from the first: a forfeit does not buy a new draw. An event of the same club and kind has the
+ * same bracket again until one is decided on court.
+ */
+export const ROAD_KEEP_MARK = 'preCrownKeepDrawTest';
+export const ROAD_KEEP_DB_SUFFIX = '_pre_crown_road_keep_draw_v1_unified_rating_test_v1';
 
 /** Entrants per club, the player and the club champion included. */
 export const ROAD_SIZES = [4, 8, 8, 16] as const;
@@ -25,11 +31,14 @@ export type RoadKind = 'open' | 'title';
 export type RoadFoe = Readonly<{ id: string; name: string; style: NpcStyle; axes: Readonly<PrimaryAxes> }>;
 /** Frozen on a prepared set that belongs to a bracket. `foe` is absent for a club regular and for the Championship final. */
 export type RoadMark = Readonly<{ v: 1; kind: RoadKind; chapter: number; edition: number; round: number; foe?: RoadFoe }>;
-export type RoadRun = Readonly<{ kind: RoadKind; chapter: number; edition: number; /** Set numbers that won the rounds so far. */ wins: readonly number[] }>;
+export type RoadRun = Readonly<{ kind: RoadKind; chapter: number; edition: number; /** Set numbers that won the rounds so far. */ wins: readonly number[];
+  /** Keep-draw TEST: the event number whose bracket this one plays again after a forfeit. */ draw?: number }>;
 export type RoadEnd = 'won' | 'lost' | 'forfeit';
-export type RoadV1 = Readonly<{ v: 1; entered: number; /** Open tournaments won. */ opens: number; active?: RoadRun; /** The event that ended last, and the set number that ended it. */ last?: RoadRun & Readonly<{ end: RoadEnd; at: number }> }>;
+type Held = Readonly<{ chapter: number; draw: number }>;
+export type RoadV1 = Readonly<{ v: 1; entered: number; /** Open tournaments won. */ opens: number; active?: RoadRun; /** The event that ended last, and the set number that ended it. */ last?: RoadRun & Readonly<{ end: RoadEnd; at: number }>;
+  /** Keep-draw TEST only: set from the first day of such a career. */ keep?: 1; /** Keep-draw TEST: brackets left by a forfeit, waiting to be played out. */ held?: Readonly<Partial<Record<RoadKind, Held>>> }>;
 
-export const freshRoad = (): RoadV1 => ({ v: 1, entered: 0, opens: 0 });
+export const freshRoad = (keep = false): RoadV1 => ({ v: 1, entered: 0, opens: 0, ...(keep ? { keep: 1 as const } : {}) });
 
 /** What the road needs to know about a career. */
 export type RoadCareer = Readonly<{ athlete: { createdAtMs: number }; cleared: number; roadV1?: RoadV1; clubRatingV1?: { pairs?: 3 } }>;
@@ -69,7 +78,9 @@ export function roadPools(identity: string): readonly (readonly RoadSeat[])[] {
   return found;
 }
 
-type Event = Readonly<{ kind: RoadKind; chapter: number; edition: number }>;
+type Event = Readonly<{ kind: RoadKind; chapter: number; edition: number; draw?: number }>;
+/** What fixes a bracket apart from the career, the club and the kind of event. */
+const seedOf = (event: Event): number => event.draw ?? event.edition;
 
 /**
  * The seats of one bracket. The player holds the first seat and the champion the first seat of the other half, so the two
@@ -77,7 +88,7 @@ type Event = Readonly<{ kind: RoadKind; chapter: number; edition: number }>;
  */
 export function roadDraw(career: RoadCareer, event: Event): readonly RoadSeat[] {
   const identity = String(career.athlete.createdAtMs), f = FRONTIERS[event.chapter]!, size = ROAD_SIZES[event.chapter]!;
-  const order = (p: { id: string; name: string }, salt: string) => hash('road', salt, identity, event.kind, event.chapter, event.edition, p.id, p.name);
+  const order = (p: { id: string; name: string }, salt: string) => hash('road', salt, identity, event.kind, event.chapter, seedOf(event), p.id, p.name);
   const pick = (list: readonly RoadSeat[], salt: string) => [...list].sort((a, b) => order(a, salt) - order(b, salt));
   const regulars: RoadSeat[] = ordinaryRoster(event.chapter, career.clubRatingV1?.pairs === 3)
     .map(r => ({ id: 'club:' + r.name, name: r.name, style: styleOf(r.axes), axes: r.axes, role: 'regular' }));
@@ -103,7 +114,7 @@ export function roadSurvivor(career: RoadCareer, event: Event, seats: readonly R
   const a = roadSurvivor(career, event, seats, from, half), b = roadSurvivor(career, event, seats, from + half, half);
   if (event.kind === 'title') { if (a.role === 'champion') return a; if (b.role === 'champion') return b; }
   const p = 1 / (1 + Math.exp(-(sum(a.axes) - sum(b.axes)) / ROAD_SCALE[seats.length]!));
-  return hash('road-game', String(career.athlete.createdAtMs), event.kind, event.chapter, event.edition, from, length) / 2 ** 32 < p ? a : b;
+  return hash('road-game', String(career.athlete.createdAtMs), event.kind, event.chapter, seedOf(event), from, length) / 2 ** 32 < p ? a : b;
 }
 
 /** The pair the player meets in a round: the survivor of the block next to theirs. */
@@ -134,12 +145,17 @@ export function roadEntryBlock(career: RoadCareer, kind: RoadKind, rating: numbe
   return undefined;
 }
 export function roadEnter(road: RoadV1, kind: RoadKind, chapter: number): RoadV1 {
-  return { ...road, entered: road.entered + 1, active: { kind, chapter, edition: road.entered + 1, wins: [] } };
+  const held = road.held?.[kind], draw = held?.chapter === chapter ? held.draw : undefined;
+  return { ...road, entered: road.entered + 1, active: { kind, chapter, edition: road.entered + 1, wins: [], ...(draw === undefined ? {} : { draw }) } };
 }
 
 function close(road: RoadV1, run: RoadRun, end: RoadEnd, at: number): RoadV1 {
-  const { active: _active, ...rest } = road;
-  return { ...rest, opens: road.opens + Number(end === 'won' && run.kind === 'open'), last: { ...run, end, at } };
+  const { active: _active, held: before, ...rest } = road;
+  // Keep-draw TEST: a forfeit holds the bracket; a result on court, won or lost, lets it go.
+  const held: Partial<Record<RoadKind, Held>> = { ...before };
+  if (road.keep && end === 'forfeit') held[run.kind] = { chapter: run.chapter, draw: seedOf(run) };
+  else delete held[run.kind];
+  return { ...rest, opens: road.opens + Number(end === 'won' && run.kind === 'open'), last: { ...run, end, at }, ...(Object.keys(held).length ? { held } : {}) };
 }
 const marked = (road: RoadV1, mark: RoadMark): RoadRun | undefined => {
   const run = road.active;
@@ -162,17 +178,21 @@ export function roadForfeit(road: RoadV1, mark: RoadMark, seq: number): RoadV1 |
 const count = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) >= 0;
 const keys = (x: object, expected: readonly string[]) => Object.keys(x).sort().join() === [...expected].sort().join();
 function validRun(raw: unknown, road: RoadV1, matchSeq: number, extra: readonly string[]): raw is RoadRun {
-  if (!raw || typeof raw !== 'object' || !keys(raw, ['kind', 'chapter', 'edition', 'wins', ...extra])) return false;
+  if (!raw || typeof raw !== 'object' || !keys(raw, ['kind', 'chapter', 'edition', 'wins', ...extra, ...(Object.hasOwn(raw, 'draw') ? ['draw'] : [])])) return false;
   const run = raw as RoadRun;
+  if (Object.hasOwn(run, 'draw') && !(road.keep === 1 && count(run.draw) && run.draw >= 1 && run.draw < run.edition)) return false;
   return (run.kind === 'open' || run.kind === 'title') && count(run.chapter) && run.chapter < FRONTIERS.length &&
     count(run.edition) && run.edition >= 1 && run.edition <= road.entered && Array.isArray(run.wins) &&
     run.wins.length <= roadRounds(run.chapter) && run.wins.every((seq, i) => count(seq) && seq > (run.wins[i - 1] ?? 0) && seq <= matchSeq);
 }
 /** The shape of the stored road. Whether its wins really happened is checked against the rating ledger. */
 export function validRoad(raw: unknown, career: Readonly<{ cleared: number; matchSeq: number }>): raw is RoadV1 {
-  if (!raw || typeof raw !== 'object' || !keys(raw, ['v', 'entered', 'opens', ...['active', 'last'].filter(k => Object.hasOwn(raw, k))])) return false;
+  if (!raw || typeof raw !== 'object' || !keys(raw, ['v', 'entered', 'opens', ...['active', 'last', 'keep', 'held'].filter(k => Object.hasOwn(raw, k))])) return false;
   const road = raw as RoadV1;
   if (road.v !== 1 || !count(road.entered) || !count(road.opens) || road.opens > road.entered) return false;
+  if (Object.hasOwn(road, 'keep') && road.keep !== 1) return false;
+  if (Object.hasOwn(road, 'held') && !(road.keep === 1 && road.held && typeof road.held === 'object' && Object.keys(road.held).length > 0 &&
+      Object.entries(road.held).every(([kind, h]) => (kind === 'open' || kind === 'title') && h && keys(h, ['chapter', 'draw']) && count(h.chapter) && h.chapter < FRONTIERS.length && count(h.draw) && h.draw >= 1 && h.draw <= road.entered))) return false;
   if (road.active !== undefined && (!validRun(road.active, road, career.matchSeq, []) || road.active.chapter !== career.cleared ||
       road.active.edition !== road.entered || road.active.wins.length >= roadRounds(road.active.chapter))) return false;
   return road.last === undefined || validRun(road.last, road, career.matchSeq, ['end', 'at']) && ['won', 'lost', 'forfeit'].includes(road.last.end) && count(road.last.at) && road.last.at <= career.matchSeq + 1 &&

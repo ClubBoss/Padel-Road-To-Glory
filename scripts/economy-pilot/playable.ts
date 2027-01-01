@@ -28,7 +28,7 @@ import { preparedLiveSetup } from '../../src/experimental/liveSettlement/deltaAd
 import { LiveMatchRecorder } from '../../src/experimental/liveSettlement/record';
 import { CONVERGENCE_SCALE } from '../../src/experimental/livePractice/sportingSetup';
 import { CANDIDATE_SLOT,encodeCandidate } from '../../src/experimental/liveSettlement/candidateSave';
-import { creditSet, athleteLevel, earnedSp, allocate, availableSp } from '../../src/lib/legacies/progression';
+import { creditSet, athleteLevel, earnedSp, allocate, availableSp, type RpgState } from '../../src/lib/legacies/progression';
 import { grantDailyCase,archiveModel,archiveTier,archivePurchaseAllowed,buyArchiveCase,equipArchiveModel,validArchive,duplicateFocusEligible,upgradeTargetEligible,upgradeTargetState,commissionArchiveModel,commissionOptions,commissionPrice,type ModelId } from '../../src/experimental/bplus/archive';
 import { masteryLevel } from '../../src/experimental/bplus/equipmentMastery';
 import { claimedMasteryCopies,claimManualMerge,manualMergeProgress } from '../../src/experimental/bplus/manualMerge';
@@ -52,7 +52,7 @@ export const careerOptions={...(process.env.REVIEW_PAGE_OPTIONS?{crownSeries:tru
 const UNIFIED_WORLD={unifiedPremiumTestV1:1,unifiedCareerWorldV1:1,club4ChangeoverV1:1,racketRolesV1:1,rarityOverlapV1:1,worldDrawV1:1,regionalRotationV1:1,manualServiceCareer:6} as const;
 /** false = ordinary, true = Premium Economy pilot, 'challenger' = conservative challenger profile. */
 export type Profile=EconomyProfile;
-export const newGame=(authority:MemoryAuthority,pilot:Profile,duplicateFocus=false,cashCommission=false,upgradeTarget:0|1|2=0,premiumB=false,reputation=false,world=false,unified=false,living=false,season=false,rivalIdentity=false,adoptRivalIdentity=false,adoptLiving=false,v7=false)=>new CandidateCareer(authority,true,true,unified?(v7?incExtension('phase2-200',2,pilot,true,true,true,false,true,false,true,false,true,true):incExtension('phase2-200',2,pilot,true,true,true,living,false,false,false,rivalIdentity,adoptRivalIdentity,adoptLiving)):incExtension('phase2-200',2,pilot,reputation,world),true,false,{...careerOptions,economyPilot:Boolean(pilot),economyChallenger:pilot==='challenger',incremental3:pilot==='rpg3',duplicateFocus,cashCommission,...(upgradeTarget?{upgradeTarget}:{}),...(premiumB?{a633Career:2 as const,clubRevisit:true,premiumJourney:3 as const,controlJourney:true,visionLongTerm:7 as const,rankedRosterPolicy:2 as const,partnerGrowthV1:1 as const}:{}),...(unified?UNIFIED_WORLD:{}),...(season?{clubSeasonV1:1 as const}:{}),...(v7?{rarityPoolFreshV1:1 as const,taskRewardsFreshV1:1 as const}:{})});
+export const newGame=(authority:MemoryAuthority,pilot:Profile,duplicateFocus=false,cashCommission=false,upgradeTarget:0|1|2=0,premiumB=false,reputation=false,world=false,unified=false,living=false,season=false,rivalIdentity=false,adoptRivalIdentity=false,adoptLiving=false,v7=false,/** Isolated TEST marks, such as the rating and road TESTs. */marks:Readonly<Record<string,1>>={})=>new CandidateCareer(authority,true,true,unified?(v7?incExtension('phase2-200',2,pilot,true,true,true,false,true,false,true,false,true,true):incExtension('phase2-200',2,pilot,true,true,true,living,false,false,false,rivalIdentity,adoptRivalIdentity,adoptLiving)):incExtension('phase2-200',2,pilot,reputation,world),true,false,{...careerOptions,economyPilot:Boolean(pilot),economyChallenger:pilot==='challenger',incremental3:pilot==='rpg3',duplicateFocus,cashCommission,...(upgradeTarget?{upgradeTarget}:{}),...(premiumB?{a633Career:2 as const,clubRevisit:true,premiumJourney:3 as const,controlJourney:true,visionLongTerm:7 as const,rankedRosterPolicy:2 as const,partnerGrowthV1:1 as const}:{}),...(unified?UNIFIED_WORLD:{}),...(season?{clubSeasonV1:1 as const}:{}),...(v7?{rarityPoolFreshV1:1 as const,taskRewardsFreshV1:1 as const}:{}),...marks});
 const AXES=['power','agility','control'] as const;
 const PLANS=['balanced','net_pressure','patient_defense'] as const;
 const total=(v:Record<string,number>)=>Object.values(v).reduce((a,b)=>a+b,0);
@@ -72,6 +72,12 @@ function trainWeakest(ext:ReturnType<typeof incExtension>,save:IncSave):IncSave{
  if(save.delta.draft||now&&at(now)<at(weakest)+2)return save;
  return ext.act(save,{op:'home-train',drill:HOME_DRILLS.find(d=>d.axes[0]===weakest&&d.axes.length===1)!.id}) as IncSave|null??save;
 }
+/** How a career of the road to the Crown TEST is played, and what is told about each of its sets. */
+export type PreCrownPlay=Readonly<{marks:Readonly<Record<string,1>>;
+ /** The tactic for a pair of this style, chosen as a person does from the scouting: prepare, read, discard, prepare. */ plan?:(far:string)=>MatchPlan;
+ /** Spends skill points and lessons between sets. */ perks:(rpg:RpgState,n:number)=>RpgState;
+ enter:(save:IncSave)=>'open'|'title';
+ note:(row:{n:number;mark:NonNullable<NonNullable<IncSave['delta']['draft']>['roadGameV1']>;won:boolean;plan:MatchPlan;setup:NonNullable<ReturnType<typeof preparedLiveSetup>>;save:IncSave})=>void}>;
 export type SnapshotCallback=(save:IncSave,n:number,authority:MemoryAuthority)=>Promise<void>|void;
 
 export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=300,policy:TourPolicy='mixed',callback?:SnapshotCallback,marks:readonly number[]=[],share=.6,cases:'top'|'collector'|'commission'='top',fixedFocus?:'control'|'test',commissionControl=false,upgrade:0|1|2=0,premiumB=false,deferCases=false,
@@ -87,15 +93,19 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
   /** With `living`: the home rules as a new ordinary career has them, not as the separate trial. */ main?:boolean;
   /** Explicit QA-only fresh ordinary V7 profile, with the real release's adopted Home/weekly/rival/streak/task markers. Uses one coherent seed-based calendar. */ v7?:boolean;
   /** A new career with daily cases and the club rating; the number is how many sets are played in a day. */ season?:number;/** Leaves every upgrade by hand untaken. */ hoard?:boolean;
-  /** A saved career to go on from instead of a new one. */ start?:string;/** Sees every prepared court set before it is played. */ onSet?:(setup:NonNullable<ReturnType<typeof preparedLiveSetup>>,n:number)=>void}={}){
+  /** A saved career to go on from instead of a new one. */ start?:string;/** Road to the Crown TEST: walks its brackets to the Crown; needs `v7`. */ preCrown?:PreCrownPlay;/** Sees every prepared court set before it is played. */ onSet?:(setup:NonNullable<ReturnType<typeof preparedLiveSetup>>,n:number)=>void}={}){
  let preferred:ModelId|undefined;
  const v7=life.v7===true;
  if(v7)assert(pilot==='rpg3'&&premiumB&&life.unified&&life.main&&life.living&&life.court&&life.season&&Number.isSafeInteger(life.season)&&life.season>0&&!life.rivalIdentity&&!fixedFocus&&!commissionControl&&cases!=='commission','V7 pace requires the ordinary Live release profile; no trial/commission/focus');
  const courtStarted={...courtClock},met=new Set<string>();
  let playedSetup:NonNullable<ReturnType<typeof preparedLiveSetup>>|undefined;
  const reputation=Boolean(life.reputation),world=Boolean(life.world),unified=Boolean(life.unified),living=life.living,main=Boolean(life.main),trial=Boolean(living)&&!main,rivalIdentity=Boolean(life.rivalIdentity),ext=unified?(v7?incExtension('phase2-200',2,pilot,true,true,true,false,true,false,true,false,true,true):incExtension('phase2-200',2,pilot,true,true,true,trial,false,false,false,rivalIdentity,false,main)):incExtension('phase2-200',2,pilot,reputation,world);
- let save=(await newGame(new MemoryAuthority(),pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified,trial,Boolean(life.season),rivalIdentity,false,main,v7).open(seed)).save as IncSave;
- if(life.start){const authority=new MemoryAuthority();await authority.adopt(CANDIDATE_SLOT,life.start);save=(await newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified,trial,Boolean(life.season),rivalIdentity,false,main,v7).open(seed)).save as IncSave;}
+ const preCrown=life.preCrown;
+ if(preCrown)assert(v7&&!life.road&&!life.crown&&!life.list,'the road TEST is walked by a fresh V7 career, to the Crown');
+ const game=(authority:MemoryAuthority)=>newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified,trial,Boolean(life.season),rivalIdentity,false,main,v7,preCrown?.marks);
+ let playedMark:NonNullable<IncSave['delta']['draft']>['roadGameV1'],playedPlan:MatchPlan='balanced';
+ let save=(await game(new MemoryAuthority()).open(seed)).save as IncSave;
+ if(life.start){const authority=new MemoryAuthority();await authority.adopt(CANDIDATE_SLOT,life.start);save=(await game(authority).open(seed)).save as IncSave;}
  if(v7){assert.equal(save.rarityPoolEnrolledV1,1);assert.equal(save.delta.archive?.rarityPoolV1,7);assert.equal(save.delta.livingEnrolledV1,1);assert.equal(save.delta.rivalIdentityEnrolledV1,1);assert.equal(save.inc?.world?.returnStreakEnrolledV1,1);assert(save.inc?.world?.weeklyActivityV1);if(!life.start)assert(save.delta.archive?.taskPPV1);}
  const first=save.delta.matchSeq+1;
  let dealCents=0,attemptsInTour=0,tourStarts=0,drills=0,maxBank=0,passiveCollected=0,eligibleRpgXp=life.start?pilotQualifiedXp(save.delta):0;
@@ -106,12 +116,21 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
  };
  const onCourt=async(s:IncSave,champion:boolean,plan:MatchPlan,event?:DeltaArenaEvent,call?:string,road?:ReturnType<typeof roadEvent>):Promise<IncSave>=>{
    const d=s.delta,authority=new MemoryAuthority();await authority.adopt(CANDIDATE_SLOT,encodeCandidate(s));
-   const career=newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified,trial,Boolean(life.season),rivalIdentity,false,main,v7);let start=await career.open(seed);
+   const career=game(authority);let start=await career.open(seed);
    const go=async(action:Parameters<typeof career.writeSnapshot>[1])=>{const x=await career.writeSnapshot(start,action);assert(x.status==='applied',`${JSON.stringify(action)}: ${x.status}`);start=x.snapshot;};
    if(road&&!s.rankedCupV1?.active&&!s.rankedWorldV1?.active)await go(road==='league'?{type:'ranked-world-start'}:{type:'ranked-cup-start',tier:road});
    const bound=road?rankedEventBinding(start.save.rankedWorldV1)??rankedCupBinding(start.save.rankedCupV1):undefined;
    const late=d.cleared===FRONTIERS.length,elite=Boolean(event&&d.tour?.active?.elite),name=prepareDeltaMatch(d,champion,plan,event,elite).draft?.rivalName;
-   const ready=await career.writeSnapshot(start,bound?{type:road==='league'?'prepare-ranked-world':'prepare-ranked-cup',ordinal:bound.ordinal,leg:bound.leg,plan}:event?{type:'prepare',args:[true,plan,event,elite,undefined],lateLive:true}
+   const bracket=async()=>{
+     if(!start.save.delta.roadV1!.active)await go({type:'road-enter',event:preCrown!.enter(start.save as IncSave)});
+     const set=async(tactic:MatchPlan)=>{await go({type:'prepare',road:true,args:[false,tactic]});return preparedLiveSetup(start.save.delta,start.save.rpg)!;};
+     const first=await set(plan),wanted=preCrown!.plan?.(first.styles.far)??plan;
+     if(wanted!==plan){await go({type:'discard'});await set(wanted);}
+     playedMark=start.save.delta.draft!.roadGameV1;playedPlan=wanted;
+     await go({type:'rated-start',reservation:start.save.reservation!});
+     return {status:'applied' as const,snapshot:start};
+   };
+   const ready=preCrown?await bracket():await career.writeSnapshot(start,bound?{type:road==='league'?'prepare-ranked-world':'prepare-ranked-cup',ordinal:bound.ordinal,leg:bound.leg,plan}:event?{type:'prepare',args:[true,plan,event,elite,undefined],lateLive:true}
      :late?{type:'prepare',...(call?{crownCall:true as const}:{}),args:[false,plan,undefined,false,call??name],postCrownLive:true,...(d.tour?.active?{lateLive:true as const}:{})}:{type:'prepare',args:[champion,plan,undefined,false]});
    assert(ready.status==='applied',`court set ${d.matchSeq+1} ${champion} ${event} ${name}: ${ready.status}`);
    const setup=preparedLiveSetup(ready.snapshot.save.delta,ready.snapshot.save.rpg);assert(setup,'no court set');playedSetup=setup;life.onSet?.(setup,d.matchSeq+1);
@@ -198,7 +217,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    let d=save.delta,rpg=save.rpg!;
    const axis=AXES[(n-1)%AXES.length]!;
    if(!entered)for(const a of [axis,...AXES.filter(x=>x!==axis)]) d=improveDeltaAxis(d,a);
-   if(!entered&&availableSp(rpg)>0)rpg=allocate(rpg,axis);
+   if(preCrown)rpg=preCrown.perks(rpg,n);else if(!entered&&availableSp(rpg)>0)rpg=allocate(rpg,axis);
    if(d.tour?.active&&attemptsInTour>=16&&policy==='mixed'){d=cancelDeltaTour(d);attemptsInTour=0;}
    if((!life.road||life.tours&&!entered&&!roadEvent({...save,delta:d,rpg}))&&d.cleared===FRONTIERS.length&&deltaTourUnlocked(d)&&!d.tour?.active){
      const format=policy==='mixed'&&tourStarts%2===1?'mastery':'styles';
@@ -271,7 +290,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
      assert(save.inc!.bankCents<=passiveCapacity(save.inc!,d));
      const authority=new MemoryAuthority(),raw=encodeCandidate(save);
      const row=await authority.adopt(CANDIDATE_SLOT,raw);
-     const restored=await newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified,trial,Boolean(life.season),rivalIdentity,false,main,v7).open(seed);
+     const restored=await game(authority).open(seed);
      assert.equal(restored.row.payload,row.payload);assert.equal(restored.save.delta.matchSeq,n);
      for(const other of [false,true,'challenger','rpg3'] as Profile[])if(other!==pilot)await assert.rejects(newGame(authority,other).open(seed),'cross-profile loaded');
      const late=pilot?pilotLateEntitledPP(d):0,elite=pilot?pilotEliteEntitledPP(d):0;
@@ -287,10 +306,11 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
      const award=pilotRewardForSet(d,n);
      if(award.latePP+award.elitePP>0){
        const authority=new MemoryAuthority();await authority.adopt(CANDIDATE_SLOT,encodeCandidate(save));
-       await newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified,trial,Boolean(life.season),rivalIdentity,false,main,v7).open(seed);
+       await game(authority).open(seed);
        await callback(save,n,authority);
      }
    }
+   if(preCrown){preCrown.note({n,mark:playedMark!,won,plan:playedPlan,setup:playedSetup!,save});if(save.delta.cleared===FRONTIERS.length)break;}
  }
  return rows;
 }

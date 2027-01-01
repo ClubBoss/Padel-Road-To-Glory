@@ -72,6 +72,33 @@ describe('road to the Crown: brackets', () => {
     expect(roadRounds(3)).toBe(4);
   });
 
+  it('keep-draw TEST: a forfeit brings the same bracket back, a result on court lets it go', () => {
+    const at = (road: RoadV1) => career(5, 1, road), draw = (road: RoadV1) => roadDraw(at(road), road.active!).map(s => s.name);
+    let road = roadEnter(freshRoad(true), 'open', 1);
+    const first = draw(road), rival = roadNext(at(road))!.name;
+    road = roadForfeit(road, roadNext(at(road))!.mark, 1)!;
+    expect(road.held).toEqual({ open: { chapter: 1, draw: 1 } });
+    // The Championship has its own bracket and leaves the held Open alone.
+    const title = roadEnter(road, 'title', 1);
+    expect(title.active).not.toHaveProperty('draw');
+    road = roadSettle(title, roadNext(at(title))!.mark, 1, false)!;
+    expect(road.held).toEqual({ open: { chapter: 1, draw: 1 } });
+    road = roadEnter(road, 'open', 1);
+    expect(road.active).toMatchObject({ edition: 3, draw: 1 });
+    expect([draw(road), roadNext(at(road))!.name]).toEqual([first, rival]);
+    expect(validRoad(road, { cleared: 1, matchSeq: 1 })).toBe(true);
+    // A second forfeit holds the same bracket, not the one of the latest entry.
+    expect(roadForfeit(road, roadNext(at(road))!.mark, 2)!.held).toEqual({ open: { chapter: 1, draw: 1 } });
+    road = roadSettle(road, roadNext(at(road))!.mark, 2, false)!;
+    expect(road).not.toHaveProperty('held');
+    expect(draw(roadEnter(road, 'open', 1))).not.toEqual(first);
+    // The first road TEST holds nothing, and reads no held bracket.
+    const plain = roadForfeit(roadEnter(freshRoad(), 'open', 1), roadNext(at(roadEnter(freshRoad(), 'open', 1)))!.mark, 1)!;
+    expect(plain).not.toHaveProperty('held');
+    expect(validRoad({ ...plain, held: { open: { chapter: 1, draw: 1 } } }, { cleared: 1, matchSeq: 1 })).toBe(false);
+    expect(validRoad({ ...roadEnter(plain, 'open', 1), active: { kind: 'open', chapter: 1, edition: 2, wins: [], draw: 1 } }, { cleared: 1, matchSeq: 1 })).toBe(false);
+  });
+
   it('refuses a road whose wins are not in the ledger', () => {
     const road = { ...roadEnter(freshRoad(), 'open', 0), active: { kind: 'open' as const, chapter: 0, edition: 1, wins: [1] } };
     const c = { ...career(5, 0, road), matchSeq: 1 };

@@ -56,7 +56,7 @@ Championship opens at rating **50 / 150 / 290 / 480** in clubs 1–4. In the cod
 - Browser (Chromium, 320 and 390 wide, release build): entry, draw, reload, a set played on court, result, next round. No
   horizontal overflow and no page errors. No real phone.
 
-## Calibration
+## Calibration (first batch)
 
 One batch of three whole careers, every set played on court with Auto. The athlete never trains and never upgrades gear,
 so this is a **lower bound** of a real player, not an expected one. Run again with
@@ -93,23 +93,136 @@ new runs:
 With the low row the rating hardly matters after club 1 and the brackets alone set the length. With the high row the rating
 becomes the main wait in clubs 3 and 4.
 
+## Careers with development (second batch)
+
+Nine whole careers, every set played on court with Auto and settled by the career's own writes, on the three career
+identities of the first batch, so the brackets are the same. Nothing is granted: training, trainers, cases, upgrades and
+skill points are only what the career earns and allows.
+
+- **none**: nothing is spent, trained, worn or chosen.
+- **normal**: 60% of Cash goes into the home, the weakest attribute is in training, the strongest kit is worn, skill points
+  go into power, agility and control in turn.
+- **optimized**: 90% of Cash into the home, skill points into control, and the tactic is picked for each pair's style. A
+  heuristic, not a proven best play.
+
+`none` and `normal` play the three tactics in turn. The first batch above always played the balanced tactic, which is why
+it took 351 / 269 / 272 sets and this `none` takes 230 / 242 / 266. Compare strategies inside this batch only.
+
+Sets from a new career to the Crown: **none 230 / 242 / 266**, **normal 100 / 92 / 96**, **optimized 93 / 95 / 100**.
+
+Every cell lists careers 1 / 2 / 3.
+
+| Club | Strategy | Sets | Won, % | Open sets (waiting) | Championship sets | Championship entries | Lost entries Open / Champ. | Different pairs | Rating at end |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | none | 17 / 16 / 17 | 71 / 81 / 82 | 15 / 13 / 10 | 2 / 3 / 7 | 1 / 2 / 4 | 5+0 / 2+1 / 0+3 | 6 / 8 / 10 | 62 / 72 / 78 |
+| 1 | normal | 12 / 15 / 13 | 100 / 87 / 92 | 10 / 11 / 11 | 2 / 4 / 2 | 1 / 2 / 1 | 0+0 / 1+1 / 1+0 | 5 / 8 / 8 | 72 / 74 / 70 |
+| 1 | optimized | 14 / 19 / 12 | 86 / 74 / 100 | 12 / 13 / 10 | 2 / 6 / 2 | 1 / 3 / 1 | 2+0 / 3+2 / 0+0 | 5 / 8 / 8 | 68 / 80 / 72 |
+| 2 | none | 35 / 35 / 51 | 66 / 60 / 53 | 32 / 32 / 42 | 3 / 3 / 9 | 1 / 1 / 4 | 12+0 / 14+0 / 21+3 | 18 / 17 / 22 | 176 / 170 / 192 |
+| 2 | normal | 24 / 18 / 22 | 83 / 94 / 86 | 21 / 15 / 19 | 3 / 3 / 3 | 1 / 1 / 1 | 4+0 / 1+0 / 3+0 | 12 / 11 / 16 | 184 / 174 / 178 |
+| 2 | optimized | 22 / 18 / 19 | 91 / 89 / 95 | 19 / 15 / 16 | 3 / 3 / 3 | 1 / 1 / 1 | 2+0 / 2+0 / 1+0 | 12 / 11 / 13 | 184 / 172 / 178 |
+| 3 | none | 48 / 60 / 34 | 60 / 55 / 71 | 45 / 56 / 28 | 3 / 4 / 6 | 1 / 2 / 3 | 19+0 / 26+1 / 8+2 | 18 / 20 / 19 | 312 / 314 / 316 |
+| 3 | normal | 28 / 27 / 24 | 86 / 93 / 100 | 25 / 21 / 21 | 3 / 6 / 3 | 1 / 2 / 1 | 4+0 / 1+1 / 0+0 | 16 / 15 / 12 | 320 / 320 / 322 |
+| 3 | optimized | 21 / 26 / 24 | 100 / 96 / 96 | 18 / 23 / 21 | 3 / 3 / 3 | 1 / 1 / 1 | 0+0 / 1+0 / 1+0 | 12 / 12 / 14 | 310 / 320 / 314 |
+| 4 | none | 130 / 131 / 164 | 46 / 44 / 41 | 111 / 127 / 145 | 19 / 4 / 19 | 9 / 1 / 10 | 62+8 / 73+0 / 88+9 | 22 / 22 / 22 | 532 / 516 / 524 |
+| 4 | normal | 36 / 32 / 37 | 89 / 97 / 92 | 32 / 28 / 33 | 4 / 4 / 4 | 1 / 1 / 1 | 4+0 / 1+0 / 3+0 | 15 / 14 / 16 | 504 / 504 / 520 |
+| 4 | optimized | 36 / 32 / 45 | 100 / 97 / 84 | 32 / 28 / 35 | 4 / 4 / 10 | 1 / 1 / 3 | 0+0 / 1+0 / 5+2 | 17 / 17 / 17 | 526 / 504 / 528 |
+
+What the athlete had at the end of each club (range over the three careers):
+
+| Club | Strategy | Attributes P/A/C/E at end | Talent points | Techniques | Kit points | Items owned | Home |
+|---|---|---|---|---|---|---|---|
+| 1 | none | 6 / 7–8 / 7 / 7 | 0 | 0 | 0 | 8–9 | 1 |
+| 1 | normal | 10 / 10 / 9–11 / 8–12 | 5–6 | 2–3 | 3.1–8.4 | 6–7 | 1 |
+| 1 | optimized | 10–14 / 9–13 / 11–13 / 8–12 | 6–8 | 1 | 3.3–11.4 | 6–11 | 1 |
+| 2 | none | 9–11 / 11–12 / 10–11 / 10–11 | 0 | 0 | 0 | 16–22 | 1 |
+| 2 | normal | 15–16 / 15–16 / 14–17 / 14–16 | 7–8 | 2–3 | 5.2–11.4 | 14–17 | 1 |
+| 2 | optimized | 16–17 / 15–17 / 15–17 / 15–16 | 9–10 | 1 | 5.2–11.4 | 13–19 | 1–2 |
+| 3 | none | 13 / 13–14 / 13–14 / 13–14 | 1 | 0 | 0 | 24–31 | 1 |
+| 3 | normal | 17–18 / 18 / 17–18 / 18–19 | 9 | 3 | 10.4–16.3 | 22–27 | 2 |
+| 3 | optimized | 18 / 17–19 / 17–18 / 18–19 | 11 | 1 | 9–16.3 | 20–27 | 3 |
+| 4 | none | 16 / 16 / 16 / 16 | 1 | 0 | 0 | 38–48 | 1 |
+| 4 | normal | 19 / 20 / 19–20 / 18–19 | 10 | 3 | 13.2–17.3 | 27–32 | 3–4 |
+| 4 | optimized | 20 / 20 / 19–20 / 19–20 | 12 | 1 | 13.6–17.3 | 27–35 | 4–5 |
+
+Run again: `node --import tsx --import ./scripts/collection-mastery/ignore-assets.mjs scripts/qa/pre-crown-careers.ts <none|normal|optimized> <0|1|2>`.
+
+### Where club 4 takes its time
+
+- **Developed athlete: the rating.** 28–35 of the 32–45 sets are Open sets played while the rating climbs to 480. Five of six
+  careers cleared club 4 with their first Championship entry, the sixth with its third.
+- **Athlete without development, tactics in turn: the rating again**, but far slower: it wins 41–46% of sets, so the first
+  Championship opens only after 112–146 of the 130–164 sets. The cause under it is opponent strength.
+- **Athlete without development, balanced tactic only (first batch): repeated bracket attempts**, 65 / 36 / 16 entries.
+- So the opponents, not the bracket size, decide how hard club 4 is, and a developed athlete wins 84–100% of its sets there.
+
+## What moves the result on court (diagnostic)
+
+What-if athletes against each club's champion, 200 sets per cell, Auto, no saves and no rewards. Figures are the share of
+sets won, Open shape / Championship final. Run: `scripts/qa/pre-crown-strength.ts`.
+
+| Club | Attributes each | No kit | Rare kit, level I | Legendary kit, level V |
+|---|---|---|---|---|
+| 1 | 6 / 10 / 14 | 59/47, 76/69, 79/77 | 65/73, 81/83, 84/91 | 85/85, 88/94, 92/93 |
+| 2 | 10 / 16 / 22 | 44/55, 66/80, 80/89 | 66/77, 84/90, 86/95 | 92/94, 87/95, 88/97 |
+| 3 | 13 / 19 / 25 | 43/45, 67/78, 70/85 | 66/64, 80/89, 88/94 | 91/94, 94/99, 96/99 |
+| 4 | 16 / 22 / 28 | 19/20, 37/48, 47/50 | 35/43, 58/57, 71/74 | 80/88, 97/98, 94/98 |
+
+- **Equipment** is the strongest lever. **Attributes** help, with diminishing effect. **Tactic** is noticeable: at club 3 net
+  pressure won 82/92 against 67/78 for balanced.
+- **Shape barely matters**: moving 6 attribute points into one axis did not beat an even build (agility did worse).
+- **Talent points have no measurable effect** here: none, spread or all in one axis all won 63–66 / 72–78. Techniques were
+  not measured alone.
+- The tree of skills (PR 349) is a separate TEST and is **not** part of any figure here. "Skills" means today's talent ranks
+  and techniques only.
+
+A champion with more on the card, Championship final (developed 22 attributes and epic kit / part developed 19 and rare
+kit / never developed 16 and no kit):
+
+| Champion, per attribute | Club 3 | Club 4 |
+|---|---|---|
+| as now | 95 / 88 / 67 | 69 / 56 / 20 |
+| +2 | 91 / 78 / 50 | 60 / 46 / 17 |
+| +4 | 87 / 68 / 37 | 58 / 40 / 15 |
+| +6 | 84 / 60 / 30 | 53 / 31 / 8 |
+
+The developed careers above are stronger than this "developed" what-if (they also have trainers, talent and techniques),
+so a stronger champion would probably slow them less than the table shows. That was not measured.
+
+## Rerolling a bracket by surrender (separate TEST)
+
+`/?preCrownKeepDrawTest=1` is the same road with its own storage and one difference: a forfeit brings the **same bracket
+back** on the next entry to that event of that club, until a set of it is decided on court. No other penalty. A lost or won
+set on court frees the next draw as before. Safe resume, real losses and signed settlement are unchanged. Covered by a
+unit test and a court settlement test; entry opened in a 390 wide browser. A hand-edited local save is outside its scope.
+
+## Recommendation
+
+1. Keep the 4/8/8/16 brackets, the natural Open, the curated Championship and rating-only admission.
+2. Keep 50 / 150 / 290 / 480 and the current champions in this build. No numbers were changed.
+3. Next TEST, if the owner agrees: in club 4 only, Championship rating **420** instead of 480 and the Championship champion
+   **+4 per attribute**. It moves the last club from waiting to winning.
+   - Estimate, not measured: a developed athlete waits about 20 Open sets there instead of about 30 (about 5.3 rating a set).
+   - A weak athlete also waits less (roughly 40 sets less, at about 1.5 rating a set), but wins the final less often
+     (what-if 20% to 15%). The net effect on that athlete is unknown.
+   - In the what-if a developed final drops from 69% to 58%. Real developed careers are stronger, so probably less there.
+4. Use the kept draw as the road's rule.
+
 ## Limits
 
 - No real player and no real phone. Auto only: a person playing Manual will win at a different rate.
-- The calibration athlete never grows, so club 4 looks harder than it is for a player who trains and upgrades.
-- A forfeit costs 2 rating with floor 0, so at rating 0 it is a free new draw. Restoring a local backup rewinds the rating
-  and the road.
-- The Championship champion always reaches the final. This is a story choice and the draw line says who may come out of the
-  other half.
+- The strategies are scripts. "optimized" is one heuristic and came out level with "normal", which may mean the choices it
+  optimizes do not matter much, or that better ones exist.
+- Nine careers on three identities: ranges, not averages to rely on.
+- The careers with development played only bracket sets. Cups and tours also count for rating and would change the wait
+  and the repetition.
+- The what-if diagnostic sets an athlete's strength directly. It is a measurement of the court, not a career.
+- In the road address without the kept draw a forfeit at rating 0 is still a free new draw. Restoring a local backup rewinds
+  the rating and the road.
 - A lost Championship set means playing the whole bracket again.
 - Rating notes on screen share their storage keys with the rating TEST.
 - English only.
 
 ## Decisions for the owner
 
-1. Horizon: keep 50 / 150 / 290 / 480, take a shorter or longer row, or wait for a human run.
-2. Curated champion path in a Championship: keep, or let the champion fall there too.
-3. Club 4 for a weak athlete: accept the long wall, soften its opponent band, or give a lost final a shorter way back.
-4. Forfeit as a free new draw at rating 0: accept for now or close.
-5. World pair strength bands per club.
-6. Whether this road goes further than a TEST.
+1. Run the club 4 TEST (420 and champion +4), or keep the numbers until a person has played the road.
+2. Make the kept draw the road's rule.

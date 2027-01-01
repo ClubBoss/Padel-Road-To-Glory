@@ -13,7 +13,7 @@ import { LiveMatchRecorder } from './record';
 const start = Date.UTC(2026, 11, 28, 8);
 
 /** The profile a new ordinary career of the player build gets, with the W61 law, with or without the rating TEST. */
-const profile = (a: MemoryAuthority, marks: { arenaWinTourTestV1?: 1; ratingTestV1?: 1; preCrownTestV1?: 1 }) => new CandidateCareer(a, true, true,
+const profile = (a: MemoryAuthority, marks: { arenaWinTourTestV1?: 1; ratingTestV1?: 1; preCrownTestV1?: 1; preCrownKeepDrawV1?: 1 }) => new CandidateCareer(a, true, true,
   incExtension('phase2-200', 2, 'rpg3', true, true, true, false, true, false, true, false, true, true), true, false, {
     ...careerOptions, economyPilot: true, incremental3: true, upgradeTarget: 2, a633Career: 2, clubRevisit: true, premiumJourney: 3, controlJourney: true,
     visionLongTerm: 7, rankedRosterPolicy: 2, partnerGrowthV1: 1, unifiedPremiumTestV1: 1, unifiedCareerWorldV1: 1, club4ChangeoverV1: 1, racketRolesV1: 1,
@@ -54,6 +54,7 @@ async function finish(c: CandidateCareer, started: CandidateSnapshot, at = start
 }
 const payloadOf = async (a: MemoryAuthority) => (await a.read(CANDIDATE_SLOT))!;
 const road = (a: MemoryAuthority) => profile(a, { arenaWinTourTestV1: 1, ratingTestV1: 1, preCrownTestV1: 1 });
+const keepDraw = (a: MemoryAuthority) => profile(a, { arenaWinTourTestV1: 1, ratingTestV1: 1, preCrownTestV1: 1, preCrownKeepDrawV1: 1 });
 const roadSet: CandidateAction = { type: 'prepare', road: true, args: [false, 'balanced'] };
 const HOUR = 3_600_000;
 const ROAD_ROUNDS = [0, 1, 2, 3].map(roadRounds);
@@ -160,6 +161,27 @@ describe('road to the Crown TEST: bracket events settled on court', () => {
     expect(out.save.ratingV1!.log).toMatchObject([{ t: 'forfeit', rating: 0 }]);
     const again = await act(c, out, { type: 'road-enter', event: 'open' }, start);
     expect(again.save.delta.roadV1!.active!.edition).toBe(2);
+  }, 120_000);
+
+  it('keep-draw TEST: a forfeit at rating zero gives back the same bracket, and neither TEST reads the other', async () => {
+    const a = new MemoryAuthority(), c = keepDraw(a); await c.open(start);
+    await act(c, await c.open(), { type: 'road-enter', event: 'open' }, start);
+    const first = roadNext((await c.open()).save.delta)!, started = await begin(c, roadSet, start);
+    const out = await act(c, started, forfeitOf(started), start);
+    expect(out.save.ratingV1!.rating).toBe(0);
+    expect(out.save.delta.roadV1!.held).toEqual({ open: { chapter: 0, draw: 1 } });
+    const again = await act(c, out, { type: 'road-enter', event: 'open' }, start);
+    expect(roadNext(again.save.delta)!.name).toBe(first.name);
+    const raw = (await payloadOf(a)).payload;
+    expect(keepDraw(new MemoryAuthority()).readForeign(raw)).not.toBeNull();
+    expect(road(new MemoryAuthority()).readForeign(raw)).toBeNull();
+    const plain = new MemoryAuthority(); await road(plain).open(start);
+    expect(keepDraw(new MemoryAuthority()).readForeign((await payloadOf(plain)).payload)).toBeNull();
+    expect(() => profile(new MemoryAuthority(), { arenaWinTourTestV1: 1, ratingTestV1: 1, preCrownKeepDrawV1: 1 })).toThrow('road TEST');
+    // The set is played out on court as any other, and that result lets the bracket go.
+    const end = await finish(c, await begin(c, roadSet, start), start);
+    if (end.settled.save.delta.roadV1!.last?.edition === 2) expect(end.settled.save.delta.roadV1).not.toHaveProperty('held');
+    else expect(end.settled.save.delta.roadV1!.active).toMatchObject({ edition: 2, draw: 1, wins: [1] });
   }, 120_000);
 });
 
