@@ -6,6 +6,7 @@ import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { ROAD_SIZES, ROAD_TITLE_AT, roadChampionPath, roadDraw, roadNext, roadOpponent, roadRounds, type RoadCareer, type RoadKind, type RoadMark, type RoadSeat } from '../longTerm/preCrownRoad';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import './roadView.css';
+import { AlphaClubTrail, AlphaRatingGate, AlphaRoundStatus } from './AlphaJourneyProgress';
 
 export type RoadView = Readonly<{
   career: RoadCareer & Readonly<{ matchSeq: number }>;
@@ -68,24 +69,26 @@ export function RoadTicket({ plan }: { /** The plan chosen on Match. */ plan?: M
   if (!onRoad(view)) return null;
   const { career, rating, disabled } = view, chapter = career.cleared, run = career.roadV1!.active, need = ROAD_TITLE_AT[chapter]!;
   const next = run && roadNext(career), rival = run && roadOpponent(career, run, run.wins.length);
-  const seats = run && roadDraw(career, run);
+  const seats = run && roadDraw(career, run), alpha=Boolean(career.roadV1?.field);
   return <section className="x2-ticket rd-ticket" data-testid="road-ticket" aria-label="Road to the Crown">
     <p className="rd-eyebrow">Road to the Crown · club {chapter + 1} of {FRONTIERS.length}</p>
     <h3>{run ? eventName(run) : venue(chapter)}</h3>
     {run && next && rival ? <>
       <div className="rd-rival"><X3PairArt name={rival.name} variant="chip" eager className="is-rival" /><strong>{rival.name}<small>{kindOf(rival)}</small></strong></div>
       <button type="button" className="x2-cta is-block" data-testid="road-play" disabled={disabled} onClick={() => view.play(plan)}><Play size={18} aria-hidden="true" /> Play the {roundName(run.chapter, next.mark.round).toLowerCase()}</button>
-      <RoadPath view={view} run={run} />
-      {run.kind === 'title' && <ChampionPath view={view} run={run} />}
+      {alpha&&<><AlphaRoundStatus run={run}/><AlphaClubTrail career={career}/></>}
+      {alpha ? <details className="rd-draw"><summary>Road through the bracket</summary><RoadPath view={view} run={run}/>{run.kind==='title'&&<ChampionPath view={view} run={run}/>}</details> : <><RoadPath view={view} run={run} />
+      {run.kind === 'title' && <ChampionPath view={view} run={run} />}</>}
       <details className="rd-draw"><summary>The draw · {ROAD_SIZES[run.chapter]} pairs</summary>
         <ol data-testid="road-draw">{Array.from({ length: seats!.length / 2 }, (_, i) => <li key={i}>{seats![2 * i]!.name} <i>v</i> {seats![2 * i + 1]!.name}</li>)}</ol>
         <p>{run.kind === 'title' ? `${FRONTIERS[run.chapter]!.champion.name} go through the other half by the story. Those games have no scores.` : 'Anyone can be beaten in an Open, the champions too.'}</p>
       </details>
     </> : <>
-      {lastLine(view)}
-      <p className="rd-rank" data-testid="road-rank">{rating >= need ? `Your rating ${rating} opens the Championship.` : `Championship opens at rating ${need}. Yours is ${rating}.`}</p>
+      {!alpha&&lastLine(view)}
+      {alpha ? <div data-testid="road-rank"><AlphaRatingGate chapter={chapter} rating={rating}/></div> : <p className="rd-rank" data-testid="road-rank">{rating >= need ? `Your rating ${rating} opens the Championship.` : `Championship opens at rating ${need}. Yours is ${rating}.`}</p>}
       {rating >= need && <button type="button" className="x2-cta is-block" data-testid="road-enter-title" disabled={disabled} onClick={() => view.enter('title')}>Enter the Championship</button>}
       <button type="button" className={rating >= need ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="road-enter-open" disabled={disabled} onClick={() => view.enter('open')}>Enter an Open · {ROAD_SIZES[chapter]} pairs</button>
+      {alpha&&<><AlphaClubTrail career={career}/>{lastLine(view)}</>}
     </>}
   </section>;
 }
