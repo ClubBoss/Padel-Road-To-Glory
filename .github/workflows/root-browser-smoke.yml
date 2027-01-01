@@ -238,7 +238,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Check deterministic phase-attempt selection
-        run: node --test scripts/ci/signed-career-artifact-attempts.test.mjs
+        run: node --test scripts/ci/signed-career-artifact-attempts.node-check.mjs
       - uses: actions/download-artifact@v4
         with:
           pattern: signed-careers-phase-*-attempt-*
