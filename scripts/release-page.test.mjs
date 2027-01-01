@@ -78,3 +78,18 @@ test('the player page never carries the mark that asks for the double-size item 
     expect(open('https://game.example/' + path).page.search).not.toContain('sportfirst');
   }
 });
+
+test('Arena tournament TEST is exact explicit local-only and invalid selection is fail closed',()=>{
+ const mark=entry=>new URLSearchParams(entry.page.search).get('arenaWinTourTest');
+ for(const address of ['http://localhost:8999/?arenaWinTourTest=1','http://127.0.0.1/?arenaWinTourTest=1','http://[::1]/?arenaWinTourTest=1&lang=en']){
+  const entry=open(address,{career:'living'});
+  expect(mark(entry)).toBe('1');expect(entry.shown??new URL(address).pathname+new URL(address).search).toBe('/?arenaWinTourTest=1&lang=en');
+  expect(new URLSearchParams(entry.page.search).has('livingHomeV1')).toBe(false);
+ }
+ for(const address of ['https://game.example/?arenaWinTourTest=1','http://localhost/?arenaWinTourTest=2','http://localhost/?arenaWinTourTest=1&arenaWinTourTest=1','http://localhost/?arenaWinTourTest=1&career=living','http://localhost/?arenaWinTourTest=1&returnStreakTest=1','http://localhost/?arenaWinTourTest=1&rarityPoolTest=7','http://localhost/sub/?arenaWinTourTest=1']){
+  const entry=open(address,{career:'living'});
+  expect(mark(entry)).toBe('invalid');expect(entry.shown).toBe('/?arenaWinTourTest=invalid&lang=en');
+  expect(new URLSearchParams(entry.page.search).has('livingHomeV1')).toBe(false);
+ }
+ expect(mark(open('http://localhost/'))).toBeNull();
+});

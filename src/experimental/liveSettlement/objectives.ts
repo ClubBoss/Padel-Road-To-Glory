@@ -22,7 +22,7 @@ export interface LivePolicy { readonly overheadSmashOnlyAccepted: boolean }
 export const DEFAULT_POLICY: LivePolicy = { overheadSmashOnlyAccepted: true };
 
 /** What the replay of a settled Arena set says about its cup: the measured objective, and whether this very set earned the mastery. */
-export type SettledCup = Readonly<{ event: LiveCup; elite: boolean; mastered: boolean; measured: Extract<LiveObjectiveResult, { status: 'available' }> }>;
+export type SettledCup = Readonly<{ event: LiveCup; elite: boolean; mastered: boolean; eliminated?: true; measured: Extract<LiveObjectiveResult, { status: 'available' }> }>;
 export type LiveObjectiveResult =
   | { readonly readerVersion: typeof READER_VERSION; readonly cup: LiveCup; readonly status: 'available'; readonly value: number; readonly target: number;
       readonly errors?: number; readonly errorLimit?: number; readonly support?: 'smash-only'; readonly achieved: boolean }

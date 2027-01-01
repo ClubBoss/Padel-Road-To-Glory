@@ -403,7 +403,7 @@ export function WaveX2Matchday({
     summary?.scrollIntoView({block:'center'});
   }, [living, openArena, arenaAvailable]);
   const tour = state.tour?.active;
-  const currentTourRule = showTourBrief && tour ? tourFormatBrief(tour.format, t) : undefined;
+  const currentTourRule = showTourBrief && tour ? tourFormatBrief(tour.format,t,state.archive?.arenaWinTourTestV1===1) : undefined;
   const cupElite = playtest ? Boolean(tour?.elite) : elite;
   const selection: MatchSelection = intent ?? (arena
     ? { champion: true, arenaEvent: mode, elite: cupElite }
@@ -423,7 +423,7 @@ export function WaveX2Matchday({
   const isTitle = selectedVeteran ? false : draft ? draft.champion : selection.champion;
   const partner = activePartner(state, playtest ? isTitle : undefined);
   const tourPlans = playtest && arenaEvent && state.tour?.active
-    ? deltaTourAllowedPlans(state.tour, arenaEvent) : undefined;
+    ? deltaTourAllowedPlans(state.tour,arenaEvent,state.archive?.arenaWinTourTestV1===1) : undefined;
   /** Manual control: Quick stays only where there is no court set, so that nobody is stuck. */
   const alone = useControl() === 'manual' && careerWorldPage();
   const live = intent?.live ?? (!arenaEvent && !allCleared && !state.tour?.active);
@@ -533,7 +533,7 @@ export function WaveX2Matchday({
     }
   }
   const tourPlanConsequence = clubhouse && playtest && living && !draft && !disabled && !invalid && !pending &&
-    cupReady && arenaEvent && selection.champion && tour?.format === 'styles' && tourPlans &&
+    state.archive?.arenaWinTourTestV1!==1 && cupReady && arenaEvent && selection.champion && tour?.format === 'styles' && tourPlans &&
     Boolean(tour.elite) === Boolean(selection.elite) &&
     rivalName === deltaRival(state, true, 'club', arenaEvent, Boolean(selection.elite)).name
     ? tour.rounds.some(round => round.event === arenaEvent)
@@ -1608,7 +1608,7 @@ export function WaveX2Matchday({
                 {tour.elite && t('Elite · ', 'Элита · ')}
                 {tour.format === 'styles' ? t('Styles tour', 'Тур стилей') : t('Mastery tour', 'Тур мастерства')}
                 {' · '}{tour.rounds.length}/{DELTA_ARENA_EVENTS.length}
-                {tourPlans && (tourPlans.length
+                {state.archive?.arenaWinTourTestV1!==1 && tourPlans && (tourPlans.length
                   ? ' · ' + t('Eligible plans', 'Подходящие планы') + ' — ' + tourPlans.map(p => PLAN_LABELS[lang][p]).join(', ')
                   : ' · ' + t('Already won', 'Уже выигран'))}
               </p>
@@ -1622,7 +1622,7 @@ export function WaveX2Matchday({
                   {returnTour.next.selected ? t('Selected round can count', 'Выбранный раунд может засчитаться') : t('An available next round', 'Один из доступных следующих раундов')}: <strong>{ARENA_NAMES[lang][returnTour.next.event]}</strong> · {returnTour.next.rival}
                 </p>
                 <p className="x2-small" data-testid="wx-tour-next-condition">
-                  {returnTour.format === 'styles'
+                  {state.archive?.arenaWinTourTestV1===1 ? 'Win to advance. A loss ends this run.' : returnTour.format === 'styles'
                     ? <>{t('Win with an eligible plan', 'Победите с подходящим планом')}: {returnTour.next.plans.map(plan => PLAN_LABELS[lang][plan]).join(', ')}</>
                     : t('Win and meet this cup’s sporting objective.', 'Победите и выполните игровую цель этого кубка.')}
                 </p>
@@ -1656,7 +1656,7 @@ export function WaveX2Matchday({
                       onClick={() => onStartTour(fmt, elite)}>
                       {fmt === 'styles' ? t('Styles tour', 'Тур стилей') : t('Mastery tour', 'Тур мастерства')}
                     </button>
-                    <p id={`wx-tour-brief-${fmt}`} className="x2-small" data-testid={`wx-tour-brief-${fmt}`}>{tourFormatBrief(fmt, t)}</p>
+                    <p id={`wx-tour-brief-${fmt}`} className="x2-small" data-testid={`wx-tour-brief-${fmt}`}>{tourFormatBrief(fmt,t,state.archive?.arenaWinTourTestV1===1)}</p>
                   </div>)}
                   {elite && deltaEliteUnlocked(state) && <p className="x2-small" data-testid="wx-tour-elite-brief">
                     {t('Stronger rivals; Elite tour completions are recorded separately.', 'Соперники сильнее. Завершённые элитные туры учитываются отдельно.')}
