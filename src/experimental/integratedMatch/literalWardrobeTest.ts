@@ -4,12 +4,13 @@ import { literalCatalogArtTestEntry } from '../waveX2/catalogArtTest';
 import { rarityPoolModel } from '../bplus/rarityPool';
 import { pizzaBaseView,pizzaCostumePixels } from './pizzaCostumeTest';
 import { wornMaskRect } from './wornEquipment';
+import { registeredFabric,rememberFabric } from './discomanFabric';
 
-export type LiteralFamily='Pizza Maestro'|'Street Stop'|'Table Ace'|'Iron Survivor'|'Court Chord';
+export type LiteralFamily='Pizza Maestro'|'Street Stop'|'Table Ace'|'Iron Survivor'|'Court Chord'|'Disco Set';
 export type LiteralGarmentSlots=Readonly<Partial<Record<'jersey'|'shorts'|'shoes',LiteralFamily>>>;
 type Rgb=readonly [number,number,number];
 type Bounds={left:number;right:number;top:number;bottom:number};
-const families=/* @__PURE__ */ new Set<string>(['Pizza Maestro','Street Stop','Table Ace','Iron Survivor','Court Chord']);
+const families=/* @__PURE__ */ new Set<string>(['Pizza Maestro','Street Stop','Table Ace','Iron Survivor','Court Chord','Disco Set']);
 const garmentNames=['jersey','shorts','shoes'] as const;
 export function literalGarmentSlots(kit?:Pick<EquipmentLoadout,'rawNative'>):LiteralGarmentSlots{
   if(!import.meta.env.DEV)return {};
@@ -30,11 +31,23 @@ const luma=(d:Uint8ClampedArray,i:number)=>.299*d[i]!+.587*d[i+1]!+.114*d[i+2]!;
 function colour(d:Uint8ClampedArray,i:number,rgb:Rgb,gain=1){
   for(let k=0;k<3;k++)d[i+k]=Math.round(clamp(rgb[k]!*gain,0,255));
 }
+/** Fine satin-silver mosaic. Stable directional sheen and sparse glints,
+ * no high-contrast coarse checkerboard or animated effects. */
+function mirrorTile(x:number,y:number,cell:number):Rgb{
+  const tx=Math.floor(x/cell),ty=Math.floor(y/cell),ix=x%cell,iy=y%cell;
+  const sheen=Math.sin(tx*.29+ty*.13)*12+Math.cos(tx*.07-ty*.31)*7;
+  const facet=((tx*7+ty*11+tx*ty*3)%7-3)*3.5;
+  const seam=ix===0||iy===0?-14:0;
+  const glint=ix===1&&iy===1&&(tx*13+ty*7)%19===0?24:0;
+  const light=178+sheen+facet+seam+glint;
+  return [Math.round(clamp(light-5,0,255)),Math.round(clamp(light+8,0,255)),Math.round(clamp(light+14,0,255))];
+}
 const palette={
   'Street Stop':{shirt:[43,61,74],vest:[233,110,25],shorts:[53,58,64],shoe:[148,92,49],trim:[221,226,213]},
   'Table Ace':{shirt:[236,216,179],vest:[202,48,43],shorts:[43,59,94],shoe:[226,206,174],trim:[195,48,40]},
   'Iron Survivor':{shirt:[220,180,123],vest:[64,69,56],shorts:[87,89,67],shoe:[117,79,49],trim:[126,117,89]},
   'Court Chord':{shirt:[37,141,137],vest:[245,157,66],shorts:[228,210,173],shoe:[157,90,44],trim:[117,94,57]},
+  'Disco Set':{shirt:[151,170,184],vest:[218,234,243],shorts:[151,170,184],shoe:[147,171,190],trim:[222,237,245]},
 } as const;
 /** One compositing pass over the exact original registered masks. Four
  * genuinely different garment treatments (vest panels, retro piping,
@@ -49,18 +62,20 @@ export function literalWardrobePixels(source:Uint8ClampedArray,mask:Uint8Clamped
   const shorts=slots.shorts&&slots.shorts!=='Pizza Maestro'?slots.shorts:undefined;
   const shoes=slots.shoes&&slots.shoes!=='Pizza Maestro'?slots.shoes:undefined;
   const count={jersey:0,shorts:0,shoes:0,ankle:0};
-  if(!jersey&&!shorts&&!shoes)return {pixels:out,count};
+  const registered=jersey==='Disco Set'||shorts==='Disco Set'?registeredFabric(baseId,w,h):undefined;
+  const applied=registered?new Uint8Array(w*h):undefined;
+  if(!jersey&&!shorts&&!shoes)return {pixels:out,count,applied};
   const isShort=(i:number)=>mask[i]===255&&mask[i+3]===255&&source[i+3]!>=180;
   const isShoe=(i:number)=>mask[i+3]===255&&(mask[i+1]===255||mask[i+2]===255)&&source[i+3]!>=180;
   const lower=bounds(w,h,isShort);
-  if(!lower)return {pixels:out,count};
+  if(!lower)return {pixels:out,count,applied};
   const legH=lower.bottom-lower.top+1,hemLimit=lower.top+legH*.12;
   const isCoat=(i:number)=>{
     const y=Math.floor(i/4/w),r=source[i]!,g=source[i+1]!,b=source[i+2]!;
     return y>=h*.12&&y<=hemLimit&&!isShort(i)&&source[i+3]!>=180&&g>r+6&&b>r+4&&g>35;
   };
   const cloth=bounds(w,h,isCoat),waist=bounds(w,h,i=>isShort(i)&&Math.floor(i/4/w)<=lower.top+legH*.22);
-  if(!cloth||!waist)return {pixels:out,count};
+  if(!cloth||!waist)return {pixels:out,count,applied};
   const waistW=Math.max(1,waist.right-waist.left+1),waistX=(waist.left+waist.right)/2,chestH=Math.max(1,lower.top-cloth.top);
   const collar=bounds(w,h,i=>isCoat(i)&&Math.floor(i/4/w)<=cloth.top+chestH*.22&&Math.abs((i/4)%w-waistX)<waistW*.72);
   const collarX=collar?(collar.left+collar.right)/2:waistX;
@@ -73,6 +88,15 @@ export function literalWardrobePixels(source:Uint8ClampedArray,mask:Uint8Clamped
   };
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const i=(y*w+x)*4;
+    if(registered&&applied){
+      const mark=registered[i/4];const fabric=mark===1?'jersey':mark===2?'shorts':undefined;
+      if(fabric&&(fabric==='jersey'?jersey:shorts)==='Disco Set'&&source[i+3]!>=120){
+        // Removable costume fabric layered over registered limb geometry.
+        // Existing underlying original image stays unchanged.
+        colour(out,i,mirrorTile(x,y,Math.max(3,Math.round(waistW*.075))),clamp(.72+luma(source,i)/420,.76,1.06));
+        applied[i/4]=1;count[fabric]++;continue;
+      }
+    }
     if(jersey&&isCoat(i)){
       count.jersey++;
       const p=palette[jersey], yr=(y-cloth.top)/chestH, xr=(x-centre(y))/waistW, a=Math.abs(xr),gain=clamp(.69+luma(source,i)/220,.7,1.17);
@@ -94,6 +118,8 @@ export function literalWardrobePixels(source:Uint8ClampedArray,mask:Uint8Clamped
           if(view!=='rear'&&(a<.045||a>.16&&a<.35&&(Math.abs(yr-.47)<.025||Math.abs(yr-.75)<.025)))rgb=p.trim;
           if(a>.43||yr>.91)rgb=[48,53,45];
         }
+      } else if(jersey==='Disco Set'){
+        rgb=mirrorTile(x,y,Math.max(3,Math.round(waistW*.075)));
       } else {
         // Small Hawaiian blossom clusters on teal, not arbitrary static noise.
         const cell=Math.max(6,Math.floor(waistW*.31)), fx=(x+Math.floor(y/cell)*4)%cell-cell/2,fy=y%cell-cell/2;
@@ -113,7 +139,8 @@ export function literalWardrobePixels(source:Uint8ClampedArray,mask:Uint8Clamped
       }else if(shorts==='Street Stop'||shorts==='Iron Survivor'){
         if(yr>.30&&yr<.77&&a>.25&&a<.48)rgb=yr<.38||yr>.70?p.trim:[p.shorts[0]+10,p.shorts[1]+10,p.shorts[2]+8];
         if(yr<.11||yr>.94)rgb=p.trim;
-      }else if(yr<.12||yr>.91||a>.47)rgb=p.trim;
+      }else if(shorts==='Disco Set')rgb=mirrorTile(x,y,Math.max(3,Math.round(waistW*.075)));
+      else if(yr<.12||yr>.91||a>.47)rgb=p.trim;
       colour(out,i,rgb,gain);
     }
     if(shoes&&isShoe(i)){
@@ -121,6 +148,7 @@ export function literalWardrobePixels(source:Uint8ClampedArray,mask:Uint8Clamped
       const p=palette[shoes];let rgb:Rgb=p.shoe;
       if(shoes==='Table Ace'&&mask[i+2]===255)rgb=p.trim;
       else if(boots&&mask[i+2]===255)rgb=shoes==='Street Stop'?[74,56,40]:[67,55,41]; // boot sole is leather, not reflective vest trim
+      else if(shoes==='Disco Set')rgb=mirrorTile(x,y,Math.max(3,Math.round(waistW*.065)));
       else if(shoes==='Court Chord'&&((x+y)%5===0||(x-y)%5===0))rgb=[205,146,82];
       colour(out,i,rgb,clamp(.64+luma(source,i)/270,.66,1.12));
     } else if(boots&&source[i+3]!>=200&&y>h*.74&&source[i]!>145&&source[i+1]!>145&&source[i+2]!>135&&Math.max(source[i]!,source[i+1]!,source[i+2]!)-Math.min(source[i]!,source[i+1]!,source[i+2]!)<60&&nearShoe(x,y)){
@@ -128,7 +156,7 @@ export function literalWardrobePixels(source:Uint8ClampedArray,mask:Uint8Clamped
       count.ankle++;colour(out,i,palette[shoes!].shoe,.92);
     }
   }
-  return {pixels:out,count};
+  return {pixels:out,count,applied};
 }
 export function dressLiteralWardrobe(sprite:ProcessedSprite,id:string,atlas:HTMLImageElement,slots:LiteralGarmentSlots,original:ProcessedSprite,baseId:string):ProcessedSprite{
   const rect=wornMaskRect(id);if(!rect)return sprite;const [x,y,w,h]=rect;
@@ -141,5 +169,6 @@ export function dressLiteralWardrobe(sprite:ProcessedSprite,id:string,atlas:HTML
   const result=literalWardrobePixels(source.data,mask.data,w,h,baseId,slots,painted.data);
   for(const slot of garmentNames)if(slots[slot]&&slots[slot]!=='Pizza Maestro'&&!result.count[slot])throw Error('Missing literal garment '+id+' '+slot);
   painted.data.set(result.pixels);ctx.putImageData(painted,0,0);
+  if(result.applied)rememberFabric(canvas,result.applied);
   return {...sprite,canvas};
 }

@@ -19,7 +19,7 @@ import { serviceMarkerStrokes } from './readyServiceMarker';
 import { resolveVenueAtmosphere, serviceBoxCorners, type CourtVenueSpec } from './venueAtmosphere';
 import { renderVisualWorldCourtSurround } from '../visualWorld/courtVenueSurrounds';
 import { unifiedAlphaVisualWorldEnabled } from '../visualWorld/visualWorldAssets';
-import { castBankFromPack, castNameplateAccent, compactHeroNameplate, getCastTintedSprite, heroKitTint, resolveCastVisualProfile, resolveGeneratedCastVisualProfile, type CastVisualProfile } from './castIdentity';
+import { castBankFromPack, castNameplateAccent, courtActorLabel, getCastTintedSprite, heroKitTint, resolveCastVisualProfile, resolveGeneratedCastVisualProfile, type CastVisualProfile } from './castIdentity';
 import { careerWorldPage } from '../careerWorld/flag';
 import { withCourtLook } from './courtLook';
 import { courtFingers, courtHeroSprite } from '../heroLook/courtHero';
@@ -2863,17 +2863,13 @@ export class PadelMatchRenderer {
   ): void {
     const isHero = actor.isHero;
     const fontSize = Math.max(8.5, Math.round((isHero ? 10.5 : 9.2) * (0.74 + 0.28 * foot.scale)));
-    const youTag = locale === 'ru' ? 'ВЫ' : 'YOU';
     const serverDotW = isServer ? 8 : 0;
     const shapeMarkerW = (highContrastCourt || compact) && !isHero ? 9 : 0;
 
     ctx.save();
     ctx.font = `700 ${fontSize}px system-ui, -apple-system, sans-serif`;
     const name = compact ? actor.displayName.trim().split(/\s+/u)[0] || actor.displayName : actor.displayName;
-    const label = pairRole ? nearPairRoleLabel(name,Boolean(isHero),pairRole,locale) : isHero
-      ? actor.customizedHeroName ? compactHeroNameplate(name, youTag, stage.width * .36, text => ctx.measureText(text).width)
-        : `${name} · ${youTag}`
-      : name;
+    const label = pairRole ? nearPairRoleLabel(name,Boolean(isHero),pairRole,locale) : courtActorLabel(name,Boolean(isHero),locale);
     const textW = ctx.measureText(label).width;
     const padX = isHero ? (compact ? 5.5 : 6.5) : (compact ? 4 : 5);
     const energyPx = energy === undefined ? 0 : compact ? COMPACT_ENERGY_PX : ENERGY_PX;

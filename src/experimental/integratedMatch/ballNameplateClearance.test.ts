@@ -122,7 +122,7 @@ it('draws the same name and ball position, then restores the label once the ball
       const marked = render({ ...frame, actors: doubles, lastHitterId: id }, true, 0.02 + i / 60, reduced);
       expect(marked.text).toEqual(neutral.text);
       expect(marked.translations).toEqual(neutral.translations);
-      expect(marked.highlighted).toEqual([id === 'alex' ? 'alex · YOU' : id]);
+      expect(marked.highlighted).toEqual([id === 'alex' ? 'YOU' : id]);
     }
   }
   const ordinary: MatchRenderFrame = { ...frame, ordinaryContactReadability: true };

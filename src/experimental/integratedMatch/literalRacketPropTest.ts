@@ -73,6 +73,9 @@ export function literalPropColor(kind:LiteralPropConcept,role:RacketShapeRole,u:
       if(q<.27)return rgba(grip);
       return ax<.027?steel:dark;
     }
+    // Two metal mounting tabs on the lower straight edge, keeping the slab and
+    // short handle within the original role envelope.
+    if(ax>=.12&&ax<=.23&&y>=.43&&y<=.60)return y<.49?dark:steel;
     if(ax>.32||y<.48||y>1.33)return undefined;
     // Glass slab has straight edges and corners, not a rounded racket face.
     if(ax>.293||y<.507||y>1.303)return [117,223,240,255];
