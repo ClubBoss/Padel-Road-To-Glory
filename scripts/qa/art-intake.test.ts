@@ -50,6 +50,15 @@ describe('approved model/path intake', () => {
     expect(order.find(e => e.id === 'r:racket:common:drive')).toBeUndefined();
     expect(validateManifest(manifest())).toHaveLength(87);
   });
+  it('accepts the actual eleven-column CSV without relaxing canonical checks', () => {
+    const raw = manifest().replace(/^index,/, '').replace(/^\d+,/gm, '');
+    expect(validateManifest(raw)).toEqual(validateManifest(manifest()));
+    expect(() => validateManifest(raw.replace(order[1].id, order[0].id))).toThrow(/Duplicate model/);
+    expect(() => validateManifest(raw.replace(order[0].path, '../art.webp'))).toThrow(/Noncanonical/);
+    expect(() => validateManifest(raw.replace('P1,gear-ultra-a,1,', 'P1,gear-ultra-a,2,'))).toThrow(/Wrong sheet/);
+    expect(() => validateManifest(raw.replace('P1,gear-ultra-a,1,', '0,P1,gear-ultra-a,1,'))).toThrow(/column count/);
+    expect(() => validateManifest(raw.replace(/^priority,/, 'wrong,'))).toThrow(/header/);
+  });
   it('handles the quoted CSV fields and refuses malformed CSV', () => {
     expect(csvRows('a,"b,c","d""e"\r\nx,y,z')).toEqual([['a','b,c','d"e'],['x','y','z']]);
     expect(() => csvRows('a,"b')).toThrow(/Unclosed/);
