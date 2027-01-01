@@ -130,7 +130,7 @@ export function validRating(raw: unknown, evidence: RatingEvidence): raw is Rati
     const seq = entry.seq, kind = entry.kind as RatedKind;
     if (seq < from) return false;
     if (match) {
-      if (seq <= lastMatch || seq > evidence.matchSeq || !text(entry.matchId) || typeof entry.won !== 'boolean' ||
+      if (seq <= lastMatch || seq > evidence.matchSeq || !text(entry.matchId) || entry.matchId.startsWith('quick:') || typeof entry.won !== 'boolean' ||
           evidence.earnedSets[seq - 1] !== entry.matchId || evidence.wins !== undefined && (evidence.wins[seq - 1] === '1') !== entry.won) return false;
       recorded.add(seq);
       lastMatch = seq;
