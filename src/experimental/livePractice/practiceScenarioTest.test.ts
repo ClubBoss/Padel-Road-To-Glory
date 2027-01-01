@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { alphaAcademyEnabled } from './practiceScenarioGate';
 import { scenarioGoal, nextScenarioLevel, scenarioTestEnabled, inScenarioTarget, readAutoGlassDemo, readScenarioAttempt } from './practiceScenarioTest';
 import { DEFAULT_SEED, RACKET_COORDINATION_V1, PracticePoint, type PracticeEvent } from './simulation';
 import { shotDrillSetup } from './shotDrillSetup';
@@ -19,6 +20,19 @@ const result = { winner: 'far', reason: 'second_bounce' } as const;
 const attempt = (scenario: PracticePoint['scenario'], events: readonly PracticeEvent[]): Attempt => ({
   scenario, seed: DEFAULT_SEED, racketVersion: RACKET_COORDINATION_V1, receiver: 'near', serve: undefined,
   result, events: [...events, { kind: 'point', tick: 30, ...result }],
+});
+
+describe('Unified Alpha Academy admission', () => {
+  it('requires the exact real loopback release address, eligible practice and actual Alpha ledger', () => {
+    const host = (name: string, path = '/?unifiedAlphaTest=1&lang=en') => ['http:', '', name + path].join('/');
+    const url = host('127.0.0.1:5173');
+    expect(alphaAcademyEnabled(url, false, true, true)).toBe(true);
+    expect(alphaAcademyEnabled(host('[::1]'), false,true,true)).toBe(true);
+    expect(alphaAcademyEnabled(url, true, true, true)).toBe(false);
+    expect(alphaAcademyEnabled(url, false, false, true)).toBe(false);
+    expect(alphaAcademyEnabled(url, false, true, false)).toBe(false);
+    for (const unsafe of [host('example.com'), host('localhost.example.com'),host('localhost','/other?unifiedAlphaTest=1'),host('localhost','/?unifiedAlphaTest=1&unifiedAlphaTest=1'),host('localhost','/?unifiedAlphaTest=1&practiceScenariosTest=1'),host('localhost','/?unifiedAlphaTest=1&ratingTest=1'),host('localhost','/?unifiedAlphaTest=invalid'),host('localhost','/?lang=en')]) expect(alphaAcademyEnabled(unsafe,false,true,true)).toBe(false);
+  });
 });
 
 // Synthetic event fixtures only, not actual reachability proof.

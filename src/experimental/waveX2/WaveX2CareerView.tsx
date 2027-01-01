@@ -1,6 +1,9 @@
+import { RoundAcademy, useAcademySession } from '../careerWorld/AlphaAcademy';
+import { alphaAcademyEnabled } from '../livePractice/practiceScenarioGate';
+import { ALPHA_RATING_PROFILE } from '../liveSettlement/ratingLedger';
 import {SkillWebPanel} from '../skillWeb/SkillWebPanel';
 import { manualMergeProgress, visibleManualMergeCount } from '../bplus/manualMerge';
-import { RatingStakes } from '../careerWorld/ratingView';
+import { RatingStakes, useRating } from '../careerWorld/ratingView';
 import { onRoad, RoadRound, roadStep, RoadTicket, useRoad } from '../careerWorld/roadView';
 import { alphaRoad, RoadDoor, RoundBack, RoundCard, StallHelp, waitingRound } from '../careerWorld/AlphaGuide';
 import type { Help } from '../careerWorld/alphaHelp';
@@ -975,6 +978,9 @@ export function WaveX2CareerView({
   };
   const rankedWorldContext=useLongTerm();
   const road=useRoad();
+  const alphaEnrolled = useRating()?.ledger.profile === ALPHA_RATING_PROFILE;
+  const academySession = useAcademySession(state.athlete.createdAtMs);
+  const alphaAcademy = alphaAcademyEnabled(typeof location==='undefined'?undefined:location.href,import.meta.env.DEV,!ru,alphaEnrolled);
   const rankedActive=rankedCompetition?.view.active, cupActive=rankedCup?.view.active;
   const competitionActive=rankedActive||cupActive;
   // Home speaks about the pair that Play opens: inside a League or cup event that is the event's next pair.
@@ -3773,10 +3779,10 @@ export function WaveX2CareerView({
         </>}
         {(tab === 'matchday' && !openArena && !matchdayQualification || tab === 'career') && readyCard}
         {tab === 'matchday' && <><RoadRound mark={state.draft?.roadGameV1}/><RatingStakes/></>}
-        {tab === 'matchday' && !competitionActive && roundFirst && <RoundCard plan={plan} onPlan={setPlan} onOrdinary={() => setOrdinaryInstead(true)} />}
+        {tab === 'matchday' && !competitionActive && roundFirst && <><RoundCard plan={plan} onPlan={setPlan} onOrdinary={() => setOrdinaryInstead(true)} />{alphaAcademy && sectionOpen('practice') && !state.draft && <RoundAcademy career={state.athlete.createdAtMs} session={academySession} disabled={worldBlocked || pendingPlay} onLook={() => noteSection('practice')} />}</>}
         {tab === 'career' && <RoundCard plan={plan} onPlan={setPlan} />}
         {tab === 'matchday' && !competitionActive && !roundFirst && (
-          <WaveX2Matchday titlePlanAdvice={matchTitlePlan} titleQualification={matchdayQualification} practiceOpen={!incremental?.inc.world || sectionOpen('practice')} onPracticeLook={() => noteSection('practice')} skillPoints={matchSkillPoints} friendly={friendlyPairs.length && convergence ? { pairs: friendlyPairs, start: (pair, opener, keyboard) => {
+          <WaveX2Matchday academySession={alphaAcademy ? academySession : undefined} titlePlanAdvice={matchTitlePlan} titleQualification={matchdayQualification} practiceOpen={!incremental?.inc.world || sectionOpen('practice')} onPracticeLook={() => noteSection('practice')} skillPoints={matchSkillPoints} friendly={friendlyPairs.length && convergence ? { pairs: friendlyPairs, start: (pair, opener, keyboard) => {
               if (quickBusy.current || matchdayKitWrite.current || worldBlocked || clubExhibition) return;
               const loaded = quickMatchSetup(state, convergence.rpg, pair, plan, courtSideEnabled ? courtSide : undefined, crypto.randomUUID());
               if (loaded) setClubExhibition({ loaded, plan, rivalChoices: false, career: state.athlete.createdAtMs, seq: state.matchSeq, opener, keyboard });
