@@ -106,9 +106,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.23.5'
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: '1.4.5'
+      # Official npm distribution includes the pinned platform binary; the
+      # generic setup action requires unzip, which this image does not ship.
+      - name: Install exact Bun binary without apt or unzip
+        run: |
+          npm install --prefix "$RUNNER_TEMP/padel-bun" --no-save --no-package-lock bun@1.4.5
+          test "$("$RUNNER_TEMP/padel-bun/node_modules/.bin/bun" --version)" = 1.4.5
+          echo "$RUNNER_TEMP/padel-bun/node_modules/.bin" >> "$GITHUB_PATH"
       - run: bun install --frozen-lockfile
       - run: bun run build:release
       - name: Use exact preinstalled browser tooling (no apt or browser downloads)
