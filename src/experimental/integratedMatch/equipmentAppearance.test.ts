@@ -50,3 +50,23 @@ it('appearance palette preserves alpha and pixels outside the known mask',()=>{
  const layer=pixels.slice();recolorAppearanceLayer(layer,item);expect(layer.slice(8)).toEqual(pixels.slice(8));
  expect(layer.filter((_,i)=>i%4===3)).toEqual(pixels.filter((_,i)=>i%4===3));
 });
+
+it('uses the actual historically recorded V7 item IDs for replay, with unchanged certified rally terminal facts',async()=>{
+ const {readFileSync}=await import('node:fs'),{gunzipSync}=await import('node:zlib'),{createHash}=await import('node:crypto');
+ const {recordedKit}=await import('../matchHighlights/paintRally');
+ const {recordedHighlights}=await import('../matchHighlights/recordedHighlights');
+ const {observeRecordedRally}=await import('../liveSettlement/record');
+ const dir='scripts/qa/fixtures/v7-signed-careers',manifest=JSON.parse(readFileSync(dir+'/manifest.json','utf8'));
+ for(const file of ['0-12.json','1-90.json']){
+  const raw=gunzipSync(readFileSync(dir+'/'+file+'.gz'));
+  expect(createHash('sha256').update(raw).digest('hex')).toBe(manifest.fixtures.find((f:{file:string})=>f.file===file).sha256);
+  const row=JSON.parse(raw.toString()),history=JSON.parse(JSON.parse(row.payload).payload);
+  const record=history.result.record as import('../liveSettlement/record').LiveMatchRecord;
+  const before=JSON.stringify(record),kit=recordedKit(record),recipes=equipmentAppearance(kit);
+  expect(Object.values(recipes).map(a=>a!.id).sort()).toEqual(record.setup.unifiedKitV1!.map(x=>x.id).sort());
+  const clip=recordedHighlights(record)[0]!;expect(clip).toBeDefined();
+  const terminal=observeRecordedRally(record.kernelVersion,clip.input,()=>{});
+  expect(terminal?.tick).toBe(clip.end);expect(terminal?.result?.winner).toBe(clip.winner);
+  expect(JSON.stringify(record)).toBe(before);
+ }
+});
