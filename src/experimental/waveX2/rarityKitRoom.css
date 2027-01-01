@@ -60,9 +60,6 @@
  .rk-room{gap:5px;padding-block:4px}.rk-card{height:102px}.rk-card img{height:calc(100% - 39px)}
 }
 
-.rk-card[data-owned=false] img{opacity:.72}
-.rk-card[data-owned=false]::after{content:"Not owned";position:absolute;bottom:22px;left:5px;font-size:9px;font-weight:750;color:#e9efeb;background:#10232bd9;padding:1px 3px;border-radius:3px}
-
 /* Only the approved v3 isolated profile presents a favorite. */
 .rk-favorite-row{display:flex;gap:5px;min-width:0;align-items:center}
 .rk-room .rk-favorite{flex:1;display:flex;align-items:center;text-align:left;min-width:0;gap:7px;padding:4px 8px;border-color:#577b72;background:linear-gradient(100deg,#1e3b36,#172d33);min-height:44px}
@@ -223,3 +220,13 @@
 .rk-court { display: grid; gap: 3px; padding: 8px 10px; border: 1px solid #34464b; border-radius: 10px; }
 .rk-court > small { font-size: 11.5px; font-weight: 700; color: #9fb0b0; }
 .rk-court .cn-court-shifts:empty { display: none; }
+
+/* Catalogue previews remain inspectable: ownership is an explicit footer, not a mask over the art. */
+.rk-card[data-owned=false] img{opacity:.72}
+.rk-room>.rk-grid[data-browse=true]>.rk-card{height:132px}
+.rk-room>.rk-grid[data-browse=true]>.rk-card img{inset:23px 4px 33px;width:calc(100% - 8px);height:calc(100% - 56px);opacity:1}
+.rk-room>.rk-grid[data-browse=true]>.rk-card small{min-height:30px;display:grid;align-content:center;gap:1px;padding:2px;font-size:11px;line-height:12px}
+.rk-card-ownership{font-size:10px;line-height:11px;color:#b8cdce;font-weight:600}
+.rk-room>.rk-grid[data-browse=true]>.rk-card em{bottom:34px}
+.rk-room>.rk-grid[data-browse=true]>.rk-card[data-rarity=ultra] img{filter:brightness(1.13) drop-shadow(0 2px 2px #0c1d23b0)}
+@media(max-width:379px){.rk-room>.rk-grid[data-browse=true]>.rk-card{height:119px}.rk-room>.rk-grid[data-browse=true]>.rk-card img{inset:21px 4px 31px;height:calc(100% - 52px)}}
