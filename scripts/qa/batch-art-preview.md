@@ -1,0 +1,22 @@
+# Equipment artwork: batch QA (not per-card browser work)
+
+One canonical item model uses one artwork by default: 108 model IDs × five upgrade levels = 540 game states, not 540 unique images or mandatory browser captures. Art level, rarity frame, and equipment stats remain separate. Existing art or approved hashes are not silently replaced.
+
+1. Preserve original sheet and source SHA256, cell bounds and explicit canonical item IDs. Prefer genuine RGBA; never color-key white details. Do not invent a replacement when a supplied cell fails.
+2. Prepare a **private working manifest outside the repository**, using [the example](batch-art-preview.example.json). Source paths are relative to the manifest. `cell` is 1-based row-major; a standalone normalized 256px WebP uses cols=rows=cell=1 (default). Omitted `levels` means I–V share one image; if the owner orders different art per level, use disjoint level lists for that model. `family` groups optional progression comparisons; use lowercase slug. The same sheet cell cannot appear in multiple entries. Expected source / derivative SHA256 optional (supply approved originals and derivatives whenever available); `expected_renderer_sha256` optionally pins known renderer path hashes from a previous report. The referenced example images are **not** distributed in the repository.
+3. Use installed project dependencies (tsx) plus Python 3.10+ and Pillow (same dependency as the existing cutter). No new package dependency. Run:
+
+```sh
+python3 scripts/qa/batch-art-preview.py --manifest /private/map.json --out /private/art-qa-cache
+python3 -m unittest discover -s scripts/qa -p 'test_batch_art_preview.py'
+```
+
+The first command does not edit the game or accepted files; the output **must be outside the checkout**. Each genuine RGBA sheet is cut with existing cell/fit/save functions. Standalone normalized WebPs are copied byte-for-byte and checked. Canonical model IDs come from the game itself. The tool verifies SHA256, level coverage, duplicate IDs/level pairs / cells / bytes, exact dimensions, real alpha, source clipping, transparent output margins and byte limit. Outputs: cached candidate WebPs, report JSON and up to 18-item contact sheets grouped by family and rarity, showing 64px dark card and 96px court-contrast diagnostic samples. These are **not native screenshots**. `FAIL` and nonzero exit mean invalid declared input or structural result; do not register that batch. `READY_FOR_VISUAL_REVIEW` means structural pass only. A missing declared file fails; use the existing intake manifest checker for the 87-file partially delivered order.
+
+Review every new contact sheet for actual role, identity, alpha halo/interior holes, consistent shape, readable contrast and visual progression. A file that passes the hash/header check can still be artistically wrong. Keep rejects and reasons. No AI call per cell; no native browser launch per artwork.
+
+The output cache uses actual source hash + exact model/cell/level group + helper / cutter / renderer hashes, thresholds and Pillow version. Cache receipt verifies bytes on reuse. Contact keys include labels, level grouping, status and derivative hashes; changes invalidate relevant outputs, not every game state. Reuse an unchanged batch cache directory. Measured this tooling version against the five genuine normalized Flow source cells (25 level states): 8.985s cold / 0.337s warm (5/5 cache hits, identical expected hashes, no structural failures). No 108-asset timing claim.
+
+4. After contact review, use a **single representative** genuine signed disposable career to check any changed slot/rendering mechanism/palette family at 320/390. Reuse prior renderer/hash-matched evidence. Do not re-run the same court for every color or level. Confirm exact model ownership/equip, correct card/rarity, preserved masks/skin/rig and match/save/reward authority. A catalog icon does not imply exact clothing geometry/stripes on court; report limitations. Existing Street Common trial covered one whole six-slot kit in actual no-score Practice. Do not claim physical-device or human enjoyment proof.
+5. Only independently accepted artwork and approved runtime mapping may enter the canonical registry in a separate delivery. No publication, FINAL status, score inflation or production change through this tool. For official Jan 1 87-file order and Home strips, retain existing [art-intake.md](art-intake.md) header/manifest gate.
+
