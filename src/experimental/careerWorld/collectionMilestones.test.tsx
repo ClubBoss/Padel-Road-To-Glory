@@ -74,4 +74,15 @@ describe('collection recognition-only test',()=>{
       expect(renderToStaticMarkup(<CollectionMilestones archive={{...initial,rarityPoolV1:6}}/>)).toBe('');
     }finally{vi.unstubAllGlobals();}
   });
+  it('the Unified Alpha TEST shows it without the local hash, and pays nothing more for it',()=>{
+    try{
+      vi.stubGlobal('window',{location:{href:http+'127.0.0.1:3000/?unifiedAlphaTest=1&lang=en'}});
+      for(const [search,shown] of [['?unifiedAlphaTest=1&lang=en',true],['?unifiedAlphaTest=invalid&lang=en',false],['?lang=en',false]] as const){
+        vi.stubGlobal('location',{search});
+        const html=renderToStaticMarkup(<CollectionMilestones archive={known}/>);
+        expect(html.includes('cw-collection-milestones'),search).toBe(shown);
+        if(shown)expect(html).toContain('No bonus rewards.');
+      }
+    }finally{vi.unstubAllGlobals();}
+  });
 });

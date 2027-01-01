@@ -2,6 +2,7 @@ import { Medal } from 'lucide-react';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { WorldBlock } from './model';
 import { masteryTotal, sportMasteryEnrolled, type MasteryKind } from './sportMastery';
+import { alphaTest } from './alphaTest';
 import { isLocalMasteryCollectionUrl, masteryCollection, MASTERY_BADGE_TIERS } from './sportMasteryCollection';
 import './sportMastery.css';
 const NAMES:Record<MasteryKind,string>={glass:'Glass',lob:'Lob',winner:'Winner'};
@@ -34,7 +35,7 @@ export function MasteryTrack({state,world}:{state:DeltaState;world:WorldBlock}) 
   if(!sportMasteryEnrolled(state))return null;
   const total=world.sportMasteryV1?masteryTotal(world.sportMasteryV1):0;
   const current=total%10, next=total-current+10;
-  const collection=typeof window!=='undefined'&&isLocalMasteryCollectionUrl(window.location.href);
+  const collection=typeof window!=='undefined'&&(alphaTest()||isLocalMasteryCollectionUrl(window.location.href));
   return <section className="cw-mastery-track" data-testid="cw-mastery-track" aria-label="Court mastery, recognition only">
     <Medal size={24} aria-hidden="true"/><div>
       <header><strong>Court mastery</strong><b>{total} marks</b></header>

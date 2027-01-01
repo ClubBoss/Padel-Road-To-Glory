@@ -1,7 +1,7 @@
 /** What the screens show of the unified rating TEST. Nothing here renders in any other career. */
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { CrownMove, EndedRun } from '../liveSettlement/ratedSave';
-import { ratingAfter, type RatingV1 } from '../liveSettlement/ratingLedger';
+import { ledgerStep, type RatingV1 } from '../liveSettlement/ratingLedger';
 import './ratingView.css';
 
 export type RatingView = Readonly<{
@@ -54,8 +54,8 @@ export function ForfeitConfirm({ ledger, ends, title, crown, onKeep, onForfeit }
   const [busy, setBusy] = useState(false);
   const open = ledger.open;
   if (!open) return null;
-  const after = ratingAfter(ledger.rating, false);
-  const run = ends ? ` Your ${ends.toLowerCase()} ends.` : '';
+  const after = ledgerStep(ledger, 'forfeit', open.foe);
+  const run = ends ? ` Your ${ends === 'Open' || ends === 'Championship' ? ends : ends.toLowerCase()} ends.` : '';
   return <Dialog label="rt-forfeit-title" onClose={onKeep}>
     <h2 id="rt-forfeit-title">Forfeit this match?</h2>
     <p data-testid="rating-forfeit-cost">Against {open.rival}. {after.change ? <>Rating {signed(after.change)}: <span className="rt-move">{ledger.rating} → {after.rating}</span>.</> : `Rating stays ${after.rating}.`}{title && <> Title progress: <span className="rt-move">{title.from} → {title.to}</span>.</>}{run}</p>

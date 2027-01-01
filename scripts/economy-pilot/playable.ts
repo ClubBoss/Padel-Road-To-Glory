@@ -4,7 +4,7 @@
  * Unlike the offline shadow, actual purchased trainers, gear and redeemed PP
  * feed back into the next matched-policy sporting encounter.
  */
-import { integerPoolPointsV7,rawKitPointsV7 } from '../../src/experimental/bplus/integerRarityPoolV7';
+import { integerPoolPointsV7,rawKitPointsBalance,rawKitPointsV7 } from '../../src/experimental/bplus/integerRarityPoolV7';
 import { kitItems,kitPoints } from '../../src/experimental/bplus/kitPoints';
 import { clubReadiness,gearStrength } from '../../src/experimental/livingHome/demands';
 import { dailyDay } from '../../src/experimental/careerWorld/daily';
@@ -52,7 +52,9 @@ export const careerOptions={...(process.env.REVIEW_PAGE_OPTIONS?{crownSeries:tru
 const UNIFIED_WORLD={unifiedPremiumTestV1:1,unifiedCareerWorldV1:1,club4ChangeoverV1:1,racketRolesV1:1,rarityOverlapV1:1,worldDrawV1:1,regionalRotationV1:1,manualServiceCareer:6} as const;
 /** false = ordinary, true = Premium Economy pilot, 'challenger' = conservative challenger profile. */
 export type Profile=EconomyProfile;
-export const newGame=(authority:MemoryAuthority,pilot:Profile,duplicateFocus=false,cashCommission=false,upgradeTarget:0|1|2=0,premiumB=false,reputation=false,world=false,unified=false,living=false,season=false,rivalIdentity=false,adoptRivalIdentity=false,adoptLiving=false,v7=false,/** Isolated TEST marks, such as the rating and road TESTs. */marks:Readonly<Record<string,1>>={})=>new CandidateCareer(authority,true,true,unified?(v7?incExtension('phase2-200',2,pilot,true,true,true,false,true,false,true,false,true,true):incExtension('phase2-200',2,pilot,true,true,true,living,false,false,false,rivalIdentity,adoptRivalIdentity,adoptLiving)):incExtension('phase2-200',2,pilot,reputation,world),true,false,{...careerOptions,economyPilot:Boolean(pilot),economyChallenger:pilot==='challenger',incremental3:pilot==='rpg3',duplicateFocus,cashCommission,...(upgradeTarget?{upgradeTarget}:{}),...(premiumB?{a633Career:2 as const,clubRevisit:true,premiumJourney:3 as const,controlJourney:true,visionLongTerm:7 as const,rankedRosterPolicy:2 as const,partnerGrowthV1:1 as const}:{}),...(unified?UNIFIED_WORLD:{}),...(season?{clubSeasonV1:1 as const}:{}),...(v7?{rarityPoolFreshV1:1 as const,taskRewardsFreshV1:1 as const}:{}),...marks});
+/** The outcomes an isolated TEST adds to a fresh career. */
+export type TestMarks=NonNullable<ConstructorParameters<typeof CandidateCareer>[6]>;
+export const newGame=(authority:MemoryAuthority,pilot:Profile,duplicateFocus=false,cashCommission=false,upgradeTarget:0|1|2=0,premiumB=false,reputation=false,world=false,unified=false,living=false,season=false,rivalIdentity=false,adoptRivalIdentity=false,adoptLiving=false,v7=false,/** Isolated TEST marks, such as the rating and road TESTs. */marks:TestMarks={})=>new CandidateCareer(authority,true,true,unified?(v7?incExtension('phase2-200',2,pilot,true,true,true,false,true,false,true,false,true,true):incExtension('phase2-200',2,pilot,true,true,true,living,false,false,false,rivalIdentity,adoptRivalIdentity,adoptLiving)):incExtension('phase2-200',2,pilot,reputation,world),true,false,{...careerOptions,economyPilot:Boolean(pilot),economyChallenger:pilot==='challenger',incremental3:pilot==='rpg3',duplicateFocus,cashCommission,...(upgradeTarget?{upgradeTarget}:{}),...(premiumB?{a633Career:2 as const,clubRevisit:true,premiumJourney:3 as const,controlJourney:true,visionLongTerm:7 as const,rankedRosterPolicy:2 as const,partnerGrowthV1:1 as const}:{}),...(unified?UNIFIED_WORLD:{}),...(season?{clubSeasonV1:1 as const}:{}),...(v7?{...(marks.equipmentBalanceV1?{}:{rarityPoolFreshV1:1 as const}),taskRewardsFreshV1:1 as const}:{}),...marks});
 const AXES=['power','agility','control'] as const;
 const PLANS=['balanced','net_pressure','patient_defense'] as const;
 const total=(v:Record<string,number>)=>Object.values(v).reduce((a,b)=>a+b,0);
@@ -73,9 +75,9 @@ function trainWeakest(ext:ReturnType<typeof incExtension>,save:IncSave):IncSave{
  return ext.act(save,{op:'home-train',drill:HOME_DRILLS.find(d=>d.axes[0]===weakest&&d.axes.length===1)!.id}) as IncSave|null??save;
 }
 /** How a career of the road to the Crown TEST is played, and what is told about each of its sets. */
-export type PreCrownPlay=Readonly<{marks:Readonly<Record<string,1>>;
+export type PreCrownPlay=Readonly<{marks:TestMarks;
  /** The tactic for a pair of this style, chosen as a person does from the scouting: prepare, read, discard, prepare. */ plan?:(far:string)=>MatchPlan;
- /** Spends skill points and lessons between sets. */ perks:(rpg:RpgState,n:number)=>RpgState;
+ /** Spends skill points and lessons between sets. */ perks:(rpg:RpgState,n:number,save:IncSave)=>RpgState;
  enter:(save:IncSave)=>'open'|'title';
  note:(row:{n:number;mark:NonNullable<NonNullable<IncSave['delta']['draft']>['roadGameV1']>;won:boolean;plan:MatchPlan;setup:NonNullable<ReturnType<typeof preparedLiveSetup>>;save:IncSave})=>void}>;
 export type SnapshotCallback=(save:IncSave,n:number,authority:MemoryAuthority)=>Promise<void>|void;
@@ -106,7 +108,9 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
  let playedMark:NonNullable<IncSave['delta']['draft']>['roadGameV1'],playedPlan:MatchPlan='balanced';
  let save=(await game(new MemoryAuthority()).open(seed)).save as IncSave;
  if(life.start){const authority=new MemoryAuthority();await authority.adopt(CANDIDATE_SLOT,life.start);save=(await game(authority).open(seed)).save as IncSave;}
- if(v7){assert.equal(save.rarityPoolEnrolledV1,1);assert.equal(save.delta.archive?.rarityPoolV1,7);assert.equal(save.delta.livingEnrolledV1,1);assert.equal(save.delta.rivalIdentityEnrolledV1,1);assert.equal(save.inc?.world?.returnStreakEnrolledV1,1);assert(save.inc?.world?.weeklyActivityV1);if(!life.start)assert(save.delta.archive?.taskPPV1);}
+ /** The 108-model balance (equipment TEST and Unified Alpha) has its own item points. */
+ const balance=save.delta.archive?.equipmentBalanceV1===1;
+ if(v7){if(!balance)assert.equal(save.rarityPoolEnrolledV1,1);assert.equal(save.delta.archive?.rarityPoolV1,7);assert.equal(save.delta.livingEnrolledV1,1);assert.equal(save.delta.rivalIdentityEnrolledV1,1);assert.equal(save.inc?.world?.returnStreakEnrolledV1,1);assert(save.inc?.world?.weeklyActivityV1);if(!life.start)assert(save.delta.archive?.taskPPV1);}
  const first=save.delta.matchSeq+1;
  let dealCents=0,attemptsInTour=0,tourStarts=0,drills=0,maxBank=0,passiveCollected=0,eligibleRpgXp=life.start?pilotQualifiedXp(save.delta):0;
  const rows=[];
@@ -217,7 +221,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    let d=save.delta,rpg=save.rpg!;
    const axis=AXES[(n-1)%AXES.length]!;
    if(!entered)for(const a of [axis,...AXES.filter(x=>x!==axis)]) d=improveDeltaAxis(d,a);
-   if(preCrown)rpg=preCrown.perks(rpg,n);else if(!entered&&availableSp(rpg)>0)rpg=allocate(rpg,axis);
+   if(preCrown)rpg=preCrown.perks(rpg,n,{...save,delta:d});else if(!entered&&availableSp(rpg)>0)rpg=allocate(rpg,axis);
    if(d.tour?.active&&attemptsInTour>=16&&policy==='mixed'){d=cancelDeltaTour(d);attemptsInTour=0;}
    if((!life.road||life.tours&&!entered&&!roadEvent({...save,delta:d,rpg}))&&d.cleared===FRONTIERS.length&&deltaTourUnlocked(d)&&!d.tour?.active){
      const format=policy==='mixed'&&tourStarts%2===1?'mastery':'styles';
@@ -265,17 +269,18 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    if(!inside&&cases==='commission'){const id=commissionOptions(d)[0];if(id&&d.athlete.economy.cashCents>=2*commissionPrice(id))d=commissionArchiveModel(d,id,d.archive!.revision);}
    const copies=v7?claimedMasteryCopies(d.archive!):undefined;
    // Same declared gear policy as Claude: maximize raw 4-axis item budget; not a proxy for the actual smoothed 3-axis readiness gate.
-   const value=(id:Parameters<typeof archiveModel>[0])=>{if(v7){const points=integerPoolPointsV7(id,masteryLevel(copies!.get(id)??0));assert(points,'unknown V7 item');return Object.values(points).reduce((a,b)=>a+b,0);}return Object.values(archiveModel(id).bonus).reduce((a,b)=>a+b,0);};
+   const value=(id:Parameters<typeof archiveModel>[0])=>{if(v7){const points=integerPoolPointsV7(id,masteryLevel(copies!.get(id)??0),balance);assert(points,'unknown V7 item');return Object.values(points).reduce((a,b)=>a+b,0);}return Object.values(archiveModel(id).bonus).reduce((a,b)=>a+b,0);};
    if(!inside&&living?.gear!==false)for(const id of d.archive!.owned){const worn=d.archive!.equipped[archiveModel(id).slot];if((!preferred||archiveModel(id).slot!==archiveModel(preferred).slot)&&(!worn||value(id)>value(worn)))d=equipArchiveModel(d,id,d.archive!.revision);}
    if(!inside&&preferred)d=equipArchiveModel(d,preferred,d.archive!.revision);
    // A career that upgrades by hand: the player takes every level that is ready.
    if(!inside&&!d.draft&&d.archive!.manualMergeV1&&!life.hoard)for(const id of d.archive!.owned)for(let p=manualMergeProgress(d.archive!,id);p.ready;p=manualMergeProgress(d.archive!,id)){const next=claimManualMerge(d,id,p.level,d.archive!.revision);if(next===d)break;d=next;}
    save=ext.reconcile({...save,delta:d,rpg,...(life.court?{}:{result:{source:'canonical' as const}})}) as IncSave;
    assert.equal(save.rpg!.sets,n);
-   assert(earnedSp(rpg)<=11,'no new SP');
+   // The skill web spends one point per level under its own law, checked by every reload; the older talents stop at 11.
+   if(!rpg.skillWebV1)assert(earnedSp(rpg)<=11,'no new SP');
    if(pilot)assert.equal(pilotQualifiedXp(d),eligibleRpgXp);
    const worldBlock=save.inc!.world;
-   const v7Row=v7?(()=>{const kit=kitItems(d.archive!),raw=rawKitPointsV7(kit),actual=kitPoints(kit),list=d.cleared===FRONTIERS.length?pairList(d,worldBlock):undefined,previous=beforeLoop.delta.archive!,rival=playedSetup?.rivalName;
+   const v7Row=v7?(()=>{const kit=kitItems(d.archive!),raw=balance?rawKitPointsBalance(kit):rawKitPointsV7(kit),actual=kitPoints(kit),list=d.cleared===FRONTIERS.length?pairList(d,worldBlock):undefined,previous=beforeLoop.delta.archive!,rival=playedSetup?.rivalName;
      assert(playedSetup&&save.result?.source==='live');assert.equal(save.delta.archive?.rarityPoolV1,7);
      const freshRival=rival!==undefined&&!met.has(rival);if(rival)met.add(rival);
      return {pool:7 as const,taskPPEnrolled:Boolean(d.archive!.taskPPV1),taskPP:taskPPForSet(d,n),clock:d.clockMs,caseDay:d.archive!.dailyWinsV1?.day,dailyUsed:d.archive!.dailyWinsV1?.used,worldDay:worldBlock?.daily?.day,calendarDay:dailyDay(d.clockMs),livingEnrolled:d.livingEnrolledV1,rivalEnrolled:d.rivalIdentityEnrolledV1,streakEnrolled:worldBlock?.returnStreakEnrolledV1,weeklyEnrolled:Boolean(worldBlock?.weeklyActivityV1),

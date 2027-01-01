@@ -2,6 +2,7 @@
 import { roadForfeit, roadHolds } from '../longTerm/preCrownRoad';
 import { forfeitedCrown, type Crown } from '../careerWorld/crown';
 import type { WorldBlock } from '../careerWorld/model';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
 import { cancelRankedCup, rankedCupBinding } from '../longTerm/rankedCup';
 import { cancelRankedEvent, rankedEventBinding } from '../longTerm/rankedWorld';
@@ -12,7 +13,7 @@ import { checkpointScale } from './finishCareer';
 import { restoreCheckpoint } from './isolation';
 import { setupDigestOf } from './record';
 import { setupForHistoricalDigest } from './setupCompatibility';
-import { ratedKindOf, recordForfeit, validRating, withoutStart, type ForfeitedRun, type RatedEvent, type RatingEvidence, type RatingV1 } from './ratingLedger';
+import { foeStrength, ratedKindOf, recordForfeit, validRating, withoutStart, type ForfeitedRun, type RatedEvent, type RatingEvidence, type RatingV1 } from './ratingLedger';
 
 /** The part of the career world that a forfeit can touch. */
 const worldOf = (save: CandidateSave) => (save as { inc?: { world?: WorldBlock } }).inc?.world;
@@ -45,7 +46,7 @@ export function ratingEvidence(save: CandidateSave): RatingEvidence {
     matchSeq: delta.matchSeq,
     earnedSets: save.rpg?.earnedSets ?? [],
     wins: delta.archive?.economyPilotHistory?.wins,
-    prepared: draft ? { reservation: save.reservation, kind: ratedKindOf(draft), rival: draft.rivalName, event: ratedEvent(save),
+    prepared: draft ? { reservation: save.reservation, kind: ratedKindOf(draft), rival: draft.rivalName, foe: foeStrength(draft.rivalAxes), event: ratedEvent(save),
       setupIs: digest => {
         const setup = preparedLiveSetup(delta, save.rpg);
         return Boolean(setup && setupForHistoricalDigest(setup, CONVERGENCE_SCALE, digest));
@@ -54,6 +55,8 @@ export function ratingEvidence(save: CandidateSave): RatingEvidence {
     crownLost: Object.fromEntries(Object.entries(worldOf(save)?.crown?.met ?? {}).map(([id, row]) => [id, Number(row?.[1]) || 0])),
     arenas: DELTA_ARENA_EVENTS,
     formats: DELTA_TOUR_FORMATS,
+    ...(save.result?.source === 'live' && save.result.receipt.seq === delta.matchSeq
+      ? { lastFoe: { seq: delta.matchSeq, foe: foeStrength(save.result.record.setup.athletes[2]!.permanent) } } : {}),
     checkpoint: Boolean(save.interrupted),
   };
 }
@@ -71,21 +74,24 @@ export function startRatedSet(save: CandidateSave, reservation: number): Candida
   if (!ledger || ledger.open || !draft || save.reservation !== reservation || save.interrupted) return null;
   const setup = digestOfSet(save);
   return setup ? { ...save, ratingV1: { ...ledger, open: { reservation, seq: save.delta.matchSeq + 1, kind: ratedKindOf(draft), rival: draft.rivalName,
-    setup, event: ratedEvent(save) } } } : null;
+    setup, event: ratedEvent(save), ...(ledger.law ? { foe: foeStrength(draft.rivalAxes) } : {}) } } } : null;
 }
 
-export type EndedRun = 'Cup run' | 'League event' | 'Tour run';
+export type EndedRun = 'Cup run' | 'League event' | 'Tour run' | 'Open' | 'Championship';
 /** The tournament that a forfeit of the prepared set would end, if any. */
 export function forfeitEnds(save: CandidateSave): EndedRun | undefined {
   const draft = save.delta.draft;
-  return !draft ? undefined : draft.rankedCupEventV1 ? 'Cup run' : draft.rankedEventV1 ? 'League event'
+  return !draft ? undefined : draft.roadGameV1 ? draft.roadGameV1.kind === 'title' ? 'Championship' : 'Open' : draft.rankedCupEventV1 ? 'Cup run' : draft.rankedEventV1 ? 'League event'
     : tourRunRidesOn(save.delta, draft) ? 'Tour run' : undefined;
 }
 
-/** What a forfeit of the prepared set would do to the title meter. Undefined: it stays as it is. */
+/**
+ * What a forfeit of the prepared set would do to the title meter. Undefined: it stays as it is, or it is the road to the
+ * Crown, where the rating opens the Championship and the old meter opens nothing.
+ */
 export function forfeitMeter(save: CandidateSave): { from: number; to: number } | undefined {
   const draft = save.delta.draft, from = save.delta.clubRatingV1?.points, to = draft ? lostSetMeter(save.delta, draft)?.points : undefined;
-  return from === undefined || to === undefined || from === to ? undefined : { from, to };
+  return save.delta.roadV1 && save.delta.cleared < FRONTIERS.length || from === undefined || to === undefined || from === to ? undefined : { from, to };
 }
 
 export type CrownMove = Readonly<{ to: 'taken' | 'kept' | 'moved'; pair: string }>;
