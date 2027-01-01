@@ -16,7 +16,8 @@ import { winPrize } from '../w19/deltaEngine';
 import { callIntent, cupNeedsCourt, matchIntent } from '../waveX2/waveX2Model';
 import { FACE_ART } from './careerArt';
 import { CrownBand, CrownResult, CrownShelf } from './CrownCard';
-import { CALL_REST, callerOf, crownCall, crownOf, freshCrown, settleCrown, validCrown, type Crown } from './crown';
+import { CALL_REST, callerOf, crownCall, crownOf, freshCrown, settleCrown, validCrown, wasCall, type Crown } from './crown';
+import { listDue } from './ladder';
 import { groundOf } from './grounds';
 import { worldFace } from './paintedArt';
 import { validWorld, type SetFact, type WorldBlock } from './model';
@@ -98,6 +99,39 @@ describe('a call on the court', () => {
     expect(save.delta.cleared).toBe(LAST); expect(save.delta.titles).toBe(later.delta.titles);
   });
   it('reads a career from before the Crown was defended', () => { expect(later.inc!.world!.crown).toBeUndefined(); expect(crownOf(later.inc!.world)!.n).toBe(0); expect(validWorld(later.inc!.world!)).toBe(true); });
+});
+
+describe('a set of the list while the pair that holds the Crown is still on the way', () => {
+  const other = (crown: Crown): CallPairV1 => { const p = worldPairs(ID).find(p => p.id !== crown.holder!.id && !Object.hasOwn(crown.met, p.id))!; return { v: 1, id: p.id, name: p.name, style: p.style }; };
+  it('leaves the Crown where it is, won or lost, until the holder has arrived', () => {
+    const { crown, seq } = story('ll'), list = other(crown);
+    expect(crown.from).toBe(seq + CALL_REST);
+    for (let at = seq + 1; at <= crown.from; at++) for (const won of [true, false]) expect(settleCrown({ crown } as WorldBlock, fact(at, list, won), ID), `${at} ${won}`).toBe(crown);
+    const back = settleCrown({ crown } as WorldBlock, fact(crown.from + 1, crown.holder!, true), ID)!;
+    expect([back.n, back.holder, back.run]).toEqual([crown.n + 1, undefined, 1]);
+  });
+  it('is not told as a set for the Crown, even against the pair that has just lost it', () => {
+    const { crown, seq, met } = story('ll'), past = met.at(-1)!.pair;
+    expect(wasCall(crown, fact(seq, past, false))).toBe(true);
+    expect(wasCall(crown, fact(crown.from, past, false))).toBe(false);
+  });
+  it('is settled as an ordinary set of the list in a saved career', async () => {
+    const d = later.delta, id = String(d.athlete.createdAtMs), lose = (c: Crown, at: number) => settleCrown({ crown: c } as WorldBlock, fact(at, callerOf(id, c), false), id)!;
+    const crown = lose(lose(freshCrown(d.matchSeq - 2), d.matchSeq - 1), d.matchSeq), world = { ...later.inc!.world!, crown };
+    const save: IncSave = { ...later, inc: { ...later.inc!, world } }, call = crownCall(d, world)!, list = listDue(d, world)!;
+    expect([call.wait, call.taken]).toEqual([CALL_REST, true]);
+    const g = await game(save), ready = await g.writeSnapshot(await g.open(BASE_SEED), prepare(list.pair.name));
+    if (ready.status !== 'applied') throw new Error(ready.status);
+    const { delta, rpg, reservation } = ready.snapshot.save, setup = preparedLiveSetup(delta, rpg)!;
+    expect(setup.callV1).toEqual(list.pair);
+    const set = new LiveMatchRecorder(setup, CONVERGENCE_SCALE);
+    while (!set.finished) { const p = set.newPoint(); while (!p.result && set.withinBudget(p)) p.step(null, null); set.complete(p); }
+    const record = set.build();
+    expect(await g.write(ready.snapshot, { type: 'checkpoint', checkpoint: set.checkpoint(), finished: record })).toBe('applied');
+    expect((await g.settle(record, reservation!)).status).toBe('applied');
+    const after = ((await g.open(BASE_SEED)).save as IncSave).inc!.world!;
+    expect(validWorld(after)).toBe(true); expect(after.crown).toEqual(crown);
+  });
 });
 
 describe('what the player is told', () => {
