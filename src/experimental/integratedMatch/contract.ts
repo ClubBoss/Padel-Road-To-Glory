@@ -1,3 +1,4 @@
+import { equippedHeadwear, headwearHidden } from '../heroLook/headwearTest';
 import { courtRole } from './racketRoleShape';
 import type { WornTiers } from './wornEquipment';
 import type { MatchScoreState } from '../../core/match/contracts';
@@ -396,6 +397,7 @@ export function mapNativeArchiveToEquipmentLoadout(
     wristband = 'teal';
   }
 
+  if(equippedHeadwear(raw.wristband))wristband='navy'; // visual neutral base; exact sixth ID retained below
   return {
     racket,
     jersey,
@@ -429,6 +431,7 @@ export function buildEquipmentCoverageReport(loadout: EquipmentLoadout, rendered
   const jerseySupported = knownJerseys.has(loadout.jersey);
   const overgripSupported = knownOvergrips.has(loadout.overgrip);
   const wristbandSupported = knownWristbands.has(loadout.wristband);
+  const headwear=equippedHeadwear(raw.wristband), hiddenHeadwear=headwear&&headwearHidden();
 
   const role = raw.racket && loadout.racket==='graphite_pro' && courtRole(raw.racket);
   const exactRacketMapped =
@@ -472,9 +475,9 @@ export function buildEquipmentCoverageReport(loadout: EquipmentLoadout, rendered
     {
       channel: 'wristband',
       equippedId: raw.wristband ?? loadout.wristband,
-      visualId: loadout.wristband,
-      renderMode: wristbandSupported ? 'palette_layer' : 'fallback_base',
-      honestNote: wristbandSupported
+      visualId: headwear?'headwear:'+headwear.kind:loadout.wristband,
+      renderMode: headwear?(hiddenHeadwear?'fallback_base':'authored_geometry'):wristbandSupported?'palette_layer':'fallback_base',
+      honestNote: headwear?hiddenHeadwear?'Headwear hidden by visual preference; equipped ID and bonuses unchanged':'TEST headwear prototype in active court and Home; legacy previews not verified':wristbandSupported
         ? 'Right-wrist accessory band layer on Alex'
         : 'Unknown wristband ID — falling back to navy wristband',
     },

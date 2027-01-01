@@ -1,3 +1,4 @@
+import { equippedHeadwear } from '../heroLook/headwearTest';
 import { rarityPoolModel, type RarityPoolId } from '../bplus/rarityPool';
 import { rarityItemArt } from '../waveX2/rarityItemArt';
 import { catalogArtTestEntry } from '../waveX2/catalogArtTest';
@@ -28,7 +29,7 @@ const racketRole: Readonly<Record<string,{body:ArtRgb;accent:ArtRgb}>> = {
 
 export function itemAppearance(id:string|undefined,slot:EquipmentChannel):ItemAppearance|undefined {
   const model=id&&rarityPoolModel(id);
-  if(!model||model.slot!==slot)return;
+  if(!model||model.slot!==slot||equippedHeadwear(model.id))return;
   const preview=catalogArtTestEntry(model.id);
   if(preview)return {id:model.id, art:preview.path, body:preview.body, accent:preview.accent};
   const art=rarityItemArt(model.id);
