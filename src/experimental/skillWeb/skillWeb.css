@@ -1,0 +1,163 @@
+/* Skill web TEST. Everything is scoped under .sw (the panel) so no other screen changes. */
+.sw.sw { hyphens: manual; --sw-gold: #f0c878; --sw-ink: #0b1522; padding: 12px 10px 14px; background: radial-gradient(120% 60% at 50% 28%, #17304a, #0e1c2b 70%); color: #f4f1ea; }
+.sw.sw.sw.sw :is(p, li, h2, h3, b, span, small, button) { hyphens: manual; -webkit-hyphens: manual; }
+.sw button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.sw button:disabled { cursor: default; }
+.sw button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.sw h2, .sw h3, .sw p, .sw ol, .sw ul, .sw figure { margin: 0; padding: 0; }
+.sw h2, .sw h3, .sw .sw-school b, .sw .sw-go, .sw .sw-back, .sw .sw-points { font-family: var(--x2-display, system-ui), sans-serif; }
+.sw-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sw-head h2 { font-size: 22px; text-transform: uppercase; letter-spacing: .04em; }
+.sw-head h2 small { font-size: 11px; color: #9fb0bf; letter-spacing: .14em; }
+.sw-points { flex: none; display: inline-flex; align-items: baseline; gap: 4px; border: 1.5px solid var(--sw-gold); border-radius: 99px; padding: 3px 12px; color: var(--sw-gold); font-size: 13px; }
+.sw-points b { font-size: 19px; }
+.sw-hint { font-size: 13px; line-height: 1.35; color: #c6d4da; margin-top: 2px !important; }
+.sw-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ── Wheel ── */
+.sw-wheel { position: relative; width: min(100%, 360px, max(276px, 100svh - 292px)); aspect-ratio: 1; margin: 8px auto 12px; container-type: inline-size; }
+.sw-links { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.sw .sw-school { position: absolute; width: max(70px, 26cqw); aspect-ratio: 1; transform: translate(-50%, -50%); padding: 0; border: 0; border-radius: 50%; background: none; z-index: 1; }
+.sw-ring { position: absolute; inset: -4px; width: calc(100% + 8px); height: calc(100% + 8px); }
+.sw-disc { position: absolute; inset: 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 50%;
+  background: radial-gradient(circle at 34% 24%, var(--sw-a), color-mix(in srgb, var(--sw-a) 34%, var(--sw-ink)) 74%);
+  box-shadow: inset 0 2px 0 #ffffff55, inset 0 -6px 0 #0005, 0 6px 14px #0009, 0 0 22px color-mix(in srgb, var(--sw-a) 45%, transparent); }
+.sw-school b { font-size: clamp(11.500px, 4cqw, 15px); line-height: 1.05; text-transform: uppercase; letter-spacing: .03em; color: #fff; }
+.sw-school small { font-size: 11px; line-height: 1.1; color: var(--sw-b); }
+/* A school reads as a button: a raised disc with its own "open" tag. */
+.sw-open { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); white-space: nowrap; border-radius: 99px; background: #f4f1ea; color: var(--sw-ink); font-size: 11px; font-weight: 800; line-height: 1; padding: 4px 8px; box-shadow: 0 2px 6px #000a; }
+.sw-count { position: absolute; right: -3px; top: -3px; min-width: 22px; height: 22px; display: grid; place-content: center; border-radius: 99px; background: var(--sw-gold); color: #1c1407; border: 2px solid var(--sw-ink); font-size: 12px; font-weight: 800; }
+.sw-school:active .sw-disc, .sw-hybrid:active .sw-gem, .sw-node:active .sw-gem { transform: scale(.94); }
+.sw .sw-hybrid { position: absolute; width: 48px; height: 48px; transform: translate(-50%, -50%); padding: 0; border: 0; background: none; }
+.sw-hybrid .sw-label { position: absolute; left: 50%; top: calc(100% + 1px); transform: translateX(-50%); width: 64px; }
+.sw-hybrid.is-above .sw-label { top: auto; bottom: calc(100% + 1px); }
+
+/* ── Gems: the shape says what kind of skill it is, the colour which school. ── */
+.sw-gem { position: relative; display: block; width: var(--sw-size, 48px); height: var(--sw-size, 48px); flex: none; transition: transform .1s; }
+.sw-gem::before, .sw-gem .sw-face { position: absolute; border-radius: 50%; }
+.sw-gem::before { content: ''; inset: 0; background: linear-gradient(160deg, var(--sw-b), var(--sw-a)); filter: drop-shadow(0 3px 0 #0008); }
+.sw-face { display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 35% 25%, color-mix(in srgb, var(--sw-a) 88%, #fff), color-mix(in srgb, var(--sw-a) 42%, #0b1522) 72%); }
+.sw-face > svg { flex: none; }
+.sw-gem .sw-face { inset: 3px; box-shadow: inset 0 2px 0 #ffffff50, inset 0 -4px 0 #0004; }
+.sw .k-technique .sw-gem::before, .sw .k-technique .sw-face { border-radius: 0; clip-path: polygon(50% 0, 95% 24%, 95% 76%, 50% 100%, 5% 76%, 5% 24%); }
+.sw .k-capstone .sw-gem::before, .sw .k-capstone .sw-face { border-radius: 0; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 62%, 50% 100%, 0 62%, 0 30%); }
+.sw .k-hybrid .sw-gem::before, .sw .k-hybrid .sw-face, .sw-hybrid .sw-gem::before, .sw-hybrid .sw-face { border-radius: 0; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.sw .k-hybrid .sw-gem::before, .sw-hybrid .sw-gem::before { background: linear-gradient(90deg, var(--sw-a) 50%, var(--sw-c) 50%); }
+.sw .k-hybrid .sw-face, .sw-hybrid .sw-face { background: linear-gradient(90deg, color-mix(in srgb, var(--sw-a) 55%, #0b1522) 50%, color-mix(in srgb, var(--sw-c) 55%, #0b1522) 50%); }
+.sw-foundation, .sw .k-foundation .sw-gem::before { box-shadow: 0 0 0 3px var(--sw-ink), 0 0 0 5px var(--sw-a); }
+.sw .st-locked .sw-face, .sw .st-other .sw-face, .sw .st-soon .sw-face { background: #16273a; }
+.sw .st-locked .sw-face svg, .sw .st-other .sw-face svg, .sw .st-soon .sw-face svg { filter: saturate(.4) brightness(.92); }
+.sw .st-locked .sw-gem::before, .sw .st-other .sw-gem::before { background: color-mix(in srgb, var(--sw-a) 45%, #2a3a4d); }
+.sw .k-hybrid.st-locked .sw-gem::before, .sw .sw-hybrid.st-locked .sw-gem::before { background: linear-gradient(90deg, color-mix(in srgb, var(--sw-a) 55%, #2a3a4d) 50%, color-mix(in srgb, var(--sw-c) 55%, #2a3a4d) 50%); }
+.sw .st-soon .sw-gem::before { background: #34465a; }
+.sw .st-ready .sw-gem { filter: drop-shadow(0 0 8px var(--sw-gold)); }
+.sw .st-ready .sw-gem::before { background: var(--sw-gold); }
+.sw .is-owned .sw-gem { filter: drop-shadow(0 0 7px var(--sw-a)); }
+
+.sw-badge { position: absolute; display: grid; place-content: center; pointer-events: none; z-index: 1; }
+.sw-badge.is-plus { right: -4px; top: -4px; width: 20px; height: 20px; border-radius: 50%; background: var(--sw-gold); color: #1c1407; border: 2px solid var(--sw-ink); font-size: 16px; font-weight: 900; line-height: 1; }
+.sw-badge.is-lock, .sw-badge.is-done { right: -3px; top: calc(var(--sw-size, 48px) - 16px); width: 18px; height: 18px; border-radius: 50%; }
+.sw-badge.is-lock { background: var(--sw-ink); color: #b9c6d2; border: 1px solid #ffffff3d; }
+.sw-badge.is-done { background: #4ade80; color: #08240f; }
+.sw-badge.is-soon { left: 50%; top: calc(var(--sw-size, 48px) - 12px); transform: translateX(-50%); padding: 1px 6px; border-radius: 6px; background: var(--sw-ink); color: #b9c6d2; border: 1px solid #ffffff30; font-size: 10px; line-height: 1.2; }
+.sw-label { display: block; font-size: 11.500px; font-weight: 700; line-height: 1.15; text-align: center; color: #f4f1ea; text-shadow: 0 1px 2px #000, 0 0 5px #000; }
+.sw .st-locked .sw-label, .sw .st-other .sw-label, .sw .st-soon .sw-label { color: #a9b8c6; }
+
+/* ── Milestone and reset ── */
+.sw .sw-next { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 6px 12px 6px 8px; text-align: left; border: 1.5px solid #f0c87880; border-radius: 14px; background: linear-gradient(90deg, #1d3956, #122539); box-shadow: 0 3px 0 #0007; }
+.sw-next .sw-face { width: 42px; height: 42px; flex: none; border-radius: 50%; }
+.sw-next > span:nth-child(2) { flex: 1; display: grid; }
+.sw-next small { font-size: 11px; color: var(--sw-gold); text-transform: uppercase; letter-spacing: .08em; }
+.sw-next b { font-size: 15px; }
+.sw-next em { font-style: normal; font-size: 26px; line-height: 1; color: var(--sw-gold); }
+.sw-reset { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; margin-top: 10px; }
+.sw-reset p { flex: 1 1 150px; font-size: 12px; color: #a9b8c6; }
+.sw-reset > div { display: flex; gap: 8px; width: 100%; }
+.sw-reset > .sw-go { width: auto; padding-inline: 14px; }
+
+.sw .sw-go { display: block; width: 100%; min-height: 46px; padding: 6px 10px; border: 1.5px solid var(--sw-gold); border-radius: 12px; background: transparent; color: var(--sw-gold); font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.sw .sw-go.is-gold { background: var(--sw-gold); color: #1c1407; box-shadow: 0 3px 0 #8a6a2c; }
+.sw .sw-go.is-plain { border-color: #ffffff3d; color: #d5dfe7; }
+.sw .sw-go:disabled { opacity: .45; box-shadow: none; }
+
+/* ── One school ── */
+.sw-dialog { width: 100%; max-width: 520px; height: 100%; height: 100dvh; max-height: 100dvh; margin: 0 auto; padding: 0; border: 0; background: #0b1522; color: #f4f1ea; overflow: hidden; }
+.sw-dialog::backdrop { background: #050b12d9; }
+.sw-view { display: flex; flex-direction: column; height: 100%; }
+.sw-bar { display: flex; align-items: center; gap: 10px; padding: max(8px, env(safe-area-inset-top)) 12px 8px; border-bottom: 2px solid var(--sw-a); background: linear-gradient(180deg, color-mix(in srgb, var(--sw-a) 32%, #0b1522), #0b1522); }
+.sw .is-hybrid .sw-bar { border-image: linear-gradient(90deg, var(--sw-a) 50%, var(--sw-c) 50%) 1; }
+.sw .sw-back { min-width: 60px; min-height: 44px; flex: none; border: 0; border-radius: 10px; background: #ffffff1c; font-size: 14px; }
+.sw-bar > div { flex: 1; min-width: 0; }
+.sw-bar h2 { font-size: 21px; line-height: 1.1; text-transform: uppercase; letter-spacing: .03em; }
+.sw-bar p { font-size: 11.500px; line-height: 1.25; color: var(--sw-b); }
+.sw-tree { flex: 1 1 0; min-height: 150px; overflow-y: auto; overscroll-behavior: contain; }
+/* A soft edge says that the tree goes on below. */
+.sw-tree::after { content: ''; position: sticky; display: block; bottom: 0; height: 26px; margin-top: -26px; background: linear-gradient(transparent, #0b1522e6); pointer-events: none; }
+.sw-canvas { position: relative; width: 100%; max-width: 420px; margin: 0 auto; }
+/* Each school has its own air: embers, wind, ripples, rock. */
+.sw .is-fire .sw-tree { background: radial-gradient(90% 55% at 50% 100%, #e8552d3d, transparent 70%), radial-gradient(3px 5px at 18% 72%, #ffc36b, transparent), radial-gradient(2px 4px at 78% 38%, #ffc36baa, transparent), radial-gradient(2px 3px at 64% 84%, #ff9b6b, transparent), radial-gradient(3px 4px at 34% 30%, #ff9b6b88, transparent); }
+.sw .is-air .sw-tree { background: repeating-radial-gradient(ellipse 140% 50% at -20% 20%, transparent 0 38px, #1fae8f1f 39px 41px), radial-gradient(90% 55% at 50% 0, #1fae8f33, transparent 70%); }
+.sw .is-water .sw-tree { background: repeating-radial-gradient(circle at 50% 8%, transparent 0 34px, #2386dc24 35px 37px), radial-gradient(90% 60% at 50% 0, #2386dc3d, transparent 70%); }
+.sw .is-earth .sw-tree { background: linear-gradient(168deg, transparent 58%, #a9742c26 58.500% 70%, transparent 70.500%), linear-gradient(188deg, transparent 72%, #a9742c3d 72.500% 86%, #a9742c1f 86.500%), radial-gradient(90% 55% at 50% 0, #a9742c33, transparent 70%); }
+.sw .is-hybrid .sw-tree { background: linear-gradient(90deg, color-mix(in srgb, var(--sw-a) 20%, transparent), transparent 45% 55%, color-mix(in srgb, var(--sw-c) 20%, transparent)); }
+.sw-canvas .sw-links path { fill: none; stroke: currentColor; stroke-width: 3; opacity: .32; vector-effect: non-scaling-stroke; }
+.sw-canvas .sw-links path.is-open { stroke-width: 4; stroke-dasharray: 7 6; opacity: .75; }
+.sw-canvas .sw-links path.is-on { stroke-width: 6; opacity: 1; }
+.sw-canvas .sw-links path.is-route { stroke: var(--sw-gold); stroke-width: 5; stroke-dasharray: 8 6; opacity: 1; }
+.sw .sw-node { position: absolute; width: 96px; margin-left: -48px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; border: 0; background: none; }
+.sw .sw-node .sw-badge.is-plus { right: calc(48px - var(--sw-size) / 2 - 6px); }
+.sw .sw-node .sw-badge.is-lock, .sw .sw-node .sw-badge.is-done { right: calc(48px - var(--sw-size) / 2 - 4px); }
+.sw .sw-node.is-selected .sw-gem { outline: 2.500px solid #fff; outline-offset: 5px; border-radius: 50%; }
+.sw-node .sw-label { max-width: 96px; padding: 1px 4px; border-radius: 6px; background: #0b1522e0; text-shadow: none; }
+.sw-pips { display: flex; gap: 3px; margin-top: 3px; }
+.sw-pips i { width: 7px; height: 4px; border-radius: 2px; background: #ffffff33; }
+.sw-pips i.is-on { background: var(--sw-b); }
+.sw-stepnum { position: absolute; left: calc(48px - var(--sw-size) / 2 - 6px); top: -5px; width: 20px; height: 20px; display: grid; place-content: center; border-radius: 50%; background: #fff; color: var(--sw-ink); border: 2px solid var(--sw-gold); font-size: 12px; font-weight: 800; z-index: 1; }
+.sw-or { position: absolute; left: 50%; transform: translate(-50%, -50%); width: 26px; height: 26px; display: grid; place-content: center; border-radius: 50%; border: 1px solid #ffffff3d; background: var(--sw-ink); color: #b9c6d2; font-size: 12px; }
+
+/* ── The chosen skill ── */
+.sw-sheet { flex: 0 1 auto; display: flex; flex-direction: column; min-height: 0; max-height: 62%; border-top: 2px solid var(--sw-a); border-radius: 18px 18px 0 0; background: #142b44; box-shadow: 0 -10px 26px #0009; }
+.sw-sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 14px 4px; }
+.sw-sheet h3 { font-size: 19px; line-height: 1.15; text-transform: uppercase; letter-spacing: .03em; }
+.sw-kind { font-size: 12px; color: var(--sw-b); }
+.sw-effect { display: flex; gap: 10px; margin-top: 7px; }
+.sw-effect > div { flex: 1; min-width: 0; display: grid; align-content: start; gap: 6px; }
+.sw-effect p { font-size: 13.500px; line-height: 1.35; }
+.sw-effect p b { display: block; font-size: 11px; color: #e4f54a; text-transform: uppercase; letter-spacing: .07em; }
+.sw-effect .sw-now { color: #b9c6d2; font-size: 12px; }
+.sw-effect .sw-now b { color: #b9c6d2; }
+.sw-sketch { flex: none; width: 68px; }
+.sw-sketch svg { display: block; width: 66px; height: 95px; }
+.sw-sketch figcaption { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 6px; font-size: 10px; line-height: 1.3; color: #d5dfe7; white-space: nowrap; }
+.sw-sketch figcaption span + span { color: #e4f54a; }
+.sw .sw-needs { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; list-style: none; }
+.sw-needs li { display: flex; align-items: center; gap: 4px; border-radius: 99px; padding: 3px 9px; font-size: 12px; background: #ffffff12; }
+.sw-needs li.is-met { color: #86efac; }
+.sw-needs li.is-missing { color: #ffc2ae; background: #f07a5a2b; }
+.sw .sw-steps { list-style: none; display: grid; gap: 4px; margin-top: 8px; }
+.sw-steps li { display: flex; align-items: center; gap: 8px; font-size: 13.500px; }
+.sw-steps i { flex: none; width: 20px; height: 20px; display: grid; place-content: center; border-radius: 50%; background: #fff; color: var(--sw-ink); border: 2px solid var(--sw-gold); font-style: normal; font-size: 12px; font-weight: 800; }
+.sw-steps span { flex: 1; }
+.sw-steps em { font-style: normal; color: #b9c6d2; font-size: 12px; }
+.sw .sw-train { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; color: #ffc2ae; }
+.sw .sw-total { margin-top: 6px; font-size: 12px; color: #b9c6d2; }
+.sw-actions { flex: none; display: grid; gap: 6px; padding: 6px 14px max(12px, env(safe-area-inset-bottom)); }
+.sw .sw-note { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; color: #b9c6d2; text-align: center; }
+.sw .sw-note.is-done { min-height: 46px; color: #86efac; font-weight: 700; }
+
+@media (max-width: 340px) {
+  .sw.sw { padding-inline: 6px; }
+  .sw-sheet h3 { font-size: 17px; }
+  .sw-sketch { width: 62px; }
+  .sw-sketch svg { width: 58px; height: 84px; }
+  .sw-effect p { font-size: 12.500px; }
+}
+/* Motion only for a player who has not asked for a calm screen (the comfort switch rewrites this question too). */
+@media (prefers-reduced-motion: no-preference) {
+  .sw-school.is-suggested .sw-disc { animation: sw-breathe 2.4s ease-in-out infinite; }
+  .sw-node.is-bought .sw-gem { animation: sw-learned .7s ease-out; }
+  .sw-dialog[open] .sw-view { animation: sw-rise .22s ease-out; }
+}
+@keyframes sw-breathe { 50% { transform: scale(1.06); } }
+@keyframes sw-learned { 0% { transform: scale(.8); } 45% { transform: scale(1.35); filter: drop-shadow(0 0 22px #fff); } 100% { transform: scale(1); } }
+@keyframes sw-rise { from { transform: translateY(24px); opacity: 0; } }
