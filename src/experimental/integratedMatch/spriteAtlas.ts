@@ -1,4 +1,4 @@
-import { literalCatalogArtTestEntry } from '../waveX2/catalogArtTest';
+import { catalogArtTestEntry,literalCatalogArtTestEntry } from '../waveX2/catalogArtTest';
 import { equipmentAppearance, type EquipmentAppearance } from './equipmentAppearance';
 import { authoredKitMotionEnabled, composeAuthoredKitMotion, paintAuthoredKitFrame } from './authoredKitMotion';
 import { authoredModelRacket, ownedCourtArtModel,literalGripRacketSet, type CourtArtModel } from './modelRacketArt';
@@ -1141,7 +1141,8 @@ function withModelRacketArt(pack:PadelSpritePack,kit?:Partial<EquipmentLoadout>)
   const grip:OvergripVisualId=kit?.overgrip==='coral'||kit?.overgrip==='teal'?kit.overgrip:'cream';
   const appearance=equipmentAppearance(kit);
   if(!model){
-    const id=kit?.rawNative?.overgrip,entry=import.meta.env.DEV?literalCatalogArtTestEntry(id):undefined;
+    const id=kit?.rawNative?.overgrip,preview=import.meta.env.DEV?catalogArtTestEntry(id):undefined;
+    const entry=import.meta.env.DEV?(literalCatalogArtTestEntry(id)??(preview?.origin==='reviewed-mythic-l1-source'?preview:undefined)):undefined;
     if(id&&entry&&appearance.overgrip?.id===id){
       const racket:RacketVisualId=kit?.racket==='backyard'||kit?.racket==='graphite_pro'?kit.racket:'northglass';
       try{return {...pack,appearance:{...pack.appearance,overgrip:appearance.overgrip},literalGripArt:{id,racket,grip,set:literalGripRacketSet(pack.rackets[racket][grip],entry.body)}};}

@@ -6,6 +6,7 @@ import { rarityPoolModels } from '../bplus/rarityPool';
 import { itemAppearance } from '../integratedMatch/equipmentAppearance';
 import { catalogArtTestEnabled, catalogArtTestEntry } from './catalogArtTest';
 import { LOWER_CATALOG_ART } from './catalogArtTestData';
+import { MYTHIC_CATALOG_ART } from './mythicCatalogArtTestData';
 import { ACCEPTED_RARITY_ART, RARITY_ART_ROOT, rarityItemArt } from './rarityItemArt';
 
 const models = rarityPoolModels.filter(m => ['common', 'rare', 'epic'].includes(m.rarity));
@@ -55,7 +56,7 @@ it('shares one exact entry between cards and court; all other models and flag-of
  const before=rarityPoolModels.map(m=>({m,art:rarityItemArt(m.id),item:itemAppearance(m.id,m.slot)}));
  vi.stubGlobal('location',{href:validUrl().href});
  for(const {m,art,item} of before){
-  const entry=LOWER_CATALOG_ART[m.id];
+  const entry=LOWER_CATALOG_ART[m.id]??MYTHIC_CATALOG_ART[m.id];
   expect(catalogArtTestEntry(m.id)).toEqual(entry);
   expect(rarityItemArt(m.id)).toBe(entry?.path??art);
   expect(itemAppearance(m.id,m.slot)).toEqual(entry?{id:m.id,art:entry.path,body:entry.body,accent:entry.accent}:item);
