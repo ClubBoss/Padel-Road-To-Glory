@@ -1,5 +1,5 @@
 import { CHARGE_TICKS, chargeMobility, chargePace } from './chargeLaw';
-import type { SkillTestHooks } from './skillTestHooks';
+import { assertNoSkillTestReplay, readContextualTestTechniques, type SkillTestHooks } from './skillTestHooks';
 import { brakeGrip, followMobility, STROKE_MOBILITY } from './stepLaw';
 import { passingRoom, placeBite } from './placeLaw';
 import type { Ground } from './ground';
@@ -588,6 +588,7 @@ export class PracticePoint {
   private lastHit = -60;
   private initiative: Team | undefined;
   private usedContextualSignature = false;
+  private readonly contextualTestTechniques?: TechniqueLoadoutV1['active'];
   /** Set by `hit` only for a build with TEST hooks: what this contact costs instead. */
   private contactEnergy: { scale: number; speed?: number } | undefined;
   private serveState: { spec: ServeSpec; phase: 'ready' | 'drop' | 'flight'; impact: number; settled: boolean; returnTeam: Team } | undefined;
@@ -596,6 +597,7 @@ export class PracticePoint {
   declare readonly opponentPolicyV1?: OpponentPolicyV1;
 
   constructor(readonly scenario: ScenarioId, readonly seed = DEFAULT_SEED, readonly styles: Styles = { near: 'balanced', far: 'balanced' }, readonly builds: Builds = {}, readonly receiver: Team = 'near', readonly serve?: ServeSpec, readonly racketVersion?: RacketVersion, readonly clubRivalReply?: 'lift', opponentPolicy?: OpponentPolicyV1, stamina?: StaminaV1) {
+    this.contextualTestTechniques = readContextualTestTechniques(builds.alex?.skillTest, builds.alex?.techniqueLoadoutV1);
     if (isServiceLab(racketVersion) && (scenario !== 'serve' || !serve || !stamina || opponentPolicy || clubRivalReply)) throw new Error('Manual service requires an unsaved served practice point');
     if (isA633Lab(racketVersion) &&
         ((scenario !== 'glass' && scenario !== 'prep_attack') || serve || clubRivalReply || opponentPolicy || stamina))
@@ -1475,7 +1477,7 @@ export class PracticePoint {
     // New version only. The Flat Drive v1 branch above stays frozen; the same
     // vetted candidate now competes with other eligible offers through one selector.
     const techniques = isTechniqueCareer(this.racketVersion) && actor.id === 'alex'
-      ? actor.build.techniqueLoadoutV1?.active : undefined;
+      ? this.contextualTestTechniques ?? actor.build.techniqueLoadoutV1?.active : undefined;
     // The same learned Glass Counter window/flight for Auto and explicit Manual.
     // Manual chooses its own target and may accept risk; no Auto target or
     // ordinary-first ranking may replace that committed choice.
@@ -1826,6 +1828,7 @@ export class PracticePoint {
   }
 
   replayData() {
+    assertNoSkillTestReplay(this.builds);
     if (this.clubRivalReply) throw new Error('Exhibition opponent choices have no standard replay');
     return { version: RULES_VERSION, scenario: this.scenario, seed: this.seed, styles: this.styles, builds: this.builds, receiver: this.receiver, ...(this.serve ? { serve: this.serve } : {}), ...(this.racketVersion ? { racketVersion: this.racketVersion } : {}),
       ...(this.opponentPolicyV1 ? {opponentPolicyV1:this.opponentPolicyV1} : {}), ...(this.unifiedStaminaV1 ? {unifiedStaminaV1:this.unifiedStaminaV1} : {}), ticks: this.tick,
@@ -1835,6 +1838,7 @@ export class PracticePoint {
 
 export function replayPoint(record: Pick<ReturnType<PracticePoint['replayData']>, 'version' | 'scenario' | 'seed' | 'ticks' | 'inputs'> & { styles?: Styles; builds?: Builds; receiver?: Team; serve?: ServeSpec; racketVersion?: RacketVersion; opponentPolicyV1?: OpponentPolicyV1; unifiedStaminaV1?: StaminaV1; inspectTick?: (point: Readonly<PracticePoint>) => void }) {
   if (record.version !== RULES_VERSION || (record.racketVersion !== undefined && record.racketVersion !== RACKET_V1 && record.racketVersion !== RACKET_HELD_V1 && !isPreparation(record.racketVersion))) throw new Error('Unsupported practice replay version');
+  assertNoSkillTestReplay(record.builds);
   const point = new PracticePoint(record.scenario, record.seed, record.styles, record.builds, record.receiver, record.serve, record.racketVersion, undefined, record.opponentPolicyV1, record.unifiedStaminaV1);
   let index = 0;
   let move: Direction | null = null;
