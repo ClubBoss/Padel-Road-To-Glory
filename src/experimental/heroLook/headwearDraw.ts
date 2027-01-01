@@ -47,7 +47,7 @@ const rgb=(color:readonly number[])=>'rgb('+color.join(',')+')';
 /** Maximum extra top space, used by menu fitting only. Court props draw outside
  * original body canvas without altering the registered foot or hand anchors. */
 export const headwearTop=(recipe:HeadwearRecipe,head:HeadBounds,width:number,height:number)=>
-  head.y*height+head.h*height*.32-head.w*width*(recipe.kind==='toque'?1.23:recipe.kind==='helmet'||recipe.kind==='cap'?.68:0);
+  head.y*height+head.h*height*.32-head.w*width*(recipe.kind==='toque'?1.23:recipe.kind==='helmet'||recipe.kind==='cap'?.68:['hardhat','outdoor-helmet','trilby'].includes(recipe.kind)?.76:0);
 
 export function drawHeadwear(ctx:CanvasRenderingContext2D,recipe:HeadwearRecipe,head:HeadBounds,x:number,y:number,w:number,h:number,facing:HeadFacing='front'):void {
   const hw=head.w*w,hh=head.h*h;
@@ -59,6 +59,7 @@ export function drawHeadwear(ctx:CanvasRenderingContext2D,recipe:HeadwearRecipe,
   if(recipe.kind==='band'){
     ctx.moveTo(-.54,-.02);ctx.quadraticCurveTo(0,.045,.54,-.02);ctx.lineTo(.54,.19);ctx.quadraticCurveTo(0,.28,-.54,.19);ctx.closePath();finish();
     ctx.strokeStyle=rgb(recipe.accent);ctx.lineWidth=.065;ctx.beginPath();ctx.moveTo(-.45,.12);ctx.quadraticCurveTo(0,.2,.45,.12);ctx.stroke();
+    if(recipe.detail==='retro-band'){ctx.beginPath();ctx.moveTo(-.45,.015);ctx.quadraticCurveTo(0,.07,.45,.015);ctx.stroke();}
   }else if(recipe.kind==='visor'||recipe.kind==='cap'){
     // Open-top visor leaves the hair intact; cap has a visible fabric dome.
     // Only clearly registered side/frontal views project the brim.
@@ -83,6 +84,22 @@ export function drawHeadwear(ctx:CanvasRenderingContext2D,recipe:HeadwearRecipe,
     ctx.bezierCurveTo(-.32,-1.17,.12,-1.18,.19,-.89);ctx.bezierCurveTo(.59,-1.07,.83,-.72,.44,-.49);
     ctx.lineTo(.43,.09);ctx.quadraticCurveTo(0,.2,-.43,.09);ctx.closePath();finish();
     ctx.strokeStyle=rgb(recipe.accent);ctx.beginPath();ctx.moveTo(-.2,-.8);ctx.lineTo(-.15,-.19);ctx.moveTo(.14,-.79);ctx.lineTo(.17,-.19);ctx.stroke();
+  }else if(recipe.kind==='hardhat'){
+    ctx.moveTo(-.60,.06);ctx.quadraticCurveTo(-.61,-.57,-.05,-.67);
+    ctx.quadraticCurveTo(.60,-.60,.60,.06);ctx.lineTo(.73,.16);ctx.quadraticCurveTo(0,.28,-.73,.16);ctx.closePath();finish();
+    ctx.strokeStyle=rgb(recipe.accent);ctx.lineWidth=.06;ctx.beginPath();ctx.moveTo(-.14,-.60);ctx.quadraticCurveTo(-.07,-.22,0,.08);ctx.stroke();
+    ctx.strokeStyle='#fff0bb';ctx.lineWidth=.036;ctx.beginPath();ctx.moveTo(-.36,-.18);ctx.lineTo(-.27,-.44);ctx.stroke();
+  }else if(recipe.kind==='outdoor-helmet'){
+    ctx.moveTo(-.60,.12);ctx.quadraticCurveTo(-.63,-.62,-.02,-.61);ctx.quadraticCurveTo(.62,-.61,.60,.12);
+    ctx.quadraticCurveTo(0,.25,-.60,.12);ctx.closePath();finish();
+    ctx.strokeStyle=rgb(recipe.accent);ctx.lineWidth=.08;ctx.beginPath();ctx.moveTo(-.52,.08);ctx.quadraticCurveTo(0,.20,.52,.08);ctx.stroke();
+    ctx.fillStyle='#252b2c';for(const x of [-.29,.02,.30]){ctx.beginPath();ctx.ellipse(x,-.30,.075,.12,-.2,0,Math.PI*2);ctx.fill();}
+  }else if(recipe.kind==='trilby'){
+    ctx.moveTo(-.46,.07);ctx.lineTo(-.42,-.48);ctx.quadraticCurveTo(-.25,-.70,-.05,-.56);
+    ctx.quadraticCurveTo(.20,-.72,.44,-.46);ctx.lineTo(.48,.07);ctx.closePath();finish();
+    ctx.strokeStyle=rgb(recipe.accent);ctx.lineWidth=.14;ctx.beginPath();ctx.moveTo(-.43,-.035);ctx.quadraticCurveTo(0,.05,.43,-.035);ctx.stroke();
+    ctx.fillStyle=rgb(recipe.body);ctx.strokeStyle='#19222b';ctx.lineWidth=.045;ctx.beginPath();
+    ctx.moveTo(-.85,.10);ctx.quadraticCurveTo(0,.03,.85,.10);ctx.quadraticCurveTo(.66,.35,0,.32);ctx.quadraticCurveTo(-.66,.35,-.85,.10);ctx.closePath();finish();
   }else{
     ctx.moveTo(-.55,-.01);ctx.quadraticCurveTo(-.59,-.61,0,-.61);ctx.quadraticCurveTo(.59,-.61,.55,-.01);
     ctx.lineTo(.69,.13);ctx.quadraticCurveTo(0,.23,-.69,.13);ctx.closePath();finish();
