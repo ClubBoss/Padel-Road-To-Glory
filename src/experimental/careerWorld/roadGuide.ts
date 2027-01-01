@@ -143,7 +143,7 @@ export function roadGuide(d:DeltaState,world:WorldBlock|undefined,ctx:RoadGuideC
     if(call?.guest)return {...waiting,title:line(`A returning pair: ${call.pair.name}`),choice:{kind:'call'},brings:line('An optional visit while the next Crown challenger arrives; no Crown win or new case promised')};
     return waitingAlternative(d,world,waiting,ctx.waitingCases,ctx.allowVeteran);
   }
-  if(d.livingV1){
+  if(d.livingV1&&d.archive?.arenaWinTourTestV1!==1){
     const stage=tier==='league'?division!.div as 1|2|3:tier, r=readiness(d,stageAsk(stage));
     if(r.body<r.ask.body)return goal(`${prefix}-${r.weakest}`,`${label}: train ${r.weakest} to ${r.ask.body}`,'home',r.body,r.ask.body,{panel:'drill',brings:line('Use the existing home training')});
     if(r.gear<r.ask.gear){

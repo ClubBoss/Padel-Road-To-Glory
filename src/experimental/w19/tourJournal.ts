@@ -15,7 +15,7 @@ const record = (raw: unknown): Record<string,unknown> | undefined =>
 const keysAre = <T extends string>(raw: Record<string,unknown>, known: readonly T[]) =>
   Object.keys(raw).every(key => known.some(value => value === key));
 
-export function readTourJournal(tour: DeltaTourState, matchSeq: number): DeltaTourJournal | undefined {
+export function readTourJournal(tour: DeltaTourState, matchSeq: number, winOnly = false): DeltaTourJournal | undefined {
   const raw = record(tour.latest);
   if (!raw || !keysAre(raw,TOUR_TIERS)) return;
   const sanitized: DeltaTourJournal = {};
@@ -43,7 +43,7 @@ export function readTourJournal(tour: DeltaTourState, matchSeq: number): DeltaTo
             seq <= (rounds.at(-1)?.seq ?? 0) || rounds.some(saved => saved.event === event)) return;
         rounds.push({event,tactic,seq});
       }
-      if (format === 'styles') {
+      if (format === 'styles' && !winOnly) {
         // The completed count at the time of opening this Styles circuit was
         // precisely one below its ordinal, regardless of current other totals.
         const featured = deltaTourFeatured({completed:{styles:ordinal-1,mastery:0}});

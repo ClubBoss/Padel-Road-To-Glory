@@ -73,10 +73,57 @@ test('return streak TEST is explicit loopback only and cannot displace remembere
  }
  expect(new URLSearchParams(open('http://127.0.0.1/',{career:'living'}).page.search).get('livingHomeV1')).toBe('1');
 });
+test('unified rating TEST is explicit loopback only and invalid selection is fail closed',()=>{
+ const marked = it => new URLSearchParams(it.page.search).get('ratingTest');
+ const local=open('http://127.0.0.1:8999/?ratingTest=1',{career:'living'});
+ expect(marked(local)).toBe('1');
+ expect(local.shown).toBe('/?ratingTest=1&lang=en');
+ expect(new URLSearchParams(local.page.search).has('livingHomeV1')).toBe(false);
+ // A wrong, repeated, remote or mixed request opens no career at all, and never falls back to another one.
+ for(const path of ['https://game.example/?ratingTest=1','http://127.0.0.1/?ratingTest=2','http://127.0.0.1/?ratingTest=1&ratingTest=1','http://127.0.0.1/?career=living&ratingTest=1','http://127.0.0.1/?returnStreakTest=1&ratingTest=1','http://127.0.0.1/?ratingTest=1&rarityPoolTest=7','http://127.0.0.1/practice?ratingTest=1']){
+  const entry=open(path,{career:'living'});
+  expect(marked(entry),path).toBe('invalid');
+  expect(entry.shown).toBe('/?ratingTest=invalid&lang=en');
+  expect(new URLSearchParams(entry.page.search).has('livingHomeV1')).toBe(false);
+ }
+ // Asked together with the W61 TEST, the W61 fence answers.
+ const both=open('http://127.0.0.1/?arenaWinTourTest=1&ratingTest=1');
+ expect([new URLSearchParams(both.page.search).get('arenaWinTourTest'),marked(both)]).toEqual(['invalid',null]);
+ expect(marked(open('http://127.0.0.1/'))).toBeNull();
+});
+test('road to the Crown TEST is explicit loopback only and never mixes with the rating TEST',()=>{
+ const marked = it => new URLSearchParams(it.page.search).get('preCrownTest');
+ const local=open('http://127.0.0.1:8999/?preCrownTest=1',{career:'living'});
+ expect(marked(local)).toBe('1');
+ expect(local.shown).toBe('/?preCrownTest=1&lang=en');
+ expect(new URLSearchParams(local.page.search).has('livingHomeV1')).toBe(false);
+ for(const path of ['https://game.example/?preCrownTest=1','http://127.0.0.1/?preCrownTest=2','http://127.0.0.1/?preCrownTest=1&preCrownTest=1','http://127.0.0.1/?preCrownTest=1&ratingTest=1','http://127.0.0.1/?career=living&preCrownTest=1','http://127.0.0.1/practice?preCrownTest=1']){
+  const entry=open(path,{career:'living'});
+  expect(marked(entry),path).toBe('invalid');
+  expect(entry.shown).toBe('/?preCrownTest=invalid&lang=en');
+  expect(new URLSearchParams(entry.page.search).has('ratingTest')).toBe(false);
+ }
+ expect(marked(open('http://127.0.0.1/'))).toBeNull();
+});
 test('the player page never carries the mark that asks for the double-size item pictures left out of the package', () => {
   for (const path of ['', '?lang=ru', '?career=living', '?sportfirst=bplus-sport-premium-racket']) {
     expect(open('https://game.example/' + path).page.search).not.toContain('sportfirst');
   }
+});
+
+test('Arena tournament TEST is exact explicit local-only and invalid selection is fail closed',()=>{
+ const mark=entry=>new URLSearchParams(entry.page.search).get('arenaWinTourTest');
+ for(const address of ['http://localhost:8999/?arenaWinTourTest=1','http://127.0.0.1/?arenaWinTourTest=1','http://[::1]/?arenaWinTourTest=1&lang=en']){
+  const entry=open(address,{career:'living'});
+  expect(mark(entry)).toBe('1');expect(entry.shown??new URL(address).pathname+new URL(address).search).toBe('/?arenaWinTourTest=1&lang=en');
+  expect(new URLSearchParams(entry.page.search).has('livingHomeV1')).toBe(false);
+ }
+ for(const address of ['https://game.example/?arenaWinTourTest=1','http://localhost/?arenaWinTourTest=2','http://localhost/?arenaWinTourTest=1&arenaWinTourTest=1','http://localhost/?arenaWinTourTest=1&career=living','http://localhost/?arenaWinTourTest=1&returnStreakTest=1','http://localhost/?arenaWinTourTest=1&rarityPoolTest=7','http://localhost/sub/?arenaWinTourTest=1']){
+  const entry=open(address,{career:'living'});
+  expect(mark(entry)).toBe('invalid');expect(entry.shown).toBe('/?arenaWinTourTest=invalid&lang=en');
+  expect(new URLSearchParams(entry.page.search).has('livingHomeV1')).toBe(false);
+ }
+ expect(mark(open('http://localhost/'))).toBeNull();
 });
 
 test('equipment balance opens only at the exact isolated loopback address',()=>{
@@ -108,4 +155,12 @@ test('combined athlete experiment requires a separate exact actual loopback sele
  for(const url of ['https://game.example/?athleteIntegrationTest=1','http://localhost/?athleteIntegrationTest=1&athleteIntegrationTest=1','http://localhost/?athleteIntegrationTest=1&career=living','http://localhost/?athleteIntegrationTest=1&skillWebTest=1','http://localhost/?athleteIntegrationTest=1&equipmentBalanceTest=1','http://localhost/?athleteIntegrationTest=1&rarityPoolTest=7','http://localhost/?athleteIntegrationTest=2'])
   expect(new URLSearchParams(open(url).page.search).get('athleteIntegrationTest')).toBe('invalid');
  expect(new URLSearchParams(open('https://game.example/').page.search).has('athleteIntegrationTest')).toBe(false);
+});
+
+test('the rating TEST and the equipment or skill TEST are never opened together', () => {
+  for (const other of ['skillWebTest', 'equipmentBalanceTest', 'athleteIntegrationTest']) for (const query of [`ratingTest=1&${other}=1`, `${other}=1&ratingTest=1`, `arenaWinTourTest=1&${other}=1`, `preCrownTest=1&${other}=1`]) {
+    const q = new URLSearchParams(open('http://127.0.0.1/?' + query).page.search);
+    expect(q.get('ratingTest') ?? q.get('arenaWinTourTest') ?? q.get('preCrownTest'), query).toBe('invalid');
+    expect(q.get(other), query).toBe(null);
+  }
 });

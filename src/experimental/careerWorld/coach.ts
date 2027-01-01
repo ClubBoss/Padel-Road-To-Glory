@@ -101,7 +101,7 @@ export const lessonWaits = (id: LessonId, d: DeltaState, setup: Setup | undefine
 /** A Styles tour takes every plan once. When the lesson's plan is used up there, the lesson waits for the end of the tour, and the card says so. */
 export const tourHoldsLesson = (id: LessonId, d: DeltaState): boolean => {
   const want = ASKS[id].plan, active = d.tour?.active;
-  return Boolean(active?.format === 'styles' && want && want !== 'new' && !DELTA_ARENA_EVENTS.some(e => !active.rounds.some(r => r.event === e) && deltaTourAllowedPlans(d.tour!, e).includes(want)));
+  return Boolean(active?.format === 'styles' && want && want !== 'new' && !DELTA_ARENA_EVENTS.some(e => !active.rounds.some(r => r.event === e) && deltaTourAllowedPlans(d.tour!,e,d.archive?.arenaWinTourTestV1===1).includes(want)));
 };
 /** A lesson that counts sets in a row lost its run in this set. */
 export const runLost = (world: WorldBlock, fact: SetFact | undefined): boolean => {

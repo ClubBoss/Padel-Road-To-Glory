@@ -60,6 +60,7 @@ import { openTabCareer, rememberRestored, rememberTabCareer, reopenKnownCareer, 
 import { CareerRecoverySupport } from './CareerRecoverySupport';
 import { CareerFile } from '../careerWorld/CareerFile';
 import { EQUIPMENT_BALANCE_DB_SUFFIX,RARITY_POOL_DB_SUFFIX,RARITY_POOL_108_DB_SUFFIX,RARITY_POOL_TARGET_DB_SUFFIX,RARITY_POOL_INTEGER_DB_SUFFIX,RARITY_POOL_FOUR_AXES_DB_SUFFIX,RARITY_POOL_SMOOTH_DB_SUFFIX,RARITY_POOL_HIGH_COURT_DB_SUFFIX } from '../bplus/rarityPool';
+import { ARENA_WIN_TOUR_TEST_DB_SUFFIX,ARENA_WIN_TOUR_TEST_PARAM,arenaWinTourTestRoute } from '../careerWorld/arenaWinTourTest';
 import { RETURN_STREAK_DB_SUFFIX, returnStreakTest } from '../careerWorld/returnStreak';
 import { CareerSwitch } from '../careerWorld/CareerSwitch';
 import { careerFiles } from './careerFile';
@@ -74,6 +75,11 @@ import { configOf, incCurve, validInc } from '../incrementalV02/state';
 import { inc2CareerDb, inc2Carry, inc2EcoV2Enabled, inc2Enabled, inc2Ladder } from '../incrementalV02/flag';
 import { talent3Carry, talent3Enabled } from '../talentV03/flag';
 import { RIVAL_IDENTITY_DB_SUFFIX, rivalIdentityTest } from '../careerWorld/rivalIdentity';
+import { forfeitCrown, forfeitEnds, forfeitMeter } from './ratedSave';
+import { RATING_TEST_DB_SUFFIX, RATING_TEST_MARK, ratingTestRoute } from '../careerWorld/ratingTest';
+import { ROAD_DB_SUFFIX, ROAD_MARK } from '../longTerm/preCrownRoad';
+import { RoadProvider, type RoadView } from '../careerWorld/roadView';
+import { ForfeitConfirm, ForfeitResult, RatingProvider, type ForfeitAsk, type ForfeitDone, type RatingView } from '../careerWorld/ratingView';
 
 // Wave X.2 is opt-in (?ux=wave-x2): load it on demand so the default and Wave X.1 routes keep their bundle size.
 // A Premium start must not download the two legacy presentation trees. The
@@ -122,11 +128,15 @@ export function UnifiedCareer({ playtest = false }: { playtest?: boolean }) {
   const q = new URLSearchParams(location.search);
   const exact=(key:string,value:string)=>q.getAll(key).length===1&&q.get(key)===value;
   const unified=unifiedPremiumSignature(q);
-  if(q.has('athleteIntegrationTest')&&(!RELEASE||!exact('athleteIntegrationTest','1')||!unified||!['localhost','127.0.0.1','[::1]'].includes(location.hostname)||q.has('career')||q.has('livingHomeV1')||q.has('returnStreakTest')||q.has('rivalIdentityTest')||q.has('rarityPoolTest')||q.has('skillWebTest')||q.has('equipmentBalanceTest')))return <main role="alert">Invalid isolated athlete integration TEST. No save was opened.</main>;
+  if(q.has('athleteIntegrationTest')&&(!RELEASE||!exact('athleteIntegrationTest','1')||!unified||!['localhost','127.0.0.1','[::1]'].includes(location.hostname)||q.has('career')||q.has('livingHomeV1')||q.has('returnStreakTest')||q.has('rivalIdentityTest')||q.has('rarityPoolTest')||q.has('skillWebTest')||q.has('equipmentBalanceTest')||q.has(ARENA_WIN_TOUR_TEST_PARAM)||q.has(RATING_TEST_MARK)||q.has(ROAD_MARK)))return <main role="alert">Invalid isolated athlete integration TEST. No save was opened.</main>;
+  if(q.has(ARENA_WIN_TOUR_TEST_PARAM)&&(!RELEASE||!arenaWinTourTestRoute(q)||q.has('career')||q.has('livingHomeV1')||q.has('rarityPoolTest')||q.has('returnStreakTest')||q.has('rivalIdentityTest')||q.has('equipmentBalanceTest')||q.has('skillWebTest')||q.has('athleteIntegrationTest')||q.has(RATING_TEST_MARK)||q.has(ROAD_MARK)))
+    return <main role="alert">Invalid isolated Arena tournament TEST. No save was opened.</main>;
   if(q.has('equipmentBalanceTest')&&(!RELEASE||!exact('equipmentBalanceTest','1')||!['localhost','127.0.0.1','[::1]'].includes(location.hostname)||q.has('career')||q.has('returnStreakTest')||q.has('rivalIdentityTest')||q.has('rarityPoolTest')||q.has('skillWebTest')))return <main role="alert">Invalid isolated equipment balance TEST. No save was opened.</main>;
   if(q.has('skillWebTest')&&(!RELEASE||!exact('skillWebTest','1')||!unified||!['localhost','127.0.0.1','[::1]'].includes(location.hostname)||q.has('rarityPoolTest')||q.has('livingHomeV1')||q.has('returnStreakTest')||q.has('rivalIdentityTest')||q.has('equipmentBalanceTest')))return <main role="alert">Invalid isolated Skill Web TEST. No save was opened.</main>;
   if(q.has('rarityPoolTest') && (!RELEASE||!(exact('rarityPoolTest','1')||exact('rarityPoolTest','2')||exact('rarityPoolTest','3')||exact('rarityPoolTest','4')||exact('rarityPoolTest','5')||exact('rarityPoolTest','6')||exact('rarityPoolTest','7'))||!['localhost','127.0.0.1','[::1]'].includes(location.hostname)||q.has('career')||q.has('returnStreakTest')||q.has('rivalIdentityTest')))
     return <main role="alert">Invalid isolated rarity TEST. No save was opened.</main>;
+  if((q.has(RATING_TEST_MARK)||q.has(ROAD_MARK)) && (!RELEASE||!unified||!ratingTestRoute(q)))
+    return <main role="alert">Invalid isolated rating TEST. No save was opened.</main>;
   if ((q.has('club4ChangeoverV1')&&(!unified||!exact('club4ChangeoverV1','1'))) || (q.has('unifiedPremiumTestV1')&&(!unified||!playtest||!unifiedAlphaEnabled(location.pathname,location.hostname,q)||!premiumSport4Enabled(q)||!longTermEnabled(q))) ||
       (!unified && ((q.has('worldDraw1')&&q.has('rarityOverlapV1')) || (q.has('careerReputation1')&&q.has('racketRolesV1')))))
     return <main role="alert">{q.get('lang')==='ru'?'Неверный единый профиль Premium TEST. Сохранение не открыто.':'Invalid Unified Premium TEST profile. No save was opened.'}</main>;
@@ -264,9 +274,14 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   const [streakTest]=useState(()=>RELEASE && unifiedCareerWorldV1===1 && !livingHome && returnStreakTest());
   /** Stable rival identity TEST: a new career of its own, in its own storage. Off without the mark in the address. */
   const [rivalTest]=useState(()=>unifiedCareerWorldV1===1 && !livingHome && !streakTest && rivalIdentityTest());
+  const [arenaWinTourTest]=useState(()=>RELEASE&&unifiedCareerWorldV1===1&&!livingHome&&!streakTest&&!rivalTest&&arenaWinTourTestRoute());
   const [rarityPoolTest]=useState(()=>{const q=new URLSearchParams(location.search);const flag=q.get('rarityPoolTest');return RELEASE&&unifiedCareerWorldV1===1&&!livingHome&&!streakTest&&!rivalTest?((q.get('athleteIntegrationTest')==='1'||q.get('equipmentBalanceTest')==='1')?8 as const:flag==='7'?7 as const:flag==='6'?6 as const:flag==='5'?5 as const:flag==='4'?4 as const:flag==='3'?3 as const:flag==='2'?2 as const:flag==='1'?1 as const:undefined):undefined;});
+  /** Unified rating TEST: a new career with one earned rating under the W61 win-only tournament law, in its own storage. */
+  const [ratedTest]=useState(()=>RELEASE && unifiedCareerWorldV1===1 && !livingHome && !streakTest && !rivalTest && !rarityPoolTest && !arenaWinTourTest && ratingTestRoute());
+  const [roadTest]=useState(()=>ratedTest && new URLSearchParams(location.search).has(ROAD_MARK));
+  const winTourLaw=arenaWinTourTest||ratedTest;
   const skillWeb=RELEASE&&unifiedCareerWorldV1===1?(new URLSearchParams(location.search).get('athleteIntegrationTest')==='1'?2 as const:new URLSearchParams(location.search).get('skillWebTest')==='1'?1 as const:undefined):undefined;
-  const db=controlDb+(worldDrawV1?'_world_draw_test_v1':'')+(rarityOverlapV1?'_rarity_overlap_test_v1':'')+(racketRolesV1?'_racket_roles_test_v1':'')+(regionalRotationV1?'_regional_roster_rotation_test_v1':'')+(manualServiceCareer===6?'_sporting_choice_test_v1':manualServiceCareer===5?'_manual_catalogue_career_test_v1':manualServiceCareer===4?'_manual_glass_career_test_v1':manualServiceCareer===3?'_service_rules_career_test_v3':manualServiceCareer===2?'_service_fence_career_test_v2':manualServiceCareer?'_manual_service_career_test_v1':'')+(careerReputation?CAREER_REPUTATION_DB_SUFFIX:'')+(unifiedPremiumTestV1?'_unified_premium_test_v1':'')+(club4ChangeoverV1?'_club4_changeover_test_v1':'')+(careerWorld?CAREER_WORLD_DB_SUFFIX:'')+(unifiedCareerWorldV1?'_single_drill_v1':'')+(livingHome?LIVING_HOME_DB_SUFFIX:'')+(streakTest?RETURN_STREAK_DB_SUFFIX:'')+(rivalTest?RIVAL_IDENTITY_DB_SUFFIX:'')+(skillWeb===2?'_athlete_integration_test_v1':skillWeb?'_skill_web_test_v1':'')+(rarityPoolTest===8?EQUIPMENT_BALANCE_DB_SUFFIX:rarityPoolTest===7?RARITY_POOL_HIGH_COURT_DB_SUFFIX:rarityPoolTest===6?RARITY_POOL_SMOOTH_DB_SUFFIX:rarityPoolTest===5?RARITY_POOL_FOUR_AXES_DB_SUFFIX:rarityPoolTest===4?RARITY_POOL_INTEGER_DB_SUFFIX:rarityPoolTest===3?RARITY_POOL_TARGET_DB_SUFFIX:rarityPoolTest===2?RARITY_POOL_108_DB_SUFFIX:rarityPoolTest===1?RARITY_POOL_DB_SUFFIX:'');
+  const db=controlDb+(worldDrawV1?'_world_draw_test_v1':'')+(rarityOverlapV1?'_rarity_overlap_test_v1':'')+(racketRolesV1?'_racket_roles_test_v1':'')+(regionalRotationV1?'_regional_roster_rotation_test_v1':'')+(manualServiceCareer===6?'_sporting_choice_test_v1':manualServiceCareer===5?'_manual_catalogue_career_test_v1':manualServiceCareer===4?'_manual_glass_career_test_v1':manualServiceCareer===3?'_service_rules_career_test_v3':manualServiceCareer===2?'_service_fence_career_test_v2':manualServiceCareer?'_manual_service_career_test_v1':'')+(careerReputation?CAREER_REPUTATION_DB_SUFFIX:'')+(unifiedPremiumTestV1?'_unified_premium_test_v1':'')+(club4ChangeoverV1?'_club4_changeover_test_v1':'')+(careerWorld?CAREER_WORLD_DB_SUFFIX:'')+(unifiedCareerWorldV1?'_single_drill_v1':'')+(livingHome?LIVING_HOME_DB_SUFFIX:'')+(streakTest?RETURN_STREAK_DB_SUFFIX:'')+(rivalTest?RIVAL_IDENTITY_DB_SUFFIX:'')+(skillWeb===2?'_athlete_integration_test_v1':skillWeb?'_skill_web_test_v1':'')+(rarityPoolTest===8?EQUIPMENT_BALANCE_DB_SUFFIX:rarityPoolTest===7?RARITY_POOL_HIGH_COURT_DB_SUFFIX:rarityPoolTest===6?RARITY_POOL_SMOOTH_DB_SUFFIX:rarityPoolTest===5?RARITY_POOL_FOUR_AXES_DB_SUFFIX:rarityPoolTest===4?RARITY_POOL_INTEGER_DB_SUFFIX:rarityPoolTest===3?RARITY_POOL_TARGET_DB_SUFFIX:rarityPoolTest===2?RARITY_POOL_108_DB_SUFFIX:rarityPoolTest===1?RARITY_POOL_DB_SUFFIX:'')+(arenaWinTourTest?ARENA_WIN_TOUR_TEST_DB_SUFFIX:'')+(roadTest?ROAD_DB_SUFFIX:ratedTest?RATING_TEST_DB_SUFFIX:'');
   const receiptKey = db + ':pending-receipt';
   const [sessionPace] = useState(() => {
     const route = new URLSearchParams(location.search);
@@ -279,7 +294,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   const [signedTrial] = useState(() => !liveChangeover && finishEnabled && inc2V2 &&
     clubhouseUxEnabled(location.pathname,new URLSearchParams(location.search),playtest) &&
     trialResultEnabled(location.pathname,location.search));
-  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure, inc2 ? incExtension(inc2Ladder(), inc2V2 ? 2 : 1, economyPilot, careerReputation, careerWorld, unifiedCareerWorldV1===1, livingHome, RELEASE && unifiedCareerWorldV1===1 && !livingHome,streakTest,RELEASE && unifiedCareerWorldV1===1 && !livingHome && !streakTest,rivalTest,RELEASE && unifiedCareerWorldV1===1 && !livingHome && !streakTest && !rivalTest,RELEASE && unifiedCareerWorldV1===1 && !livingHome && !streakTest && !rivalTest) : undefined, talent3 && inc2V2, athletePlan, { crownSeries: clubSeries, liveChangeover, signedTrial, heroMasteryV1, rivalPlacementV1, racketChoiceV1, integratedRpgV1, integratedDepthPilot, staminaCareer, crownMastery, a633Career, elementTrainingV1:elementTraining,equipmentMastery,outfitStyles,outfitPacing,flatDrivePilot,techniqueMastery,athleteDevelopment:unifiedAlpha?3:longAthlete?2:athleteDevelopment,economyPilot:Boolean(economyPilot),economyChallenger:economyPilot==="challenger",incremental3:economyPilot==="rpg3",duplicateFocus,cashCommission,clubRevisit,premiumJourney,specializationRebuild,equipmentJourney,masteryJourney,controlJourney,visionLongTerm,rankedRosterPolicy:premiumSport4?2:undefined,regionalRotationV1,racketRolesV1,rarityOverlapV1,...(unifiedCareerWorldV1===1&&!livingHome?{clubSeasonV1:1 as const}:{}),worldDrawV1,unifiedPremiumTestV1,club4ChangeoverV1,unifiedCareerWorldV1,...(rarityPoolTest?{rarityPoolV1:rarityPoolTest===8?7 as const:rarityPoolTest,...(rarityPoolTest===8?{equipmentBalanceV1:1 as const,taskRewardsFreshV1:1 as const,sportMasteryFreshV1:1 as const}:{})}:RELEASE&&unifiedCareerWorldV1===1&&!livingHome&&!streakTest&&!rivalTest?{rarityPoolFreshV1:1 as const,taskRewardsFreshV1:1 as const,sportMasteryFreshV1:1 as const}:{}),partnerGrowthV1:premiumSport4?1:undefined,...(collectionMastery?{upgradeTarget:collectionMastery}:{}),manualServiceCareer,skillWeb }));
+  const [career] = useState(() => new CandidateCareer(new IdbAuthority(db), convergence, closure, inc2 ? incExtension(inc2Ladder(), inc2V2 ? 2 : 1, economyPilot, careerReputation, careerWorld, unifiedCareerWorldV1===1, livingHome, RELEASE && unifiedCareerWorldV1===1 && !livingHome,streakTest,RELEASE && unifiedCareerWorldV1===1 && !livingHome && !streakTest,rivalTest,RELEASE && unifiedCareerWorldV1===1 && !livingHome && !streakTest && !rivalTest,RELEASE && unifiedCareerWorldV1===1 && !livingHome && !streakTest && !rivalTest) : undefined, talent3 && inc2V2, athletePlan, { crownSeries: clubSeries, liveChangeover, signedTrial, heroMasteryV1, rivalPlacementV1, racketChoiceV1, integratedRpgV1, integratedDepthPilot, staminaCareer, crownMastery, a633Career, elementTrainingV1:elementTraining,equipmentMastery,outfitStyles,outfitPacing,flatDrivePilot,techniqueMastery,athleteDevelopment:unifiedAlpha?3:longAthlete?2:athleteDevelopment,economyPilot:Boolean(economyPilot),economyChallenger:economyPilot==="challenger",incremental3:economyPilot==="rpg3",duplicateFocus,cashCommission,clubRevisit,premiumJourney,specializationRebuild,equipmentJourney,masteryJourney,controlJourney,visionLongTerm,rankedRosterPolicy:premiumSport4?2:undefined,regionalRotationV1,racketRolesV1,rarityOverlapV1,...(unifiedCareerWorldV1===1&&!livingHome?{clubSeasonV1:1 as const}:{}),...(ratedTest?{ratingTestV1:1 as const,...(roadTest?{preCrownTestV1:1 as const}:{})}:{}),worldDrawV1,unifiedPremiumTestV1,club4ChangeoverV1,unifiedCareerWorldV1,...(rarityPoolTest?{rarityPoolV1:rarityPoolTest===8?7 as const:rarityPoolTest,...(rarityPoolTest===8?{equipmentBalanceV1:1 as const,taskRewardsFreshV1:1 as const,sportMasteryFreshV1:1 as const}:{})}:RELEASE&&unifiedCareerWorldV1===1&&!livingHome&&!streakTest&&!rivalTest?{rarityPoolFreshV1:1 as const,taskRewardsFreshV1:1 as const,sportMasteryFreshV1:1 as const,...(winTourLaw?{arenaWinTourTestV1:1 as const}:{})}:{}),partnerGrowthV1:premiumSport4?1:undefined,...(collectionMastery?{upgradeTarget:collectionMastery}:{}),manualServiceCareer,skillWeb }));
   const [snapshot, setSnapshot] = useState<CandidateSnapshot>();
   const longTermView=useLongTermWorld(Boolean(visionLongTerm),db,snapshot?.save);
   // The view projects committed snapshots. Only the current authority revision can issue a write.
@@ -522,6 +537,44 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
     return pending;
   }
 
+  /** Before the first playable moment of a rated set. A set already marked stays marked once. */
+  function ratedStart(reservation: number) {
+    const pending = queue.current.then(async () => {
+      const current = latest.current;
+      if (!current || current.save.reservation !== reservation) return false;
+      if (!current.save.ratingV1 || current.save.ratingV1.open) return true;
+      const result = await career.writeSnapshot(current, { type: 'rated-start', reservation });
+      if (result.status !== 'applied') {
+        latest.current = undefined;
+        setProblem('full' in result ? 'full' : result.status);
+        return false;
+      }
+      publish(result.snapshot);
+      return true;
+    }).catch(error => {
+      latest.current = undefined;
+      setProblem(trouble(error));
+      return false;
+    });
+    queue.current = pending.then(() => undefined);
+    return pending;
+  }
+
+  const [forfeitAsk, setForfeitAsk] = useState<ForfeitAsk>();
+  const [forfeited, setForfeited] = useState<ForfeitDone>();
+  async function forfeit({ reservation, setup }: ForfeitAsk) {
+    const current = latest.current?.save, open = current?.ratingV1?.open;
+    if (!current || !open || open.reservation !== reservation || open.setup !== setup) { setForfeitAsk(undefined); return; }
+    const run = forfeitEnds(current), title = forfeitMeter(current), crown = forfeitCrown(current);
+    const done = await change({ type: 'rated-forfeit', reservation, setup });
+    setForfeitAsk(undefined);
+    const entry = latest.current?.save.ratingV1?.log.at(-1);
+    if (!done || entry?.t !== 'forfeit') return;
+    rememberReceipt(receiptKey);
+    setReward(false);
+    setForfeited({ rating: entry.rating, change: entry.change, rival: entry.rival, run, title, crown });
+  }
+
   function leaveCourt() {
     // The finished court is the stable surface while the receipt owner is
     // checked. No interim Home mount, only one explicit return request.
@@ -581,6 +634,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
     locked.current = true;
     setBusy(true);
     try {
+      if (!await ratedStart(current.reservation)) return true;
       const recorder = restored || new LiveMatchRecorder(setup, CONVERGENCE_SCALE), finisher = new AutoFinisher(recorder);
       if (await finisher.finish() !== 'finished') { setProblem('unavailable'); return true; }
       if (await recordAttempt(current.reservation, recorder.checkpoint(), finisher.record())) { quickSet.current = current.reservation; setReward(true); }
@@ -640,6 +694,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
         if (locked.current) return 'failed';
         locked.current = true;
         try {
+          if (!await ratedStart(court.reservation)) return 'failed';
           await queue.current;
           const current = latest.current?.save;
           if (!current || current.reservation !== court.reservation || current.interrupted?.finished) return 'failed';
@@ -660,6 +715,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
       club4ChangeoverTest:club4ChangeoverV1===1,
 
       onAttempt: (checkpoint, record) => recordAttempt(court.reservation, checkpoint, record),
+      ...(ratedTest ? { ratedStart: () => ratedStart(court.reservation) } : {}),
       onBack: leaveCourt,
       notice: problemText,
     }}/>;
@@ -846,13 +902,21 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
   if (unifiedAlpha) for (const flag of [UNIFIED_ALPHA_FLAG,UNIFIED_A633_FLAG,'longAthlete1','techniqueMastery1','outfitStyles1','outfitPacing2'])
     normalRoute.delete(flag);
   const normalCareerHref = location.pathname + (normalRoute.size ? '?' + normalRoute : '');
-  const languageHref = RELEASE ? `/?${skillWeb===2?'athleteIntegrationTest=1&':skillWeb?'skillWebTest=1&':rarityPoolTest===8?'equipmentBalanceTest=1&':rarityPoolTest ? `rarityPoolTest=${rarityPoolTest}&` : livingHome ? 'career=living&' : streakTest ? 'returnStreakTest=1&' : ''}lang=${ru ? 'en' : 'ru'}` : location.pathname + (query.size ? '?' + query : '');
+  const languageHref = RELEASE ? `/?${arenaWinTourTest ? 'arenaWinTourTest=1&' : skillWeb===2?'athleteIntegrationTest=1&':skillWeb?'skillWebTest=1&':rarityPoolTest===8?'equipmentBalanceTest=1&':rarityPoolTest ? `rarityPoolTest=${rarityPoolTest}&` : roadTest ? `${ROAD_MARK}=1&` : ratedTest ? 'ratingTest=1&' : livingHome ? 'career=living&' : streakTest ? 'returnStreakTest=1&' : ''}lang=${ru ? 'en' : 'ru'}` : location.pathname + (query.size ? '?' + query : '');
   const view: UnifiedCareerView = {
     state, disabled, preparation, result, languageHref, showReward: reward && Boolean(result),
     returnHome: () => setReward(false),
     prepare: async (...args) => { await change({ type: 'prepare', args }); },
     change: fn => change({ type: 'develop', change: fn }),
   };
+
+  const ratingView: RatingView | undefined = save.ratingV1 ? { ledger: save.ratingV1, disabled: busy, askForfeit: () => {
+    const open = latest.current?.save.ratingV1?.open;
+    if (open) setForfeitAsk({ reservation: open.reservation, setup: open.setup });
+  } } : undefined;
+  const roadView: RoadView | undefined = save.delta.roadV1 && save.ratingV1 ? { career: save.delta, rating: save.ratingV1.rating, disabled,
+    enter: kind => { void change({ type: 'road-enter', event: kind }); },
+    play: () => { void change({ type: 'prepare', road: true, args: [false, 'balanced'] }); } } : undefined;
 
   if (waveX) {
     const liveCup = settledLiveCup(save);
@@ -869,7 +933,10 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
       ...(liveCup ? { liveCup } : {}),
     } : undefined;
     if (ux === 'wave-x2' || ux === 'wave-x3') {
-      return <LongTermProvider value={longTermView}><CollectionMasteryProvider value={collectionMastery?{variant:collectionMastery,identity:save.identity,record:earnedRecord(save.identity,save.rankedCupV1)}:undefined}><Suspense fallback={RELEASE ? <Boot /> : living ? <main className={frame}><p role="status">{t('Opening your career…', 'Открываем карьеру…')}</p></main> : null}>
+      return <RoadProvider value={roadView}><RatingProvider value={ratingView}>
+        {forfeitAsk && save.ratingV1 && <ForfeitConfirm ledger={save.ratingV1} ends={forfeitEnds(save)} title={forfeitMeter(save)} crown={forfeitCrown(save)} onKeep={() => setForfeitAsk(undefined)} onForfeit={() => forfeit(forfeitAsk)}/>}
+        {forfeited && <ForfeitResult done={forfeited} onClose={() => setForfeited(undefined)}/>}
+        <LongTermProvider value={longTermView}><CollectionMasteryProvider value={collectionMastery?{variant:collectionMastery,identity:save.identity,record:earnedRecord(save.identity,save.rankedCupV1)}:undefined}><Suspense fallback={RELEASE ? <Boot /> : living ? <main className={frame}><p role="status">{t('Opening your career…', 'Открываем карьеру…')}</p></main> : null}>
         {liveChangeover && !integratedRpgV1 && <aside role="note" className="cgx-diagnostic-strip" data-testid="changeover-pilot-notice">
           {t('Live changeover pilot · separate local career. Your normal save is untouched.', 'Пилот смены тактики · отдельная локальная карьера. Обычное сохранение не затронуто.')}
           {' '}<a href={normalCareerHref}>{t('Back to normal career','К обычной карьере')}</a>
@@ -1030,7 +1097,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
         }}
         onDiscard={() => change({ type: 'discard' })}
         onRecover={() => (finished && save.reservation !== null ? recover(finished, save.reservation) : Promise.resolve())}
-      /></Suspense></CollectionMasteryProvider></LongTermProvider>;
+      /></Suspense></CollectionMasteryProvider></LongTermProvider></RatingProvider></RoadProvider>;
     }
     return <Suspense fallback={null}><WaveXCareerView
       state={state}

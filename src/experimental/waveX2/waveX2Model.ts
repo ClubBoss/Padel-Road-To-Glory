@@ -113,7 +113,7 @@ export type MatchChoice = { readonly kind: 'ordinary'; readonly name: string }
 /** The cup a ready final is worth most for: the round the open tour still needs, then a missing medal, then a missing mastery. */
 export function neededCup(state: DeltaState): DeltaArenaEvent {
   const tour = state.tour?.active && state.tour;
-  return (tour ? DELTA_ARENA_EVENTS.find(e => deltaTourAllowedPlans(tour, e).length) : undefined) ?? DELTA_ARENA_EVENTS.find(e => !state.arenaMedals?.includes(e)) ??
+  return (tour ? DELTA_ARENA_EVENTS.find(e => deltaTourAllowedPlans(tour,e,state.archive?.arenaWinTourTestV1===1).length) : undefined) ?? DELTA_ARENA_EVENTS.find(e => !state.arenaMedals?.includes(e)) ??
     DELTA_ARENA_EVENTS.find(e => !state.arenaMastery?.includes(e)) ?? DELTA_ARENA_EVENTS[state.titles % DELTA_ARENA_EVENTS.length]!;
 }
 

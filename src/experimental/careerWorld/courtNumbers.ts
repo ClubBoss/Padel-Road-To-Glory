@@ -80,7 +80,7 @@ export function courtDuel(d: DeltaState, rpg: RpgState | undefined, set: Readonl
   if (!draft || draft.rivalName !== set.rival) return undefined;
   // The kit counts in full in every set; only the late form stays out of title sets.
   const { form, ...bare } = ordinaryAthlete(d, rpg), me = formOf(set.title || !form ? bare : { ...bare, form }), ease = rivalEase(draft.frontierIndex, draft.champion) + titleEase({ titleEaseV1: 1, ...draft }),
-    them = courtForm(Object.fromEntries(AXES.map(a => [a, draft.rivalAxes[a] - ease])) as unknown as PrimaryAxes, 0, undefined, typeOfPair(draft.rivalName, draft.callV1 && CALL_FAR[draft.callV1.style]), undefined, rivalKit(draft.frontierIndex, draft.champion), depthLawOf(d, rpg, draft).rise,d.archive?.rarityPoolV1===7);
+    them = courtForm(Object.fromEntries(AXES.map(a => [a, draft.rivalAxes[a] - ease])) as unknown as PrimaryAxes, 0, undefined, typeOfPair(draft.rivalName, draft.roadGameV1?.foe ? CALL_FAR[draft.roadGameV1.foe.style] : draft.callV1 && CALL_FAR[draft.callV1.style]), undefined, rivalKit(draft.frontierIndex, draft.champion), depthLawOf(d, rpg, draft).rise,d.archive?.rarityPoolV1===7);
   const lead: Record<PrimaryAxisId, number> = { power: them.shot / me.shot - 1, agility: them.run / me.run - 1, control: 1 - them.spread / me.spread };
   const gap = [...AXES].sort((a, b) => lead[b] - lead[a])[0]!;
   return { me, them, ...(lead[gap] > .004 ? { gap } : {}) };
