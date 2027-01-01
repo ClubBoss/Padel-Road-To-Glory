@@ -1,3 +1,4 @@
+import { RatingResult } from '../careerWorld/ratingView';
 import { firstSetContribution } from '../careerWorld/resultRecognition';
 import { taskPPForSet } from '../careerWorld/taskPPTest';
 import { PadelBallIcon } from '../careerWorld/PadelBallIcon';
@@ -1533,6 +1534,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
                 <strong>{reward.rival}</strong>
               </div>
             </div>}
+            <RatingResult seq={state.matchSeq} />
             {firstContribution && <p className="cn-result-reaction living-result-career-reaction" data-testid="cw-first-set-contribution">{firstContribution}</p>}
             {rivalVoice && <RivalVoice name={reward.rival} speech={rivalVoice} anonymous={generatedResultRival} gesture={reward.won ? 'nod' : 'lift'} testId="wx-result-rival-voice" />}
             {calm && taskWorld && <TaskChip world={taskWorld} seq={state.matchSeq} bonus={taskReceipt} />}

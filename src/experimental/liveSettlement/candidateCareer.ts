@@ -48,6 +48,8 @@ import { dayOfClock, grantDailyCase, initEconomyPilot, initUpgradeTarget, initRa
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { startHomeProgram } from '../v10c/development';
 import { reconcileWorldJournal } from '../longTerm/worldLedger';
+import { freshRating } from './ratingLedger';
+import { cancellable, forfeitRatedSet, ratedSetStarted, ratingHolds, startRatedSet } from './ratedSave';
 import { claimManualMerge, validManualMerge } from '../bplus/manualMerge';
 import { startClubSeason, arenaLiveReady, besideTour, advanceDelta, type DeltaAdvanceOptions, DELTA_PLANS, lockDeltaTactic, postCrownOrdinaryLivePair, prepareDeltaMatch, settleDeltaMatch, startDeltaTour, cancelDeltaTour, type DeltaState, type DeltaTourFormat } from '../w19/deltaEngine';
 import { deserializeDelta,serializeDelta } from '../w19/deltaStorage';
@@ -76,6 +78,8 @@ export type LiveMatchRecipeAction = {
 export type CandidateAction =
   | {type:'specialization-rebuild-v1'; after:AxisRanks; reviewed:string}
   | {type:'respec-v2'; after:AxisRanks; /** Final ranks: the returned points are placed again in the same write. */ place?:AxisRanks; reviewed:string; paidCents:number}
+  | {type:'rated-start';reservation:number}
+  | {type:'rated-forfeit';reservation:number}
   | {type:'ranked-cup-start';tier?:RankedCupTier}
   | {type:'ranked-cup-cancel';ordinal:number}
   | {type:'prepare-ranked-cup';ordinal:number;leg:0|1;plan:MatchPlan;courtSideV1?:'left'|'right'}
@@ -183,7 +187,7 @@ export function canStartRankedWorld(save:CandidateSave):boolean {
 }
 export function canCancelRankedWorld(save:CandidateSave):boolean{
  const binding=save.rankedWorldV1&&rankedEventBinding(save.rankedWorldV1);
- return Boolean((save.visionLongTermV1===5||save.visionLongTermV1===6||save.visionLongTermV1===7)&&binding&&!save.interrupted?.finished&&
+ return Boolean((save.visionLongTermV1===5||save.visionLongTermV1===6||save.visionLongTermV1===7)&&binding&&!save.interrupted?.finished&&!ratedSetStarted(save)&&
    (!save.delta.draft||rankedEventMatchesBinding(save.delta.draft.rankedEventV1,binding,save.delta.draft)));
 }
 export function canStartRankedCup(save:CandidateSave,tier:RankedCupTier='open',rosterPolicy?:2):boolean {
@@ -195,7 +199,7 @@ export function canStartRankedCup(save:CandidateSave,tier:RankedCupTier='open',r
 }
 export function canCancelRankedCup(save:CandidateSave):boolean{
  const binding=rankedCupBinding(save.rankedCupV1);
- return Boolean((save.visionLongTermV1===6||save.visionLongTermV1===7)&&binding&&!save.interrupted?.finished&&
+ return Boolean((save.visionLongTermV1===6||save.visionLongTermV1===7)&&binding&&!save.interrupted?.finished&&!ratedSetStarted(save)&&
    (!save.delta.draft||rankedCupMatchesBinding(save.delta.draft.rankedCupEventV1,binding,save.delta.draft,save.rankedCupV1?.active?.tier??'open')));
 }
 function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: number, heroMasteryEnabled = false, rivalPlacementEnabled = false, integratedRpg = false, integratedDepthPilot = false, staminaCareer = false, a633Career: boolean|2 = false, elementTraining = false, development = false, rosterPolicy?:2, /** The pair a division of the World League has drawn. Only the League itself passes it. */ drawn?:CallPairV1): CandidateSave | null {
@@ -204,6 +208,8 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
   let delta = s;
   let crownSeries = save.crownSeries;
   switch (action.type) {
+    case 'rated-start': return startRatedSet(save,action.reservation);
+    case 'rated-forfeit': return forfeitRatedSet(save,action.reservation);
     case 'ranked-cup-start': {
       const tier=action.tier??'open';
       if(!canStartRankedCup(save,tier,rosterPolicy))return null;
@@ -480,6 +486,8 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
           !checkpointScale(setup, action.checkpoint) ||
           action.checkpoint.attempts.length < (save.interrupted?.checkpoint.attempts.length ?? 0) ||
           save.interrupted?.finished) return null;
+      // A rated career keeps no point of a set that it has not marked as started.
+      if (save.ratingV1 && save.ratingV1.open?.reservation !== save.reservation) return null;
       return { ...save, interrupted: { checkpoint: action.checkpoint, ...(action.finished ? { finished: action.finished } : {}) } };
     }
     case 'startTour':
@@ -490,12 +498,16 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
       break;
     case 'ext':
       return null;
-    case 'discard':
+    case 'discard': {
+      const free=cancellable(save);
+      if(!free)return null;
+      save=free;
       if(save.rankedCupV1?.active&&s.draft)return nextSave(save,{type:'ranked-cup-cancel',ordinal:save.rankedCupV1.active.ordinal},
         nextRevision,heroMasteryEnabled,rivalPlacementEnabled,integratedRpg,integratedDepthPilot,staminaCareer,a633Career,elementTraining,development);
       if(save.rankedWorldV1?.active&&s.draft)return nextSave(save,{type:'ranked-world-cancel',ordinal:save.rankedWorldV1.active.ordinal},
         nextRevision,heroMasteryEnabled,rivalPlacementEnabled,integratedRpg,integratedDepthPilot,staminaCareer,a633Career,elementTraining,development);
       return s.draft ? { ...save, delta: { ...s, draft: null }, reservation: null, interrupted: null } : null;
+    }
   }
   if (delta === s) return null;
   // A set won by Quick or in a series pays the case of the day like one won on court.
@@ -522,7 +534,7 @@ export class CandidateCareer {
   constructor(private readonly authority: CareerAuthority, private readonly convergence = false, private readonly strictLive = false,
     private readonly extension?: CandidateExtension, private readonly allowCourtSide = false,
     private readonly allowPointPlans = false,
-    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean; rivalPlacementV1?: boolean; racketChoiceV1?: boolean; integratedRpgV1?: boolean; integratedDepthPilot?: boolean; staminaCareer?: boolean; crownMastery?: boolean; a633Career?: boolean|2; elementTrainingV1?:boolean; equipmentMastery?:boolean; outfitStyles?:boolean; outfitPacing?:boolean; flatDrivePilot?:boolean; techniqueMastery?:boolean; athleteDevelopment?:boolean|2|3; economyPilot?:boolean; economyChallenger?:boolean; incremental3?:boolean; duplicateFocus?:boolean; cashCommission?:boolean; clubRevisit?:boolean; premiumJourney?:boolean|2|3; specializationRebuild?:boolean; equipmentJourney?:boolean; masteryJourney?:boolean; controlJourney?:boolean; visionLongTerm?:boolean|2|3|4|5|6|7; rankedRosterPolicy?:2; regionalRotationV1?:1; racketRolesV1?:1; rarityOverlapV1?:1; worldDrawV1?:1; unifiedPremiumTestV1?:1;club4ChangeoverV1?:1; unifiedCareerWorldV1?:1; clubSeasonV1?:1; rarityPoolV1?:1|2|3|4|5|6|7; rarityPoolFreshV1?:1; taskRewardsFreshV1?:1; sportMasteryFreshV1?:1; arenaWinTourTestV1?:1; partnerGrowthV1?:1; upgradeTarget?:1|2; manualServiceCareer?:boolean|2|3|4|5|6 }> = {}) {
+    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean; rivalPlacementV1?: boolean; racketChoiceV1?: boolean; integratedRpgV1?: boolean; integratedDepthPilot?: boolean; staminaCareer?: boolean; crownMastery?: boolean; a633Career?: boolean|2; elementTrainingV1?:boolean; equipmentMastery?:boolean; outfitStyles?:boolean; outfitPacing?:boolean; flatDrivePilot?:boolean; techniqueMastery?:boolean; athleteDevelopment?:boolean|2|3; economyPilot?:boolean; economyChallenger?:boolean; incremental3?:boolean; duplicateFocus?:boolean; cashCommission?:boolean; clubRevisit?:boolean; premiumJourney?:boolean|2|3; specializationRebuild?:boolean; equipmentJourney?:boolean; masteryJourney?:boolean; controlJourney?:boolean; visionLongTerm?:boolean|2|3|4|5|6|7; rankedRosterPolicy?:2; regionalRotationV1?:1; racketRolesV1?:1; rarityOverlapV1?:1; worldDrawV1?:1; unifiedPremiumTestV1?:1;club4ChangeoverV1?:1; unifiedCareerWorldV1?:1; clubSeasonV1?:1; rarityPoolV1?:1|2|3|4|5|6|7; rarityPoolFreshV1?:1; taskRewardsFreshV1?:1; sportMasteryFreshV1?:1; arenaWinTourTestV1?:1; partnerGrowthV1?:1; ratingTestV1?:1; upgradeTarget?:1|2; manualServiceCareer?:boolean|2|3|4|5|6 }> = {}) {
     const unified=outcomes.unifiedPremiumTestV1===1;
     if((outcomes.unifiedCareerWorldV1!==undefined || extension?.unifiedCareerWorldV1!==undefined) &&
        (outcomes.unifiedCareerWorldV1!==1 || extension?.unifiedCareerWorldV1!==1 || outcomes.club4ChangeoverV1!==1 || !unified))
@@ -618,6 +630,11 @@ export class CandidateCareer {
   }
 
   private initial(now: number): CandidateSave {
+    const career=this.unratedInitial(now);
+    return this.outcomes.ratingTestV1===1 ? {...career,ratingV1:freshRating()} : career;
+  }
+
+  private unratedInitial(now: number): CandidateSave {
     const initial=createArchiveCareer(now, 'sport-stable');
     const equipped = this.equipmentMasteryPilot ? initEquipmentMastery(initial,this.outfitStylePilot,this.outfitPacingPilot) : initial;
     const piloted = this.economyPilot ? initEconomyPilot(equipped,this.economyPilot==='rpg3'?'rpg3':this.economyPilot==='challenger',this.outcomes.duplicateFocus,this.outcomes.cashCommission,this.outcomes.equipmentJourney) : equipped;
@@ -703,7 +720,7 @@ export class CandidateCareer {
   private get elementTrainingPilot() { return Boolean(this.masteryPilot && !this.a633Pilot && this.outcomes.elementTrainingV1); }
 
   private get decodeProfile(): Parameters<typeof decodeCandidate> extends [string,...infer P] ? P : never {
-    return [this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot||Boolean(this.developmentPilot),this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot,this.techniqueMasteryPilot,this.developmentPilot,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,Boolean(this.outcomes.clubRevisit),this.outcomes.premiumJourney??false,Boolean(this.outcomes.specializationRebuild),Boolean(this.outcomes.masteryJourney),Boolean(this.outcomes.equipmentJourney),Boolean(this.outcomes.controlJourney),this.outcomes.visionLongTerm??false,this.outcomes.partnerGrowthV1===1,this.outcomes.manualServiceCareer??false,this.outcomes.regionalRotationV1,this.outcomes.racketRolesV1,this.outcomes.rarityOverlapV1,this.outcomes.worldDrawV1,this.outcomes.unifiedPremiumTestV1,this.outcomes.club4ChangeoverV1,this.outcomes.unifiedCareerWorldV1,this.outcomes.clubSeasonV1,this.outcomes.rarityPoolFreshV1===1?'ordinary-v7':this.outcomes.rarityPoolV1,this.outcomes.arenaWinTourTestV1===1?1:undefined];
+    return [this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot||Boolean(this.developmentPilot),this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot,this.techniqueMasteryPilot,this.developmentPilot,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,Boolean(this.outcomes.clubRevisit),this.outcomes.premiumJourney??false,Boolean(this.outcomes.specializationRebuild),Boolean(this.outcomes.masteryJourney),Boolean(this.outcomes.equipmentJourney),Boolean(this.outcomes.controlJourney),this.outcomes.visionLongTerm??false,this.outcomes.partnerGrowthV1===1,this.outcomes.manualServiceCareer??false,this.outcomes.regionalRotationV1,this.outcomes.racketRolesV1,this.outcomes.rarityOverlapV1,this.outcomes.worldDrawV1,this.outcomes.unifiedPremiumTestV1,this.outcomes.club4ChangeoverV1,this.outcomes.unifiedCareerWorldV1,this.outcomes.clubSeasonV1,this.outcomes.rarityPoolFreshV1===1?'ordinary-v7':this.outcomes.rarityPoolV1,this.outcomes.arenaWinTourTestV1===1?1:undefined,this.outcomes.ratingTestV1];
   }
 
   private decodeRow(row:CareerRow):CandidateSnapshot {
@@ -776,8 +793,8 @@ export class CandidateCareer {
       }catch{return {status:'rejected'};}
       // Taking the bank between two sets of an event changes no kit, plan or rank, so it never waits for the event to end.
       const collects=action.type==='ext'&&(action.op as {op?:unknown}|null)?.op==='collect'&&!snapshot.save.delta.draft;
-      if(snapshot.save.rankedWorldV1?.active&&!collects&&!['prepare-ranked-world','ranked-world-cancel','checkpoint','discard','advance'].includes(action.type))return {status:'rejected'};
-      if(snapshot.save.rankedCupV1?.active&&!collects&&!['prepare-ranked-cup','ranked-cup-cancel','checkpoint','discard','advance'].includes(action.type))return {status:'rejected'};
+      if(snapshot.save.rankedWorldV1?.active&&!collects&&!['prepare-ranked-world','ranked-world-cancel','checkpoint','discard','advance','rated-start','rated-forfeit'].includes(action.type))return {status:'rejected'};
+      if(snapshot.save.rankedCupV1?.active&&!collects&&!['prepare-ranked-cup','ranked-cup-cancel','checkpoint','discard','advance','rated-start','rated-forfeit'].includes(action.type))return {status:'rejected'};
       if(this.outcomes.visionLongTerm!==6&&this.outcomes.visionLongTerm!==7&&['ranked-cup-start','ranked-cup-cancel','prepare-ranked-cup'].includes(action.type))return {status:'rejected'};
     }else if(['ranked-world-start','ranked-world-cancel','prepare-ranked-world','ranked-cup-start','ranked-cup-cancel','prepare-ranked-cup'].includes(action.type))return {status:'rejected'};
     if(action.type==='prepare'&&action.lateLive!==undefined&&(action.lateLive!==true||this.outcomes.unifiedCareerWorldV1!==1))return {status:'rejected'};
@@ -875,6 +892,8 @@ export class CandidateCareer {
       const proof = this.strictLive && action.type === 'checkpoint' ? this.verifyCheckpoint(snapshot, action) : undefined;
       if (proof === null) return { status: 'rejected' };
       if(this.outcomes.visionLongTerm===3||this.outcomes.visionLongTerm===4||this.outcomes.visionLongTerm===5||this.outcomes.visionLongTerm===6||this.outcomes.visionLongTerm===7)save=reconcileWorldJournal(before,save);
+      // Never store a ledger that the next opening would refuse.
+      if (!ratingHolds(save)) return { status: 'rejected' };
       const payload = encodeCandidate(save);
       if (!rawBindsClubRevisit(payload,Boolean(this.outcomes.clubRevisit),this.outcomes.premiumJourney??false,Boolean(this.outcomes.specializationRebuild),Boolean(this.outcomes.masteryJourney),Boolean(this.outcomes.controlJourney),this.outcomes.visionLongTerm??false)||!rawBindsEconomyPilot(payload,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,this.outcomes.equipmentJourney)) return {status:'rejected'};
       // Preserve historical rejection semantics for forbidden overlapping terminal
@@ -994,6 +1013,7 @@ export class CandidateCareer {
         if(reconciled.delta.archive?.arenaWinTourTestV1!==save.delta.archive?.arenaWinTourTestV1||Object.hasOwn(reconciled.delta.archive??{},'arenaWinTourTestV1')!==(this.outcomes.arenaWinTourTestV1===1))throw new Error('Arena TEST enrollment changed at settlement');
         if(reconciled.delta.archive?.sportMasteryEnrolledV1!==save.delta.archive?.sportMasteryEnrolledV1||Object.hasOwn(reconciled.delta.archive??{},'sportMasteryEnrolledV1')!==Object.hasOwn(save.delta.archive??{},'sportMasteryEnrolledV1'))throw new Error('Sport mastery enrollment changed at settlement');
         if(this.outcomes.partnerGrowthV1===1&&!validPartnerMatchHistoryAdvance(save.delta,reconciled.delta))throw new Error('Partner match history progression invalid');
+        if(!ratingHolds(reconciled))throw new Error('Rating ledger does not match the settled set');
         const payload=encodeCandidate((this.outcomes.visionLongTerm===3||this.outcomes.visionLongTerm===4||this.outcomes.visionLongTerm===5||this.outcomes.visionLongTerm===6||this.outcomes.visionLongTerm===7)?reconcileWorldJournal(save,reconciled):reconciled);
         if (!rawBindsEconomyPilot(payload,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,this.outcomes.equipmentJourney)) throw new Error('Economy profile binding failed');
         return { payload };

@@ -1,6 +1,7 @@
 import { ARENA_WIN_TOUR_TEST_BACKUP_KIND,ARENA_WIN_TOUR_TEST_FILE,arenaWinTourTestDb,arenaWinTourPayloadMatches,mantelSeenKey } from '../careerWorld/arenaWinTourTest';
 import { RARITY_POOL_DB_SUFFIX,RARITY_POOL_108_DB_SUFFIX,RARITY_POOL_TARGET_DB_SUFFIX,RARITY_POOL_INTEGER_DB_SUFFIX,RARITY_POOL_FOUR_AXES_DB_SUFFIX,RARITY_POOL_SMOOTH_DB_SUFFIX,RARITY_POOL_HIGH_COURT_DB_SUFFIX } from '../bplus/rarityPool';
 import { RETURN_STREAK_DB_SUFFIX } from '../careerWorld/returnStreak';
+import { RATING_TEST_DB_SUFFIX } from '../careerWorld/ratingTest';
 import { computeChecksum } from '../../adapters/storage/saveStorage';
 import { heroLookKey } from '../heroLook/heroLook';
 import { athleteDisplayNameKey, athleteKitColorKey, readAthleteDisplayName } from '../waveX2/athleteDisplayName';
@@ -15,6 +16,7 @@ import type { KnownCareer } from './reopenKnownCareer';
 /** A career as a file the player keeps: the save byte for byte as this phone stores it, and the small notes the phone keeps beside it. */
 const KIND = 'padel-career';
 const RETURN_KIND = 'padel-return-test-career';
+const RATING_KIND = 'padel-rating-test-career';
 const RARITY_KIND='padel-rarity-test-career';
 const RARITY_KIND_V2='padel-rarity-test-career-v2';
 const RARITY_KIND_V3='padel-rarity-test-career-v3';
@@ -30,7 +32,15 @@ function matchesRarity(db:string,career:string){
     return test?!hasEnrollment&&a?.rarityPoolV1===test:enrolled&&!isTrial(db)&&!isReturnStreak(db)?a?.rarityPoolV1===7:!hasEnrollment&&!Object.hasOwn(a??{},'rarityPoolV1');
   }catch{return false;}
 }
-const fileKind=(db:string)=>arenaWinTourTestDb(db)?ARENA_WIN_TOUR_TEST_BACKUP_KIND:isRarity(db)===7?RARITY_KIND_V7:isRarity(db)===6?RARITY_KIND_V6:isRarity(db)===5?RARITY_KIND_V5:isRarity(db)===4?RARITY_KIND_V4:isRarity(db)===3?RARITY_KIND_V3:isRarity(db)===2?RARITY_KIND_V2:isRarity(db)?RARITY_KIND:isReturnStreak(db)?RETURN_KIND:KIND;
+const isRatingTest = (db:string)=>db.endsWith(RATING_TEST_DB_SUFFIX);
+/** A rated ledger belongs to the rating TEST alone; no other profile takes it, and that profile takes nothing without it. */
+function matchesRating(db:string,career:string) {
+  try { return Object.hasOwn(JSON.parse(JSON.parse(career).payload),'ratingV1')===isRatingTest(db); }
+  catch { return false; }
+}
+/** The W61 win-only law is carried by its own TEST and by the rating TEST. */
+const winTourLaw = (db:string)=>arenaWinTourTestDb(db)||isRatingTest(db);
+const fileKind=(db:string)=>isRatingTest(db)?RATING_KIND:arenaWinTourTestDb(db)?ARENA_WIN_TOUR_TEST_BACKUP_KIND:isRarity(db)===7?RARITY_KIND_V7:isRarity(db)===6?RARITY_KIND_V6:isRarity(db)===5?RARITY_KIND_V5:isRarity(db)===4?RARITY_KIND_V4:isRarity(db)===3?RARITY_KIND_V3:isRarity(db)===2?RARITY_KIND_V2:isRarity(db)?RARITY_KIND:isReturnStreak(db)?RETURN_KIND:KIND;
 /** About fifty times a long career. A bigger file is not one of ours, and reading it could hang the phone. */
 export const FILE_LIMIT = 10_000_000;
 const NOTE_LIMIT = 20_000;
@@ -88,10 +98,10 @@ export function writeNotes(db: string, id: number, notes: Notes, store: Store): 
   } catch { /* Same as above. */ }
 }
 
-export const fileText = (copy: CareerCopy, streakTest=false, rarityTest=0,lawTest=false): string => JSON.stringify({ kind: lawTest?ARENA_WIN_TOUR_TEST_BACKUP_KIND:rarityTest===7?RARITY_KIND_V7:rarityTest===6?RARITY_KIND_V6:rarityTest===5?RARITY_KIND_V5:rarityTest===4?RARITY_KIND_V4:rarityTest===3?RARITY_KIND_V3:rarityTest===2?RARITY_KIND_V2:rarityTest?RARITY_KIND:streakTest?RETURN_KIND:KIND, v: 1, ...copy });
-export function fileName(at: number, trial = false, streakTest = false,rarityTest=0,lawTest=false): string {
+export const fileText = (copy: CareerCopy, streakTest=false, rarityTest=0,lawTest=false,ratingTest=false): string => JSON.stringify({ kind: ratingTest?RATING_KIND:lawTest?ARENA_WIN_TOUR_TEST_BACKUP_KIND:rarityTest===7?RARITY_KIND_V7:rarityTest===6?RARITY_KIND_V6:rarityTest===5?RARITY_KIND_V5:rarityTest===4?RARITY_KIND_V4:rarityTest===3?RARITY_KIND_V3:rarityTest===2?RARITY_KIND_V2:rarityTest?RARITY_KIND:streakTest?RETURN_KIND:KIND, v: 1, ...copy });
+export function fileName(at: number, trial = false, streakTest = false,rarityTest=0,lawTest=false,ratingTest=false): string {
   const d = new Date(at), two = (n: number) => String(n).padStart(2, '0');
-  return `${lawTest?ARENA_WIN_TOUR_TEST_FILE:rarityTest===7?'padel-rarity-test-v7':rarityTest===6?'padel-rarity-test-v6':rarityTest===5?'padel-rarity-test-v5':rarityTest===4?'padel-rarity-test-v4':rarityTest===3?'padel-rarity-test-v3':rarityTest===2?'padel-rarity-test-v2':rarityTest?'padel-rarity-test':streakTest ? 'padel-return-test' : trial ? TRIAL_FILE : MAIN_FILE}-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.json`;
+  return `${ratingTest?'padel-rating-test':lawTest?ARENA_WIN_TOUR_TEST_FILE:rarityTest===7?'padel-rarity-test-v7':rarityTest===6?'padel-rarity-test-v6':rarityTest===5?'padel-rarity-test-v5':rarityTest===4?'padel-rarity-test-v4':rarityTest===3?'padel-rarity-test-v3':rarityTest===2?'padel-rarity-test-v2':rarityTest?'padel-rarity-test':streakTest ? 'padel-return-test' : trial ? TRIAL_FILE : MAIN_FILE}-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.json`;
 }
 
 /** `decode` is the running game's own strict reader, so a file can bring in nothing that a save could not. */
@@ -103,7 +113,7 @@ export function readCareerFile(db: string, text: string, decode: (career: string
   if (file.v !== 1) return { problem: 'version' };
   if (typeof file.career !== 'string' || !whole(file.career)) return { problem: 'damaged' };
   // A trial career carries the home block without the mark of a new ordinary one; both are readable through every layer of the save.
-  if (weeklyTestCopy(file.career) || !matchesReturnStreak(db,file.career)||!matchesRarity(db,file.career)||!arenaWinTourPayloadMatches(file.career,arenaWinTourTestDb(db))) return { problem: 'version' };
+  if (weeklyTestCopy(file.career) || !matchesReturnStreak(db,file.career)||!matchesRarity(db,file.career)||!arenaWinTourPayloadMatches(file.career,winTourLaw(db))||!matchesRating(db,file.career)) return { problem: 'version' };
   const living = file.career.includes('livingV1') && !file.career.includes('livingEnrolledV1');
   if (living !== isTrial(db)) return { problem: living ? 'living' : 'main' };
   const save = decode(file.career);
@@ -127,6 +137,8 @@ function whole(career: string): boolean {
 export interface CareerFiles {
   /** These are the files of the Living Home trial. */
   readonly trial: boolean;
+  /** These are the files of the unified rating TEST. */
+  readonly rated?: boolean;
   /** The career as it is saved now. */
   save(): Promise<{ name: string; text: string }>;
   read(text: string): FoundCareer | { problem: CareerFileProblem };
@@ -151,24 +163,26 @@ export function careerFiles(career: Career, db: string, build: string, onRestore
     // Unreadable bytes cannot authenticate an athlete identity. Preserve their
     // exact payload without exporting another career's local notes.
     const id = career.readForeign(row.payload)?.delta.athlete.createdAtMs, notes = store();
-    return fileText({ career: row.payload, notes: id !== undefined && notes ? readNotes(db, id, notes) : {}, savedAt: at, build },isReturnStreak(db),isRarity(db),arenaWinTourTestDb(db));
+    return fileText({ career: row.payload, notes: id !== undefined && notes ? readNotes(db, id, notes) : {}, savedAt: at, build },isReturnStreak(db),isRarity(db),arenaWinTourTestDb(db),isRatingTest(db));
   };
   const found = (text: string | undefined) => { const it = text === undefined ? undefined : read(text); return it && !('problem' in it) ? it : undefined; };
   return {
-    read, trial: isTrial(db),
+    read, trial: isTrial(db), ...(isRatingTest(db) ? { rated: true } : {}),
     async save() {
       const row = await career.readStored(), at = Date.now();
       if (!row) throw new Error('no career');
-      return { name: fileName(at, isTrial(db), isReturnStreak(db),isRarity(db),arenaWinTourTestDb(db)), text: pack(row, at) };
+      return { name: fileName(at, isTrial(db), isReturnStreak(db),isRarity(db),arenaWinTourTestDb(db),isRatingTest(db)), text: pack(row, at) };
     },
     async now() { const row = await career.readStored(); return row && found(pack(row, Date.now()))?.glance; },
     async before() { return found((await career.readStored(KEPT_CAREER))?.payload); },
     async restore({ copy, id }) {
       try {
-        if (weeklyTestCopy(copy.career) || !matchesReturnStreak(db,copy.career)||!matchesRarity(db,copy.career)||!arenaWinTourPayloadMatches(copy.career,arenaWinTourTestDb(db))) return false;
+        if (weeklyTestCopy(copy.career) || !matchesReturnStreak(db,copy.career)||!matchesRarity(db,copy.career)||!arenaWinTourPayloadMatches(copy.career,winTourLaw(db))||!matchesRating(db,copy.career)) return false;
         // Another tab may write between the read and the replacement; nothing is lost, the newer row is read and kept instead.
         for (let i = 0; i < 3; i += 1) {
           const row = await career.readStored(), text = row && pack(row, Date.now());
+          // A started rated set is not undone by an older copy: it is finished or forfeited first.
+          if (row && career.readForeign(row.payload)?.ratingV1?.open) return false;
           // An unreadable save never takes the undo place. Its active revision is
           // fenced by the same atomic restore and advances on every replacement,
           // so even distinct strings with the same 32-bit checksum keep separate rows.

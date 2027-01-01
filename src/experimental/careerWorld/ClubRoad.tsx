@@ -1,3 +1,4 @@
+import { useRating } from './ratingView';
 import './clubRoad.css';
 import type { ReactNode } from 'react';
 import { ArrowRight, Check, ChevronsUp, Coins, Equal, Lock, Shield, TrendingUp, Trophy } from 'lucide-react';
@@ -25,15 +26,17 @@ export function PairStyle({ pair, note }: { pair: string; note?: string }) {
 }
 /** The two wins and the trophy behind them, small enough for one line of Home. */
 export function RoadPips({ club, wins, needed, fresh = false, rating, plain = false, ready }: { club: number; wins: number; needed: number; fresh?: boolean; rating?: ClubRating; plain?: boolean; /** Actual title entry, separate from filled rating/wins. */ ready?: boolean }) {
+  // Where a career has an earned rating, the title meter must not be called a rating too.
+  const meter = useRating() ? 'Title progress' : 'Club rating';
   const earned = rating ? rating.open : wins >= needed;
   const open = earned && ready !== false, gated = earned && !open;
   if (plain) {
-    if (rating) return <span className="cr-pips cr-rating cr-plain" data-testid="cr-rating" data-open={open || undefined} role="img" aria-label={open ? 'Club rating: title set open' : `Club rating: ${rating.points} of ${rating.of}${gated ? '; title entry locked' : ''}`}>
+    if (rating) return <span className="cr-pips cr-rating cr-plain" data-testid="cr-rating" data-open={open || undefined} role="img" aria-label={open ? `${meter}: title set open` : `${meter}: ${rating.points} of ${rating.of}${gated ? '; title entry locked' : ''}`}>
       <span className="x2-num">{open ? 'Title open' : gated ? 'Title locked' : `${rating.points}/${rating.of} pts`}</span></span>;
     return <span className="cr-pips cr-plain" data-testid="cr-pips" data-open={open || undefined} role="img" aria-label={`Wins to the title set: ${Math.min(wins, needed)} of ${needed}${gated ? '; title entry locked' : ''}`}>
       <span className="x2-num">{open ? 'Title open' : gated ? 'Title locked' : `${Math.min(wins, needed)}/${needed} wins`}</span></span>;
   }
-  if (rating) return <span className="cr-pips cr-rating" data-testid="cr-rating" role="img" aria-label={open ? 'Club rating: title set open' : `Club rating: ${rating.points} of ${rating.of}${gated ? '; title entry locked' : ''}`}>
+  if (rating) return <span className="cr-pips cr-rating" data-testid="cr-rating" role="img" aria-label={open ? `${meter}: title set open` : `${meter}: ${rating.points} of ${rating.of}${gated ? '; title entry locked' : ''}`}>
     <span data-fresh={fresh || undefined}><i style={{ width: `${rating.open ? 100 : rating.points / rating.of * 100}%` }} /></span><b data-open={open || undefined}><Cup club={club} /></b></span>;
   return <span className="cr-pips" data-testid="cr-pips" role="img" aria-label={`Wins to the title set: ${Math.min(wins, needed)} of ${needed}${gated ? "; title entry locked" : ""}`}>
     {Array.from({ length: needed }, (_, i) => <i key={i} data-on={i < wins || undefined} data-fresh={fresh && i === wins - 1 || undefined}>{i < wins && <Check size={11} strokeWidth={4} aria-hidden="true" />}</i>)}
@@ -41,12 +44,13 @@ export function RoadPips({ club, wins, needed, fresh = false, rating, plain = fa
 }
 /** Result: where the career stands on the way to the club title after this set, won or lost. */
 export function ResultRoad({ road, back }: { road: ClubRoad; /** What a win in the rematch pays: the reason to go again. */ back?: ReturnType<typeof winPrize> }) {
-  const { tries, rating } = road, gated = !road.open && (rating ? rating.open : road.wins >= road.needed), say = gated ? "Title locked" : rating && !road.open ? <>Club rating {rating.points}<small> / {rating.of}</small></> : road.open ? road.title ? 'The title set stays open' : 'Title set is open' : `${winsToGo(Math.max(1, road.needed - road.wins))} to the title set`;
+  const meter = useRating() ? 'Title progress' : 'Club rating';
+  const { tries, rating } = road, gated = !road.open && (rating ? rating.open : road.wins >= road.needed), say = gated ? "Title locked" : rating && !road.open ? <>{meter} {rating.points}<small> / {rating.of}</small></> : road.open ? road.title ? 'The title set stays open' : 'Title set is open' : `${winsToGo(Math.max(1, road.needed - road.wins))} to the title set`;
   return <section className="cr-road" data-testid="cr-road" data-open={road.open || undefined} data-lost={road.lost || undefined}>
     <RoadPips club={road.club} wins={road.wins} needed={road.needed} fresh={road.fresh} rating={rating} ready={road.open} />
     <span className="cr-say"><strong>{say}{road.moved && <em data-down={road.lost || undefined}>{road.moved}</em>}</strong>
       {tries ? <small className="cr-tries" data-testid="cr-tries" data-closer={tries.closer || undefined}>{tries.closer ? <><TrendingUp size={14} aria-hidden="true" />Closer: <b>{tries.from.join(':')}</b><ArrowRight size={12} aria-label="then" /><b>{tries.to.join(':')}</b></> : <>Your closest: <b>{tries.to.join(':')}</b></>}</small>
-        : gated && !(road.lost && back) ? <small>{rating ? `Club rating ${rating.points}/${rating.of}` : "Wins complete · entry requirements"}</small>
+        : gated && !(road.lost && back) ? <small>{rating ? `${meter} ${rating.points}/${rating.of}` : "Wins complete · entry requirements"}</small>
         : rating && !road.open && !(road.lost && back) ? <small>{road.needed - road.wins === 1 ? 'A win opens the title set' : `${winsToGo(road.needed - road.wins)} to the title set`}</small>
         : road.lost && back ? <small className="cr-back" data-testid="cr-back"><span>A win pays</span><WinPrize prize={back} /></small>
         : road.lost ? <small>{road.wins ? 'Title progress kept' : 'Every win here counts'}</small> : <small>{road.champion} hold the title</small>}</span>

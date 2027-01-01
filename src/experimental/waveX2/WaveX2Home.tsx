@@ -1,3 +1,4 @@
+import { RatingChip } from '../careerWorld/ratingView';
 import { arenaStep, winsToGo } from '../careerWorld/arenaStep';
 import { recordedSets } from '../livingWorld7/worldModel';
 import { Versus } from '../careerWorld/Visual';
@@ -482,6 +483,7 @@ export function WaveX2Home({
               {!world && <span className="x2-eyebrow">{t('Home', 'Дом')} · {incremental ? `${incremental.tier + 1}/${incremental.tiers}` : `${tier + 1}/4`}</span>}
             </div> : <span className="x2-eyebrow">{t('Home', 'Дом')} · {incremental ? `${incremental.tier + 1}/${incremental.tiers}` : `${tier + 1}/4`}</span>}
             <h2 className="x2-title">{roomName}</h2>
+            <RatingChip />
             {noir && !ru && world && incremental?.signature ? <HomeTour tier={incremental.tier} tiers={incremental.tiers} disabled={disabled || busyPlay} />
               : noir && incremental && <span className="cn-home-tier" aria-label={`Home ${incremental.tier + 1} of ${incremental.tiers}`}>{incremental.tier + 1}/{incremental.tiers}</span>}
             {evolution && !world && (
