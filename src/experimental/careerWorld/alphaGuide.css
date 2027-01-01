@@ -1,0 +1,19 @@
+/* Unified Alpha TEST: the round that waits and the help for a losing run. */
+.ag-round, .ag-stall { margin: 10px var(--x2-gutter, 16px); padding: 12px; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); text-align: left; }
+.ag-round p, .ag-stall p { margin: 0; }
+.ag-eyebrow { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+.ag-round strong { display: block; margin: 2px 0; font-size: 1.1rem; }
+.ag-kind { display: block; opacity: .75; }
+.ag-plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 10px 0; }
+.ag-plans button { min-height: 44px; padding: 0 4px; }
+.ag-round .ag-plans button.x2-btn.is-quiet[aria-pressed="true"] { border: 2px solid #e8c062; color: #e8c062; background: rgba(232,192,98,.14); }
+.x2-main:not(.is-bleed) .ag-round { margin-inline: 0; }
+.ag-enter { width: 100%; min-height: 44px; margin-top: 8px; }
+.ag-round .x2-cta + .x2-btn { margin-top: 8px; width: 100%; min-height: 44px; }
+.ag-stall ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.ag-stall li { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.ag-stall li span { min-width: 0; }
+.ag-stall li b { display: block; font-size: .95rem; }
+.ag-stall li small { display: block; opacity: .75; line-height: 1.3; }
+.ag-stall li button { flex: none; min-height: 44px; min-width: 76px; }
+.ag-goal { margin: 0 0 4px; font-size: .8rem; opacity: .75; }

@@ -1,0 +1,72 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { newGame } from '../../../scripts/economy-pilot/playable';
+import { MemoryAuthority } from '../liveSettlement/authority';
+import type { RatingV1 } from '../liveSettlement/ratingLedger';
+import { freshRoad, ROAD_TITLE_AT } from '../longTerm/preCrownRoad';
+import type { DeltaState } from '../w19/deltaEngine';
+import { RoadDoor, RoundCard, StallHelp } from './AlphaGuide';
+import { stalled, stallHelps } from './alphaHelp';
+import { RatingProvider } from './ratingView';
+import { RoadProvider, type RoadView } from './roadView';
+
+const ALPHA = { sportMasteryFreshV1: 1, arenaWinTourTestV1: 1, ratingTestV1: 1, preCrownTestV1: 1, rarityPoolV1: 7, equipmentBalanceV1: 1, skillWeb: 2, unifiedAlphaTestV1: 1 } as const;
+const career = async () => (await newGame(new MemoryAuthority(), 'rpg3', false, false, 2, true, true, true, true, false, true, false, false, false, true, ALPHA).open(Date.UTC(2026, 11, 28, 8))).save;
+const results = (wins: string) => [...wins].map(x => x === 'f' ? { t: 'forfeit' as const } : { t: 'match' as const, won: x === 'w' });
+
+describe('when a run counts as stuck', () => {
+  it('asks for six lost sets of the last ten, a forfeit among them', () => {
+    expect(stalled(results('lllllllll'))).toBeUndefined();
+    expect(stalled(results('wwwwwlllll'))).toBeUndefined();
+    expect(stalled(results('wwwwlllllf'))).toBe(6);
+    expect(stalled(results('llllllllwwwwwwwwww'))).toBeUndefined();
+  });
+});
+
+describe('what would help', () => {
+  it('names only what the career can do now, skills before a training that would lock them', async () => {
+    const save = await career(), delta = save.delta, rich = { ...save.rpg!, xp: 5_000 };
+    expect(stallHelps(delta, save.rpg).map(h => h.id)).toEqual(['train']);
+    const ready = stallHelps(delta, rich);
+    expect(ready.map(h => [h.id, h.to])).toEqual([['skills', 'talents'], ['train', 'training']]);
+    expect(ready[0]!.why).not.toContain('Stop your training');
+    const training: DeltaState = { ...delta, livingV1: { ...delta.livingV1!, now: { drill: 'pushups', ms: 0, carry: [0], from: [5] } } };
+    const busy = stallHelps(training, rich);
+    expect(busy.map(h => h.id)).toEqual(['skills']);
+    expect(busy[0]!.why).toContain('Stop your training first.');
+    // Reading changes nothing.
+    expect(rich.skillWebV1!.ranks).toEqual(save.rpg!.skillWebV1!.ranks);
+  });
+});
+
+const view = (delta: DeltaState, rating: number): RoadView => ({ career: delta, rating, disabled: false, enter: () => {}, play: () => {} });
+const ledger = (log: ReturnType<typeof results>) => ({ ledger: { log } as unknown as RatingV1, disabled: false, askForfeit: () => {} });
+
+describe('the screens of the TEST', () => {
+  it('shows the waiting round with a choice of plan, and an entry between events', async () => {
+    const delta = (await career()).delta;
+    const open: DeltaState = { ...delta, roadV1: { ...delta.roadV1!, entered: 1, active: { kind: 'open', chapter: 0, edition: 1, wins: [] } } };
+    const card = renderToStaticMarkup(<RoadProvider value={view(open, 0)}><RoundCard plan="net_pressure" onPlan={() => {}} onOrdinary={() => {}} /><RoadDoor /></RoadProvider>);
+    expect(card).toContain('Play the semi-final');
+    expect(card).toMatch(/aria-pressed="true"[^>]*data-testid="alpha-plan-net_pressure"/);
+    expect(card).toContain('ordinary club set');
+    expect(card).not.toContain('alpha-road-door');
+    const between = renderToStaticMarkup(<RoadProvider value={view(delta, 0)}><RoundCard plan="balanced" onPlan={() => {}} /><RoadDoor /></RoadProvider>);
+    expect(between).not.toContain('alpha-round');
+    expect(between).toContain('Enter an Open');
+    expect(renderToStaticMarkup(<RoadProvider value={view(delta, ROAD_TITLE_AT[0]!)}><RoadDoor /></RoadProvider>)).toContain('Enter the Championship');
+  });
+  it('leaves the Championship final to the title set that Match already shows', async () => {
+    const delta = (await career()).delta;
+    const final: DeltaState = { ...delta, roadV1: { ...delta.roadV1!, entered: 1, active: { kind: 'title', chapter: 0, edition: 1, wins: [1] } } };
+    expect(renderToStaticMarkup(<RoadProvider value={view(final, ROAD_TITLE_AT[0]!)}><RoundCard plan="balanced" onPlan={() => {}} /></RoadProvider>)).toBe('');
+  });
+  it('renders nothing outside the TEST, and the help only after a losing run', async () => {
+    const save = await career(), help = (road: RoadView, log: string) => renderToStaticMarkup(<RoadProvider value={road}><RatingProvider value={ledger(results(log))}><StallHelp state={save.delta} rpg={save.rpg} disabled={false} onGo={() => {}} /></RatingProvider></RoadProvider>);
+    expect(help(view(save.delta, 0), 'llllllwwww')).toContain('6 of your last 10 sets were lost');
+    expect(help(view(save.delta, 0), 'lllllwwwww')).toBe('');
+    const other = view({ ...save.delta, roadV1: freshRoad() }, 0);
+    expect(help(other, 'llllllllll')).toBe('');
+    expect(renderToStaticMarkup(<RoadProvider value={other}><RoadDoor /></RoadProvider>)).toBe('');
+  });
+});
