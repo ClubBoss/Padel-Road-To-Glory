@@ -131,6 +131,9 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.63.0
           test "$(node -p "require(process.env.RUNNER_TEMP + '/padel-browser/node_modules/playwright/package.json').version")" = 1.63.0
       - name: Signed careers across Chromium, Firefox and WebKit
+        env:
+          # GitHub's mounted HOME belongs to the host user; Firefox requires its own HOME.
+          HOME: /root
         run: |
           node scripts/qa/signed-career-cross-engine.mjs --driver playwright \
             --playwright-root "$RUNNER_TEMP/padel-browser" --out artifacts/signed-careers
