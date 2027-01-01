@@ -310,7 +310,7 @@ for (const line of summary) console.log(process.env.GITHUB_ACTIONS ? `::notice t
 const verdict = `${failed ? 'FAIL' : 'PASS'}: ${results.filter(r => r.result === 'PASS' && r.phase !== 'start').length}/${expected} checks in ${seconds} s`;
 console.log(process.env.GITHUB_ACTIONS ? `::${failed ? 'error' : 'notice'} title=signed careers::${verdict}` : verdict);
 if (out) writeFileSync(join(out, 'report.json'), JSON.stringify({
-  verdict, seconds, dist, indexSha256: createHash('sha256').update(readFileSync(join(dist, 'index.html'))).digest('hex'),
+  verdict, seconds, dist, candidateSha: process.env.CANDIDATE_SHA, indexSha256: createHash('sha256').update(readFileSync(join(dist, 'index.html'))).digest('hex'),
   written: written.map(made => ({ writer: made.writer, from: made.name, sets: read(made.row).sets, matchId: read(made.row).matchId })),
   engines: summary, node: process.version, results,
 }, null, 1));
