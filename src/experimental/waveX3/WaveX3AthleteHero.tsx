@@ -1,3 +1,5 @@
+import { courtHeadBounds, drawCourtHeadwear, drawHeadwear, headwearTop, staticHeadBounds } from '../heroLook/headwearDraw';
+import { equippedHeadwear, useHeadwearHidden, type HeadwearRecipe } from '../heroLook/headwearTest';
 import { equipmentAppearance, recolorAppearanceLayer, type EquipmentAppearance } from '../integratedMatch/equipmentAppearance';
 import { useEffect, useRef, useState } from 'react';
 import { HeroFace, useHeroLook } from '../heroLook/HeroFace';
@@ -43,6 +45,7 @@ export function resolveShowcaseLayerUrls(equipped?: ArchiveLoadout, enabled?:boo
   readonly urls: readonly string[];
   readonly worn: WornTiers;
   readonly appearance: EquipmentAppearance;
+  readonly headwear?: HeadwearRecipe;
   readonly jersey: JerseyVisualId;
   readonly wristband: WristbandVisualId;
   readonly racket: RacketVisualId;
@@ -72,6 +75,7 @@ export function resolveShowcaseLayerUrls(equipped?: ArchiveLoadout, enabled?:boo
     urls,
     worn,
     appearance:equipmentAppearance(loadout),
+    headwear:equippedHeadwear(equipped?.wristband),
     jersey,
     wristband,
     racket,
@@ -87,6 +91,7 @@ export function resolveHomeLayerUrls(equipped?: ArchiveLoadout, enabled?:boolean
   readonly urls: readonly string[];
   readonly worn: WornTiers;
   readonly appearance: EquipmentAppearance;
+  readonly headwear?: HeadwearRecipe;
   readonly jersey: JerseyVisualId;
   readonly wristband: WristbandVisualId;
   readonly racket: RacketVisualId;
@@ -108,6 +113,7 @@ export function resolveHomeLayerUrls(equipped?: ArchiveLoadout, enabled?:boolean
     urls,
     worn,
     appearance:equipmentAppearance(loadout),
+    headwear:equippedHeadwear(equipped?.wristband),
     jersey,
     wristband,
     racket,
@@ -131,7 +137,8 @@ function RoleShowcaseHero({equipped,className,testId,onRenderedWorn}:{
   const [ready,setReady]=useState(false), [failed,setFailed]=useState(false);
   const canvas=useRef<HTMLCanvasElement>(null);
   const onRendered=useRef(onRenderedWorn);onRendered.current=onRenderedWorn;
-  const look=useHeroLook(),lookKey=lookId(look);
+  const look=useHeroLook(),lookKey=lookId(look),hidden=useHeadwearHidden();
+  const headwear=hidden?undefined:equippedHeadwear(equipped.wristband);
   useEffect(()=>{
     let active=true;
     const kit=mapNativeArchiveToEquipmentLoadout(equipped);
@@ -158,10 +165,17 @@ function RoleShowcaseHero({equipped,className,testId,onRenderedWorn}:{
       for(const x of [-prop.anchorX,prop.width-prop.anchorX])for(const y of [-prop.anchorY,prop.height-prop.anchorY]){
         xs.push(pivotX+k*(cos*x-sin*y)); ys.push(pivotY+k*(sin*x+cos*y));
       }
+      const anchor=headwear&&courtHeadBounds(plain);
+      if(headwear&&anchor)ys.push(headwearTop(headwear,anchor,body.width,body.height)-body.anchorY);
       const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
       const scale=Math.min((cvW-20)/(right-left),(cvH-20)/(bottom-top));
       const x=(cvW-(right-left)*scale)/2-left*scale,y=cvH-10-bottom*scale;
-      const drawBody=()=>ctx.drawImage(body.canvas,x-body.anchorX*scale,y-body.anchorY*scale,body.width*scale,body.height*scale);
+      const drawBody=()=>{
+        const bx=x-body.anchorX*scale,by=y-body.anchorY*scale,bw=body.width*scale,bh=body.height*scale;
+        ctx.drawImage(body.canvas,bx,by,bw,bh);
+        if(headwear&&drawCourtHeadwear(ctx,headwear,plain,bx,by,bw,bh))cv.dataset.headwearId=headwear.id;
+        else delete cv.dataset.headwearId;
+      };
       const drawProp=()=>{
         ctx.save();ctx.translate(x+pivotX*scale,y+pivotY*scale);ctx.rotate(body.racketAngle);
         ctx.drawImage(prop.canvas,-prop.anchorX*scale*k,-prop.anchorY*scale*k,prop.width*scale*k,prop.height*scale*k);ctx.restore();
@@ -172,7 +186,7 @@ function RoleShowcaseHero({equipped,className,testId,onRenderedWorn}:{
     }).catch(()=>{if(active)setFailed(true);});
     return ()=>{active=false;};
     // The caller keys this component by the whole exact equipped kit.
-  },[equipped,lookKey]);
+  },[equipped,lookKey,headwear]);
   const kit=mapNativeArchiveToEquipmentLoadout(equipped),worn=wornTiers(kit);
   if(failed)return <HeroFace alt="Alex" data-testid={testId} data-fallback="portrait" className={className}/>;
   return <canvas ref={canvas} width={240} height={380} className={className} data-testid={testId}
@@ -248,6 +262,7 @@ function HeroLayers({ spec, pose, urlsKey, className, testId, onRenderedWorn }: 
   const onRendered=useRef(onRenderedWorn);onRendered.current=onRenderedWorn;
   const [ready,setReady]=useState(false);
   const look=useHeroLook(),lookKey=lookId(look),appearanceKey=JSON.stringify(spec.appearance);
+  const hidden=useHeadwearHidden(),headwear=hidden?undefined:spec.headwear;
 
   useEffect(() => {
     let cancelled = false;
@@ -258,12 +273,14 @@ function HeroLayers({ spec, pose, urlsKey, className, testId, onRenderedWorn }: 
         const w = (base instanceof HTMLCanvasElement ? base.width : base.naturalWidth) || (pose === 'showcase' ? 240 : 112);
         const h = (base instanceof HTMLCanvasElement ? base.height : base.naturalHeight) || (pose === 'showcase' ? 600 : 290);
         const canvas = canvasRef.current;
+        const head=staticHeadBounds(pose),pad=headwear?Math.max(0,Math.ceil(-headwearTop(headwear,head,w,h)+4)):0;
         canvas.width = w;
-        canvas.height = h;
+        canvas.height = h+pad;
         const ctx = canvas.getContext('2d');
         if (!ctx) { setFailed(true); return; }
-        ctx.clearRect(0, 0, w, h);
+        ctx.clearRect(0,0,w,h+pad);
         ctx.imageSmoothingEnabled = false;
+        ctx.save();ctx.translate(0,pad);
         const urls=urlsKey.split('|');
         for (const [i,layer] of images.entries()) {
           const url=urls[i]??'',item=url.includes('-jersey-')?spec.appearance.jersey:url.includes('-shorts-')?spec.appearance.shorts:
@@ -276,6 +293,9 @@ function HeroLayers({ spec, pose, urlsKey, className, testId, onRenderedWorn }: 
           recolorAppearanceLayer(frame.data,item,url.includes('-shoes-'));pixels.putImageData(frame,0,0);
           ctx.drawImage(prepared,0,0,w,h);
         }
+        if(headwear){drawHeadwear(ctx,headwear,head,0,0,w,h);canvas.dataset.headwearId=headwear.id;}
+        else delete canvas.dataset.headwearId;
+        ctx.restore();
         setReady(true);onRendered.current?.(spec.worn);
       })
       .catch(() => {
@@ -287,7 +307,7 @@ function HeroLayers({ spec, pose, urlsKey, className, testId, onRenderedWorn }: 
     };
     // Exact serialized recipe is stable across renders.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pose, urlsKey, lookKey, appearanceKey]);
+  }, [pose, urlsKey, lookKey, appearanceKey, headwear]);
 
   if (failed) return (
     <HeroFace alt="Alex" data-testid={testId} data-fallback="portrait"

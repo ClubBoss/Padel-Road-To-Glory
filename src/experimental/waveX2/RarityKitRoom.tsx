@@ -1,3 +1,4 @@
+import { headwearTestActive } from '../heroLook/headwearTest';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Zap, Footprints, Target, Hourglass, CircleHelp, Check, ChevronsUp } from 'lucide-react';
 import { ARCHIVE_SLOTS, type ArchiveCase, type ArchiveProgress, type ArchiveRequest, type ArchiveSlot, type ModelId } from '../bplus/archive';
@@ -23,6 +24,7 @@ import { rarityItemArt } from './rarityItemArt';
 
 const ROMAN=['','I','II','III','IV','V'];
 const SLOTS: Record<ArchiveSlot,string>={racket:'Racket',shoes:'Shoes',jersey:'Jersey',shorts:'Shorts',overgrip:'Grip',wristband:'Band'};
+const slotName=(slot:ArchiveSlot)=>slot==='wristband'&&headwearTestActive()?'Headwear':SLOTS[slot];
 const AXES=['power','agility','control'] as const;
 const V5_AXES=[...AXES,'endurance'] as const;
 const STAT_VISUAL = {
@@ -33,7 +35,7 @@ const STAT_VISUAL = {
 } as const;
 const capital=(s:string)=>s[0]!.toUpperCase()+s.slice(1);
 const fmt=(n:number)=>Number(n.toFixed(2)).toString();
-const name=(id:ModelId)=>{const m=rarityPoolModel(id);return m?capital(m.role)+' '+(m.slot==='overgrip'?'Overgrip':m.slot==='wristband'?'Wristband':SLOTS[m.slot]):'Gear';};
+const name=(id:ModelId)=>{const m=rarityPoolModel(id);return m?capital(m.role)+' '+(m.slot==='overgrip'?'Overgrip':m.slot==='wristband'?(headwearTestActive()?'Headwear':'Wristband'):slotName(m.slot)):'Gear';};
 /** A visible collection goal is the next existing six-slot series, not a new
  * reward or guarantee. Choose one missing model as an example, never a sealed draw. */
 export function rarityCollectionGoal(archive:ArchiveProgress,visibleOwned:readonly ModelId[]){
@@ -114,8 +116,8 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
  const show=(id:ModelId)=>{setUpgradedFrom(undefined);setError('');setMessage('');setReceipt(undefined);setGuide(false);setTargetPicker(false);setDetail(id);};
  const card=(s:ArchiveSlot,id?:ModelId)=>{
   const m=id&&rarityPoolModel(id),p=id&&manualMergeProgress(archive,id,visibleCases);
-  return <button type="button" className="rk-card" data-rarity={m?.rarity} key={id??s} data-testid={id?'rk-item-'+id:'rk-slot-'+s} data-owned={id?owned.includes(id):undefined} aria-label={id?name(id)+' '+capital(m!.rarity)+' '+ROMAN[p?.level??1]+(owned.includes(id)?'':' · not owned'):'Find '+SLOTS[s]} onClick={()=>id?show(id):(setTab('owned'),setSlot(s))}>
-   <span className="rk-slot">{id&&tab==='owned'?capital(m!.role):SLOTS[s]}</span>{p&&<b className="rk-roman">{ROMAN[p.level]}</b>}
+  return <button type="button" className="rk-card" data-rarity={m?.rarity} key={id??s} data-testid={id?'rk-item-'+id:'rk-slot-'+s} data-owned={id?owned.includes(id):undefined} aria-label={id?name(id)+' '+capital(m!.rarity)+' '+ROMAN[p?.level??1]+(owned.includes(id)?'':' · not owned'):'Find '+slotName(s)} onClick={()=>id?show(id):(setTab('owned'),setSlot(s))}>
+   <span className="rk-slot">{id&&tab==='owned'?capital(m!.role):slotName(s)}</span>{p&&<b className="rk-roman">{ROMAN[p.level]}</b>}
    <img src={rarityItemArt(id,s)} alt="" decoding="async"/><small>{m?capital(m.rarity):'Not equipped'}{id&&tab==='owned'&&browse&&!owned.includes(id)&&<span className="rk-card-ownership">Not owned</span>}</small>
    {id&&owned.includes(id)&&isReady(id)&&<em aria-label="Upgrade ready">↑</em>}
   </button>;
@@ -161,7 +163,7 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
    </button>
    {ready>0&&<button type="button" className="rk-ready-target" onClick={()=>{const id=owned.find(isReady);if(id)show(id);}} aria-label={ready+' upgrades ready'}>{ready} ↑</button>}
   </div>:<div className="rk-caption"><span>{Object.values(archive.equipped).length}/6 equipped</span>{ready>0&&<button type="button" onClick={()=>{const id=owned.find(isReady);if(id)show(id);}}>{ready} upgrade{ready===1?'':'s'} ready ↑</button>}</div>;
- const collectionTools=<><button type="button" className="rk-secondary" aria-pressed={browse} onClick={()=>{if(!browse&&slot==='all')setSlot('racket');setBrowse(v=>!v);}}>{browse?'Show owned gear':'Browse all models'}</button><label className="rk-filter"><span>Choose slot</span><select value={slot} onChange={e=>setSlot(e.currentTarget.value as ArchiveSlot|'all')}><option value="all">All gear</option>{ARCHIVE_SLOTS.map(s=><option key={s} value={s}>{SLOTS[s]}</option>)}</select></label></>;
+ const collectionTools=<><button type="button" className="rk-secondary" aria-pressed={browse} onClick={()=>{if(!browse&&slot==='all')setSlot('racket');setBrowse(v=>!v);}}>{browse?'Show owned gear':'Browse all models'}</button><label className="rk-filter"><span>Choose slot</span><select value={slot} onChange={e=>setSlot(e.currentTarget.value as ArchiveSlot|'all')}><option value="all">All gear</option>{ARCHIVE_SLOTS.map(s=><option key={s} value={s}>{slotName(s)}</option>)}</select></label></>;
  return <section className="rk-room" data-targeting={targeting||undefined} data-v7-collection={premiumCollection&&tab==='owned'||undefined} data-testid="rarity-kit-room" aria-label="Kit room">
   <header className="rk-heading"><div><h2>Kit room</h2><small>{archive.ppHalf/2} PP{!premiumCollection&&` · ${totalOwned}/${catalogue.length} collected`}</small></div><button type="button" className="rk-guide" onClick={()=>{setGuide(true);setTargetPicker(false);setDetail(undefined);setError('');}}>Rarities ›</button></header>
   <div className="rk-tabs"><button type="button" aria-pressed={tab==='kit'} onClick={()=>setTab('kit')}>Equipped</button><button type="button" aria-pressed={tab==='owned'} onClick={()=>{setTab('owned');setSlot('all');}}>Collection{!premiumCollection&&` ${totalOwned}`}</button></div>
@@ -227,7 +229,7 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
       {premium&&<strong className="rk-rarity-badge">{capital(selectedModel.rarity)}</strong>}
       <b className="rk-roman">{ROMAN[p.level]}</b><img src={rarityItemArt(selected)} alt=""/>
       {!premium&&<strong>{capital(selectedModel.rarity)} · {name(selected)}</strong>}
-      <small className={premium?'rk-hero-status':undefined}>{premium&&worn&&<Check size={15} aria-hidden="true"/>}{worn?'Equipped':!ownedSelected?(premium?'Not collected yet':'Not owned · available in any case'):capital(selectedModel.role)+' · '+SLOTS[selectedModel.slot]}</small></div>
+      <small className={premium?'rk-hero-status':undefined}>{premium&&worn&&<Check size={15} aria-hidden="true"/>}{worn?'Equipped':!ownedSelected?(premium?'Not collected yet':'Not owned · available in any case'):capital(selectedModel.role)+' · '+slotName(selectedModel.slot)}</small></div>
       {premium&&!ownedSelected&&<div className="rk-discovery" data-testid="rk-discovery-odds">
         <strong>{rarityDiscoveryText(selectedModel.rarity,ranks[selectedModel.rarity]).label}</strong>
         <small>{rarityDiscoveryText(selectedModel.rarity,ranks[selectedModel.rarity]).note}</small>

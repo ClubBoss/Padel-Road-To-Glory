@@ -1,3 +1,4 @@
+import { equippedHeadwear } from '../heroLook/headwearTest';
 import { catalogArtTestEntry } from './catalogArtTest';
 import type { ArchiveSlot, ModelId } from '../bplus/archive';
 import { rarityPoolModel, type PoolRarity, type RarityPoolId } from '../bplus/rarityPool';
@@ -50,6 +51,8 @@ const alt=new Set(['stability','focus','balance','touch','swift']);
 export function rarityItemArt(id?:ModelId,slot?:ArchiveSlot){
   const m=id&&rarityPoolModel(id);
   if(!m)return '/assets/career-art/icons/kit-'+slot+'.webp';
+  const headwear=equippedHeadwear(m.id);
+  if(headwear)return headwear.art;
   const preview=catalogArtTestEntry(m.id);
   if(preview)return preview.path;
   const accepted=ACCEPTED_RARITY_ART[m.id];

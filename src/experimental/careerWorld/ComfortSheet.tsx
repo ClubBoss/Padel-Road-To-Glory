@@ -1,3 +1,4 @@
+import { headwearTestActive, useHeadwearHidden, writeHeadwearHidden } from '../heroLook/headwearTest';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ALargeSmall, Archive, CircleDot, Hand, Languages, Layers, Vibrate, Volume2, VolumeX, Waves, X, type LucideIcon } from 'lucide-react';
 import { readHighContrastCourt, writeHighContrastCourt } from '../livePractice/courtContrastPref';
@@ -18,6 +19,7 @@ function Row({ id, icon: Icon, name, note, on, onToggle }: { id: string; icon: L
 /** Settings for the player's eyes, hands and phone, one tap from every screen. English only for now, like all new text. */
 export function ComfortSheet({ muted, files, trial, onSound, language, onMore, onClose }: { /** Living Home TEST: the shelf, the homes and the notes, which have no picture on Home. */ onMore?: () => void; muted: boolean; files?: CareerFiles; /** Which career is open; left out where there is no other one to go to. */ trial?: boolean; onSound: () => void; /** The link that opens the game in the other language. */ language: ReactNode; onClose: () => void }) {
   const [now, setNow] = useState(readComfort), [left, setLeft] = useState(() => readAimOnLeft()), [clear, setClear] = useState(() => readHighContrastCourt());
+  const hiddenHeadwear=useHeadwearHidden();
   const dialog = useRef<HTMLDialogElement>(null), sheet = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const node = dialog.current, opener = document.activeElement;
@@ -52,6 +54,7 @@ export function ComfortSheet({ muted, files, trial, onSound, language, onMore, o
       <ControlChoice />
       <div className="cw-settings-group">
         <Row id="left" icon={Hand} name="Left-handed aim" note={left ? 'Aim left, move right' : 'Move left, aim right'} on={left} onToggle={() => { writeAimOnLeft(!left); setLeft(!left); }} />
+        {headwearTestActive() && <Row id="headwear" icon={Layers} name="Hide headwear" note="Appearance only · bonuses unchanged" on={hiddenHeadwear} onToggle={()=>writeHeadwearHidden(!hiddenHeadwear)} />}
         <Row id="clear" icon={CircleDot} name="Clearer ball and pairs" note="Bold ball, marked pairs" on={clear} onToggle={() => { writeHighContrastCourt(!clear); setClear(!clear); }} />
       </div>
       {onMore && <button type="button" className="x2-btn is-quiet" data-testid="cw-comfort-more" onClick={onMore}><Layers size={18} aria-hidden="true" />Shelf, homes and notes</button>}
