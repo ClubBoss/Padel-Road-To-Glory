@@ -1,4 +1,5 @@
 import { manualMergeProgress, visibleManualMergeCount } from '../bplus/manualMerge';
+import { onRoad, RoadRound, roadStep, RoadTicket, useRoad } from '../careerWorld/roadView';
 import type { ClaimManualMerge } from './ManualMergePresentation';
 import { pairsOf, threePairCard } from '../liveSettlement/threePairRoster';
 import { quickMatchPairs, quickMatchSetup } from './quickMatch';
@@ -966,6 +967,7 @@ export function WaveX2CareerView({
     if (!prepared) setPendingPlay(false);
   };
   const rankedWorldContext=useLongTerm();
+  const road=useRoad();
   const rankedActive=rankedCompetition?.view.active, cupActive=rankedCup?.view.active;
   const competitionActive=rankedActive||cupActive;
   // Home speaks about the pair that Play opens: inside a League or cup event that is the event's next pair.
@@ -3286,7 +3288,7 @@ export function WaveX2CareerView({
             onChooseOpponent={visualPilot ? homeLifeRoutes.choose : undefined}
             displayName={athleteName.value} athleteKitColor={athleteKit.value}
             onEditPlayer={displayNameScope && incremental?.inc.world && !disabled && !pendingPlay && !onReopen && !problemText && !state.draft ? () => setHeroEdit(true) : undefined}
-            activeCompetition={eventNow?<EventTicket event={eventNow} disabled={competitionDisabled} onGo={rankedOpen}/>:competitionActive?competitionCards():undefined}
+            activeCompetition={onRoad(road)&&!state.draft?<RoadTicket/>:eventNow?<EventTicket event={eventNow} disabled={competitionDisabled} onGo={rankedOpen}/>:competitionActive?competitionCards():undefined}
             returnCue={returnCue}
             returnInviteReady={Boolean(returnCue && returnEligible && returnLoss?.rival!==homePrimary?.rivalName)}
             recoveryCue={recoveryCue} titlePlanAdvice={homeTitlePlan}
@@ -3752,6 +3754,7 @@ export function WaveX2CareerView({
           {competitionCards()}
         </>}
         {(tab === 'matchday' && !openArena && !matchdayQualification || tab === 'career') && readyCard}
+        {tab === 'matchday' && <RoadRound mark={state.draft?.roadGameV1}/>}
         {tab === 'matchday' && !competitionActive && (
           <WaveX2Matchday titlePlanAdvice={matchTitlePlan} titleQualification={matchdayQualification} practiceOpen={!incremental?.inc.world || sectionOpen('practice')} onPracticeLook={() => noteSection('practice')} skillPoints={matchSkillPoints} friendly={friendlyPairs.length && convergence ? { pairs: friendlyPairs, start: (pair, opener, keyboard) => {
               if (quickBusy.current || matchdayKitWrite.current || worldBlocked || clubExhibition) return;
@@ -4522,6 +4525,9 @@ export function WaveX2CareerView({
           rankedEvent={rankedCupResult?{format:'cup',tier:cupActive?.tier??rankedCup?.view.last?.tier,active:Boolean(cupActive),nextRival:cupActive?.next.rivalName,ordinal:liveRecord!.setup.rankedCupEventV1!.ordinal,placement:cupActive?undefined:rankedCup?.view.last?.placement,followup:rankedFollowup,open:rankedResultNext}:rankedMiniResult?{active:Boolean(rankedActive),nextRival:rankedActive?.next.name,ordinal:liveRecord!.setup.rankedEventV1!.ordinal,place:rankedActive?undefined:rankedCompetition?.view.last?.table.find(p=>p.id==='you')?.rank,open:rankedResultNext}:undefined}
           onNext={(keyboard, titleObjective) => {
             if(rankedResult){rankedResultNext(keyboard);return;}
+            // On the road the one next step is the bracket's: its next round, or Home where the next event is entered.
+            const step = roadStep(road);
+            if (step) { onDismissReward(); if (step.next) road!.play(); else goFromControl('home', keyboard); return; }
             // The start of the story is told before the next set, not skipped over by it.
             if (nextPage !== undefined) { onDismissReward(); goFromControl(tone === 'milestone' ? 'home' : 'matchday', keyboard); return; }
             if (clubhouse && tone !== 'milestone' && next?.live) { void play(next, true); return; }

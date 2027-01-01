@@ -3,7 +3,7 @@ import { freshRating, recordRatedMatch, validRating, type RatingEvidence } from 
 
 const evidence: RatingEvidence = {
   career: '123', matchSeq: 2, earnedSets: ['quick:1', 'real-court-id'], wins: '11',
-  closed: { cup: [], league: [] }, arenas: [], formats: [], checkpoint: false,
+  closed: { cup: [], league: [] }, crownLost: {}, arenas: [], formats: [], checkpoint: false,
 };
 
 describe('rating ledger classification', () => {

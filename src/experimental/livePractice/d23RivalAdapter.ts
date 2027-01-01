@@ -1,4 +1,5 @@
 import {THREE_PAIR_CARDS,markedThirdPair,threePairCard} from '../liveSettlement/threePairRoster';
+import { roadFoeOf } from '../longTerm/preCrownRoad';
 import { admittedClubOrdinaryPair } from '../road8/clubRevisit';
 import { callPolicy, hasCallMark, readCallPair, type CallMark } from '../longTerm/callPair';
 import { readOpponentPolicyV1, type OpponentPolicyV1, type OpponentProfileId } from './opponentPolicyV1';
@@ -79,6 +80,8 @@ export function d23RivalPolicyForOrdinaryLive(
   setup: RivalSetup | undefined, admittedOrdinaryLive: boolean,
 ): OpponentPolicyV1 | undefined {
   if(admittedOrdinaryLive===true&&setup&&markedThirdPair(setup)&&admittedClubOrdinaryPair(setup))return readOpponentPolicyV1({version:1,far:threePairCard(setup.frontierIndex,setup.rivalName)!.far});
+  const foe = setup && roadFoeOf(setup);
+  if (admittedOrdinaryLive === true && setup && foe) return admittedClubOrdinaryPair(setup) ? (foe.id === 'champion' ? rivalPolicyForChampion(foe.name) : callPolicy(foe.style)) : undefined;
   if (admittedOrdinaryLive === true && setup && hasCallMark(setup)) return admittedClubOrdinaryPair(setup) ? callPolicy(readCallPair(setup.callV1)!.style) : undefined;
   if (admittedOrdinaryLive !== true || !setup || setup.champion !== false || setup.bo3Leg !== undefined ||
       !Number.isSafeInteger(setup.frontierIndex) || !Object.hasOwn(roster, setup.rivalName)) return;

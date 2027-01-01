@@ -1,4 +1,5 @@
 import { RatingResult } from '../careerWorld/ratingView';
+import { RoadResult, roadStep, useRoad } from '../careerWorld/roadView';
 import { firstSetContribution } from '../careerWorld/resultRecognition';
 import { taskPPForSet } from '../careerWorld/taskPPTest';
 import { PadelBallIcon } from '../careerWorld/PadelBallIcon';
@@ -738,7 +739,8 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
   const cupWon = Boolean(careerInc?.world && rankedEvent?.placement === 'champion' && !rankedEvent.active);
   // Career World: after a cup the button names the cup it opens; the Season card there has the pairs, the bracket and the gear.
   const cupNext = careerInc?.world && rankedEvent?.format === 'cup' && !rankedEvent.active ? rankedEvent.followup : undefined;
-  const primaryLabel = tourEliminated ? 'Continue career' : rankedEvent ? cupNext ? rankedEvent.placement === 'champion' && cupNext.tier !== rankedEvent.tier ? `Next: ${rankedEntryLabel(cupNext.tier, t)}` : `${rankedEntryLabel(cupNext.tier, t)} again` : (rankedEvent.active?(rankedEvent.format==='cup'?t('Prepare cup final','Подготовить финал кубка'):t('Next league set','Следующий сет лиги')):careerInc?.world?'To the season':(rankedEvent.format==='cup'?t('View cup bracket','Сетка кубка'):t('View league standings','Таблица лиги'))) : primaryVeteranRematch ? t('Review veteran rematch setup','К подготовке ветеранского реванша') : onReturnClubRevisit ? t('Back to Arena','Назад на Арену')
+  const roadNextStep = roadStep(useRoad());
+  const primaryLabel = roadNextStep ? roadNextStep.label : tourEliminated ? 'Continue career' : rankedEvent ? cupNext ? rankedEvent.placement === 'champion' && cupNext.tier !== rankedEvent.tier ? `Next: ${rankedEntryLabel(cupNext.tier, t)}` : `${rankedEntryLabel(cupNext.tier, t)} again` : (rankedEvent.active?(rankedEvent.format==='cup'?t('Prepare cup final','Подготовить финал кубка'):t('Next league set','Следующий сет лиги')):careerInc?.world?'To the season':(rankedEvent.format==='cup'?t('View cup bracket','Сетка кубка'):t('View league standings','Таблица лиги'))) : primaryVeteranRematch ? t('Review veteran rematch setup','К подготовке ветеранского реванша') : onReturnClubRevisit ? t('Back to Arena','Назад на Арену')
     : arenaReview && careerInc?.world ? arenaReview.kind === 'qualifier' ? t('Play next set', 'Следующий сет') : arenaReview.retry ? t('Rematch', 'Реванш') : `Next: ${ARENA_NAMES.en[arenaReview.event]}`
     : arenaReview ? arenaReview.kind==='qualifier'?t('Review qualifying set','К отборочному сету'):arenaReview.retry ? t('Review cup rematch setup','К настройкам реванша в кубке') : t('Review next cup setup','К настройкам следующего кубка') : seriesFollowup ? oldSeries?.lost === 1 ? t('See deciding set', 'К решающему сету')
     : t('See next title set', 'К следующему титульному сету')
@@ -1535,6 +1537,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
               </div>
             </div>}
             <RatingResult seq={state.matchSeq} />
+            <RoadResult seq={state.matchSeq} />
             {firstContribution && <p className="cn-result-reaction living-result-career-reaction" data-testid="cw-first-set-contribution">{firstContribution}</p>}
             {rivalVoice && <RivalVoice name={reward.rival} speech={rivalVoice} anonymous={generatedResultRival} gesture={reward.won ? 'nod' : 'lift'} testId="wx-result-rival-voice" />}
             {calm && taskWorld && <TaskChip world={taskWorld} seq={state.matchSeq} bonus={taskReceipt} />}
@@ -1623,11 +1626,11 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
             ref={!reviewTitleDevelopment && !adaptiveReceipt && prioritizeFirstWinGear ? focusFirstWinAction : undefined} className={`x2-cta is-block${mergedPlanRematch ? ' cn-rematch-plan-cta' : ''}`}
             data-title-recovery-secondary={reviewTitleDevelopment || undefined}
             data-testid={tourEliminated || reward.won ? 'wx-reward-next' : 'wx-reward-rematch'} disabled={busy}
-            aria-label={tourEliminated ? primaryLabel : mergedPlanRematch ? `Rematch with ${planWord(mergedPlanRematch.plan, t, PLAN_LABELS.en[mergedPlanRematch.plan])} · ${reward.rival}` : rankedEvent?primaryLabel:onReturnClubRevisit ? primaryLabel : arenaReview ? `${primaryLabel} · ${arenaReview.rival}` : reward.won ? qualification?.titleReady ? `${primaryLabel} · ${qualification.rival}` : primaryLabel : `${primaryLabel} · ${reward.rival}`}
+            aria-label={roadNextStep || tourEliminated ? primaryLabel : mergedPlanRematch ? `Rematch with ${planWord(mergedPlanRematch.plan, t, PLAN_LABELS.en[mergedPlanRematch.plan])} · ${reward.rival}` : rankedEvent?primaryLabel:onReturnClubRevisit ? primaryLabel : arenaReview ? `${primaryLabel} · ${arenaReview.rival}` : reward.won ? qualification?.titleReady ? `${primaryLabel} · ${qualification.rival}` : primaryLabel : `${primaryLabel} · ${reward.rival}`}
             aria-describedby={titleObjective ? titleObjectiveId : firstWinRetry ? firstWinRetryId : recapNext && (arenaReview || reward.won && !qualification?.titleReady) ? recapDestinationId : undefined}
-            onClick={event => tourEliminated ? onHome(event.detail===0) : mergedPlanRematch && onWorldFix ? onWorldFix([{ do: 'choose', choice: mergedPlanRematch.choice! }, { do: 'plan', plan: mergedPlanRematch.plan }], event.detail === 0) : rankedEvent?rankedEvent.open(event.detail===0):primaryVeteranRematch ? onVeteranRematch?.(event.detail===0) : onReturnClubRevisit ? onReturnClubRevisit(event.detail===0) : arenaReview ? onReviewArena?.(event.detail===0) : reward.won ? onNext(event.detail === 0, Boolean(titleObjective || seriesFollowup)) : onRematch?.(event.detail === 0)}>
+            onClick={event => roadNextStep ? onNext(event.detail===0, false) : tourEliminated ? onHome(event.detail===0) : mergedPlanRematch && onWorldFix ? onWorldFix([{ do: 'choose', choice: mergedPlanRematch.choice! }, { do: 'plan', plan: mergedPlanRematch.plan }], event.detail === 0) : rankedEvent?rankedEvent.open(event.detail===0):primaryVeteranRematch ? onVeteranRematch?.(event.detail===0) : onReturnClubRevisit ? onReturnClubRevisit(event.detail===0) : arenaReview ? onReviewArena?.(event.detail===0) : reward.won ? onNext(event.detail === 0, Boolean(titleObjective || seriesFollowup)) : onRematch?.(event.detail === 0)}>
             <Next size={17} aria-hidden="true" />
-            {mergedPlanRematch ? <span className="cn-rematch-plan-copy"><b>Rematch · {planWord(mergedPlanRematch.plan, t, PLAN_LABELS.en[mergedPlanRematch.plan])}</b><small>{mergedPlanRematch.why[0]}</small></span> : primaryLabel}
+            {mergedPlanRematch && !roadNextStep ? <span className="cn-rematch-plan-copy"><b>Rematch · {planWord(mergedPlanRematch.plan, t, PLAN_LABELS.en[mergedPlanRematch.plan])}</b><small>{mergedPlanRematch.why[0]}</small></span> : primaryLabel}
           </button>}
           {trialDecision && !problemText && <TrialResultDecision controls={trialDecision} t={t} busy={busy} />}
           {!calm && (promoteTraining || promoteSetup) && <div className="living-result-visible-next-choice" data-testid="result-visible-next-choice">

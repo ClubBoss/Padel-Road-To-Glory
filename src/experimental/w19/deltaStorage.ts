@@ -12,6 +12,7 @@ import { hasDepthLawMark } from '../livePractice/depthLaw';
 import { hasCourtLawMark, hasPartnerMannerMark } from '../livePractice/courtLaw';
 import { eligiblePartnerGrowthDraft, hasPartnerGrowthMark, validEarnedPartnerGrowth } from '../longTerm/partnerVeteranGrowth';
 import {admittedCallPair,hasCallMark,worldPairs} from '../longTerm/callPair';
+import {roadNext,validRoad} from '../longTerm/preCrownRoad';
 import {hasWorldCourtMark,admittedWorldCourtPair,admittedSportingPair,validWorldCourtHistory} from '../longTerm/worldCourtAdmission';
 import {hasRankedCupMark,validRankedCupShape} from '../longTerm/rankedCupMark';
 import {hasRankedEventMark,validRankedMatchShape} from '../longTerm/rankedEventMark';
@@ -69,7 +70,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     if (typeof envelope.payload !== 'string' || computeChecksum(envelope.payload) !== envelope.checksum) return null;
     const parsed = JSON.parse(envelope.payload) as DeltaState;
     // Role IDs are admitted only through the disposable candidate envelope and its profile binding.
-    if(!allowD23Live&&(Object.hasOwn(parsed.archive??{},'racketRolesV1')||Object.hasOwn(parsed.archive??{},'rarityOverlapV1')||Object.hasOwn(parsed.archive??{},'dailyWinsV1')||Object.hasOwn(parsed.archive??{},'manualMergeV1')||Object.hasOwn(parsed,'clubRatingV1')))return null;
+    if(!allowD23Live&&(Object.hasOwn(parsed.archive??{},'racketRolesV1')||Object.hasOwn(parsed.archive??{},'rarityOverlapV1')||Object.hasOwn(parsed.archive??{},'dailyWinsV1')||Object.hasOwn(parsed.archive??{},'manualMergeV1')||Object.hasOwn(parsed,'clubRatingV1')||Object.hasOwn(parsed,'roadV1')))return null;
     const equipment=parsed.equipment as (NonNullable<DeltaState['equipment']>&{packedCases?:unknown})|undefined;
     if (equipment && Object.hasOwn(equipment,'packedCases')) {
       if (!equipment.caseLedger || Object.hasOwn(equipment,'cases')) return null;
@@ -99,6 +100,12 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
       (s.study !== null && (!Number.isSafeInteger(s.study.remainingMs) || s.study.remainingMs <= 0 ||
         s.study.remainingMs > 150000 || !Number.isSafeInteger(s.study.xp) || s.study.xp < 12 ||
         s.study.xp > 40 || typeof s.study.paused !== 'boolean'))) return null;
+    // Road to the Crown TEST: the stored road and the round frozen on a prepared set are exactly what the draw gives.
+    if (Object.hasOwn(s, 'roadV1') && !validRoad(s.roadV1, s)) return null;
+    if (s.draft && (Object.hasOwn(s.draft, 'roadGameV1') || (s.roadV1 && s.draft.champion && s.cleared < FRONTIERS.length))) {
+      const round = roadNext(s);
+      if (!round || s.draft.champion !== round.champion || s.draft.rivalName !== round.name || JSON.stringify(s.draft.roadGameV1) !== JSON.stringify(round.mark)) return null;
+    }
     const rating = s.clubRatingV1;
     if (Object.hasOwn(s, 'clubRatingV1') !== Object.hasOwn(s.archive ?? {}, 'dailyWinsV1') || (rating !== undefined && (!rating || !['open,points', 'open,pairs,points'].includes(Object.keys(rating).sort().join()) || (Object.hasOwn(rating, 'pairs') && rating.pairs !== 3) ||
         ![0, 2, 4, 6, 8].includes(rating.points) || typeof rating.open !== 'boolean' || (rating.points === 8 && !rating.open) || (rating.open && s.localWins < 2) ||
@@ -254,7 +261,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
         (d.arenaObjectiveVersion !== 1 && d.arenaObjectiveVersion !== 2 && (d.arenaObjectiveVersion!==3||!s.sportingEngine)))) return null;
       if (d.arenaElite !== undefined && (d.arenaElite !== true || !d.arenaEvent || !s.tour?.active?.elite || !deltaEliteUnlocked(s))) return null;
       if ((hasThirdPairs(s) && !d.champion && s.cleared < FRONTIERS.length && Boolean(threePairCard(d.frontierIndex, d.rivalName))) !== (d.thirdPairV1 === 1) || (Object.hasOwn(d, 'thirdPairV1') && d.thirdPairV1 !== 1)) return null;
-      const rival = deltaRival(s, d.champion, d.opening ?? 'w19', d.arenaEvent, d.arenaElite === true, s.world?.functional&&!d.champion?d.rivalName:undefined,d.clubRevisitV1?.club,d.worldCourtV1,d.callV1);
+      const rival = deltaRival(s, d.champion, d.opening ?? 'w19', d.arenaEvent, d.arenaElite === true, s.world?.functional&&!d.champion?d.rivalName:undefined,d.clubRevisitV1?.club,d.worldCourtV1,d.callV1,d.roadGameV1?.foe);
       if ((d.opening !== undefined && d.opening !== 'club') || d.seq !== s.matchSeq + 1 || d.frontierIndex !== deltaFrontier(s).index ||
           (d.champion && !canPlayChampion(s)) || typeof d.champion !== 'boolean' ||
           !DELTA_PLANS.includes(d.plan) || (d.selected !== undefined && !DELTA_PLANS.includes(d.selected)) || !PARTNERS_CATALOG[d.partnerId] ||
@@ -290,7 +297,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     if(s.draft&&DELTA_PLANS.some(plan=>s.draft!.choices[plan].sportingEngine!==s.sportingEngine))return null;
     if(Object.hasOwn(s,'worldCourtHistoryV1')&&(!allowD23Live||!validWorldCourtHistory(s.worldCourtHistoryV1,String(s.athlete.createdAtMs))||s.cleared!==FRONTIERS.length))return null;
     const generated=s.worldCourtHistoryV1?Object.values(s.worldCourtHistoryV1).reduce((total,row)=>({played:total.played+row.played,won:total.won+row.won}),{played:0,won:0}):undefined;
-    if (!validCareerWorld(s, [...FRONTIERS.flatMap(f => [f.champion.name, ...ordinaryRoster(f.index, hasThirdPairs(s)).map(r => r.name)]), ...DELTA_ARENA_EVENTS.map(e => deltaArenaRival(e).name), ...(allowD23Live && s.cleared === FRONTIERS.length ? worldPairs(String(s.athlete.createdAtMs)).flatMap(p => [p.name, rivalKey(s, p.name, p.id)]) : [])],generated)) return null;
+    if (!validCareerWorld(s, [...FRONTIERS.flatMap(f => [f.champion.name, ...ordinaryRoster(f.index, hasThirdPairs(s)).map(r => r.name)]), ...DELTA_ARENA_EVENTS.map(e => deltaArenaRival(e).name), ...(s.roadV1 ? worldPairs(String(s.athlete.createdAtMs)).map(p => p.name) : []), ...(allowD23Live && s.cleared === FRONTIERS.length ? worldPairs(String(s.athlete.createdAtMs)).flatMap(p => [p.name, rivalKey(s, p.name, p.id)]) : [])],generated)) return null;
     if (!validDevelopment(s) || (s.development && !s.equipment)) return null;
     if (!validArchive(s)) return null;
     for (const record of [s.last, s.draft]) {
@@ -299,7 +306,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     if(s.sportingEngine==='causal_v2'||s.sportingEngine==='causal_p0'||s.sportingEngine==='causal_v3'||s.sportingEngine==='causal_v4'){
       const records=[...(s.last?[{axes:s.last.athleteAxes,rivals:s.last.rivalAxes,matches:[s.last.match]}]:[]),...(s.draft?[{axes:s.draft.athleteAxes,rivals:s.draft.rivalAxes,matches:Object.values(s.draft.choices)}]:[])];
       if(records.some(r=>r.matches.some(m=>m.events.some(e=>{const f=e.causalExchange?.calibration?.input;return f&&DELTA_AXES.some(a=>f.hero[a]!==r.axes[a]||f.rival[a]!==r.rivals[a]);}))))return null;
-      if(s.draft){const d=s.draft;const regenerated=prepareDeltaMatch({...s,draft:null},d.champion,d.plan,d.arenaEvent,d.arenaElite===true,!d.champion?d.rivalName:undefined,d.clubRevisitV1?.club,d.primeQuickV1,d.worldCourtV1,d.callV1).draft;
+      if(s.draft){const d=s.draft;const regenerated=prepareDeltaMatch({...s,draft:null},d.champion,d.plan,d.arenaEvent,d.arenaElite===true,!d.champion?d.rivalName:undefined,d.clubRevisitV1?.club,d.primeQuickV1,d.worldCourtV1,d.callV1,d.roadGameV1!==undefined).draft;
         if(!regenerated||JSON.stringify(regenerated.choices)!==JSON.stringify(d.choices))return null;}
     }
     return verifyExternalResult && (s.last !== null || !verifyExternalResult(s)) ? null : s;

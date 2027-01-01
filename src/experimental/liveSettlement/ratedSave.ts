@@ -1,4 +1,5 @@
 /** The rating ledger seen from a whole career save: its evidence and its two court transitions. */
+import { roadForfeit, roadHolds } from '../longTerm/preCrownRoad';
 import { forfeitedCrown, type Crown } from '../careerWorld/crown';
 import type { WorldBlock } from '../careerWorld/model';
 import { CONVERGENCE_SCALE } from '../livePractice/sportingSetup';
@@ -56,6 +57,8 @@ export function ratingEvidence(save: CandidateSave): RatingEvidence {
     checkpoint: Boolean(save.interrupted),
   };
 }
+/** Road to the Crown TEST: every round the road calls won is a won set of the ledger. A career without a road has nothing to check. */
+export const savedRoadHolds = (save: CandidateSave): boolean => save.delta.roadV1 === undefined || Boolean(save.ratingV1) && roadHolds(save.delta, save.ratingV1!.log);
 /** A career without a ledger has nothing to check. */
 export const ratingHolds = (save: CandidateSave): boolean => save.ratingV1 === undefined || validRating(save.ratingV1, ratingEvidence(save));
 
@@ -114,9 +117,12 @@ export function forfeitRatedSet(save: CandidateSave, reservation: number, setup:
   const meter = lostSetMeter(save.delta, draft);
   const tour = forfeitEnds(save) === 'Tour run' ? { tour: endedTourRun(save.delta.tour!), localWins: 0 } : {};
   const crown = crownAfterForfeit(save), inc = (save as { inc?: { world?: WorldBlock } }).inc;
+  // A forfeited bracket set ends its event.
+  const road = draft.roadGameV1 ? save.delta.roadV1 && roadForfeit(save.delta.roadV1, draft.roadGameV1, save.delta.matchSeq + 1) : undefined;
+  if (draft.roadGameV1 && !road) return null;
   return { ...save, ratingV1, ...(cup ? { rankedCupV1: cup } : {}), ...(league ? { rankedWorldV1: league } : {}),
     ...(crown ? { inc: { ...inc!, world: { ...inc!.world!, crown } } } : {}),
-    delta: { ...save.delta, ...(meter ? { clubRatingV1: meter } : {}), ...tour, draft: null }, reservation: null, interrupted: null };
+    delta: { ...save.delta, ...(meter ? { clubRatingV1: meter } : {}), ...tour, ...(road ? { roadV1: road } : {}), draft: null }, reservation: null, interrupted: null };
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a, sorted) === JSON.stringify(b, sorted);

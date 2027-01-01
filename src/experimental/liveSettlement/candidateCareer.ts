@@ -1,4 +1,5 @@
 import { stageReady } from '../livingHome/demands';
+import { freshRoad, roadEnter, roadEntryBlock, roadNext, type RoadKind } from '../longTerm/preCrownRoad';
 import { groundOfDraft } from '../careerWorld/grounds';
 import { isEventSet } from '../livePractice/wholeCourt';
 import {exchangeKnownTechnique} from '../athleteMastery9/techniqueExchange';
@@ -49,7 +50,7 @@ import { createArchiveCareer } from '../v10g/sportFirst';
 import { startHomeProgram } from '../v10c/development';
 import { reconcileWorldJournal } from '../longTerm/worldLedger';
 import { freshRating } from './ratingLedger';
-import { cancellable, forfeitRatedSet, ratedSetStarted, ratingHolds, startRatedSet } from './ratedSave';
+import { cancellable, forfeitRatedSet, ratedSetStarted, ratingHolds, savedRoadHolds, startRatedSet } from './ratedSave';
 import { claimManualMerge, validManualMerge } from '../bplus/manualMerge';
 import { lostSetMeter, startClubSeason, arenaLiveReady, besideTour, advanceDelta, type DeltaAdvanceOptions, DELTA_PLANS, lockDeltaTactic, postCrownOrdinaryLivePair, prepareDeltaMatch, settleDeltaMatch, startDeltaTour, cancelDeltaTour, type DeltaState, type DeltaTourFormat } from '../w19/deltaEngine';
 import { deserializeDelta,serializeDelta } from '../w19/deltaStorage';
@@ -97,7 +98,8 @@ export type CandidateAction =
   | {type:'crown-series-start'; first:string}
   | {type:'crown-series-round'; id:number; rival:string; plan:MatchPlan}
   | {type:'crown-series-cancel'; id:number}
-  | { type: 'prepare'; courtSideV1?: 'left' | 'right'; postCrownLive?: true; /** Career World TEST: an Arena cup, or an ordinary set while a tour is open, on court. */ lateLive?: true; revisitClub?:number; /** Career World TEST: the pair that came for the Crown. The save itself says who it is. */ crownCall?: true; args: Parameters<typeof prepareDeltaMatch> extends [unknown, ...infer Args] ? Args : never }
+  | { type: 'prepare'; /** Road to the Crown TEST: the set of the open bracket; the draw names the pair. */ road?: true; courtSideV1?: 'left' | 'right'; postCrownLive?: true; /** Career World TEST: an Arena cup, or an ordinary set while a tour is open, on court. */ lateLive?: true; revisitClub?:number; /** Career World TEST: the pair that came for the Crown. The save itself says who it is. */ crownCall?: true; args: Parameters<typeof prepareDeltaMatch> extends [unknown, ...infer Args] ? Args : never }
+  | { type: 'road-enter'; /** Road to the Crown TEST: open the next bracket event of the current club. */ event: RoadKind }
   | { type: 'canonical'; captureTour?: true }
   | { type: 'rarity-target'; id: Parameters<typeof selectRarityTarget>[1]; revision:number }
   | { type: 'manual-merge-upgrade'; id: Parameters<typeof claimManualMerge>[1]; level: number; revision: number }
@@ -356,7 +358,15 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
         ? { ...save, earth: { remaining: 60000, id: save.identity + ':earth:' + nextRevision } } : null;
     case 'cancel-earth':
       return save.earth && !s.draft ? { ...save, earth: undefined } : null;
+    case 'road-enter': {
+      if (!save.ratingV1 || s.draft || save.reservation !== null || save.interrupted || !s.roadV1 ||
+          (action.event !== 'open' && action.event !== 'title') || roadEntryBlock(s, action.event, save.ratingV1.rating)) return null;
+      return { ...save, delta: { ...s, roadV1: roadEnter(s.roadV1, action.event, s.cleared) } };
+    }
     case 'prepare': {
+      // A bracket set: nothing of it is chosen by the caller but the tactic and the side.
+      const round = action.road ? roadNext(s) : undefined;
+      if (action.road && (!round || action.postCrownLive || action.lateLive || action.crownCall || action.revisitClub !== undefined || action.args.some((x, i) => i !== 1 && x !== undefined && x !== false))) return null;
       const revisit=action.revisitClub;
       if(action.args.slice(5).some(x=>x!==undefined)||revisit!==undefined&&(!save.clubRevisitV1||!action.postCrownLive||a633Career&&save.premiumJourneyV1!==2&&save.premiumJourneyV1!==3||
           !canPrepareClubRevisit(s,revisit,action.args[4])))return null;
@@ -377,7 +387,7 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
           action.args[0] !== false || action.args[2] !== undefined || action.args[3] ||
           !(revisit!==undefined?canPrepareClubRevisit(s,revisit,action.args[4]):postCrownOrdinaryLivePair(asked, call ? FRONTIERS.at(-1)!.ordinaryRivals[0].name : action.args[4])))) return null;
       const quickPrime=(save.visionLongTermV1===3||save.visionLongTermV1===4||save.visionLongTermV1===5||save.visionLongTermV1===6||save.visionLongTermV1===7)&&save.rpg&&!action.postCrownLive&&action.courtSideV1===undefined&&!action.args[0]&&!action.args[2]&&!action.args[3]&&revisit===undefined&&!save.crownSeries?.active&&postCrownOrdinaryLivePair(s,action.args[4])?primeQuickForm(save.rpg,s.athlete.axes):undefined;
-      const prepared = prepareDeltaMatch(s, action.args[0],action.args[1],action.args[2],action.args[3],action.args[4],revisit,quickPrime&&Object.values(quickPrime).some(x=>x>0)?quickPrime:undefined,undefined,call?.pair);
+      const prepared = prepareDeltaMatch(s, round ? round.champion : action.args[0],action.args[1],action.args[2],action.args[3],action.args[4],revisit,quickPrime&&Object.values(quickPrime).some(x=>x>0)?quickPrime:undefined,undefined,call?.pair,round ? true : undefined);
       if (prepared === s) return null;
       const locked = lockDeltaTactic(prepared, action.args[1]);
       const side = action.courtSideV1;
@@ -396,7 +406,7 @@ function nextSave(save: CandidateSave, action: CandidateAction, nextRevision: nu
       const ordinary = Boolean(draft && setup && save.rpg &&
         s.athlete.economy.ledgerVersion === 2 && !draft.champion && !draft.arenaEvent && !s.tour?.active &&
         !s.trialPartner && !save.crownSeries?.active && draft.partnerId === s.athlete.selectedPartnerId &&
-        isNamedOrdinaryPair(s.cleared,draft.rivalName,draft.thirdPairV1));
+        (isNamedOrdinaryPair(s.cleared,draft.rivalName,draft.thirdPairV1) || draft.roadGameV1?.foe));
       // Integrated RPG v1 binds every admitted ordinary Live set to one versioned kernel, with or without options.
       const integrated = integratedRpg && ordinary;
       const hero = !integratedRpg && heroMasteryEnabled && ordinary && setup?.progression?.angle === true;
@@ -538,7 +548,7 @@ export class CandidateCareer {
   constructor(private readonly authority: CareerAuthority, private readonly convergence = false, private readonly strictLive = false,
     private readonly extension?: CandidateExtension, private readonly allowCourtSide = false,
     private readonly allowPointPlans = false,
-    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean; rivalPlacementV1?: boolean; racketChoiceV1?: boolean; integratedRpgV1?: boolean; integratedDepthPilot?: boolean; staminaCareer?: boolean; crownMastery?: boolean; a633Career?: boolean|2; elementTrainingV1?:boolean; equipmentMastery?:boolean; outfitStyles?:boolean; outfitPacing?:boolean; flatDrivePilot?:boolean; techniqueMastery?:boolean; athleteDevelopment?:boolean|2|3; economyPilot?:boolean; economyChallenger?:boolean; incremental3?:boolean; duplicateFocus?:boolean; cashCommission?:boolean; clubRevisit?:boolean; premiumJourney?:boolean|2|3; specializationRebuild?:boolean; equipmentJourney?:boolean; masteryJourney?:boolean; controlJourney?:boolean; visionLongTerm?:boolean|2|3|4|5|6|7; rankedRosterPolicy?:2; regionalRotationV1?:1; racketRolesV1?:1; rarityOverlapV1?:1; worldDrawV1?:1; unifiedPremiumTestV1?:1;club4ChangeoverV1?:1; unifiedCareerWorldV1?:1; clubSeasonV1?:1; rarityPoolV1?:1|2|3|4|5|6|7; rarityPoolFreshV1?:1; taskRewardsFreshV1?:1; sportMasteryFreshV1?:1; arenaWinTourTestV1?:1; partnerGrowthV1?:1; ratingTestV1?:1; upgradeTarget?:1|2; manualServiceCareer?:boolean|2|3|4|5|6 }> = {}) {
+    private readonly outcomes: Readonly<{ crownSeries?: boolean; liveChangeover?: boolean; signedTrial?: boolean; heroMasteryV1?: boolean; rivalPlacementV1?: boolean; racketChoiceV1?: boolean; integratedRpgV1?: boolean; integratedDepthPilot?: boolean; staminaCareer?: boolean; crownMastery?: boolean; a633Career?: boolean|2; elementTrainingV1?:boolean; equipmentMastery?:boolean; outfitStyles?:boolean; outfitPacing?:boolean; flatDrivePilot?:boolean; techniqueMastery?:boolean; athleteDevelopment?:boolean|2|3; economyPilot?:boolean; economyChallenger?:boolean; incremental3?:boolean; duplicateFocus?:boolean; cashCommission?:boolean; clubRevisit?:boolean; premiumJourney?:boolean|2|3; specializationRebuild?:boolean; equipmentJourney?:boolean; masteryJourney?:boolean; controlJourney?:boolean; visionLongTerm?:boolean|2|3|4|5|6|7; rankedRosterPolicy?:2; regionalRotationV1?:1; racketRolesV1?:1; rarityOverlapV1?:1; worldDrawV1?:1; unifiedPremiumTestV1?:1;club4ChangeoverV1?:1; unifiedCareerWorldV1?:1; clubSeasonV1?:1; rarityPoolV1?:1|2|3|4|5|6|7; rarityPoolFreshV1?:1; taskRewardsFreshV1?:1; sportMasteryFreshV1?:1; arenaWinTourTestV1?:1; partnerGrowthV1?:1; ratingTestV1?:1; preCrownTestV1?:1; upgradeTarget?:1|2; manualServiceCareer?:boolean|2|3|4|5|6 }> = {}) {
     const unified=outcomes.unifiedPremiumTestV1===1;
     if((outcomes.unifiedCareerWorldV1!==undefined || extension?.unifiedCareerWorldV1!==undefined) &&
        (outcomes.unifiedCareerWorldV1!==1 || extension?.unifiedCareerWorldV1!==1 || outcomes.club4ChangeoverV1!==1 || !unified))
@@ -546,6 +556,7 @@ export class CandidateCareer {
     if(outcomes.clubSeasonV1!==undefined&&(outcomes.clubSeasonV1!==1||outcomes.unifiedCareerWorldV1!==1))throw new Error('The club season belongs to the unified Career World');
     if(outcomes.arenaWinTourTestV1!==undefined&&(outcomes.arenaWinTourTestV1!==1||outcomes.rarityPoolFreshV1!==1||outcomes.taskRewardsFreshV1!==1||outcomes.sportMasteryFreshV1!==1||outcomes.visionLongTerm!==7))throw new Error('Arena tournament TEST requires isolated fresh V7');
     if(outcomes.ratingTestV1!==undefined&&(outcomes.ratingTestV1!==1||outcomes.arenaWinTourTestV1!==1))throw new Error('Rating TEST requires the fresh V7 win-only tournament enrollment');
+    if(outcomes.preCrownTestV1!==undefined&&(outcomes.preCrownTestV1!==1||outcomes.ratingTestV1!==1))throw new Error('Road TEST requires the fresh rating TEST');
     if(outcomes.sportMasteryFreshV1!==undefined&&(outcomes.sportMasteryFreshV1!==1||outcomes.rarityPoolFreshV1!==1||outcomes.visionLongTerm!==7))throw new Error('Sport mastery requires fresh ordinary V7');
     if(outcomes.taskRewardsFreshV1!==undefined&&(outcomes.taskRewardsFreshV1!==1||outcomes.rarityPoolFreshV1!==1))throw new Error("Task rewards require fresh ordinary V7");
     if(outcomes.rarityPoolFreshV1!==undefined&&(outcomes.rarityPoolFreshV1!==1||outcomes.rarityPoolV1!==undefined||outcomes.clubSeasonV1!==1||outcomes.unifiedCareerWorldV1!==1))throw new Error('Ordinary rarity adoption requires its fresh club-season authority');
@@ -635,7 +646,8 @@ export class CandidateCareer {
   }
 
   private initial(now: number): CandidateSave {
-    const career=this.unratedInitial(now);
+    const unrated=this.unratedInitial(now);
+    const career=this.outcomes.preCrownTestV1===1 ? {...unrated,delta:{...unrated.delta,roadV1:freshRoad()}} : unrated;
     return this.outcomes.ratingTestV1===1 ? {...career,ratingV1:freshRating(career.identity)} : career;
   }
 
@@ -736,7 +748,7 @@ export class CandidateCareer {
   private get elementTrainingPilot() { return Boolean(this.masteryPilot && !this.a633Pilot && this.outcomes.elementTrainingV1); }
 
   private get decodeProfile(): Parameters<typeof decodeCandidate> extends [string,...infer P] ? P : never {
-    return [this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot||Boolean(this.developmentPilot),this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot,this.techniqueMasteryPilot,this.developmentPilot,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,Boolean(this.outcomes.clubRevisit),this.outcomes.premiumJourney??false,Boolean(this.outcomes.specializationRebuild),Boolean(this.outcomes.masteryJourney),Boolean(this.outcomes.equipmentJourney),Boolean(this.outcomes.controlJourney),this.outcomes.visionLongTerm??false,this.outcomes.partnerGrowthV1===1,this.outcomes.manualServiceCareer??false,this.outcomes.regionalRotationV1,this.outcomes.racketRolesV1,this.outcomes.rarityOverlapV1,this.outcomes.worldDrawV1,this.outcomes.unifiedPremiumTestV1,this.outcomes.club4ChangeoverV1,this.outcomes.unifiedCareerWorldV1,this.outcomes.clubSeasonV1,this.outcomes.rarityPoolFreshV1===1?'ordinary-v7':this.outcomes.rarityPoolV1,this.outcomes.arenaWinTourTestV1===1?1:undefined,this.outcomes.ratingTestV1];
+    return [this.staminaPilot,this.masteryPilot,this.a633Pilot,this.elementTrainingPilot||Boolean(this.developmentPilot),this.equipmentMasteryPilot,this.outfitStylePilot,this.outfitPacingPilot,this.flatDrivePilot,this.techniqueMasteryPilot,this.developmentPilot,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,Boolean(this.outcomes.clubRevisit),this.outcomes.premiumJourney??false,Boolean(this.outcomes.specializationRebuild),Boolean(this.outcomes.masteryJourney),Boolean(this.outcomes.equipmentJourney),Boolean(this.outcomes.controlJourney),this.outcomes.visionLongTerm??false,this.outcomes.partnerGrowthV1===1,this.outcomes.manualServiceCareer??false,this.outcomes.regionalRotationV1,this.outcomes.racketRolesV1,this.outcomes.rarityOverlapV1,this.outcomes.worldDrawV1,this.outcomes.unifiedPremiumTestV1,this.outcomes.club4ChangeoverV1,this.outcomes.unifiedCareerWorldV1,this.outcomes.clubSeasonV1,this.outcomes.rarityPoolFreshV1===1?'ordinary-v7':this.outcomes.rarityPoolV1,this.outcomes.arenaWinTourTestV1===1?1:undefined,this.outcomes.ratingTestV1,this.outcomes.preCrownTestV1];
   }
 
   private decodeRow(row:CareerRow):CandidateSnapshot {
@@ -906,12 +918,14 @@ export class CandidateCareer {
     if(action.type!=='manual-merge-upgrade'&&canonicalJson(save.delta.archive?.manualMergeV1??null)!==canonicalJson(before.delta.archive?.manualMergeV1??null)||!validManualMerge(save.delta))return {status:'rejected'};
     if(action.type!=='rarity-target'&&canonicalJson(save.delta.archive?.rarityTargetV1??null)!==canonicalJson(before.delta.archive?.rarityTargetV1??null))return {status:'rejected'};
     if(save.rarityPoolEnrolledV1!==before.rarityPoolEnrolledV1||save.delta.archive?.rarityPoolV1!==before.delta.archive?.rarityPoolV1||save.delta.archive?.rarityPoolV1!==(this.outcomes.rarityPoolFreshV1===1?(before.rarityPoolEnrolledV1===1?7:undefined):this.outcomes.rarityPoolV1)||Boolean(save.delta.archive?.rarityPoolV1)&&!validArchive(save.delta))return {status:'rejected'};
+    // The road moves only with an entry, a settled bracket set or its confirmed forfeit.
+    if(Object.hasOwn(save.delta,'roadV1')!==(this.outcomes.preCrownTestV1===1)||!settledNow&&action.type!=='road-enter'&&action.type!=='rated-forfeit'&&canonicalJson(save.delta.roadV1??null)!==canonicalJson(before.delta.roadV1??null))return {status:'rejected'};
     try {
       const proof = this.strictLive && action.type === 'checkpoint' ? this.verifyCheckpoint(snapshot, action) : undefined;
       if (proof === null) return { status: 'rejected' };
       if(this.outcomes.visionLongTerm===3||this.outcomes.visionLongTerm===4||this.outcomes.visionLongTerm===5||this.outcomes.visionLongTerm===6||this.outcomes.visionLongTerm===7)save=reconcileWorldJournal(before,save);
       // Never store a ledger that the next opening would refuse.
-      if (!ratingHolds(save)) return { status: 'rejected' };
+      if (!ratingHolds(save) || !savedRoadHolds(save)) return { status: 'rejected' };
       const payload = encodeCandidate(save);
       if (!rawBindsClubRevisit(payload,Boolean(this.outcomes.clubRevisit),this.outcomes.premiumJourney??false,Boolean(this.outcomes.specializationRebuild),Boolean(this.outcomes.masteryJourney),Boolean(this.outcomes.controlJourney),this.outcomes.visionLongTerm??false)||!rawBindsEconomyPilot(payload,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,this.outcomes.equipmentJourney)) return {status:'rejected'};
       // Preserve historical rejection semantics for forbidden overlapping terminal
@@ -1036,6 +1050,7 @@ export class CandidateCareer {
         if(reconciled.delta.archive?.sportMasteryEnrolledV1!==save.delta.archive?.sportMasteryEnrolledV1||Object.hasOwn(reconciled.delta.archive??{},'sportMasteryEnrolledV1')!==Object.hasOwn(save.delta.archive??{},'sportMasteryEnrolledV1'))throw new Error('Sport mastery enrollment changed at settlement');
         if(this.outcomes.partnerGrowthV1===1&&!validPartnerMatchHistoryAdvance(save.delta,reconciled.delta))throw new Error('Partner match history progression invalid');
         if(!ratingHolds(reconciled))throw new Error('Rating ledger does not match the settled set');
+        if(!savedRoadHolds(reconciled))throw new Error('Road does not match the settled set');
         const payload=encodeCandidate((this.outcomes.visionLongTerm===3||this.outcomes.visionLongTerm===4||this.outcomes.visionLongTerm===5||this.outcomes.visionLongTerm===6||this.outcomes.visionLongTerm===7)?reconcileWorldJournal(save,reconciled):reconciled);
         if (!rawBindsEconomyPilot(payload,this.economyPilot,this.outcomes.duplicateFocus,this.outcomes.cashCommission,this.outcomes.equipmentJourney)) throw new Error('Economy profile binding failed');
         return { payload };

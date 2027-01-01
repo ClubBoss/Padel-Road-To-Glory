@@ -26,6 +26,7 @@ import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
 import type { PrimaryAxes } from '../../core/types';
 import { canPlayChampion, prepareDeltaMatch, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
+import type { RoadFoe } from '../longTerm/preCrownRoad';
 import { CONTEXTUAL_SCALE, contextualBuild } from './contextualV1';
 import { physicalBuildsV1, physicalBuildsV2 } from './physicalV1';
 import { isCourtLaw, courtLawBuilds, LAW_STYLES } from './courtLaw';
@@ -90,7 +91,7 @@ export interface SportingSetup {
   readonly primeRecoveryV1?:number;
   readonly rankedEventV1?:RankedEventMark;
   readonly rankedCupEventV1?:RankedCupMark;
-  readonly worldCourtV1?:WorldCourtProfileV1; /** A pair of the world that came for the Crown. */ readonly callV1?:CallPairV1;
+  readonly worldCourtV1?:WorldCourtProfileV1; /** A pair of the world that came for the Crown. */ readonly callV1?:CallPairV1; /** Road to the Crown TEST: the pair of a bracket set that is not a club regular. */ readonly roadFoeV1?:RoadFoe;
   readonly primeFormV1?:Readonly<PrimaryAxes>;
   readonly economyPilotV1?: 1;
   readonly equipmentJourneyV1?:1;
@@ -390,8 +391,9 @@ export function sportingSetupFromCareer(career: DeltaState, plan: MatchPlan = 'b
   const eligible = rpg ? AXES.filter(a => rpg.permanent[a] >= 5) : [];
   const active = rpg ? AXES.filter(a => (rpg.activeMask & (1 << AXES.indexOf(a))) !== 0) : [];
   const generated=draft.worldCourtV1;
-  const call=draft.callV1, far=generated??call??(draft.thirdPairV1===1?{name:draft.rivalName}:undefined);
-  const rivalStyle = call?callKind(call.style):generated?worldCourtStyleKind(generated):rival.styleKind;
+  const foe=draft.roadGameV1?.foe;
+  const call=draft.callV1, far=generated??call??foe??(draft.thirdPairV1===1?{name:draft.rivalName}:undefined);
+  const rivalStyle = call?callKind(call.style):foe?callKind(foe.style):generated?worldCourtStyleKind(generated):rival.styleKind;
   return {
     version: SPORTING_SETUP_VERSION,
     seq: draft.seq,
@@ -401,7 +403,7 @@ export function sportingSetupFromCareer(career: DeltaState, plan: MatchPlan = 'b
     frontierIndex: draft.frontierIndex,
     rivalName: draft.rivalName,
     ...(draft.thirdPairV1===1?{thirdPairV1:1 as const}:{}),
-    ...(generated?{worldCourtV1:generated,rankedCupEventV1:draft.rankedCupEventV1}:{}),...(call?{callV1:call}:{}),
+    ...(generated?{worldCourtV1:generated,rankedCupEventV1:draft.rankedCupEventV1}:{}),...(call?{callV1:call}:{}),...(foe?{roadFoeV1:foe}:{}),
     ...(hasClubRevisitMark(draft)?{clubRevisitV1:draft.clubRevisitV1}:{}),
     ...(hasPremiumJourneyMark(draft)?{premiumJourneyV1:draft.premiumJourneyV1}:{}),
     ...(isCourtLaw(draft.courtLawV1)?{courtLawV1:draft.courtLawV1}:{}),...(isCourtLaw(draft.courtLawV1)&&draft.partnerMannerV1===1?{partnerMannerV1:1 as const}:{}),...(isCourtLaw(draft.courtLawV1)&&draft.shotSkillV1===1?{shotSkillV1:1 as const,...(draft.chargeLawV1===1?{chargeLawV1:1 as const,...(draft.placeLawV1===1?{placeLawV1:1 as const,...(draft.stepLawV1===1?{stepLawV1:1 as const,...(draft.titleEaseV1===1?{titleEaseV1:1 as const,...(draft.rallyLawV1===1?{rallyLawV1:1 as const}:{})}:{}),...(isGround(draft.groundV1)?{groundV1:draft.groundV1}:{})}:{})}:{})}:{})}:{}),

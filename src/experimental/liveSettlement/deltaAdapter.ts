@@ -29,7 +29,7 @@ import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { setupForHistoricalDigest } from './setupCompatibility';
 import { rewardInput, type LiveMatchRecord, type LiveOutcome } from './record';
 
-type RacketMatch = Pick<DeltaMatchDraft,'archiveLoadout'|'champion'|'frontierIndex'|'heroMasteryV1'|'opponentPolicyV1'|'partnerId'|'rivalName'|'thirdPairV1'>;
+type RacketMatch = Pick<DeltaMatchDraft,'archiveLoadout'|'champion'|'frontierIndex'|'heroMasteryV1'|'opponentPolicyV1'|'partnerId'|'rivalName'|'thirdPairV1'|'roadGameV1'>;
 
 /** The same read-only selection rule is used for frozen sporting input and Matchday display. */
 function selectedLiveRacket(s: DeltaState, rpg: RpgState | undefined, match: RacketMatch) {
@@ -42,7 +42,7 @@ function selectedLiveRacket(s: DeltaState, rpg: RpgState | undefined, match: Rac
       rpg.earnedSets[choice!.seq-1] !== choice!.matchId || match.archiveLoadout?.racket !== BASE_RACKET_V1 || match.champion ||
       s.trialPartner || match.partnerId !== s.athlete.selectedPartnerId ||
       (!integrated && (hasHeroMasteryMark(match) || hasOpponentPolicyMark(match))) ||
-      !isNamedOrdinaryPair(match.frontierIndex,match.rivalName,match.thirdPairV1)) return;
+      !(isNamedOrdinaryPair(match.frontierIndex,match.rivalName,match.thirdPairV1) || match.roadGameV1?.foe)) return;
   return model;
 }
 

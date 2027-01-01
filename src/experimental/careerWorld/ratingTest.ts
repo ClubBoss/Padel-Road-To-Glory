@@ -1,8 +1,14 @@
 /** Unified career rating, isolated TEST (docs/unified-rating-test.md). A new career of its own, in its own storage. */
+import { ROAD_MARK } from '../longTerm/preCrownRoad';
+
 export const RATING_TEST_MARK = 'ratingTest';
 export const RATING_TEST_DB_SUFFIX = '_unified_rating_test_v1';
+/** A rated career: the rating TEST, or the road to the Crown TEST that is built on it. Never both marks at once. */
 export function ratingTest(query?: URLSearchParams): boolean {
-  try { const q = query ?? new URLSearchParams(location.search); return q.getAll(RATING_TEST_MARK).length === 1 && q.get(RATING_TEST_MARK) === '1'; } catch { return false; }
+  try {
+    const q = query ?? new URLSearchParams(location.search), marks = [RATING_TEST_MARK, ROAD_MARK].filter(mark => q.has(mark));
+    return marks.length === 1 && q.getAll(marks[0]!).length === 1 && q.get(marks[0]!) === '1';
+  } catch { return false; }
 }
 /** Other isolated TESTs and profiles that an address must not ask for together with this one. */
 const OTHERS = ['arenaWinTourTest', 'career', 'livingHomeV1', 'rarityPoolTest', 'returnStreakTest', 'rivalIdentityTest'];

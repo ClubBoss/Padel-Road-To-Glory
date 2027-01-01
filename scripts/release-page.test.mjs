@@ -91,6 +91,20 @@ test('unified rating TEST is explicit loopback only and invalid selection is fai
  expect([new URLSearchParams(both.page.search).get('arenaWinTourTest'),marked(both)]).toEqual(['invalid',null]);
  expect(marked(open('http://127.0.0.1/'))).toBeNull();
 });
+test('road to the Crown TEST is explicit loopback only and never mixes with the rating TEST',()=>{
+ const marked = it => new URLSearchParams(it.page.search).get('preCrownTest');
+ const local=open('http://127.0.0.1:8999/?preCrownTest=1',{career:'living'});
+ expect(marked(local)).toBe('1');
+ expect(local.shown).toBe('/?preCrownTest=1&lang=en');
+ expect(new URLSearchParams(local.page.search).has('livingHomeV1')).toBe(false);
+ for(const path of ['https://game.example/?preCrownTest=1','http://127.0.0.1/?preCrownTest=2','http://127.0.0.1/?preCrownTest=1&preCrownTest=1','http://127.0.0.1/?preCrownTest=1&ratingTest=1','http://127.0.0.1/?career=living&preCrownTest=1','http://127.0.0.1/practice?preCrownTest=1']){
+  const entry=open(path,{career:'living'});
+  expect(marked(entry),path).toBe('invalid');
+  expect(entry.shown).toBe('/?preCrownTest=invalid&lang=en');
+  expect(new URLSearchParams(entry.page.search).has('ratingTest')).toBe(false);
+ }
+ expect(marked(open('http://127.0.0.1/'))).toBeNull();
+});
 test('the player page never carries the mark that asks for the double-size item pictures left out of the package', () => {
   for (const path of ['', '?lang=ru', '?career=living', '?sportfirst=bplus-sport-premium-racket']) {
     expect(open('https://game.example/' + path).page.search).not.toContain('sportfirst');

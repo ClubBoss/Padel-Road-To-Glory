@@ -1,4 +1,5 @@
 import { hasChargeLawMark } from '../livePractice/chargeLaw';
+import { admittedRoadFoe } from '../longTerm/preCrownRoad';
 import { hasStepLawMark } from '../livePractice/stepLaw';
 import { hasTitleEaseMark } from '../livePractice/titleEase';
 import { hasRallyLawMark } from '../livePractice/rallyLaw';
@@ -425,13 +426,14 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   if (hasRallyLawMark(r) || hasRallyLawMark(r.setup) && (r.setup.rallyLawV1 !== 1 || !hasTitleEaseMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasTitleEaseMark(r) || hasTitleEaseMark(r.setup) && (r.setup.titleEaseV1 !== 1 || !hasStepLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasCallMark(r) || hasCallMark(r.setup) && !admittedCallPair(r.setup)) return reject('unsupported_version',undefined,true);
+  if (Object.hasOwn(r.setup,'roadFoeV1') && !admittedRoadFoe(r.setup)) return reject('unsupported_version',undefined,true);
   if (hasGroundMark(r) || hasGroundMark(r.setup) && (!isGround(r.setup.groundV1) || !hasStepLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasWholeCourtMark(r) || hasWholeCourtMark(r.setup) && (!isWholeCourt(r.setup) || !hasPlaceLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (Object.hasOwn(r,'gearEnduranceV1') || Object.hasOwn(r,'gearEnduranceV2') || Object.hasOwn(r,'highCourtV1') || hasKitLawMark(r) || hasKitLawMark(r.setup) && (!validKitLaw(r.setup.kitLawV1) || !hasShotSkillMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasDepthLawMark(r) || hasDepthLawMark(r.setup) && (!validDepthLaw(r.setup.depthLawV1) || !hasKitLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasPartnerMannerMark(r) || hasPartnerMannerMark(r.setup) && (r.setup.partnerMannerV1 !== 1 || !hasCourtLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasCourtLawMark(r) || hasCourtLawMark(r.setup) && (!isCourtLaw(r.setup.courtLawV1) || r.setup.courtLawV1 === 2 && !r.setup.champion || r.scale !== CONVERGENCE_SCALE || leg !== undefined)) return reject('unsupported_version',undefined,true);
-  if (Object.hasOwn(r,'thirdPairV1')||Object.hasOwn(r,'rarityOverlapV1')||Object.hasOwn(r,'racketRolesV1')||Object.hasOwn(r,'manualServiceCareerV1')||hasPartnerGrowthMark(r)||hasWorldCourtMark(r)||hasRankedCupMark(r)||hasRankedEventMark(r)||Object.hasOwn(r,'primeRecoveryV1')||Object.hasOwn(r,'primeSportV1')||Object.hasOwn(r,'primeFormV1')||Object.hasOwn(r,'premiumMasteryJourneyV1')||Object.hasOwn(r,'equipmentJourneyV1')||hasPremiumJourneyMark(r)||hasClubRevisitMark(r) || Object.hasOwn(r,'economyPilotV1') || (Object.hasOwn(r,'unifiedAlphaV1') || Object.hasOwn(r,'unifiedKitV1')) || hasTechniqueLoadoutV1(r) || hasFlatDrivePilotMark(r) || hasA633CareerMark(r) || hasStaminaCareerMark(r) || !validStaminaCareerSetup(r.setup,r.scale)) return reject('unsupported_version',undefined,true);
+  if (Object.hasOwn(r,'roadFoeV1')||Object.hasOwn(r,'thirdPairV1')||Object.hasOwn(r,'rarityOverlapV1')||Object.hasOwn(r,'racketRolesV1')||Object.hasOwn(r,'manualServiceCareerV1')||hasPartnerGrowthMark(r)||hasWorldCourtMark(r)||hasRankedCupMark(r)||hasRankedEventMark(r)||Object.hasOwn(r,'primeRecoveryV1')||Object.hasOwn(r,'primeSportV1')||Object.hasOwn(r,'primeFormV1')||Object.hasOwn(r,'premiumMasteryJourneyV1')||Object.hasOwn(r,'equipmentJourneyV1')||hasPremiumJourneyMark(r)||hasClubRevisitMark(r) || Object.hasOwn(r,'economyPilotV1') || (Object.hasOwn(r,'unifiedAlphaV1') || Object.hasOwn(r,'unifiedKitV1')) || hasTechniqueLoadoutV1(r) || hasFlatDrivePilotMark(r) || hasA633CareerMark(r) || hasStaminaCareerMark(r) || !validStaminaCareerSetup(r.setup,r.scale)) return reject('unsupported_version',undefined,true);
   const techniquesPilot = hasTechniqueLoadoutV1(r.setup);
   const flatDrivePilot = r.setup.flatDrivePilotV1 === 1;
   const revisit=hasClubRevisitMark(r.setup);
