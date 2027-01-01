@@ -1,3 +1,5 @@
+import { drawCourtHeadwear } from '../heroLook/headwearDraw';
+import { equippedHeadwear, headwearHidden, headwearTestActive } from '../heroLook/headwearTest';
 import { nearPairRoleLabel, type NearPairChaser, type NearPairRole } from '../livePractice/nearPairRole';
 import { renderA633AimRegion, renderAimDirection, renderLandingZone, renderAimSpread } from './a633AimRegion';
 import type { SettledCourtMark } from '../livePractice/settledCourtMark';
@@ -1766,10 +1768,18 @@ export class PadelMatchRenderer {
         ? shuffleSprite(this.shuffleSprites, baseSprite, step) : baseSprite.canvas;
       if (l.feet) drawStepping(ctx, baseSprite, l.localDrawX, l.localDrawY, l.drawW, l.drawH, l.feet);
       else ctx.drawImage(body, l.localDrawX, l.localDrawY, l.drawW, l.drawH);
+      const headwear=actor.isHero&&actor.identity==='alex'?equippedHeadwear(actor.equipment.rawNative?.wristband):undefined;
+      const visibleHeadwear=headwear&&!headwearHidden()?headwear:undefined;
+      if(actor.isHero&&headwearTestActive()){
+        const drawn=visibleHeadwear&&drawCourtHeadwear(ctx,visibleHeadwear,sprite,l.localDrawX,l.localDrawY,l.drawW,l.drawH);
+        const id=drawn?visibleHeadwear?.id:undefined;
+        if(ctx.canvas.dataset.headwearId!==id){if(id)ctx.canvas.dataset.headwearId=id;else delete ctx.canvas.dataset.headwearId;}
+      }
       if (l.blend?.ghost && l.feet) {
         const from = l.blend.sprite, size = (l.drawH / sprite.height) / sprite.heightScale * sprite.height * from.heightScale / from.height;
         ctx.globalAlpha *= l.blend.ghost;
         ctx.drawImage(dressed(from).canvas, -from.anchorX * size, l.localDrawY + l.drawH - from.height * size, from.width * size, from.height * size);
+        if(visibleHeadwear)drawCourtHeadwear(ctx,visibleHeadwear,from,-from.anchorX*size,l.localDrawY+l.drawH-from.height*size,from.width*size,from.height*size);
       }
       ctx.restore();
     };
