@@ -323,7 +323,7 @@ describe('unified rating TEST: one earned rating from genuine results', () => {
     for (const query of ['', 'ratingTest=2', 'ratingTest=1&ratingTest=1', 'ratingTest=1&arenaWinTourTest=1', 'ratingTest=1&career=living',
       'ratingTest=1&livingHomeV1=1', 'ratingTest=1&rarityPoolTest=7', 'ratingTest=1&returnStreakTest=1', 'ratingTest=1&rivalIdentityTest=1']) expect(route(query), query).toBe(false);
     const keys = (rated: boolean) => [returnSnapshotKey('7', 'seen', false, rated), returnSnapshotKey('7', 'session', false, rated), mantelSeenKey('7', false, rated),
-      careerNoteKey('note', false, 0, false, rated)];
+      careerNoteKey('note', false, 0, false, false, rated)];
     for (const [i, key] of keys(true).entries()) expect(key).not.toBe(keys(false)[i]);
   });
 });

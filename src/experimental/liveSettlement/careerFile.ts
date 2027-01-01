@@ -81,7 +81,7 @@ const OWN_NOTES = [...['sealed_cases', 'home_cards', 'side', 'shot_stars'].map(n
 /** Notes that belong to one career: its name, look and kit colour, builds, unopened cases, cards met, side, practice stars, delivery box. Settings of the phone stay with the phone. */
 function noteOf(db: string, id: number, key: string, value: string): boolean {
   if ([athleteDisplayNameKey(db, id), athleteKitColorKey(db, id), heroLookKey(db, id), `${db}:career-build-v1:${id}`, `${db}:match-builds-v1:${id}`, mantelSeenKey(id,arenaWinTourTestDb(db),isRatingTest(db))].includes(key)) return true;
-  if (!OWN_NOTES.some(name => key === careerNoteKey(name, isTrial(db),isRarity(db),arenaWinTourTestDb(db),isRatingTest(db),isSkillWeb(db)))) return false;
+  if (!OWN_NOTES.some(name => key === careerNoteKey(name, isTrial(db),isRarity(db),isSkillWeb(db),arenaWinTourTestDb(db),isRatingTest(db)))) return false;
   try { return String((JSON.parse(value) as { id?: unknown } | null)?.id) === String(id); } catch { return false; }
 }
 export function readNotes(db: string, id: number, store: Store): Notes {
@@ -102,8 +102,8 @@ export function writeNotes(db: string, id: number, notes: Notes, store: Store): 
   } catch { /* Same as above. */ }
 }
 
-export const fileText = (copy: CareerCopy, streakTest=false, rarityTest=0,lawTest=false,ratingTest=false,skillWeb=false): string => JSON.stringify({ kind: ratingTest?RATING_KIND:lawTest?ARENA_WIN_TOUR_TEST_BACKUP_KIND:skillWeb?SKILL_KIND:rarityTest===8?BALANCE_KIND:rarityTest===7?RARITY_KIND_V7:rarityTest===6?RARITY_KIND_V6:rarityTest===5?RARITY_KIND_V5:rarityTest===4?RARITY_KIND_V4:rarityTest===3?RARITY_KIND_V3:rarityTest===2?RARITY_KIND_V2:rarityTest?RARITY_KIND:streakTest?RETURN_KIND:KIND, v: 1, ...copy });
-export function fileName(at: number, trial = false, streakTest = false,rarityTest=0,lawTest=false,ratingTest=false,skillWeb=false): string {
+export const fileText = (copy: CareerCopy, streakTest=false, rarityTest=0,skillWeb=false,lawTest=false,ratingTest=false): string => JSON.stringify({ kind: ratingTest?RATING_KIND:lawTest?ARENA_WIN_TOUR_TEST_BACKUP_KIND:skillWeb?SKILL_KIND:rarityTest===8?BALANCE_KIND:rarityTest===7?RARITY_KIND_V7:rarityTest===6?RARITY_KIND_V6:rarityTest===5?RARITY_KIND_V5:rarityTest===4?RARITY_KIND_V4:rarityTest===3?RARITY_KIND_V3:rarityTest===2?RARITY_KIND_V2:rarityTest?RARITY_KIND:streakTest?RETURN_KIND:KIND, v: 1, ...copy });
+export function fileName(at: number, trial = false, streakTest = false,rarityTest=0,skillWeb=false,lawTest=false,ratingTest=false): string {
   const d = new Date(at), two = (n: number) => String(n).padStart(2, '0');
   return `${ratingTest?'padel-rating-test':lawTest?ARENA_WIN_TOUR_TEST_FILE:skillWeb?'padel-skill-web-test-v1':rarityTest===8?'padel-equipment-balance-test-v1':rarityTest===7?'padel-rarity-test-v7':rarityTest===6?'padel-rarity-test-v6':rarityTest===5?'padel-rarity-test-v5':rarityTest===4?'padel-rarity-test-v4':rarityTest===3?'padel-rarity-test-v3':rarityTest===2?'padel-rarity-test-v2':rarityTest?'padel-rarity-test':streakTest ? 'padel-return-test' : trial ? TRIAL_FILE : MAIN_FILE}-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.json`;
 }
@@ -167,7 +167,7 @@ export function careerFiles(career: Career, db: string, build: string, onRestore
     // Unreadable bytes cannot authenticate an athlete identity. Preserve their
     // exact payload without exporting another career's local notes.
     const id = career.readForeign(row.payload)?.delta.athlete.createdAtMs, notes = store();
-    return fileText({ career: row.payload, notes: id !== undefined && notes ? readNotes(db, id, notes) : {}, savedAt: at, build },isReturnStreak(db),isRarity(db),arenaWinTourTestDb(db),isRatingTest(db),isSkillWeb(db));
+    return fileText({ career: row.payload, notes: id !== undefined && notes ? readNotes(db, id, notes) : {}, savedAt: at, build },isReturnStreak(db),isRarity(db),isSkillWeb(db),arenaWinTourTestDb(db),isRatingTest(db));
   };
   const found = (text: string | undefined) => { const it = text === undefined ? undefined : read(text); return it && !('problem' in it) ? it : undefined; };
   return {
@@ -175,7 +175,7 @@ export function careerFiles(career: Career, db: string, build: string, onRestore
     async save() {
       const row = await career.readStored(), at = Date.now();
       if (!row) throw new Error('no career');
-      return { name: fileName(at, isTrial(db), isReturnStreak(db),isRarity(db),arenaWinTourTestDb(db),isRatingTest(db),isSkillWeb(db)), text: pack(row, at) };
+      return { name: fileName(at, isTrial(db), isReturnStreak(db),isRarity(db),isSkillWeb(db),arenaWinTourTestDb(db),isRatingTest(db)), text: pack(row, at) };
     },
     async now() { const row = await career.readStored(); return row && found(pack(row, Date.now()))?.glance; },
     async before() { return found((await career.readStored(KEPT_CAREER))?.payload); },
