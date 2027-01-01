@@ -1,38 +1,593 @@
-/* Developer-only wheel: no equal card grid, no change to ordinary technique UI. */
-.rt-preview{border-radius:18px;padding:10px 5px 6px;background:radial-gradient(ellipse at 50% 49%,#29404b 0,#162a33 48%,#101c24 90%);color:#fff7db;min-width:0;box-shadow:inset 0 1px #ffffff0d}
-.rt-preview>header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 6px 6px}
-.rt-preview>header div{display:grid;gap:2px}
-.rt-preview>header strong{font-size:17px;line-height:1.15}
-.rt-preview>header small{font-size:12px;color:#aebfc3}
-.rt-preview>header>span{font-size:10px;color:#efcb8a;border:1px solid #7a6747;border-radius:99px;padding:3px 7px;letter-spacing:.12em}
-.rt-map{position:relative;width:100%;min-height:280px;max-height:316px;aspect-ratio:1 / .94;isolation:isolate}
-.rt-lines{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;fill:none}
-.rt-ring{stroke:#a59f76;stroke-width:10;stroke-opacity:.10}
-.rt-arc{stroke:#8faeae;stroke-width:1.6;stroke-opacity:.57;stroke-linejoin:round}
-.rt-inner{stroke:#91b7bf;stroke-width:.8;stroke-opacity:.18}
-.rt-opposite{stroke:#a0b1b4;stroke-width:1.1;stroke-opacity:.38;stroke-dasharray:3 4}
-.rt-preview .rt-node{position:absolute;transform:translate(-50%,-50%);display:flex;min-width:48px;min-height:48px;align-items:center;justify-content:center;flex-direction:column;gap:1px;box-sizing:border-box;padding:2px;border:0;color:#f2f4ee;background:transparent;text-align:center;cursor:pointer;line-height:1.12;overflow-wrap:anywhere}
-.rt-preview .rt-node:focus-visible{outline:2px solid #ffdc7c;outline-offset:2px;border-radius:10px}
-.rt-preview .rt-pole{width:clamp(72px,27%,91px);min-height:72px}
-.rt-preview .rt-bridge{width:clamp(66px,25%,90px);min-height:54px}
-.rt-preview .rt-node strong{font-size:12px;font-weight:750;color:var(--rt-a);line-height:1.1}
-.rt-preview .rt-pole strong{font-size:16px}
-.rt-preview .rt-node small{font-size:12px;color:#e1e6e5;line-height:1.12}
-.rt-preview .rt-node[data-tone=planned] small{color:#ddc499}
-.rt-preview .rt-emblem{position:relative;color:var(--rt-a);display:flex;align-items:center;justify-content:center;flex:none;width:26px;height:26px;border-radius:50%;background:#1e3540;border:1px solid color-mix(in srgb,var(--rt-a) 60%,var(--rt-b));box-shadow:0 2px 5px #101a20}
-.rt-preview .rt-pole .rt-emblem{width:36px;height:36px;border:2px solid color-mix(in srgb,var(--rt-a) 70%,#9d9d75);background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--rt-a) 24%,#2b464f),#172730 70%);box-shadow:0 3px 0 #0c1721,0 0 0 3px color-mix(in srgb,var(--rt-a) 10%,transparent)}
-.rt-preview .rt-node[aria-pressed=true] .rt-emblem{border-color:var(--rt-a);box-shadow:0 0 0 3px color-mix(in srgb,var(--rt-a) 32%,transparent),0 0 15px color-mix(in srgb,var(--rt-a) 25%,transparent)}
-.rt-preview .rt-node[aria-pressed=true] strong{color:#fff1d4;text-shadow:0 1px 4px #000}
-.rt-preview .rt-node[data-tone=planned] .rt-emblem{border-style:dashed}
-.rt-preview .rt-mark{position:absolute;right:-4px;bottom:-2px;color:#f3eac8;background:#182932;border-radius:4px;padding:1px}
-.rt-preview .rt-cross{width:clamp(94px,36%,115px);min-height:48px;border:1px dashed #82918b;border-radius:24px;padding:4px 3px;background:#182c34;gap:1px}
-.rt-preview .rt-cross .rt-emblem{display:none}
-.rt-preview .rt-cross strong{font-size:11px}
-.rt-preview .rt-cross small{font-size:12px}
-.rt-preview .rt-cross[aria-pressed=true]{border-color:var(--rt-a);box-shadow:0 0 0 2px color-mix(in srgb,var(--rt-a) 32%,transparent)}
-.rt-preview .rt-mark.is-ready{color:#ffe19a}
-.rt-concept{scroll-margin-block:58px;margin:8px 5px;padding:11px;border-radius:11px;background:#172832;border:1px dashed #7e725b}
-.rt-concept strong{font-size:16px}
-.rt-concept p{font-size:13px;line-height:1.35;margin:6px 0;color:#e0e6e4}
-.rt-concept small{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;color:#ebc986}
-.rt-concept small svg{flex:none}
+/* Developer-only Premium Skill Web presentation TEST.
+ * Integrated into Athlete Court Noir styling; no change to ordinary technique UI or rules. */
+.rt-preview {
+  border-radius: 14px;
+  padding: 9px 7px 7px;
+  background: linear-gradient(180deg, #112128 0%, #0d1920 100%);
+  border: 1px solid #2b4046;
+  color: #f0f0e6;
+  min-width: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  display: grid;
+  gap: 6px;
+}
+
+.rt-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.rt-head-title {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.rt-head-title strong {
+  font-size: 16px;
+  font-weight: 750;
+  line-height: 1.15;
+  color: #f5f2e6;
+  letter-spacing: 0.01em;
+}
+
+.rt-head-title small {
+  font-size: 11.5px;
+  line-height: 1.25;
+  color: #9fb7b3;
+}
+
+.rt-test-badge {
+  flex: none;
+  font-size: 10px;
+  font-weight: 700;
+  color: #efcb8a;
+  border: 1px solid rgba(239, 203, 138, 0.42);
+  background: rgba(239, 203, 138, 0.08);
+  border-radius: 999px;
+  padding: 3px 8px;
+  letter-spacing: 0.1em;
+}
+
+/* 5-tab School Scope Bar: Web | Fire | Air | Earth | Water */
+.rt-scope-bar {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.rt-scope-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 3px;
+  border-radius: 10px;
+  border: 1px solid #293e44;
+  background: #12232a;
+  color: #b5cac6;
+  font: 650 11px/1.1 var(--x2-body, system-ui, sans-serif);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+}
+
+.rt-scope-btn svg {
+  flex: none;
+  color: var(--rt-school, #c9dad6);
+}
+
+.rt-scope-btn span {
+  overflow: hidden;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
+.rt-scope-btn.is-active {
+  background: color-mix(in srgb, var(--rt-school, #f1d477) 16%, #162b33);
+  border-color: color-mix(in srgb, var(--rt-school, #f1d477) 72%, #2b4046);
+  color: #faf5e4;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.rt-scope-btn:focus-visible {
+  outline: 2px solid #f1d477;
+  outline-offset: 1px;
+}
+
+.rt-scope-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #8fe0c8;
+  box-shadow: 0 0 6px rgba(143, 224, 200, 0.8);
+}
+
+/* Main Skill Web Canvas — integrated seamlessly without frame-inside-frame */
+.rt-map {
+  position: relative;
+  width: 100%;
+  isolation: isolate;
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 50%, rgba(30, 56, 66, 0.44) 0%, rgba(13, 25, 32, 0) 76%);
+  overflow: hidden;
+}
+
+.rt-map.is-overview {
+  min-height: 278px;
+  aspect-ratio: 1 / 0.88;
+  max-height: 312px;
+}
+
+.rt-map.is-school-focus {
+  min-height: 294px;
+  aspect-ratio: 1 / 0.92;
+  max-height: 320px;
+}
+
+.rt-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  fill: none;
+}
+
+.rt-court-frame {
+  stroke: #9ab5b8;
+  stroke-width: 0.9;
+  stroke-opacity: 0.1;
+}
+
+.rt-court-net {
+  stroke: #f1d477;
+  stroke-width: 1;
+  stroke-opacity: 0.12;
+  stroke-dasharray: 2 3;
+}
+
+.rt-court-line {
+  stroke: #9ab5b8;
+  stroke-width: 0.8;
+  stroke-opacity: 0.08;
+}
+
+.rt-outer-halo {
+  stroke: #9ab5b8;
+  stroke-width: 1.2;
+  stroke-opacity: 0.1;
+}
+
+.rt-inner-halo {
+  stroke: #efcb8a;
+  stroke-width: 0.8;
+  stroke-opacity: 0.12;
+  stroke-dasharray: 2 4;
+}
+
+/* Organic Edges */
+.rt-edge {
+  stroke: var(--rt-edge-color, #8faeae);
+  stroke-width: 1.5;
+  stroke-opacity: 0.34;
+  stroke-linecap: round;
+  transition: stroke-opacity 0.18s ease, stroke-width 0.18s ease;
+}
+
+.rt-edge.is-ambient {
+  stroke-width: 1.1;
+  stroke-opacity: 0.24;
+}
+
+.rt-edge.is-hybrid-ring {
+  stroke-width: 1.65;
+  stroke-opacity: 0.36;
+}
+
+.rt-edge.is-hybrid-opposite {
+  stroke-width: 1.25;
+  stroke-opacity: 0.28;
+  stroke-dasharray: 3.5 3.5;
+}
+
+.rt-edge.is-concept {
+  stroke-dasharray: 2.5 3;
+  stroke-opacity: 0.22;
+}
+
+.rt-edge.is-ready {
+  stroke: #8fe0c8;
+  stroke-width: 2.1;
+  stroke-opacity: 0.72;
+  stroke-dasharray: none;
+}
+
+.rt-edge.is-equipped {
+  stroke: #f1d477;
+  stroke-width: 2.3;
+  stroke-opacity: 0.85;
+  stroke-dasharray: none;
+}
+
+.rt-edge.is-lit {
+  stroke-width: 2.5;
+  stroke-opacity: 0.92;
+  stroke-dasharray: none;
+}
+
+.rt-pip circle {
+  opacity: 0.52;
+}
+
+.rt-pip.is-capstone circle {
+  opacity: 0.68;
+}
+
+.rt-pip.is-lit circle {
+  opacity: 1;
+}
+
+/* Interactive Medallion Nodes */
+.rt-preview .rt-node {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 48px;
+  min-height: 48px;
+  width: clamp(64px, 23%, 86px);
+  padding: 2px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #f0f2eb;
+  text-align: center;
+  cursor: pointer;
+  line-height: 1.08;
+  box-sizing: border-box;
+}
+
+.rt-preview .rt-node.is-core {
+  width: clamp(72px, 26%, 94px);
+  min-height: 62px;
+}
+
+.rt-preview .rt-node.is-opposite {
+  width: clamp(78px, 28%, 100px);
+  min-height: 50px;
+}
+
+.rt-preview .rt-node:focus-visible {
+  outline: 2px solid #f1d477;
+  outline-offset: 1px;
+}
+
+/* Medallion Emblem */
+.rt-preview .rt-emblem {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  color: var(--rt-a);
+  background: radial-gradient(circle at 32% 28%, color-mix(in srgb, var(--rt-a) 22%, #1d343d), #112128 76%);
+  border: 1.5px solid color-mix(in srgb, var(--rt-a) 62%, #314b52);
+  box-shadow: 0 2px 6px rgba(6, 12, 16, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.rt-preview .rt-node.is-core .rt-emblem {
+  width: 38px;
+  height: 38px;
+  border-width: 2px;
+  box-shadow:
+    0 3px 10px rgba(6, 12, 16, 0.8),
+    0 0 0 3px color-mix(in srgb, var(--rt-a) 12%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+/* Hybrid nodes use a distinct sculpted dual-accent diamond-rounded crest */
+.rt-preview .rt-emblem.is-hybrid-crest {
+  border-radius: 9px;
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(145deg, #1b313a, #101e25) padding-box,
+    linear-gradient(135deg, var(--rt-a), var(--rt-b)) border-box;
+}
+
+.rt-preview .rt-emblem.is-capstone-crest {
+  width: 34px;
+  height: 34px;
+  border-width: 2px;
+}
+
+/* Visual states: Equipped, Ready, Learned, Locked, Concept */
+.rt-preview .rt-node[data-visual-state='equipped'] .rt-emblem {
+  border-color: #f1d477;
+  color: #fff3cc;
+  background: radial-gradient(circle at 32% 28%, rgba(241, 212, 119, 0.34), #1a2d33 74%);
+  box-shadow:
+    0 0 0 2px rgba(241, 212, 119, 0.32),
+    0 0 14px rgba(241, 212, 119, 0.36);
+}
+
+.rt-preview .rt-node[data-visual-state='ready'] .rt-emblem {
+  border-color: #8fe0c8;
+  color: #c5f7e7;
+  background: radial-gradient(circle at 32% 28%, rgba(143, 224, 200, 0.28), #142a30 74%);
+  box-shadow:
+    0 0 0 2px rgba(143, 224, 200, 0.3),
+    0 0 12px rgba(143, 224, 200, 0.3);
+}
+
+.rt-preview .rt-node[data-visual-state='learned'] .rt-emblem {
+  border-color: color-mix(in srgb, var(--rt-a) 85%, #8fe0c8);
+  color: #e6f7f1;
+}
+
+.rt-preview .rt-node[data-visual-state='locked'] .rt-emblem {
+  opacity: 0.78;
+  border-color: color-mix(in srgb, var(--rt-a) 36%, #2f434a);
+}
+
+.rt-preview .rt-node[data-visual-state='planned'] .rt-emblem {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--rt-a) 42%, #5e6b6b);
+  background: rgba(18, 34, 42, 0.82);
+  opacity: 0.78;
+}
+
+/* Next actionable node gentle pulse (reduced-motion safe) */
+@keyframes rt-next-beacon {
+  0%, 100% {
+    box-shadow: 0 0 0 2px rgba(143, 224, 200, 0.32), 0 0 10px rgba(143, 224, 200, 0.28);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(143, 224, 200, 0.14), 0 0 18px rgba(143, 224, 200, 0.52);
+  }
+}
+
+.rt-preview .rt-node.is-next-action .rt-emblem {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: rt-next-beacon 2.4s ease-in-out infinite;
+  }
+}
+
+/* Selected node & ancestor prerequisite path */
+.rt-preview .rt-node[aria-pressed='true'] .rt-emblem {
+  opacity: 1;
+  border-color: #f1d477;
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--rt-a) 38%, rgba(241, 212, 119, 0.35)),
+    0 0 16px color-mix(in srgb, var(--rt-a) 42%, transparent);
+}
+
+.rt-preview .rt-node.is-on-path .rt-emblem {
+  opacity: 1;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--rt-a) 42%, transparent);
+}
+
+/* State micro-seal on bottom-right of medallion */
+.rt-preview .rt-mark {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  box-sizing: border-box;
+  padding: 2px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #102028;
+  border: 1px solid #355057;
+  color: #b7c8c5;
+}
+
+.rt-preview .rt-mark.is-equipped {
+  background: #f1d477;
+  border-color: #f1d477;
+  color: #132024;
+}
+
+.rt-preview .rt-mark.is-ready {
+  background: #163331;
+  border-color: #8fe0c8;
+  color: #8fe0c8;
+}
+
+.rt-preview .rt-mark.is-learned {
+  background: #173038;
+  border-color: #8fe0c8;
+  color: #8fe0c8;
+}
+
+/* Node typography */
+.rt-preview .rt-label {
+  font-size: 11px;
+  font-weight: 750;
+  color: var(--rt-a);
+  line-height: 1.05;
+  text-shadow: 0 1px 4px rgba(6, 12, 16, 0.95);
+  white-space: nowrap;
+}
+
+.rt-preview .rt-node.is-core .rt-label {
+  font-size: 13px;
+}
+
+.rt-preview .rt-node[aria-pressed='true'] .rt-label {
+  color: #fff6db;
+}
+
+.rt-preview .rt-sub {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #c8d7d5;
+  line-height: 1.05;
+  text-shadow: 0 1px 3px rgba(6, 12, 16, 0.95);
+  white-space: nowrap;
+}
+
+.rt-preview .rt-node[data-visual-state='equipped'] .rt-sub {
+  color: #f1d477;
+}
+
+.rt-preview .rt-node[data-visual-state='ready'] .rt-sub {
+  color: #8fe0c8;
+}
+
+.rt-preview .rt-node[data-visual-state='planned'] .rt-sub {
+  color: #bfa980;
+}
+
+/* Truthful Concept Preview Card */
+.rt-concept {
+  scroll-margin-block: 60px;
+  display: grid;
+  gap: 7px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: #13232a;
+  border: 1px dashed rgba(239, 203, 138, 0.44);
+  color: #ebf0ec;
+}
+
+.rt-concept:focus-visible {
+  outline: 2px solid #f1d477;
+  outline-offset: 2px;
+}
+
+.rt-concept-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.rt-concept-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: #0e1b21;
+  border: 1px solid color-mix(in srgb, var(--rt-a, #efcb8a) 55%, #2b4046);
+  color: var(--rt-a, #efcb8a);
+}
+
+.rt-concept-titles {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.rt-concept-titles strong {
+  font-size: 14.5px;
+  line-height: 1.2;
+  color: #f5f2e6;
+}
+
+.rt-concept-school {
+  font-size: 11.5px;
+  line-height: 1.2;
+  color: #9cb4b0;
+}
+
+.rt-concept-pill {
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(239, 203, 138, 0.12);
+  border: 1px solid rgba(239, 203, 138, 0.4);
+  color: #efcb8a;
+}
+
+.rt-concept p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.38;
+  color: #dce5e2;
+  text-wrap: pretty;
+}
+
+.rt-concept-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: #9fb7b3;
+}
+
+.rt-concept-path strong {
+  color: #f0f0e6;
+  font-weight: 650;
+}
+
+.rt-concept-truth {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: #e6c687;
+}
+
+.rt-concept-truth svg {
+  flex: none;
+}
+
+/* Compact 320px phone tuning */
+@media (max-width: 350px) {
+  .rt-preview {
+    padding: 8px 6px;
+    gap: 6px;
+  }
+
+  .rt-scope-btn {
+    font-size: 10.5px;
+    gap: 2px;
+    padding: 4px 2px;
+  }
+
+  .rt-map.is-overview {
+    min-height: 262px;
+    max-height: 276px;
+  }
+
+  .rt-map.is-school-focus {
+    min-height: 282px;
+    max-height: 296px;
+  }
+
+  .rt-preview .rt-label {
+    font-size: 10.5px;
+  }
+
+  .rt-preview .rt-node.is-core .rt-label {
+    font-size: 12px;
+  }
+
+  .rt-preview .rt-sub {
+    font-size: 10px;
+  }
+}
