@@ -1,6 +1,7 @@
 /** What the screens show of the road to the Crown TEST. Nothing here renders in any other career. English only for now. */
 import { createContext, useContext } from 'react';
 import { Play } from 'lucide-react';
+import type { MatchPlan } from '../../core/match/rallyTrace';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { ROAD_SIZES, ROAD_TITLE_AT, roadChampionPath, roadDraw, roadNext, roadOpponent, roadRounds, type RoadCareer, type RoadKind, type RoadMark, type RoadSeat } from '../longTerm/preCrownRoad';
 import { X3PairArt } from '../waveX3/X3PairArt';
@@ -11,8 +12,8 @@ export type RoadView = Readonly<{
   rating: number;
   disabled: boolean;
   enter(kind: RoadKind): void;
-  /** Prepares the next set of the open event; the court is opened from the match screen. */
-  play(): void;
+  /** Prepares the next set of the open event with this game plan (Standard if none); the court is opened from the match screen. */
+  play(plan?: MatchPlan): void;
 }>;
 const Road = createContext<RoadView | undefined>(undefined);
 export const RoadProvider = Road.Provider;
@@ -26,7 +27,7 @@ export function roundName(chapter: number, round: number) {
   const left = ROAD_SIZES[chapter]! / 2 ** round;
   return left === 2 ? 'Final' : left === 4 ? 'Semi-final' : left === 8 ? 'Quarter-final' : `Round of ${left}`;
 }
-const kindOf = (seat: RoadSeat) => seat.role === 'champion' ? 'Club champions' : seat.role === 'regular' ? 'Club regulars' : `Visiting pair · ${seat.style}`;
+export const kindOf = (seat: RoadSeat) => seat.role === 'champion' ? 'Club champions' : seat.role === 'regular' ? 'Club regulars' : `Visiting pair · ${seat.style}`;
 
 type Run = NonNullable<NonNullable<RoadCareer['roadV1']>['active']>;
 /** The player's way through one bracket: who was beaten, who is next and who may wait later. */
@@ -62,7 +63,7 @@ function lastLine(view: RoadView) {
 }
 
 /** Home: the place of the ordinary ticket while the road to the Crown is open. One obvious next step. */
-export function RoadTicket() {
+export function RoadTicket({ plan }: { /** The plan chosen on Match. */ plan?: MatchPlan }) {
   const view = useRoad();
   if (!onRoad(view)) return null;
   const { career, rating, disabled } = view, chapter = career.cleared, run = career.roadV1!.active, need = ROAD_TITLE_AT[chapter]!;
@@ -73,7 +74,7 @@ export function RoadTicket() {
     <h3>{run ? eventName(run) : venue(chapter)}</h3>
     {run && next && rival ? <>
       <div className="rd-rival"><X3PairArt name={rival.name} variant="chip" eager className="is-rival" /><strong>{rival.name}<small>{kindOf(rival)}</small></strong></div>
-      <button type="button" className="x2-cta is-block" data-testid="road-play" disabled={disabled} onClick={view.play}><Play size={18} aria-hidden="true" /> Play the {roundName(run.chapter, next.mark.round).toLowerCase()}</button>
+      <button type="button" className="x2-cta is-block" data-testid="road-play" disabled={disabled} onClick={() => view.play(plan)}><Play size={18} aria-hidden="true" /> Play the {roundName(run.chapter, next.mark.round).toLowerCase()}</button>
       <RoadPath view={view} run={run} />
       {run.kind === 'title' && <ChampionPath view={view} run={run} />}
       <details className="rd-draw"><summary>The draw · {ROAD_SIZES[run.chapter]} pairs</summary>

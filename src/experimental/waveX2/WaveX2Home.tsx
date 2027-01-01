@@ -124,7 +124,7 @@ export function WaveX2Home({
   clubGoalLine,
   crownSeriesResume,
   displayName, athleteKitColor, onEditPlayer,
-  returnPanel, returnEntry = false, returnWorkoutReady = false, returnCue, returnInviteReady = false, recoveryCue, titlePlanAdvice, activeCompetition, competitionEntry, onChooseOpponent,
+  returnPanel, returnEntry = false, returnWorkoutReady = false, returnCue, returnInviteReady = false, recoveryCue, titlePlanAdvice, activeCompetition, competitionEntry, onChooseOpponent, afterTicket, goalLine,
 }: {
   /** Opens Matchday with this lawful opponent preselected; it never starts the match. */
   onChooseOpponent?: (choice: MatchChoice, keyboard: boolean) => void;
@@ -140,6 +140,9 @@ export function WaveX2Home({
   /** EN room-first return has a voluntary entry rather than a nested recent-activity card. */ returnEntry?: boolean;
   /** The existing active event card replaces the otherwise misleading ordinary ticket. */
   activeCompetition?: ReactNode;
+  /** Unified Alpha TEST: the help after a losing run, and after the Crown where the road leads. */
+  afterTicket?: ReactNode;
+  goalLine?: string;
   competitionEntry?: ReactNode;
   displayName?: string;
   /** Opens the screen with the name, hair and skin of the player. */
@@ -744,6 +747,7 @@ export function WaveX2Home({
           <X3PairArt name={rival} style={styleTail(pairStyle(rival), ru)} variant="chip" eager className="is-rival" />
           <strong>{noir && <small className="cn-ticket-venue">{ticketVenue}</small>}{rival}</strong>
         </div>}
+        {goalLine && <p className="ag-goal" data-testid="alpha-home-goal">{goalLine}</p>}
         {visualPilot ? <><p className="pv-home-objective">{next?.call && !draftOpen ? next.list ? `Next on your list: ${next.rivalName}` : next.guest ? `${next.rivalName} have come to see you` : `${next.rivalName} ${next.crownTaken ? 'hold' : 'want'} your Crown` : arena && next && !quickOnly && (tourGoal || arenaWinGoal || next.arenaEvent) ? `${arena.tour ? `${arena.tour.name} · ` : ''}${arena.winsLeft ? arena.line : `${arena.cup} · ${next.call ? DELTA_ARENA_RIVALS[arena.event].name : next.rivalName}`}` : tourGoal ?? arenaWinGoal ??
           (firstWinGoal ? t('Win your first set', 'Выиграйте первый сет')
             : !draftOpen && !eventChoice ? next?.champion ? t('Win the club title','Выиграть титул клуба')
@@ -807,6 +811,7 @@ export function WaveX2Home({
           </button>
         )}
       </section>}
+      {afterTicket}
       {noir && !ru && !activeCompetition && showTrainingMatch && <TrainingMatchHandoff compact result={drillResult} receipt={drillReceipt} target={trainingMatch} continuation={continuation || undefined} ru={ru} t={t} />}
       {visualPilot && !world && (firstGear || (!activeTour && onOpenCases && collectionMastery && caseReadiness(state))) &&
         <div className="pv-home-reward-action" data-testid="pv-home-reward-action">{rewardActions}</div>}
