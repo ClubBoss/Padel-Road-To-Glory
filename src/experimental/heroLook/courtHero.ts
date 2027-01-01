@@ -1,3 +1,4 @@
+import { excludeVisibleFabric } from '../integratedMatch/discomanFabric';
 import type { ProcessedSprite } from '../integratedMatch/spriteAtlas';
 import { HAIR, HERO_SKIN, isPainted, lookId, paintLook, SKIN, type HeroLook } from './heroLook';
 
@@ -48,6 +49,7 @@ export function courtHeroSprite(from: ProcessedSprite, shown: ProcessedSprite, l
     try {
       ctx.drawImage(from.canvas, 0, 0);
       const parts = courtHeroParts(ctx.getImageData(0, 0, width, height).data, width, height);
+      if(import.meta.env.DEV)excludeVisibleFabric(from.canvas,parts);
       ctx.clearRect(0, 0, width, height);
       ctx.drawImage(shown.canvas, 0, 0);
       const image = ctx.getImageData(0, 0, width, height);

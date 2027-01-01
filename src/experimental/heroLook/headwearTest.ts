@@ -34,7 +34,7 @@ export const equippedHeadwear=(id?:string):HeadwearRecipe|undefined=>{
   if(!headwearTestActive())return;
   const literal=import.meta.env.DEV?literalCatalogArtTestEntry(id):undefined;
   if(literal&&id&&rarityPoolModel(id)?.slot==='wristband'){
-    const byFamily:Record<string,HeadwearKind>={'Pizza Maestro':'toque','Table Ace':'band','Street Stop':'hardhat','Iron Survivor':'outdoor-helmet','Court Chord':'trilby','DiscoMan':'mirrorball'};
+    const byFamily:Record<string,HeadwearKind>={'Pizza Maestro':'toque','Table Ace':'band','Street Stop':'hardhat','Iron Survivor':'outdoor-helmet','Court Chord':'trilby','Disco Set':'mirrorball'};
     const kind=byFamily[literal.family];
     if(kind)return {id,kind,art:literal.path,body:literal.body,accent:literal.accent,...(literal.family==='Table Ace'?{detail:'retro-band' as const}:{})};
   }

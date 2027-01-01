@@ -288,6 +288,9 @@ export function castNameplateAccent(actor: Pick<PresentationActorState, 'display
 
 /** Keep the YOU tag and court legibility for a player-authored long name.
  * Default actor nameplates (and ARIA labels) still have their existing text. */
+/** Court-only identity cue. The profile name remains available elsewhere. */
+export const courtActorLabel=(name:string,hero:boolean,locale:'en'|'ru')=>hero?(locale==='ru'?'ВЫ':'YOU'):name;
+
 export function compactHeroNameplate(name: string, youTag: string, width: number, measure: (text: string) => number): string {
   const suffix = ' · ' + youTag;
   const full = name + suffix;

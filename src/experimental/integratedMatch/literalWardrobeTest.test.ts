@@ -1,7 +1,7 @@
 import { expect,it } from 'vitest';
 import { literalWardrobePixels } from './literalWardrobeTest';
 import { pizzaCostumePixels } from './pizzaCostumeTest';
-const families=['Street Stop','Table Ace','Iron Survivor','Court Chord','DiscoMan'] as const;
+const families=['Street Stop','Table Ace','Iron Survivor','Court Chord','Disco Set'] as const;
 function sample(){
  const w=50,h=80,source=new Uint8ClampedArray(w*h*4),mask=new Uint8ClampedArray(source.length);
  const rect=(l:number,t:number,r:number,b:number,color:readonly number[],data=source)=>{

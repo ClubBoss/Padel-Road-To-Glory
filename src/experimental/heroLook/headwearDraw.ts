@@ -60,15 +60,23 @@ export function drawHeadwear(ctx:CanvasRenderingContext2D,recipe:HeadwearRecipe,
     // Closed opaque wearable, separate from the actor. No paint/look mutation.
     // Hair anchor is upper head; extend sphere below it to cover face.
     const cy=.40,r=.96;
-    ctx.beginPath();ctx.arc(0,cy,r,0,Math.PI*2);ctx.fillStyle='#91a7b7';finish();
+    const sheen=ctx.createRadialGradient(-.32,cy-.37,.02,.10,cy+.13,r*1.13);
+    sheen.addColorStop(0,'#e5f0f7');sheen.addColorStop(.52,'#9eb5c9');sheen.addColorStop(1,'#485e75');
+    ctx.beginPath();ctx.arc(0,cy,r,0,Math.PI*2);ctx.fillStyle=sheen;finish();
     ctx.save();ctx.clip();
-    const tiles=['#e8f5fa','#9db6ca','#c4d8e9','#6b8da8','#f7fbff','#b5bfda','#789baa'];
-    for(let row=-4;row<=5;row++)for(let col=-5;col<=5;col++){
-      ctx.fillStyle=tiles[((row+8)*11+(col+7)*5+(row+4)*(col+5))%tiles.length]!;
-      ctx.fillRect(col*.20+(row%2)*.04,cy+row*.20,.178,.178);
+    // Latitude rows use thinner facets towards sphere poles. Silver/blue
+    // reflection is directional, not a bright flat checkerboard.
+    for(let row=-7;row<=7;row++)for(let col=-8;col<=8;col++){
+      const ty=row*.132,tx=col*.132+(row%2)*.026;
+      const n=Math.sqrt(Math.max(0,1-(tx/r)**2-(ty/r)**2));
+      if(!n)continue;
+      const light=Math.max(76,Math.min(222,128+n*47-tx*30-ty*22+((row*3+col*5+120)%7-3)*3));
+      const spark=(row===-3&&col===-3)||(row===-2&&col===-4);
+      ctx.fillStyle=spark?'#ecf7ff':rgb([Math.round(light),Math.round(light+10),Math.round(light+18)]);
+      ctx.fillRect(tx,cy+ty,.121,.121);
     }
     ctx.restore();
-    ctx.strokeStyle='#304555';ctx.lineWidth=.045;ctx.beginPath();ctx.arc(0,cy,r,0,Math.PI*2);ctx.stroke();
+    ctx.strokeStyle='#344b61';ctx.lineWidth=.034;ctx.beginPath();ctx.arc(0,cy,r,0,Math.PI*2);ctx.stroke();
   }else if(recipe.kind==='band'){
     ctx.moveTo(-.54,-.02);ctx.quadraticCurveTo(0,.045,.54,-.02);ctx.lineTo(.54,.19);ctx.quadraticCurveTo(0,.28,-.54,.19);ctx.closePath();finish();
     ctx.strokeStyle=rgb(recipe.accent);ctx.lineWidth=.065;ctx.beginPath();ctx.moveTo(-.45,.12);ctx.quadraticCurveTo(0,.2,.45,.12);ctx.stroke();

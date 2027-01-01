@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
-import { castNameplateAccent, compactHeroNameplate, getCastTintedSprite, heroKitTint, resolveCastVisualProfile } from './castIdentity';
+import { castNameplateAccent, courtActorLabel, compactHeroNameplate, getCastTintedSprite, heroKitTint, resolveCastVisualProfile } from './castIdentity';
 
 describe('castIdentity', () => {
   it('assigns every career partner a distinct identity and kit profile', () => {
@@ -88,4 +88,12 @@ it('keeps the ownership tag visible in the compact custom nameplate',()=>{
   expect(compactHeroNameplate('Nina','YOU',120,width)).toBe('Nina · YOU');
   expect(compactHeroNameplate('WWWWWWWWWWWWWWWW','YOU',120,width)).toBe('WWWWW… · YOU');
   expect(compactHeroNameplate('Очень длинное имя','ВЫ',45,width)).toBe('ВЫ');
+});
+
+it('court hero identity cue is YOU, without hiding partner or rival names',()=>{
+ expect(courtActorLabel('Alex',true,'en')).toBe('YOU');
+ expect(courtActorLabel('Long custom name',true,'en')).toBe('YOU');
+ expect(courtActorLabel('Mateo',false,'en')).toBe('Mateo');
+ expect(courtActorLabel('Inez',false,'en')).toBe('Inez');
+ expect(courtActorLabel('Alex',true,'ru')).toBe('ВЫ');
 });
