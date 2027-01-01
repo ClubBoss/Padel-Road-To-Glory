@@ -1,3 +1,4 @@
+import { ART_TEST_BUILD } from '../waveX2/alphaArtBuild';
 import type { EquipmentLoadout,EquipmentChannel } from './contract';
 import type { ProcessedSprite } from './spriteAtlas';
 import { equippedVisualLevel,type ArtLevel } from '../waveX2/gearLevelArtTest';
@@ -69,6 +70,6 @@ export function finishWardrobeSprite(sprite:ProcessedSprite,id:string,atlas:HTML
  ctx.clearRect(0,0,w,h);ctx.drawImage(original.canvas,0,0);const source=ctx.getImageData(0,0,w,h);
  ctx.clearRect(0,0,w,h);ctx.drawImage(sprite.canvas,0,0);const painted=ctx.getImageData(0,0,w,h);
  painted.data.set(finishWardrobePixels(painted.data,source.data,mask.data,w,h,kit,levels));ctx.putImageData(painted,0,0);
- if(import.meta.env.DEV)copyVisibleFabric(sprite.canvas,canvas);
+ if(ART_TEST_BUILD)copyVisibleFabric(sprite.canvas,canvas);
  return {...sprite,canvas};
 }
