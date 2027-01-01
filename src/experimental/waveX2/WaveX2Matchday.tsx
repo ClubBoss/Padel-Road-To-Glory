@@ -1,3 +1,5 @@
+import type { AcademySession } from '../careerWorld/AlphaAcademy';
+import { ALPHA_RATING_PROFILE } from '../liveSettlement/ratingLedger';
 import { ForfeitButton, useRating } from '../careerWorld/ratingView';
 import { pairsOf, threePairCard } from '../liveSettlement/threePairRoster';
 import { contractMatchHint, type ContractChallenge } from './careerChallenge';
@@ -14,7 +16,7 @@ import { isGuestId } from '../longTerm/callPair';
 import { practiceRally } from '../careerWorld/practiceRally';
 import { PracticeHub, type FriendlyPair } from '../careerWorld/PracticeHub';
 import { completeStage, completedStages, type LearningProgress } from '../careerWorld/practiceLearningMap';
-import { scenarioTestEnabled, type ScenarioLearning, type ScenarioLevel } from '../livePractice/practiceScenarioGate';
+import { alphaAcademyEnabled, scenarioTestEnabled, type ScenarioLearning, type ScenarioLevel } from '../livePractice/practiceScenarioGate';
 import { reviewPracticeTransfer, type PracticeTransferReview } from '../careerWorld/practiceTransfer';
 import { addShotStar, readShotProgress, readShotStars } from '../careerWorld/shotStars';
 import { SHOT_NAME, type ShotDrill } from '../livePractice/ShotDrillResult';
@@ -148,7 +150,7 @@ export function WaveX2Matchday({
   courtNoir = false,
   titleQualification, titlePlanAdvice,
   friendly,
-  practiceOpen = true, onPracticeLook,
+  practiceOpen = true, onPracticeLook, academySession,
   sponsorChallenge,
   clubRevisitPicker,
   rivalMemory, rivalStars, groundCard,
@@ -221,7 +223,7 @@ export function WaveX2Matchday({
 }: {
   courtNoir?: boolean;
   /** Existing Living title requirements, with their original action and eligibility. */ titleQualification?: ReactNode;
-  /** A new career meets the practice hall after its first sets. */ practiceOpen?: boolean; onPracticeLook?: () => void;
+  /** A new career meets the practice hall after its first sets. */ practiceOpen?: boolean; onPracticeLook?: () => void; academySession?: AcademySession;
   /** Friendly sets without rewards or risk, in the Practice sheet. */ friendly?: Readonly<{ pairs: readonly FriendlyPair[]; start: (pair: FriendlyPair, opener: HTMLButtonElement, keyboard: boolean) => void }>;
   /** Earned skill points not spent yet, and the way to where they are spent. Optional: play never waits for it. */
   skillPoints?: Readonly<{ count: number; open: (keyboard: boolean) => void }>;
@@ -664,12 +666,12 @@ export function WaveX2Matchday({
   const [shotStars, setShotStars] = useState(() => readShotStars(state.athlete.createdAtMs));
   const [practiceTransfer,setPracticeTransfer]=useState<PracticeTransferReview>();
   const [learningSession,setLearningSession] = useState<{career:number; progress:LearningProgress}>();
-  const learningProgress = learningSession?.career === state.athlete.createdAtMs ? learningSession.progress : {};
+  const learningProgress = academySession?.progress ?? (learningSession?.career === state.athlete.createdAtMs ? learningSession.progress : {});
   const [shotDrill, setShotDrill] = useState<{ drill: ShotDrill; loaded: LoadedSetup; learning?:ScenarioLearning }>();
   const openShot = (drill: ShotDrill) => setShotDrill({ drill, loaded: shotDrillSetup() });
   const openLearningStage=(drill:ShotDrill,level:ScenarioLevel)=>setShotDrill({drill,loaded:shotDrillSetup(),learning:{mode:'manual',level,
-    onPassed:passed=>setLearningSession(previous=>({career:state.athlete.createdAtMs,
-      progress:completeStage(drill,passed,shotStars,previous?.career===state.athlete.createdAtMs?previous.progress:{})}))}});
+    onPassed:passed=>{if(academySession)academySession.pass(drill,passed,shotStars);else setLearningSession(previous=>({career:state.athlete.createdAtMs,
+      progress:completeStage(drill,passed,shotStars,previous?.career===state.athlete.createdAtMs?previous.progress:{})}));}}});
   const openLearningDemo=()=>setShotDrill({drill:'glass',loaded:shotDrillSetup(),learning:{mode:'demo',level:1}});
   const openPractice = () => setPractice(livePairRpg && practiceRally(state, livePairRpg, displayPlan, receivingSide, manualServiceCareerV1));
   const closePairWarmup = () => {
@@ -1042,7 +1044,8 @@ export function WaveX2Matchday({
     : recommendedPlan === 'net_pressure' ? 'Move forward early and take the net.'
       : recommendedPlan === 'balanced' ? 'Hold the middle and mix your shots.' : undefined;
   const mayPractice = practiceOpen && careerWorldPage() && !quickRunning && !finished && Boolean(livePairRpg), hub = Boolean(noirPlan && mayPractice);
-  const learningMap = scenarioTestEnabled(typeof location==='undefined'?undefined:location.href,import.meta.env.DEV,hub&&!ru);
+  const learningHref = typeof location==='undefined'?undefined:location.href;
+  const learningMap = scenarioTestEnabled(learningHref,import.meta.env.DEV,hub&&!ru) || alphaAcademyEnabled(learningHref,import.meta.env.DEV,hub&&!ru&&Boolean(academySession),rating?.ledger.profile===ALPHA_RATING_PROFILE);
   const drillPlay = hub && !ru && live && !draft && !invalid && !disabled && !pending && !quickRunning && !finished && !selectedVeteran && !arenaEvent && !tour && (premiumOrdinary || premiumTitlePrep)
     ? {rival:rivalName,start:()=>{setShotDrill(undefined);launchLive();}} : undefined;
   const counterDrill = hub && !draft && !selectedVeteran && !arenaEvent && !tour ? counterPracticeFor(scoutRead?.tendency) : undefined;
