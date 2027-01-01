@@ -49,7 +49,7 @@ export function PracticeHub({ ref, general, stars, pairs, recommended, onShot, o
           <button type="button" className="ph-learning-next" onClick={close(()=>learning.onStage(next.drill,next.level))} data-testid="practice-learning-continue"><strong>Continue</strong><span>{SHOT_NAME[next.drill]} · {SCENARIO_STAGE_NAME[next.level]}</span></button>
           <div className="ph-learning-skills">
             {SHOT_DRILLS.map(drill=>{const done=completedStages(drill,stars,learning.progress),level=nextStage(drill,stars,learning.progress)??1;return <button type="button" className="ph-learning-skill" key={drill} onClick={close(()=>learning.onStage(drill,level))} aria-label={SHOT_NAME[drill]+', '+done.length+' of 3 stages, '+SCENARIO_STAGE_NAME[level]}>
-              <strong>{SHOT_NAME[drill]}</strong><span>{SCENARIO_STAGE_NAME[level]}</span>
+              <strong>{SHOT_NAME[drill]}</strong><span>{SCENARIO_STAGE_NAME[level]}</span><ShotDrawing drill={drill} />
               <span className="ph-learning-stars" aria-hidden="true">{([1,2,3] as const).map(stage=><Star key={stage} size={16} data-done={done.includes(stage)||undefined}/>)}</span>
             </button>})}
           </div><small className="ph-learning-note">Tutorial · Challenge · Master<br/>New stage marks stay in this visit.</small>

@@ -2636,13 +2636,13 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             <span>{scenarioResult.message}</span>
             {scenarioLevel > 1 && hud.firstPracticePlacement && <PlacementReceipt placement={hud.firstPracticePlacement} />}
             {scenarioLevel > 1 && <small>Experimental target · reachability not yet validated.</small>}
-            <div className="shot-drill-actions" data-primary="again">
+            <div className="shot-drill-actions scenario-drill-actions" data-primary={scenarioResult.status==='pass' ? (!scenarioDemo && (!learning || scenarioLevel!==3) ? 'next' : 'back') : 'again'}>
               <button type="button" data-testid="practice-scenario-repeat" onClick={() => controls.current?.start(hud.scenario)}>{scenarioResult.status === 'pass' ? 'Repeat' : 'Try again'}</button>
               {!scenarioDemo && (!learning || (scenarioResult.status==='pass' && scenarioLevel!==3)) && <button type="button" data-testid="practice-scenario-next" onClick={() => {
                 const next = nextScenarioLevel(scenarioLevelRef.current);
                 scenarioLevelRef.current = next; setScenarioLevel(next); controls.current?.start(hud.scenario);
               }}>{SCENARIO_STAGE_NAME[nextScenarioLevel(scenarioLevel)]}</button>}
-              <button type="button" onClick={() => controls.current?.back()}>{learning?'Practice':'Matchday'}</button>
+              <button type="button" data-testid="practice-scenario-back" onClick={() => controls.current?.back()}>{learning?'Practice':'Matchday'}</button>
             </div>
           </> : shotDrill && skill && hud.rehearsalContact ? <ShotDrillResult drill={shotDrill}
             star={shotAttempt.earned} previouslyLearned={shotAttempt.previouslyLearned} contact={hud.rehearsalContact} made={skill.made} firstContact={hud.firstPracticeContact} placement={hud.firstPracticePlacement}
