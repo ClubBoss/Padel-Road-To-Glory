@@ -215,13 +215,18 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: signed-careers-phase-${{ matrix.partition }}
+          # Run ID is unchanged on rerun; attempt-qualified names preserve failed evidence.
+          name: signed-careers-phase-${{ matrix.partition }}-attempt-${{ github.run_attempt }}
           path: artifacts/signed-careers
           if-no-files-found: error
 
   signed-careers:
     needs: [signed-careers-phase]
     if: ${{ always() && !cancelled() }}
+    # Current-run job metadata only; no write permission or token passed to phase runners.
+    permissions:
+      actions: read
+      contents: read
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -232,23 +237,23 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Check deterministic phase-attempt selection
+        run: node --test scripts/ci/signed-career-artifact-attempts.node-check.mjs
       - uses: actions/download-artifact@v4
         with:
-          name: signed-careers-phase-history
-          path: artifacts/phase-history
-      - uses: actions/download-artifact@v4
-        with:
-          name: signed-careers-phase-cross-write
-          path: artifacts/phase-cross-write
+          pattern: signed-careers-phase-*-attempt-*
+          path: artifacts/phase-attempts
+          merge-multiple: false
       - name: Verify exact 126-check union and combine evidence
         env:
           CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
-          node scripts/ci/merge-signed-career-reports.mjs artifacts/phase-history artifacts/phase-cross-write artifacts/signed-careers
+          node scripts/ci/signed-career-artifact-attempts.mjs artifacts/phase-attempts artifacts/signed-careers
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: signed-careers-evidence
+          name: signed-careers-evidence-attempt-${{ github.run_attempt }}
           path: artifacts/signed-careers
           if-no-files-found: error
