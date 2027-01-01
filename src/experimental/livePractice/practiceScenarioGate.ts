@@ -1,0 +1,11 @@
+export type ScenarioLevel = 1 | 2 | 3;
+export function scenarioTestEnabled(href: unknown, dev: boolean, eligible: boolean): boolean {
+  if (!dev || !eligible || typeof href !== 'string') return false;
+  let url: URL;
+  try { url = new URL(href); } catch { return false; }
+  return ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) &&
+    ['http:', 'https:'].includes(url.protocol) && url.searchParams.getAll('practiceScenariosTest').length === 1 &&
+    url.searchParams.get('practiceScenariosTest') === '1';
+}
+export type ScenarioLearning = Readonly<{ mode: 'manual' | 'demo'; level: ScenarioLevel; onPassed?: (level: ScenarioLevel) => void }>;
+export const SCENARIO_STAGE_NAME: Readonly<Record<ScenarioLevel, string>> = { 1: 'Tutorial', 2: 'Challenge', 3: 'Master' };
