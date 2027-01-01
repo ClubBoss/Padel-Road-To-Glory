@@ -433,5 +433,113 @@ export const LITERAL_FAMILY_ART:Readonly<Partial<Record<RarityPoolId,CatalogArtE
     "sha256": "29d893e8a3f2d3300a8a2ea5de0540a220cf45c4a2f9187de8882cfcf18c5aea",
     "origin": "reviewed-literal-l1-source",
     "sourceSha256": "9ff73d46f97f5101df41c70850a05536bbab4108d59c2abba75eec0f2090827d"
+  },
+  "r:racket:ultra:precision": {
+    "family": "DiscoMan",
+    "displayName": "Glass Panel",
+    "path": "/assets/career-art/literal-family-test/mirrorball-x-racket.png",
+    "body": [
+      115,
+      145,
+      163
+    ],
+    "accent": [
+      226,
+      238,
+      245
+    ],
+    "sha256": "1b9e43ca2e23df4cfe374e4a269780fffaf015ed2408406c17a618fd2f4232df",
+    "origin": "reviewed-literal-l1-source",
+    "sourceSha256": "c08c83073c520554e958ce2371495577510dbb61ea094d3657d437018fd7c49f"
+  },
+  "r:shoes:ultra:stability": {
+    "family": "DiscoMan",
+    "displayName": "Mirror Boots",
+    "path": "/assets/career-art/literal-family-test/mirrorball-x-shoes.png",
+    "body": [
+      115,
+      145,
+      163
+    ],
+    "accent": [
+      226,
+      238,
+      245
+    ],
+    "sha256": "3f327b31a50bb15bfde07b3adfb1545368b4406d0badb29a9455c8f56c7a5130",
+    "origin": "reviewed-literal-l1-source",
+    "sourceSha256": "911b154805205cfb2a487d444cef3a58c2d41324de5c5041764e79a677db0759"
+  },
+  "r:jersey:ultra:focus": {
+    "family": "DiscoMan",
+    "displayName": "Mirror Jacket",
+    "path": "/assets/career-art/literal-family-test/mirrorball-x-jersey.png",
+    "body": [
+      115,
+      145,
+      163
+    ],
+    "accent": [
+      226,
+      238,
+      245
+    ],
+    "sha256": "ee1fc953b277388af2e66547f2ef29cad4a2e0b411999f97eaa2db0dd0381242",
+    "origin": "reviewed-literal-l1-source",
+    "sourceSha256": "1f817399186ea4074d5ac643995ec7fbe3b67955eb0b1bc9fd20c34afbda8eaa"
+  },
+  "r:shorts:ultra:balance": {
+    "family": "DiscoMan",
+    "displayName": "Mirror Trousers",
+    "path": "/assets/career-art/literal-family-test/mirrorball-x-shorts.png",
+    "body": [
+      115,
+      145,
+      163
+    ],
+    "accent": [
+      226,
+      238,
+      245
+    ],
+    "sha256": "a9fd7f0e9a285bb4c01e5a293f09d1335dd0f5b847b23b8e507002921703c87f",
+    "origin": "reviewed-literal-l1-source",
+    "sourceSha256": "5a3123663c7d325523e3733b221ee34cd088dd91db46f6275fbaf979a0942d65"
+  },
+  "r:overgrip:ultra:touch": {
+    "family": "DiscoMan",
+    "displayName": "Silver Grip",
+    "path": "/assets/career-art/literal-family-test/mirrorball-x-overgrip.png",
+    "body": [
+      115,
+      145,
+      163
+    ],
+    "accent": [
+      226,
+      238,
+      245
+    ],
+    "sha256": "0441125644af480ed29d87480d09945f47cdbf3465a73271998eac47376bb343",
+    "origin": "reviewed-literal-l1-source",
+    "sourceSha256": "7ea66f97080962c30f8e2163def4976c51eba3b6774bed66b7931913d4a4049e"
+  },
+  "r:wristband:ultra:swift": {
+    "family": "DiscoMan",
+    "displayName": "Mirrorball Helmet",
+    "path": "/assets/career-art/literal-family-test/mirrorball-x-headwear.png",
+    "body": [
+      115,
+      145,
+      163
+    ],
+    "accent": [
+      226,
+      238,
+      245
+    ],
+    "sha256": "8f62679c93737648db9749abbb4108b0cd643ca349d461fa2cdd5e7b526a4c02",
+    "origin": "reviewed-literal-l1-source",
+    "sourceSha256": "e09763fd8caf704f17c6a3c1144cb306e0dd3bb953582933b6758ea84e252d9c"
   }
 });

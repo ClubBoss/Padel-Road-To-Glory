@@ -118,7 +118,7 @@ function authoredPropPixels(base:ProcessedSprite,data:Uint8ClampedArray):Process
 }
 export function authoredModelRacket(base:ProcessedRacketSet,model:CourtArtModel,grip:OvergripVisualId,gripRgb?:ArtRgb):ProcessedRacketSet {
   const variant=import.meta.env.DEV?literalCatalogArtTestEntry(model):undefined;
-  const concepts:Record<string,LiteralPropConcept>={'Pizza Maestro':'pizza-peel','Table Ace':'table-paddle','Street Stop':'stop-sign','Iron Survivor':'skillet','Court Chord':'ukulele'};
+  const concepts:Record<string,LiteralPropConcept>={'Pizza Maestro':'pizza-peel','Table Ace':'table-paddle','Street Stop':'stop-sign','Iron Survivor':'skillet','Court Chord':'ukulele','DiscoMan':'glass'};
   const concept=import.meta.env.DEV&&variant?concepts[variant.family]:undefined,role=courtRole(model);
   const pixels=(anchor:Anchor)=>concept&&role?literalRacketPrototypePixels(concept,role,anchor,grip,48,80,gripRgb):racketArtPixels(model,anchor,grip,48,80,gripRgb);
   return {upright:authoredPropPixels(base.upright,pixels(base.upright)),angled:authoredPropPixels(base.angled,pixels(base.angled))};

@@ -1,7 +1,7 @@
 import { expect,it } from 'vitest';
 import { literalWardrobePixels } from './literalWardrobeTest';
 import { pizzaCostumePixels } from './pizzaCostumeTest';
-const families=['Street Stop','Table Ace','Iron Survivor','Court Chord'] as const;
+const families=['Street Stop','Table Ace','Iron Survivor','Court Chord','DiscoMan'] as const;
 function sample(){
  const w=50,h=80,source=new Uint8ClampedArray(w*h*4),mask=new Uint8ClampedArray(source.length);
  const rect=(l:number,t:number,r:number,b:number,color:readonly number[],data=source)=>{
@@ -31,7 +31,7 @@ it('preserves alpha, hand and skin; each family produces its own garment motifs 
   expect(only.pixels.slice(at(18,45),at(18,45)+4)).toEqual(source.slice(at(18,45),at(18,45)+4));
   expect(only.pixels.slice(at(16,72),at(16,72)+4)).toEqual(source.slice(at(16,72),at(16,72)+4));
  }
- expect(matches.size).toBe(4);
+ expect(matches.size).toBe(5);
 });
 it('retains the exact accepted Pizza compositor and combines arbitrary family slots independently',()=>{
  const {source,mask,w,h}=sample();

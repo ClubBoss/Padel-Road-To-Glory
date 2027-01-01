@@ -47,7 +47,7 @@ const rgb=(color:readonly number[])=>'rgb('+color.join(',')+')';
 /** Maximum extra top space, used by menu fitting only. Court props draw outside
  * original body canvas without altering the registered foot or hand anchors. */
 export const headwearTop=(recipe:HeadwearRecipe,head:HeadBounds,width:number,height:number)=>
-  head.y*height+head.h*height*.32-head.w*width*(recipe.kind==='toque'?1.23:recipe.kind==='helmet'||recipe.kind==='cap'?.68:['hardhat','outdoor-helmet','trilby'].includes(recipe.kind)?.76:0);
+  head.y*height+head.h*height*.32-head.w*width*(recipe.kind==='mirrorball'?1.03:recipe.kind==='toque'?1.23:recipe.kind==='helmet'||recipe.kind==='cap'?.68:['hardhat','outdoor-helmet','trilby'].includes(recipe.kind)?.76:0);
 
 export function drawHeadwear(ctx:CanvasRenderingContext2D,recipe:HeadwearRecipe,head:HeadBounds,x:number,y:number,w:number,h:number,facing:HeadFacing='front'):void {
   const hw=head.w*w,hh=head.h*h;
@@ -56,7 +56,20 @@ export function drawHeadwear(ctx:CanvasRenderingContext2D,recipe:HeadwearRecipe,
   ctx.lineJoin='round';ctx.lineCap='round';ctx.lineWidth=.045;ctx.strokeStyle='#19222b';ctx.fillStyle=rgb(recipe.body);
   const finish=()=>{ctx.fill();ctx.stroke();};
   ctx.beginPath();
-  if(recipe.kind==='band'){
+  if(recipe.kind==='mirrorball'){
+    // Closed opaque wearable, separate from the actor. No paint/look mutation.
+    // Hair anchor is upper head; extend sphere below it to cover face.
+    const cy=.40,r=.96;
+    ctx.beginPath();ctx.arc(0,cy,r,0,Math.PI*2);ctx.fillStyle='#91a7b7';finish();
+    ctx.save();ctx.clip();
+    const tiles=['#e8f5fa','#9db6ca','#c4d8e9','#6b8da8','#f7fbff','#b5bfda','#789baa'];
+    for(let row=-4;row<=5;row++)for(let col=-5;col<=5;col++){
+      ctx.fillStyle=tiles[((row+8)*11+(col+7)*5+(row+4)*(col+5))%tiles.length]!;
+      ctx.fillRect(col*.20+(row%2)*.04,cy+row*.20,.178,.178);
+    }
+    ctx.restore();
+    ctx.strokeStyle='#304555';ctx.lineWidth=.045;ctx.beginPath();ctx.arc(0,cy,r,0,Math.PI*2);ctx.stroke();
+  }else if(recipe.kind==='band'){
     ctx.moveTo(-.54,-.02);ctx.quadraticCurveTo(0,.045,.54,-.02);ctx.lineTo(.54,.19);ctx.quadraticCurveTo(0,.28,-.54,.19);ctx.closePath();finish();
     ctx.strokeStyle=rgb(recipe.accent);ctx.lineWidth=.065;ctx.beginPath();ctx.moveTo(-.45,.12);ctx.quadraticCurveTo(0,.2,.45,.12);ctx.stroke();
     if(recipe.detail==='retro-band'){ctx.beginPath();ctx.moveTo(-.45,.015);ctx.quadraticCurveTo(0,.07,.45,.015);ctx.stroke();}

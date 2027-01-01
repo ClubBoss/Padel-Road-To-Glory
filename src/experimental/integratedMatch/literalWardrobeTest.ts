@@ -5,11 +5,11 @@ import { rarityPoolModel } from '../bplus/rarityPool';
 import { pizzaBaseView,pizzaCostumePixels } from './pizzaCostumeTest';
 import { wornMaskRect } from './wornEquipment';
 
-export type LiteralFamily='Pizza Maestro'|'Street Stop'|'Table Ace'|'Iron Survivor'|'Court Chord';
+export type LiteralFamily='Pizza Maestro'|'Street Stop'|'Table Ace'|'Iron Survivor'|'Court Chord'|'DiscoMan';
 export type LiteralGarmentSlots=Readonly<Partial<Record<'jersey'|'shorts'|'shoes',LiteralFamily>>>;
 type Rgb=readonly [number,number,number];
 type Bounds={left:number;right:number;top:number;bottom:number};
-const families=/* @__PURE__ */ new Set<string>(['Pizza Maestro','Street Stop','Table Ace','Iron Survivor','Court Chord']);
+const families=/* @__PURE__ */ new Set<string>(['Pizza Maestro','Street Stop','Table Ace','Iron Survivor','Court Chord','DiscoMan']);
 const garmentNames=['jersey','shorts','shoes'] as const;
 export function literalGarmentSlots(kit?:Pick<EquipmentLoadout,'rawNative'>):LiteralGarmentSlots{
   if(!import.meta.env.DEV)return {};
@@ -30,11 +30,19 @@ const luma=(d:Uint8ClampedArray,i:number)=>.299*d[i]!+.587*d[i+1]!+.114*d[i+2]!;
 function colour(d:Uint8ClampedArray,i:number,rgb:Rgb,gain=1){
   for(let k=0;k<3;k++)d[i+k]=Math.round(clamp(rgb[k]!*gain,0,255));
 }
+function mirrorTile(x:number,y:number,cell:number):Rgb{
+  const tx=Math.floor(x/cell),ty=Math.floor(y/cell),ix=x%cell,iy=y%cell;
+  if(ix===0||iy===0)return [70,90,104];
+  const level=(tx*7+ty*11+tx*ty*3)%7;
+  const shades:readonly Rgb[]=[[105,130,154],[178,196,210],[230,241,249],[128,160,185],[202,223,236],[168,182,206],[246,248,254]];
+  return shades[level]!;
+}
 const palette={
   'Street Stop':{shirt:[43,61,74],vest:[233,110,25],shorts:[53,58,64],shoe:[148,92,49],trim:[221,226,213]},
   'Table Ace':{shirt:[236,216,179],vest:[202,48,43],shorts:[43,59,94],shoe:[226,206,174],trim:[195,48,40]},
   'Iron Survivor':{shirt:[220,180,123],vest:[64,69,56],shorts:[87,89,67],shoe:[117,79,49],trim:[126,117,89]},
   'Court Chord':{shirt:[37,141,137],vest:[245,157,66],shorts:[228,210,173],shoe:[157,90,44],trim:[117,94,57]},
+  'DiscoMan':{shirt:[151,170,184],vest:[218,234,243],shorts:[151,170,184],shoe:[147,171,190],trim:[222,237,245]},
 } as const;
 /** One compositing pass over the exact original registered masks. Four
  * genuinely different garment treatments (vest panels, retro piping,
@@ -94,6 +102,8 @@ export function literalWardrobePixels(source:Uint8ClampedArray,mask:Uint8Clamped
           if(view!=='rear'&&(a<.045||a>.16&&a<.35&&(Math.abs(yr-.47)<.025||Math.abs(yr-.75)<.025)))rgb=p.trim;
           if(a>.43||yr>.91)rgb=[48,53,45];
         }
+      } else if(jersey==='DiscoMan'){
+        rgb=mirrorTile(x,y,Math.max(4,Math.round(waistW*.14)));
       } else {
         // Small Hawaiian blossom clusters on teal, not arbitrary static noise.
         const cell=Math.max(6,Math.floor(waistW*.31)), fx=(x+Math.floor(y/cell)*4)%cell-cell/2,fy=y%cell-cell/2;
@@ -113,7 +123,8 @@ export function literalWardrobePixels(source:Uint8ClampedArray,mask:Uint8Clamped
       }else if(shorts==='Street Stop'||shorts==='Iron Survivor'){
         if(yr>.30&&yr<.77&&a>.25&&a<.48)rgb=yr<.38||yr>.70?p.trim:[p.shorts[0]+10,p.shorts[1]+10,p.shorts[2]+8];
         if(yr<.11||yr>.94)rgb=p.trim;
-      }else if(yr<.12||yr>.91||a>.47)rgb=p.trim;
+      }else if(shorts==='DiscoMan')rgb=mirrorTile(x,y,Math.max(4,Math.round(waistW*.14)));
+      else if(yr<.12||yr>.91||a>.47)rgb=p.trim;
       colour(out,i,rgb,gain);
     }
     if(shoes&&isShoe(i)){
@@ -121,6 +132,7 @@ export function literalWardrobePixels(source:Uint8ClampedArray,mask:Uint8Clamped
       const p=palette[shoes];let rgb:Rgb=p.shoe;
       if(shoes==='Table Ace'&&mask[i+2]===255)rgb=p.trim;
       else if(boots&&mask[i+2]===255)rgb=shoes==='Street Stop'?[74,56,40]:[67,55,41]; // boot sole is leather, not reflective vest trim
+      else if(shoes==='DiscoMan')rgb=mirrorTile(x,y,Math.max(3,Math.round(waistW*.10)));
       else if(shoes==='Court Chord'&&((x+y)%5===0||(x-y)%5===0))rgb=[205,146,82];
       colour(out,i,rgb,clamp(.64+luma(source,i)/270,.66,1.12));
     } else if(boots&&source[i+3]!>=200&&y>h*.74&&source[i]!>145&&source[i+1]!>145&&source[i+2]!>135&&Math.max(source[i]!,source[i+1]!,source[i+2]!)-Math.min(source[i]!,source[i+1]!,source[i+2]!)<60&&nearShoe(x,y)){

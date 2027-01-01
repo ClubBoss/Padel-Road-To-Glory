@@ -15,9 +15,9 @@ const url=()=>{const u=careerWorldUrl();u.searchParams.set('lowerCatalogArtTest'
 const entries=Object.entries(LITERAL_FAMILY_ART);
 afterEach(()=>{writeHeadwearHidden(false);vi.unstubAllGlobals();});
 
-it('maps the Atlas exact 24 IDs, unique reviewed RGBA bytes, and excludes Glass',()=>{
- expect(entries).toHaveLength(24);
- const expected:Record<string,string[]>={'Street Stop':['legendary','drive','sprint','motion','flex','firm','steady'],'Table Ace':['legendary','precision','stability','focus','balance','touch','swift'],'Iron Survivor':['ultra','drive','sprint','motion','flex','firm','steady'],'Court Chord':['ultra','allround','tempo','versatile','stride','hybrid','flex']};
+it('maps the Atlas exact 30 IDs, unique reviewed RGBA bytes, including the exact DiscoMan group',()=>{
+ expect(entries).toHaveLength(30);
+ const expected:Record<string,string[]>={'Street Stop':['legendary','drive','sprint','motion','flex','firm','steady'],'Table Ace':['legendary','precision','stability','focus','balance','touch','swift'],'Iron Survivor':['ultra','drive','sprint','motion','flex','firm','steady'],'Court Chord':['ultra','allround','tempo','versatile','stride','hybrid','flex'],'DiscoMan':['ultra','precision','stability','focus','balance','touch','swift']};
  const slots=['racket','shoes','jersey','shorts','overgrip','wristband'];
  const hashes=new Set<string>();
  for(const [family,[rarity,...roles]] of Object.entries(expected)){
@@ -31,8 +31,8 @@ it('maps the Atlas exact 24 IDs, unique reviewed RGBA bytes, and excludes Glass'
      expect(createHash('sha256').update(bytes).digest('hex')).toBe(e!.sha256);hashes.add(e!.sha256);
    }
  }
- expect(hashes.size).toBe(24);
- expect(entries.some(([id])=>id==='r:racket:ultra:precision')).toBe(false);
+ expect(hashes.size).toBe(30);
+ expect(entries.some(([id])=>id==='r:racket:ultra:precision')).toBe(true);
 });
 it('same explicit dual gate, exact independent colors and headwear, no stat or ordinary image changes',()=>{
  const before=entries.map(([id])=>({id,art:rarityItemArt(id as never),points:integerPoolPointsV7(id,1)}));
@@ -51,11 +51,12 @@ it('same explicit dual gate, exact independent colors and headwear, no stat or o
  expect(equippedHeadwear('r:wristband:ultra:flex')?.kind).toBe('trilby');
  const mixed={rawNative:{jersey:'r:jersey:legendary:motion',shorts:'r:shorts:ultra:stride',shoes:'r:shoes:legendary:stability'}} as const;
  expect(literalGarmentSlots(mixed)).toEqual({jersey:'Street Stop',shorts:'Court Chord',shoes:'Table Ace'});
- expect(literalGarmentSlots({rawNative:{jersey:'r:jersey:ultra:focus'}})).toEqual({});
+ expect(literalGarmentSlots({rawNative:{jersey:'r:jersey:ultra:focus'}})).toEqual({jersey:'DiscoMan'});
+ expect(equippedHeadwear('r:wristband:ultra:swift')?.kind).toBe('mirrorball');
  expect(literalGarmentSlots({rawNative:{jersey:'r:shoes:legendary:sprint' as never}})).toEqual({});
  const id='r:wristband:legendary:steady';const art=rarityItemArt(id);
  writeHeadwearHidden(true);expect(headwearHidden()).toBe(true);expect(rarityItemArt(id)).toBe(art);
- expect(literalCatalogArtTestEntry('r:racket:ultra:precision')).toBeUndefined();
+ expect(literalCatalogArtTestEntry('r:racket:ultra:precision')?.family).toBe('DiscoMan');
  vi.unstubAllGlobals();for(const {id,art,points} of before){expect(rarityItemArt(id as never)).toBe(art);expect(integerPoolPointsV7(id,1)).toEqual(points);}
 });
 it('literal grip override is resolved only for the exact hero wrap and base pair, never generic shared grip',()=>{

@@ -3,7 +3,7 @@ import { rarityPoolModel } from '../bplus/rarityPool';
 import { catalogArtTestEnabled,literalCatalogArtTestEntry } from '../waveX2/catalogArtTest';
 import { HEADWEAR_ART_L1_TEST } from './headwearArtTestData';
 
-export type HeadwearKind = 'band' | 'visor' | 'cap' | 'toque' | 'helmet' | 'hardhat' | 'outdoor-helmet' | 'trilby';
+export type HeadwearKind = 'band' | 'visor' | 'cap' | 'toque' | 'helmet' | 'hardhat' | 'outdoor-helmet' | 'trilby' | 'mirrorball';
 export interface HeadwearRecipe { readonly id: string; readonly kind: HeadwearKind; readonly art: string; readonly body: readonly [number,number,number]; readonly accent: readonly [number,number,number]; readonly detail?:'retro-band' }
 export function headwearTestEnabled(href: unknown, dev: boolean): boolean {
   if (!catalogArtTestEnabled(href, dev) || typeof href !== 'string') return false;
@@ -34,7 +34,7 @@ export const equippedHeadwear=(id?:string):HeadwearRecipe|undefined=>{
   if(!headwearTestActive())return;
   const literal=import.meta.env.DEV?literalCatalogArtTestEntry(id):undefined;
   if(literal&&id&&rarityPoolModel(id)?.slot==='wristband'){
-    const byFamily:Record<string,HeadwearKind>={'Pizza Maestro':'toque','Table Ace':'band','Street Stop':'hardhat','Iron Survivor':'outdoor-helmet','Court Chord':'trilby'};
+    const byFamily:Record<string,HeadwearKind>={'Pizza Maestro':'toque','Table Ace':'band','Street Stop':'hardhat','Iron Survivor':'outdoor-helmet','Court Chord':'trilby','DiscoMan':'mirrorball'};
     const kind=byFamily[literal.family];
     if(kind)return {id,kind,art:literal.path,body:literal.body,accent:literal.accent,...(literal.family==='Table Ace'?{detail:'retro-band' as const}:{})};
   }
