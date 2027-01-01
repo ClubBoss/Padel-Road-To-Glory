@@ -1,6 +1,6 @@
 import {CONVERGENCE_SCALE} from '../livePractice/sportingSetup';
 import {isWholeCourt} from '../livePractice/wholeCourt';
-import {D23_SPORTING_CHOICE_CAREER_KERNEL,SKILL_WEB_CAREER_KERNEL,D23_VISION_PRIME_ENDURANCE_KERNEL,D23_VISION_RANKED_REGIONAL_KERNEL,type LiveMatchRecord} from '../liveSettlement/record';
+import {D23_SPORTING_CHOICE_CAREER_KERNEL,SKILL_WEB_CAREER_KERNEL,ATHLETE_INTEGRATION_KERNEL,D23_VISION_PRIME_ENDURANCE_KERNEL,D23_VISION_RANKED_REGIONAL_KERNEL,type LiveMatchRecord} from '../liveSettlement/record';
 import {admittedClubOrdinaryPair} from '../road8/clubRevisit';
 import type {DeltaState} from '../w19/deltaEngine';
 import {rankedCupFollowup} from './rankedCupFollowup';
@@ -20,7 +20,7 @@ export function fixedVeteranReturn({state,record,credit,access,last,blocked}:Inp
     !admittedClubOrdinaryPair(record.setup)||record.setup.rankedEventV1||record.setup.worldCourtV1||record.setup.manualServiceCareerV1&&!isWholeCourt(record.setup))return;
  const choice=worldChallenges(state).find(c=>c.role==='veteran-exhibition'&&c.club===record.setup.clubRevisitV1!.club&&c.rival===record.setup.rivalName);
  if(!choice)return;
- const whole=isWholeCourt(record.setup)&&(record.kernelVersion===D23_SPORTING_CHOICE_CAREER_KERNEL||record.kernelVersion===SKILL_WEB_CAREER_KERNEL&&record.setup.skillWebV1!==undefined);
+ const whole=isWholeCourt(record.setup)&&(record.kernelVersion===D23_SPORTING_CHOICE_CAREER_KERNEL||(record.kernelVersion===SKILL_WEB_CAREER_KERNEL||record.kernelVersion===ATHLETE_INTEGRATION_KERNEL)&&record.setup.skillWebV1!==undefined);
  if((whole||record.kernelVersion===D23_VISION_PRIME_ENDURANCE_KERNEL)&&!record.setup.rankedCupEventV1)return {choice,record,type:'exhibition'};
  if(!(whole&&record.setup.rankedCupEventV1?.format==='cup-regional-v1')&&record.kernelVersion!==D23_VISION_RANKED_REGIONAL_KERNEL||record.outcome.winner!=='far'||last?.tier!=='regional'||
     record.setup.rankedCupEventV1?.rivalId!==choice.pairId)return;

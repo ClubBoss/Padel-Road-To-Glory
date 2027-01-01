@@ -174,7 +174,7 @@ export function preparedLiveSetup(s: DeltaState,rpg?: RpgState): SportingSetup|n
     if(!s.livingV1||!setup.techniqueLoadoutV1)return null;
     const skillWebV1=freezeSkillWeb(rpg.skillWebV1,rpg.xp,{power:livingLevel(s,'power'),agility:livingLevel(s,'agility'),control:livingLevel(s,'control'),endurance:livingLevel(s,'endurance')});
     if(!validFrozenSkillWeb(skillWebV1))return null;
-    setup={...setup,skillWebV1};
+    setup={...setup,skillWebV1,...(s.archive?.equipmentBalanceV1===1?{athleteIntegrationV1:1 as const}:{})};
   }
   return setup && draft?.kitLawV1 === 1 && setup.shotSkillV1 === 1 ? { ...setup, kitLawV1: kitLawOf(s, rpg, draft.archiveLoadout, draft.partnerId), ...((s.archive?.rarityPoolV1===6||s.archive?.rarityPoolV1===7)?{...(s.archive.equipmentBalanceV1===1?{equipmentBalanceV1:1 as const}:{}),gearEnduranceV2:(s.archive.equipmentBalanceV1===1?rawKitPointsBalance:s.archive.rarityPoolV1===7?rawKitPointsV7:rawKitPointsV6)(kitItems(s.archive,draft.archiveLoadout)).endurance,...(s.archive.rarityPoolV1===7?{highCourtV1:1 as const}:{})}:s.archive?.rarityPoolV1===5?{gearEnduranceV1:integerPoolEndurancePoints(kitItems(s.archive,draft.archiveLoadout))}:{}), ...(draft.depthLawV1 === 1 ? { depthLawV1: depthLawOf(s, rpg, draft) } : {}) } : setup;
 }

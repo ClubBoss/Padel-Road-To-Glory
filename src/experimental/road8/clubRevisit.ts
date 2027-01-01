@@ -98,7 +98,7 @@ export function clubRevisitResultProgress(s:DeltaState,wins:readonly ClubRevisit
 const SERVICE_KERNEL:Readonly<Record<number,string>>={1:'live-kernel-d23-vision-manual-service-career-1',2:'live-kernel-d23-vision-service-fence-career-2',
   3:'live-kernel-d23-vision-service-rules-career-3',4:'live-kernel-d23-vision-manual-glass-1',5:'live-kernel-d23-vision-manual-catalogue-1',6:'live-kernel-d23-vision-sporting-choice-1'};
 const servedByHand=({setup,kernelVersion}:Pick<import('../liveSettlement/record').LiveMatchRecord,'setup'|'kernelVersion'>)=>
-  setup.primeSportV1===3&&setup.manualServiceCareerV1!==undefined&&(setup.skillWebV1?setup.manualServiceCareerV1===6&&kernelVersion==='live-kernel-skill-web-context-v1':SERVICE_KERNEL[setup.manualServiceCareerV1]===kernelVersion);
+  setup.primeSportV1===3&&setup.manualServiceCareerV1!==undefined&&(setup.skillWebV1?setup.manualServiceCareerV1===6&&kernelVersion===(setup.athleteIntegrationV1===1?'live-kernel-athlete-integration-v1':'live-kernel-skill-web-context-v1'):SERVICE_KERNEL[setup.manualServiceCareerV1]===kernelVersion);
 export function validClubRevisitWins(raw:unknown,s:DeltaState,earnedSets:readonly string[]|undefined,latest?:import('../liveSettlement/record').LiveMatchRecord):boolean {
   // Careers that serve by hand did not write these wins down at first. Such a save is whole and must open; its next win is written down.
   const unwritten=Boolean(latest&&servedByHand(latest));
