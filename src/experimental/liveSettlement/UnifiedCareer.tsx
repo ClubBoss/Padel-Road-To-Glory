@@ -106,7 +106,7 @@ const scale = PHYSICAL_POWER_V1_SCALE;
 const button = 'min-h-[44px] rounded-lg px-3 py-2 text-sm font-semibold padel-control';
 const frame = 'min-h-[100dvh] max-w-[460px] mx-auto p-3 text-[var(--padel-paper)]';
 
-type Court = Pick<DisposableLiveSet, 'loaded' | 'checkpoint' | 'openingPace' | 'athleteIdentity' | 'pauseOnMount'> & { View: typeof LivePractice; reservation: number; scale: ScaleId; returnOwner?: CourtReturnOwner };
+type Court = Pick<DisposableLiveSet, 'loaded' | 'checkpoint' | 'openingPace' | 'athleteIdentity' | 'pauseOnMount' | 'setContext'> & { View: typeof LivePractice; reservation: number; scale: ScaleId; returnOwner?: CourtReturnOwner };
 const trouble = (error: unknown): Problem => deviceFull(error) ? 'full' : 'unavailable';
 /** How long the note about a refused action stays. */
 const REFUSED_MS = 3_500;
@@ -689,7 +689,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
     const rewardReady = !draft && Boolean(liveResult);
     const View = court.View;
     return <View disposable={{
-      loaded: court.loaded, checkpoint: court.checkpoint, openingPace: court.openingPace, athleteIdentity: court.athleteIdentity, pauseOnMount: court.pauseOnMount,
+      loaded: court.loaded, checkpoint: court.checkpoint, openingPace: court.openingPace, athleteIdentity: court.athleteIdentity, pauseOnMount: court.pauseOnMount, setContext: court.setContext,
       physical: isPhysicalScale(court.scale), physicalScale: court.scale, fastForward: true, visualMode: 'premium-v1',
       experience,
       premium2,
@@ -776,6 +776,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
     setCourt({
       View:presentation.view, pauseOnMount:presentation.interrupted, reservation, checkpoint, scale: courtScale, openingPace: faster,
       athleteIdentity: name || kitColor || look ? { name, kitColor, ...(look ? { look } : {}) } : undefined,
+      setContext: { road: delta.draft?.roadGameV1, rating: save.ratingV1 ? ratingStakesOf(save) : undefined },
       returnOwner: bindReturn ? { row: current.row, identity: save.identity, reservation } : undefined,
       loaded: { setup, builds: setupBuilds(setup, courtScale), source: 'career',
         equipment: mapNativeArchiveToEquipmentLoadout(delta.draft?.archiveLoadout,setup.unifiedKitV1) },
