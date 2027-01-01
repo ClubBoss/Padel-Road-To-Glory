@@ -171,3 +171,7 @@
   .ac-how { padding: 5px 8px; gap: 8px; }
   .ac-pad { width: 42px; height: 42px; }
 }
+
+/* The waiting-round entry aligns with its bracket card, without adding another panel. */
+.x2 .x2-main button.alpha-round-academy { width: calc(100% - 2 * var(--x2-gutter, 16px)); margin-inline: var(--x2-gutter, 16px); }
+.x2 .x2-main:not(.is-bleed) button.alpha-round-academy { width: 100%; margin-inline: 0; }

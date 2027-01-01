@@ -27,7 +27,7 @@ export function RoundAcademy({ career, session, disabled, onLook }: { career: nu
   const stage = (drill:ShotDrill,level:ScenarioLevel) => setLesson({drill,loaded:shotDrillSetup(),learning:{mode:'manual',level,onPassed:passed=>session.pass(drill,passed,stars)}});
   const demo = () => setLesson({drill:'glass',loaded:shotDrillSetup(),learning:{mode:'demo',level:1}});
   return <>
-    <button type="button" ref={button} className="x2-btn is-quiet cw-practice-open" data-testid="alpha-round-academy" aria-haspopup="dialog" disabled={disabled}
+    <button type="button" ref={button} className="x2-btn is-quiet cw-practice-open alpha-round-academy" data-testid="alpha-round-academy" aria-haspopup="dialog" disabled={disabled}
       onClick={()=>{onLook();openSheet(sheet.current);}}><Target size={18} aria-hidden="true"/>Practice · Academy</button>
     <PracticeHub ref={sheet} stars={stars} pairs={[]} onShot={()=>{}} learning={{control,progress:session.progress,onStage:stage,onDemo:demo}} />
     {lesson && <OwnWarmupDialog loaded={lesson.loaded} locale="en" contactDrill={lesson.drill} notice="" shotStar={stars.includes(lesson.drill)} onShotStar={()=>{}}
