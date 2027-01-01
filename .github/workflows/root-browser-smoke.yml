@@ -92,24 +92,66 @@ jobs:
   # in each engine reads in the others, edited saves stay closed and untouched.
   signed-careers:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    # Official Playwright v1.63.0-noble (Ubuntu 24.04), Linux amd64.
+    # Immutable registry manifest: browsers and their native dependencies are preinstalled.
+    container:
+      image: mcr.microsoft.com/playwright@sha256:bc6ab0d6d44ff4826e4cb8c1e6d801e185bfc42bb0753f8e2a30efc70db054c7
+      options: --ipc=host
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: oven-sh/setup-bun@v2
+      # The image includes Node 24; retain the exact Node used in the previous proof.
+      - uses: actions/setup-node@v4
         with:
-          bun-version: '1.4.5'
+          node-version: '22.23.5'
+      # Official npm distribution includes the pinned platform binary; the
+      # generic setup action requires unzip, which this image does not ship.
+      - name: Install exact Bun binary without apt or unzip
+        run: |
+          npm install --prefix "$RUNNER_TEMP/padel-bun" --no-save --no-package-lock bun@1.4.5
+          test "$("$RUNNER_TEMP/padel-bun/node_modules/.bin/bun" --version)" = 1.4.5
+          echo "$RUNNER_TEMP/padel-bun/node_modules/.bin" >> "$GITHUB_PATH"
       - run: bun install --frozen-lockfile
       - run: bun run build:release
-      - name: Install isolated browser tooling
+      - name: Use exact preinstalled browser tooling (no apt or browser downloads)
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
+          test "$(git -c safe.directory="$GITHUB_WORKSPACE" rev-parse HEAD)" = "$CANDIDATE_SHA"
+          test "$(node --version)" = v22.23.5
+          test "$PLAYWRIGHT_BROWSERS_PATH" = /ms-playwright
+          test -d /ms-playwright/chromium-1243
+          test -d /ms-playwright/chromium_headless_shell-1243
+          test -d /ms-playwright/firefox-1543
+          test -d /ms-playwright/webkit-2359
+          test -d /ms-playwright/ffmpeg-1011
           npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.63.0
-          node "$RUNNER_TEMP/padel-browser/node_modules/playwright/cli.js" install --with-deps chromium firefox webkit
+          test "$(node -p "require(process.env.RUNNER_TEMP + '/padel-browser/node_modules/playwright/package.json').version")" = 1.63.0
       - name: Signed careers across Chromium, Firefox and WebKit
+        env:
+          # GitHub's mounted HOME belongs to the host user; Firefox requires its own HOME.
+          HOME: /root
         run: |
           node scripts/qa/signed-career-cross-engine.mjs --driver playwright \
             --playwright-root "$RUNNER_TEMP/padel-browser" --out artifacts/signed-careers
+      - name: Require exact browser versions and complete proof
+        run: |
+          node --input-type=module - <<'NODE'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          const r = JSON.parse(readFileSync('artifacts/signed-careers/report.json', 'utf8'));
+          assert.equal(r.node, 'v22.23.5');
+          assert.match(r.verdict, /^PASS: 126\/126 checks in \d+ s$/);
+          assert.deepEqual(r.engines, [
+            'playwright chromium 153.0.8010.12: open 27/27, write 3/3, read 9/9, refuse 3/3',
+            'playwright firefox 155.0: open 27/27, write 3/3, read 9/9, refuse 3/3',
+            'playwright webkit 26.6: open 27/27, write 3/3, read 9/9, refuse 3/3',
+          ]);
+          assert.equal(r.results.filter(x=>x.phase!=='start'&&x.result==='PASS').length,126);
+          NODE
       - uses: actions/upload-artifact@v4
         if: always()
         with:
