@@ -999,7 +999,7 @@ export class PadelMatchRenderer {
     const action = actor.strike ? actor.action : target.y > 1.75 ? 'smash' : 'forehand', overhead = action === 'smash' || action === 'bandeja';
     const cal = getCourtCalibration(framing), x = coming?.fromX ?? at.x, z = coming?.fromZ ?? at.z;
     const foot = projectCourtToStage(x, at.jumpY, z, stage, framing), ball = projectCourtToStage(target.x, target.y, target.z, stage, framing);
-    const racket = resolveRacketSet(pack, actor.equipment.racket, actor.equipment.overgrip, actor.isHero ? actor.equipment.rawNative?.racket : undefined).upright;
+    const racket = resolveRacketSet(pack, actor.equipment.racket, actor.equipment.overgrip, actor.isHero ? actor.equipment.rawNative?.racket : undefined,actor.isHero ? actor.equipment.rawNative?.overgrip : undefined).upright;
     const racketScale = stage.height * cal.crop.racketHeightRatio * foot.scale / Math.max(1, racket.height);
     const turnedTo = this.racketSides.get(actor.id);
     const pose = chooseMeeting(meetingPoses(bank, action, overhead), {
@@ -1170,7 +1170,7 @@ export class PadelMatchRenderer {
       wristDelta = Math.sin(options.elapsedSec * 2.1 + actor.stridePhase * 0.45) * sequence.wristArcRad;
     }
 
-    const racketSet = resolveRacketSet(pack, actor.equipment.racket, actor.equipment.overgrip, actor.isHero?actor.equipment.rawNative?.racket:undefined);
+    const racketSet = resolveRacketSet(pack, actor.equipment.racket, actor.equipment.overgrip, actor.isHero?actor.equipment.rawNative?.racket:undefined,actor.isHero?actor.equipment.rawNative?.overgrip:undefined);
     const authoredSmash = actor.identity === 'alex' && actor.action === 'smash'
       && actor.equipment.jersey === 'starter' && actor.equipment.wristband === 'navy';
     const authoredFace = actor.equipment.overgrip === 'cream'

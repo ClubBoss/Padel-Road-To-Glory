@@ -3,7 +3,7 @@ import { ROLE_FACE, type RacketShapeRole } from './racketRoleShape';
 /** Unregistered, diagnostic-only visual concepts. Nothing here selects a model,
  * changes a save, or controls the ball. All shapes use the existing u/q court
  * raster contract, with q=0 hand socket and q=1 sweet spot. */
-export const LITERAL_PROP_CONCEPTS = ['glass', 'skillet', 'ukulele', 'pizza-peel'] as const;
+export const LITERAL_PROP_CONCEPTS = ['glass', 'skillet', 'ukulele', 'pizza-peel', 'table-paddle', 'stop-sign'] as const;
 export type LiteralPropConcept = typeof LITERAL_PROP_CONCEPTS[number];
 type Rgba = readonly [number, number, number, number];
 type Rgb = readonly [number, number, number];
@@ -34,6 +34,25 @@ export function literalPropColor(kind:LiteralPropConcept,role:RacketShapeRole,u:
   const scale=literalPropRoleScale(role);
   const x=u/scale.width, y=1+(q-1)/scale.length;
   const ax=Math.abs(x);
+  if(kind==='table-paddle'){
+    if(q>=-.075&&q<=.70&&Math.abs(u)<=.075){
+      return q<.27?rgba(grip):ax<.028?[233,181,109,255]:[136,78,40,255];
+    }
+    if(!inEllipse(x,y,1.015,.35,.350))return undefined;
+    if(!inEllipse(x,y,1.015,.32,.32))return [209,161,95,255];
+    return x<-.10&&y>1.05?[223,66,48,255]:[181,35,31,255];
+  }
+  if(kind==='stop-sign'){
+    if(q>=-.075&&q<=.78&&Math.abs(u)<=.060)return q<.27?rgba(grip):ax<.025?steel:dark;
+    const v=Math.abs(y-1.015);
+    if(ax>.355||v>.355||ax+v>.503)return undefined;
+    if(ax>.322||v>.322||ax+v>.455)return [243,242,229,255];
+    const col=Math.floor((x+.28)/.037),row=Math.floor((1.137-y)/.049);
+    // Original tiny 3×5 letters: readable near full prop preview, simplified on court.
+    const letters=[['111','100','111','001','111'],['111','010','010','010','010'],['111','101','101','101','111'],['110','101','110','100','100']];
+    if(row>=0&&row<5&&col>=0&&col<15&&col%4<3&&letters[Math.floor(col/4)]?.[row]?.[col%4]==='1')return [252,245,224,255];
+    return [188,38,36,255];
+  }
   if(kind==='pizza-peel'){
     // Flat wooden kitchen peel, compact shoulder/rounded rectangular blade.
     // A real handle at q=0 and the unshifted contact point q=1.
