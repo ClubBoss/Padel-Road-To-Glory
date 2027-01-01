@@ -1,3 +1,4 @@
+import { ART_TEST_BUILD } from './alphaArtBuild';
 import { levelArtPath } from './gearLevelArtTest';
 import { headwearTestActive } from '../heroLook/headwearTest';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -37,7 +38,7 @@ const STAT_VISUAL = {
 } as const;
 const capital=(s:string)=>s[0]!.toUpperCase()+s.slice(1);
 const fmt=(n:number)=>Number(n.toFixed(2)).toString();
-const name=(id:ModelId)=>{const m=rarityPoolModel(id);const pizza=import.meta.env.DEV?literalCatalogArtTestEntry(id)?.displayName:undefined;if(pizza)return pizza;return m?capital(m.role)+' '+(m.slot==='overgrip'?'Overgrip':m.slot==='wristband'?(headwearTestActive()?'Headwear':'Wristband'):slotName(m.slot)):'Gear';};
+const name=(id:ModelId)=>{const m=rarityPoolModel(id);const pizza=ART_TEST_BUILD?literalCatalogArtTestEntry(id)?.displayName:undefined;if(pizza)return pizza;return m?capital(m.role)+' '+(m.slot==='overgrip'?'Overgrip':m.slot==='wristband'?(headwearTestActive()?'Headwear':'Wristband'):slotName(m.slot)):'Gear';};
 /** A visible collection goal is the next existing six-slot series, not a new
  * reward or guarantee. Choose one missing model as an example, never a sealed draw. */
 export function rarityCollectionGoal(archive:ArchiveProgress,visibleOwned:readonly ModelId[]){

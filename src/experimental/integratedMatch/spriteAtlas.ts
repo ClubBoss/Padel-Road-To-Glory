@@ -1,3 +1,4 @@
+import { ART_TEST_BUILD,localAlphaArtRoute } from '../waveX2/alphaArtBuild';
 import { equippedVisualLevel } from '../waveX2/gearLevelArtTest';
 import { finishWardrobeSprite,wardrobeFinishLevels } from './gearLevelFinish';
 import { catalogArtTestEntry,literalCatalogArtTestEntry } from '../waveX2/catalogArtTest';
@@ -1027,7 +1028,7 @@ export function resolveRacketSet(
     overgripId === 'teal' || overgripId === 'coral' ? overgripId : 'cream';
   const model=pack.modelRacketArt;
   if(rKey==='graphite_pro'&&model&&model.model===exactModel&&model.grip===gKey)return model.set;
-  const literal=import.meta.env.DEV?pack.literalGripArt:undefined;
+  const literal=ART_TEST_BUILD?pack.literalGripArt:undefined;
   if(literal&&literal.id===exactGrip&&literal.racket===rKey&&literal.grip===gKey)return literal.set;
   return pack.rackets[rKey][gKey];
 }
@@ -1143,9 +1144,9 @@ function withModelRacketArt(pack:PadelSpritePack,kit?:Partial<EquipmentLoadout>)
   const grip:OvergripVisualId=kit?.overgrip==='coral'||kit?.overgrip==='teal'?kit.overgrip:'cream';
   const appearance=equipmentAppearance(kit);
   if(!model){
-    const id=kit?.rawNative?.overgrip,preview=import.meta.env.DEV?catalogArtTestEntry(id):undefined;
+    const id=kit?.rawNative?.overgrip,preview=ART_TEST_BUILD?catalogArtTestEntry(id):undefined;
     const wrapLevel=import.meta.env.DEV?equippedVisualLevel(kit,'overgrip'):1;
-    const entry=import.meta.env.DEV?(literalCatalogArtTestEntry(id)??(preview?.origin==='reviewed-mythic-l1-source'||wrapLevel>1?preview:undefined)):undefined;
+    const entry=ART_TEST_BUILD?(literalCatalogArtTestEntry(id)??(preview?.origin==='reviewed-mythic-l1-source'||wrapLevel>1||localAlphaArtRoute(typeof location==='undefined'?undefined:location.href)?preview:undefined)):undefined;
     if(id&&entry&&appearance.overgrip?.id===id){
       const racket:RacketVisualId=kit?.racket==='backyard'||kit?.racket==='graphite_pro'?kit.racket:'northglass';
       try{return {...pack,appearance:{...pack.appearance,overgrip:appearance.overgrip},literalGripArt:{id,racket,grip,set:literalGripRacketSet(pack.rackets[racket][grip],entry.body,wrapLevel,id)}};}
@@ -1190,8 +1191,8 @@ export async function loadPadelSpritePack(kit?: Partial<EquipmentLoadout>): Prom
       const pack = await loading;
       await ensurePrebakedKit(pack, jersey, wristband);
       const tiers=wornTiers(kit),appearance=equipmentAppearance(kit);
-      const literal:LiteralGarmentSlots=import.meta.env.DEV?literalGarmentSlots(kit):{};
-      const literalActive=import.meta.env.DEV&&Boolean(literal.jersey||literal.shorts||literal.shoes);
+      const literal:LiteralGarmentSlots=ART_TEST_BUILD?literalGarmentSlots(kit):{};
+      const literalActive=ART_TEST_BUILD&&Boolean(literal.jersey||literal.shorts||literal.shoes);
       const finishLevels=import.meta.env.DEV?wardrobeFinishLevels(kit):{};const finishActive=Object.keys(finishLevels).length>0;
       if(tiers.shoes||tiers.shorts||tiers.jersey||appearance.wristband||literalActive||finishActive){
         // Isolate this dressed bank from cached original and all other loadouts.
@@ -1206,7 +1207,7 @@ export async function loadPadelSpritePack(kit?: Partial<EquipmentLoadout>): Prom
             const original=base?src.sprite(base):undefined;
             const painted=wornSprite(sprite,id,atlas,tiers,original,appearance);
             let result=painted;
-            if(import.meta.env.DEV&&literalActive&&base&&original){
+            if(ART_TEST_BUILD&&literalActive&&base&&original){
               try{result=dressLiteralWardrobe(painted,id,atlas,literal,original,base);}
               catch(error){console.warn('[spriteAtlas] retaining ordinary kit for literal pose',error);}
             }

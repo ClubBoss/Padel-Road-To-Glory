@@ -8,6 +8,7 @@
     "dev:career": "node scripts/local-career-profile.mjs",
     "build": "vite build",
     "build:release": "vite build --mode release --outDir dist-release",
+    "build:alpha-art-local": "node scripts/build-alpha-art-local.mjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "typecheck": "tsc --noEmit",

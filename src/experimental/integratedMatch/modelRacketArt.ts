@@ -1,3 +1,4 @@
+import { ART_TEST_BUILD } from '../waveX2/alphaArtBuild';
 import { finishRacketPixels } from './gearLevelFinish';
 import type { ArtLevel } from '../waveX2/gearLevelArtTest';
 import { itemAppearance, type ArtRgb } from './equipmentAppearance';
@@ -119,9 +120,9 @@ function authoredPropPixels(base:ProcessedSprite,data:Uint8ClampedArray):Process
   return {...base,canvas};
 }
 export function authoredModelRacket(base:ProcessedRacketSet,model:CourtArtModel,grip:OvergripVisualId,gripRgb?:ArtRgb,level:ArtLevel=1,wrap:ArtLevel=1,gripId?:string):ProcessedRacketSet {
-  const variant=import.meta.env.DEV?literalCatalogArtTestEntry(model):undefined;
+  const variant=ART_TEST_BUILD?literalCatalogArtTestEntry(model):undefined;
   const concepts:Record<string,LiteralPropConcept>={'Pizza Maestro':'pizza-peel','Table Ace':'table-paddle','Street Stop':'stop-sign','Iron Survivor':'skillet','Court Chord':'ukulele','Disco Set':'glass'};
-  const concept=import.meta.env.DEV&&variant?concepts[variant.family]:undefined,role=courtRole(model);
+  const concept=ART_TEST_BUILD&&variant?concepts[variant.family]:undefined,role=courtRole(model);
   const pixels=(anchor:Anchor)=>{const data=concept&&role?literalRacketPrototypePixels(concept,role,anchor,grip,48,80,gripRgb):racketArtPixels(model,anchor,grip,48,80,gripRgb);return import.meta.env.DEV&&(level>1||wrap>1)?finishRacketPixels(data,48,80,anchor,level,wrap,model,gripId):data;};
   return {upright:authoredPropPixels(base.upright,pixels(base.upright)),angled:authoredPropPixels(base.angled,pixels(base.angled))};
 }

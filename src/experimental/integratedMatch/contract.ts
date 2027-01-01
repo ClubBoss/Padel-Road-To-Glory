@@ -1,3 +1,4 @@
+import { ART_TEST_BUILD } from '../waveX2/alphaArtBuild';
 import { pizzaCatalogArtTestEntry } from '../waveX2/catalogArtTest';
 import { equippedHeadwear, headwearHidden } from '../heroLook/headwearTest';
 import { courtRole } from './racketRoleShape';
@@ -395,7 +396,7 @@ export function mapNativeArchiveToEquipmentLoadout(
     overgrip = 'teal';
   }
 
-  if(import.meta.env.DEV&&raw.overgrip==='r:overgrip:legendary:hybrid'&&pizzaCatalogArtTestEntry(raw.overgrip))overgrip='cream'; // cloth wrap also on an ordinary starter racket
+  if(ART_TEST_BUILD&&raw.overgrip==='r:overgrip:legendary:hybrid'&&pizzaCatalogArtTestEntry(raw.overgrip))overgrip='cream'; // cloth wrap also on an ordinary starter racket
 
   // Wristband: 3 honest right-wrist palette layers (navy, amber, teal)
   let wristband: WristbandVisualId | string = 'navy';

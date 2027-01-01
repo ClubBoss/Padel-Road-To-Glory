@@ -105,6 +105,8 @@ import { attachRegionalCourtBanks, regionalCourtPair, rankedRegionalCourtPair } 
 import { soundFx } from '../../adapters/audio/soundFx';
 import type { CourtImpact } from '../../adapters/audio/courtImpacts';
 import { CourtSound, type CourtAudioMode } from '../../adapters/audio/courtSound';
+import { literalRacketAudioForSetup, isLiteralHeroRacketContact } from './literalRacketAudio';
+import { ART_TEST_BUILD } from '../waveX2/alphaArtBuild';
 import { CourtJoystick, HELD_FAMILY_V2 } from './joystick';
 import { LiveMatchRecorder, type RecorderCheckpoint, type LiveMatchRecord } from '../liveSettlement/record';
 import type { FinishResult } from '../liveSettlement/finishCareer';
@@ -869,7 +871,9 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     const continuousCourt = premium && continuousPresentation;
     const clubhousePresentation = clubhouseHud && continuousCourt;
     const tracker = new LocomotionTracker(premium, continuousCourt, clubhousePresentation);
-    const audio = (compareAudio || experience) ? new CourtSound(activeVenue ? venueIsIndoor(activeVenue) : clubhousePresentation, phoneCourt, enhancedCourt) : null;
+    const literalRacket = ART_TEST_BUILD&&(compareAudio||experience)&&disposable?.loaded.source==='career'&&disposable.onAttempt&&disposable.onFinish&&!disposable.kind
+      ? literalRacketAudioForSetup(disposable.loaded.setup,disposable.loaded.equipment?.rawNative?.racket) : undefined;
+    const audio = (compareAudio || experience) ? new CourtSound(activeVenue ? venueIsIndoor(activeVenue) : clubhousePresentation, phoneCourt, enhancedCourt, literalRacket) : null;
     if (experience && audio) {
       audio.configure('court', feedbackRef.current ? 0.72 : 0);
       // Play/Resume was already a gesture in the parent career when available.
@@ -1623,7 +1627,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                 // Keep material contacts immediate; defer only the point tone to the settled score.
                 pointTone = tone;
                 if (impact) audio.play(undefined, impact);
-              } else audio.play(tone, impact);
+              } else audio.play(tone, impact, false, Boolean(literalRacket)&&isLiteralHeroRacketContact(event,impact));
             }
             if (hapticsRef.current && playback.speed === 1) {
               const pattern = racketHaptic(event);
