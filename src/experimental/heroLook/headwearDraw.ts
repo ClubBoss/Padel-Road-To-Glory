@@ -1,3 +1,4 @@
+declare const __PADEL_ALPHA_ART_LOCAL__: boolean;
 import type { ArtLevel } from '../waveX2/gearLevelArtTest';
 import { isMirroredBody } from '../integratedMatch/strokePoses';
 import type { ProcessedSprite } from '../integratedMatch/spriteAtlas';
@@ -127,7 +128,7 @@ export function drawHeadwear(ctx:CanvasRenderingContext2D,recipe:HeadwearRecipe,
     ctx.lineTo(.69,.13);ctx.quadraticCurveTo(0,.23,-.69,.13);ctx.closePath();finish();
     ctx.strokeStyle=rgb(recipe.accent);ctx.lineWidth=.09;ctx.beginPath();ctx.moveTo(-.53,.015);ctx.quadraticCurveTo(0,.11,.53,.015);ctx.stroke();
   }
-  if(import.meta.env.DEV&&level>1&&(recipe.kind==='band'||recipe.kind==='outdoor-helmet')){
+  if((import.meta.env.DEV||(typeof __PADEL_ALPHA_ART_LOCAL__!=='undefined'&&__PADEL_ALPHA_ART_LOCAL__===true))&&level>1&&(recipe.kind==='band'||recipe.kind==='outdoor-helmet')){
     const iron=recipe.kind==='outdoor-helmet';
     ctx.strokeStyle=iron?(level===5?'#e9bd76':'#cc8d52'):(level===5?'#efe1c0':'#d95146');
     ctx.lineWidth=level>=3?.09:.055;ctx.beginPath();ctx.moveTo(-.43,iron?-.12:.11);ctx.quadraticCurveTo(0,iron?-.015:.18,.43,iron?-.12:.11);ctx.stroke();
