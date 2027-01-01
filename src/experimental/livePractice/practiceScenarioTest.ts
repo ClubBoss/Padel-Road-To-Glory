@@ -5,15 +5,9 @@ import { academyShotFeed, advanceAcademyShot } from './academyShotMastery';
 import { firstPracticeContact, firstPracticePlacement, practiceContactText } from './courtContactReadout';
 import { DEFAULT_SEED, RACKET_COORDINATION_V1, type PracticePoint } from './simulation';
 
-export type ScenarioLevel = 1 | 2 | 3;
-export function scenarioTestEnabled(href: unknown, dev: boolean, eligible: boolean): boolean {
-  if (!dev || !eligible || typeof href !== 'string') return false;
-  let url: URL;
-  try { url = new URL(href); } catch { return false; }
-  return ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) &&
-    ['http:', 'https:'].includes(url.protocol) && url.searchParams.getAll('practiceScenariosTest').length === 1 &&
-    url.searchParams.get('practiceScenariosTest') === '1';
-}
+import { type ScenarioLevel } from './practiceScenarioGate';
+export { scenarioTestEnabled, type ScenarioLevel } from './practiceScenarioGate';
+import { assessBackGlass } from './glassAcademy';
 export const scenarioGoal = (level: ScenarioLevel): string => level === 1 ? 'Play the correct first shot'
   : level === 2 ? 'First bounce in the back half' : 'First bounce in the back-left quarter';
 export const nextScenarioLevel = (level: ScenarioLevel): ScenarioLevel => level === 1 ? 2 : level === 2 ? 3 : 1;
@@ -46,4 +40,17 @@ export function readScenarioAttempt(drill: ShotDrill, level: ScenarioLevel, poin
   if (placement.observed.kind === 'reply') return { status: 'retry', message: 'Rival reached the ball before the bounce.' };
   return inScenarioTarget(level, placement.observed.point)
     ? { status: 'pass', message: 'Target hit.' } : { status: 'retry', message: 'First bounce outside the target.' };
+}
+
+/** Watch-only evidence from the already-settled fixed glass feed. Never credit a star. */
+export function readAutoGlassDemo(point: Attempt): ScenarioResult {
+  if (point.scenario !== 'glass' || point.seed !== DEFAULT_SEED || point.receiver !== 'near' || point.serve ||
+      point.racketVersion !== RACKET_COORDINATION_V1 || !point.result || point.events.at(-1)?.kind !== 'point')
+    return { status: 'unavailable', message: 'This feed is not eligible for the demonstration.' };
+  if (point.events.some(e => (e.kind === 'authority' && e.authority === 'manual') ||
+      (e.kind === 'stroke' && e.actor === 'alex' && e.requested !== undefined)))
+    return { status: 'retry', message: 'You took control. Try again to watch Auto.' };
+  return assessBackGlass(point.events) === 'legal'
+    ? { status: 'pass', message: 'Auto showed a legal back-glass return.' }
+    : { status: 'retry', message: 'Auto did not show a legal back-glass return this time.' };
 }

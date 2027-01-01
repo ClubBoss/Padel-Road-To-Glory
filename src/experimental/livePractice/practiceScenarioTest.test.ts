@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scenarioGoal, nextScenarioLevel, scenarioTestEnabled, inScenarioTarget, readScenarioAttempt } from './practiceScenarioTest';
+import { scenarioGoal, nextScenarioLevel, scenarioTestEnabled, inScenarioTarget, readAutoGlassDemo, readScenarioAttempt } from './practiceScenarioTest';
 import { DEFAULT_SEED, RACKET_COORDINATION_V1, type PracticeEvent, type PracticePoint } from './simulation';
 
 type Stroke = Extract<PracticeEvent, { kind: 'stroke' }>;
@@ -78,5 +78,20 @@ describe('DEV scenario test isolation', () => {
     expect(readScenarioAttempt('volley', 1, attempt('prep_volley', [hit({ action: 'forehand' }), bounce('far', -7)])).message).toContain('Different shot');
     expect(readScenarioAttempt('volley', 1, attempt('prep_volley', [bounce('near', 3), hit(), bounce('far', -7)])).status).toBe('retry');
     expect(readScenarioAttempt('volley', 1, attempt('prep_volley', [])).status).toBe('retry');
+  });
+});
+
+describe('watch Auto is evidence only', () => {
+  const autoReturn = attempt('glass', [bounce('near',6), glass,
+    hit({action:'glass_recover_fh',offGlass:true,requested:undefined,resolved:'auto'}), bounce('far',-7)]);
+  it('reports actual legal Auto example, but never a manually commanded mastery',()=>{
+    expect(readAutoGlassDemo(autoReturn).message).toContain('Auto showed');
+    expect(readScenarioAttempt('glass',1,autoReturn).status).toBe('retry');
+  });
+  it('does not call a manual takeover or missed feed a successful Auto example',()=>{
+    const requested = attempt('glass',[bounce('near',6),glass,hit({action:'glass_recover_fh',offGlass:true}),bounce('far',-7)]);
+    expect(readAutoGlassDemo(requested).status).toBe('retry');
+    expect(readAutoGlassDemo(attempt('glass',[])).status).toBe('retry');
+    expect(readAutoGlassDemo({...autoReturn,seed:99}).status).toBe('unavailable');
   });
 });
