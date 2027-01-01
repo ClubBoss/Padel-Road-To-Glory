@@ -7,5 +7,5 @@ export function scenarioTestEnabled(href: unknown, dev: boolean, eligible: boole
     ['http:', 'https:'].includes(url.protocol) && url.searchParams.getAll('practiceScenariosTest').length === 1 &&
     url.searchParams.get('practiceScenariosTest') === '1';
 }
-export type ScenarioLearning = Readonly<{ mode: 'manual' | 'demo'; level: ScenarioLevel; onPassed?: (level: ScenarioLevel) => void }>;
+export type ScenarioLearning = Readonly<{ mode: 'manual' | 'demo'; level: ScenarioLevel; onPassed?: (level: ScenarioLevel) => void; /** Stars already shown for this skill; for display. */ done?: readonly ScenarioLevel[] }>;
 export const SCENARIO_STAGE_NAME: Readonly<Record<ScenarioLevel, string>> = { 1: 'Tutorial', 2: 'Challenge', 3: 'Master' };

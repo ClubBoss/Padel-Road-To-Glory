@@ -13,7 +13,7 @@ import type { CrownCall } from '../careerWorld/crown';
 import { isGuestId } from '../longTerm/callPair';
 import { practiceRally } from '../careerWorld/practiceRally';
 import { PracticeHub, type FriendlyPair } from '../careerWorld/PracticeHub';
-import { completeStage, type LearningProgress } from '../careerWorld/practiceLearningMap';
+import { completeStage, completedStages, type LearningProgress } from '../careerWorld/practiceLearningMap';
 import { scenarioTestEnabled, type ScenarioLearning, type ScenarioLevel } from '../livePractice/practiceScenarioGate';
 import { reviewPracticeTransfer, type PracticeTransferReview } from '../careerWorld/practiceTransfer';
 import { addShotStar, readShotProgress, readShotStars } from '../careerWorld/shotStars';
@@ -1075,7 +1075,7 @@ export function WaveX2Matchday({
     <Users size={18} aria-hidden="true" />{compactQualificationTools ? 'Prepare' : 'Match preparation'}</button>;
   const practiceAction = mayPractice && <button type="button" className="cw-practice-open" data-testid="cw-practice-open" ref={practiceButton} disabled={disabled || pending}
     aria-haspopup={hub ? 'dialog' : undefined} onClick={() => { onPracticeLook?.(); if (hub) { openSheet(practiceHub.current); const note=readShotProgress(state.athlete.createdAtMs);setPracticeTransfer(reviewPracticeTransfer(state,shotStars,note.after,lastLiveScouting,latestSetCredit)); } else openPractice(); }}>
-    <Target size={18} aria-hidden="true" />{hub || ru ? 'Practice' : 'General practice'} {!compactQualificationTools && <small>{hub ? friendly?.pairs.length ? 'Shots · friendly set' : 'Shots · free rally' : '30 s · no score'}</small>}</button>;
+    <Target size={18} aria-hidden="true" />{hub || ru ? 'Practice' : 'General practice'} {!compactQualificationTools && <small>{hub ? learningMap ? 'Academy · friendly set' : friendly?.pairs.length ? 'Shots · friendly set' : 'Shots · free rally' : '30 s · no score'}</small>}</button>;
   const scoutInTools = Boolean(noirPlan && titleQualification && !draft && !skillPoints?.count && scoutButton && (practiceAction || prepareButton));
   const matchTools = noirPlan && (practiceAction || prepareButton) && <div className="cn-match-tools">{practiceAction}{prepareButton}{scoutInTools && scoutButton}</div>;
   const earlyTools = noirPlan && Boolean(titleQualification || draft || groundVenue !== undefined);
@@ -1759,7 +1759,7 @@ export function WaveX2Matchday({
       {careerWorldPage() && !draft && clubRevisitPicker}
       {!noirPlan && practiceAction}
       {hub && <PracticeHub ref={practiceHub} general={openPractice} stars={shotStars} recommended={counterDrill} transfer={practiceTransfer} onShot={openShot} learning={learningMap?{control:readLearningControl,progress:learningProgress,onStage:openLearningStage,onDemo:openLearningDemo}:undefined} pairs={friendly?.pairs ?? []} onPair={friendly?.start} />}
-      {shotDrill && <OwnWarmupDialog loaded={shotDrill.loaded} locale={lang} contactDrill={shotDrill.drill} notice="" shotPlay={shotDrill.learning?undefined:drillPlay} shotStar={shotStars.includes(shotDrill.drill)} scenarioLearning={shotDrill.learning}
+      {shotDrill && <OwnWarmupDialog loaded={shotDrill.loaded} locale={lang} contactDrill={shotDrill.drill} notice="" shotPlay={shotDrill.learning?undefined:drillPlay} shotStar={shotStars.includes(shotDrill.drill)} scenarioLearning={shotDrill.learning&&{...shotDrill.learning,done:completedStages(shotDrill.drill,shotStars,learningProgress)}}
         onShotStar={() => setShotStars(stars => addShotStar(state.athlete.createdAtMs, stars, shotDrill.drill, state.matchSeq))} close={() => { const returnMap=Boolean(shotDrill.learning&&learningMap);setShotDrill(undefined); requestAnimationFrame(() => {if(returnMap)openSheet(practiceHub.current);else practiceButton.current?.focus({ preventScroll: true });}); }} />}
       {practice && <OwnWarmupDialog loaded={practice} locale={lang} notice="" close={() => { setPractice(undefined); requestAnimationFrame(() => practiceButton.current?.focus({ preventScroll: true })); }} />}
       {draft && !finished && needsDiscardConfirmation && (

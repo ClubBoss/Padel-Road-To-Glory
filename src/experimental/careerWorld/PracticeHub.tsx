@@ -1,8 +1,6 @@
 import { Star, Timer } from 'lucide-react';
 import { useState, type ReactNode, type Ref } from 'react';
-import { completedStages, nextLesson, nextStage, type LearningProgress } from './practiceLearningMap';
-import { SCENARIO_STAGE_NAME, type ScenarioLevel } from '../livePractice/practiceScenarioGate';
-import type { ControlMode } from './controlMode';
+import { AcademyLesson, AcademyMap, type Learning, type Lesson } from './AcademyJourney';
 import { SHOT_CUE, SHOT_NAME, type ShotDrill } from '../livePractice/ShotDrillResult';
 import { pairFace } from './pairFace';
 import { Sheet } from './Sheet';
@@ -26,44 +24,27 @@ export type FriendlyPair = Readonly<{ club: number; rival: string; style: string
 export function PracticeHub({ ref, general, stars, pairs, recommended, onShot, onPair, transfer, learning }: {
   ref?: Ref<HTMLDialogElement>; /** The free rally of half a minute. */ general?: () => void; stars: readonly ShotDrill[]; pairs: readonly FriendlyPair[];
   recommended?: ShotDrill; transfer?:PracticeTransferReview;
-  learning?: { control: ControlMode; progress: LearningProgress; onStage: (drill: ShotDrill, level: ScenarioLevel) => void; onDemo: () => void };
+  learning?: Learning;
   onShot: (drill: ShotDrill) => void; onPair?: (pair: FriendlyPair, opener: HTMLButtonElement, keyboard: boolean) => void;
 }) {
   const close = (act: () => void) => (e: { currentTarget: HTMLElement }) => { e.currentTarget.closest('dialog')?.close(); act(); };
-  const [path, setPath] = useState<'auto' | 'manual'>(() => learning?.control === 'auto' ? 'auto' : 'manual');
-  const next = learning ? nextLesson(stars, learning.progress, recommended) : undefined;
-  const allMastered=learning&&SHOT_DRILLS.every(drill=>nextStage(drill,stars,learning.progress)===undefined);
+  const [opened, setLesson] = useState<Lesson>();
+  const lesson = learning ? opened : undefined;
   let rows: ReactNode = null;
   if (onPair && pairs.length) rows = <section aria-label="Friendly set"><h3>Friendly set<small>No rewards, nothing to lose</small></h3>
     <div className="ph-pairs">{pairs.map(pair => <button type="button" key={`${pair.club}:${pair.rival}`} data-testid="ph-pair" aria-label={`Friendly set against ${pair.rival}, ${pair.style}`}
       onClick={e => { const opener = e.currentTarget, keyboard = e.detail === 0; opener.closest('dialog')?.close(); onPair(pair, opener, keyboard); }}>
       <span aria-hidden="true">{[false, true].map(b => { const src = pairFace(pair.rival, b); return src ? <img key={String(b)} src={src} alt="" width={40} height={40} decoding="async" /> : null; })}</span>
       <strong>{pair.rival}</strong><small>{pair.style}</small></button>)}</div></section>;
-  return <Sheet id="cw-practice-hub" title="Practice" ref={ref}>
+  return <Sheet id="cw-practice-hub" title={learning ? 'Academy' : 'Practice'} ref={ref}>
     <div className="ph-body">
-      {learning && next ? <section className="ph-learning" aria-label="Practice learning map" data-testid="practice-learning-map">
-        <div className="ph-learning-path" role="group" aria-label="Learning path">
-          <button type="button" aria-pressed={path==='auto'} onClick={()=>setPath('auto')}>Auto</button>
-          <button type="button" aria-pressed={path==='manual'} onClick={()=>setPath('manual')}>Manual</button>
-        </div>
-        {path==='manual' ? <>
-          <button type="button" className="ph-learning-next" onClick={close(()=>learning.onStage(next.drill,next.level))} data-testid="practice-learning-continue"><strong>{allMastered?'Practice again':'Continue'}</strong><span>{SHOT_NAME[next.drill]} · {SCENARIO_STAGE_NAME[next.level]}</span></button>
-          <div className="ph-learning-skills">
-            {SHOT_DRILLS.map(drill=>{const done=completedStages(drill,stars,learning.progress),pending=nextStage(drill,stars,learning.progress),level=pending??1;return <button type="button" className="ph-learning-skill" key={drill} onClick={close(()=>learning.onStage(drill,level))} aria-label={SHOT_NAME[drill]+', '+done.length+' of 3 stages, '+(pending===undefined?'Mastered, replay Tutorial':SCENARIO_STAGE_NAME[level])}>
-              <strong>{SHOT_NAME[drill]}</strong><span>{pending===undefined?'Mastered · Replay':SCENARIO_STAGE_NAME[level]}</span><ShotDrawing drill={drill} />
-              <span className="ph-learning-stars" aria-hidden="true">{([1,2,3] as const).map(stage=><Star key={stage} size={16} data-done={done.includes(stage)||undefined}/>)}</span>
-            </button>})}
-          </div><small className="ph-learning-note">Tutorial · Challenge · Master<br/>New stage marks stay in this visit.</small>
-        </> : <>
-          <button type="button" className="ph-learning-next" onClick={close(learning.onDemo)} data-testid="practice-learning-watch"><strong>Watch Auto</strong><span>Back-glass return</span></button>
-          <small className="ph-learning-note">Demonstration only. No mastery star.</small>
-        </>}
-      </section> : <section aria-label="Shots"><h3>Shots<small>{stars.length ? `${stars.length} of ${SHOT_DRILLS.length} learned` : 'Show it once for a star'}</small></h3>
+      {learning ? lesson ? <AcademyLesson key={lesson.drill} lesson={lesson} stars={stars} learning={learning} back={() => setLesson(undefined)} open={setLesson} />
+        : <AcademyMap stars={stars} recommended={recommended} learning={learning} open={setLesson} /> : <section aria-label="Shots"><h3>Shots<small>{stars.length ? `${stars.length} of ${SHOT_DRILLS.length} learned` : 'Show it once for a star'}</small></h3>
         <div className="ph-shots">{SHOT_DRILLS.map(drill => { const has = stars.includes(drill); return <button type="button" key={drill} data-testid={`ph-shot-${drill}`} data-star={has || undefined} data-recommended={drill === recommended || undefined}
           aria-label={`${SHOT_NAME[drill]}${has ? ', learned' : ''}${drill === recommended ? ', suggested for this pair' : ''}`} onClick={close(() => onShot(drill))}>{drill === recommended && <small className="ph-recommended">For this pair</small>}<ShotDrawing drill={drill} /><strong>{SHOT_NAME[drill]}</strong><span className="ph-shot-cue">{SHOT_CUE[drill]}</span><Star size={16} aria-hidden="true" /></button>; })}</div></section>}
-      {transfer?.uses.length ? <section className="ph-transfer" aria-label="Verified shots in the last Live set" data-testid="ph-transfer"><h3>On the court<small>vs {transfer.rival}</small></h3>{transfer.uses.map(use=><div key={use.drill} data-testid={`ph-used-${use.drill}`}><strong>{SHOT_NAME[use.drill]} · {use.kph} km/h</strong><small>{use.afterPractice?'Used after practice':'Last Live set'} · {use.flight==='bounce'?'landed':'rival returned'}{use.pointWon?' · point won':''}</small></div>)}</section>:null}
+      {lesson ? null : <>{transfer?.uses.length ? <section className="ph-transfer" aria-label="Verified shots in the last Live set" data-testid="ph-transfer"><h3>On the court<small>vs {transfer.rival}</small></h3>{transfer.uses.map(use=><div key={use.drill} data-testid={`ph-used-${use.drill}`}><strong>{SHOT_NAME[use.drill]} · {use.kph} km/h</strong><small>{use.afterPractice?'Used after practice':'Last Live set'} · {use.flight==='bounce'?'landed':'rival returned'}{use.pointWon?' · point won':''}</small></div>)}</section>:null}
       {general && <button type="button" className="ph-general" data-testid="ph-general" onClick={close(general)}><Timer size={18} aria-hidden="true" /><strong>Free rally</strong><small>30 s</small></button>}
-      {rows}
+      {rows}</>}
     </div>
   </Sheet>;
 }

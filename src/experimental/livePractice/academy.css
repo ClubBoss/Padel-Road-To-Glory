@@ -1,0 +1,173 @@
+/* DEV Academy. Same night-court language as the Skill web: navy ground, gold action, display headings, raised shapes.
+ * Everything is scoped under .ac so no other screen changes. */
+.ac.ac { --ac-gold: #f0c878; --ac-ink: #0b1522; --ac-soft: #a9b8c6; --ac-lime: #e4f54a; --ac-goal: #4ade80; color: #f4f1ea; hyphens: manual; -webkit-hyphens: manual; }
+.ac.ac :is(p, h3, span, small, strong, b, button, figcaption) { hyphens: manual; -webkit-hyphens: manual; }
+.ac :is(h3, p, ol, figure) { margin: 0; padding: 0; }
+.ac button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.ac button:disabled { cursor: default; }
+.ac button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.x2 dialog.cw-sheet:has(.ac-map, .ac-brief) { background: #0e1c2b; }
+
+/* Stage marks: Tutorial teal circle, Challenge gold hexagon, Master rose crest. */
+.ac .is-1 { --ac-a: #1fae8f; --ac-b: #b9ffee; }
+.ac .is-2 { --ac-a: #e0a12f; --ac-b: #ffe2a3; }
+.ac .is-3 { --ac-a: #d4517c; --ac-b: #ffc2d6; }
+.ac-mark { flex: none; overflow: visible; }
+.ac-mark-body { fill: var(--ac-a); stroke: var(--ac-b); stroke-width: 1.6; stroke-linejoin: round; }
+.ac-mark[data-state=next] .ac-mark-body { fill: #16273a; stroke: var(--ac-b); stroke-width: 2.4; }
+.ac-mark[data-state=locked] .ac-mark-body { fill: #14202d; stroke: #5b6c7e; stroke-dasharray: 3 2.4; }
+.ac-mark-star { fill: #fff; stroke: #0b1522; stroke-width: .8; }
+.ac-mark text { fill: var(--ac-b); font: 800 14px var(--x2-display, system-ui); }
+.ac-mark-lock { stroke: #8496a8; } .ac-mark-lock rect { fill: #8496a8; stroke: none; }
+.ac .ac-level-name { color: var(--ac-b); }
+
+/* ── The path ── */
+.ac-map { display: grid; gap: 9px; }
+.ac-hero { display: grid; gap: 8px; padding: 10px; border: 1.5px solid #f0c87866; border-radius: 16px; background-size: cover; background-position: center 30%; }
+.ac-hero-head { display: flex; align-items: center; gap: 10px; }
+.ac-hero-head img { flex: none; filter: drop-shadow(0 4px 6px #000a); }
+.ac-hero-head > div { flex: 1; min-width: 0; }
+.ac.ac .ac-hero h3 { display: block; margin: 0; font: 700 22px/1.1 var(--x2-display, system-ui); text-transform: uppercase; letter-spacing: .05em; color: #fff; }
+.ac-hero p { font-size: 12px; line-height: 1.3; color: #d5dfe7; }
+.ac-total { flex: none; display: grid; justify-items: center; font-size: 10.500px; line-height: 1.1; color: var(--ac-gold); border: 1.5px solid var(--ac-gold); border-radius: 12px; padding: 4px 8px; background: #0b1522cc; }
+.ac-total b { font: 700 18px/1.1 var(--x2-display, system-ui); }
+.ac-total-bar { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; }
+.ac-total-bar i { height: 5px; border-radius: 3px; background: #ffffff26; }
+.ac-total-bar i:nth-child(3n) { margin-right: 4px; }
+.ac-total-bar i[data-done] { background: var(--ac-a); box-shadow: 0 0 6px var(--ac-a); }
+.ac.ac .ac-go { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 8px; width: 100%; min-height: 54px; padding: 7px 16px; text-align: left; border: 0; border-radius: 13px; background: linear-gradient(180deg, #ffe5a0, #edba51); color: #1c1407; box-shadow: 0 3px 0 #8a6a2c; }
+.ac-go strong { grid-column: 1; font: 700 18px/1.15 var(--x2-display, system-ui); text-transform: uppercase; letter-spacing: .04em; }
+.ac-go span { grid-column: 1; font-size: 12.500px; font-weight: 600; }
+.ac-go svg { grid-column: 2; grid-row: 1 / span 2; fill: currentColor; }
+/* The lesson's way forward stays in reach while the picture and the goal scroll above it. */
+.ac.ac .ac-start { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 3px 0 #8a6a2c, 0 0 0 5px #0e1c2b; }
+.ac-path { display: grid; gap: 10px; list-style: none; }
+.ac-path li { position: relative; }
+/* The road from one lesson to the next. */
+.ac-path li + li::before { content: ''; position: absolute; left: 30px; top: -10px; height: 10px; border-left: 3px dotted #f0c87888; }
+.ac.ac .ac-lesson { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 68px; padding: 5px 10px 5px 6px; text-align: left; border: 1.5px solid #ffffff1f; border-radius: 14px; background: linear-gradient(180deg, #1a324c, #122539); box-shadow: 0 3px 0 #0007; }
+.ac.ac .ac-lesson[data-next] { border-color: var(--ac-gold); box-shadow: 0 3px 0 #0007, 0 0 14px #f0c87855; }
+.ac.ac .ac-lesson[data-mastered] { background: linear-gradient(180deg, #23405a, #172d45); border-color: #f0c87866; }
+.ac-thumb { flex: none; width: 34px; height: 60px; display: grid; place-items: center; }
+.ac-thumb .ac-court { width: 32px; height: 60px; }
+.ac-lesson-words { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.ac-lesson-words strong { font: 700 16px/1.15 var(--x2-display, system-ui); text-transform: uppercase; letter-spacing: .03em; }
+.ac-lesson-words small { font-size: 12px; color: var(--ac-soft); }
+.ac-lesson[data-next] .ac-lesson-words small { color: var(--ac-gold); }
+.ac-track { flex: none; display: flex; align-items: center; }
+.ac-track .ac-mark + .ac-mark { margin-left: 5px; }
+.ac.ac .ac-demo { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 5px 12px; text-align: left; border: 1.5px dashed #ffffff4d; border-radius: 13px; background: #ffffff08; }
+.ac-demo > span { display: grid; }
+.ac-demo strong { font-size: 14px; }
+.ac-demo small { font-size: 12px; color: var(--ac-soft); }
+.ac.ac .ac-note { font-size: 12px; line-height: 1.35; color: var(--ac-soft); text-align: center; }
+
+/* ── One lesson ── */
+.ac-brief { display: grid; gap: 9px; }
+.ac-brief-head { display: flex; align-items: center; gap: 10px; }
+.ac.ac .ac-brief-head h3 { display: block; margin: 0; font: 700 22px/1.1 var(--x2-display, system-ui); text-transform: uppercase; letter-spacing: .04em; }
+.ac.ac .ac-back { min-height: 44px; padding: 0 12px; flex: none; border: 0; border-radius: 10px; background: #ffffff1c; font-size: 14px; }
+.ac-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.ac.ac .ac-step { display: grid; justify-items: center; gap: 2px; min-height: 60px; padding: 5px 2px; border: 1.5px solid #ffffff1f; border-radius: 12px; background: #122539; font-size: 12px; font-weight: 700; }
+.ac.ac .ac-step[aria-pressed=true] { border-color: var(--ac-b); background: linear-gradient(180deg, color-mix(in srgb, var(--ac-a) 36%, #122539), #122539); box-shadow: 0 0 12px color-mix(in srgb, var(--ac-a) 55%, transparent); }
+.ac .ac-step[data-state=locked] .ac-level-name { color: #8496a8; }
+.ac-scene { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 10px; align-items: start; }
+.ac-scene-court { display: grid; gap: 4px; }
+.ac-scene-court .ac-court { display: block; width: 100px; height: 196px; }
+.ac-scene-court figcaption { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 8px; font-size: 10.500px; line-height: 1.35; color: #d5dfe7; }
+.ac-scene-court figcaption span::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 3px; border-radius: 50%; background: var(--ac-lime); }
+.ac-scene-court figcaption .is-shot::before { width: 9px; height: 3px; vertical-align: 2px; border-radius: 2px; background: var(--ac-gold); }
+.ac-scene-court figcaption .is-zone::before { border-radius: 2px; background: var(--ac-goal); }
+.ac-scene-words { display: grid; gap: 7px; min-width: 0; }
+.ac-scene-words p { font-size: 13.500px; line-height: 1.35; }
+.ac-side { display: block; width: 100%; max-width: 190px; height: auto; }
+.ac-side text { fill: #a9b8c6; font-size: 9px; }
+.ac.ac .ac-again { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; border: 1.5px solid var(--ac-gold); border-radius: 13px; background: transparent; color: var(--ac-gold); text-transform: uppercase; letter-spacing: .04em; }
+.ac.ac :is(.ac-goal, .ac-how p, .ac-tip) b { display: block; font-size: 11px; line-height: 1.3; color: var(--ac-lime); text-transform: uppercase; letter-spacing: .07em; }
+.ac.ac .ac-goal { padding: 7px 9px; border-radius: 10px; background: #ffffff10; font-weight: 650; }
+.ac-how { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 12px; background: #142b44; }
+.ac-how p { font-size: 13.500px; line-height: 1.35; }
+.ac-pad { flex: none; width: 56px; height: 56px; }
+.ac-pad-ring { fill: #0b1522; stroke: #ffffff4d; stroke-width: 2; stroke-dasharray: 5 4; }
+.ac-pad-start { fill: #ffffff33; stroke: #fff; stroke-width: 1.5; }
+.ac-pad-way { stroke: var(--ac-lime); stroke-width: 5; stroke-linecap: round; }
+.ac-pad-head { fill: var(--ac-lime); }
+
+/* ── Court drawings ── */
+.ac-court-floor { fill: #1c6fa3; stroke: #ffffffb0; stroke-width: 1.5; }
+.ac-court-lines { fill: none; stroke: #ffffff66; stroke-width: 1.2; }
+.ac-court-glass { stroke: #9fd8ff; stroke-width: 4; }
+.ac-court-net { stroke: #fff; stroke-width: 2.6; }
+.ac-court-zone { fill: #4ade8073; stroke: var(--ac-goal, #4ade80); stroke-width: 2.4; stroke-dasharray: 5 3; }
+.ac-court-way { fill: none; stroke: #e4f54a; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 2 4; }
+.ac-court-shot { fill: none; stroke: #f0c878; stroke-width: 2.6; stroke-linecap: round; }
+.ac-you { fill: #3cc6b4; stroke: #fff; stroke-width: 1.8; }
+.ac-mate { fill: #3cc6b4; stroke: #0b1522; stroke-width: 1; opacity: .75; }
+.ac-rival { fill: #f07a5a; stroke: #0b1522; stroke-width: 1.2; }
+.ac-ball { fill: #e4f54a; stroke: #0b1522; stroke-width: 1; }
+.ac-contact { fill: none; stroke: #fff; stroke-width: 2; }
+.ac-touch { fill: none; stroke: #e4f54a; stroke-width: 1.8; }
+.ac-touch.is-glass { stroke: #9fd8ff; }
+.ac-court-you { fill: #fff; font: 800 10px var(--x2-display, system-ui); paint-order: stroke; stroke: #0b1522; stroke-width: 3; }
+.ac-side-floor { stroke: #ffffff80; stroke-width: 2; }
+.ac-side-net { stroke: #fff; stroke-width: 2.4; }
+.ac-side-glass { stroke: #9fd8ff; stroke-width: 4; }
+
+/* ── On the court ── */
+.live-practice .ac.ac-court-goal { position: absolute; left: 10px; top: 66px; z-index: 4; display: grid; justify-items: center; gap: 2px; margin: 0; padding: 4px 4px 3px; border: 1px solid #4ade8099; border-radius: 10px; background: #0b1522d9; pointer-events: none; }
+.ac-court-goal .ac-court { width: 40px; height: 76px; }
+.ac-court-goal figcaption { font-size: 10px; font-weight: 800; line-height: 1.2; color: #86efac; text-transform: uppercase; letter-spacing: .08em; }
+.live-practice[data-academy-journey] .live-practice-rehearsal-title { border: 1.5px solid #f0c87866; }
+.live-practice[data-academy-level="1"] .live-practice-rehearsal-title { border-color: #1fae8f; }
+.live-practice[data-academy-level="2"] .live-practice-rehearsal-title { border-color: #e0a12f; }
+.live-practice[data-academy-level="3"] .live-practice-rehearsal-title { border-color: #d4517c; }
+/* The finished rally's floating word would sit on top of the Academy result. */
+.live-practice[data-academy-journey][data-phase=ended] .live-practice-cue { display: none; }
+.live-practice[data-academy-journey] .live-practice-result:has(.ac-result) { background: linear-gradient(180deg, #17304af7, #0b1522fa); border: 1.5px solid #f0c87880; max-height: 74%; overflow-y: auto; }
+.live-practice[data-academy-journey] .live-practice-result:has(.ac-result[data-status=pass]) { border-color: var(--ac-goal, #4ade80); box-shadow: 0 0 22px #4ade8055; }
+.ac-result { display: grid; justify-items: center; gap: 7px; width: 100%; text-align: center; }
+.ac-result-head { display: flex; align-items: center; justify-content: center; gap: 10px; text-align: left; }
+.ac-result-head > div { display: grid; min-width: 0; }
+.ac.ac .ac-result-head strong { font: 700 21px/1.15 var(--x2-display, system-ui); text-transform: uppercase; letter-spacing: .03em; color: var(--ac-gold); }
+.ac.ac .ac-result[data-status=pass] .ac-result-head strong { color: #86efac; }
+.ac-result-head span { font-size: 13px; line-height: 1.3; color: #d5dfe7; }
+.ac-result-track { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; width: 100%; }
+.ac-result-track > span { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 3px 2px; border-radius: 9px; border: 1px solid transparent; background: #ffffff0f; font-size: 11px; font-weight: 700; }
+.ac-result-track > span[data-here] { border-color: #ffffff66; }
+.ac-result-track > span:not([data-done]):not([data-here]) .ac-level-name { color: #8496a8; }
+.ac.ac .ac-tip { font-size: 13px; line-height: 1.35; }
+.ac-result > small { font-size: 11px; color: var(--ac-soft); }
+
+@media (max-width: 340px) {
+  .ac-lesson-words strong { font-size: 14px; }
+  .ac.ac .ac-lesson { gap: 7px; }
+  .ac-track .ac-mark { width: 26px; height: 26px; }
+  .ac-result-track > span { gap: 2px; font-size: 10px; }
+  .ac-result-track .ac-mark { width: 18px; height: 18px; }
+  .ac-scene { grid-template-columns: 92px minmax(0, 1fr); gap: 8px; }
+  .ac-scene-court .ac-court { width: 92px; height: 180px; }
+  .ac-scene-words p, .ac-how p { font-size: 12.500px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ac-lesson[data-next] .ac-mark[data-state=next] { animation: ac-breathe 2.2s ease-in-out infinite; }
+  .ac-result[data-status=pass] .ac-result-head .ac-mark { animation: ac-earned .8s ease-out; }
+}
+@keyframes ac-breathe { 50% { transform: scale(1.1); } }
+.ac-mark { transform-origin: center; }
+@keyframes ac-earned { 0% { transform: scale(.4) rotate(-40deg); } 55% { transform: scale(1.35) rotate(8deg); filter: drop-shadow(0 0 14px #fff); } 100% { transform: scale(1); } }
+
+/* Short phone lessons: the gesture is essential, not a decoration behind Start.
+ * Keep it in reading order and scroll normally rather than layering the action over it. */
+@media (max-width: 340px), (max-height: 600px) {
+  .x2 dialog.cw-sheet:has(.ac-brief) { max-height: min(96dvh, 820px); }
+  .ac-brief { gap: 6px; }
+  .ac.ac .ac-start { position: static; box-shadow: 0 3px 0 #8a6a2c; }
+  .ac.ac .ac-step { min-height: 52px; padding-block: 3px; }
+  .ac-step .ac-mark { width: 29px; height: 29px; }
+  .ac-scene { grid-template-columns: 76px minmax(0, 1fr); gap: 8px; }
+  .ac-scene-court .ac-court { width: 76px; height: 148px; }
+  .ac-scene-words { gap: 5px; }
+  .ac-side { width: auto; max-width: 100%; height: 52px; }
+  .ac-how { padding: 5px 8px; gap: 8px; }
+  .ac-pad { width: 42px; height: 42px; }
+}
