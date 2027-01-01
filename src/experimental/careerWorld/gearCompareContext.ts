@@ -4,7 +4,7 @@ import { archiveRarityName } from '../bplus/archiveLabels';
 import { masteryLevel } from '../bplus/equipmentMastery';
 import type { DeltaState } from '../w19/deltaEngine';
 import { kitItems, kitPoints } from '../bplus/kitPoints';
-import { rawKitPointsV7 } from '../bplus/integerRarityPoolV7';
+import { rawKitPointsBalance, rawKitPointsV7 } from '../bplus/integerRarityPoolV7';
 import { gearStrength } from '../livingHome/demands';
 import type { GearComparison } from '../waveX2/gearCompare';
 
@@ -103,7 +103,7 @@ export function rarityEntryImpact(state: DeltaState, id: ModelId, req: LivingGea
   const copies = claimedMasteryCopies(archive);
   const current = kitItems(archive);
   const proposed = worn
-    ? kitItems(archive, archive.equipped, new Map(copies).set(id, progress.target))
+    ? kitItems(archive, archive.equipped, new Map(copies).set(id, [0,1,3,6,10][progress.level]!))
     : kitItems(archive, { ...archive.equipped, [slot]: id }, copies);
   const before = gearStrength(state);
   const projected = kitPoints(proposed);
@@ -111,7 +111,7 @@ export function rarityEntryImpact(state: DeltaState, id: ModelId, req: LivingGea
   // Don't add entry bookkeeping when admission is satisfied and stays so,
   // except for a real downgrade: losing reserve matters for the next event.
   if (before >= req.need && after >= req.need && after >= before) return;
-  const rawBefore = rawKitPointsV7(current), rawAfter = rawKitPointsV7(proposed);
+  const points=archive.equipmentBalanceV1===1?rawKitPointsBalance:rawKitPointsV7;const rawBefore = points(current), rawAfter = points(proposed);
   const enduranceOnly = rawAfter.endurance > rawBefore.endurance &&
     (['power', 'agility', 'control'] as const).every(axis => rawAfter[axis] === rawBefore[axis]);
   return { before, after, need: req.need, nextLevel: worn, enduranceOnly };

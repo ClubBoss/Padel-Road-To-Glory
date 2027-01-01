@@ -1,0 +1,11 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`proposed level curve and budget > keeps the game curve to level 25, then slows down to level 100 1`] = `
+[
+  401,
+  494,
+  1068,
+  2641,
+  6358,
+]
+`;

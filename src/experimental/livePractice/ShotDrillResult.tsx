@@ -15,7 +15,7 @@ const HINT: Readonly<Record<ShotDrill, string>> = { glass: 'Aim down for the gla
 const REASON: Readonly<Record<Finish, string>> = { second_bounce: 'Second bounce', own_floor: 'Own-side bounce', direct_wall: 'Direct wall', own_mesh: 'Own-side mesh', net: 'Net', out: 'Out', service_fault: 'Serve fault' };
 /** Half court, seen from the player: target ring and recorded bounce/reply.
  * Solid marker is always from the actual first contact's uninterrupted flight. */
-function PlacementReceipt({ placement, learnedContact }: { placement: PracticePlacement; learnedContact?: string }) {
+export function PlacementReceipt({ placement, learnedContact, challengeTarget }: { placement: PracticePlacement; learnedContact?: string; challengeTarget?: { depth:number; left:boolean; leftEdge:number } }) {
   const xy = ({ x, z }: PracticePlacement['target']) => [4 + (x + COURT_WORLD.HALF_W) * 6.4, 4 + (z + COURT_WORLD.HALF_L) * 6.4] as const;
   const [tx, ty] = xy(placement.target);
   const [ox, oy] = xy(placement.observed.point);
@@ -23,6 +23,7 @@ function PlacementReceipt({ placement, learnedContact }: { placement: PracticePl
   return <div className="practice-placement" data-testid="practice-placement" data-observed={placement.observed.kind}>
     <svg viewBox="0 0 72 76" role="img" aria-label={placement.observed.kind === 'bounce' ? 'Rival half of court: recorded aim and actual first bounce' : 'Rival half of court: recorded aim and rival contact before bounce'}>
       <rect x="4" y="4" width="64" height="64" rx="3" fill="#17434a" stroke="#b4d6ce" strokeWidth="1"/>
+      {challengeTarget && <rect data-testid="practice-challenge-target" x="4" y="4" width={challengeTarget.left?(challengeTarget.leftEdge+COURT_WORLD.HALF_W)*6.4:64} height={(challengeTarget.depth+COURT_WORLD.HALF_L)*6.4} fill="#74d6a8" fillOpacity=".3" stroke="#74d6a8" strokeDasharray="2 2" />}
       <path d={`M4 ${4 + (COURT_WORLD.HALF_L - COURT_WORLD.SERVICE_LINE_Z) * 6.4}H68 M36 ${4 + (COURT_WORLD.HALF_L - COURT_WORLD.SERVICE_LINE_Z) * 6.4}V68 M4 68H68`} stroke="#9cbfb9" strokeWidth="1" fill="none"/>
       <line x1={tx} y1={ty} x2={ox} y2={oy} stroke="#ede2ab" strokeDasharray="2 2" strokeWidth="1.3" />
       <circle data-testid="practice-observed-mark" cx={ox} cy={oy} r="3.5" stroke="#102429" strokeWidth="1.2" fill="#ffdc7b" />
@@ -31,6 +32,7 @@ function PlacementReceipt({ placement, learnedContact }: { placement: PracticePl
     </svg>
     <div className="practice-placement-key">
       {learnedContact && <b>{learnedContact}</b>}
+      {challengeTarget && <small>Green area: goal</small>}
       <span><i data-marker="aim" aria-hidden="true" />Your aim</span>
       <span><i data-marker="recorded" aria-hidden="true" />{observed}</span>
       {placement.observed.kind === 'reply' && <small>Before the bounce</small>}

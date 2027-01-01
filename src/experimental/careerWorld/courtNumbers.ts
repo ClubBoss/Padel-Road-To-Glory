@@ -16,7 +16,7 @@ import { primeProjection } from '../longTerm/athletePrime';
 import { AXES } from '../v10c/development';
 import { prepareDeltaMatch, type DeltaArenaEvent, type DeltaState } from '../w19/deltaEngine';
 import { highPowerTimeCutV1 } from '../livePractice/highCourtV1';
-import { rawKitPointsV7 } from '../bplus/integerRarityPoolV7';
+import { rawKitPointsBalance, rawKitPointsV7 } from '../bplus/integerRarityPoolV7';
 import { gearEnduranceCostFactorV6,rawKitPointsV6 } from '../bplus/integerRarityPoolV6';
 import { kitItems, kitPoints } from '../bplus/kitPoints';
 import { getPartnerGrowth } from '../../core/progression/partnerGrowth';
@@ -63,7 +63,7 @@ export function ordinaryAthlete(d: DeltaState, rpg: RpgState | undefined, kit: A
   const gear = d.archive && kit ? kitPoints(kitItems(d.archive, kit)) : undefined;
   const axes = Object.fromEntries(AXES.map(a => [a, d.athlete.axes[a] + (rpg ? permanentRank(rpg, a) : 0)])) as unknown as PrimaryAxes;
   const lean = rpg && talentLean({ power: permanentRank(rpg, 'power'), agility: permanentRank(rpg, 'agility'), control: permanentRank(rpg, 'control') });
-  return { axes, ...(gear ? { gear } : {}), ...((d.archive?.rarityPoolV1===6||d.archive?.rarityPoolV1===7)&&kit?{gearEnduranceV2:(d.archive.rarityPoolV1===7?rawKitPointsV7:rawKitPointsV6)(kitItems(d.archive,kit)).endurance}:{}), ...(d.archive?.rarityPoolV1===7?{highCourtV1:1 as const}:{}), ...(lean ? { lean } : {}), endurance: rpg ? permanentRank(rpg, 'endurance') : 0, ...(rpg ? { form: primeProjection(rpg, d.athlete.axes).form } : {}) };
+  return { axes, ...(gear ? { gear } : {}), ...((d.archive?.rarityPoolV1===6||d.archive?.rarityPoolV1===7)&&kit?{gearEnduranceV2:(d.archive.equipmentBalanceV1===1?rawKitPointsBalance:d.archive.rarityPoolV1===7?rawKitPointsV7:rawKitPointsV6)(kitItems(d.archive,kit)).endurance}:{}), ...(d.archive?.rarityPoolV1===7?{highCourtV1:1 as const}:{}), ...(lean ? { lean } : {}), endurance: rpg ? permanentRank(rpg, 'endurance') : 0, ...(rpg ? { form: primeProjection(rpg, d.athlete.axes).form } : {}) };
 }
 
 /** The partner as the court sees them: distance from the athlete in rating points, and the attributes that level corresponds to. */

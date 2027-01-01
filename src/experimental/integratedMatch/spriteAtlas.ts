@@ -1,3 +1,4 @@
+import { equipmentAppearance, type EquipmentAppearance } from './equipmentAppearance';
 import { authoredKitMotionEnabled, composeAuthoredKitMotion, paintAuthoredKitFrame } from './authoredKitMotion';
 import { authoredModelRacket, ownedCourtArtModel, type CourtArtModel } from './modelRacketArt';
 import type {
@@ -113,6 +114,7 @@ export interface PadelSpritePack {
   readonly alexByJersey: Record<JerseyVisualId, Partial<Record<WristbandVisualId, IdentityActionBank>>>;
   readonly prebaked?: PrebakedSpriteSource;
   readonly worn?: WornTiers;
+  readonly appearance?: EquipmentAppearance;
   readonly alexSourceImgs?: {
     readonly rear: HTMLImageElement;
     readonly front: HTMLImageElement;
@@ -1132,7 +1134,8 @@ function withModelRacketArt(pack:PadelSpritePack,kit?:Partial<EquipmentLoadout>)
   const model=ownedCourtArtModel(kit);
   if(!model)return pack;
   const grip:OvergripVisualId=kit?.overgrip==='coral'||kit?.overgrip==='teal'?kit.overgrip:'cream';
-  try{return {...pack,modelRacketArt:{model,grip,set:authoredModelRacket(pack.rackets.graphite_pro[grip],model,grip)}};}
+  const appearance=equipmentAppearance(kit);
+  try{return {...pack,appearance:{...pack.appearance,racket:appearance.racket,overgrip:appearance.overgrip},modelRacketArt:{model,grip,set:authoredModelRacket(pack.rackets.graphite_pro[grip],model,grip,appearance.overgrip?.body)}};}
   catch{return pack;}
 }
 
@@ -1168,19 +1171,19 @@ export async function loadPadelSpritePack(kit?: Partial<EquipmentLoadout>): Prom
     try {
       const pack = await loading;
       await ensurePrebakedKit(pack, jersey, wristband);
-      const tiers=wornTiers(kit);
-      if(tiers.shoes||tiers.shorts||tiers.jersey){
+      const tiers=wornTiers(kit),appearance=equipmentAppearance(kit);
+      if(tiers.shoes||tiers.shorts||tiers.jersey||appearance.wristband){
         // Isolate this dressed bank from cached original and all other loadouts.
         // A failure preserves the regular bank rather than falling into extraction.
         try {
           const atlas=await loadWornMaskAtlas();
           const src=pack.prebaked!;
           const dress=(sprite:ProcessedSprite,id:string)=>{
-            const base=tiers.jersey?wornBaseFrame(id):undefined;
-            return wornSprite(sprite,id,atlas,tiers,base?src.sprite(base):undefined);
+            const base=tiers.jersey||appearance.wristband?wornBaseFrame(id):undefined;
+            return wornSprite(sprite,id,atlas,tiers,base?src.sprite(base):undefined,appearance);
           };
           const dressed=src.bank(src.manifest.layout.alexByJersey[jersey]![wristband]!,dress);
-          const fitted={...pack,worn:tiers,alexByJersey:{...pack.alexByJersey,[jersey]:{...pack.alexByJersey[jersey],[wristband]:dressed}}};
+          const fitted={...pack,worn:tiers,appearance:{jersey:appearance.jersey,shorts:appearance.shorts,shoes:appearance.shoes,wristband:appearance.wristband},alexByJersey:{...pack.alexByJersey,[jersey]:{...pack.alexByJersey[jersey],[wristband]:dressed}}};
           return withModelRacketArt(withAuthoredKitMotion(fitted,jersey,wristband,dress),kit);
         }catch(error){console.warn('[spriteAtlas] retaining original shorts/shoes',error);return withModelRacketArt(pack,kit);}
       }

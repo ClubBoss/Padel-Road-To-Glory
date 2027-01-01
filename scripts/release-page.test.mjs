@@ -111,3 +111,32 @@ test('Arena tournament TEST is exact explicit local-only and invalid selection i
  }
  expect(mark(open('http://localhost/'))).toBeNull();
 });
+
+test('equipment balance opens only at the exact isolated loopback address',()=>{
+ const local=open('http://127.0.0.1:4173/?equipmentBalanceTest=1');expect(new URLSearchParams(local.page.search).get('equipmentBalanceTest')).toBe('1');expect(local.shown).toBe('/?equipmentBalanceTest=1&lang=en');
+ for(const url of ['https://game.example/?equipmentBalanceTest=1','http://localhost/?equipmentBalanceTest=1&equipmentBalanceTest=1','http://localhost/?equipmentBalanceTest=1&career=living','http://localhost/?equipmentBalanceTest=1&rarityPoolTest=7'])expect(new URLSearchParams(open(url).page.search).get('equipmentBalanceTest')).toBe('invalid');
+ expect(new URLSearchParams(open('https://game.example/').page.search).has('equipmentBalanceTest')).toBe(false);
+});
+test('Skill Web TEST only activates from exact real loopback request, never external or conflicting profile',()=>{
+ const valid=open('http://127.0.0.1:6306/?skillWebTest=1',{career:'living'});
+ expect(valid.shown).toBe('/?skillWebTest=1&lang=en');
+ expect(new URLSearchParams(valid.page.search).get('skillWebTest')).toBe('1');
+ for(const url of ['https://game.example/?skillWebTest=1','http://localhost/?skillWebTest=1&skillWebTest=1','http://localhost/?skillWebTest=1&career=living','http://localhost/?skillWebTest=1&returnStreakTest=1','http://localhost/?skillWebTest=2'])expect(new URLSearchParams(open(url).page.search).get('skillWebTest')).toBe('invalid');
+ expect(new URLSearchParams(open('https://game.example/').page.search).has('skillWebTest')).toBe(false);
+});
+
+test('skill and equipment TEST requests cannot select a combined profile, even on loopback',()=>{
+ for(const query of ['skillWebTest=1&equipmentBalanceTest=1','equipmentBalanceTest=1&skillWebTest=1']){
+  const local=open('http://localhost/?'+query),q=new URLSearchParams(local.page.search);
+  expect(q.get('skillWebTest')).toBe('invalid');expect(q.get('equipmentBalanceTest')).toBe('invalid');
+  expect(local.shown).toBe('/?skillWebTest=invalid&equipmentBalanceTest=invalid&lang=en');
+ }
+});
+
+test('the rating TEST and the equipment or skill TEST are never opened together', () => {
+  for (const other of ['skillWebTest', 'equipmentBalanceTest']) for (const query of [`ratingTest=1&${other}=1`, `${other}=1&ratingTest=1`, `arenaWinTourTest=1&${other}=1`]) {
+    const q = new URLSearchParams(open('http://127.0.0.1/?' + query).page.search);
+    expect(q.get('ratingTest') ?? q.get('arenaWinTourTest'), query).toBe('invalid');
+    expect(q.get(other), query).toBe(null);
+  }
+});

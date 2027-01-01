@@ -89,12 +89,14 @@ type CommissionSource = { kind: 'commission'; model: ModelId; paidCents: number;
 /** A win of the day that brought no milestone item of its own. `day` is the player's calendar day; the price, Cash and protections of bought cases never touch it. */
 type DailySource = { kind: 'daily'; day: number };
 type Draw = { id: ModelId; duplicate: boolean; protection?: 'slot' | 'dry' | 'focus' | 'apparel' | 'legendary' | 'merge' | 'target' | 'target-pity' };
+import { balanceBag, type BagClass } from "./equipmentBalance";
 export type ArchiveCase = (CaseSource | CommissionSource | DailySource) & {
   seq: number;
   tier: ArchiveTier;
   draws: Draw[];
   ppHalf: number;
   cashCents: number;
+  bagClassV1?: BagClass;
   masteryChest?: ChestReceipt;
   rarityTarget?: RarityTargetReceipt;
 };
@@ -103,6 +105,7 @@ export interface ArchiveProgress {
   /** New careers only: an item gains its level by the player's own press. */
   manualMergeV1?: ManualMergeState;
   rarityPoolV1?:1|2|3|4|5|6|7;
+  equipmentBalanceV1?:1;
   rarityTargetV1?:RarityTargetState;
   version: 1;
   mode: ArchiveMode;
@@ -264,15 +267,16 @@ function settleCase(p: ArchiveProgress, seed: number, source: CaseSource, tier: 
   const caseId = source.kind === 'earned' ? source.milestone : 'purchase:' + (p.cases.filter(c=>c.kind!=='commission'&&c.kind!=='daily').length + 1);
   const rng = new Mulberry32Rng(`${seed}:archive-v1:${tier}:${caseId}`);
   if(p.rarityPoolV1){
-    const draw=rarityPoolDraw(p,seed);
+    const bag=p.equipmentBalanceV1===1&&source.kind==='earned'?balanceBag(p,seed):undefined;
+    const draws=bag?.draws??[rarityPoolDraw(p,seed)],draw=draws[0]!;
     rng.nextInt(0,100);rng.nextInt(0,ARCHIVE_SLOTS.length);rng.nextInt(0,100);
     const bonus=masteryChest(tier,source.kind==='earned',rng.nextInt(0,100));
     const fixed=(p.rarityPoolV1===2||p.rarityPoolV1===3||p.rarityPoolV1===4||p.rarityPoolV1===5||(p.rarityPoolV1===6||p.rarityPoolV1===7))&&source.kind==='sport'?rarityPoolPaidBonus(p,seed):undefined;
     const chest={...bonus,bonusPpHalf:fixed?.bonusPpHalf??bonus.bonusPpHalf,pricePpHalf:source.kind==='earned'?0:2*RARITY_POOL_PRICE};
     const ppHalf=chest.bonusPpHalf-chest.pricePpHalf;
-    const target=rarityTargetReceipt(p,draw);
-    const receipt:ArchiveCase={...source,tier,seq,draws:[draw],ppHalf,cashCents:fixed?.cashCents??masteryChestCash(tier),masteryChest:chest,...(target?{rarityTarget:target}:{})};
-    return {...p,ppHalf:p.ppHalf+ppHalf,owned:draw.duplicate?p.owned:[...p.owned,draw.id],cases:[...p.cases,receipt]};
+    const target=rarityTargetReceipt(p,draw,draws);
+    const receipt:ArchiveCase={...source,tier,seq,draws,ppHalf,...(bag?{bagClassV1:bag.bagClass}:{}),cashCents:fixed?.cashCents??masteryChestCash(tier),masteryChest:chest,...(target?{rarityTarget:target}:{})};
+    return {...p,ppHalf:p.ppHalf+ppHalf,owned:draws.every(d=>d.duplicate)?p.owned:[...p.owned,...draws.filter(d=>!d.duplicate).map(d=>d.id)],cases:[...p.cases,receipt]};
   }
   const owned = new Set(p.owned);
   const families = p.racketRolesV1===1 ? new Set<ModelId>(p.owned.map(archiveFamilyId)) : owned;
@@ -404,8 +408,8 @@ function settleDaily(p: ArchiveProgress, seed: number, tier: ArchiveTier, seq: n
   if(p.rarityPoolV1){
     // The legacy daily bonus uses its fourth roll. Do not tie bonus PP to rarity.
     rng.nextInt(0,100);rng.nextInt(0,ARCHIVE_SLOTS.length);rng.nextInt(0,2);
-    const bonusPpHalf=rng.nextInt(0,100)<20?2*tier:0,draw=rarityPoolDraw(p,seed),target=rarityTargetReceipt(p,draw);
-    return {...p,ppHalf:p.ppHalf+bonusPpHalf,owned:draw.duplicate?p.owned:[...p.owned,draw.id],cases:[...p.cases,{kind:'daily',day,tier,seq,draws:[draw],ppHalf:bonusPpHalf,cashCents:0,masteryChest:{version:1,bonusPpHalf,pricePpHalf:0},...(target?{rarityTarget:target}:{})}]};
+    const bonusPpHalf=rng.nextInt(0,100)<20?2*tier:0,bag=p.equipmentBalanceV1===1?balanceBag(p,seed):undefined,draws=bag?.draws??[rarityPoolDraw(p,seed)],target=rarityTargetReceipt(p,draws[0]!,draws);
+    return {...p,ppHalf:p.ppHalf+bonusPpHalf,owned:draws.every(d=>d.duplicate)?p.owned:[...p.owned,...draws.filter(d=>!d.duplicate).map(d=>d.id)],cases:[...p.cases,{kind:'daily',day,tier,seq,draws,ppHalf:bonusPpHalf,...(bag?{bagClassV1:bag.bagClass}:{}),cashCents:0,masteryChest:{version:1,bonusPpHalf,pricePpHalf:0},...(target?{rarityTarget:target}:{})}]};
   }
   const grade = rng.nextInt(0, 100) < 95 ? 'common' : 'rare', slot = ARCHIVE_SLOTS[rng.nextInt(0, ARCHIVE_SLOTS.length)]!;
   const role = rng.nextInt(0, 2) === 0 ? 'drive' : 'precision', bonusPpHalf = rng.nextInt(0, 100) < 20 ? 2 * tier : 0;
@@ -594,6 +598,7 @@ export function validArchive(s: DeltaState): boolean {
     if((p.rarityPoolV1!==1&&p.rarityPoolV1!==2&&p.rarityPoolV1!==3&&p.rarityPoolV1!==4&&p.rarityPoolV1!==5&&(p.rarityPoolV1!==6&&p.rarityPoolV1!==7))||p.rarityOverlapV1!==1||p.racketRolesV1!==1||p.upgradeTargetV1!==2||!p.manualMergeV1||p.cashCommissionV1||p.duplicateFocusV1)return false;
     replay={...replay,rarityPoolV1:p.rarityPoolV1};
   }
+  if(Object.hasOwn(p,'equipmentBalanceV1')){if(p.equipmentBalanceV1!==1||p.rarityPoolV1!==7)return false;replay={...replay,equipmentBalanceV1:1};}
   const mastery=p.equipmentMastery;
   if (p.outfitPacing !== undefined && (p.outfitPacing !== 2 || p.outfitStyles !== 1)) return false;
   if (p.outfitStyles !== undefined && (p.outfitStyles !== 1 || mastery !== 1)) return false;
@@ -689,7 +694,7 @@ export function validArchive(s: DeltaState): boolean {
     if (title) cleared++;
     replay = settleCase(replay, s.athlete.createdAtMs, source, entry.tier, seq, cap);
     const actual = replay.cases.at(-1)!;
-    if (actual.ppHalf !== entry.ppHalf || JSON.stringify(actual.draws) !== JSON.stringify(entry.draws) ||
+    if (Object.hasOwn(actual,'bagClassV1')!==Object.hasOwn(entry,'bagClassV1')||actual.bagClassV1!==entry.bagClassV1||actual.ppHalf !== entry.ppHalf || JSON.stringify(actual.draws) !== JSON.stringify(entry.draws) ||
         JSON.stringify(actual.masteryChest)!==JSON.stringify(entry.masteryChest) || JSON.stringify(actual.rarityTarget)!==JSON.stringify(entry.rarityTarget) ||
         !Number.isSafeInteger(entry.cashCents) || entry.cashCents < 0 || entry.cashCents > actual.cashCents) return false;
     const hasProvClip = Boolean(prov?.clippedArchiveCases && Object.hasOwn(prov.clippedArchiveCases, caseIdx));

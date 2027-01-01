@@ -49,8 +49,10 @@ import type { MatchPlan } from '../../core/match/rallyTrace';
 import { partnerWarmupName, partnerWarmupReturn, partnerWarmupServe, type PartnerWarmupRole } from './partnerWarmup';
 import { advanceGlassMastery } from './academyGlassMastery';
 import { advanceVolleyMastery } from './academyVolleyMastery';
-import { SHOT_HOW, SHOT_NAME, ShotDrillResult } from './ShotDrillResult';
+import { PlacementReceipt, SHOT_HOW, SHOT_NAME, ShotDrillResult } from './ShotDrillResult';
 import { advanceAcademyShot, academyShotContact, academyShotFeed } from './academyShotMastery';
+import { nextScenarioLevel, readAutoGlassDemo, readScenarioAttempt, scenarioGoal, scenarioTarget, scenarioTestEnabled, type ScenarioLevel, type ScenarioResult } from './practiceScenarioTest';
+import { SCENARIO_STAGE_NAME, type ScenarioLearning } from './practiceScenarioGate';
 import { academyHref, academyRoute, assessBackGlass, clearAcademy, isAcademyStorageKey, readAcademy, recordAcademy, type AcademyMode } from './glassAcademy';
 import { sameVisibleCourtFrame, type VisibleCourtFrame } from './visibleCourtFrame';
 import { pointOutcomeSurface } from './pointOutcomeSurface';
@@ -496,7 +498,7 @@ export type StandaloneClubExhibition = ExhibitionPresentation
   & { [K in Exclude<keyof DisposableLiveSet, keyof ExhibitionPresentation | 'kind'>]?: never };
 
 export type StandaloneOwnWarmup = ExhibitionPresentation
-  & { kind: 'own-warmup'; locale: 'en' | 'ru'; /** A shot drill: shown by the player's own hands it earns the star once. Nothing of the career changes. */ onShotStar?: () => void; shotStar?: boolean; shotPlay?:{rival:string;start:()=>void}; returnTo?: 'racket-choice' | 'partner-choice' }
+  & { kind: 'own-warmup'; locale: 'en' | 'ru'; /** A shot drill: shown by the player's own hands it earns the star once. Nothing of the career changes. */ onShotStar?: () => void; shotStar?: boolean; scenarioLearning?: ScenarioLearning; shotPlay?:{rival:string;start:()=>void}; returnTo?: 'racket-choice' | 'partner-choice' }
   & ({partnerRole?: PartnerWarmupRole; contactDrill?: never} | {partnerRole?: never; contactDrill: 'glass' | 'volley' | 'lob' | 'smash'})
   & { [K in Exclude<keyof DisposableLiveSet, keyof ExhibitionPresentation | 'kind'>]?: never };
 
@@ -746,6 +748,17 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
   const [lobLearned, setLobLearned] = useState(() => physicalCandidate && !staminaMode && !angleLabActive && !rehearsal && !personalWarmup && !disposable?.unified && readLobLearning(localStorage));
   const lobLearnedRef = useRef(lobLearned);
   const racketVersion = manualServiceTest ? (manualServiceVersion === 3 ? RACKET_SERVICE_RULES_LAB_V3 : manualServiceVersion === 2 ? RACKET_SERVICE_FENCE_LAB_V2 : RACKET_MANUAL_SERVICE_LAB_V1) : staminaMode ? staminaMode === 'control' ? RACKET_POWER_V1 : staminaV2 ? RACKET_UNIFIED_STAMINA_V2 : RACKET_UNIFIED_STAMINA_V1 : physicalCareer && disposable ? executionForSetup(disposable.loaded.setup,disposable.physicalScale ?? PHYSICAL_COORDINATION_SCALE) : angleLabActive ? RACKET_SOFT_ANGLE_A1 : physicalCandidate ? (params().get('capability') === '2' ? RACKET_COORDINATION_V1 : params().get('capability') === '1' ? RACKET_CAPABILITY_V1 : params().get('prep') === 'b' ? RACKET_PREP_B : params().get('prep') === 'c' ? RACKET_PREP_C : params().get('racket') === 'release' ? RACKET_V1 : RACKET_HELD_V1) : undefined;
+  const scenarioTest = scenarioTestEnabled(typeof location === 'undefined' ? undefined : location.href, import.meta.env.DEV,
+    Boolean(personalWarmup && shotDrill && !sportingPractice && !partnerRole && !academy && !reachPrepOptIn &&
+      !angleLabSeed && racketVersion === RACKET_COORDINATION_V1 && locale === 'en' && !disposable?.onAttempt && !disposable?.onFinish));
+  if (scenarioTest) giveShotStar.current = undefined;
+  const learning = scenarioTest && personalWarmup ? disposable.scenarioLearning : undefined;
+  const scenarioDemo = learning?.mode === 'demo' && shotDrill === 'glass';
+  const passedStage = useRef(learning?.onPassed);
+  passedStage.current = learning?.onPassed;
+  const [scenarioLevel, setScenarioLevel] = useState<ScenarioLevel>(learning?.level ?? 1);
+  const scenarioLevelRef = useRef<ScenarioLevel>(learning?.level ?? 1);
+  const [scenarioResult, setScenarioResult] = useState<ScenarioResult>();
   const manualServiceCareer = Boolean(disposable?.loaded.setup.manualServiceCareerV1) && isManualService(racketVersion);
   // A device preference for the isolated ordinary career court only. Never change
   // the sporting setup, athlete handedness, protected formats or replay identity.
@@ -1301,6 +1314,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       {
         if (!pack) return;
         if (shotDrill) setShotAttempt({ earned: false, previouslyLearned: learnedShot.current });
+        if (scenarioTest) setScenarioResult(undefined);
         netTimer.end(); // An unfinished rally is played again from its serve.
         const same = opts.keepScore;
         assist.resetRally();delete court.dataset.handoffPulse;
@@ -1788,7 +1802,13 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
           } else {
             const run = display.academyRun;
             let academyResult: PracticeHud['academyResult'];
-            if (shotDrill) {
+            if (shotDrill && scenarioTest) {
+              if (!recorder) {
+                const result=scenarioDemo?readAutoGlassDemo(point):readScenarioAttempt(shotDrill,scenarioLevelRef.current,point);
+                setScenarioResult(result);
+                if(!scenarioDemo&&result.status==='pass')passedStage.current?.(scenarioLevelRef.current);
+              }
+            } else if (shotDrill) {
               const earned = Boolean(shotDrill === 'glass' ? advanceGlassMastery(0, point) : shotDrill === 'volley' ? advanceVolleyMastery(0, point) : advanceAcademyShot(shotDrill, 0, point));
               setShotAttempt({ earned, previouslyLearned: learnedShot.current });
               if (earned) { learnedShot.current = true; giveShotStar.current?.(); }
@@ -2013,6 +2033,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       if(loaded.worn?.shorts)courtCanvas.dataset.shortsTier=loaded.worn.shorts;else delete courtCanvas.dataset.shortsTier;
       if(loaded.worn?.shoes)courtCanvas.dataset.shoesTier=loaded.worn.shoes;else delete courtCanvas.dataset.shoesTier;
       if(loaded.modelRacketArt)courtCanvas.dataset.racketModelArt=loaded.modelRacketArt.model;else delete courtCanvas.dataset.racketModelArt;
+      if(loaded.appearance)courtCanvas.dataset.appearanceKit=JSON.stringify(Object.fromEntries(Object.entries(loaded.appearance).filter(([,v])=>v).map(([k,v])=>[k,v!.id])));else delete courtCanvas.dataset.appearanceKit;
       update({ phase: 'ready' });
       raf = requestAnimationFrame(render);
       if (personalWarmup) controls.current?.start(sportingPractice ? loadedSetup?.sportingWarmupInitialFeed ?? 'reach' : 'reach');
@@ -2069,7 +2090,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       cancelAnimationFrame(raf);
       controls.current = null;
     };
-  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, holdOrdinarySettingsLoad, ordinaryPauseOwner, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices, academy, personalWarmup, partnerRole, rushPractice, wornRacketModel, tunedWarmupPolicy, athleteIdentity, reachPrepTest, reachPrepWarmup, reachPrepFixed, reachPrepRehearsal, reachPrepCareer, sportingPractice, assistedManualTest, acceleratedHandoff, preserveShortMovement, generatedControlCourt, rememberOrdinarySpeed, premiumVisualStamina, manualServiceTest, manualServiceCareer, shotDrill, academyShot, enhancedCourt, contactReadoutCourt, englishShotDrill]);
+  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, holdOrdinarySettingsLoad, ordinaryPauseOwner, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices, academy, personalWarmup, partnerRole, rushPractice, wornRacketModel, tunedWarmupPolicy, athleteIdentity, reachPrepTest, reachPrepWarmup, reachPrepFixed, reachPrepRehearsal, reachPrepCareer, sportingPractice, assistedManualTest, acceleratedHandoff, preserveShortMovement, generatedControlCourt, rememberOrdinarySpeed, premiumVisualStamina, manualServiceTest, manualServiceCareer, shotDrill, academyShot, enhancedCourt, contactReadoutCourt, englishShotDrill, scenarioTest, scenarioDemo]);
 
   useEffect(() => {
     if (compareAudio) audioSession.current?.configure(audioMode, muted ? 0 : volume / 100);
@@ -2371,8 +2392,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               ? translated('Pause and leave options', 'Пауза и варианты выхода') : personalWarmup ? disposable.returnTo==='racket-choice' ? translated('Back to racket choice', 'К выбору ракетки') : disposable.returnTo==='partner-choice'?translated('Back to partner choice','К выбору напарника'):translated('Back to Matchday', 'К подготовке матча') : clubExhibition ? quickMatch ? 'Back to Play' : translated('Back to rival profile', 'К профилю соперников') : disposable?.returnSurface === 'cup' ? translated('Back to Cup', 'К кубку') : rehearsal ? translated('Back to practice', 'К тренировке') : t.back}><ArrowLeft size={18} aria-hidden="true" /></a>
           {pairPlan || skill || partnerRole || sportingPractice ? <div className="live-practice-rehearsal-title">{partnerRole
             ? translated(`Practice with ${warmupPartnerName}`, `Тренировка в паре: ${warmupPartnerName}`)
-            : freeRally ? (locale === 'en' ? 'General practice' : 'Practice rally') : sportingPractice ? projectedSportingRole ? translated(`Practice with ${projectedSportingPartnerName}`,`Тренировка: ${projectedSportingPartnerName}`) : translated('Your current build · practice','Текущая сборка · тренировка') : personalWarmup && !contactDrill ? translated('Your athlete · warm-up', 'Разминка своим атлетом') : pairPlan ? pairPlanName[pairPlan] : shotDrill ? SHOT_NAME[shotDrill] : skill && skill.title}
-            <small>{freeRally ? 'No score' : sportingPractice ? (hud.scenario==='glass' ? translated('Back-glass feed · ','Мяч от стекла · ') : hud.scenario==='coverage' ? translated('High-ball feed · ','Высокий мяч · ') : hud.scenario==='chase'?translated('Chase the wide ball · ','Догоните широкий мяч · '):hud.scenario==='volley'?translated('Net volley · ','Удар с лёта у сетки · '):projectedSportingRole==='cover'?translated('Partner returns · ','Принимает напарник · '):translated('Return of serve · ','Приём подачи · ')) : selectedBuild ? buildName[selectedBuild] + ' · ' : ''}{!freeRally && (shotDrill?SHOT_HOW[shotDrill]:reachPrepFixed ? translated('Pilot · no rewards', 'Тест · без наград') : translated('No rewards', 'Без наград'))}</small></div> : <div className="live-practice-score" data-club-exhibition={clubExhibition || undefined} role={announceSettledScore ? 'group' : 'status'} aria-label={`${clubExhibitionLabel ? clubExhibitionLabel + ' · ' : ''}${translated('Your pair', 'Ваша пара')} (${nearName}) ${hud.near}, ${farName} ${hud.far}${(selective || premiumHud || announceSettledScore) && hud.set
+            : freeRally ? (locale === 'en' ? 'General practice' : 'Practice rally') : sportingPractice ? projectedSportingRole ? translated(`Practice with ${projectedSportingPartnerName}`,`Тренировка: ${projectedSportingPartnerName}`) : translated('Your current build · practice','Текущая сборка · тренировка') : personalWarmup && !contactDrill ? translated('Your athlete · warm-up', 'Разминка своим атлетом') : pairPlan ? pairPlanName[pairPlan] : shotDrill ? (scenarioTest ? SHOT_NAME[shotDrill] + ' · ' + (scenarioDemo?'Watch Auto':SCENARIO_STAGE_NAME[scenarioLevel]) : SHOT_NAME[shotDrill]) : skill && skill.title}
+            <small>{freeRally ? 'No score' : sportingPractice ? (hud.scenario==='glass' ? translated('Back-glass feed · ','Мяч от стекла · ') : hud.scenario==='coverage' ? translated('High-ball feed · ','Высокий мяч · ') : hud.scenario==='chase'?translated('Chase the wide ball · ','Догоните широкий мяч · '):hud.scenario==='volley'?translated('Net volley · ','Удар с лёта у сетки · '):projectedSportingRole==='cover'?translated('Partner returns · ','Принимает напарник · '):translated('Return of serve · ','Приём подачи · ')) : selectedBuild ? buildName[selectedBuild] + ' · ' : ''}{!freeRally && (shotDrill?(scenarioTest ? scenarioDemo?'Watch without touching':scenarioGoal(scenarioLevel,shotDrill) + (scenarioLevel > 1 ? ' · TEST target' : '') : SHOT_HOW[shotDrill]):reachPrepFixed ? translated('Pilot · no rewards', 'Тест · без наград') : translated('No rewards', 'Без наград'))}</small></div> : <div className="live-practice-score" data-club-exhibition={clubExhibition || undefined} role={announceSettledScore ? 'group' : 'status'} aria-label={`${clubExhibitionLabel ? clubExhibitionLabel + ' · ' : ''}${translated('Your pair', 'Ваша пара')} (${nearName}) ${hud.near}, ${farName} ${hud.far}${(selective || premiumHud || announceSettledScore) && hud.set
             ? `, ${pointsName} ${hud.set.points.join('–')}` : ''}`}>
             {clubExhibitionLabel && <small className="live-club-exhibition-label" data-testid="live-club-exhibition-label">{clubExhibitionLabel}</small>}
             {premiumHud ? <PremiumScore paired={clubhouseHud} beat={clubhouseHud ? scoreBeat(hud.phase, hud.set, hud.result?.winner, hud.gameBeat) : undefined}
@@ -2628,6 +2649,19 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             <a className="live-practice-rehearsal-link" href={pairRehearsalHref(locale, otherPlan)}>
               {translated(`Same feed: ${pairPlanName[otherPlan]}`, `Тот же мяч: ${pairPlanName[otherPlan]}`)}
             </a>
+          </> : scenarioTest && scenarioResult ? <>
+            <strong data-testid="practice-scenario-result" data-status={scenarioResult.status} aria-live="polite">{scenarioResult.status === 'pass' ? (scenarioDemo?'Demonstration shown':SCENARIO_STAGE_NAME[scenarioLevel]+' complete') : scenarioResult.status === 'unavailable' ? 'Challenge unavailable' : 'Try again'}</strong>
+            <span>{scenarioResult.message}</span>
+            {scenarioLevel > 1 && hud.firstPracticePlacement && <PlacementReceipt placement={hud.firstPracticePlacement} challengeTarget={shotDrill?scenarioTarget(shotDrill,scenarioLevel):undefined} />}
+            {scenarioLevel > 1 && <small>TEST goal · fixed practice feed.</small>}
+            <div className="shot-drill-actions scenario-drill-actions" data-primary={scenarioResult.status==='pass' ? (!scenarioDemo && (!learning || scenarioLevel!==3) ? 'next' : 'back') : 'again'}>
+              <button type="button" data-testid="practice-scenario-repeat" onClick={() => controls.current?.start(hud.scenario)}>{scenarioResult.status === 'pass' ? 'Repeat' : 'Try again'}</button>
+              {!scenarioDemo && (!learning || (scenarioResult.status==='pass' && scenarioLevel!==3)) && <button type="button" data-testid="practice-scenario-next" onClick={() => {
+                const next = nextScenarioLevel(scenarioLevelRef.current);
+                scenarioLevelRef.current = next; setScenarioLevel(next); controls.current?.start(hud.scenario);
+              }}>{SCENARIO_STAGE_NAME[nextScenarioLevel(scenarioLevel)]}</button>}
+              <button type="button" data-testid="practice-scenario-back" onClick={() => controls.current?.back()}>{learning?'Practice':'Matchday'}</button>
+            </div>
           </> : shotDrill && skill && hud.rehearsalContact ? <ShotDrillResult drill={shotDrill}
             star={shotAttempt.earned} previouslyLearned={shotAttempt.previouslyLearned} contact={hud.rehearsalContact} made={skill.made} firstContact={hud.firstPracticeContact} placement={hud.firstPracticePlacement}
             won={hud.result.winner==='near'} reason={hud.result.reason} onAgain={() => controls.current?.start(hud.scenario)} onBack={() => controls.current?.back()} play={personalWarmup?disposable.shotPlay:undefined} /> : skill && hud.rehearsalContact ? <>

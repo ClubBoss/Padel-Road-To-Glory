@@ -12,7 +12,7 @@ import { setupDigestOf } from './record';
 export function setupForHistoricalDigest(setup:SportingSetup,scale:ScaleId,digest:string):SportingSetup|null {
   if(setupDigestOf(setup,scale)===digest)return setup;
   if(scale!==CONVERGENCE_SCALE||setup.gearEnduranceV2===undefined||!validKitLaw(setup.kitLawV1)||!Array.isArray(setup.unifiedKitV1))return null;
-  const {kitLawV1:kit}=setup,{power,agility,control}=kitPoints(setup.unifiedKitV1.map(item=>({...item,...(setup.highCourtV1===1?{integerV7:1 as const}:{integerV6:1 as const})})));
+  const {kitLawV1:kit}=setup,{power,agility,control}=kitPoints(setup.unifiedKitV1.map(item=>({...item,...(setup.equipmentBalanceV1===1?{balanceV1:1 as const}:{}),...(setup.highCourtV1===1?{integerV7:1 as const}:{integerV6:1 as const})})));
   for(const p of historicalSmoothPointValues(power))for(const a of historicalSmoothPointValues(agility))for(const c of historicalSmoothPointValues(control)){
     const candidate:SportingSetup={...setup,kitLawV1:{...kit,points:{power:p,agility:a,control:c}}};
     if(setupDigestOf(candidate,scale)===digest)return candidate;

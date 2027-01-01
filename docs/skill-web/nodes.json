@@ -1,0 +1,1994 @@
+{
+  "version": "skill-web-test-1",
+  "note": "Developer TEST. Costs, gates and effect sizes are proposals. A node with status \"proposal\" has no effect and cannot be bought.",
+  "language": "en",
+  "maxLevel": 100,
+  "activeTechniqueSlots": 3,
+  "buyablePoints": 144,
+  "schools": [
+    {
+      "id": "fire",
+      "name": "Fire",
+      "attribute": "power"
+    },
+    {
+      "id": "air",
+      "name": "Air",
+      "attribute": "agility"
+    },
+    {
+      "id": "water",
+      "name": "Water",
+      "attribute": "control"
+    },
+    {
+      "id": "earth",
+      "name": "Earth",
+      "attribute": "endurance"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "fire_foundation",
+      "name": "Power Foundation",
+      "schools": [
+        "fire"
+      ],
+      "hybrid": false,
+      "kind": "foundation",
+      "status": "existing",
+      "icon": "attribute",
+      "activeSlot": false,
+      "ranks": 5,
+      "costs": [
+        1,
+        1,
+        2,
+        2,
+        3
+      ],
+      "totalCost": 9,
+      "prerequisiteIds": [],
+      "requiresByRank": [
+        {
+          "level": 1,
+          "ownAttributes": {},
+          "nodes": []
+        },
+        {
+          "level": 4,
+          "ownAttributes": {},
+          "nodes": []
+        },
+        {
+          "level": 8,
+          "ownAttributes": {},
+          "nodes": []
+        },
+        {
+          "level": 15,
+          "ownAttributes": {},
+          "nodes": []
+        },
+        {
+          "level": 25,
+          "ownAttributes": {},
+          "nodes": []
+        }
+      ],
+      "description": "+1 power on court per rank.",
+      "effect": "The existing Power skill rank: harder shots and faster smashes."
+    },
+    {
+      "id": "fire_clean_transfer",
+      "name": "Clean Transfer",
+      "schools": [
+        "fire"
+      ],
+      "hybrid": false,
+      "kind": "passive",
+      "status": "test",
+      "icon": "accuracy",
+      "activeSlot": false,
+      "ranks": 3,
+      "costs": [
+        1,
+        2,
+        3
+      ],
+      "totalCost": 6,
+      "prerequisiteIds": [
+        "fire_foundation"
+      ],
+      "requiresByRank": [
+        {
+          "level": 6,
+          "ownAttributes": {
+            "power": 5
+          },
+          "nodes": [
+            {
+              "id": "fire_foundation",
+              "rank": 1
+            }
+          ]
+        },
+        {
+          "level": 16,
+          "ownAttributes": {
+            "power": 10
+          },
+          "nodes": [
+            {
+              "id": "fire_foundation",
+              "rank": 3
+            }
+          ]
+        },
+        {
+          "level": 30,
+          "ownAttributes": {
+            "power": 15
+          },
+          "nodes": [
+            {
+              "id": "fire_foundation",
+              "rank": 4
+            }
+          ]
+        }
+      ],
+      "description": "Prepared smashes miss less.",
+      "effect": "Prepared smash, not fully stretched: +1/2/3 shot skill and 7/13/20% less landing scatter."
+    },
+    {
+      "id": "fire_heavy_contact",
+      "name": "Heavy Contact",
+      "schools": [
+        "fire"
+      ],
+      "hybrid": false,
+      "kind": "passive",
+      "status": "test",
+      "icon": "pace",
+      "activeSlot": false,
+      "ranks": 3,
+      "costs": [
+        1,
+        2,
+        3
+      ],
+      "totalCost": 6,
+      "prerequisiteIds": [
+        "fire_foundation"
+      ],
+      "requiresByRank": [
+        {
+          "level": 6,
+          "ownAttributes": {
+            "power": 5
+          },
+          "nodes": [
+            {
+              "id": "fire_foundation",
+              "rank": 1
+            }
+          ]
+        },
+        {
+          "level": 16,
+          "ownAttributes": {
+            "power": 10
+          },
+          "nodes": [
+            {
+              "id": "fire_foundation",
+              "rank": 3
+            }
+          ]
+        },
+        {
+          "level": 30,
+          "ownAttributes": {
+            "power": 15
+          },
+          "nodes": [
+            {
+              "id": "fire_foundation",
+              "rank": 4
+            }
+          ]
+        }
+      ],
+      "description": "Comfortable bandejas and drives fly faster.",
+      "effect": "Comfortable bandeja, smash or drive: flight 5/10/15% flatter, so faster, where the net and the speed limit allow (most on the bandeja). Energy follows the real pace."
+    },
+    {
+      "id": "fire_flat_drive",
+      "name": "Flat Drive",
+      "schools": [
+        "fire"
+      ],
+      "hybrid": false,
+      "kind": "technique",
+      "status": "existing",
+      "icon": "technique",
+      "activeSlot": true,
+      "ranks": 3,
+      "costs": [
+        1,
+        2,
+        3
+      ],
+      "totalCost": 6,
+      "prerequisiteIds": [
+        "fire_foundation"
+      ],
+      "requiresByRank": [
+        {
+          "level": 5,
+          "ownAttributes": {
+            "power": 5
+          },
+          "nodes": [
+            {
+              "id": "fire_foundation",
+              "rank": 1
+            }
+          ]
+        },
+        {
+          "level": 20,
+          "ownAttributes": {
+            "power": 15
+          },
+          "nodes": [
+            {
+              "id": "fire_foundation",
+              "rank": 3
+            }
+          ]
+        },
+        {
+          "level": 45,
+          "ownAttributes": {
+            "power": 20
+          },
+          "nodes": [
+            {
+              "id": "fire_foundation",
+              "rank": 5
+            }
+          ]
+        }
+      ],
+      "description": "A low fast drive into open space.",
+      "effect": "The existing Flat Drive: a legal low fast ground stroke when a corner is open. Higher ranks accept harder balls."
+    },
+    {
+      "id": "fire_deep_pressure",
+      "name": "Deep Pressure",
+      "schools": [
+        "fire"
+      ],
+      "hybrid": false,
+      "kind": "variant",
+      "status": "test",
+      "icon": "pace",
+      "activeSlot": false,
+      "ranks": 1,
+      "costs": [
+        3
+      ],
+      "totalCost": 3,
+      "prerequisiteIds": [
+        "fire_flat_drive"
+      ],
+      "requiresByRank": [
+        {
+          "level": 30,
+          "ownAttributes": {
+            "power": 15
+          },
+          "nodes": [
+            {
+              "id": "fire_flat_drive",
+              "rank": 2
+            }
+          ]
+        }
+      ],
+      "exclusiveWith": "fire_efficient_drive",
+      "description": "More pressure for the same energy, harder to land.",
+      "effect": "The rivals read a landed Flat Drive 4 ticks later (9 to 13). Same flight and energy; -1.5 shot skill on it."
+    },
+    {
+      "id": "fire_efficient_drive",
+      "name": "Efficient Drive",
+      "schools": [
+        "fire"
+      ],
+      "hybrid": false,
+      "kind": "variant",
+      "status": "test",
+      "icon": "energy",
+      "activeSlot": false,
+      "ranks": 1,
+      "costs": [
+        3
+      ],
+      "totalCost": 3,
+      "prerequisiteIds": [
+        "fire_flat_drive"
+      ],
+      "requiresByRank": [
+        {
+          "level": 30,
+          "ownAttributes": {
+            "power": 15
+          },
+          "nodes": [
+            {
+              "id": "fire_flat_drive",
+              "rank": 2
+            }
+          ]
+        }
+      ],
+      "exclusiveWith": "fire_deep_pressure",
+      "description": "The same drive for less energy.",
+      "effect": "Flat Drive has the same flight and costs 30% less contact energy."
+    },
+    {
+      "id": "fire_vibora",
+      "name": "Vibora Whip",
+      "schools": [
+        "fire"
+      ],
+      "hybrid": false,
+      "kind": "capstone",
+      "status": "proposal",
+      "icon": "technique",
+      "activeSlot": true,
+      "ranks": 1,
+      "costs": [
+        3
+      ],
+      "totalCost": 3,
+      "prerequisiteIds": [
+        "fire_foundation",
+        "fire_flat_drive",
+        "fire_clean_transfer"
+      ],
+      "requiresByRank": [
+        {
+          "level": 60,
+          "ownAttributes": {
+            "power": 20
+          },
+          "nodes": [
+            {
+              "id": "fire_foundation",
+              "rank": 5
+            },
+            {
+              "id": "fire_flat_drive",
+              "rank": 3
+            },
+            {
+              "id": "fire_clean_transfer",
+              "rank": 2
+            }
+          ]
+        }
+      ],
+      "description": "A sliced overhead that stays low off the glass.",
+      "effect": "Not built: needs spin and bounce height in the ball model."
+    },
+    {
+      "id": "air_foundation",
+      "name": "Agility Foundation",
+      "schools": [
+        "air"
+      ],
+      "hybrid": false,
+      "kind": "foundation",
+      "status": "existing",
+      "icon": "attribute",
+      "activeSlot": false,
+      "ranks": 5,
+      "costs": [
+        1,
+        1,
+        2,
+        2,
+        3
+      ],
+      "totalCost": 9,
+      "prerequisiteIds": [],
+      "requiresByRank": [
+        {
+          "level": 1,
+          "ownAttributes": {},
+          "nodes": []
+        },
+        {
+          "level": 4,
+          "ownAttributes": {},
+          "nodes": []
+        },
+        {
+          "level": 8,
+          "ownAttributes": {},
+          "nodes": []
+        },
+        {
+          "level": 15,
+          "ownAttributes": {},
+          "nodes": []
+        },
+        {
+          "level": 25,
+          "ownAttributes": {},
+          "nodes": []
+        }
+      ],
+      "description": "+1 agility on court per rank.",
+      "effect": "The existing Agility skill rank: faster movement and longer reach."
+    },
+    {
+      "id": "air_split_step",
+      "name": "Early Split-Step",
+      "schools": [
+        "air"
+      ],
+      "hybrid": false,
+      "kind": "passive",
+      "status": "proposal",
+      "icon": "movement",
+      "activeSlot": false,
+      "ranks": 3,
+      "costs": [
+        1,
+        2,
+        3
+      ],
+      "totalCost": 6,
+      "prerequisiteIds": [
+        "air_foundation"
+      ],
+      "requiresByRank": [
+        {
+          "level": 6,
+          "ownAttributes": {
+            "agility": 5
+          },
+          "nodes": [
+            {
+              "id": "air_foundation",
+              "rank": 1
+            }
+          ]
+        },
+        {
+          "level": 16,
+          "ownAttributes": {
+            "agility": 10
+          },
+          "nodes": [
+            {
+              "id": "air_foundation",
+              "rank": 3
+            }
+          ]
+        },
+        {
+          "level": 30,
+          "ownAttributes": {
+            "agility": 15
+          },
+          "nodes": [
+            {
+              "id": "air_foundation",
+              "rank": 4
+            }
+          ]
+        }
+      ],
+      "description": "Quicker first step after the rivals strike.",
+      "effect": "Not built: first lateral acceleration only, no teleport."
+    },
+    {
+      "id": "air_quick_recovery",
+      "name": "Quick Recovery",
+      "schools": [
+        "air"
+      ],
+      "hybrid": false,
+      "kind": "passive",
+      "status": "test",
+      "icon": "movement",
+      "activeSlot": false,
+      "ranks": 3,
+      "costs": [
+        1,
+        2,
+        3
+      ],
+      "totalCost": 6,
+      "prerequisiteIds": [
+        "air_foundation"
+      ],
+      "requiresByRank": [
+        {
+          "level": 6,
+          "ownAttributes": {
+            "agility": 5
+          },
+          "nodes": [
+            {
+              "id": "air_foundation",
+              "rank": 1
+            }
+          ]
+        },
+        {
+          "level": 16,
+          "ownAttributes": {
+            "agility": 10
+          },
+          "nodes": [
+            {
+              "id": "air_foundation",
+              "rank": 3
+            }
+          ]
+        },
+        {
+          "level": 30,
+          "ownAttributes": {
+            "agility": 15
+          },
+          "nodes": [
+            {
+              "id": "air_foundation",
+              "rank": 4
+            }
+          ]
+        }
+      ],
+      "description": "Back on your feet sooner after front-court shots.",
+      "effect": "After a volley or bandeja the stroke recovery is 3/5/7 ticks shorter."
+    },
+    {
+      "id": "air_net_rush",
+      "name": "Net Rush",
+      "schools": [
+        "air"
+      ],
+      "hybrid": false,
+      "kind": "technique",
+      "status": "existing",
+      "icon": "technique",
+      "activeSlot": true,
+      "ranks": 3,
+      "costs": [
+        1,
+        2,
+        3
+      ],
+      "totalCost": 6,
+      "prerequisiteIds": [
+        "air_foundation"
+      ],
+      "requiresByRank": [
+        {
+          "level": 5,
+          "ownAttributes": {
+            "agility": 5
+          },
+          "nodes": [
+            {
+              "id": "air_foundation",
+              "rank": 1
+            }
+          ]
+        },
+        {
+          "level": 20,
+          "ownAttributes": {
+            "agility": 15
+          },
+          "nodes": [
+            {
+              "id": "air_foundation",
+              "rank": 3
+            }
+          ]
+        },
+        {
+          "level": 45,
+          "ownAttributes": {
+            "agility": 20
+          },
+          "nodes": [
+            {
+              "id": "air_foundation",
+              "rank": 5
+            }
+          ]
+        }
+      ],
+      "description": "Drive deep and take the net.",
+      "effect": "The existing Net Rush: a deep attacking ball when the rivals are back, then the team follows it in."
+    },
+    {
+      "id": "air_first_step",
+      "name": "First Step",
+      "schools": [
+        "air"
+      ],
+      "hybrid": false,
+      "kind": "variant",
+      "status": "test",
+      "icon": "movement",
+      "activeSlot": false,
+      "ranks": 1,
+      "costs": [
+        3
+      ],
+      "totalCost": 3,
+      "prerequisiteIds": [
+        "air_net_rush"
+      ],
+      "requiresByRank": [
+        {
+          "level": 30,
+          "ownAttributes": {
+            "agility": 15
+          },
+          "nodes": [
+            {
+              "id": "air_net_rush",
+              "rank": 2
+            }
+          ]
+        }
+      ],
+      "exclusiveWith": "air_light_feet",
+      "description": "Net Rush from balls further away.",
+      "effect": "Net Rush accepts a ball stretched 10% further."
+    },
+    {
+      "id": "air_light_feet",
+      "name": "Light Feet",
+      "schools": [
+        "air"
+      ],
+      "hybrid": false,
+      "kind": "variant",
+      "status": "test",
+      "icon": "energy",
+      "activeSlot": false,
+      "ranks": 1,
+      "costs": [
+        3
+      ],
+      "totalCost": 3,
+      "prerequisiteIds": [
+        "air_net_rush"
+      ],
+      "requiresByRank": [
+        {
+          "level": 30,
+          "ownAttributes": {
+            "agility": 15
+          },
+          "nodes": [
+            {
+              "id": "air_net_rush",
+              "rank": 2
+            }
+          ]
+        }
+      ],
+      "exclusiveWith": "air_first_step",
+      "description": "Net Rush for less energy.",
+      "effect": "Net Rush has the same flight and costs 30% less contact energy."
+    },
+    {
+      "id": "air_net_poach",
+      "name": "Net Poach Timing",
+      "schools": [
+        "air"
+      ],
+      "hybrid": false,
+      "kind": "capstone",
+      "status": "proposal",
+      "icon": "movement",
+      "activeSlot": false,
+      "ranks": 1,
+      "costs": [
+        3
+      ],
+      "totalCost": 3,
+      "prerequisiteIds": [
+        "air_foundation",
+        "air_net_rush",
+        "air_quick_recovery"
+      ],
+      "requiresByRank": [
+        {
+          "level": 60,
+          "ownAttributes": {
+            "agility": 20
+          },
+          "nodes": [
+            {
+              "id": "air_foundation",
+              "rank": 5
+            },
+            {
+              "id": "air_net_rush",
+              "rank": 3
+            },
+            {
+              "id": "air_quick_recovery",
+              "rank": 2
+            }
+          ]
+        }
+      ],
+      "description": "Recover faster after a clean interception.",
+      "effect": "Not built: recovery after your own legal interception, never taking the partner's ball."
+    },
+    {
+      "id": "water_foundation",
+      "name": "Control Foundation",
+      "schools": [
+        "water"
+      ],
+      "hybrid": false,
+      "kind": "foundation",
+      "status": "existing",
+      "icon": "attribute",
+      "activeSlot": false,
+      "ranks": 5,
+      "costs": [
+        1,
+        1,
+        2,
+        2,
+        3
+      ],
+      "totalCost": 9,
+      "prerequisiteIds": [],
+      "requiresByRank": [
+        {
+          "level": 1,
+          "ownAttributes": {},
+          "nodes": []
+        },
+        {
+          "level": 4,
+          "ownAttributes": {},
+          "nodes": []
+        },
+        {
+          "level": 8,
+          "ownAttributes": {},
+          "nodes": []
+        },
+        {
+          "level": 15,
+          "ownAttributes": {},
+          "nodes": []
+        },
+        {
+          "level": 25,
+          "ownAttributes": {},
+          "nodes": []
+        }
+      ],
+      "description": "+1 control on court per rank.",
+      "effect": "The existing Control skill rank: less scatter on every shot."
+    },
+    {
+      "id": "water_line_discipline",
+      "name": "Line Discipline",
+      "schools": [
+        "water"
+      ],
+      "hybrid": false,
+      "kind": "passive",
+      "status": "test",
+      "icon": "accuracy",
+      "activeSlot": false,
+      "ranks": 3,
+      "costs": [
+        1,
+        2,
+        3
+      ],
+      "totalCost": 6,
+      "prerequisiteIds": [
+        "water_foundation"
+      ],
+      "requiresByRank": [
+        {
+          "level": 6,
+          "ownAttributes": {
+            "control": 5
+          },
+          "nodes": [
+            {
+              "id": "water_foundation",
+              "rank": 1
+            }
+          ]
+        },
+        {
+          "level": 16,
+          "ownAttributes": {
+            "control": 10
+          },
+          "nodes": [
+            {
+              "id": "water_foundation",
+              "rank": 3
+            }
+          ]
+        },
+        {
+          "level": 30,
+          "ownAttributes": {
+            "control": 15
+          },
+          "nodes": [
+            {
+              "id": "water_foundation",
+              "rank": 4
+            }
+          ]
+        }
+      ],
+      "description": "Cross-court shots stay where you aim them.",
+      "effect": "Cross-court shots to the side: 7/13/20% less landing scatter. Your aim is never moved."
+    },
+    {
+      "id": "water_calm_hands",
+      "name": "Calm Hands",
+      "schools": [
+        "water"
+      ],
+      "hybrid": false,
+      "kind": "passive",
+      "status": "test",
+      "icon": "accuracy",
+      "activeSlot": false,
+      "ranks": 3,
+      "costs": [
+        1,
+        2,
+        3
+      ],
+      "totalCost": 6,
+      "prerequisiteIds": [
+        "water_foundation"
+      ],
+      "requiresByRank": [
+        {
+          "level": 6,
+          "ownAttributes": {
+            "control": 5
+          },
+          "nodes": [
+            {
+              "id": "water_foundation",
+              "rank": 1
+            }
+          ]
+        },
+        {
+          "level": 16,
+          "ownAttributes": {
+            "control": 10
+          },
+          "nodes": [
+            {
+              "id": "water_foundation",
+              "rank": 3
+            }
+          ]
+        },
+        {
+          "level": 30,
+          "ownAttributes": {
+            "control": 15
+          },
+          "nodes": [
+            {
+              "id": "water_foundation",
+              "rank": 4
+            }
+          ]
+        }
+      ],
+      "description": "Volleys and bandejas miss less.",
+      "effect": "Volley or bandeja, not fully stretched: +1/2/3 shot skill and 7/13/20% less landing scatter."
+    },
+    {
+      "id": "water_soft_angle",
+      "name": "Soft Angle",
+      "schools": [
+        "water"
+      ],
+      "hybrid": false,
+      "kind": "technique",
+      "status": "existing",
+      "icon": "technique",
+      "activeSlot": true,
+      "ranks": 3,
+      "costs": [
+        1,
+        2,
+        3
+      ],
+      "totalCost": 6,
+      "prerequisiteIds": [
+        "water_foundation"
+      ],
+      "requiresByRank": [
+        {
+          "level": 5,
+          "ownAttributes": {
+            "control": 5
+          },
+          "nodes": [
+            {
+              "id": "water_foundation",
+              "rank": 1
+            }
+          ]
+        },
+        {
+          "level": 20,
+          "ownAttributes": {
+            "control": 15
+          },
+          "nodes": [
+            {
+              "id": "water_foundation",
+              "rank": 3
+            }
+          ]
+        },
+        {
+          "level": 45,
+          "ownAttributes": {
+            "control": 20
+          },
+          "nodes": [
+            {
+              "id": "water_foundation",
+              "rank": 5
+            }
+          ]
+        }
+      ],
+      "description": "A short, low volley wide of the rivals.",
+      "effect": "The existing Soft Angle: a short cross volley when it makes the reply harder."
+    },
+    {
+      "id": "water_fine_touch",
+      "name": "Fine Touch",
+      "schools": [
+        "water"
+      ],
+      "hybrid": false,
+      "kind": "variant",
+      "status": "test",
+      "icon": "accuracy",
+      "activeSlot": false,
+      "ranks": 1,
+      "costs": [
+        3
+      ],
+      "totalCost": 3,
+      "prerequisiteIds": [
+        "water_soft_angle"
+      ],
+      "requiresByRank": [
+        {
+          "level": 30,
+          "ownAttributes": {
+            "control": 15
+          },
+          "nodes": [
+            {
+              "id": "water_soft_angle",
+              "rank": 2
+            }
+          ]
+        }
+      ],
+      "exclusiveWith": "water_easy_touch",
+      "description": "A surer Soft Angle.",
+      "effect": "Soft Angle: +2 shot skill and 20% less landing scatter. Same energy."
+    },
+    {
+      "id": "water_easy_touch",
+      "name": "Easy Touch",
+      "schools": [
+        "water"
+      ],
+      "hybrid": false,
+      "kind": "variant",
+      "status": "test",
+      "icon": "energy",
+      "activeSlot": false,
+      "ranks": 1,
+      "costs": [
+        3
+      ],
+      "totalCost": 3,
+      "prerequisiteIds": [
+        "water_soft_angle"
+      ],
+      "requiresByRank": [
+        {
+          "level": 30,
+          "ownAttributes": {
+            "control": 15
+          },
+          "nodes": [
+            {
+              "id": "water_soft_angle",
+              "rank": 2
+            }
+          ]
+        }
+      ],
+      "exclusiveWith": "water_fine_touch",
+      "description": "The same Soft Angle for less energy.",
+      "effect": "Soft Angle costs 30% less contact energy."
+    },
+    {
+      "id": "water_chiquita",
+      "name": "Chiquita Dip",
+      "schools": [
+        "water"
+      ],
+      "hybrid": false,
+      "kind": "capstone",
+      "status": "proposal",
+      "icon": "technique",
+      "activeSlot": true,
+      "ranks": 1,
+      "costs": [
+        3
+      ],
+      "totalCost": 3,
+      "prerequisiteIds": [
+        "water_foundation",
+        "water_soft_angle",
+        "water_calm_hands"
+      ],
+      "requiresByRank": [
+        {
+          "level": 60,
+          "ownAttributes": {
+            "control": 20
+          },
+          "nodes": [
+            {
+              "id": "water_foundation",
+              "rank": 5
+            },
+            {
+              "id": "water_soft_angle",
+              "rank": 3
+            },
+            {
+              "id": "water_calm_hands",
+              "rank": 2
+            }
+          ]
+        }
+      ],
+      "description": "A soft ball dipping at their feet.",
+      "effect": "Not built: needs its own flight and a rival step-in answer."
+    },
+    {
+      "id": "earth_foundation",
+      "name": "Endurance Foundation",
+      "schools": [
+        "earth"
+      ],
+      "hybrid": false,
+      "kind": "foundation",
+      "status": "existing",
+      "icon": "attribute",
+      "activeSlot": false,
+      "ranks": 5,
+      "costs": [
+        1,
+        1,
+        2,
+        2,
+        3
+      ],
+      "totalCost": 9,
+      "prerequisiteIds": [],
+      "requiresByRank": [
+        {
+          "level": 1,
+          "ownAttributes": {},
+          "nodes": []
+        },
+        {
+          "level": 4,
+          "ownAttributes": {},
+          "nodes": []
+        },
+        {
+          "level": 8,
+          "ownAttributes": {},
+          "nodes": []
+        },
+        {
+          "level": 15,
+          "ownAttributes": {},
+          "nodes": []
+        },
+        {
+          "level": 25,
+          "ownAttributes": {},
+          "nodes": []
+        }
+      ],
+      "description": "+1 endurance on court per rank.",
+      "effect": "The existing Endurance rank: every cost of energy is smaller."
+    },
+    {
+      "id": "earth_grounded_stance",
+      "name": "Grounded Stance",
+      "schools": [
+        "earth"
+      ],
+      "hybrid": false,
+      "kind": "passive",
+      "status": "test",
+      "icon": "defence",
+      "activeSlot": false,
+      "ranks": 3,
+      "costs": [
+        1,
+        2,
+        3
+      ],
+      "totalCost": 6,
+      "prerequisiteIds": [
+        "earth_foundation"
+      ],
+      "requiresByRank": [
+        {
+          "level": 6,
+          "ownAttributes": {
+            "endurance": 5
+          },
+          "nodes": [
+            {
+              "id": "earth_foundation",
+              "rank": 1
+            }
+          ]
+        },
+        {
+          "level": 16,
+          "ownAttributes": {
+            "endurance": 10
+          },
+          "nodes": [
+            {
+              "id": "earth_foundation",
+              "rank": 3
+            }
+          ]
+        },
+        {
+          "level": 30,
+          "ownAttributes": {
+            "endurance": 15
+          },
+          "nodes": [
+            {
+              "id": "earth_foundation",
+              "rank": 4
+            }
+          ]
+        }
+      ],
+      "description": "Tired and stretched, still steady.",
+      "effect": "Stretched return with less than 75% energy: +1/2/3 shot skill and 7/13/20% less landing scatter."
+    },
+    {
+      "id": "earth_rally_reserve",
+      "name": "Rally Reserve",
+      "schools": [
+        "earth"
+      ],
+      "hybrid": false,
+      "kind": "passive",
+      "status": "test",
+      "icon": "energy",
+      "activeSlot": false,
+      "ranks": 3,
+      "costs": [
+        1,
+        2,
+        3
+      ],
+      "totalCost": 6,
+      "prerequisiteIds": [
+        "earth_foundation"
+      ],
+      "requiresByRank": [
+        {
+          "level": 6,
+          "ownAttributes": {
+            "endurance": 5
+          },
+          "nodes": [
+            {
+              "id": "earth_foundation",
+              "rank": 1
+            }
+          ]
+        },
+        {
+          "level": 16,
+          "ownAttributes": {
+            "endurance": 10
+          },
+          "nodes": [
+            {
+              "id": "earth_foundation",
+              "rank": 3
+            }
+          ]
+        },
+        {
+          "level": 30,
+          "ownAttributes": {
+            "endurance": 15
+          },
+          "nodes": [
+            {
+              "id": "earth_foundation",
+              "rank": 4
+            }
+          ]
+        }
+      ],
+      "description": "Long rallies drain less.",
+      "effect": "Below 70% energy, running costs 8/14/20% less."
+    },
+    {
+      "id": "earth_reset_lob",
+      "name": "High Reset Lob",
+      "schools": [
+        "earth"
+      ],
+      "hybrid": false,
+      "kind": "technique",
+      "status": "existing",
+      "icon": "technique",
+      "activeSlot": true,
+      "ranks": 3,
+      "costs": [
+        1,
+        2,
+        3
+      ],
+      "totalCost": 6,
+      "prerequisiteIds": [
+        "earth_foundation"
+      ],
+      "requiresByRank": [
+        {
+          "level": 5,
+          "ownAttributes": {
+            "endurance": 5
+          },
+          "nodes": [
+            {
+              "id": "earth_foundation",
+              "rank": 1
+            }
+          ]
+        },
+        {
+          "level": 20,
+          "ownAttributes": {
+            "endurance": 15
+          },
+          "nodes": [
+            {
+              "id": "earth_foundation",
+              "rank": 3
+            }
+          ]
+        },
+        {
+          "level": 45,
+          "ownAttributes": {
+            "endurance": 20
+          },
+          "nodes": [
+            {
+              "id": "earth_foundation",
+              "rank": 5
+            }
+          ]
+        }
+      ],
+      "description": "A high safe lob that buys time.",
+      "effect": "The existing Reset Lob: a stretched back-court groundstroke becomes a high lob that lands closer to the aim."
+    },
+    {
+      "id": "earth_deep_reset",
+      "name": "Deep Reset",
+      "schools": [
+        "earth"
+      ],
+      "hybrid": false,
+      "kind": "variant",
+      "status": "test",
+      "icon": "defence",
+      "activeSlot": false,
+      "ranks": 1,
+      "costs": [
+        3
+      ],
+      "totalCost": 3,
+      "prerequisiteIds": [
+        "earth_reset_lob"
+      ],
+      "requiresByRank": [
+        {
+          "level": 30,
+          "ownAttributes": {
+            "endurance": 15
+          },
+          "nodes": [
+            {
+              "id": "earth_reset_lob",
+              "rank": 2
+            }
+          ]
+        }
+      ],
+      "exclusiveWith": "earth_economy_lob",
+      "description": "A higher reset that is harder to cut off.",
+      "effect": "Reset Lob flies 0.7% longer, so a little higher, to the same target."
+    },
+    {
+      "id": "earth_economy_lob",
+      "name": "Economy Lob",
+      "schools": [
+        "earth"
+      ],
+      "hybrid": false,
+      "kind": "variant",
+      "status": "test",
+      "icon": "energy",
+      "activeSlot": false,
+      "ranks": 1,
+      "costs": [
+        3
+      ],
+      "totalCost": 3,
+      "prerequisiteIds": [
+        "earth_reset_lob"
+      ],
+      "requiresByRank": [
+        {
+          "level": 30,
+          "ownAttributes": {
+            "endurance": 15
+          },
+          "nodes": [
+            {
+              "id": "earth_reset_lob",
+              "rank": 2
+            }
+          ]
+        }
+      ],
+      "exclusiveWith": "earth_deep_reset",
+      "description": "The same lob for less energy.",
+      "effect": "Reset Lob costs 30% less contact energy."
+    },
+    {
+      "id": "earth_iron_rhythm",
+      "name": "Iron Rhythm",
+      "schools": [
+        "earth"
+      ],
+      "hybrid": false,
+      "kind": "capstone",
+      "status": "proposal",
+      "icon": "movement",
+      "activeSlot": false,
+      "ranks": 1,
+      "costs": [
+        3
+      ],
+      "totalCost": 3,
+      "prerequisiteIds": [
+        "earth_foundation",
+        "earth_reset_lob",
+        "earth_grounded_stance"
+      ],
+      "requiresByRank": [
+        {
+          "level": 60,
+          "ownAttributes": {
+            "endurance": 20
+          },
+          "nodes": [
+            {
+              "id": "earth_foundation",
+              "rank": 5
+            },
+            {
+              "id": "earth_reset_lob",
+              "rank": 3
+            },
+            {
+              "id": "earth_grounded_stance",
+              "rank": 2
+            }
+          ]
+        }
+      ],
+      "description": "Steady late in the longest rallies.",
+      "effect": "Not built: steadier ordinary return after a long exchange, never stacked with Grounded Stance."
+    },
+    {
+      "id": "hybrid_overhead_finish",
+      "name": "Overhead Finish",
+      "schools": [
+        "fire",
+        "air"
+      ],
+      "hybrid": true,
+      "kind": "hybrid",
+      "status": "existing",
+      "icon": "technique",
+      "activeSlot": true,
+      "ranks": 3,
+      "costs": [
+        1,
+        2,
+        3
+      ],
+      "totalCost": 6,
+      "prerequisiteIds": [
+        "fire_foundation",
+        "air_foundation",
+        "fire_flat_drive",
+        "air_net_rush"
+      ],
+      "requiresByRank": [
+        {
+          "level": 12,
+          "ownAttributes": {
+            "power": 5,
+            "agility": 5
+          },
+          "nodes": [
+            {
+              "id": "fire_foundation",
+              "rank": 2
+            },
+            {
+              "id": "air_foundation",
+              "rank": 2
+            },
+            {
+              "id": "fire_flat_drive",
+              "rank": 1
+            },
+            {
+              "id": "air_net_rush",
+              "rank": 1
+            }
+          ]
+        },
+        {
+          "level": 30,
+          "ownAttributes": {
+            "power": 10,
+            "agility": 10
+          },
+          "nodes": [
+            {
+              "id": "fire_foundation",
+              "rank": 3
+            },
+            {
+              "id": "air_foundation",
+              "rank": 3
+            }
+          ]
+        },
+        {
+          "level": 55,
+          "ownAttributes": {
+            "power": 15,
+            "agility": 15
+          },
+          "nodes": [
+            {
+              "id": "fire_foundation",
+              "rank": 5
+            },
+            {
+              "id": "air_foundation",
+              "rank": 5
+            }
+          ]
+        }
+      ],
+      "description": "Turn a set-up high ball into a smash.",
+      "effect": "The existing Overhead Finish: a comfortable bandeja becomes an attacking smash."
+    },
+    {
+      "id": "hybrid_court_wall",
+      "name": "Glass Counter",
+      "schools": [
+        "air",
+        "earth"
+      ],
+      "hybrid": true,
+      "kind": "hybrid",
+      "status": "existing",
+      "icon": "technique",
+      "activeSlot": true,
+      "ranks": 3,
+      "costs": [
+        1,
+        2,
+        3
+      ],
+      "totalCost": 6,
+      "prerequisiteIds": [
+        "air_foundation",
+        "earth_foundation",
+        "air_quick_recovery",
+        "earth_grounded_stance"
+      ],
+      "requiresByRank": [
+        {
+          "level": 12,
+          "ownAttributes": {
+            "agility": 5,
+            "endurance": 5
+          },
+          "nodes": [
+            {
+              "id": "air_foundation",
+              "rank": 2
+            },
+            {
+              "id": "earth_foundation",
+              "rank": 2
+            },
+            {
+              "id": "air_quick_recovery",
+              "rank": 1
+            },
+            {
+              "id": "earth_grounded_stance",
+              "rank": 1
+            }
+          ]
+        },
+        {
+          "level": 30,
+          "ownAttributes": {
+            "agility": 10,
+            "endurance": 10
+          },
+          "nodes": [
+            {
+              "id": "air_foundation",
+              "rank": 3
+            },
+            {
+              "id": "earth_foundation",
+              "rank": 3
+            }
+          ]
+        },
+        {
+          "level": 55,
+          "ownAttributes": {
+            "agility": 15,
+            "endurance": 15
+          },
+          "nodes": [
+            {
+              "id": "air_foundation",
+              "rank": 5
+            },
+            {
+              "id": "earth_foundation",
+              "rank": 5
+            }
+          ]
+        }
+      ],
+      "description": "Attack straight off your own back glass.",
+      "effect": "The existing Glass Counter: a driven counter instead of the high glass return."
+    },
+    {
+      "id": "hybrid_patient_bandeja",
+      "name": "Patient Bandeja",
+      "schools": [
+        "earth",
+        "water"
+      ],
+      "hybrid": true,
+      "kind": "hybrid",
+      "status": "existing",
+      "icon": "technique",
+      "activeSlot": true,
+      "ranks": 3,
+      "costs": [
+        1,
+        2,
+        3
+      ],
+      "totalCost": 6,
+      "prerequisiteIds": [
+        "earth_foundation",
+        "water_foundation",
+        "earth_reset_lob",
+        "water_soft_angle"
+      ],
+      "requiresByRank": [
+        {
+          "level": 12,
+          "ownAttributes": {
+            "endurance": 5,
+            "control": 5
+          },
+          "nodes": [
+            {
+              "id": "earth_foundation",
+              "rank": 2
+            },
+            {
+              "id": "water_foundation",
+              "rank": 2
+            },
+            {
+              "id": "earth_reset_lob",
+              "rank": 1
+            },
+            {
+              "id": "water_soft_angle",
+              "rank": 1
+            }
+          ]
+        },
+        {
+          "level": 30,
+          "ownAttributes": {
+            "endurance": 10,
+            "control": 10
+          },
+          "nodes": [
+            {
+              "id": "earth_foundation",
+              "rank": 3
+            },
+            {
+              "id": "water_foundation",
+              "rank": 3
+            }
+          ]
+        },
+        {
+          "level": 55,
+          "ownAttributes": {
+            "endurance": 15,
+            "control": 15
+          },
+          "nodes": [
+            {
+              "id": "earth_foundation",
+              "rank": 5
+            },
+            {
+              "id": "water_foundation",
+              "rank": 5
+            }
+          ]
+        }
+      ],
+      "description": "A safer bandeja when you are stretched.",
+      "effect": "The existing Patient Bandeja: a stretched bandeja lands closer to the aim."
+    },
+    {
+      "id": "hybrid_heavy_angle",
+      "name": "Heavy Angle",
+      "schools": [
+        "water",
+        "fire"
+      ],
+      "hybrid": true,
+      "kind": "hybrid",
+      "status": "proposal",
+      "icon": "technique",
+      "activeSlot": true,
+      "ranks": 3,
+      "costs": [
+        1,
+        2,
+        3
+      ],
+      "totalCost": 6,
+      "prerequisiteIds": [
+        "water_foundation",
+        "fire_foundation",
+        "fire_flat_drive",
+        "water_soft_angle"
+      ],
+      "requiresByRank": [
+        {
+          "level": 12,
+          "ownAttributes": {
+            "control": 5,
+            "power": 5
+          },
+          "nodes": [
+            {
+              "id": "water_foundation",
+              "rank": 2
+            },
+            {
+              "id": "fire_foundation",
+              "rank": 2
+            },
+            {
+              "id": "fire_flat_drive",
+              "rank": 1
+            },
+            {
+              "id": "water_soft_angle",
+              "rank": 1
+            }
+          ]
+        },
+        {
+          "level": 30,
+          "ownAttributes": {
+            "control": 10,
+            "power": 10
+          },
+          "nodes": [
+            {
+              "id": "water_foundation",
+              "rank": 3
+            },
+            {
+              "id": "fire_foundation",
+              "rank": 3
+            }
+          ]
+        },
+        {
+          "level": 55,
+          "ownAttributes": {
+            "control": 15,
+            "power": 15
+          },
+          "nodes": [
+            {
+              "id": "water_foundation",
+              "rank": 5
+            },
+            {
+              "id": "fire_foundation",
+              "rank": 5
+            }
+          ]
+        }
+      ],
+      "description": "A fast diagonal that drags them off court.",
+      "effect": "Not built: needs a new shot offer with a narrower safe window."
+    },
+    {
+      "id": "hybrid_sustained_attack",
+      "name": "Sustained Attack",
+      "schools": [
+        "fire",
+        "earth"
+      ],
+      "hybrid": true,
+      "kind": "hybrid",
+      "status": "test",
+      "icon": "pace",
+      "activeSlot": false,
+      "ranks": 3,
+      "costs": [
+        1,
+        2,
+        3
+      ],
+      "totalCost": 6,
+      "prerequisiteIds": [
+        "fire_foundation",
+        "earth_foundation",
+        "fire_clean_transfer",
+        "earth_rally_reserve"
+      ],
+      "requiresByRank": [
+        {
+          "level": 12,
+          "ownAttributes": {
+            "power": 5,
+            "endurance": 5
+          },
+          "nodes": [
+            {
+              "id": "fire_foundation",
+              "rank": 2
+            },
+            {
+              "id": "earth_foundation",
+              "rank": 2
+            },
+            {
+              "id": "fire_clean_transfer",
+              "rank": 1
+            },
+            {
+              "id": "earth_rally_reserve",
+              "rank": 1
+            }
+          ]
+        },
+        {
+          "level": 30,
+          "ownAttributes": {
+            "power": 10,
+            "endurance": 10
+          },
+          "nodes": [
+            {
+              "id": "fire_foundation",
+              "rank": 3
+            },
+            {
+              "id": "earth_foundation",
+              "rank": 3
+            }
+          ]
+        },
+        {
+          "level": 55,
+          "ownAttributes": {
+            "power": 15,
+            "endurance": 15
+          },
+          "nodes": [
+            {
+              "id": "fire_foundation",
+              "rank": 5
+            },
+            {
+              "id": "earth_foundation",
+              "rank": 5
+            }
+          ]
+        }
+      ],
+      "description": "Keep your pace when you are tired.",
+      "effect": "Below 70% energy, bandejas and drives fly 4/8/12% flatter, so faster, for the same energy."
+    },
+    {
+      "id": "hybrid_moving_placement",
+      "name": "Moving Placement",
+      "schools": [
+        "air",
+        "water"
+      ],
+      "hybrid": true,
+      "kind": "hybrid",
+      "status": "test",
+      "icon": "accuracy",
+      "activeSlot": false,
+      "ranks": 3,
+      "costs": [
+        1,
+        2,
+        3
+      ],
+      "totalCost": 6,
+      "prerequisiteIds": [
+        "air_foundation",
+        "water_foundation",
+        "air_quick_recovery",
+        "water_line_discipline"
+      ],
+      "requiresByRank": [
+        {
+          "level": 12,
+          "ownAttributes": {
+            "agility": 5,
+            "control": 5
+          },
+          "nodes": [
+            {
+              "id": "air_foundation",
+              "rank": 2
+            },
+            {
+              "id": "water_foundation",
+              "rank": 2
+            },
+            {
+              "id": "air_quick_recovery",
+              "rank": 1
+            },
+            {
+              "id": "water_line_discipline",
+              "rank": 1
+            }
+          ]
+        },
+        {
+          "level": 30,
+          "ownAttributes": {
+            "agility": 10,
+            "control": 10
+          },
+          "nodes": [
+            {
+              "id": "air_foundation",
+              "rank": 3
+            },
+            {
+              "id": "water_foundation",
+              "rank": 3
+            }
+          ]
+        },
+        {
+          "level": 55,
+          "ownAttributes": {
+            "agility": 15,
+            "control": 15
+          },
+          "nodes": [
+            {
+              "id": "air_foundation",
+              "rank": 5
+            },
+            {
+              "id": "water_foundation",
+              "rank": 5
+            }
+          ]
+        }
+      ],
+      "description": "Hit on the move without spraying it.",
+      "effect": "Volley or bandeja while moving: 7/13/20% less landing scatter. Your aim is never moved."
+    }
+  ]
+}

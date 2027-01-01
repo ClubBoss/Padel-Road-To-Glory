@@ -6,8 +6,21 @@ import { rarityPoolModel, type PoolRarity, type RarityPoolId } from '../bplus/ra
  * fallback for every model whose original art has not been accepted. */
 export const RARITY_ART_ROOT='/assets/career-art/rarity-gear/';
 export const ACCEPTED_RARITY_ART: Readonly<Partial<Record<RarityPoolId,string>>> = Object.freeze({
+  'r:racket:common:drive':'common/racket-drive.webp',
+  'r:racket:common:precision':'common/racket-precision.webp',
+  'r:racket:common:allround':'common/racket-allround.webp',
+  'r:racket:rare:drive':'rare/racket-drive.webp',
+  'r:racket:rare:precision':'rare/racket-precision.webp',
+  'r:racket:rare:allround':'rare/racket-allround.webp',
+  'r:racket:epic:drive':'epic/racket-drive.webp',
+  'r:racket:epic:precision':'epic/racket-precision.webp',
+  'r:racket:epic:allround':'epic/racket-allround.webp',
+  'r:racket:mythic:drive':'mythic/racket-drive.webp',
+  'r:racket:mythic:precision':'mythic/racket-precision.webp',
+  'r:racket:mythic:allround':'mythic/racket-allround.webp',
   'r:jersey:legendary:focus':'legendary/jersey-focus.webp',
   'r:jersey:legendary:motion':'legendary/jersey-motion.webp',
+  'r:racket:legendary:allround':'legendary/racket-allround.webp',
   'r:racket:legendary:drive':'legendary/racket-drive.webp',
   'r:racket:legendary:precision':'legendary/racket-precision.webp',
   'r:shoes:legendary:sprint':'legendary/shoes-sprint.webp',
