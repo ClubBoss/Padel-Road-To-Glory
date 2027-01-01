@@ -21,7 +21,7 @@ import type { RpgState } from '../../lib/legacies/progression';
 import './rarityKitRoom.css';
 import './raritySurface.css';
 import { rarityItemArt } from './rarityItemArt';
-import { pizzaCatalogArtTestEntry } from './catalogArtTest';
+import { literalCatalogArtTestEntry } from './catalogArtTest';
 
 const ROMAN=['','I','II','III','IV','V'];
 const SLOTS: Record<ArchiveSlot,string>={racket:'Racket',shoes:'Shoes',jersey:'Jersey',shorts:'Shorts',overgrip:'Grip',wristband:'Band'};
@@ -36,7 +36,7 @@ const STAT_VISUAL = {
 } as const;
 const capital=(s:string)=>s[0]!.toUpperCase()+s.slice(1);
 const fmt=(n:number)=>Number(n.toFixed(2)).toString();
-const name=(id:ModelId)=>{const m=rarityPoolModel(id);const pizza=import.meta.env.DEV?pizzaCatalogArtTestEntry(id)?.displayName:undefined;if(pizza)return pizza;return m?capital(m.role)+' '+(m.slot==='overgrip'?'Overgrip':m.slot==='wristband'?(headwearTestActive()?'Headwear':'Wristband'):slotName(m.slot)):'Gear';};
+const name=(id:ModelId)=>{const m=rarityPoolModel(id);const pizza=import.meta.env.DEV?literalCatalogArtTestEntry(id)?.displayName:undefined;if(pizza)return pizza;return m?capital(m.role)+' '+(m.slot==='overgrip'?'Overgrip':m.slot==='wristband'?(headwearTestActive()?'Headwear':'Wristband'):slotName(m.slot)):'Gear';};
 /** A visible collection goal is the next existing six-slot series, not a new
  * reward or guarantee. Choose one missing model as an example, never a sealed draw. */
 export function rarityCollectionGoal(archive:ArchiveProgress,visibleOwned:readonly ModelId[]){

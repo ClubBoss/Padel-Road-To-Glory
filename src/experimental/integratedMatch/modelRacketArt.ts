@@ -6,7 +6,7 @@ import { unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
 import type { EquipmentLoadout, OvergripVisualId } from './contract';
 import type { ProcessedRacketSet, ProcessedSprite } from './spriteAtlas';
 import { literalPropColor, type LiteralPropConcept } from './literalRacketPropTest';
-import { pizzaCatalogArtTestEntry } from '../waveX2/catalogArtTest';
+import { literalCatalogArtTestEntry } from '../waveX2/catalogArtTest';
 
 /** Original two-model visual-only TEST. Model reference: existing approved
  * visual-world/catalog/4-racket-{common,epic}.webp. No portrait resampling,
@@ -117,8 +117,10 @@ function authoredPropPixels(base:ProcessedSprite,data:Uint8ClampedArray):Process
   return {...base,canvas};
 }
 export function authoredModelRacket(base:ProcessedRacketSet,model:CourtArtModel,grip:OvergripVisualId,gripRgb?:ArtRgb):ProcessedRacketSet {
-  const pizza=import.meta.env.DEV&&model==='r:racket:legendary:allround'&&Boolean(pizzaCatalogArtTestEntry(model));
-  const pixels=(anchor:Anchor)=>pizza?literalRacketPrototypePixels('pizza-peel','allround',anchor,grip,48,80,gripRgb):racketArtPixels(model,anchor,grip,48,80,gripRgb);
+  const variant=import.meta.env.DEV?literalCatalogArtTestEntry(model):undefined;
+  const concepts:Record<string,LiteralPropConcept>={'Pizza Maestro':'pizza-peel','Table Ace':'table-paddle','Street Stop':'stop-sign','Iron Survivor':'skillet','Court Chord':'ukulele'};
+  const concept=import.meta.env.DEV&&variant?concepts[variant.family]:undefined,role=courtRole(model);
+  const pixels=(anchor:Anchor)=>concept&&role?literalRacketPrototypePixels(concept,role,anchor,grip,48,80,gripRgb):racketArtPixels(model,anchor,grip,48,80,gripRgb);
   return {upright:authoredPropPixels(base.upright,pixels(base.upright)),angled:authoredPropPixels(base.angled,pixels(base.angled))};
 }
 
@@ -144,4 +146,26 @@ export function authoredLiteralRacketPrototype(base:ProcessedRacketSet,kind:Lite
     upright:authoredPropPixels(base.upright,literalRacketPrototypePixels(kind,role,base.upright,grip,48,80,gripRgb)),
     angled:authoredPropPixels(base.angled,literalRacketPrototypePixels(kind,role,base.angled,grip,48,80,gripRgb)),
   };
+}
+
+/** Recolour only original wrapped handle pixels for an independently equipped
+ * literal grip on a base (non-model) racket. No alpha or metadata change. */
+export function literalGripRacketSet(base:ProcessedRacketSet,rgb:ArtRgb):ProcessedRacketSet{
+  const tint=(sprite:ProcessedSprite):ProcessedSprite=>{
+    const canvas=document.createElement('canvas');canvas.width=sprite.canvas.width;canvas.height=sprite.canvas.height;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true})!;ctx.drawImage(sprite.canvas,0,0);
+    const data=ctx.getImageData(0,0,canvas.width,canvas.height);
+    const dx=sprite.sweetSpotOffsetX,dy=sprite.sweetSpotOffsetY,d2=dx*dx+dy*dy;
+    if(d2<=0)return sprite;
+    for(let row=0;row<canvas.height;row++)for(let col=0;col<canvas.width;col++){
+      const i=(row*canvas.width+col)*4;if(data.data[i+3]!<180)continue;
+      const x=(col+.5)*sprite.width/canvas.width-sprite.anchorX,y=(row+.5)*sprite.height/canvas.height-sprite.anchorY;
+      const q=(x*dx+y*dy)/d2,u=(-x*dy+y*dx)/d2/faceWidthProjection(sprite);
+      if(q<-.09||q>.29||Math.abs(u)>.115)continue;
+      const gain=Math.max(.27,Math.min(1.15,(data.data[i]!*.299+data.data[i+1]!*.587+data.data[i+2]!*.114)/177));
+      for(let channel=0;channel<3;channel++)data.data[i+channel]=Math.round(Math.min(255,rgb[channel]!*gain));
+    }
+    ctx.putImageData(data,0,0);return {...sprite,canvas};
+  };
+  return {upright:tint(base.upright),angled:tint(base.angled)};
 }
