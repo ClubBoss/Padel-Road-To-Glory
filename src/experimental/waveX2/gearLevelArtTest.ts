@@ -7,7 +7,8 @@ import { rarityPoolModel } from '../bplus/rarityPool';
 // must dead-code-eliminate the registry even when exported helpers stay referenced.
 declare const __PADEL_ALPHA_ART_LOCAL__: boolean;
 export type ArtLevel=1|2|3|4|5;
-type VisualEntry={base:string;sha256:string;levels:Readonly<Record<string,{path:string;sha256:string}>>};
+export type LevelArtFamily='metro'|'protector'|'glacier'|'pizza-maestro';
+type VisualEntry={family?:string;base:string;sha256:string;levels:Readonly<Record<string,{path:string;sha256:string}>>};
 export const LEVEL_ART_PROOF:Readonly<Record<string,VisualEntry>>=raw;
 export function levelArtTestEnabled(href:unknown,dev:boolean,alphaBuild=ALPHA_ART_LOCAL_BUILD):boolean{
  if(localAlphaArtRoute(href,alphaBuild))return true;
@@ -40,4 +41,13 @@ export function equippedVisualLevel(kit:Partial<EquipmentLoadout>|undefined,slot
  if(!levelArtActive())return 1;
  const id=kit?.rawNative?.[slot],level=kit?.visualLevels?.[slot];
  return id&&LEVEL_ART_PROOF[id]&&rarityPoolModel(id)?.slot===slot&&isLevel(level)?level:1;
+}
+
+/** Exact registered model, not a rarity-wide cosmetic selection. The direct
+ * existing build literal erases every registry reference from ordinary JS. */
+export function levelArtFamily(id:string|undefined):LevelArtFamily|undefined{
+ if(!import.meta.env.DEV&&!(typeof __PADEL_ALPHA_ART_LOCAL__!=='undefined'&&__PADEL_ALPHA_ART_LOCAL__===true))return;
+ if(!levelArtActive()||!id)return;
+ const family=LEVEL_ART_PROOF[id]?.family;
+ return family==='metro'||family==='protector'||family==='glacier'||family==='pizza-maestro'?family:undefined;
 }

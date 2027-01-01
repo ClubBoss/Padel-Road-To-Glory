@@ -2,30 +2,33 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {afterEach,expect,it,vi} from 'vitest';
 import {careerWorldUrl} from '../../../scripts/career-world-profile.mjs';
-import {LEVEL_ART_PROOF,levelArtPath,levelArtTestEnabled,equippedVisualLevel} from './gearLevelArtTest';
+import {LEVEL_ART_PROOF,levelArtPath,levelArtTestEnabled,equippedVisualLevel,levelArtFamily} from './gearLevelArtTest';
 import {mapNativeArchiveToEquipmentLoadout} from '../integratedMatch/contract';
 import {rarityPoolModel} from '../bplus/rarityPool';
 import {integerPoolPointsV7} from '../bplus/integerRarityPoolV7';
 import {finishRacketPixels,finishWardrobePixels} from '../integratedMatch/gearLevelFinish';
 const url=()=>{const u=careerWorldUrl();u.searchParams.set('lowerCatalogArtTest','1');u.searchParams.set('headwearTest','1');u.searchParams.set('levelArtTest','1');return u;};
 afterEach(()=>vi.unstubAllGlobals());
-it('contains 12 exact level-I sources and 48 distinct derived level variants; no shift to ordinary art or unknown ID',()=>{
- expect(Object.keys(LEVEL_ART_PROOF)).toHaveLength(12);
+it('contains 36 exact level-I sources and 144 distinct derived level variants; no shift to ordinary art or unknown ID',()=>{
+ expect(Object.keys(LEVEL_ART_PROOF)).toHaveLength(36);
+ expect(Object.values(LEVEL_ART_PROOF).filter(e=>!e.family)).toHaveLength(12);
  const hash=new Set<string>();
  for(const [id,e] of Object.entries(LEVEL_ART_PROOF)){
   expect(rarityPoolModel(id)).toBeDefined();
   expect(createHash('sha256').update(readFileSync('public'+e.base)).digest('hex')).toBe(e.sha256);
   for(const [level,v] of Object.entries(e.levels)){
    expect(+level).toBeGreaterThan(1);expect(+level).toBeLessThanOrEqual(5);
-   const svg=readFileSync('public'+v.path,'utf8');expect(svg).toContain('mask="url(#object)"');
-   expect(createHash('sha256').update(svg).digest('hex')).toBe(v.sha256);hash.add(v.sha256);
+   const art=readFileSync('public'+v.path);
+   if(e.family){expect(art.subarray(0,4).toString()).toBe('RIFF');expect(art.subarray(8,12).toString()).toBe('WEBP');}
+   else expect(art.toString()).toContain('mask="url(#object)"');
+   expect(createHash('sha256').update(art).digest('hex')).toBe(v.sha256);hash.add(v.sha256);
   }
  }
- expect(hash.size).toBe(48);expect(levelArtTestEnabled(url().href,false)).toBe(false);
+ expect(hash.size).toBe(144);expect(levelArtTestEnabled(url().href,false)).toBe(false);
  const id='r:racket:common:drive',before=integerPoolPointsV7(id,5);
  expect(levelArtPath(id,5)).toBeUndefined();vi.stubGlobal('location',url());
  expect(levelArtPath(id,1)).toBeUndefined();expect(levelArtPath(id,5)).toContain('street-racket-l5.svg');
- expect(levelArtPath('r:racket:rare:drive',5)).toBeUndefined();expect(levelArtPath(id,6)).toBeUndefined();expect(integerPoolPointsV7(id,5)).toEqual(before);
+ expect(levelArtPath('r:racket:rare:allround',5)).toBeUndefined();expect(levelArtPath(id,6)).toBeUndefined();expect(integerPoolPointsV7(id,5)).toEqual(before);
 });
 it('court projects only exact equipped IDs from real frozen levels, rejects duplicated or foreign entries without save mutation',()=>{
  const raw={racket:'r:racket:common:drive',jersey:'r:jersey:ultra:motion',shoes:'r:shoes:common:sprint'} as const;
@@ -58,4 +61,21 @@ it('dedicated compiled root Alpha activates the same exact art but remote, ordin
  expect(levelArtTestEnabled('http:'+'//example.com/?unifiedAlphaTest=1',false,true)).toBe(false);
  expect(levelArtTestEnabled('http:'+'//localhost/?unifiedAlphaTest=1&levelArtTest=1',false,true)).toBe(false);
  expect(levelArtTestEnabled(url().href,true,false)).toBe(true);
+});
+
+it('four new material families map only exact registered models and retain independent native finish geometry',()=>{
+ expect(levelArtFamily('r:racket:rare:drive')).toBeUndefined();vi.stubGlobal('location',url());
+ const ids=['r:racket:rare:drive','r:racket:epic:precision','r:racket:mythic:precision','r:racket:legendary:allround'] as const;
+ expect(ids.map(levelArtFamily)).toEqual(['metro','protector','glacier','pizza-maestro']);
+ expect(levelArtFamily('r:racket:rare:allround')).toBeUndefined();
+ for(const id of ids)expect(levelArtPath(id,5)).toMatch(/l5\.webp$/);
+ const w=48,h=80,a={width:w,height:h,anchorX:24,anchorY:70,sweetSpotOffsetX:0,sweetSpotOffsetY:-40};
+ const data=new Uint8ClampedArray(w*h*4);
+ for(let y=15;y<60;y++)for(let x=12;x<35;x++)data.set([75,90,100,255],4*(y*w+x));
+ const seen=new Set<string>();
+ for(const id of ids){
+  const f=finishRacketPixels(data,w,h,a,5,1,id,undefined);
+  expect(f).not.toEqual(data);for(let i=3;i<data.length;i+=4)expect(f[i]).toBe(data[i]);seen.add(createHash('sha256').update(f).digest('hex'));
+ }
+ expect(seen.size).toBe(4);
 });
