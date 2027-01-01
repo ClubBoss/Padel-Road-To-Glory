@@ -4,6 +4,10 @@ import type { ActionSequence, ProcessedSprite } from './spriteAtlas';
 export interface StrokePose { readonly sprite: ProcessedSprite; readonly mirrored: boolean; /** Painted for this kind of stroke, so its painted finish fits. */ readonly own: boolean; /** Pixels of reach another pose must win by. */ readonly cost: number }
 
 const mirrors = new WeakMap<ProcessedSprite, ProcessedSprite>();
+// Presentation metadata only: the already mirrored canvas faces the opposite
+// way. Keep shape/anchors/physics untouched. A second mirror restores facing.
+const mirroredCanvases=new WeakSet<HTMLCanvasElement>();
+export const isMirroredBody=(sprite:ProcessedSprite)=>mirroredCanvases.has(sprite.canvas);
 /** The whole figure with its racket hand, seen the other way round: at this size a stroke on the other side of the body. */
 export function mirrored(sprite: ProcessedSprite): ProcessedSprite {
   const known = mirrors.get(sprite);
@@ -13,6 +17,7 @@ export function mirrored(sprite: ProcessedSprite): ProcessedSprite {
   const c = canvas.getContext('2d');
   if (!c) return sprite;
   c.translate(canvas.width, 0); c.scale(-1, 1); c.drawImage(sprite.canvas, 0, 0);
+  if(!isMirroredBody(sprite))mirroredCanvases.add(canvas);
   const other = { ...sprite, canvas, anchorX: sprite.width - sprite.anchorX, handX: sprite.width - sprite.handX, racketAngle: -sprite.racketAngle };
   mirrors.set(sprite, other);
   return other;
