@@ -1,0 +1,25 @@
+{
+  "items": [
+    {
+      "id": "r:shoes:common:sprint",
+      "family": "street",
+      "levels": [1, 2, 3, 4, 5],
+      "source": "Street-Set-Flow-Extract.png",
+      "cols": 3,
+      "rows": 2,
+      "cell": 2,
+      "expected_source_sha256": "d7938b7e2aee8fa635e73fb0224fe59de602569e80ab2ee36f2685510371ef71",
+      "expected_sha256": "5928e2802cbd04b5e424cc3a85977d9fa2e6bf37d8398ffa431ab53c075add81"
+    },
+    {
+      "id": "r:jersey:common:motion",
+      "family": "street",
+      "source": "Street-Set-Flow-Extract.png",
+      "cols": 3,
+      "rows": 2,
+      "cell": 3,
+      "expected_source_sha256": "d7938b7e2aee8fa635e73fb0224fe59de602569e80ab2ee36f2685510371ef71",
+      "expected_sha256": "d610b1124faa01f467ff3c7297eca953e26e9b22a7f694a373cac63b8480a1ec"
+    }
+  ]
+}
