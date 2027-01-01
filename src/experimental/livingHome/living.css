@@ -83,6 +83,8 @@
 @media (prefers-reduced-motion: no-preference) {
   .x2 .lh-exercise-clip[data-exercise='pushups'] > .lh-exercise-frames { animation: lh-press-frames 1.8s step-end infinite; }
   .x2 .lh-exercise-clip[data-exercise='rope'] > .lh-exercise-frames { animation: lh-rope-frames .95s step-end infinite; }
+  .x2 .lh-exercise-clip[data-exercise='throws'] > .lh-exercise-frames { animation: lh-rope-frames 1.6s step-end infinite; }
+  .x2 .lh-exercise-clip[data-exercise='overheads'] > .lh-exercise-frames { animation: lh-rope-frames 1.4s step-end infinite; }
 }
 @keyframes lh-press-frames {
   0%,100% { transform: translateX(0); }

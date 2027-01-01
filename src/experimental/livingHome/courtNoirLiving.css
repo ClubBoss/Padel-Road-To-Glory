@@ -156,6 +156,8 @@
   .x2[data-court-noir] [data-cn-living-training] .cn-lh-frame[data-exercise='wall'] > img {
     animation: lh-rope-frames 1.15s step-end infinite;
   }
+  .x2[data-court-noir] [data-cn-living-training] .cn-lh-frame[data-exercise='throws'] > img { animation: lh-rope-frames 1.6s step-end infinite; }
+  .x2[data-court-noir] [data-cn-living-training] .cn-lh-frame[data-exercise='overheads'] > img { animation: lh-rope-frames 1.4s step-end infinite; }
 }
 @media (max-width: 350px) {
   .x2[data-court-noir] [data-cn-living-training] { gap: 7px; }

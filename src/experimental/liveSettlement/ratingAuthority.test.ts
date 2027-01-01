@@ -525,6 +525,14 @@ describe('unified rating TEST: a forfeited Crown defence hands the Crown over, a
     expect(money(moved)).toEqual(money(before));
     expect(moved.ratingV1!.log.filter(e => e.t === 'forfeit')).toHaveLength(2);
     expect((await career(a).open()).save).toEqual(moved);
+
+    // While the new holder is on the way, a set of the list is not for the Crown.
+    const row = listDue(moved.delta, worldOf(moved))!, listed = await begin(c, against(row.pair.name));
+    expect(listed.save.ratingV1!.open!.event).toBeNull();
+    expect(forfeitCrown(listed.save)).toBeUndefined();
+    const left = (await act(c, listed, forfeitOf(listed), start)).save;
+    expect(worldOf(left).crown).toEqual(after);
+    expect((await career(a).open()).save).toEqual(left);
   }, 60_000);
 
   it('a set of the list while the Crown is still yours is not a defence and leaves it alone', async () => {

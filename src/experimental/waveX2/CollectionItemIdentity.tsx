@@ -1,5 +1,5 @@
 import { rarityPoolModel } from '../bplus/rarityPool';
-import { rarityItemArt } from './RarityKitRoom';
+import { rarityItemArt } from './rarityItemArt';
 import { EQUIPMENT_MASTERY_THRESHOLDS, MASTERY_ROMAN, masteryLevel, masteryItemRate } from '../bplus/equipmentMastery';
 import { archiveIdentityName, archiveSeriesName, archiveRarityName, displayMasteryRate } from '../bplus/archiveLabels';
 import { archiveModel, racketRoleOf, type ArchiveProgress, type ArchiveLoadout } from '../bplus/archive';
@@ -8,6 +8,7 @@ import { careerWorldPage } from '../careerWorld/flag';
 import { KitIcon } from './PlaytestKit';
 import type { T } from './waveX2Model';
 import './collectionItemIdentity.css';
+import './raritySurface.css';
 
 const RARITY_PLATE = {
   common: '/assets/unified-career/reward-common.webp',

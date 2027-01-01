@@ -1,0 +1,44 @@
+/* Six surfaces follow the same actual rarity used by the label and case reveal.
+   Artwork and ownership never determine these tokens. All accents are static. */
+:is(.rk-card,.rk-hero,.rk-receipt-art) {
+  --rk-accent:#b0c4c4;
+  --rk-surface:radial-gradient(ellipse at 50% 43%,#42545a,#20333b 72%,#15272e);
+  --rk-edge:linear-gradient(90deg,#9baeb0,#d1dbd9,#9baeb0);
+  --rk-edge-size:1px;
+}
+:is(.rk-card,.rk-hero,.rk-receipt-art)[data-rarity=rare] {
+  --rk-accent:#62bdf2;
+  --rk-surface:linear-gradient(145deg,transparent 25%,#80d4ff24 25.5%,transparent 26.5%),radial-gradient(ellipse at 50% 45%,#386d90,#1c3b54 71%,#172a39);
+  --rk-edge:linear-gradient(90deg,#346c9b 0 22%,#8bdeff 22% 78%,#346c9b 78%);
+  --rk-edge-size:2px;
+}
+:is(.rk-card,.rk-hero,.rk-receipt-art)[data-rarity=epic] {
+  --rk-accent:#c1a0fc;
+  --rk-surface:linear-gradient(135deg,#b9a1e91b 0 21%,transparent 21.5%),linear-gradient(315deg,#b9a1e927 0 24%,transparent 24.5%),radial-gradient(ellipse at 50% 45%,#7958a1,#472c72 72%,#29243d);
+  --rk-edge:linear-gradient(90deg,#8d64c3 0 15%,#d9c5ff 15% 20%,#9d75d7 20% 80%,#d9c5ff 80% 85%,#8d64c3 85%);
+  --rk-edge-size:3px;
+}
+:is(.rk-card,.rk-hero,.rk-receipt-art)[data-rarity=mythic] {
+  --rk-accent:#ff8b95;
+  --rk-surface:linear-gradient(155deg,transparent 14%,#ffb29837 14.5%,transparent 20%),linear-gradient(25deg,transparent 75%,#ffb29827 75.5%,transparent 77%),radial-gradient(ellipse at 50% 45%,#9b4f67,#662b4b 70%,#33263d);
+  --rk-edge:linear-gradient(90deg,#a8466e 0 10%,#ffd4c5 10% 26%,#fa8997 26% 74%,#ffd4c5 74% 90%,#a8466e 90%);
+  --rk-edge-size:3px;
+}
+:is(.rk-card,.rk-hero,.rk-receipt-art)[data-rarity=legendary] {
+  --rk-accent:#ffd174;
+  --rk-surface:radial-gradient(ellipse at 50% 43%,#f0d58d36 0 32%,transparent 59%),linear-gradient(155deg,#f8e3a040 0 9%,transparent 9.5% 90%,#f8e3a040 90.5%),radial-gradient(ellipse at 50% 45%,#9b7843,#69502d 61%,#392e26);
+  --rk-edge:linear-gradient(90deg,#aa7436,#ffeab1 22%,#d59e49 43%,#fff7d0 50%,#d59e49 57%,#ffeab1 78%,#aa7436);
+  --rk-edge-size:4px;
+}
+:is(.rk-card,.rk-hero,.rk-receipt-art)[data-rarity=ultra] {
+  --rk-accent:#71f8dd;
+  --rk-surface:linear-gradient(135deg,#c4fbee49 0 11%,transparent 11.5% 86%,#bdb7ff52 86.5%),linear-gradient(22deg,#3dbab219,transparent 35% 65%,#c3b8f945),radial-gradient(ellipse at 50% 45%,#539eaa,#346577 56%,#26344f 86%);
+  --rk-edge:linear-gradient(90deg,#78b6d5,#d9fff5 22%,#64e3ca 36%,#b5c8fe 50%,#64e3ca 64%,#d9fff5 78%,#78b6d5);
+  --rk-edge-size:5px;
+}
+/* The same art surface is used by actual case items via CollectionItemArt. */
+.rk-receipt-art[data-rarity] {
+  background:var(--rk-surface)!important;
+  border:1px solid var(--rk-accent);
+  box-shadow:inset 0 var(--rk-edge-size) 0 color-mix(in srgb,var(--rk-accent) 75%,#fff);
+}

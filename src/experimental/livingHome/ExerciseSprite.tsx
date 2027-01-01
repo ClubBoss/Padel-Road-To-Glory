@@ -22,9 +22,9 @@ function picture(url: string): Promise<HTMLImageElement> {
   images.set(url, loading);
   return loading;
 }
-export type PaintedExercise = 'pushups' | 'rope' | 'footwork' | 'wall';
+export type PaintedExercise = 'pushups' | 'rope' | 'footwork' | 'wall' | 'throws' | 'overheads';
 export const paintedExercise = (pose: DrillId | 'idle' | 'rest' | undefined): PaintedExercise | undefined =>
-  pose === 'pushups' || pose === 'rope' || pose === 'wall' ? pose
+  pose === 'pushups' || pose === 'rope' || pose === 'wall' || pose === 'throws' || pose === 'overheads' ? pose
   : pose === 'footwork' || pose === 'ladder' ? 'footwork' : undefined;
 const wristColor = { amber: [204,146,48], teal: [46,147,151] } as const;
 const luminance = (data: Uint8ClampedArray, i: number) => .299 * data[i]! + .587 * data[i+1]! + .114 * data[i+2]!;
@@ -66,14 +66,22 @@ function rope(ctx: CanvasRenderingContext2D) {
     ctx.restore();
   }
 }
-/** Wall-ball bounce drawn in code in sync with the 4-frame swing cycle. */
-function wallBall(ctx: CanvasRenderingContext2D) {
-  const spots: readonly [x: number, y: number, r: number, trail?: readonly [number, number]][] = [
-    [282, 138, 6.5, [306, 118]],
-    [292, 192, 6.5, [282, 152]],
-    [284, 108, 7, [262, 126]],
-    [300, 56, 6.5, [272, 92]],
-  ];
+type BallSpot = readonly [x: number, y: number, r: number, trail?: readonly [number, number]];
+/** Existing wall-ball positions and the overhead timing authored with the
+ * four new racket poses. This is decorative art, not court physics. */
+const wallSpots: readonly BallSpot[] = [
+  [282, 138, 6.5, [306, 118]],
+  [292, 192, 6.5, [282, 152]],
+  [284, 108, 7, [262, 126]],
+  [300, 56, 6.5, [272, 92]],
+];
+const overheadSpots: readonly BallSpot[] = [
+  [226, 26, 6],
+  [173, 20, 6],
+  [151, 8, 5.5],
+  [280, 65, 6, [258, 84]],
+];
+function paintBalls(ctx: CanvasRenderingContext2D, spots: readonly BallSpot[]) {
   for (let n = 0; n < 4; n++) {
     const [bx, by, r, tr] = spots[n]!, x = n * size;
     ctx.save();
@@ -124,7 +132,10 @@ export function ExerciseSprite({ exercise, equipped, fallback, onReady }: {
       pixels.putImageData(frame,0,0);
       ctx.clearRect(0,0,width,size); if(exercise==='rope') rope(ctx);
       ctx.drawImage(temp,0,0);
-      if(exercise==='wall') wallBall(ctx);
+      if(exercise==='wall') paintBalls(ctx,wallSpots);
+      if(exercise==='overheads') paintBalls(ctx,overheadSpots);
+      // The medicine ball belongs to the painted first two frames; after
+      // release the athlete's hands are empty. Never draw a second ball.
       setDrawn(key);notify.current(true);
     }).catch(() => { if(active) { setDrawn('');notify.current(false); } });
     return () => { active=false; };

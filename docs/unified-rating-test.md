@@ -84,5 +84,3 @@ No Quick Match rewards or case logic are added here.
 - After a forfeit the next preparation of that set has the same seed, so forfeiting buys no new draw, but the player has seen it.
 - A forfeit is not a match: apart from the Crown's own record, it adds nothing to the records of the opposing pair. The
   title series of old imported careers does not exist here.
-- The Crown's rule, unchanged here and in the ordinary career: while a new holder is still two sets away, a set of the list
-  is treated as a set for the Crown, whether it is lost, won or forfeited.
