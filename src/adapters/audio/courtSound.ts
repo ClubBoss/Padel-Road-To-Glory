@@ -38,6 +38,7 @@ export class CourtSound {
   private ctx?: AudioContext;
   private bus?: GainNode;
   private readonly buffers = new Map<CourtImpactKind, AudioBuffer>();
+  private literalRacketBuffer?: AudioBuffer;
   private readonly voices = new Set<AudioBufferSourceNode>();
   private quietStep?: AudioBufferSourceNode;
   private readonly applause = new Map<CrowdReaction, AudioBuffer>();
@@ -51,7 +52,8 @@ export class CourtSound {
   private mode: CourtAudioMode = 'synth';
   private volume = 1;
 
-  constructor(private readonly indoor = false, private readonly phone = false, private readonly venueBed = false) {}
+  constructor(private readonly indoor = false, private readonly phone = false, private readonly venueBed = false,
+    private readonly literalRacket?: Float32Array<ArrayBuffer>) {}
 
   activate(): void {
     // Incidental court touches must not take audio focus while muted.
@@ -82,7 +84,7 @@ export class CourtSound {
     this.play(undefined, step, true);
   }
 
-  play(baseline?: SoundKind, court?: CourtImpact, quietStep = false): void {
+  play(baseline?: SoundKind, court?: CourtImpact, quietStep = false, literalHeroContact = false): void {
     if (this.volume === 0 || !this.ctx || this.ctx.state !== 'running' || document.hidden) return;
     if (this.mode === 'synth' ? !baseline : !court && !baseline) return;
     try {
@@ -104,7 +106,9 @@ export class CourtSound {
       if (this.voices.size >= MAX_VOICES) return;
       const source = this.ctx.createBufferSource();
       const level = this.ctx.createGain();
-      source.buffer = this.buffers.get(court.kind)!;
+      const literal = literalHeroContact && (court.kind==='racket'||court.kind==='hard_racket'||court.kind==='soft_racket'||court.kind==='smash') ? this.literalRacketBuffer : undefined;
+      // The cosmetic replaces (never layers over) the one real impact voice.
+      source.buffer = literal ?? this.buffers.get(court.kind)!;
       const voice = impactVoice(court, this.phone, this.take++);
       source.playbackRate.value = voice.rate;
       level.gain.value = voice.gain * (quietStep && this.venueBed ? 1.55 : 1);
@@ -311,5 +315,12 @@ export class CourtSound {
       buffers.set(kind, buffer);
     }
     for (const [kind, buffer] of buffers) this.buffers.set(kind, buffer);
+    if(this.literalRacket) {
+      try {
+        const buffer=this.ctx.createBuffer(1,this.literalRacket.length,IMPACT_SAMPLE_RATE);
+        buffer.copyToChannel(this.literalRacket,0);
+        this.literalRacketBuffer=buffer;
+      } catch { /* Optional cosmetic sample; stock impact remains available. */ }
+    }
   }
 }

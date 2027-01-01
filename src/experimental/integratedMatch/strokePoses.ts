@@ -1,3 +1,4 @@
+import { ART_TEST_BUILD } from '../waveX2/alphaArtBuild';
 import { mirrorVisibleFabric } from './discomanFabric';
 import type { ActionSequence, ProcessedSprite } from './spriteAtlas';
 
@@ -19,7 +20,7 @@ export function mirrored(sprite: ProcessedSprite): ProcessedSprite {
   if (!c) return sprite;
   c.translate(canvas.width, 0); c.scale(-1, 1); c.drawImage(sprite.canvas, 0, 0);
   if(!isMirroredBody(sprite))mirroredCanvases.add(canvas);
-  if(import.meta.env.DEV)mirrorVisibleFabric(sprite.canvas,canvas);
+  if(ART_TEST_BUILD)mirrorVisibleFabric(sprite.canvas,canvas);
   const other = { ...sprite, canvas, anchorX: sprite.width - sprite.anchorX, handX: sprite.width - sprite.handX, racketAngle: -sprite.racketAngle };
   mirrors.set(sprite, other);
   return other;

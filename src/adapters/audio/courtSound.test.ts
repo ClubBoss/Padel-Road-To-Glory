@@ -195,3 +195,45 @@ it('does not request or wake an audio device from incidental court gestures when
   expect(soundFx.activate).toHaveBeenCalledOnce();
   expect(ctx.createBuffer).toHaveBeenCalled();
 });
+
+it('replaces one actual hero racket voice with the selected PCM, keeping the stock opponent/surface, gain and mute paths',()=>{
+ const {ctx,source,gains}=context(false);
+ const pcm=new Float32Array([0,.25,0]);
+ const audio=new CourtSound(false,false,false,pcm);
+ audio.configure('court',.72);audio.activate();
+ const literal=ctx.createBuffer.mock.results.at(-1)!.value;
+ expect(ctx.createBuffer).toHaveBeenCalledWith(1,pcm.length,24000);
+ expect(literal.copyToChannel).toHaveBeenCalledWith(pcm,0);
+ const hit={kind:'racket',strength:.6} as const;
+ const point=vi.spyOn(soundFx,'playCourtPoint').mockImplementation(()=>{});
+ audio.play('racket',hit,false,true);
+ expect(source).toHaveProperty('buffer',literal);
+ expect(source.start).toHaveBeenCalledOnce();
+ const level=gains[1]!.gain.value;const rate=source.playbackRate.value;
+ source.onended();
+ audio.play('racket',hit,false,false);
+ expect(source).not.toHaveProperty('buffer',literal);
+ expect(gains[1]!.gain.value).toBe(level);expect(source.playbackRate.value).toBe(rate);
+ source.onended();
+ audio.play('glass',{kind:'glass',strength:.6},false,true);
+ expect(source).not.toHaveProperty('buffer',literal);
+ source.onended();
+ audio.play('point_win');expect(point).toHaveBeenCalledOnce();
+ audio.configure('court',0);audio.play('racket',hit,false,true);expect(source.start).toHaveBeenCalledTimes(3);
+ audio.configure('court',.72);vi.stubGlobal('document',{hidden:true});audio.play('racket',hit,false,true);
+ expect(source.start).toHaveBeenCalledTimes(3);
+});
+
+it('uses one existing capped voice per literal hit and keeps stock if optional PCM creation fails',()=>{
+ const {ctx,source}=context(false);
+ const audio=new CourtSound(false,false,false,new Float32Array([0,.25,0]));
+ // Nine stock materials populate first; the optional selected buffer is last.
+ let count=0;ctx.createBuffer.mockImplementation(()=>{if(++count===10)throw Error('optional sample unavailable');return {copyToChannel:vi.fn()};});
+ const voices=Array.from({length:6},()=>({...source,start:vi.fn(),stop:vi.fn(),onended:()=>{}}));
+ ctx.createBufferSource.mockImplementation(()=>voices.shift()!);
+ audio.configure('court',.72);audio.activate();
+ const stock=ctx.createBuffer.mock.results[0]!.value;
+ for(let i=0;i<6;i++)audio.play('racket',{kind:'racket',strength:.5},false,true);
+ expect(ctx.createBufferSource).toHaveBeenCalledTimes(5);
+ expect(ctx.createBufferSource.mock.results.every(x=>Reflect.get(x.value,'buffer')===stock)).toBe(true);
+});

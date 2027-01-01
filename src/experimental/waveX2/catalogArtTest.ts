@@ -1,3 +1,4 @@
+import { ART_TEST_BUILD,ALPHA_ART_LOCAL_BUILD,localAlphaArtRoute } from './alphaArtBuild';
 import { unifiedAlphaEnabled } from '../athleteMastery9/techniqueMasteryFlag';
 import { careerWorldFlag } from '../careerWorld/flag';
 import { rarityPoolModel } from '../bplus/rarityPool';
@@ -9,7 +10,8 @@ import { LITERAL_FAMILY_ART } from './literalFamilyArtTestData';
 /** Presentation only, overlaid on the existing local combined career. No new
  * profile, storage or authority. Release/non-loopback/invalid requests keep
  * all current artwork and palettes. No ownership or level is inferred. */
-export function catalogArtTestEnabled(href: unknown, dev: boolean): boolean {
+export function catalogArtTestEnabled(href: unknown, dev: boolean, alphaBuild=ALPHA_ART_LOCAL_BUILD): boolean {
+  if(localAlphaArtRoute(href,alphaBuild))return true;
   if (!dev || typeof href !== 'string') return false;
   let url: URL;
   try { url = new URL(href); } catch { return false; }
@@ -21,9 +23,9 @@ export function catalogArtTestEnabled(href: unknown, dev: boolean): boolean {
 
 let cachedGate: {href: string; enabled: boolean} | undefined;
 export function catalogArtTestEntry(id: string | undefined): CatalogArtEntry | undefined {
-  if (!import.meta.env.DEV || typeof location === 'undefined') return;
+  if (!ART_TEST_BUILD || typeof location === 'undefined') return;
   const href = location.href;
-  if (cachedGate?.href !== href) cachedGate = {href, enabled:catalogArtTestEnabled(href, true)};
+  if (cachedGate?.href !== href) cachedGate = {href, enabled:catalogArtTestEnabled(href,import.meta.env.DEV)};
   if (!cachedGate?.enabled) return;
   const model = id && rarityPoolModel(id);
   if(!model)return;
@@ -33,9 +35,9 @@ export function catalogArtTestEntry(id: string | undefined): CatalogArtEntry | u
 /** Pizza uses the same existing combined DEV profile and headwear gate; never
  * select by rarity, a substring, or a complete-set requirement. */
 export function literalCatalogArtTestEntry(id:string|undefined,href:unknown=typeof location==='undefined'?undefined:location.href,dev=import.meta.env.DEV):CatalogArtEntry|undefined {
-  if(!dev||!import.meta.env.DEV||!catalogArtTestEnabled(href,true))return;
+  if(!ART_TEST_BUILD||!catalogArtTestEnabled(href,dev))return;
   const q=new URL(href as string).searchParams;
-  if(q.getAll('headwearTest').length!==1||q.get('headwearTest')!=='1')return;
+  if(!localAlphaArtRoute(href)&&(q.getAll('headwearTest').length!==1||q.get('headwearTest')!=='1'))return;
   const model=id&&rarityPoolModel(id);
   return model?(PIZZA_CATALOG_ART[model.id]??LITERAL_FAMILY_ART[model.id]):undefined;
 }

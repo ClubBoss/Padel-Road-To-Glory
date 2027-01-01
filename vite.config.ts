@@ -27,7 +27,7 @@ export default defineConfig(({command, mode}) => {
   // `--mode release` is the player's build: Career World at a short address. Every other mode is unchanged.
   const release = command === 'build' && mode === 'release';
   return {
-    define: {__PADEL_BUILD_ID__: JSON.stringify(builtCommit(command)), ...(release ? releaseDefine : {})},
+    define: {__PADEL_ALPHA_ART_LOCAL__: 'false', __PADEL_BUILD_ID__: JSON.stringify(builtCommit(command)), ...(release ? releaseDefine : {})},
     build: { license: { fileName: 'third-party-licenses.md' } },
     plugins: [
       react(),

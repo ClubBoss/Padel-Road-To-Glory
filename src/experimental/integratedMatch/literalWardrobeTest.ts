@@ -1,3 +1,4 @@
+import { ART_TEST_BUILD } from '../waveX2/alphaArtBuild';
 import type { EquipmentLoadout } from './contract';
 import type { ProcessedSprite } from './spriteAtlas';
 import { literalCatalogArtTestEntry } from '../waveX2/catalogArtTest';
@@ -13,7 +14,7 @@ type Bounds={left:number;right:number;top:number;bottom:number};
 const families=/* @__PURE__ */ new Set<string>(['Pizza Maestro','Street Stop','Table Ace','Iron Survivor','Court Chord','Disco Set']);
 const garmentNames=['jersey','shorts','shoes'] as const;
 export function literalGarmentSlots(kit?:Pick<EquipmentLoadout,'rawNative'>):LiteralGarmentSlots{
-  if(!import.meta.env.DEV)return {};
+  if(!ART_TEST_BUILD)return {};
   const selected:Partial<Record<'jersey'|'shorts'|'shoes',LiteralFamily>>={};
   for(const slot of garmentNames){
     const id=kit?.rawNative?.[slot],entry=literalCatalogArtTestEntry(id);

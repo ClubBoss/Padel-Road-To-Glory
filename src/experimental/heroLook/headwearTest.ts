@@ -1,3 +1,4 @@
+import { ART_TEST_BUILD,ALPHA_ART_LOCAL_BUILD,localAlphaArtRoute } from '../waveX2/alphaArtBuild';
 import { useSyncExternalStore } from 'react';
 import { rarityPoolModel } from '../bplus/rarityPool';
 import { catalogArtTestEnabled,literalCatalogArtTestEntry } from '../waveX2/catalogArtTest';
@@ -5,16 +6,17 @@ import { HEADWEAR_ART_L1_TEST } from './headwearArtTestData';
 
 export type HeadwearKind = 'band' | 'visor' | 'cap' | 'toque' | 'helmet' | 'hardhat' | 'outdoor-helmet' | 'trilby' | 'mirrorball';
 export interface HeadwearRecipe { readonly id: string; readonly kind: HeadwearKind; readonly art: string; readonly body: readonly [number,number,number]; readonly accent: readonly [number,number,number]; readonly detail?:'retro-band' }
-export function headwearTestEnabled(href: unknown, dev: boolean): boolean {
-  if (!catalogArtTestEnabled(href, dev) || typeof href !== 'string') return false;
+export function headwearTestEnabled(href: unknown, dev: boolean,alphaBuild=ALPHA_ART_LOCAL_BUILD): boolean {
+  if(localAlphaArtRoute(href,alphaBuild))return true;
+  if (!catalogArtTestEnabled(href, dev,alphaBuild) || typeof href !== 'string') return false;
   const q=new URL(href).searchParams;
   return q.getAll('headwearTest').length===1 && q.get('headwearTest')==='1';
 }
 let gate: {href: string; active: boolean} | undefined;
 export function headwearTestActive(): boolean {
-  if (!import.meta.env?.DEV || typeof location==='undefined') return false;
+  if (!ART_TEST_BUILD || typeof location==='undefined') return false;
   const href=location.href;
-  if(gate?.href!==href)gate={href,active:headwearTestEnabled(href,true)};
+  if(gate?.href!==href)gate={href,active:headwearTestEnabled(href,import.meta.env.DEV)};
   return gate?.active??false;
 }
 /** An appearance recipe for the original sixth ID, never ownership or a stat override. */
@@ -32,7 +34,7 @@ export function headwearRecipe(id?: string): HeadwearRecipe | undefined {
 }
 export const equippedHeadwear=(id?:string):HeadwearRecipe|undefined=>{
   if(!headwearTestActive())return;
-  const literal=import.meta.env.DEV?literalCatalogArtTestEntry(id):undefined;
+  const literal=ART_TEST_BUILD?literalCatalogArtTestEntry(id):undefined;
   if(literal&&id&&rarityPoolModel(id)?.slot==='wristband'){
     const byFamily:Record<string,HeadwearKind>={'Pizza Maestro':'toque','Table Ace':'band','Street Stop':'hardhat','Iron Survivor':'outdoor-helmet','Court Chord':'trilby','Disco Set':'mirrorball'};
     const kind=byFamily[literal.family];
