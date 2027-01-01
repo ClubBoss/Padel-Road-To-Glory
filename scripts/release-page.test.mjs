@@ -105,14 +105,6 @@ test('road to the Crown TEST is explicit loopback only and never mixes with the 
  }
  expect(marked(open('http://127.0.0.1/'))).toBeNull();
 });
-test('the keep-draw road TEST has its own loopback address and never mixes with the other two', () => {
- const local=open('http://127.0.0.1:8999/?preCrownKeepDrawTest=1',{career:'living'});
- expect(new URLSearchParams(local.page.search).get('preCrownKeepDrawTest')).toBe('1');
- expect(local.shown).toBe('/?preCrownKeepDrawTest=1&lang=en');
- for(const path of ['https://game.example/?preCrownKeepDrawTest=1','http://127.0.0.1/?preCrownKeepDrawTest=2','http://127.0.0.1/?preCrownKeepDrawTest=1&preCrownTest=1','http://127.0.0.1/?preCrownTest=1&preCrownKeepDrawTest=1','http://127.0.0.1/?preCrownKeepDrawTest=1&ratingTest=1']){
-  expect(new URLSearchParams(open(path,{career:'living'}).page.search).get('preCrownKeepDrawTest'),path).toBe('invalid');
- }
-});
 test('the player page never carries the mark that asks for the double-size item pictures left out of the package', () => {
   for (const path of ['', '?lang=ru', '?career=living', '?sportfirst=bplus-sport-premium-racket']) {
     expect(open('https://game.example/' + path).page.search).not.toContain('sportfirst');

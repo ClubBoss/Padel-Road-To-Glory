@@ -35,7 +35,7 @@ import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { AthleteState, BackgroundId, CourtSide, PrimaryAxes, PrimaryAxisId } from '../../core/types';
 import { recordPairProgress } from '../../core/world/pairHistory';
 import { admittedCallPair, callAxes, hasCallMark, type CallPairV1 } from '../longTerm/callPair';
-import { roadFinalDue, roadNext, roadSettle, type RoadFoe, type RoadMark, type RoadV1 } from '../longTerm/preCrownRoad';
+import { roadChampionAxes, roadFinalDue, roadNext, roadSettle, type RoadFoe, type RoadMark, type RoadV1 } from '../longTerm/preCrownRoad';
 import { canPrepareClubRevisit, hasClubRevisitMark, veteranRevisitRival, validClubRevisitAxes, type ClubRevisitV1 } from '../road8/clubRevisit';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { INTEGRATED_RPG_V4, INTEGRATED_RPG_V5, type HeroMasteryV1 } from '../livePractice/heroMasteryV1';
@@ -424,6 +424,8 @@ export function deltaRival(s: DeltaState, champion: boolean, opening: DeltaOpeni
   const slot = choice>=0?choice:s.matchSeq % f.ordinaryRivals.length;
   const rival = champion ? f.champion : f.ordinaryRivals[slot]!;
   if(revisitClub!==undefined&&ordinaryName && !champion && canPrepareClubRevisit({...s,draft:null},revisitClub,ordinaryName))return veteranRevisitRival(revisitClub,ordinaryName)!;
+  // Road to the Crown TEST: before the Crown a title set is a Championship final, where a champion can carry more.
+  if (champion && s.roadV1 && s.cleared < FRONTIERS.length) return { ...f.champion, axes: roadChampionAxes('title', s.cleared) };
   if (opening === 'w19') return rival;
   if (champion && s.cleared === FRONTIERS.length) {
     return deltaArenaRival(arenaEvent ?? (s.titles % 2 === 0 ? 'glass' : 'overhead'), Boolean(arenaEvent && elite), s.eliteCalibration);

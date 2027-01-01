@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { ordinaryRoster } from '../liveSettlement/threePairRoster';
-import { admittedRoadFoe, freshRoad, ROAD_SIZES, roadDraw, roadEnter, roadForfeit, roadHolds, roadNext, roadOpponent, roadPools,
+import { deltaRival, type DeltaState } from '../w19/deltaEngine';
+import { admittedRoadFoe, freshRoad, ROAD_SIZES, ROAD_TITLE_AT, roadChampionAxes, roadDraw, roadEnter, roadForfeit, roadHolds, roadNext, roadOpponent, roadPools,
   roadRounds, roadSettle, roadSurvivor, validRoad, type RoadCareer, type RoadKind, type RoadV1 } from './preCrownRoad';
 
 const career = (identity: number, cleared = 0, road: RoadV1 = freshRoad()): RoadCareer => ({ athlete: { createdAtMs: identity }, cleared, roadV1: road, clubRatingV1: { pairs: 3 } });
@@ -72,9 +73,9 @@ describe('road to the Crown: brackets', () => {
     expect(roadRounds(3)).toBe(4);
   });
 
-  it('keep-draw TEST: a forfeit brings the same bracket back, a result on court lets it go', () => {
+  it('a forfeit brings the same bracket back, a result on court lets it go', () => {
     const at = (road: RoadV1) => career(5, 1, road), draw = (road: RoadV1) => roadDraw(at(road), road.active!).map(s => s.name);
-    let road = roadEnter(freshRoad(true), 'open', 1);
+    let road = roadEnter(freshRoad(), 'open', 1);
     const first = draw(road), rival = roadNext(at(road))!.name;
     road = roadForfeit(road, roadNext(at(road))!.mark, 1)!;
     expect(road.held).toEqual({ open: { chapter: 1, draw: 1 } });
@@ -92,11 +93,23 @@ describe('road to the Crown: brackets', () => {
     road = roadSettle(road, roadNext(at(road))!.mark, 2, false)!;
     expect(road).not.toHaveProperty('held');
     expect(draw(roadEnter(road, 'open', 1))).not.toEqual(first);
-    // The first road TEST holds nothing, and reads no held bracket.
-    const plain = roadForfeit(roadEnter(freshRoad(), 'open', 1), roadNext(at(roadEnter(freshRoad(), 'open', 1)))!.mark, 1)!;
-    expect(plain).not.toHaveProperty('held');
-    expect(validRoad({ ...plain, held: { open: { chapter: 1, draw: 1 } } }, { cleared: 1, matchSeq: 1 })).toBe(false);
-    expect(validRoad({ ...roadEnter(plain, 'open', 1), active: { kind: 'open', chapter: 1, edition: 2, wins: [], draw: 1 } }, { cleared: 1, matchSeq: 1 })).toBe(false);
+    // Only an earlier event's bracket can be played again.
+    expect(validRoad({ ...road, held: { open: { chapter: 1, draw: 9 } } }, { cleared: 1, matchSeq: 2 })).toBe(false);
+    expect(validRoad({ ...roadEnter(road, 'open', 1), active: { kind: 'open', chapter: 1, edition: 4, wins: [], draw: 4 } }, { cleared: 1, matchSeq: 2 })).toBe(false);
+  });
+
+  it('the Championship champion of club 4 carries 4 more per attribute; Opens and earlier clubs keep the plain card', () => {
+    expect(ROAD_TITLE_AT).toEqual([50, 150, 290, 420]);
+    for (let chapter = 0; chapter < 4; chapter++) {
+      const card = FRONTIERS[chapter]!.champion.axes, more = chapter === 3 ? 4 : 0;
+      const edged = { power: card.power + more, agility: card.agility + more, control: card.control + more };
+      expect(roadChampionAxes('open', chapter)).toEqual(card);
+      expect(roadChampionAxes('title', chapter)).toEqual(edged);
+      const state = { cleared: chapter, matchSeq: 0, roadV1: freshRoad() } as unknown as DeltaState;
+      // The court set and the save's own check ask the same function, with either opening.
+      for (const opening of ['w19', 'club'] as const) expect(deltaRival(state, true, opening).axes).toEqual(edged);
+      expect(deltaRival({ ...state, roadV1: undefined }, true, 'w19').axes).toEqual(card);
+    }
   });
 
   it('refuses a road whose wins are not in the ledger', () => {

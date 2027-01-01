@@ -13,8 +13,9 @@ one rating +6/−2 with floor 0, confirmed forfeit, safe resume) and the W61 win
 - Each club has two events. An **Open** can be entered at any time, any number of times. Its champion plays the bracket like
   any other pair and can be knocked out early. A **Championship** opens at a player rating and is the only way to clear the
   club. Its champion's way to the final is set by the story.
-- The player moves through a bracket only by winning the set on court. A lost or forfeited set ends the event. The next
-  entry is a new draw. Nothing else (tasks, challenges, gear, XP) moves a round.
+- The player moves through a bracket only by winning the set on court. A lost or forfeited set ends the event. After a
+  lost set the next entry is a new draw. After a forfeit it is not: the next entry to that event of that club has the same
+  bracket, until a set of it is decided on court. Nothing else (tasks, challenges, gear, XP) moves a round.
 - The other games of a bracket are decided from the two pairs' strength and a seed fixed by career, club and event number.
   No score, reward or record is made for them.
 - The Championship final is the club's ordinary title set. Earlier rounds are ordinary club sets with ordinary rewards. An
@@ -31,10 +32,14 @@ one rating +6/−2 with floor 0, confirmed forfeit, safe resume) and the W61 win
   own style. It plays on court in that style. Names are existing ones.
 - Admission is the rating only. No gear or attribute wall.
 
-## Rating thresholds (a hypothesis, not a rule)
+## Rating thresholds and the club 4 champion (TEST values, not owner-approved rules)
 
-Championship opens at rating **50 / 150 / 290 / 480** in clubs 1–4. In the code: `ROAD_TITLE_AT`,
-`longTerm/preCrownRoad.ts`.
+Championship opens at rating **50 / 150 / 290 / 420** in clubs 1–4 (`ROAD_TITLE_AT`, `longTerm/preCrownRoad.ts`). In the
+club 4 Championship the champion has **+4 power, agility and control** on top of their card (`ROAD_TITLE_EDGE`); Opens and
+clubs 1–3 use the plain card. Both were chosen by the owner on 1 January 2027 as the next TEST, from 480 and the plain card.
+
+**All figures under "Calibration" and "Careers with development" were measured with 480, the plain champion and a new draw
+after a forfeit.** What the new values did is in "After the change".
 
 ## Where it lives
 
@@ -87,7 +92,7 @@ new runs:
 | Thresholds | Club 1 | Club 2 | Club 3 | Club 4 |
 |---|---|---|---|---|
 | 36 / 100 / 190 / 320 | about 12 | about 8 | about 1 | about 1 |
-| 50 / 150 / 290 / 480 (built) | about 16 | about 26 | about 43 | about 75 |
+| 50 / 150 / 290 / 480 (used then) | about 16 | about 26 | about 43 | about 75 |
 | 70 / 220 / 420 / 700 | about 22 | about 52 | about 97 | about 177 |
 
 With the low row the rating hardly matters after club 1 and the brackets alone set the length. With the high row the rating
@@ -178,9 +183,9 @@ sets won, Open shape / Championship final. Run: `scripts/qa/pre-crown-strength.t
 A champion with more on the card, Championship final (developed 22 attributes and epic kit / part developed 19 and rare
 kit / never developed 16 and no kit):
 
-| Champion, per attribute | Club 3 | Club 4 |
+| Champion, per attribute above the card | Club 3 | Club 4 |
 |---|---|---|
-| as now | 95 / 88 / 67 | 69 / 56 / 20 |
+| plain card | 95 / 88 / 67 | 69 / 56 / 20 |
 | +2 | 91 / 78 / 50 | 60 / 46 / 17 |
 | +4 | 87 / 68 / 37 | 58 / 40 / 15 |
 | +6 | 84 / 60 / 30 | 53 / 31 / 8 |
@@ -188,24 +193,28 @@ kit / never developed 16 and no kit):
 The developed careers above are stronger than this "developed" what-if (they also have trainers, talent and techniques),
 so a stronger champion would probably slow them less than the table shows. That was not measured.
 
-## Rerolling a bracket by surrender (separate TEST)
+## After the change
 
-`/?preCrownKeepDrawTest=1` is the same road with its own storage and one difference: a forfeit brings the **same bracket
-back** on the next entry to that event of that club, until a set of it is decided on court. No other penalty. A lost or won
-set on court frees the next draw as before. Safe resume, real losses and signed settlement are unchanged. Covered by a
-unit test and a court settlement test; entry opened in a 390 wide browser. A hand-edited local save is outside its scope.
+One developed career was played again (normal, career 1), same identity and brackets. Clubs 1–3 came out set for set the
+same, as they should.
 
-## Recommendation
+| Club 4 | 480, plain champion | 420, champion +4 |
+|---|---|---|
+| Sets | 36 | 25 |
+| Open sets (waiting) | 32 | 21 |
+| Championship entries | 1 | 1 |
+| Championship sets won | 4 of 4 | 4 of 4 |
+| Rating at the end | 504 | 454 |
+| Sets to the Crown, whole road | 100 | 89 |
 
-1. Keep the 4/8/8/16 brackets, the natural Open, the curated Championship and rating-only admission.
-2. Keep 50 / 150 / 290 / 480 and the current champions in this build. No numbers were changed.
-3. Next TEST, if the owner agrees: in club 4 only, Championship rating **420** instead of 480 and the Championship champion
-   **+4 per attribute**. It moves the last club from waiting to winning.
-   - Estimate, not measured: a developed athlete waits about 20 Open sets there instead of about 30 (about 5.3 rating a set).
-   - A weak athlete also waits less (roughly 40 sets less, at about 1.5 rating a set), but wins the final less often
-     (what-if 20% to 15%). The net effect on that athlete is unknown.
-   - In the what-if a developed final drops from 69% to 58%. Real developed careers are stronger, so probably less there.
-4. Use the kept draw as the road's rule.
+- The wait shortened as estimated.
+- **The stronger champion did not stop this athlete:** the final was won at the first entry. One career and one final cannot
+  show how much harder it became.
+- A weak athlete under the new values was not played. The what-if says the final gets harder for them (20% to 15%) while the
+  wait gets shorter.
+
+A forfeit now keeps the bracket in this road itself (unit test and court settlement test). The separate address that tried
+it first is gone, and the road's storage starts fresh (`_pre_crown_road_v2`).
 
 ## Limits
 
@@ -216,13 +225,12 @@ unit test and a court settlement test; entry opened in a 390 wide browser. A han
 - The careers with development played only bracket sets. Cups and tours also count for rating and would change the wait
   and the repetition.
 - The what-if diagnostic sets an athlete's strength directly. It is a measurement of the court, not a career.
-- In the road address without the kept draw a forfeit at rating 0 is still a free new draw. Restoring a local backup rewinds
-  the rating and the road.
+- Restoring a local backup rewinds the rating and the road. A hand-edited local save is outside the TEST's scope.
 - A lost Championship set means playing the whole bracket again.
 - Rating notes on screen share their storage keys with the rating TEST.
 - English only.
 
 ## Decisions for the owner
 
-1. Run the club 4 TEST (420 and champion +4), or keep the numbers until a person has played the road.
-2. Make the kept draw the road's rule.
+1. After a person has played club 4: keep 420 and +4, or move them.
+2. Whether this road goes further than a TEST.
