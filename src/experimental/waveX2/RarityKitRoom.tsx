@@ -18,6 +18,7 @@ import { courtShifts } from './attributeReadout';
 import { CourtShiftList } from './CourtShiftList';
 import type { RpgState } from '../../lib/legacies/progression';
 import './rarityKitRoom.css';
+import './raritySurface.css';
 import { rarityItemArt } from './rarityItemArt';
 
 const ROMAN=['','I','II','III','IV','V'];
