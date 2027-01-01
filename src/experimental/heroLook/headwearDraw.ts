@@ -1,5 +1,5 @@
 declare const __PADEL_ALPHA_ART_LOCAL__: boolean;
-import type { ArtLevel } from '../waveX2/gearLevelArtTest';
+import { levelArtFamily, type ArtLevel } from '../waveX2/gearLevelArtTest';
 import { isMirroredBody } from '../integratedMatch/strokePoses';
 import type { ProcessedSprite } from '../integratedMatch/spriteAtlas';
 import { courtHeroParts } from './courtHero';
@@ -128,7 +128,17 @@ export function drawHeadwear(ctx:CanvasRenderingContext2D,recipe:HeadwearRecipe,
     ctx.lineTo(.69,.13);ctx.quadraticCurveTo(0,.23,-.69,.13);ctx.closePath();finish();
     ctx.strokeStyle=rgb(recipe.accent);ctx.lineWidth=.09;ctx.beginPath();ctx.moveTo(-.53,.015);ctx.quadraticCurveTo(0,.11,.53,.015);ctx.stroke();
   }
-  if((import.meta.env.DEV||(typeof __PADEL_ALPHA_ART_LOCAL__!=='undefined'&&__PADEL_ALPHA_ART_LOCAL__===true))&&level>1&&(recipe.kind==='band'||recipe.kind==='outdoor-helmet')){
+  const family=level>1?levelArtFamily(recipe.id):undefined;
+  if(family){
+    const metro=family==='metro',chef=family==='pizza-maestro',glacier=family==='glacier';
+    const trim=metro?'#ec702e':chef?'#af743f':glacier?'#badcf1':'#7cb6ed';
+    ctx.strokeStyle=trim;ctx.lineWidth=.065;ctx.beginPath();
+    const y=metro?.105:chef?.015:.075;
+    ctx.moveTo(-.40,y);ctx.lineTo(-.15,y-.07);ctx.lineTo(.15,y+.025);ctx.lineTo(.40,y-.045);ctx.stroke();
+    if(level>=3){ctx.strokeStyle=chef?'#e9c89a':glacier?'#b89fef':'#c2d6e4';ctx.lineWidth=.04;ctx.beginPath();ctx.moveTo(-.40,y+.075);ctx.quadraticCurveTo(0,y+.16,.40,y+.075);ctx.stroke();}
+    if(level>=4){ctx.strokeStyle=chef?'#d49a60':'#edf4e9';ctx.lineWidth=.035;ctx.beginPath();ctx.moveTo(-.29,y-.055);ctx.lineTo(.29,y-.055);ctx.stroke();}
+    if(level===5){ctx.fillStyle=trim;ctx.beginPath();ctx.moveTo(0,y-.07);ctx.lineTo(.09,y+.02);ctx.lineTo(0,y+.10);ctx.lineTo(-.09,y+.02);ctx.closePath();ctx.fill();}
+  }else if((import.meta.env.DEV||(typeof __PADEL_ALPHA_ART_LOCAL__!=='undefined'&&__PADEL_ALPHA_ART_LOCAL__===true))&&level>1&&(recipe.kind==='band'||recipe.kind==='outdoor-helmet')){
     const iron=recipe.kind==='outdoor-helmet';
     ctx.strokeStyle=iron?(level===5?'#e9bd76':'#cc8d52'):(level===5?'#efe1c0':'#d95146');
     ctx.lineWidth=level>=3?.09:.055;ctx.beginPath();ctx.moveTo(-.43,iron?-.12:.11);ctx.quadraticCurveTo(0,iron?-.015:.18,.43,iron?-.12:.11);ctx.stroke();
