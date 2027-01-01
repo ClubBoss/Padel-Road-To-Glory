@@ -4,6 +4,9 @@ import type { ProcessedSprite } from './spriteAtlas';
 import { equippedVisualLevel,levelArtFamily,type LevelArtFamily,type ArtLevel } from '../waveX2/gearLevelArtTest';
 import { copyVisibleFabric } from './discomanFabric';
 import { wornMaskRect } from './wornEquipment';
+import { LOWER_MID_TRIM,isLowerMidFamily,lowerMidFaceFinish,lowerMidGarmentColor } from './lowerMidLevelFinish';
+
+import {UPPER_TRIM,isUpperLevelFamily,upperRacketFinish,upperGripOffset,upperGarmentFinish} from './gearLevelUpperFinish';
 
 type Rgb=readonly [number,number,number];
 const tierFinish=(id:string|undefined,level:ArtLevel):Rgb=>id?.includes(':ultra:')?(level===5?[239,193,117]:level===4?[216,214,178]:[190,133,77]):(level===5?[234,222,196]:level===4?[226,206,157]:[222,77,61]);
@@ -14,9 +17,13 @@ const FAMILY_TRIM:Readonly<Record<LevelArtFamily,readonly [Rgb,Rgb,Rgb]>>={
  protector:[[67,143,208],[193,212,229],[126,186,237]],
  glacier:[[112,169,223],[220,249,255],[184,156,239]],
  'pizza-maestro':[[164,101,52],[244,223,179],[196,119,57]],
+ ...LOWER_MID_TRIM,
+ ...UPPER_TRIM,
 };
 const familyTrim=(family:LevelArtFamily,level:ArtLevel)=>FAMILY_TRIM[family][level===5?2:level===4?1:0];
 function faceFinish(family:LevelArtFamily,q:number,u:number,level:ArtLevel,edge:boolean):Rgb|undefined{
+ if(isUpperLevelFamily(family))return upperRacketFinish(family,q,u,level,edge);
+ if(isLowerMidFamily(family))return lowerMidFaceFinish(family,q,u,level,edge);
  const trim=FAMILY_TRIM[family][0];
  const a=Math.abs(u);
  if(family==='metro'){
@@ -42,6 +49,8 @@ function faceFinish(family:LevelArtFamily,q:number,u:number,level:ArtLevel,edge:
  }
 }
 function familyGarmentColor(family:LevelArtFamily,slot:'jersey'|'shorts'|'shoes',rx:number,ry:number,level:ArtLevel):Rgb|undefined{
+ if(isUpperLevelFamily(family))return upperGarmentFinish(family,slot,rx,ry,level);
+ if(isLowerMidFamily(family))return lowerMidGarmentColor(family,slot,rx,ry,level);
  const side=Math.abs(rx-.5),hem=ry>.92,main=FAMILY_TRIM[family][0];
  // Each stage keeps the preceding material and adds its own trim, matching
  // the card treatment rather than repainting all earlier details gold.
@@ -88,7 +97,7 @@ export function finishRacketPixels(data:Uint8ClampedArray,w:number,h:number,anch
   }
   if(wrap>1&&q>=-.075&&q<.27&&Math.abs(u)<.125){
    if(gripFamily){
-    const offset=gripFamily==='metro'?u*.22:gripFamily==='glacier'?Math.abs(u)*.19:0;
+    const offset=isUpperLevelFamily(gripFamily)?upperGripOffset(gripFamily,u):gripFamily==='metro'?u*.22:gripFamily==='glacier'?Math.abs(u)*.19:0;
     if(Math.floor((q+.08+offset)*(wrap>=4?37:23))%3===0)rgb=familyTrim(gripFamily,wrap);
     if(wrap===5&&q<.02)rgb=FAMILY_TRIM[gripFamily][1];
    }else{
