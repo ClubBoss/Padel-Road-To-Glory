@@ -1,13 +1,16 @@
 /** What the screens show of the unified rating TEST. Nothing here renders in any other career. */
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { CrownMove, EndedRun } from '../liveSettlement/ratedSave';
-import { ledgerStep, type RatingV1 } from '../liveSettlement/ratingLedger';
+import { ALPHA_RATING_PROFILE, ledgerStep, type RatingV1 } from '../liveSettlement/ratingLedger';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
 import './ratingView.css';
 
 export type RatingView = Readonly<{
   ledger: RatingV1;
   /** What the prepared set would change, when that depends on the pair (Unified Alpha TEST). */
   stakes?: Readonly<{ win: number; loss: number }>;
+  /** Alpha only: once the Crown is earned, the ledger still changes but opens no event. */
+  progressionRelevant?: boolean;
   disabled: boolean;
   /** Opens the confirmation. Nothing is written before the player confirms it. */
   askForfeit(): void;
@@ -16,23 +19,31 @@ const Rating = createContext<RatingView | undefined>(undefined);
 export const RatingProvider = Rating.Provider;
 export const useRating = () => useContext(Rating);
 
+/** Presentation only. Keep the real rating stakes in the signed ledger even
+ * when they no longer unlock a Championship. Other rating profiles are unchanged. */
+export const careerRatingStakesVisible = (ledger: RatingV1 | undefined, cleared: number): boolean =>
+  Boolean(ledger && (ledger.profile !== ALPHA_RATING_PROFILE || cleared < FRONTIERS.length));
+
 const signed = (n: number) => n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '±0';
 
 export function RatingChip() {
   const view = useRating();
-  return view ? <span className="rt-chip" data-testid="rating-chip">Rating <b>{view.ledger.rating}</b></span> : null;
+  return view ? <span className="rt-chip" data-testid="rating-chip">{view.progressionRelevant===false ? 'Career rating' : 'Rating'} <b>{view.ledger.rating}</b></span> : null;
 }
 
 /** Match: what this set is worth, before it starts. */
 export function RatingStakes() {
-  const stakes = useRating()?.stakes;
+  const view = useRating(), stakes = view?.progressionRelevant===false ? undefined : view?.stakes;
   return stakes ? <p className="rt-stakes" data-testid="rating-stakes">Rating: win <b>{signed(stakes.win)}</b> · loss <b>{signed(stakes.loss)}</b></p> : null;
 }
 
 /** The change made by the set that a result screen is about. */
 export function RatingResult({ seq }: { seq: number }) {
-  const entry = useRating()?.ledger.log.at(-1);
+  const view = useRating(), entry = view?.ledger.log.at(-1);
   if (entry?.t !== 'match' || entry.seq !== seq) return null;
+  // The last Championship was played on the rating road, even if its win
+  // earned the Crown. Later receipts must not promote a non-unlocking rating.
+  if (view?.progressionRelevant===false && entry.road?.kind!=='title') return null;
   return <p className="rt-result" data-testid="rating-result">{entry.change ? <>Rating <b>{signed(entry.change)}</b> · now {entry.rating}</> : <>Rating stays <b>{entry.rating}</b></>}</p>;
 }
 

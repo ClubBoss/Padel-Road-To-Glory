@@ -80,7 +80,7 @@ import { RATING_TEST_DB_SUFFIX, RATING_TEST_MARK, ratingTestRoute } from '../car
 import { ALPHA_TEST_DB_SUFFIX,ALPHA_TEST_MARK,alphaTestRoute } from '../careerWorld/alphaTest';
 import { ROAD_DB_SUFFIX, ROAD_MARK } from '../longTerm/preCrownRoad';
 import { RoadProvider, type RoadView } from '../careerWorld/roadView';
-import { ForfeitConfirm, ForfeitResult, RatingProvider, type ForfeitAsk, type ForfeitDone, type RatingView } from '../careerWorld/ratingView';
+import { careerRatingStakesVisible, ForfeitConfirm, ForfeitResult, RatingProvider, type ForfeitAsk, type ForfeitDone, type RatingView } from '../careerWorld/ratingView';
 
 // Wave X.2 is opt-in (?ux=wave-x2): load it on demand so the default and Wave X.1 routes keep their bundle size.
 // A Premium start must not download the two legacy presentation trees. The
@@ -776,7 +776,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
     setCourt({
       View:presentation.view, pauseOnMount:presentation.interrupted, reservation, checkpoint, scale: courtScale, openingPace: faster,
       athleteIdentity: name || kitColor || look ? { name, kitColor, ...(look ? { look } : {}) } : undefined,
-      setContext: { road: delta.draft?.roadGameV1, rating: save.ratingV1 ? ratingStakesOf(save) : undefined },
+      setContext: { road: delta.draft?.roadGameV1, rating: careerRatingStakesVisible(save.ratingV1, delta.cleared) ? ratingStakesOf(save) : undefined },
       returnOwner: bindReturn ? { row: current.row, identity: save.identity, reservation } : undefined,
       loaded: { setup, builds: setupBuilds(setup, courtScale), source: 'career',
         equipment: mapNativeArchiveToEquipmentLoadout(delta.draft?.archiveLoadout,setup.unifiedKitV1) },
@@ -916,7 +916,9 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
     change: fn => change({ type: 'develop', change: fn }),
   };
 
-  const ratingView: RatingView | undefined = save.ratingV1 ? { ledger: save.ratingV1, stakes: ratingStakesOf(save), disabled: busy, askForfeit: () => {
+  const progressionRelevant = careerRatingStakesVisible(save.ratingV1, save.delta.cleared);
+  const ratingView: RatingView | undefined = save.ratingV1 ? { ledger: save.ratingV1, progressionRelevant,
+    stakes: progressionRelevant ? ratingStakesOf(save) : undefined, disabled: busy, askForfeit: () => {
     const open = latest.current?.save.ratingV1?.open;
     if (open) setForfeitAsk({ reservation: open.reservation, setup: open.setup });
   } } : undefined;
