@@ -42,12 +42,18 @@ describe('Academy path and lesson', () => {
     expect(html).toContain('<b>1</b>/12 stars');
     expect(html).toContain('Back glass, 1 of 3 stages, Challenge');
     expect(html).toContain('a demo, no stars');
+    expect(html).not.toContain('academy-coach-tip');
     expect(html.match(/class="ac-track"/g)).toHaveLength(4);
   });
   it('Alpha shows exact tier progress, replay and the next available lesson without premature mastery', () => {
     const alpha = { ...learning({ glass: [1], volley: [1] }), tiered: true };
     const html = renderToStaticMarkup(<AcademyMap stars={[]} learning={alpha} open={() => {}} />);
     expect(html).toContain('Tutorial · 2/4 complete');
+    expect(html).toContain('Coach Elena');
+    expect(html).toContain('/assets/w08/elena-portrait.png');
+    expect(html).not.toContain('/assets/career-art/faces/elena.webp');
+    expect(html).toContain('Start with clean contact.');
+    expect(html.match(/data-testid="practice-learning-continue"/g)).toHaveLength(1);
     expect(html).toContain('Back glass, 1 of 3 stages, Tutorial complete · Replay');
     expect(html).toContain('Lob · Tutorial');
     expect(html).not.toContain('Mastered · Replay');
@@ -59,6 +65,23 @@ describe('Academy path and lesson', () => {
     const unlocked = renderToStaticMarkup(<AcademyLesson lesson={{ drill: 'glass' }} stars={SHOT_DRILLS} learning={{ ...learning(), tiered: true }} back={() => {}} open={() => {}} />);
     expect(unlocked).toContain('Start Challenge');
     expect(unlocked).toContain('Master, locked, finish all four shots at Challenge');
+  });
+  it('Alpha coach follows the real available tier and stops promising another tier at completion', () => {
+    const show = (progress: Learning['progress']) => renderToStaticMarkup(<AcademyMap stars={[]} learning={{ ...learning(progress), tiered: true }} open={() => {}} />);
+    const all = (levels: readonly (1|2|3)[]) => Object.fromEntries(SHOT_DRILLS.map(drill => [drill, levels]));
+    const challenge = show(all([1]));
+    expect(challenge).toContain('Challenge · 0/4 complete');
+    expect(challenge).toContain('Aim for the green zone.');
+    const master = show(all([1,2]));
+    expect(master).toContain('Master · 0/4 complete');
+    expect(master).toContain('Refine your placement.');
+    const complete = show(all([1,2,3]));
+    expect(complete).toContain('All three tiers mastered');
+    expect(complete).toContain('Keep your rhythm sharp.');
+    expect(complete).toContain('Practice again');
+    expect(complete).toContain('Replay any lesson.');
+    expect(complete).not.toContain('unlock the next tier');
+    expect(complete).toContain('<b>12</b>/12 stars');
   });
   it('a player on Auto sees the demonstration first and is told stars need their own aim', () => {
     const html = renderToStaticMarkup(<AcademyMap stars={[]} learning={learning({}, 'auto')} open={() => {}} />);
