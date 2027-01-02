@@ -2066,3 +2066,7 @@
 }
 /* 320x568: the row under the button stays clear of the tab bar when the ticket text takes three lines. */
 @media (max-height: 600px) and (max-width: 360px) { .x2.x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary { margin-top: -5px; } }
+/* On the shortest phones the Train button hangs over the line under the room; lift it clear. */
+@media (max-height: 600px) and (max-width: 360px) {
+  .x2[data-court-noir] #court-noir-home[data-room-first] .cw-room .cn-room-train-direct { top: auto !important; bottom: 0 !important; translate: -50% 0; }
+}
