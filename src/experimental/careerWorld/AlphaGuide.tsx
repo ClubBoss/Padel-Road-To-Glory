@@ -2,7 +2,7 @@
 import { useRef, type ReactNode } from 'react';
 import { ChevronRight, Lock, Play } from 'lucide-react';
 import { X3PairArt } from '../waveX3/X3PairArt';
-import { AlphaClubTrail, AlphaRatingGate, AlphaRoundStatus } from './AlphaJourneyProgress';
+import { AlphaClubTrail, AlphaRatingGate, AlphaRoundStatus, titlePrize } from './AlphaJourneyProgress';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { RpgState } from '../../lib/legacies/progression';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -53,7 +53,7 @@ export function RoundBack({ onBack }: { onBack(): void }) {
   const view = useRoad(), run = waitingRound(view), next = run && roadNext(view!.career);
   if (roadDoorOpen(view)) return <div className="ag-round"><button type="button" className="x2-btn is-quiet ag-enter" data-testid="alpha-door-back" onClick={onBack}>Back to the road</button></div>;
   if (!run || !next) return null;
-  return <div className="ag-round"><button type="button" className="x2-btn is-quiet ag-enter" data-testid="alpha-round-back" aria-label={`Back to the ${eventName(run)} ${roundName(run.chapter,next.mark.round).toLowerCase()}`} onClick={onBack}>Back to the {run.kind==='open'?'Open':'Championship'} {roundName(run.chapter, next.mark.round).toLowerCase()}</button></div>;
+  return <div className="ag-round"><button type="button" className="x2-btn is-quiet ag-enter" data-testid="alpha-round-back" aria-label={`Back to the ${eventName(run)} ${roundName(run.chapter,next.mark.round).toLowerCase()}`} onClick={onBack}>Back to the {run.kind==='open'?'Knockout':'Championship'} {roundName(run.chapter, next.mark.round).toLowerCase()}</button></div>;
 }
 
 /**
@@ -68,7 +68,7 @@ export function RoadDoor({ onOrdinary, you, practice }: { onOrdinary(): void; yo
   // The draw the button enters: fixed by the career, the club and the event's number, so these are the pairs that will be there.
   const seats = roadDraw(career, roadEnter(career.roadV1!, kind, club).active!).filter(seat => seat.role !== 'player');
   const partner = you && PARTNERS_CATALOG[you.partnerId as keyof typeof PARTNERS_CATALOG], trophy = visualWorldClubTrophy(club);
-  const prize = club < FRONTIERS.length - 1 ? 'the club title and the next club' : 'the club title and the Crown';
+  const prize = titlePrize(club);
   return <section className="ag-door" data-testid="alpha-road-door" aria-label={eventName({ kind, chapter: club })}>
     <header className="ag-door-hero" style={{ backgroundImage: `url("${duetMatchdayBackdrop(club, true) ?? visualWorldClubStage(club)}")` }}>
       <p className="ag-eyebrow">Road to the Crown · club {club + 1} of {FRONTIERS.length}</p>
@@ -90,20 +90,20 @@ export function RoadDoor({ onOrdinary, you, practice }: { onOrdinary(): void; yo
         <ChevronRight size={18} aria-hidden="true" />
       </button>}
       {!title && <Sheet ref={preview} id="alpha-title-preview" title={eventName({ kind: 'title', chapter: club })}
-        footer={<button type="button" className="x2-cta is-block" data-testid="alpha-preview-open" disabled={disabled} onClick={() => view!.enter('open')}>Enter an Open · {size} pairs</button>}>
+        footer={<button type="button" className="x2-cta is-block" data-testid="alpha-preview-open" disabled={disabled} onClick={() => view!.enter('open')}>Enter a Knockout · {size} pairs</button>}>
         <div className="ag-preview">
           <p className="ag-preview-lock"><Lock size={18} aria-hidden="true" /><strong>Locked: {need - rating} more rating needed ({rating} / {need}).</strong></p>
-          <p>Get it by winning sets, in an Open or in a club set. A lost set takes some away.</p>
+          <p>Get it by winning sets, in a Knockout or in a club set. A lost set takes some away.</p>
           <p className="ag-preview-prize">{trophy && <img src={trophy} alt="" width={44} height={44} decoding="async" />}<span>Win the Championship for <b>{prize}</b>.</span></p>
           <PairField title="Who is waiting" pairs={[{ id: 'champion', name: FRONTIERS[club]!.champion.name, note: 'Champions', featured: true }]} />
           <p>{size} pairs, {rounds} wins in a row. You can meet the champions only in the final. The other pairs are drawn when you enter.</p>
         </div>
       </Sheet>}
-      <p className="ag-door-how" data-testid="alpha-door-how">Knockout, {size} pairs: win {rounds} sets in a row. One loss and you’re out.{title ? '' : ' Every set you win adds rating.'}</p>
+      <p className="ag-door-how" data-testid="alpha-door-how">{size} pairs: win {rounds} sets in a row. One loss and you’re out.{title ? '' : ' Every set you win adds rating.'}</p>
       <PairField title={`Who is in · ${size} pairs`} pairs={seats.map(seat => ({ id: seat.id, name: seat.name, featured: seat.role === 'champion',
         note: seat.role === 'champion' ? 'Champions' : undefined }))} />
       <button type="button" className="x2-cta is-block" data-testid="alpha-door-enter" disabled={disabled} onClick={() => view!.enter(kind)}>
-        {title ? 'Enter the Championship' : `Enter an Open · ${size} pairs`}</button>
+        {title ? 'Enter the Championship' : `Enter a Knockout · ${size} pairs`}</button>
       <div className="ag-door-more">
         <button type="button" className="x2-btn is-quiet ag-enter" data-testid="alpha-door-ordinary" onClick={onOrdinary}>Play an ordinary club set instead</button>
         {practice}
@@ -116,7 +116,9 @@ export function RoadDoor({ onOrdinary, you, practice }: { onOrdinary(): void; yo
 export function AlphaResultGate() {
   const view = useRoad();
   if (!roadDoorOpen(view)) return null;
-  return <div className="ag-round" data-testid="alpha-result-gate"><AlphaRatingGate chapter={view!.career.cleared} rating={view!.rating}/></div>;
+  const chapter = view!.career.cleared, need = ROAD_TITLE_AT[chapter]!;
+  return <div className="ag-round" data-testid="alpha-result-gate"><AlphaRatingGate chapter={chapter} rating={view!.rating}/>
+    <p className="ag-gate-gives">{view!.rating >= need ? 'Win it for' : `Reach ${need} to enter. It gives`} {titlePrize(chapter)}.</p></div>;
 }
 
 /** After a losing run: what is waiting to be used, each with the way to it. */

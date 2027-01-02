@@ -15,6 +15,9 @@ const CUPS = ['Open','Regional','National','World'] as const;
 const DIVISIONS = [3,2,1] as const;
 const ROMAN = {3:'III',2:'II',1:'I'} as const;
 
+/** What winning a club's Championship gives, said the same way on every screen. */
+export const titlePrize = (chapter: number) => chapter < FRONTIERS.length - 1 ? 'the club title and the next club' : 'the club title and the Crown';
+
 export function AlphaClubTrail({career}:{career:RoadCareer}) {
   if (!career.roadV1?.field || career.cleared >= FRONTIERS.length) return null;
   return <ol className="aj-trail aj-trail-clubs" data-testid="alpha-road-progress" aria-label="Road to the Crown">
@@ -42,7 +45,7 @@ export function AlphaRoundStatus({run}:{run:RoadRun}) {
 export function AlphaRatingGate({chapter,rating}:{chapter:number;rating:number}) {
   const need=ROAD_TITLE_AT[chapter]!;
   return <div className="aj-rating" data-testid="alpha-rating-gate">
-    <div><strong>{rating>=need?'Championship unlocked':'Championship rating'}</strong><b>{rating} / {need}</b></div>
+    <div><strong>{rating>=need?'Championship unlocked':'Championship locked'}</strong><b>{rating>=need?`Rating ${rating}`:`Rating ${rating} / ${need}`}</b></div>
     <span className="aj-rating-bar" role="img" aria-label={`Rating ${rating} of ${need}`} style={{'--aj-progress':`${Math.max(0,Math.min(rating/need,1))*100}%`} as CSSProperties}><i/></span>
   </div>;
 }

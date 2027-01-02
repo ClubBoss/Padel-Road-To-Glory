@@ -63,3 +63,6 @@ button.ag-goal-card { width: 100%; color: inherit; font: inherit; text-align: le
 .ag-preview p { margin: 0; }
 .ag-preview-lock, .ag-preview-prize { display: flex; align-items: center; gap: 10px; }
 .ag-preview-lock svg, .ag-preview-prize img { flex: none; }
+.ag-round .ag-gate-gives { margin: 6px 0 0; font-size: 12px; line-height: 1.3; opacity: .85; }
+.ag-round[data-testid="alpha-result-gate"] .ag-gate-gives { margin-top: 6px; }
+.ag-round[data-testid="alpha-result-gate"] :is(.aj-rating strong, .aj-rating b) { font-size: 13px; white-space: nowrap; }

@@ -54,7 +54,7 @@ describe('the screens of the TEST', () => {
     expect(card).not.toContain('alpha-road-door');
     const between = renderToStaticMarkup(<RoadProvider value={view(delta, 0)}><RoundCard plan="balanced" onPlan={() => {}} /><RoadDoor onOrdinary={() => {}} /></RoadProvider>);
     expect(between).not.toContain('alpha-round');
-    expect(between).toContain('Enter an Open');
+    expect(between).toContain('Enter a Knockout');
     expect(renderToStaticMarkup(<RoadProvider value={view(delta, ROAD_TITLE_AT[0]!)}><RoadDoor onOrdinary={() => {}} /></RoadProvider>)).toContain('Enter the Championship');
   });
   it('between events leads with one gold entry and keeps the ordinary set a choice, as does the way back', async () => {
@@ -80,9 +80,9 @@ describe('the screens of the TEST', () => {
     const closed = door(8), open = door(ROAD_TITLE_AT[0]!);
     expect(closed).toContain('Championship locked');
     expect(closed).toContain(`Rating 8 / ${ROAD_TITLE_AT[0]}`);
-    expect(closed).toContain('Enter an Open');
+    expect(closed).toContain('Enter a Knockout');
     expect(closed).toContain('One loss and you’re out.');
-    // Short of rating the Championship can only be looked at: its preview offers an Open, never its own entry.
+    // Short of rating the Championship can only be looked at: its preview offers a Knockout, never its own entry.
     expect(closed).toContain('alpha-title-preview');
     expect(closed).toContain(`${ROAD_TITLE_AT[0]! - 8} more rating needed`);
     expect(closed).not.toContain('Enter the Championship');
