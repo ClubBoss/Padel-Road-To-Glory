@@ -40,8 +40,8 @@
   filter: saturate(1.08) brightness(1.02);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat > .cn-result-venue-art {
-  opacity: 0.48;
-  filter: saturate(0.74) brightness(0.88);
+  opacity: 0.4;
+  filter: saturate(0.7) brightness(0.8);
 }
 .x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result]::before {
   content: '';
@@ -79,9 +79,10 @@
   background:
     radial-gradient(70% 30% at 50% 21%, rgba(11, 19, 26, 0.56) 0%, rgba(11, 19, 26, 0.18) 68%, transparent 100%),
     linear-gradient(180deg,
-      rgba(12, 20, 27, 0.58) 0%,
-      rgba(11, 20, 27, 0.36) 24%,
-      rgba(11, 21, 27, 0.68) 52%,
+      rgba(12, 20, 27, 0.5) 0%,
+      rgba(11, 20, 27, 0.4) 20%,
+      rgba(11, 21, 27, 0.86) 31%,
+      rgba(11, 21, 27, 0.86) 52%,
       rgba(11, 22, 28, 0.88) 76%,
       rgba(11, 22, 28, 0.96) 100%);
 }

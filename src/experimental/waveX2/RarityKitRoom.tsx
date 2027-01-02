@@ -125,9 +125,11 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
  const show=(id:ModelId)=>{setPreviewModel(undefined);setUpgradedFrom(undefined);setError('');setMessage('');setReceipt(undefined);setGuide(false);setTargetPicker(false);setDetail(id);};
  const card=(s:ArchiveSlot,id?:ModelId)=>{
   const m=id&&rarityPoolModel(id),p=id&&manualMergeProgress(archive,id,visibleCases);
-  return <button type="button" className="rk-card" data-slot={s} data-rarity={m?.rarity} key={id??s} data-testid={id?'rk-item-'+id:'rk-slot-'+s} data-owned={id?owned.includes(id):undefined} aria-label={id?name(id)+' '+capital(m!.rarity)+' '+ROMAN[p?.level??1]+(owned.includes(id)?'':' · not owned'):'Find '+slotName(s)} onClick={()=>id?show(id):(setTab('owned'),setSlot(s))}>
+  // An empty slot is what the athlete already wears on the figure: the club's loan kit. A look only, with no stats or ownership.
+  const rental=!id&&tab==='kit';
+  return <button type="button" className="rk-card" data-slot={s} data-rarity={m?.rarity} data-rental={rental||undefined} key={id??s} data-testid={id?'rk-item-'+id:'rk-slot-'+s} data-owned={id?owned.includes(id):undefined} aria-label={id?name(id)+' '+capital(m!.rarity)+' '+ROMAN[p?.level??1]+(owned.includes(id)?'':' · not owned'):(rental?'Rental '+slotName(s).toLowerCase()+' · ':'')+'Find '+slotName(s)} onClick={()=>id?show(id):(setTab('owned'),setSlot(s))}>
    <span className="rk-slot">{id&&tab==='owned'?capital(m!.role):slotName(s)}</span>{p&&<b className="rk-roman">{ROMAN[p.level]}</b>}
-   <img src={ART_TEST_BUILD?levelArtPath(id,p?.level)??rarityItemArt(id,s):rarityItemArt(id,s)} alt="" decoding="async"/><small>{m?capital(m.rarity):'Not equipped'}{id&&tab==='owned'&&browse&&!owned.includes(id)&&<span className="rk-card-ownership">Not owned</span>}</small>
+   <img src={ART_TEST_BUILD?levelArtPath(id,p?.level)??rarityItemArt(id,s):rarityItemArt(id,s)} alt="" decoding="async"/><small>{m?capital(m.rarity):rental?'Rental':'Not equipped'}{id&&tab==='owned'&&browse&&!owned.includes(id)&&<span className="rk-card-ownership">Not owned</span>}</small>
    {id&&owned.includes(id)&&isReady(id)&&<em aria-label="Upgrade ready">↑</em>}
   </button>;
  };

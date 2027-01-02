@@ -2057,12 +2057,14 @@
 .x2[data-court-noir] #court-noir-home .cn-clubhouse-art { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .45)); }
 @media (max-height: 600px) { .x2[data-court-noir] #court-noir-home .cn-clubhouse-scene { display: none; } }
 
-/* Tall phones: no dead strip under Home. The next set takes the spare height with the court it will be
- * played on, and its button stays by the thumb. Short phones keep the compact stack. */
+/* Tall phones: no dead strip under Home. The room itself takes the spare height and grows toward the screen edges,
+ * with nothing new around it; the next set and its button stay by the thumb. Short phones keep the compact stack. */
 @media (min-height: 640px) and (max-width: 500px) {
   .x2[data-court-noir] #court-noir-home[data-room-first] { flex: 1 0 auto; }
-  .x2[data-court-noir] #court-noir-home[data-room-first] [data-testid='wx-living-room'] { position: relative; z-index: 3; } /* the Train button hangs over the ticket's picture */
-  .x2.x2.x2[data-court-noir] #court-noir-home[data-room-first] [data-testid='wx-next-ticket'] { flex: 1 0 auto; align-content: end; justify-content: flex-end; background: linear-gradient(180deg, rgba(13, 22, 28, .12), rgba(13, 22, 28, .55) calc(100% - 132px), rgba(13, 22, 28, .93) calc(100% - 92px)), var(--cn-ticket-scene) center / cover no-repeat; border-radius: 14px 14px 0 0; }
+  .x2[data-court-noir] #court-noir-home[data-room-first] [data-testid='wx-living-room'] { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .x2.x2.x2[data-court-noir] #court-noir-home[data-room-first]:not(:has(> :is(.cw-case-row, .cn-drill-return, .cw-return))):not(:has(.cn-home-alternates)) .premium-home-stage { width: min(100%, 390px, max(300px, calc(100svh - 372px))); margin: auto; }
+  /* The wider stage would push half of the Tasks chip off the screen. */
+  .x2.x2.x2[data-court-noir] #court-noir-home[data-room-first] .cw-room .cn-room-tasks { left: 8px; translate: 0 -50%; }
 }
 /* 320x568: the row under the button stays clear of the tab bar when the ticket text takes three lines. */
 @media (max-height: 600px) and (max-width: 360px) { .x2.x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary { margin-top: -5px; } }
