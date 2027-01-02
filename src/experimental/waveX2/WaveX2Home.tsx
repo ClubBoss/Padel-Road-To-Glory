@@ -745,7 +745,7 @@ export function WaveX2Home({
       {/* Welcome-back summary: shown in place, not folded away, so a return opens on what changed. */}
       {!noir && !compactReturn && returnPanel}
       {!visualPilot && clubhouse && !activeCompetition && !state.tour?.active && <ChapterBanner state={state} t={t} ru={ru} />}
-      {activeCompetition ?? <section className="x2-ticket" data-testid="wx-next-ticket" data-club-biome={clubhouse && !next?.arenaEvent ? clubBiomeForStage(state.draft?.frontierIndex ?? frontier.index) : undefined} aria-label={tourGoal ?? (draftOpen && savedSetLabel ? goal : t('Next match', 'Следующий матч'))}>
+      {activeCompetition ?? <section className="x2-ticket" data-testid="wx-next-ticket" style={noir ? { '--cn-ticket-scene': `url("/assets/career-art/stages/stage-club-${Math.min(3, state.draft?.frontierIndex ?? frontier.index)}.webp")` } as CSSProperties : undefined} data-club-biome={clubhouse && !next?.arenaEvent ? clubBiomeForStage(state.draft?.frontierIndex ?? frontier.index) : undefined} aria-label={tourGoal ?? (draftOpen && savedSetLabel ? goal : t('Next match', 'Следующий матч'))}>
         {visualPilot && rival && !hideLineup && !activeTour && (!eventChoice || quickOnly) && <div className="pv-home-rival">
           <X3PairArt name={rival} style={styleTail(pairStyle(rival), ru)} variant="chip" eager className="is-rival" />
           <strong>{noir && <small className="cn-ticket-venue">{ticketVenue}</small>}{rival}</strong>
