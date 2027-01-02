@@ -1,14 +1,24 @@
 /** Unified Alpha TEST only (docs/unified-alpha-journey.md). Nothing here renders in any other career. English only for now. */
-import { Play } from 'lucide-react';
+import { useRef, type ReactNode } from 'react';
+import { ChevronLeft, Lock, Play } from 'lucide-react';
 import { X3PairArt } from '../waveX3/X3PairArt';
-import { AlphaClubTrail, AlphaRatingGate, AlphaRoundStatus } from './AlphaJourneyProgress';
+import { AlphaClubTrail, AlphaRatingGate, AlphaRoundStatus, titlePrize } from './AlphaJourneyProgress';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { RpgState } from '../../lib/legacies/progression';
 import type { DeltaState } from '../w19/deltaEngine';
-import { ROAD_SIZES, ROAD_TITLE_AT, roadNext, roadOpponent } from '../longTerm/preCrownRoad';
+import { ROAD_SIZES, ROAD_TITLE_AT, roadDraw, roadEnter, roadNext, roadOpponent, roadRounds } from '../longTerm/preCrownRoad';
+import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
+import { duetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
+import { HeroFace } from '../heroLook/HeroFace';
+import { partnerPortrait } from '../waveX2/PlaytestKit';
+import { visualWorldClubStage, visualWorldClubTrophy } from '../visualWorld/visualWorldAssets';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { eventName, kindOf, onRoad, roundName, useRoad, type RoadView } from './roadView';
 import { useRating } from './ratingView';
 import { stalled, stallHelps, type Help } from './alphaHelp';
+import { PairField } from './PairField';
+import { RaiseRating } from './RaiseRating';
+import { openSheet } from './Sheet';
 import './alphaGuide.css';
 
 /** The road of this TEST: the only one whose clubs have a field of strength. */
@@ -32,7 +42,7 @@ export function RoundCard({ plan, onPlan, onOrdinary }: { plan: MatchPlan; onPla
     <AlphaRoundStatus run={run}/>
     <div className="ag-plans" role="group" aria-label="Game plan">{PLANS.map(([id, name]) => <button key={id} type="button" className="x2-btn is-quiet" aria-pressed={plan === id} data-testid={`alpha-plan-${id}`} onClick={() => onPlan(id)}>{name}</button>)}</div>
     <button type="button" className="x2-cta is-block" data-testid="alpha-round-play" disabled={view.disabled} onClick={() => view.play(plan)}><Play size={18} aria-hidden="true" /> Play the {round.toLowerCase()}</button>
-    {onOrdinary && <button type="button" className="x2-btn is-quiet" data-testid="alpha-round-ordinary" onClick={onOrdinary}>Play an ordinary club set instead</button>}
+    {onOrdinary && <button type="button" className="x2-btn is-quiet" data-testid="alpha-round-ordinary" onClick={onOrdinary}>Play a club match instead</button>}
   </section>;
 }
 
@@ -42,23 +52,52 @@ export const roadDoorOpen = (view: RoadView | undefined) => alphaRoad(view) && o
 /** Match, while an ordinary set is shown: the way back to the round or the event entry that waits. */
 export function RoundBack({ onBack }: { onBack(): void }) {
   const view = useRoad(), run = waitingRound(view), next = run && roadNext(view!.career);
-  if (roadDoorOpen(view)) return <div className="ag-round"><button type="button" className="x2-btn is-quiet ag-enter" data-testid="alpha-door-back" onClick={onBack}>Back to the road</button></div>;
+  if (roadDoorOpen(view)) return <button type="button" className="ag-back" data-testid="alpha-door-back" onClick={onBack}><ChevronLeft size={18} aria-hidden="true" /> Back to the road</button>;
   if (!run || !next) return null;
-  return <div className="ag-round"><button type="button" className="x2-btn is-quiet ag-enter" data-testid="alpha-round-back" aria-label={`Back to the ${eventName(run)} ${roundName(run.chapter,next.mark.round).toLowerCase()}`} onClick={onBack}>Back to the {run.kind==='open'?'Open':'Championship'} {roundName(run.chapter, next.mark.round).toLowerCase()}</button></div>;
+  return <button type="button" className="ag-back" data-testid="alpha-round-back" aria-label={`Back to the ${eventName(run)} ${roundName(run.chapter,next.mark.round).toLowerCase()}`} onClick={onBack}><ChevronLeft size={18} aria-hidden="true" /> Back to the {run.kind==='open'?'Knockout':'Championship'} {roundName(run.chapter, next.mark.round).toLowerCase()}</button>;
 }
 
-/** Match, between events: the same single next step as Home; an ordinary set counts for rating and stays a free choice. */
-export function RoadDoor({ onOrdinary }: { onOrdinary(): void }) {
-  const view = useRoad();
+/**
+ * Match, between events: the Championship, what it gives and whether the rating lets you in. Locked, the one step is to raise the
+ * rating, by a club match or a Knockout tournament. Unlocked, the one step is to enter.
+ */
+export function RoadDoor({ onOrdinary, you, practice }: { onOrdinary(): void; you?: { name: string; partnerId: string }; /** The way to Practice, kept on the same screen. */ practice?: ReactNode }) {
+  const view = useRoad(), choice = useRef<HTMLDialogElement>(null);
   if (!roadDoorOpen(view)) return null;
-  const { career, rating, disabled } = view!, need = ROAD_TITLE_AT[career.cleared]!, title = rating >= need;
-  return <section className="ag-round" data-testid="alpha-road-door">
-    <p className="ag-eyebrow">Road to the Crown · club {career.cleared + 1}</p>
-    <strong>{title ? 'The Championship is open' : 'Next: a club Open'}</strong>
-    <AlphaRatingGate chapter={career.cleared} rating={rating}/>
-    <button type="button" className="x2-cta is-block" data-testid="alpha-door-enter" disabled={disabled} onClick={() => view!.enter(title ? 'title' : 'open')}>
-      {title ? 'Enter the Championship' : `Enter an Open · ${ROAD_SIZES[career.cleared]} pairs`}</button>
-    <button type="button" className="x2-btn is-quiet" data-testid="alpha-door-ordinary" onClick={onOrdinary}>Play an ordinary club set instead</button>
+  const { career, rating, disabled } = view!, club = career.cleared, need = ROAD_TITLE_AT[club]!, title = rating >= need;
+  const size = ROAD_SIZES[club]!, rounds = roadRounds(club);
+  // The draw the button enters: fixed by the career, the club and the event's number, so these are the pairs that will be there.
+  const seats = title ? roadDraw(career, roadEnter(career.roadV1!, 'title', club).active!).filter(seat => seat.role !== 'player') : [];
+  const partner = you && PARTNERS_CATALOG[you.partnerId as keyof typeof PARTNERS_CATALOG], trophy = visualWorldClubTrophy(club);
+  const prize = titlePrize(club);
+  return <section className="ag-door" data-testid="alpha-road-door" aria-label={eventName({ kind: 'title', chapter: club })}>
+    <header className="ag-door-hero" style={{ backgroundImage: `url("${duetMatchdayBackdrop(club, true) ?? visualWorldClubStage(club)}")` }}>
+      <p className="ag-eyebrow">Road to the Crown · club {club + 1} of {FRONTIERS.length}</p>
+      <h2>{eventName({ kind: 'title', chapter: club })}</h2>
+      {you && partner && <div className="ag-door-pair" data-testid="alpha-door-pair">
+        <HeroFace full alt="" decoding="async" /><img src={partnerPortrait(partner.id, true)} alt="" decoding="async" />
+        <strong>{you.name} & {partner.name.split(' ')[0]}</strong>
+      </div>}
+    </header>
+    <div className="ag-door-body">
+      <div className="ag-goal-card" data-testid="alpha-door-goal" data-open={title || undefined}>
+        {title ? trophy && <img src={trophy} alt="" width={34} height={34} decoding="async" /> : <Lock size={22} aria-hidden="true" />}
+        <span><span className="ag-goal-head"><strong>{title ? 'Championship unlocked' : 'Not enough rating'}</strong><b>{title ? `Rating ${rating}` : `Rating ${rating} / ${need}`}</b></span>
+          {!title && <span className="ag-goal-bar" aria-hidden="true"><i style={{ width: `${Math.min(rating / need, 1) * 100}%` }} /></span>}
+          <small>{title ? `Win it for ${prize}.` : `${need - rating} more to get in.`}</small></span>
+      </div>
+      {!title && <p className="ag-preview-prize">{trophy && <img src={trophy} alt="" width={40} height={40} decoding="async" />}<span>Win the Championship for <b>{prize}</b>.</span></p>}
+      <p className="ag-door-how" data-testid="alpha-door-how">{size} pairs: win {rounds} sets in a row. One loss and you’re out.{title ? '' : ' The champions wait in the final.'}</p>
+      <PairField title={title ? `Who is in · ${size} pairs` : 'Who is waiting'} pairs={title ? seats.map(seat => ({ id: seat.id, name: seat.name, featured: seat.role === 'champion',
+        note: seat.role === 'champion' ? 'Champions' : undefined })) : [{ id: 'champion', name: FRONTIERS[club]!.champion.name, note: 'Champions', featured: true }]} />
+      {title ? <button type="button" className="x2-cta is-block" data-testid="alpha-door-enter" disabled={disabled} onClick={() => view!.enter('title')}>Enter the Championship</button>
+        : <button type="button" className="x2-cta is-block" data-testid="alpha-door-raise" aria-haspopup="dialog" disabled={disabled} onClick={() => openSheet(choice.current)}>Raise your rating</button>}
+      <RaiseRating ref={choice} id="alpha-raise" open={title} size={size} rounds={rounds} disabled={disabled} onMatch={onOrdinary} onTournament={() => view!.enter('open')} tournamentTestId="alpha-raise-tournament" />
+      <div className="ag-door-more">
+        {title && <button type="button" className="x2-btn is-quiet ag-enter" data-testid="alpha-door-more" aria-haspopup="dialog" disabled={disabled} onClick={() => openSheet(choice.current)}>Play for more rating</button>}
+        {practice}
+      </div>
+    </div>
   </section>;
 }
 
@@ -66,7 +105,9 @@ export function RoadDoor({ onOrdinary }: { onOrdinary(): void }) {
 export function AlphaResultGate() {
   const view = useRoad();
   if (!roadDoorOpen(view)) return null;
-  return <div className="ag-round" data-testid="alpha-result-gate"><AlphaRatingGate chapter={view!.career.cleared} rating={view!.rating}/></div>;
+  const chapter = view!.career.cleared, need = ROAD_TITLE_AT[chapter]!;
+  return <div className="ag-round" data-testid="alpha-result-gate"><AlphaRatingGate chapter={chapter} rating={view!.rating}/>
+    <p className="ag-gate-gives">{view!.rating >= need ? 'Win it for' : `Reach ${need} to enter. It gives`} {titlePrize(chapter)}.</p></div>;
 }
 
 /** After a losing run: what is waiting to be used, each with the way to it. */

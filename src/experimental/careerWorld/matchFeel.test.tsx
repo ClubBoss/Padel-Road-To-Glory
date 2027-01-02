@@ -75,8 +75,8 @@ describe('what the set is played for', () => {
     expect(setIntro(setup())).toEqual({ event: 'Club set' });
   });
   it('names the round of a bracket and what a win and a loss do', () => {
-    expect(setIntro(setup(), undefined, road())).toMatchObject({ event: 'Open · Quarter-final', stake: 'Win to reach the semi-final · a loss ends the event' });
-    expect(setIntro(setup(), undefined, road({ round: 2 })).stake).toBe('Win to take the Open · a loss ends the event');
+    expect(setIntro(setup(), undefined, road())).toMatchObject({ event: 'Knockout · Quarter-final', stake: 'Win to reach the semi-final · a loss ends the event' });
+    expect(setIntro(setup(), undefined, road({ round: 2 })).stake).toBe('Win to take the Knockout · a loss ends the event');
     expect(setIntro(setup({ champion: true }), 'club-1', road({ kind: 'title', round: 2 }))).toMatchObject({ event: 'Championship · Final', stake: 'Win to take the club title · a loss ends the event' });
   });
   it('names a title, a cup leg and a league set', () => {

@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { newGame } from '../../../scripts/economy-pilot/playable';
 import { MemoryAuthority } from '../liveSettlement/authority';
 import type { RatingV1 } from '../liveSettlement/ratingLedger';
-import { freshRoad, ROAD_TITLE_AT } from '../longTerm/preCrownRoad';
+import { freshRoad, roadDraw, roadEnter, ROAD_SIZES, ROAD_TITLE_AT } from '../longTerm/preCrownRoad';
 import type { DeltaState } from '../w19/deltaEngine';
+import { PairField } from './PairField';
 import { AlphaResultGate, RoadDoor, RoundBack, RoundCard, StallHelp } from './AlphaGuide';
 import { stalled, stallHelps } from './alphaHelp';
 import { RatingProvider } from './ratingView';
@@ -49,22 +50,56 @@ describe('the screens of the TEST', () => {
     const card = renderToStaticMarkup(<RoadProvider value={view(open, 0)}><RoundCard plan="net_pressure" onPlan={() => {}} onOrdinary={() => {}} /><RoadDoor onOrdinary={() => {}} /></RoadProvider>);
     expect(card).toContain('Play the semi-final');
     expect(card).toMatch(/aria-pressed="true"[^>]*data-testid="alpha-plan-net_pressure"/);
-    expect(card).toContain('ordinary club set');
+    expect(card).toContain('club match');
     expect(card).not.toContain('alpha-road-door');
     const between = renderToStaticMarkup(<RoadProvider value={view(delta, 0)}><RoundCard plan="balanced" onPlan={() => {}} /><RoadDoor onOrdinary={() => {}} /></RoadProvider>);
     expect(between).not.toContain('alpha-round');
-    expect(between).toContain('Enter an Open');
+    expect(between).toContain('Raise your rating');
     expect(renderToStaticMarkup(<RoadProvider value={view(delta, ROAD_TITLE_AT[0]!)}><RoadDoor onOrdinary={() => {}} /></RoadProvider>)).toContain('Enter the Championship');
   });
-  it('between events leads with one gold entry and keeps the ordinary set a choice, as does the way back', async () => {
+  it('between events leads with one gold step, and offers a club match and a tournament as equals', async () => {
     const delta = (await career()).delta;
-    for (const rating of [0, ROAD_TITLE_AT[0]!]) {
+    for (const [rating, step] of [[0, 'alpha-door-raise'], [ROAD_TITLE_AT[0]!, 'alpha-door-enter']] as const) {
       const door = renderToStaticMarkup(<RoadProvider value={view(delta, rating)}><RoadDoor onOrdinary={() => {}} /></RoadProvider>);
-      expect(door.match(/x2-cta/g)).toHaveLength(1);
-      expect(door).toMatch(/x2-cta is-block"[^>]*data-testid="alpha-door-enter"/);
-      expect(door).toContain('ordinary club set');
+      expect(door.replace(/<dialog[\s\S]*?<\/dialog>/g, '').match(/x2-cta/g)).toHaveLength(1);
+      expect(door).toMatch(new RegExp(`x2-cta is-block"[^>]*data-testid="${step}"`));
+      expect(door.match(/class="ag-choice-card"/g)).toHaveLength(2);
+      expect(door).toContain('data-testid="alpha-raise-match"');
+      expect(door).toContain('Wins add rating. Losses may reduce it.');
+      expect(door).toContain('data-testid="alpha-raise-tournament"');
       expect(renderToStaticMarkup(<RoadProvider value={view(delta, rating)}><RoundBack onBack={() => {}} /></RoadProvider>)).toContain('Back to the road');
     }
+  });
+  it('names the very pairs the event will have, and your pair, before it is entered', async () => {
+    const delta = (await career()).delta;
+    const door = renderToStaticMarkup(<RoadProvider value={view(delta, ROAD_TITLE_AT[0]!)}><RoadDoor onOrdinary={() => {}} you={{ name: 'Alex', partnerId: delta.athlete.selectedPartnerId }} /></RoadProvider>);
+    const field = roadDraw(delta, roadEnter(delta.roadV1!, 'title', delta.cleared).active!).filter(s => s.role !== 'player');
+    expect(field).toHaveLength(ROAD_SIZES[0] - 1);
+    for (const seat of field) expect(door).toContain(seat.name.replace('&', '&amp;'));
+    expect(door).toContain('data-testid="alpha-door-pair"');
+  });
+  it('says what opens the Championship and how the event is played', async () => {
+    const delta = (await career()).delta, door = (rating: number) => renderToStaticMarkup(<RoadProvider value={view(delta, rating)}><RoadDoor onOrdinary={() => {}} /></RoadProvider>);
+    const closed = door(8), open = door(ROAD_TITLE_AT[0]!);
+    expect(closed).toContain('Not enough rating');
+    expect(closed).toContain(`Rating 8 / ${ROAD_TITLE_AT[0]}`);
+    expect(closed).toContain(`${ROAD_TITLE_AT[0]! - 8} more to get in.`);
+    expect(closed).toContain('One loss and you’re out.');
+    // Short of rating the Championship can only be looked at, never entered.
+    expect(closed).not.toContain('Enter the Championship');
+    expect(open).toContain('Championship unlocked');
+    expect(open).not.toContain('Not enough rating');
+  });
+  it('keeps any field in one row and every pair one tap away', () => {
+    const field = (others: number) => renderToStaticMarkup(<PairField title="Who is in" pairs={[...Array.from({ length: others }, (_, i) => ({ id: String(i), name: `Pair & No${i}` })),
+      { id: 'c', name: 'Top & Pair', note: 'Champions', featured: true }]} />);
+    const four = field(2), sixteen = field(14);
+    expect(four).not.toContain('pair-field-more');
+    expect(sixteen).toContain('<b>+12</b>');
+    const [inline, sheet] = sixteen.split('<dialog');
+    expect(inline).toContain('Top &amp; Pair');
+    expect(inline).not.toContain('No2<');
+    for (let i = 0; i < 14; i++) expect(sheet).toContain(`No${i}<`);
   });
   it('shows the rating gate on a result instead of any title meter, and nothing while an event runs', async () => {
     const delta = (await career()).delta, gate = (v: RoadView) => renderToStaticMarkup(<RoadProvider value={v}><AlphaResultGate /></RoadProvider>);

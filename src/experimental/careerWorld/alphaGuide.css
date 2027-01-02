@@ -19,3 +19,62 @@
 .ag-stall li small { display: block; opacity: .75; line-height: 1.3; }
 .ag-stall li button { flex: none; min-height: 44px; min-width: 76px; }
 .ag-goal { margin: 0 0 4px; font-size: .8rem; opacity: .75; }
+/* Match between events: the club and your pair on top, the field, then the one next step above the tab bar. */
+.ag-door { text-align: left; }
+.ag-door-hero { position: relative; display: flex; flex-direction: column; min-height: clamp(128px, calc(100dvh - 520px), 300px); padding: 10px var(--x2-gutter, 16px) 8px; background: #16242c center / cover no-repeat; image-rendering: pixelated; isolation: isolate; }
+.ag-door-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(10,18,24,.72) 0, rgba(10,18,24,.18) 45%, rgba(16,28,34,.96) 100%); }
+.ag-door-hero p { margin: 0; }
+.ag-door-hero h2 { margin: 2px 0 0; font: 700 21px/1.12 var(--x2-display, 'X2 Display', 'Arial Narrow', system-ui), sans-serif; }
+.ag-door-pair { display: flex; align-items: flex-end; margin-top: auto; }
+.ag-door-pair img { width: 52px; height: 52px; object-fit: cover; object-position: top; border-radius: 12px; border: 1px solid #77e0cc; background: #14323a; }
+.ag-door-pair img + img { margin-left: -8px; }
+.ag-door-pair strong { margin-left: 10px; font-size: 14px; text-shadow: 0 1px 3px #000; }
+.ag-door-body { display: grid; gap: 8px; min-width: 0; padding: 6px var(--x2-gutter, 16px) 0; }
+.ag-door-body p { margin: 0; }
+.ag-goal-card { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 12px; border: 1px dashed #ffffff40; background: #ffffff08; }
+.ag-goal-card[data-open] { border: 1px solid #e8c062; background: #e8c0621a; }
+.ag-goal-card > svg { flex: none; opacity: .7; }
+.ag-goal-card > img { flex: none; }
+.ag-goal-card > span { flex: 1; display: grid; gap: 3px; min-width: 0; }
+button.ag-goal-card { width: 100%; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ag-goal-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ag-goal-head strong { font-size: 13px; }
+.ag-goal-head b { font-size: 13px; color: #efd080; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ag-goal-bar { display: block; height: 5px; overflow: hidden; border-radius: 5px; background: #ffffff25; }
+.ag-goal-bar > i { display: block; height: 100%; background: #d5b866; }
+.ag-goal-card small { font-size: 11.5px; line-height: 1.3; opacity: .82; }
+.ag-door-how { font-size: 12.5px; line-height: 1.3; }
+.ag-door-body .x2-cta { margin: 0; }
+.ag-door-body .ag-enter { margin: 0; }
+/* The two quiet choices share a row, so the whole field and every button fit one screen. */
+.ag-door-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; min-width: 0; }
+.ag-door .ag-door-more > button.x2-btn.is-quiet { justify-self: stretch; align-self: stretch; width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 4px 6px; gap: 5px; font-family: var(--x2-display, 'X2 Display', 'Arial Narrow', system-ui), sans-serif; font-size: 13px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; line-height: 1.15; white-space: normal; }
+.ag-door .ag-door-more > button svg { flex: none; }
+@media (max-height: 600px) and (orientation: portrait) {
+  .ag-door-hero { min-height: 84px; padding-top: 4px; }
+  .ag-door-hero .ag-eyebrow { display: none; }
+  .ag-door-pair img { width: 40px; height: 40px; }
+  .ag-door-body { gap: 5px; padding-top: 4px; }
+  .ag-goal-card { padding-block: 5px; }
+  .ag-door-how { font-size: 11.5px; }
+}
+/* The locked Championship, to look at only. */
+.ag-preview { display: grid; gap: 10px; font-size: 14px; line-height: 1.35; }
+.ag-preview p { margin: 0; }
+.ag-preview-lock, .ag-preview-prize { display: flex; align-items: center; gap: 10px; }
+.ag-preview-lock svg, .ag-preview-prize img { flex: none; }
+.ag-round .ag-gate-gives { margin: 6px 0 0; font-size: 12px; line-height: 1.3; opacity: .85; }
+.ag-round[data-testid="alpha-result-gate"] .ag-gate-gives { margin-top: 6px; }
+.ag-round[data-testid="alpha-result-gate"] :is(.aj-rating strong, .aj-rating b) { font-size: 13px; white-space: nowrap; }
+/* The two ways to raise the rating, equal in size and weight. */
+.ag-choice { display: grid; gap: 10px; font-size: 14px; line-height: 1.35; }
+.ag-choice p { margin: 0; }
+.ag-choice-card { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 84px; padding: 12px; border-radius: 14px; border: 1px solid #e8c062; background: #e8c0621a; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ag-choice-card:disabled { opacity: .5; }
+.ag-choice-card > svg { flex: none; }
+.ag-choice-card > span { flex: 1; display: grid; gap: 3px; min-width: 0; }
+.ag-choice-card strong { font-size: 16px; }
+.ag-choice-card small { font-size: 12.5px; opacity: .85; }
+/* The way back from a club match: a link, not another block. */
+.ag-back { display: flex; align-items: center; gap: 4px; min-height: 44px; margin: 0; padding: 0 var(--x2-gutter, 16px); border: 0; background: none; color: #efd080; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.x2-main:not(.is-bleed) .ag-back { padding-inline: 0; }
