@@ -8,6 +8,7 @@ import { SCENARIO_STAGE_NAME, type ScenarioLevel } from '../livePractice/practic
 import { SHOT_NAME, type ShotDrill } from '../livePractice/ShotDrillResult';
 import { readAimOnLeft } from '../livePractice/touchLayout';
 import type { ControlMode } from './controlMode';
+import { elenaPortrait } from '../waveX2/completePortraits';
 import { completedStages, nextLesson, nextStage, tierLimit, type LearningProgress } from './practiceLearningMap';
 import { SHOT_DRILLS } from './shotStars';
 
@@ -24,13 +25,15 @@ export function AcademyMap({ stars, recommended, learning, open }: { stars: read
   const allMastered = earned === 12;
   const tier = tierLimit(stars, learning.progress);
   const tierEarned = SHOT_DRILLS.filter(drill => completedStages(drill, stars, learning.progress).includes(tier)).length;
+  const coach = allMastered ? 'Keep your rhythm sharp.' : tier === 1 ? 'Start with clean contact.' : tier === 2 ? 'Aim for the green zone.' : 'Refine your placement.';
   const demo = <button type="button" className="ac-demo" data-testid="practice-learning-watch" onClick={e => { e.currentTarget.closest('dialog')?.close(); learning.onDemo(); }}>
     <Eye size={20} aria-hidden="true" /><span><strong>Watch Auto</strong><small>Back-glass return · a demo, no stars</small></span></button>;
   return <section className="ac ac-map" aria-label="Practice learning map" data-testid="practice-learning-map">
     <div className="ac-hero" style={{ backgroundImage: `linear-gradient(180deg,#0b152266,#0b1522f2 78%),url(/assets/career-art/stages/stage-club-0.webp)` }}>
-      <div className="ac-hero-head">
-        <img src="/assets/career-art/awards/lessons.webp" alt="" width={52} height={52} decoding="async" />
-        <div><h3>Academy</h3><p>{learning.tiered ? allMastered ? 'All three tiers mastered' : SCENARIO_STAGE_NAME[tier] + ' · ' + tierEarned + '/4 complete' : 'Four shots. Three steps each.'}</p></div>
+      <div className="ac-hero-head" data-coach={learning.tiered || undefined}>
+        <img src={learning.tiered ? elenaPortrait() : '/assets/career-art/awards/lessons.webp'} alt="" width={52} height={52} decoding="async" />
+        <div><h3>{learning.tiered ? 'Coach Elena' : 'Academy'}</h3><p>{learning.tiered ? allMastered ? 'All three tiers mastered' : SCENARIO_STAGE_NAME[tier] + ' · ' + tierEarned + '/4 complete' : 'Four shots. Three steps each.'}</p>
+          {learning.tiered && <p className="ac-coach-tip" data-testid="academy-coach-tip">{coach}</p>}</div>
         <span className="ac-total"><b>{earned}</b>/12 stars</span>
       </div>
       <div className="ac-total-bar" aria-hidden="true">{SHOT_DRILLS.map(drill => STAGES.map(level =>
@@ -55,7 +58,7 @@ export function AcademyMap({ stars, recommended, learning, open }: { stars: read
       })}
     </ol>
     {learning.control !== 'auto' && demo}
-    <p className="ac-note">{learning.tiered ? learning.storageProblem ? 'Stars could not be saved. They stay for this visit only.' : 'Stars save with this career. Finish all four shots to unlock the next tier.' : 'A Tutorial star you already earned counts. New stars stay for this visit only.'}</p>
+    <p className="ac-note">{learning.tiered ? learning.storageProblem ? 'Stars could not be saved. They stay for this visit only.' : allMastered ? 'Stars save with this career. Replay any lesson.' : 'Stars save with this career. Finish all four shots to unlock the next tier.' : 'A Tutorial star you already earned counts. New stars stay for this visit only.'}</p>
   </section>;
 }
 
