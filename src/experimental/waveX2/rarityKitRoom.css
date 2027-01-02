@@ -270,3 +270,5 @@
  .rk-grid[data-doll]>.rk-figure{grid-area:1/2/4/3;display:block;position:relative;min-width:0;border-radius:12px;background:radial-gradient(60% 14% at 50% 93%,rgba(0,0,0,.5),transparent 70%),radial-gradient(75% 55% at 50% 42%,rgba(113,248,221,.16),transparent 72%),linear-gradient(#16303a,#10222a)}
  .rk-figure>*{position:absolute;inset:4px 0;width:100%;height:calc(100% - 8px);object-fit:contain}
 }
+/* Tall phones: the athlete and the slots grow into the spare height. */
+@media(min-height:800px){.rk-room>.rk-grid[data-doll]>.rk-card{height:108px}}
