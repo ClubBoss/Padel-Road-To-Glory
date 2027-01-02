@@ -107,9 +107,9 @@ it('remaining upper six families use exact source identities, independent visual
  expect(levelArtPath(ids[0],1)).toBeUndefined();
 });
 
-it('eleven material/card-quality overrides retain exact old source bytes and use only the local art gate',()=>{
+it('thirteen material/card-quality overrides retain exact old source bytes and use only the local art gate',()=>{
  const revised=Object.entries(quality);
- expect(revised).toHaveLength(11);expect(revised.flatMap(([,e])=>Object.keys(e.levels))).toHaveLength(41);
+ expect(revised).toHaveLength(13);expect(revised.flatMap(([,e])=>Object.keys(e.levels))).toHaveLength(47);
  for(const [id,e] of revised){
   expect(createHash('sha256').update(readFileSync('public'+e.sourceBase)).digest('hex')).toBe(e.sourceSha256);
   expect(levelArtPath(id,1)).toBeUndefined();
@@ -160,4 +160,32 @@ it('Street Stop V card refinement is local-only, preserves old card and does not
  expect(levelArtFamily(id)).toBe('street-stop');
  const {upperQualityApplies}=await import('../integratedMatch/gearLevelUpperQualityFinish');
  expect(upperQualityApplies(id,5)).toBe(false);
+});
+
+
+it('Disco III–V card refinements stay exact-model, isolated from old I/II, native prop finishes and public art',async()=>{
+ const raw=(await import('./gearLevelArtTestData.json')).default;
+ const {upperQualityApplies}=await import('../integratedMatch/gearLevelUpperQualityFinish');
+ const urlLocal='http:'+'//127.0.0.1:6306/?unifiedAlphaTest=1';
+ for(const id of ['r:wristband:ultra:swift','r:jersey:ultra:focus'] as const){
+  const original=raw[id],refined=quality[id];
+  expect(Object.keys(refined.levels)).toEqual(['3','4','5']);
+  expect(createHash('sha256').update(readFileSync('public'+original.base)).digest('hex')).toBe(original.sha256);
+  expect(upperQualityArtPath(id,1,urlLocal,true)).toBeUndefined();
+  expect(upperQualityArtPath(id,2,urlLocal,true)).toBeUndefined();
+  vi.stubGlobal('location',url());
+  for(const level of [2,3,4,5] as const){
+   const key=String(level) as keyof typeof original.levels;
+   const prev=original.levels[key];
+   expect(createHash('sha256').update(readFileSync('public'+prev.path)).digest('hex')).toBe(prev.sha256);
+   expect(levelArtPath(id,level)).toBe(prev.path);
+   expect(upperQualityApplies(id,level)).toBe(false);
+   if(level===2)continue;
+   const next=refined.levels[String(level) as keyof typeof refined.levels];
+   expect(createHash('sha256').update(readFileSync('public'+next.path)).digest('hex')).toBe(next.sha256);
+   expect(upperQualityArtPath(id,level,urlLocal,true)).toBe(next.path);
+   expect(upperQualityArtPath(id,level,urlLocal,false)).toBeUndefined();
+   expect(upperQualityArtPath(id,level,'https:'+'//example.com/?unifiedAlphaTest=1',true)).toBeUndefined();
+  }
+ }
 });

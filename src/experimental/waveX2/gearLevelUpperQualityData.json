@@ -228,5 +228,41 @@
         "sha256": "b5615f31ec384ce401e5388c7cd74097c632fb9470fd0351af9ddf7e308a104f"
       }
     }
+  },
+  "r:wristband:ultra:swift": {
+    "sourceBase": "/assets/career-art/literal-family-test/mirrorball-x-headwear.png",
+    "sourceSha256": "8f62679c93737648db9749abbb4108b0cd643ca349d461fa2cdd5e7b526a4c02",
+    "levels": {
+      "3": {
+        "path": "/assets/career-art/level-art-quality-test/disco-set-wristband-l3-refined.webp",
+        "sha256": "dc32fa2ab80e161e9c76a3124b11a6e96378ab84ab0fef1ee839c30e335934c1"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-quality-test/disco-set-wristband-l4-refined.webp",
+        "sha256": "b75c0e34f5090620d0b906c24a37015edfd00edcd4ae69637ad2473dbdaabd3d"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-quality-test/disco-set-wristband-l5-refined.webp",
+        "sha256": "10e04d563351eab3bbc598dca445fc5892d77f7319148faed05b62e67677aeaf"
+      }
+    }
+  },
+  "r:jersey:ultra:focus": {
+    "sourceBase": "/assets/career-art/literal-family-test/mirrorball-x-jersey.png",
+    "sourceSha256": "ee1fc953b277388af2e66547f2ef29cad4a2e0b411999f97eaa2db0dd0381242",
+    "levels": {
+      "3": {
+        "path": "/assets/career-art/level-art-quality-test/disco-set-jersey-l3-refined.webp",
+        "sha256": "6572f9dfef46373fe5f1e16fcc4284aae24956d6e9f5cfafbd6875eb1df1fea2"
+      },
+      "4": {
+        "path": "/assets/career-art/level-art-quality-test/disco-set-jersey-l4-refined.webp",
+        "sha256": "a39b78100dc9851760a548cc3d5ba81682c14382c46672740f6efa06f4d6227d"
+      },
+      "5": {
+        "path": "/assets/career-art/level-art-quality-test/disco-set-jersey-l5-refined.webp",
+        "sha256": "57fbe1c5c3dfb0f615282b14765b8c115acc8bbed3d1aabdb9ebdf4a485e5619"
+      }
+    }
   }
 }
