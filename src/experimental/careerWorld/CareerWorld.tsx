@@ -1,3 +1,4 @@
+import { arenaCopy } from './alphaArenaLabels';
 import { startHomeProgram } from '../v10c/development';
 import { formatCashCents } from '../../core/economy/ledger';
 import './eventBoard.css';
@@ -150,7 +151,7 @@ export function MentorBoard({ notebook=false, first, state, inc, act, disabled, 
           <h3><Icon size={22} aria-hidden="true"/>{row?row.lesson.title[0]:'All six lessons done'}</h3>
           {row&&<p>{row.lesson.task[0]}</p>}
           {row&&!row.lock&&<div className="cn-chapter-progress"><progress max={row.lesson.need} value={mine?world.active!.marks.length:0} aria-label="Lesson progress"/><span>{mine?world.active!.marks.length:0}/{row.lesson.need}</span></div>}
-          {row?.lock&&<p className="cn-mentor-lock"><Lock size={16} aria-hidden="true"/>{LOCK[row.lock][0]}</p>}
+          {row?.lock&&<p className="cn-mentor-lock"><Lock size={16} aria-hidden="true"/>{arenaCopy(LOCK[row.lock][0])}</p>}
           {row&&!row.lock&&!mine&&<><button type="button" className="x2-cta is-block" data-testid={`cw-lesson-${row.lesson.id}`} disabled={busy} onClick={()=>run({op:'world-lesson',id:row.lesson.id})}>Take lesson</button></>}
           {mine&&row&&!row.lock&&<><NeedList needs={needs} ru={false}/><button type="button" className="x2-cta is-block" data-testid="cw-lesson-go" disabled={busy||start.kind==='wait'||(start.kind==='match'&&!onPrepare)} onClick={e=>start.kind==='drill'?run({op:'world-drill',drill:[start.axis,0]}):onPrepare?.(needs,e.detail===0)}>{start.kind==='drill'?'Start drill · 1 min':start.kind==='wait'?'Drill running':'Prepare the set'}</button><button type="button" className="x2-btn is-quiet" data-testid={`cw-lesson-${row.lesson.id}`} disabled={busy} onClick={()=>run({op:'world-lesson',id:null})}>Leave lesson</button></>}
           {notice&&<blockquote className="cn-mentor-note" data-testid="cw-mentor-eye">{notice}</blockquote>}
@@ -171,7 +172,7 @@ export function MentorBoard({ notebook=false, first, state, inc, act, disabled, 
       <Icon size={30} strokeWidth={1.6} aria-hidden="true" />
       <div><strong>{row ? l(row.lesson.title) : t('All six lessons done', 'Все шесть уроков пройдены')}</strong>{row && <p>{l(row.lesson.task)}</p>}
         {mine && row!.lesson.need > 1 && <Pips have={world.active!.marks.length} need={row!.lesson.need} label={t('Lesson progress', 'Ход урока')} />}
-        {row?.lock && <small><Lock size={13} aria-hidden="true" /> {l(LOCK[row.lock])}</small>}</div>
+        {row?.lock && <small><Lock size={13} aria-hidden="true" /> {ru?l(LOCK[row.lock]):arenaCopy(LOCK[row.lock][0])}</small>}</div>
       {row && !row.lock && <button type="button" className={`x2-btn is-small${mine ? ' is-quiet' : ' is-gold'}`} disabled={busy} data-testid={`cw-lesson-${row.lesson.id}`} aria-label={mine ? t('Leave lesson', 'Отложить урок') : `${t('Take lesson', 'Взять урок')}: ${l(row.lesson.title)}`}
         onClick={() => run({ op: 'world-lesson', id: mine ? null : row.lesson.id })}>{mine ? <X size={18} aria-hidden="true" /> : t('Take', 'Взять')}</button>}
       {mine && row && !row.lock && <div className="cw-lesson-next"><NeedList needs={needs} ru={ru} />
@@ -483,7 +484,7 @@ function SeasonCard({ courtNoir = false, event, titlePoints, state, rpg, divisio
     {readyRead && <p className="cw-event-readiness" data-testid="cw-event-readiness" data-band={readyRead.band}><strong>{readyRead.label}</strong><small>{readyRead.detail}</small></p>}
     {event.run && <Bracket legs={event.run} art={<TitleArt id={`cup-${event.id}`} />} ru={ru} />}
     {event.need && <p className="cw-page-fact" data-testid="cw-event-need"><Lock size={18} aria-hidden="true" /><span>{l(event.need)}</span></p>}
-    {event.way && <p className="cw-event-way" data-testid="cw-event-way"><strong>{event.division ? `World League, ${event.division}` : 'Sets won for the Crown'}</strong><b className="x2-num">{event.way.have}/{event.way.need}</b><span className="cw-bar" style={part(event.way.have / event.way.need)} aria-hidden="true"><i /></span></p>}
+    {event.way && <p className="cw-event-way" data-testid="cw-event-way"><strong>{event.division ? `World League, ${event.division}` : arenaCopy('Sets won for the Crown')}</strong><b className="x2-num">{event.way.have}/{event.way.need}</b><span className="cw-bar" style={part(event.way.have / event.way.need)} aria-hidden="true"><i /></span></p>}
     <div className="cw-event-go">
       {event.state !== 'locked' && onCompete && <button type="button" className="x2-cta is-block" data-testid="cw-tour-go" disabled={disabled} onClick={e => onCompete(event.id, e.detail === 0)}><Swords size={17} aria-hidden="true" />{event.state === 'playing' ? t('Continue', 'Продолжить') : t(`Enter ${EVENT_NAME[event.id][0]}`, 'К турниру')}</button>}
       {event.tour && onLeaveTour && <button type="button" className="x2-btn is-quiet" data-testid="cw-event-leave-tour" disabled={disabled} onClick={onLeaveTour}>Leave the tour</button>}

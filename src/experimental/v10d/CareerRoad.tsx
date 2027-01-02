@@ -1,3 +1,4 @@
+import { arenaCopy } from '../careerWorld/alphaArenaLabels';
 import { CLUBS, ELITE_CASE_CAP, usesTitleSeries } from './career';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { canPlayChampion, deltaRival, type DeltaState } from '../w19/deltaEngine';
@@ -50,7 +51,7 @@ export function CareerRoad({state, russian}: {state: DeltaState; russian: boolea
       <span>{canPlayChampion(state)?usesTitleSeries(state)?t('Title series · best of three sets','Титульная серия · до двух побед'):t('Title set ready','Матч за титул доступен'):t('Qualification · two club wins','Квалификация · две победы')}</span>
       <strong data-testid="v10d-series">{canPlayChampion(state)?usesTitleSeries(state)?world.series.won+' : '+world.series.lost:t('Play','Играть'):Math.min(2,state.localWins)+'/2'}</strong>
       {last?.seq===state.matchSeq&&last.lost===2&&<p role="status">{t('Series lost. Your invitation remains; try again freely.','Серия проиграна. Допуск сохранён; можно повторить бесплатно.')}</p>}
-    </div>:<div className="career-score"><span>{t('Crown champion · Arena cups','Чемпион Короны · Кубки Арены')}</span><strong>{state.arenaMedals?.length??0}/3</strong></div>}
+    </div>:<div className="career-score"><span>{t(arenaCopy('Crown champion · Arena cups'),'Чемпион Короны · Кубки Арены')}</span><strong>{state.arenaMedals?.length??0}/3</strong></div>}
     {world.integrated&&<div className="v10e-road-strip" aria-label={t('Four club milestones','Четыре клуба')}>{CLUBS.map((c,i)=><div key={c.id} data-current={state.cleared===i}><ClubBanner index={i}/><strong>{t(c.name[0],c.name[1])}</strong><span>{state.cleared>i?'✓':state.cleared===i?t('Now','Сейчас'):t('Ahead','Впереди')}</span></div>)}</div>}
     <details>
       <summary>{t('Clubs, rivals and trophies','Клубы, соперники и трофеи')}</summary>

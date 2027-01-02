@@ -1,3 +1,4 @@
+import { arenaCopy, arenaPair } from '../careerWorld/alphaArenaLabels';
 import { pairsOf } from '../liveSettlement/threePairRoster';
 import { PEAK_IDENTITY, PEAK_ROMAN, peakMastery } from '../peakMastery/peakMastery';
 import { AXIS } from './waveX2Model';
@@ -138,12 +139,12 @@ const PHASES: readonly CareerPhase[] = ['early', 'intermediate', 'champion', 'le
  */
 export function careerPath(state: DeltaState, rpg: RpgState | undefined) {
   const phase = careerPhase(state, rpg), at = PHASES.indexOf(phase);
-  const stages: PathStage[] = PHASES.map((p, i) => ({ phase: p, name: PHASE_COPY[p].name, line: PHASE_COPY[p].line,
+  const stages: PathStage[] = PHASES.map((p, i) => ({ phase: p, name: arenaPair(PHASE_COPY[p].name), line: arenaPair(PHASE_COPY[p].line),
     status: i < at ? 'done' : i === at ? 'current' : 'ahead' }));
   const medals = DELTA_ARENA_EVENTS.filter(event => state.arenaMedals?.includes(event)).length;
   const left = rpg ? remainingSp(rpg) : undefined;
   const next: Pair | undefined = phase === 'early' ? ['Next stage: win your first club title', 'Следующий этап: первый титул клуба']
-    : phase === 'intermediate' ? [`Next stage: the Crown, ${state.cleared}/${FRONTIERS.length} club titles`, `Следующий этап: Корона, титулов ${state.cleared}/${FRONTIERS.length}`]
+    : phase === 'intermediate' ? [arenaCopy(`Next stage: the Crown, ${state.cleared}/${FRONTIERS.length} club titles`), `Следующий этап: Корона, титулов ${state.cleared}/${FRONTIERS.length}`]
     : phase === 'champion' ? [
       `Next stage: all three Arena medals (${medals}/3) and every skill point${rpg && hasLongAthlete(rpg) && left !== undefined ? ` (${left} left)` : ''}`,
       `Следующий этап: все три медали Арены (${medals}/3) и все очки развития${rpg && hasLongAthlete(rpg) && left !== undefined ? ` (осталось ${left})` : ''}`]

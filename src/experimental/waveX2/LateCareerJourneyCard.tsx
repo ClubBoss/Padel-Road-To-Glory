@@ -1,3 +1,4 @@
+import { arenaCopy } from '../careerWorld/alphaArenaLabels';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { T } from './waveX2Model';
 import { PLAN_LABELS } from './LivingPlans';
@@ -16,7 +17,7 @@ export function LateCareerJourneyCard({journey,objective,development,previous,ot
   const target=journey.followUp ?? objective.target;
   return <section className="x2-card" data-testid="late-journey-next-objective"
     data-rival={target.rival} data-plan={target.plan} data-side={target.side??'default'}>
-    <p className="x2-eyebrow">{t('After the Crown','После Короны')}</p>
+    <p className="x2-eyebrow">{t(arenaCopy('After the Crown'),'После Короны')}</p>
     <h2 className="x2-h3">{t(`Try the next matchup: ${target.rival}`,`Следующая встреча: ${target.rival}`)}</h2>
     {development==='played' && previous && <p className="x2-small" data-testid="late-journey-played-result">
       {previous.won
@@ -26,7 +27,7 @@ export function LateCareerJourneyCard({journey,objective,development,previous,ot
     </p>}
     <p className="x2-small">{objective.reason==='trailing'
       ? t('Try to close the gap in your recorded head-to-head.', 'Попробуйте сократить отставание в личных встречах.')
-      : objective.reason==='crown' ? t('This pair has no winning opening saved on your Crown playbook yet.',
+      : objective.reason==='crown' ? t(arenaCopy('This pair has no winning opening saved on your Crown playbook yet.'),
         'Против этой пары пока нет победного плана в вашей записи Короны.')
       : t('A different pair gives you another sporting test for the same athlete.',
         'Другая пара поможет проверить подготовку того же атлета в иной игре.')}</p>

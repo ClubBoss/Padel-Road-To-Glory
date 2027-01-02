@@ -1,3 +1,5 @@
+import { alphaTest } from '../careerWorld/alphaTest';
+import { arenaCopy } from '../careerWorld/alphaArenaLabels';
 import { RatingResult } from '../careerWorld/ratingView';
 import { RoadResult, onRoad, roadStep, useRoad } from '../careerWorld/roadView';
 import { alphaRoad, AlphaResultGate } from '../careerWorld/AlphaGuide';
@@ -487,7 +489,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
   // emotional headline. A semifinal win cannot be shown as a title.
   const rankedCupFinish = premiumVisualResult && rankedEvent?.format === 'cup' && !rankedEvent.active && !problemText
     ? rankedEvent.placement : undefined;
-  const rankedHeadline = rankedCupFinish === 'champion' && reward.won ? t('Cup champion', 'Чемпион кубка')
+  const rankedHeadline = rankedCupFinish === 'champion' && reward.won ? t(alphaTest() && exactSource && rankedEvent?.tier==='world'?'Crown Champion':'Cup champion', 'Чемпион кубка')
     : rankedCupFinish === 'runner-up' && !reward.won ? t('Cup runner-up', 'Финалист кубка')
     : rankedCupFinish === 'semifinal' && !reward.won ? t('Cup semifinalist', 'Полуфиналист кубка')
     : undefined;
@@ -1225,12 +1227,12 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
                 data-testid="wx-result-career-reaction"
                 data-reaction-kind={careerReaction.kind}
               >
-                {careerReaction.text}
+                {ru?careerReaction.text:arenaCopy(careerReaction.text)}
               </p>
             )}
             {careerLifeResult && !careerReaction && REACTION_ALIASES[reward.rival] && (() => {
               const quote = careerResultReaction({ won: reward.won, rival: REACTION_ALIASES[reward.rival]!, t });
-              return quote && <p className="living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind={quote.kind}>{quote.text}</p>;
+              return quote && <p className="living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind={quote.kind}>{ru?quote.text:arenaCopy(quote.text)}</p>;
             })()}
             {careerLifeResult && !careerLifeOutside && <ResultHistoryLine state={state} rival={reward.rival} won={reward.won} ru={ru} titleWon={titleFrontier?.champion.name === reward.rival} skipNext={Boolean(careerInc?.career || rankedEvent || veteranProgress && onReturnClubRevisit)} />}
             {!focusedDebrief && setSummary}
@@ -1434,12 +1436,12 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
           {crownMasteryProgress && !busy && !problemText && <button type="button" className="x2-btn is-quiet"
             style={{minHeight:44}} data-testid="crown-mastery-live-result"
             onClick={event => crownMasteryProgress.open(event.detail === 0)}>
-            {t(`Winning setup saved · Crown Mastery ${crownMasteryProgress.total}/2`,
+            {t(arenaCopy(`Winning setup saved · Crown Mastery ${crownMasteryProgress.total}/2`),
               `Победный план сохранён · Мастерство ${crownMasteryProgress.total}/2`)}
           </button>}
           {onReviewCrownSeries && !busy && !problemText && <button type="button" className="x2-btn is-quiet"
             data-testid="wx-crown-series-return" onClick={event=>onReviewCrownSeries(event.detail===0)}>
-            {t('Back to Crown Club Series','К клубной серии после Короны')}
+            {t(arenaCopy('Back to Crown Club Series'),'К клубной серии после Короны')}
           </button>}
           {changeoverReview && setupReview?.rival === changeoverReview.rival && <>
             <p className="x2-small" data-testid="wx-result-changeover">
@@ -1489,7 +1491,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
                   <CareerArtImg className="club-result-earned-crest" src={titleArt} alt="" width={36} height={36}
                     data-testid="wx-result-earned-club-emblem" fallback={<Sign size={19} aria-hidden="true" />} />
                   <div className="club-result-earned-title">
-                    <h2 id="x2-result-title" tabIndex={-1}>{title}</h2>
+                    <h2 id="x2-result-title" tabIndex={-1}>{alphaTest()&&titleFrontier.index===3?'Arena Champion':title}</h2>
                     <small data-testid="wx-result-earned-club-name">{venueName(titleFrontier.name, ru)}</small>
                   </div>
                 </> : arenaRecognition && arenaRecognition.kind !== 'elite-tour' ? <>
@@ -1549,7 +1551,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
             {readyContract && <button type="button" className="cn-result-reaction cn-result-contract living-result-career-reaction" data-testid="wx-result-contract-ready" onClick={event=>onReviewContract?.(event.detail===0)}>Sponsor reward ready · {readyContract.badge.replace(/ ready$/,'')} <span aria-hidden="true">›</span></button>}
             {ratingRoad ? !opened && <AlphaResultGate/> : clubWay && <ResultRoad road={clubWay} back={rematchPrize} />}
             {opened && <NextClubCard next={opened}>{titleDoorsCopy && <p className="cn-result-reaction living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind="title" data-first-champion-doors>{titleDoorsCopy}</p>}</NextClubCard>}
-            {!clubWay && !opened && visibleReaction && <p className="cn-result-reaction living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind={visibleReaction.kind} data-first-champion-doors={Boolean(titleDoorsCopy)||undefined}>{titleDoorsCopy??visibleReaction.text}</p>}
+            {!clubWay && !opened && visibleReaction && <p className="cn-result-reaction living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind={visibleReaction.kind} data-first-champion-doors={Boolean(titleDoorsCopy)||undefined}>{ru?(titleDoorsCopy??visibleReaction.text):arenaCopy(titleDoorsCopy??visibleReaction.text)}</p>}
             {earnedGearPayoffFirst && earnedPayoff}
             {(!calm || news === 'item') && spotlight}
             {noirCasePayoff && earnedPayoff}
@@ -1613,9 +1615,9 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
           {!calm && road}
           {rankedEvent&&<section className="x2-inset" data-testid="ranked-event-receipt" data-cup-won={cupWon || undefined}>
             {cupWon && <figure className="cw-cup-won" aria-hidden="true"><TitleArt id={`cup-${rankedEvent.tier ?? 'open'}`} /></figure>}
-            <strong>{rankedEvent.format==='cup'?(rankedEvent.tier==='world'?t('World Cup · TEST','Мировой чемпионат · TEST'):rankedEvent.tier==='national'?t('National Cup','Национальный кубок'):rankedEvent.tier==='regional'?t('Regional Cup','Региональный кубок'):t('Open Cup','Открытый кубок')):t('World League','Мировая лига')} · {t(`Event ${rankedEvent.ordinal}`,`Событие ${rankedEvent.ordinal}`)}</strong>
+            <strong>{rankedEvent.format==='cup'?(rankedEvent.tier==='world'?t(alphaTest() && cupWon && exactSource && reward.won?'World Cup · Crown':'World Cup · TEST','Мировой чемпионат · TEST'):rankedEvent.tier==='national'?t('National Cup','Национальный кубок'):rankedEvent.tier==='regional'?t('Regional Cup','Региональный кубок'):t('Open Cup','Открытый кубок')):t('World League','Мировая лига')} · {t(`Event ${rankedEvent.ordinal}`,`Событие ${rankedEvent.ordinal}`)}</strong>
             {!rankedHeadline && <p className="x2-small">{rankedEvent.active?t(`Set counted. Next: ${rankedEvent.nextRival??''}`,`Сет засчитан. Далее: ${rankedEvent.nextRival??''}`):
-              rankedEvent.format==='cup'?rankedEvent.placement==='champion'?t('Real final won · Cup champion','Настоящий финал выигран · чемпион кубка'):rankedEvent.placement==='runner-up'?t('Final played · Runner-up','Финал сыгран · финалист'):t('Semifinal completed · eliminated','Полуфинал сыгран · выбывание'):rankedEvent.place!==undefined?t(`Both real sets completed · place ${rankedEvent.place}`,`Оба реальных сета сыграны · место ${rankedEvent.place}`):t('Event completed.','Событие завершено.')}</p>}
+              rankedEvent.format==='cup'?rankedEvent.placement==='champion'?t(alphaTest() && cupWon && exactSource && reward.won && rankedEvent.tier==='world'?'Real final won · Crown Champion':'Real final won · Cup champion','Настоящий финал выигран · чемпион кубка'):rankedEvent.placement==='runner-up'?t('Final played · Runner-up','Финал сыгран · финалист'):t('Semifinal completed · eliminated','Полуфинал сыгран · выбывание'):rankedEvent.place!==undefined?t(`Both real sets completed · place ${rankedEvent.place}`,`Оба реальных сета сыграны · место ${rankedEvent.place}`):t('Event completed.','Событие завершено.')}</p>}
             {careerInc?.world&&<DivisionLine div={liveRecord?.setup.rankedEventV1?.div} road={worldCareer?.sources?.cups?.division}/>}
             {careerInc?.world?!rankedEvent.active&&<RankGain state={state} inc={careerInc} ru={ru}/>:<small>{t('Ordinary match rewards only.','Только обычные награды матча.')}</small>}
           </section>}

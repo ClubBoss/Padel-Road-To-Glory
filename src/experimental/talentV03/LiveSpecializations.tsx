@@ -1,3 +1,4 @@
+import { arenaCopy } from '../careerWorld/alphaArenaLabels';
 import { playerWords } from '../careerWorld/plainWords';
 import { useId } from 'react';
 import type { RpgState, TechniqueId } from '../../lib/legacies/progression';
@@ -36,7 +37,7 @@ export function LiveSpecializations({rpg, fluency, ru, disabled, onApply}: {
           {option.status === 'rank-required' ? <small>
             {water ? t('Permanent Control', 'Постоянный Контроль') : t('Permanent Agility', 'Постоянная Ловкость')}: {option.rank}/{option.requiredRank}
           </small> : option.status === 'learning-required' ? <small>{t('Learn this technique below first.','Сначала изучите приём ниже.')}</small>
-          : option.status === 'fluency-required' ? <small>{t('Match proof still needed: use the equipped technique on a scoring point in Crown Mastery.',
+          : option.status === 'fluency-required' ? <small>{t(arenaCopy('Match proof still needed: use the equipped technique on a scoring point in Crown Mastery.'),
               'Нужно подтверждение в матче: примените оснащённый приём в выигранном розыгрыше «Мастерства после короны».')}</small>
           : option.status === 'point-required' ? <small>{t('Needs one free skill point.', 'Нужно одно свободное очко развития.')}</small>
           : <>

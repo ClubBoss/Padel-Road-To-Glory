@@ -1,3 +1,4 @@
+import { arenaCopy } from '../careerWorld/alphaArenaLabels';
 import type { ReactNode } from 'react';
 import { careerLifeEnabled } from '../livingCareer8/lifeModel';
 import './closedAlphaVisual.css';
@@ -353,7 +354,7 @@ export function LivingCareerLadder({ state, ru, t, chronicle = false, onOpenChap
           <li data-testid="career-season-arena" aria-current="step">
             <span className="lc-road-icon" aria-hidden="true"><Flag size={16}/></span>
             <span><strong>{t('Champions Arena', 'Арена чемпионов')}</strong>
-              <small>{t('Current destination after Crown', 'Текущий этап после Короны')}</small></span>
+              <small>{t(arenaCopy('Current destination after Crown'), 'Текущий этап после Короны')}</small></span>
           </li>
         )}
       </ol>

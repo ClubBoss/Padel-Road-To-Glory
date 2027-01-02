@@ -1,3 +1,4 @@
+import { arenaCopy } from './alphaArenaLabels';
 import type { RankedCupEvent, RankedCupTier } from '../longTerm/rankedCup';
 import type { CupProgress, CupTitles } from '../careerReputation/model';
 import { DIVISION_ROMAN } from './view';
@@ -32,7 +33,7 @@ const NEED: Readonly<Record<string, Pair>> = {
   'regional-champion-required': ['Win the Regional Cup', 'Выиграть Региональный кубок'], 'national-champion-required': ['Win the National Cup', 'Выиграть Национальный кубок'],
   'veteran-roster-required': ['Three previously-met earlier-club pairs required', 'Встретиться с тремя парами прежних клубов'], 'veteran-unavailable': ['A previously-met earlier-club pair required', 'Встретиться с парой прежнего клуба'],
 };
-const crownNeed = (left: number): Pair => { const text = `Win ${left} more set${left === 1 ? '' : 's'} for your Crown`; return [text, text]; };
+const crownNeed = (left: number): Pair => { const text = `Win ${left} more set${left === 1 ? '' : 's'} for your Crown`; return [arenaCopy(text), text]; };
 const tourNeed = (tour: NonNullable<SeasonSources['tour']>): Pair => { const text = `Finish the ${tour.name} (${tour.won}/${tour.of}) or leave it`; return [text, text]; };
 const BLOCKER: Readonly<Record<NonNullable<SeasonSources['blocker']>, Pair>> = {
   drill: ['Finish or stop your running training', 'Finish or stop your running training'],

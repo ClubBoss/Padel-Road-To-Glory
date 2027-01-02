@@ -1,3 +1,4 @@
+import { arenaCopy } from '../careerWorld/alphaArenaLabels';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { T } from '../waveX2/waveX2Model';
 import { earnedCrownSeriesContinuation, type CrownSeries } from './postCrownSeries';
@@ -31,7 +32,7 @@ export function crownSeriesCareerObjective(state: DeltaState, book: CrownSeries 
   review: (keyboard: boolean) => void): ObjectiveCandidate | undefined {
   const round = earnedCrownSeriesContinuation(state, book);
   return round && {
-    id: 'crown-series', kind: 'series', title: t('Crown Club Series', 'Клубная серия после Короны'),
+    id: 'crown-series', kind: 'series', title: t(arenaCopy('Crown Club Series'), 'Клубная серия после Короны'),
     detail: t(`Round ${round.round} vs ${round.rival} · Quick Result`, `Раунд ${round.round} против ${round.rival} · быстрый результат`),
     label: t('Review round setup', 'Открыть подготовку к раунду'), act: review,
   };

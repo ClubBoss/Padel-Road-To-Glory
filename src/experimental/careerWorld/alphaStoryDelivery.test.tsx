@@ -58,6 +58,23 @@ describe('Unified Alpha cinematic reader, existing authored beats and earned gat
     const prologue=renderToStaticMarkup(<StoryScene scene={0} inc={inc} replacement={alphaChapterBeats(0,d,rating,false)} courtNoir ru={false} onClose={noop}/>);
     expect(prologue).toContain('Rosa, the baker');expect(prologue).not.toContain(BEATS[0]![0]!.text[0]);
   }));
+  it('features the earliest unacknowledged new scene and keeps all other earned chapters accessible, even with zero medals',()=>withAlpha(()=>{
+    const d={...earned,cleared:4,roadV1:freshRoad('ladder'),arenaMedals:[]};
+    const rating={...freshAlphaRating(String(d.athlete.createdAtMs),'hybrid','ladder'),log:[{t:'match',seq:1,kind:'club',won:true,rival:'Nora & Sam',change:8,rating:8,matchId:'one'}] as RatingEntry[]};
+    const c={titles:{},open:[]};
+    const board=renderToStaticMarkup(<StoryBoard state={d} inc={inc} rating={rating} cups={c} seen={2} onScene={noop} onTab={noop} tab="chapters" courtNoir ru={false}/>);
+    expect(board).toContain('Chapter 3 of 12');
+    expect(board).toContain('Other earned chapters · 7');
+    expect(board).toContain('data-testid="cw-chapter-7"');
+    expect(board).not.toContain('data-testid="cw-chapter-8"');
+    expect(board).toContain('Next story unlock');
+    expect(board).toContain('Open Cup');
+    expect(board).not.toContain('Three Arena cups');
+    const road=renderToStaticMarkup(<CareerRoad state={d} inc={inc} rating={rating} cups={c} seen={2} courtNoir ru={false} onScene={noop} onRivals={noop}/>);
+    expect(road).toContain('Continue story · Chapter 3');
+    expect(road).toContain('The missing signature');
+    expect(road).toContain('Ch. 8/12');
+  }));
   it('outside Alpha keeps the existing reader controls and archive',()=>{
     const html=renderToStaticMarkup(<StoryScene scene={0} inc={inc} courtNoir onClose={noop} ru={false}/>);
     expect(html).not.toContain('data-alpha-story');expect(html).not.toContain('cw-scene-back');

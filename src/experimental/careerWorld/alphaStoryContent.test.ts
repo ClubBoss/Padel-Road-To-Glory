@@ -5,7 +5,7 @@ import {freshAlphaRating,freshRating,type RatingEntry,type RatingV1} from '../li
 import {freshWorldBlock,isGuideNote,rememberGuide} from './model';
 import {BEATS} from './storyBeats';
 import {PEOPLE,sceneMark,storyCount} from './storyline';
-import {alphaStoryContentEnabled,alphaChapterBeats,alphaInterludes,alphaUnreadInterludes} from './alphaStoryContent';
+import {alphaStoryContentEnabled,alphaChapterBeats,alphaStoryCount,alphaStoryNext,alphaInterludes,alphaUnreadInterludes} from './alphaStoryContent';
 
 const born=createDelta(77);
 const base:DeltaState={...born,roadV1:freshRoad('ladder')};
@@ -93,7 +93,42 @@ describe('isolated first chapters and optional narrative moments',()=>{
     expect(pages({...cups,titles:{...cups.titles,world:0}}).some(s=>s.id==='alphaleague')).toBe(false);
     const epic=pages(cups).find(s=>s.id==='alphaleague')!;
     expect(text(epic.beats)).toContain('World League I is complete');
-    expect(storyCount(crowned,cups)).toBe(6); // Existing medals dependency untouched, separately proposed.
+    expect(storyCount(crowned,cups)).toBe(6); // The legacy profile's medals dependency stays untouched.
+    expect(storyCount(crowned,cups,log(match(1,true,50)),false)).toBe(12);
+  });
+  it('opens twelve sequential Alpha chapters from true milestones, without Arena medals or a new League condition',()=>{
+    const title=(seq:number,edition:number,rival:string,round:number,rating:number)=>match(seq,true,rating,{kind:'title',rival,road:{kind:'title',edition,round}});
+    const r=[match(1,true,8),match(2,true,50),title(3,1,'Inez & Dani',1,65),title(4,2,'Camila & Diego',2,235),title(5,3,'Valeria & Tomas',2,300),match(6,true,420),title(7,4,'Helena & Marco',3,440)];
+    const cups=(n:number)=>({titles:Object.fromEntries(['open','regional','national','world'].slice(0,n).map(t=>[t,1])),open:[]});
+    const stages=[{seq:0,cleared:0,cups:0},{seq:1,cleared:0,cups:0},{seq:2,cleared:0,cups:0},{seq:3,cleared:1,cups:0},{seq:4,cleared:2,cups:0},{seq:5,cleared:3,cups:0},{seq:6,cleared:3,cups:0},{seq:7,cleared:4,cups:0},...Array.from({length:4},(_,i)=>({seq:7,cleared:4,cups:i+1}))];
+    stages.forEach(({seq,cleared,cups:n},i)=>{
+      const state={...base,matchSeq:seq,wins:seq,cleared,arenaMedals:[]};
+      const rating=log(...r.slice(0,seq)),c=cups(n);
+      expect(alphaStoryCount(state,rating,c,false),`stage ${i}`).toBe(i+1);
+      expect(storyCount(state,c,rating,false)).toBe(i+1);
+      expect(alphaChapterBeats(i,state,rating,false,c)).toBeDefined();
+      expect(alphaChapterBeats(i+1,state,rating,false,c)).toBeUndefined();
+      expect(alphaStoryCount({...state,arenaMedals:['glass','overhead','precision']},rating,c,false)).toBe(i+1);
+      expect(storyCount(state,c,rating,true)).toBe(storyCount(state,c));
+      expect(alphaStoryNext(i+1,i)).toBe(i);
+      expect(alphaStoryNext(i+1,i+1)).toBeUndefined();
+      expect(storyCount(state,c)).toBeLessThanOrEqual(i+1);
+    });
+    const arena={...base,matchSeq:7,wins:7,cleared:4};
+    const alpha=log(...r);
+    expect(text(alphaChapterBeats(7,arena,alpha,false,cups(0)))).toContain('Arena title belongs');
+    expect(text(alphaChapterBeats(7,arena,alpha,false,cups(0)))).not.toContain('World Cup: the Crown');
+    expect(alphaStoryCount(arena,alpha,{titles:{world:1},open:[]},false)).toBe(8);
+    const final=text(alphaChapterBeats(11,arena,alpha,false,cups(4)));
+    expect(final).toContain('World Cup: the Crown');
+    expect(final).toContain('Three point two kilos');
+    expect(final).not.toContain('There is no higher board');
+    expect(alphaInterludes(arena,alpha,cups(4),false).some(x=>x.id==='alphamedals')).toBe(false);
+    expect(alphaInterludes({...arena,arenaMedals:['glass','overhead','precision']},alpha,cups(0),false).some(x=>x.id==='alphamedals')).toBe(true);
+    expect(alphaStoryCount({...arena,cleared:3},alpha,cups(4),false)).toBe(7);
+    expect(alphaStoryCount(arena,log(),cups(4),false)).toBe(1);
+    const late={...base,cleared:3,matchSeq:7,wins:6};
+    expect(alphaStoryCount(late,log(...r.slice(0,6),match(7,false,418)),cups(0),false)).toBe(7);
   });
   it('acknowledgements fit existing guide schema and can be filtered without mutating the saved facts or old scene markers',()=>{
     const state={...base,matchSeq:2,wins:1},r=log(match(1,false,0),match(2,true,50)),before=JSON.stringify([state,r]);

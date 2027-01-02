@@ -1,3 +1,4 @@
+import { arenaCopy } from '../careerWorld/alphaArenaLabels';
 import { homeEvolution } from '../waveX2/HomeEvolution';
 import { mobileRoomThumbnail } from '../waveX2/mobileRoomThumbnail';
 import { trainerPreview } from '../livingHome/trainerPreview';
@@ -508,7 +509,7 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
       </p>
       {/* The challenger and 3.0 profiles keep the original sponsor rates: never advertise the pilot's achievement bonus there. */}
       {c.homePilotV1 && state.cleared >= FRONTIERS.length && !originalPassiveIncome(state.archive) && <p className="x2-small" data-testid="inc2-pilot-sponsor">
-        {t('Post-Crown achievements','Достижения после Короны')} · <span className="x2-num">+{formatCashCents(spon - incomeRate(state))}/{t('h','ч')}</span>
+        {t(arenaCopy('Post-Crown achievements'),'Достижения после Короны')} · <span className="x2-num">+{formatCashCents(spon - incomeRate(state))}/{t('h','ч')}</span>
         {' · '}{t('$12/h per distinct earned achievement, up to +$120/h. Same 8 h bank.',
           '$12/ч за каждое новое заслуженное достижение, до +$120/ч. Тот же банк на 8 ч.')}
       </p>}

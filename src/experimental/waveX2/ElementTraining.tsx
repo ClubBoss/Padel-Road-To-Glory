@@ -1,3 +1,4 @@
+import { arenaCopy } from '../careerWorld/alphaArenaLabels';
 import { Footprints, Play, Star, Target, Zap } from 'lucide-react';
 import { NoirDevelopment } from '../athleteMastery9/noirDevelopmentContext';
 import { useContext, useState } from 'react';
@@ -31,7 +32,7 @@ function DevelopmentSummary({ rpg, crowned, t, compact = false }: { rpg: RpgStat
       'Ранги постоянные, общие для Силы, Ловкости и Контроля, и не возвращаются. Экипировка в них не входит.')}</small>
     <p data-testid="wx-dev-goal" data-technique={goal?.id ?? 'none'} data-to={goal?.to ?? 0}>
       <b>{t('Advanced mastery goal', 'Цель мастерства')}:</b>{' '}
-      {goal ? t(`${goalName} ${goal.to}/3 needs ${needs}: ${goal.ranks} training ${goal.ranks === 1 ? 'rank' : 'ranks'}, about ${goal.sessions} ${goal.sessions === 1 ? 'session' : 'sessions'}${goal.afterCrown ? ', after the Crown' : ''}.`,
+      {goal ? t(arenaCopy(`${goalName} ${goal.to}/3 needs ${needs}: ${goal.ranks} training ${goal.ranks === 1 ? 'rank' : 'ranks'}, about ${goal.sessions} ${goal.sessions === 1 ? 'session' : 'sessions'}${goal.afterCrown ? ', after the Crown' : ''}.`),
           `${goalName} ${goal.to}/3: нужно ${needs}; рангов от тренировок ${goal.ranks}, около ${goal.sessions} занятий${goal.afterCrown ? ', после Короны' : ''}.`)
         : t('No learned technique can grow further with training. Learn another technique to set a new goal.',
           'Ни один изученный приём не вырастет от тренировок. Изучите ещё один приём, чтобы поставить новую цель.')}
@@ -40,7 +41,7 @@ function DevelopmentSummary({ rpg, crowned, t, compact = false }: { rpg: RpgStat
   return <div style={{ display: 'grid', gap: 6 }}>
     <p data-testid="wx-dev-status" data-used={st.used} data-budget={st.budget} data-open={st.open}>
       {noir ? <>Club rank limit: {st.used} of {st.budget} · {ELEMENT_TRAINING_AXES.some(axis => !developmentBlock(rpg,axis,crowned)) ? `${st.open} free ${st.open === 1 ? 'session' : 'sessions'} ready` : st.used >= st.budget ? 'Club rank limit reached' : 'Play a set for more sessions'}</> : compact ? t(`Ranks ${st.used}/${st.budget} · Sessions ready: ${st.open}`,
-        `Ранги ${st.used}/${st.budget} · Занятий доступно: ${st.open}`) : t(`Training ranks ${st.used}/${st.budget}${crowned ? '' : ' · 4 after the Crown'}. Each 10 XP after level 8 opens one session: ${st.open} open now.`,
+        `Ранги ${st.used}/${st.budget} · Занятий доступно: ${st.open}`) : t(arenaCopy(`Training ranks ${st.used}/${st.budget}${crowned ? '' : ' · 4 after the Crown'}. Each 10 XP after level 8 opens one session: ${st.open} open now.`),
         `Ранги от тренировок ${st.used}/${st.budget}${crowned ? '' : ' · после Короны 4'}. Каждые 10 XP после 8 уровня открывают одно занятие: сейчас открыто ${st.open}.`)}
     </p>
     {compact ? <details className="am9-pv-training-rule pv-disclosure">
@@ -195,7 +196,7 @@ export function ElementTraining({ rpg, state, runningId, remaining, disabled, ac
           : n.goal !== undefined && development && developmentBlock(rpg, axis, development.crowned) === 'budget'
             ? <small data-testid={`wx-element-${axis}-blocked`} data-block="budget">{development.crowned
               ? t('The shared training budget is full. Your ranks stay as they are.', 'Общий запас рангов от тренировок исчерпан. Ваши ранги остаются.')
-              : t('The shared training budget is full until the Crown raises it to 4.', 'Общий запас рангов от тренировок исчерпан до Короны, после неё он вырастет до 4.')}</small>
+              : t(arenaCopy('The shared training budget is full until the Crown raises it to 4.'), 'Общий запас рангов от тренировок исчерпан до Короны, после неё он вырастет до 4.')}</small>
           : n.goal !== undefined && development && developmentBlock(rpg, axis, development.crowned) === 'earn'
             ? <small data-testid={`wx-element-${axis}-blocked`} data-block="earn">{t('Finish a set to earn the next session.', 'Сыграйте сет, чтобы заработать следующее занятие.')}</small>
           : n.goal !== undefined && <button type="button" className={`x2-btn is-small${visualPilot ? ' pv-primary' : ''}`} style={{ minHeight: 44 }} data-testid={`wx-element-${axis}-train`}

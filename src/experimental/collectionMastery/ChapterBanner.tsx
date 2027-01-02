@@ -1,4 +1,6 @@
-import { Crown } from 'lucide-react';
+import { arenaCopy } from '../careerWorld/alphaArenaLabels';
+import { Crown, Trophy } from 'lucide-react';
+import { alphaTest } from '../careerWorld/alphaTest';
 import type { DeltaState } from '../w19/deltaEngine';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { unifiedAlphaVisualWorldEnabled, visualWorldClubStage } from '../visualWorld/visualWorldAssets';
@@ -28,14 +30,14 @@ export function ChapterBanner({ state, t, ru }: { state: DeltaState; t: T; ru: b
   const flags = new URLSearchParams(window.location.search);
   const art = resolveX3PairArt(c.frontier.champion.name, completePortraitsEnabled(), flags.get('grand') === '1', flags.get('floors') === '1', unifiedAlphaVisualWorldEnabled());
   return <div data-testid="cm-chapter-banner" data-chapter={c.number} data-crowned={c.crowned || undefined}
-    role="img" aria-label={c.crowned ? t(`Crown won: all ${c.of} club titles`, `Корона: все ${c.of} клубных титула`) : t(`Chapter ${c.number} of ${c.of}: ${venue}`, `Глава ${c.number} из ${c.of}: ${venue}`)}
+    role="img" aria-label={c.crowned ? t(arenaCopy(`Crown won: all ${c.of} club titles`), `Корона: все ${c.of} клубных титула`) : t(`Chapter ${c.number} of ${c.of}: ${venue}`, `Глава ${c.number} из ${c.of}: ${venue}`)}
     style={{ position: 'relative', overflow: 'hidden', borderRadius: 14, minHeight: 78, marginBottom: 10, display: 'grid', alignContent: 'end', padding: '10px 12px',
       backgroundImage: `linear-gradient(180deg, rgba(8,14,24,.05) 20%, rgba(8,14,24,.88)), url(${visualWorldClubStage(c.index)})`,
       backgroundSize: 'cover', backgroundPosition: 'center 30%', imageRendering: 'pixelated', border: '1px solid rgba(233,207,156,.28)', color: '#fff' }}>
     <span style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 }}>
       <span style={{ display: 'grid', lineHeight: 1.15, minWidth: 0 }}>
         <small style={{ fontSize: 10, letterSpacing: '.08em', textTransform: 'uppercase', color: '#e9cf9c' }}>
-          {c.crowned ? <><Crown size={11} aria-hidden="true" /> {t('The Crown is yours', 'Корона ваша')}</> : t(`Chapter ${c.number} of ${c.of} · ${venue}`, `Глава ${c.number} из ${c.of} · ${venue}`)}
+          {c.crowned ? <>{alphaTest()?<Trophy size={11} aria-hidden="true"/>:<Crown size={11} aria-hidden="true"/>} {t(arenaCopy('The Crown is yours'), 'Корона ваша')}</> : t(`Chapter ${c.number} of ${c.of} · ${venue}`, `Глава ${c.number} из ${c.of} · ${venue}`)}
         </small>
         <strong style={{ fontSize: 17, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textShadow: '0 1px 2px #000' }}>
           {c.crowned ? t('Champion of all four clubs', 'Чемпион всех четырёх клубов') : t(`${c.frontier.champion.name} hold this club`, `Клуб держат ${c.frontier.champion.name}`)}

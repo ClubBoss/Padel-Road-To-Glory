@@ -1,3 +1,4 @@
+import { arenaCopy, arenaPair } from '../careerWorld/alphaArenaLabels';
 import { nextRaritySeries,RARITY_POOL_PRICE } from '../bplus/rarityPool';
 import { useState, type CSSProperties } from 'react';
 import { ChevronDown, Dumbbell, HeartHandshake, History, Medal, Star, Users } from 'lucide-react';
@@ -48,7 +49,7 @@ export function deedGoal(state: DeltaState, step: DeedStep, view: NonNullable<Re
   const reward: Pair = view.next ? [`+${deed.points} renown · ${left} to “${view.next.name[0]}” and a new career habit`, `+${deed.points} к известности · до «${view.next.name[1]}» и новой привычки: ${left}`]
     : [`+${deed.points} renown for your history`, `+${deed.points} к известности в вашей истории`];
   return { id: `deed-${deed.id}`, term: 'season', route, have: wanted ? wanted.have : step.have, need: wanted ? 6 : deed.need,
-    title: wanted ? wanted.title : deed.need > 1 ? [`${deed.title[0]} (${step.have}/${deed.need})`, `${deed.title[1]} (${step.have}/${deed.need})`] : deed.title,
+    title: wanted ? wanted.title : deed.need > 1 ? arenaPair([`${deed.title[0]} (${step.have}/${deed.need})`, `${deed.title[1]} (${step.have}/${deed.need})`]) : arenaPair(deed.title),
     ...(choice ? { choice } : {}),
     brings: path ? [`${path.path[0]} · ${reward[0]}`, `${path.path[1]} · ${reward[1]}`] : reward };
 }
@@ -75,7 +76,7 @@ export function ReputationCard({ state, inc, act, disabled, onAwards, t, ru, hom
   const [failed, setFailed] = useState(false);
   const view = inc && careerView(state, inc);
   if (!inc || !view) return null;
-  const l = (p: Pair) => p[ru ? 1 : 0];
+  const l = (p: Pair) => ru?p[1]:arenaCopy(p[0]);
   const { career, points, next, choice } = view;
   const run = (op: IncOp) => { setFailed(false); void Promise.resolve(act?.(op)).then(ok => { if (ok === false) setFailed(true); }, () => setFailed(true)); };
   const busy = disabled || !act || Boolean(state.draft);
@@ -130,7 +131,7 @@ export function ResultReputation({ state, inc, ru, addedOnly = false, ownGoal = 
   const view = inc && careerView(state, inc);
   const played = inc?.world ? freshFeats(state, inc.world) : [];
   if (!view || (addedOnly && !view.fresh.length && !played.length)) return null;
-  const l = (p: Pair) => p[ru ? 1 : 0];
+  const l = (p: Pair) => ru?p[1]:arenaCopy(p[0]);
   const step = nextDeeds(state, inc).find(s => state.cleared >= 4 || s.deed.family === 'clubs' || s.deed.family === 'rivals');
   return <div className="rep-result" data-testid="result-reputation">
     {view.fresh.slice(0, 3).map(deed => <p key={deed.id} data-testid="result-deed"><Star size={14} aria-hidden="true" /><strong>{l(deed.title)}</strong><DeedMark deed={deed} /></p>)}

@@ -1,3 +1,4 @@
+import { arenaPair } from './alphaArenaLabels';
 import { ropeMinute } from '../livingHome/rules';
 import { availableSp, type RpgState } from '../../lib/legacies/progression';
 import { BASE_RACKET_V1 } from '../bplus/racketChoiceV1';
@@ -54,7 +55,7 @@ function rows(x: Src, chapter: number): readonly Row[] {
   const project = (n: number, name: Pair): Row => ({ id: `project-${n}`, kind: 'club', name, have: inc.career?.projects ?? 0, need: n, go: go('home', { panel: 'spend' }), wait: !project1?.open || project1.cents > cash });
   const gate = cups?.gate;
   /** What opens the next cup: sets won for the Crown. */
-  const crown = (tier: string): Partial<Row> => gate?.tier === tier ? { name: [CROWN_STEP[gate.tier], CROWN_STEP[gate.tier]], have: cups?.defended ?? 0, need: gate.need, go: go('match') } : {};
+  const crown = (tier: string): Partial<Row> => gate?.tier === tier ? { name: arenaPair([CROWN_STEP[gate.tier], CROWN_STEP[gate.tier]]), have: cups?.defended ?? 0, need: gate.need, go: go('match') } : {};
   const cup = (tier: 'open' | 'regional' | 'national' | 'world', name: Pair, main?: true): Row => ({ id: `cup-${tier}`, kind: 'cup', name, have: Number(Boolean(cups?.titles[tier])), go: go('cup', { tier: cups?.league ? 'league' : tier }), ...(main ? { main } : {}), ...crown(tier) });
   const together = (id: 'partner_sofia' | 'partner_lucas', n: number, name: Pair): Row => ({ id: `${id.slice(8)}-${n}`, kind: 'partner', name, have: state.athlete.story.pairHistory?.[id]?.played ?? 0, need: n, go: go('partner'), who: id === 'partner_sofia' ? 'sofia' : 'lucas' });
   /** A step that an achievement already counts. */
@@ -98,7 +99,7 @@ function rows(x: Src, chapter: number): readonly Row[] {
     default: {
       const view = careerView(state, inc);
       return view ? nextDeeds(state, inc, cups).slice(0, 4).map((step): Row => { const { id: _id, term: _term, have: _have, need: _need, title: _title, brings: _brings, ...where } = deedGoal(state, step, view);
-        return { id: `deed-${step.deed.id}`, kind: FAMILY_KIND[step.deed.family], name: step.deed.title, have: step.have, need: step.deed.need, go: where }; }) : [];
+        return { id: `deed-${step.deed.id}`, kind: FAMILY_KIND[step.deed.family], name: arenaPair(step.deed.title), have: step.have, need: step.deed.need, go: where }; }) : [];
     }
   }
 }

@@ -1,3 +1,4 @@
+import { alphaTest } from './alphaTest';
 import { ordinaryRoster } from '../liveSettlement/threePairRoster';
 import { HOME_DRILLS } from '../livingHome/rules';
 import { trainerPreview } from '../livingHome/trainerPreview';
@@ -67,6 +68,7 @@ const CUP: Readonly<Record<string, Pair>> = { open: ['Open Cup', 'Открыты
 export const DIVISION_ROMAN = { 1: 'I', 2: 'II', 3: 'III' } as const;
 export function titleName(id: string): Pair {
   const [kind, which = ''] = id.split('-');
+  if (alphaTest() && kind==='club' && which==='3') return ['Arena Champion: club title', 'Арена: титул клуба'];
   if (kind === 'league') { const name = `World League: Division ${DIVISION_ROMAN[Number(which) as 1 | 2 | 3]}`; return [name, name]; }
   const club = kind === 'club' ? FRONTIERS[Number(which)] : undefined;
   return club ? [`${venueName(club.name, false)}: club title`, `${venueName(club.name, true)}: титул клуба`] : CUP[which] ?? [id, id];

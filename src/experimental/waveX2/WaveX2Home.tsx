@@ -1,3 +1,4 @@
+import { arenaCopy } from '../careerWorld/alphaArenaLabels';
 import { RatingChip } from '../careerWorld/ratingView';
 import { arenaStep, winsToGo } from '../careerWorld/arenaStep';
 import { recordedSets } from '../livingWorld7/worldModel';
@@ -314,7 +315,7 @@ export function WaveX2Home({
   ) : (
     <button type="button" className="x2-cta is-block" data-testid="wx-home-play" onClick={event => onOpenMatchday(event.detail === 0)}>
       {next && (arena || next.call) ? <Play size={18} aria-hidden="true" /> : <Swords size={18} aria-hidden="true" />}
-      {next?.call ? next.list ? 'Play the next pair' : next.guest ? 'Play the set' : 'Play Crown set' : arena && next && !quickOnly ? next.arenaEvent ? `Play ${ARENA_NAMES.en[next.arenaEvent]}` : t('Next set', 'Следующий сет') : next === null ? t('Choose opponent', 'Выбрать соперника') : next?.postCrownOrdinaryLive ? t('Choose Live or Quick', 'Выбрать Live или быстрый сет')
+      {next?.call ? next.list ? 'Play the next pair' : next.guest ? 'Play the set' : arenaCopy('Play Crown set') : arena && next && !quickOnly ? next.arenaEvent ? `Play ${ARENA_NAMES.en[next.arenaEvent]}` : t('Next set', 'Следующий сет') : next === null ? t('Choose opponent', 'Выбрать соперника') : next?.postCrownOrdinaryLive ? t('Choose Live or Quick', 'Выбрать Live или быстрый сет')
         : arenaWinGoal ? t('Open Arena match setup', 'Открыть подготовку к матчу Арены') : quickOnly ? t('Matchday', 'К матчу') : t('Choose event', 'Выбрать турнир')}
     </button>
   );
@@ -751,7 +752,7 @@ export function WaveX2Home({
           <strong>{noir && <small className="cn-ticket-venue">{ticketVenue}</small>}{rival}</strong>
         </div>}
         {goalLine && <p className="ag-goal" data-testid="alpha-home-goal">{goalLine}</p>}
-        {visualPilot ? <><p className="pv-home-objective">{next?.call && !draftOpen ? next.list ? `Next on your list: ${next.rivalName}` : next.guest ? `${next.rivalName} have come to see you` : `${next.rivalName} ${next.crownTaken ? 'hold' : 'want'} your Crown` : arena && next && !quickOnly && (tourGoal || arenaWinGoal || next.arenaEvent) ? `${arena.tour ? `${arena.tour.name} · ` : ''}${arena.winsLeft ? arena.line : `${arena.cup} · ${next.call ? DELTA_ARENA_RIVALS[arena.event].name : next.rivalName}`}` : tourGoal ?? arenaWinGoal ??
+        {visualPilot ? <><p className="pv-home-objective">{next?.call && !draftOpen ? next.list ? `Next on your list: ${next.rivalName}` : next.guest ? `${next.rivalName} have come to see you` : arenaCopy(`${next.rivalName} ${next.crownTaken ? 'hold' : 'want'} your Crown`) : arena && next && !quickOnly && (tourGoal || arenaWinGoal || next.arenaEvent) ? `${arena.tour ? `${arena.tour.name} · ` : ''}${arena.winsLeft ? arena.line : `${arena.cup} · ${next.call ? DELTA_ARENA_RIVALS[arena.event].name : next.rivalName}`}` : tourGoal ?? arenaWinGoal ??
           (firstWinGoal ? t('Win your first set', 'Выиграйте первый сет')
             : !draftOpen && !eventChoice ? next?.champion ? t('Win the club title','Выиграть титул клуба')
               : world ? titleReturn && !ru ? 'Title set is open' : world.objective ?? `${winsToGo(Math.max(1, progress.needed - progress.wins))} to the title set` : t(`Title set · ${progress.wins}/${progress.needed}`, `Титульный сет · ${progress.wins}/${progress.needed}`) : goal)}{roadPips && <RoadPips club={state.cleared} wins={progress.wins} needed={progress.needed} rating={progress.rating} ready={progress.ready} plain={noir && !ru} />}</p>

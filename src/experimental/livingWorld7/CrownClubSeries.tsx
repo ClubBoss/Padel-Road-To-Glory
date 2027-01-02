@@ -1,3 +1,4 @@
+import { arenaCopy } from '../careerWorld/alphaArenaLabels';
 import {useState} from 'react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import {DELTA_PLANS,type DeltaState} from '../w19/deltaEngine';
@@ -41,8 +42,8 @@ export function CrownClubSeries({state,controls,t,ru,busy,terminalLive}:{
       `Побед: ${r.won} · поражений: ${r.lost}`);
   };
   const nextRecord=next ? headToHead(next) : undefined;
-  return <section className="x2-card crown-club-series" data-testid="wx-crown-series" aria-label={t('Crown Club Series','Клубная серия после Короны')}>
-    <h3 className="x2-h3">{t('Crown Club Series','Клубная серия после Короны')}</h3>
+  return <section className="x2-card crown-club-series" data-testid="wx-crown-series" aria-label={t(arenaCopy('Crown Club Series'),'Клубная серия после Короны')}>
+    <h3 className="x2-h3">{t(arenaCopy('Crown Club Series'),'Клубная серия после Короны')}</h3>
     <p className="x2-small">{t('Two ordinary Quick sets against different pairs. Wins and losses count. No new entry rights.',
       'Два обычных быстрых сета против разных пар. Засчитываются и победы, и поражения. Новых допусков нет.')}</p>
     {active ? <>

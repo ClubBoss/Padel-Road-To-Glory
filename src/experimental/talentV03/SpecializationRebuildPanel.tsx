@@ -1,3 +1,4 @@
+import { arenaCopy } from '../careerWorld/alphaArenaLabels';
 import type {TaskPPLedger} from '../careerWorld/taskPPTest';
 import {useState} from 'react';
 import {techniqueCatalogue} from '../athleteMastery9/techniqueRegistryV1';
@@ -16,7 +17,7 @@ export function SpecializationRebuildPanel({rpg,delta,blocked,ru,act,dailyTest}:
  const longTerm=useLongTerm();
  const next=selection?rebuildRanks(rpg,selection):undefined;
  if(longTerm||dailyTest)return <MovePoints dailyTest={dailyTest} rpg={rpg} delta={delta} blocked={blocked} ru={ru} act={act}/>;
- if(rpg.rebuildReceiptV1)return <p className="x2-small" data-testid="specialization-rebuild-used">{t('Crown rebuild used. Your remaining points can still be invested normally.','Перестройка после Короны использована. Свободные очки можно вложить обычным способом.')}</p>;
+ if(rpg.rebuildReceiptV1)return <p className="x2-small" data-testid="specialization-rebuild-used">{t(arenaCopy('Crown rebuild used. Your remaining points can still be invested normally.'),'Перестройка после Короны использована. Свободные очки можно вложить обычным способом.')}</p>;
  return <details className="x2-panel" data-testid="specialization-rebuild">
  <summary>{t('Rebuild your specialization (once)','Перестроить специализацию (один раз)')}</summary>
  <p>{t('Choose invested points to return. Training and learned techniques stay. This is a one-time decision, not a pre-match switch.','Выберите вложенные очки для возврата. Тренировки и изученные приёмы сохранятся. Перестроиться можно один раз, не перед каждым матчем.')}</p>

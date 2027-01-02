@@ -1,3 +1,4 @@
+import { arenaCopy } from '../careerWorld/alphaArenaLabels';
 import { pairsOf } from '../liveSettlement/threePairRoster';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { ChevronDown, ChevronRight } from 'lucide-react';
@@ -53,7 +54,7 @@ export function ClubSetPlanning({ state, ru, t, onChoose, notebook = false, post
   </section>;
   return <details className="x2-details clubhouse-club-set" data-testid="wx-career-club-planning" data-mode={crownModes ? "live-or-quick" : arenaQualifier ? "quick" : "live"}
     data-optional-rivalry={optionalRivalry || undefined}>
-    <summary>{optionalRivalry ? t('Optional rival matches', 'Необязательные встречи с соперниками') : crownModes ? t('Choose a post-Crown opponent', 'Выбрать соперника после Короны') : arenaQualifier ? t('Choose an Arena qualifier · Quick', 'Выбрать соперника для отбора · быстрый сет')
+    <summary>{optionalRivalry ? t('Optional rival matches', 'Необязательные встречи с соперниками') : crownModes ? t(arenaCopy('Choose a post-Crown opponent'), 'Выбрать соперника после Короны') : arenaQualifier ? t('Choose an Arena qualifier · Quick', 'Выбрать соперника для отбора · быстрый сет')
       : t('Choose a club opponent', 'Выбрать клубного соперника')}<ChevronDown size={16} aria-hidden="true" /></summary>
     <div className="x2-details-body">
       <p className="x2-small">{optionalRivalry

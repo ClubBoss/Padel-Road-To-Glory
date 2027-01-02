@@ -2,15 +2,15 @@
  * English-first narrative slice for the isolated Unified Alpha TEST.
  * Read-only content: it introduces no gate, reward, match action or saved field.
  * Existing storyBeats/storyline remain the control. A consumer may replace only
- * the two earned chapters returned here, and offer derived optional interludes.
+ * the earned chapters returned here, and offer derived optional interludes.
  */
 import type { CupProgress } from '../careerReputation/model';
 import { ALPHA_RATING_PROFILE, type RatingEntry, type RatingV1 } from '../liveSettlement/ratingLedger';
 import { ROAD_TITLE_AT, roadRounds } from '../longTerm/preCrownRoad';
 import type { DeltaState } from '../w19/deltaEngine';
-import type { Beat, Who } from './storyBeats';
+import { BEATS, type Beat, type Who } from './storyBeats';
 
-type StoryState = Pick<DeltaState,'athlete'|'cleared'|'matchSeq'|'wins'|'roadV1'>;
+type StoryState = Pick<DeltaState,'athlete'|'cleared'|'matchSeq'|'wins'|'roadV1'|'arenaMedals'>;
 const line=(who:readonly Who[],text:string,prop?:Beat['prop'],place?:Beat['place']):Beat=>
   ({who,text:[text,text],...(prop?{prop}:{}),...(place?{place}:{})});
 
@@ -44,15 +44,84 @@ type PlayedEntry=Extract<RatingEntry,{t:'match'}>;
 const played=(state:StoryState,ledger:RatingV1):readonly PlayedEntry[]=>
   ledger.log.filter((e):e is PlayedEntry=>e.t==='match'&&e.seq>=1&&e.seq<=state.matchSeq);
 
-/** Return undefined for all untouched or unearned chapters; the caller falls
- * back to existing BEATS only after its existing earned-scene check succeeds. */
-export function alphaChapterBeats(chapter:number,state:StoryState,rating:RatingV1|undefined,ru:boolean):readonly Beat[]|undefined{
-  if(!alphaStoryContentEnabled(state,rating,ru))return;
-  if(chapter===0)return PROLOGUE;
-  if(chapter===1&&state.wins>0&&played(state,rating!).some(e=>e.won))return FIRST_WIN;
+/** Twelve stable presentation indexes, spaced over actual career milestones.
+ * The original storyBeats remains the control for every other career/language. */
+export const ALPHA_CHAPTERS = [
+  {title:'The pink racket',club:0,face:'elena',ahead:'Start'},
+  {title:'A name on the board',club:0,face:'nora',ahead:'First win'},
+  {title:'The missing signature',club:0,face:'elena',ahead:'Municipal Championship opens'},
+  {title:'The wave',club:1,face:'sofia',ahead:'Municipal title'},
+  {title:'Two sides of the glass',club:2,face:'lucas',ahead:'Regional title'},
+  {title:'The other invitation',club:3,face:'marco',ahead:'Masters title'},
+  {title:'The lost pair',club:3,face:'elena',ahead:'Arena Championship opens'},
+  {title:'Both signatures',club:3,face:'elena',ahead:'Arena Champion'},
+  {title:'Ducks in the stands',club:0,face:'maestro',ahead:'Open Cup'},
+  {title:'Closed today',club:1,face:'lucas',ahead:'Regional Cup'},
+  {title:'Two tickets home',club:0,face:'rosa',ahead:'National Cup'},
+  {title:'Room on the board',club:0,face:'rosa',ahead:'World Cup · Crown'},
+] as const satisfies readonly {title:string;club:number;face:Who;ahead:string}[];
+
+const ALPHA_BEATS:readonly (readonly Beat[])[]=[
+  PROLOGUE,FIRST_WIN,
+  [
+    line(['nora'],'“Inez and Dani are waiting in the Championship final. Now you have a place in the draw.”'),
+    line(['nora'],'“That man in the photo is Marco. Elena and Marco reached a final together. Only one of them signed.”','score'),
+    line(['elena'],'You ask about the blank score. Elena says, “Not every empty square is a loss.”'),
+    line([], 'At home, the corner of the duck sticker has lifted. A small painted wave shows underneath.','duck1'),
+  ],
+  [
+    BEATS[2]![0]!, BEATS[2]![1]!, BEATS[2]![2]!, BEATS[2]![3]!,
+    line([], 'The sticker has loosened a little more. Next to the wave is the start of another mark.','duck2'),
+    BEATS[2]![5]!,
+  ],
+  [
+    ...BEATS[3]!.slice(0,5),
+    line([], 'Lucas points to an older page, with four painted marks and three words: “They never came.”','duck2'),
+  ],
+  [
+    ...BEATS[4]!,
+    line([], 'One blank score explained. At the Arena hangs another, far older than Elena and Marco’s.','pair'),
+  ],
+  [
+    line(['helena'],'“You have earned a place in the Championship. The Arena title still has to be won.”'),
+    ...BEATS[5]!.slice(2,4),
+    BEATS[6]![3]!, BEATS[6]![4]!,
+    line(['elena'],'“Leave the old photos for now. Play your final, not ours.”'),
+  ],
+  [
+    BEATS[5]![0]!, BEATS[5]![1]!,
+    line(['elena'],'“The Arena title belongs to your pair. Your score goes on the new board.”','page'),
+    BEATS[6]![1]!, line(['sofia'],'“You have beaten every club. Next, earn your place in the Open Cup.”'),
+    BEATS[7]![0]!,
+    line(['elena'],'“Could you turn that racket to the wall?” she asks. “At least on Sundays.”','duck3'),
+    BEATS[7]![4]!,
+  ],
+  [
+    line([], 'You won the Open Cup. There are rubber ducks in the stands, but the cameras are looking the other way.'),
+    BEATS[7]![2]!, ...BEATS[8]!.slice(1),
+  ],
+  BEATS[9]!,
+  [
+    BEATS[10]![0]!,
+    line(['elena','marco'],'Elena and Marco are a pair again, for a friendly set. They play Nora and Sam.'),
+    line(['elena'],'Elena takes out her old photo. “Today we lost 4:6. At last.” She keeps the score of this friendly set, not the final they never played.','filled'),
+    ...BEATS[10]!.slice(3),
+  ],
+  [
+    line(['rosa'],'You have won the World Cup: the Crown. Rosa takes the photo of the lost pair and writes 3:2 in the empty square.','weight'),
+    ...BEATS[11]!.slice(1,3),
+    line(['elena'],'Elena hangs your World Cup Crown page on the board where it all began.','page'),
+    ...BEATS[11]!.slice(4),
+  ],
+];
+
+/** Only return earned narrative in an independently admitted, signed Alpha view. */
+export function alphaChapterBeats(chapter:number,state:StoryState,rating:RatingV1|undefined,ru:boolean,cups?:CupProgress):readonly Beat[]|undefined{
+  const count=alphaStoryCount(state,rating,cups,ru);
+  return count!==undefined&&Number.isInteger(chapter)&&chapter>=0&&chapter<count?ALPHA_BEATS[chapter]:undefined;
 }
 
-export type AlphaInterludeId='alphafirst'|'alphaentry'|'alphaclay'|'alpharem'|'alphaarena'|'alphafinal'|'alphaleague';
+export type AlphaInterludeId='alphafirst'|'alphaentry'|'alphaclay'|'alpharem'|'alphaarena'|'alphafinal'|'alphamedals'|'alphaleague';
 export type AlphaInterlude=Readonly<{
   /** Lowercase acknowledgement key compatible with the existing guide.seen limits.
    * Not an existing SceneId, chapter number, or sporting achievement. */
@@ -82,6 +151,25 @@ function admission(state:StoryState,rows:ReturnType<typeof withClub>,club:number
   if(state.roadV1?.active?.kind==='title'&&state.roadV1.active.chapter===club)return true;
   return rows.some(({entry,club:at})=>at===club&&entry.rating>=ROAD_TITLE_AT[club]!);
 }
+
+/** A new chapter can only be earned after every preceding chapter's real fact.
+ * Gates are presentation-only: Championship admission uses the already-verified
+ * ledger and never requires Arena medals, Academy, a partner or a story read. */
+export function alphaStoryCount(state:StoryState,rating:RatingV1|undefined,cups: CupProgress|undefined,ru:boolean):number|undefined{
+  if(!alphaStoryContentEnabled(state,rating,ru))return undefined;
+  const rows=withClub(state,rating!);
+  const stages=[true,state.wins>0&&rows.some(({entry})=>entry.won),
+    admission(state,rows,0),state.cleared>=1,state.cleared>=2,state.cleared>=3,
+    admission(state,rows,3),state.cleared>=4,
+    Boolean(cups?.titles.open),Boolean(cups?.titles.regional),Boolean(cups?.titles.national),Boolean(cups?.titles.world)];
+  const next=stages.indexOf(false);
+  return next<0?ALPHA_CHAPTERS.length:next;
+}
+
+/** The acknowledged prefix is the existing guide high-water, not proof of reading.
+ * A deliberate jump to later earned material remains possible; the normal cue
+ * starts at the earliest not yet acknowledged scene, without forcing viewing. */
+export const alphaStoryNext=(count:number,seen:number):number|undefined=>seen>=0&&seen<count?seen:undefined;
 
 /** Optional snapshots are earned by existing facts. No repeated-loss challenge,
  * specific partner, extra Arena medal or reading requirement is introduced. */
@@ -127,6 +215,13 @@ export function alphaInterludes(state:StoryState,rating:RatingV1|undefined,cups:
     id:'alphafinal',title:'Your empty square',club:3,...(final?{seq:final.entry.seq}:{}),beats:[
       line(['elena'],'“You made the final. Never let anyone call reaching it nothing.”'),
       line(['elena'],'“The score belongs to you and your partner, whatever you put in that square.”'),
+    ],
+  });
+  // The Arena medals remain a genuine optional sporting celebration, not a story ticket.
+  if(state.cleared>=4&&(['glass','overhead','precision'] as const).every(event=>state.arenaMedals?.includes(event)))out.push({
+    id:'alphamedals',title:'Three Arena cups',club:3,beats:[
+      line(['elena'],'“All three Arena cups are yours.”'),
+      line(['marco'],'“If you want another challenge, the Arena tours are waiting.”'),
     ],
   });
   // The World Cup has its existing ending. This is a distinct League epilogue;

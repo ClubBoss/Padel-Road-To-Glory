@@ -1,3 +1,4 @@
+import { arenaPair } from '../careerWorld/alphaArenaLabels';
 import { nextRaritySeries,RARITY_POOL_PRICE,rarityPoolMisses } from '../bplus/rarityPool';
 import { nextClubRevisit, type ClubRevisitProgress } from '../road8/clubRevisit';
 import { nextCollectionAccomplishment, type TierPlan } from '../bplus/collectionPlan';
@@ -244,7 +245,7 @@ export function careerHorizon(state: DeltaState, rpg: RpgState | undefined, inc:
         `осталось сетов: около ${sets}; получено очков: ${earnedSp(rpg)}${availableSp(rpg) > 0 ? `, свободно: ${availableSp(rpg)}` : ''}`] });
   }
   if (!crowned) goals.push({ id: 'crown', term: 'career', route: 'career', have: state.cleared, need: FRONTIERS.length,
-    title: ['The Crown: win all four club titles', 'Корона: все четыре титула клубов'] });
+    title: arenaPair(['The Crown: win all four club titles', 'Корона: все четыре титула клубов']) });
   // Legacy: records that keep a long career going after these goals (recognition only).
   for (const record of legacy) {
     if ((collectionGoal||raritySeries) && record.family === 'collection' && record.id.startsWith('gear-')) continue;
