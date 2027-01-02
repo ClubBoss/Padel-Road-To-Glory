@@ -19,7 +19,7 @@ export function livingWorldEnabled(search: string): boolean {
 
 export interface SetRecord { played: number; won: number; lost: number }
 
-export function recordedSets(state: DeltaState, name: string | undefined): SetRecord | undefined {
+export function recordedSets(state: Pick<DeltaState, 'world'>, name: string | undefined): SetRecord | undefined {
   const rivals = state.world?.rivals;
   if (!name || !rivals || !Object.hasOwn(rivals, name)) return undefined;
   const row = rivals[name];

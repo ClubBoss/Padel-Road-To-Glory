@@ -950,7 +950,7 @@ export function WaveX2Matchday({
   const generatedEncounter = isGeneratedRivalId(call?.id ?? worldIdOf(draft));
   const pairAccent = presentRival && !generatedEncounter ? rivalAccent(rivalName) : undefined;
   const encounter = presentRival && !draft
-    ? rivalEncounter(rivalSeen, rivalName, rivalHistory?.(rivalName)?.last, generatedEncounter) : undefined;
+    ? rivalEncounter(rivalSeen, rivalName, rivalHistory?.(rivalName)?.last, generatedEncounter, Boolean(alphaTest() && state.roadV1?.field && !call && !selectedVeteran)) : undefined;
   const reply = encounter?.speech && encounter.history && !generatedEncounter
     ? preMatchReply(partner.id, state.athlete.story.pairHistory?.[partner.id]?.played ?? (state.matchSeq===0?0:undefined),
       rivalName, encounter.speech) : undefined;

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { newGame } from '../../../scripts/economy-pilot/playable';
 import { MemoryAuthority } from '../liveSettlement/authority';
 import type { RatingV1 } from '../liveSettlement/ratingLedger';
-import { freshRoad, roadDraw, roadEnter, ROAD_SIZES, ROAD_TITLE_AT } from '../longTerm/preCrownRoad';
+import { freshRoad, roadDraw, roadEnter, roadOpponent, ROAD_SIZES, ROAD_TITLE_AT } from '../longTerm/preCrownRoad';
 import type { DeltaState } from '../w19/deltaEngine';
 import { PairField } from './PairField';
 import { AlphaResultGate, RoadDoor, RoundBack, RoundCard, StallHelp } from './AlphaGuide';
@@ -131,4 +131,22 @@ describe('the screens of the TEST', () => {
     expect(help(other, 'llllllllll')).toBe('');
     expect(renderToStaticMarkup(<RoadProvider value={other}><RoadDoor onOrdinary={() => {}} /></RoadProvider>)).toBe('');
   });
+});
+
+
+it('shows one compact authored line only for the actual next authored road seat, not generated or other pairs', async () => {
+  const delta = (await career()).delta;
+  let voiced = 0, quiet = 0;
+  for (let edition = 1; edition <= 20; edition++) {
+    const run = { kind: 'open' as const, chapter: 0, edition, wins: [] };
+    const road = { ...delta, roadV1: { ...delta.roadV1!, entered: edition, active: run } };
+    const seat = roadOpponent(road, run, 0);
+    const html = renderToStaticMarkup(<RoadProvider value={view(road, 0)}><RoundCard plan="balanced" onPlan={() => {}} /></RoadProvider>);
+    const isNora = seat.role === 'regular' && seat.name === 'Nora & Sam';
+    expect(html.match(/data-testid="alpha-round-voice"/g)?.length ?? 0).toBe(isNora ? 1 : 0);
+    expect(html.match(/data-testid="alpha-round-play"/g)).toHaveLength(1);
+    if (isNora) { voiced++; expect(html).toContain('Sam, you keep the balls. I’ll keep score.'); } else quiet++;
+  }
+  expect(voiced).toBeGreaterThan(0);
+  expect(quiet).toBeGreaterThan(0);
 });

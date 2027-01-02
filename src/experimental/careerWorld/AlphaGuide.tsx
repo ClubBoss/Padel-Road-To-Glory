@@ -19,6 +19,8 @@ import { stalled, stallHelps, type Help } from './alphaHelp';
 import { PairField } from './PairField';
 import { RaiseRating } from './RaiseRating';
 import { openSheet } from './Sheet';
+import { alphaRoadVoice } from './rivalPresentation';
+import { RivalVoice } from './RivalVoice';
 import './alphaGuide.css';
 
 /** The road of this TEST: the only one whose clubs have a field of strength. */
@@ -35,10 +37,12 @@ export function RoundCard({ plan, onPlan, onOrdinary }: { plan: MatchPlan; onPla
   const next = run && roadNext(view!.career);
   if (!view || !run || !next) return null;
   const round = roundName(run.chapter, next.mark.round), rival = roadOpponent(view.career, run, run.wins.length);
+  const speech = alphaRoadVoice(view.career, rival);
   return <section className="ag-round" data-testid="alpha-round">
     <AlphaClubTrail career={view.career}/>
     <p className="ag-eyebrow">{eventName(run)} · {round}</p>
     <div className="rd-rival"><X3PairArt name={rival.name} variant="chip" eager className="is-rival"/><strong>vs {rival.name}<small>{kindOf(rival)}</small></strong></div>
+    {speech && <RivalVoice name={rival.name} speech={speech} testId="alpha-round-voice" />}
     <AlphaRoundStatus run={run}/>
     <div className="ag-plans" role="group" aria-label="Game plan">{PLANS.map(([id, name]) => <button key={id} type="button" className="x2-btn is-quiet" aria-pressed={plan === id} data-testid={`alpha-plan-${id}`} onClick={() => onPlan(id)}>{name}</button>)}</div>
     <button type="button" className="x2-cta is-block" data-testid="alpha-round-play" disabled={view.disabled} onClick={() => view.play(plan)}><Play size={18} aria-hidden="true" /> Play the {round.toLowerCase()}</button>

@@ -3,6 +3,7 @@ import { createContext, useContext, useRef } from 'react';
 import { RaiseRating } from './RaiseRating';
 import { openSheet } from './Sheet';
 import { Play } from 'lucide-react';
+import type { DeltaState } from '../w19/deltaEngine';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { ROAD_SIZES, ROAD_TITLE_AT, roadChampionPath, roadDraw, roadNext, roadOpponent, roadRounds, type RoadCareer, type RoadKind, type RoadMark, type RoadSeat } from '../longTerm/preCrownRoad';
@@ -11,7 +12,7 @@ import './roadView.css';
 import { AlphaClubTrail, AlphaRatingGate, AlphaRoundStatus, titlePrize } from './AlphaJourneyProgress';
 
 export type RoadView = Readonly<{
-  career: RoadCareer & Readonly<{ matchSeq: number }>;
+  career: RoadCareer & Readonly<Pick<DeltaState, 'matchSeq' | 'world'>>;
   rating: number;
   disabled: boolean;
   enter(kind: RoadKind): void;
