@@ -53,7 +53,13 @@ export function upperGarmentFinish(f:UpperLevelFamily,slot:'jersey'|'shorts'|'sh
  case 'emerald':detail=near(ry,.38+a*.58);construction=near(ry,.61-a*.68);signature=Math.abs(ry-.40)+a<.10;break;
  case 'street-stop':detail=near(ry,.45,.055)&&a>.16;construction=near(ry,.64,.045)&&a>.16;signature=near(ry,.30+rx*.40,.045)&&a>.22;break;
  case 'table-ace':detail=near(ry,.47+a*.40);construction=a>.31&&ry>.18&&ry<.65&&Math.floor(ry*18)%3===0;signature=near(ry,.31+a*.48,.04)&&a<.21;break;
- case 'disco-set':detail=a>.32&&near(ry,.43,.05);construction=a>.24&&ry>.24&&ry<.66&&(Math.floor(rx*15)+Math.floor(ry*18))%4===0;signature=near(ry,.36,.045)&&near(a,.22,.05);break;
+ case 'disco-set':
+  // Restrained, continuous diagonal seams survive the real court reduction;
+  // tiny repeated checker glints do not. V adds one broader peripheral accent.
+  detail=a>.31&&near(ry,.38+a*.34,.055);
+  construction=a>.27&&near(ry,.56-a*.22,.065);
+  signature=a>.24&&a<.42&&near(ry,.31+rx*.20,.065);
+  break;
  case 'court-chord':detail=near(ry,.63-a*.28);construction=a>.31&&near(ry,.28+rx*.24,.055);signature=Math.abs(ry-.46)+a<.09;break;
  }
  if(l===5&&signature)return mark;
@@ -80,10 +86,10 @@ export function drawUpperHeadwearFinish(ctx:CanvasRenderingContext2D,f:UpperLeve
  if(kind==='mirrorball'&&f==='disco-set'){
   // Safely inside existing radius .96, center y=.40. Different coloured
   // tiles, not a face opening, no new sphere, no change to actor.
-  ctx.fillStyle=color(base);ctx.fillRect(-.43,-.02,.117,.117);ctx.fillRect(.24,.48,.117,.117);
-  if(l>=3){ctx.fillStyle=color(signature);ctx.fillRect(.12,.08,.117,.117);ctx.fillRect(-.25,.61,.117,.117);}
-  if(l>=4){ctx.fillStyle=color(light);ctx.fillRect(-.43,-.15,.117,.117);ctx.fillRect(.37,.35,.117,.117);}
-  if(l===5){line([[-.53,.03],[-.34,.03]],light,.035);line([[-.43,-.07],[-.43,.13]],light,.035);}
+  ctx.fillStyle=color(base);ctx.fillRect(-.46,-.07,.20,.20);
+  if(l>=3){ctx.fillStyle=color(signature);ctx.fillRect(.30,.35,.20,.20);}
+  if(l>=4){ctx.fillStyle=color(light);ctx.fillRect(-.44,-.30,.20,.20);}
+  if(l===5){ctx.fillStyle=color(signature);ctx.fillRect(-.19,-.26,.20,.20);}
  }else if(kind==='hardhat'||kind==='trilby'){
   const y=kind==='hardhat'?-.18:-.10;
   line([[-.35,y],[-.13,y+.035],[.14,y+.035],[.35,y]],base,.055);
