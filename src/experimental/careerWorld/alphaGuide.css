@@ -82,3 +82,13 @@ button.ag-goal-card { width: 100%; color: inherit; font: inherit; text-align: le
 /* A little personality under the actual pair; not a second action or a new card. */
 .ag-round p[data-testid="alpha-round-voice"] { margin: 3px 0 7px; padding-inline-start: 7px; border-inline-start: 2px solid var(--rival-accent, #d8ac8b); overflow-wrap: anywhere; }
 .ag-round [data-testid="alpha-round-voice"] strong { display: inline; margin: 0; font-size: inherit; }
+
+/* Fair-v4 poster only: legacy Alpha card styles stay intact. */
+.ag-poster .ag-plans { margin: 0; }
+.ag-poster .ag-plans button.x2-btn.is-quiet[aria-pressed="true"] { border: 2px solid #e8c062; color: #e8c062; background: rgba(232,192,98,.14); }
+.ag-poster .ag-goal-card { border: 1px solid #ffffff26; }
+.ag-poster .ag-goal-card[data-open] { border-color: #e8c062; }
+.ag-poster .ag-goal-bar { height: 7px; }
+.ag-poster .ag-door-how { font-size: 12px; opacity: .82; }
+.ag-poster p[data-testid="alpha-round-voice"] { margin: 0; padding-inline-start: 7px; border-inline-start: 2px solid var(--rival-accent, #d8ac8b); overflow-wrap: anywhere; }
+.ag-poster [data-testid="alpha-round-voice"] strong { display: inline; margin: 0; font-size: inherit; }

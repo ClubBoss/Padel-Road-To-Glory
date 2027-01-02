@@ -1416,7 +1416,7 @@ export function WaveX2CareerView({
     qualification={ratingView.ledger.law==='world-comparable-elo'?(localRatingGate??ratingGate):undefined}
     onTournament={comparableLocal&&roadDoorOpen(road)?()=>road!.enter('open'):undefined} onOther={()=>setOrdinaryInstead(true)}/>:undefined;
   const alphaCareerPrimary=ratedWorldFocus&&comparableLocal&&onRoad(road)?<>{ratedWorldCard(true)}<AlphaClubTrail career={road.career} fullRoad/></>:!ru&&incremental?.inc.world&&alphaRoad(road)&&onRoad(road)&&!state.draft
-    ? waitingRound(road)?<RoundCard plan={plan} onPlan={setPlan} fullRoad={ratingJourney}/>:<RoadTicket plan={plan} onMatch={clubMatch} fullRoad={ratingJourney}/>:ratedWorldFocus?<>{ratedWorldCard(true)}{alphaWorldCareerJourney}</>:undefined;
+    ? waitingRound(road)?<RoundCard poster={fairRatingAdmission(state)} compact plan={plan} onPlan={setPlan} fullRoad={ratingJourney}/>:<RoadTicket plan={plan} onMatch={clubMatch} fullRoad={ratingJourney}/>:ratedWorldFocus?<>{ratedWorldCard(true)}{alphaWorldCareerJourney}</>:undefined;
   const stallGo = (to: Help['to'], keyboard: boolean) => {
     if (to !== 'training') { goFromControl('athlete', keyboard, to); return; }
     goFromControl('home', keyboard); afterRoute('home', openLivingTraining);
@@ -3862,8 +3862,8 @@ export function WaveX2CareerView({
         {(tab === 'matchday' && !fairCupFocus && !ratedWorldFocus && !openArena && !matchdayQualification || tab === 'career' && !ratedWorldFocus) && readyCard}
         {tab === 'matchday' && !fairCupFocus && !ratedWorldFocus && <><RoadRound mark={state.draft?.roadGameV1}/><RatingStakes/></>}
         {tab === 'matchday' && !competitionActive && roundFirst && !ratedWorldFocus && (() => { const practice = alphaAcademy && sectionOpen('practice') && !state.draft ? <RoundAcademy career={state.athlete.createdAtMs} session={academySession} disabled={worldBlocked || pendingPlay} onLook={() => noteSection('practice')} /> : undefined;
-          return <><RoundCard plan={plan} onPlan={setPlan} onOrdinary={() => setOrdinaryInstead(true)} /><RoadDoor onOrdinary={clubMatch} you={{ name: athleteName.value ?? state.athlete.athleteName, partnerId: state.athlete.selectedPartnerId }} practice={practice} />{!roadDoorOpen(road) && practice}</>; })()}
-        {tab === 'career' && !alphaCareerPrimary && <RoundCard plan={plan} onPlan={setPlan} />}
+          return <><RoundCard poster={fairRatingAdmission(state)} practice={fairRatingAdmission(state)?practice:undefined} plan={plan} onPlan={setPlan} onOrdinary={() => setOrdinaryInstead(true)} /><RoadDoor poster={fairRatingAdmission(state)} onOrdinary={clubMatch} you={{ name: athleteName.value ?? state.athlete.athleteName, partnerId: state.athlete.selectedPartnerId }} practice={practice} />{!roadDoorOpen(road) && (!fairRatingAdmission(state)||!waitingRound(road)) && practice}</>; })()}
+        {tab === 'career' && !alphaCareerPrimary && <RoundCard poster={fairRatingAdmission(state)} compact plan={plan} onPlan={setPlan} />}
         {tab === 'matchday' && !fairCupFocus && !competitionActive && !openArena && !state.draft && !roundFirst && !ratedWorldFocus && !ratedWorldDue && !fairCupGoal && <RoundBack onBack={() => { setOrdinaryInstead(false); setChoice(undefined); }} />}
         {tab === 'matchday' && fairCupFocus && fairCupTicket}
         {tab === 'matchday' && fairCupGoal && !fairCupFocus && <button type="button" className="x2-btn is-quiet" data-testid="fair-cup-next-back" disabled={competitionDisabled} onClick={()=>{setOrdinaryInstead(false);setChoice(undefined);}}>Back to tournaments</button>}

@@ -28,7 +28,7 @@
 .aj-rating-bar{height:5px;overflow:hidden;border-radius:5px;background:#ffffff25}
 .aj-rating-bar>i{display:block;width:var(--aj-progress);height:100%;border-radius:5px;background:#d5b866}
 .aj-career-primary{min-width:0;margin:0 0 8px}
-.aj-career-primary .ag-round,.aj-career-primary .rd-ticket{margin-inline:0}
+.aj-career-primary .ag-round,.aj-career-primary .ag-poster .ep-body,.aj-career-primary .rd-ticket{margin-inline:0}
 .aj-optional-goals{margin-top:8px}
 .aj-optional-goals>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font:700 14px/1.25 var(--x2-body,system-ui,sans-serif)}
 /* The nested Career host limits legacy buttons to 48%; its single road action must span the card. */
