@@ -1,6 +1,6 @@
 /** Unified Alpha TEST only (docs/unified-alpha-journey.md). Nothing here renders in any other career. English only for now. */
-import type { ReactNode } from 'react';
-import { Lock, Play } from 'lucide-react';
+import { useRef, type ReactNode } from 'react';
+import { ChevronRight, Lock, Play } from 'lucide-react';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { AlphaClubTrail, AlphaRatingGate, AlphaRoundStatus } from './AlphaJourneyProgress';
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -17,6 +17,7 @@ import { eventName, kindOf, onRoad, roundName, useRoad, type RoadView } from './
 import { useRating } from './ratingView';
 import { stalled, stallHelps, type Help } from './alphaHelp';
 import { PairField } from './PairField';
+import { openSheet, Sheet } from './Sheet';
 import './alphaGuide.css';
 
 /** The road of this TEST: the only one whose clubs have a field of strength. */
@@ -60,7 +61,7 @@ export function RoundBack({ onBack }: { onBack(): void }) {
  * how the event is played, who is in it, and the one step. An ordinary set counts for rating and stays a free choice.
  */
 export function RoadDoor({ onOrdinary, you, practice }: { onOrdinary(): void; you?: { name: string; partnerId: string }; /** The way to Practice, kept on the same screen. */ practice?: ReactNode }) {
-  const view = useRoad();
+  const view = useRoad(), preview = useRef<HTMLDialogElement>(null);
   if (!roadDoorOpen(view)) return null;
   const { career, rating, disabled } = view!, club = career.cleared, need = ROAD_TITLE_AT[club]!, title = rating >= need;
   const kind = title ? 'title' : 'open', size = ROAD_SIZES[club]!, rounds = roadRounds(club);
@@ -78,14 +79,26 @@ export function RoadDoor({ onOrdinary, you, practice }: { onOrdinary(): void; yo
       </div>}
     </header>
     <div className="ag-door-body">
-      <div className="ag-goal-card" data-testid="alpha-door-goal" data-open={title || undefined}>
-        {title ? trophy && <img src={trophy} alt="" width={34} height={34} decoding="async" /> : <Lock size={22} aria-hidden="true" />}
-        <div>
-          <p className="ag-goal-head"><strong>{title ? 'Championship unlocked' : 'Championship locked'}</strong><b>{title ? `Rating ${rating}` : `Rating ${rating} / ${need}`}</b></p>
-          {!title && <span className="ag-goal-bar" aria-hidden="true"><i style={{ width: `${Math.min(rating / need, 1) * 100}%` }} /></span>}
-          <small>{title ? `Win it for ${prize}.` : `Reach ${need} rating to enter. It gives ${prize}.`}</small>
+      {title ? <div className="ag-goal-card" data-testid="alpha-door-goal" data-open="true">
+        {trophy && <img src={trophy} alt="" width={34} height={34} decoding="async" />}
+        <span><span className="ag-goal-head"><strong>Championship unlocked</strong><b>Rating {rating}</b></span><small>Win it for {prize}.</small></span>
+      </div> : <button type="button" className="ag-goal-card" data-testid="alpha-door-goal" aria-haspopup="dialog" onClick={() => openSheet(preview.current)}>
+        <Lock size={22} aria-hidden="true" />
+        <span><span className="ag-goal-head"><strong>Championship locked</strong><b>Rating {rating} / {need}</b></span>
+          <span className="ag-goal-bar" aria-hidden="true"><i style={{ width: `${Math.min(rating / need, 1) * 100}%` }} /></span>
+          <small>Needs {need} rating. Tap to preview.</small></span>
+        <ChevronRight size={18} aria-hidden="true" />
+      </button>}
+      {!title && <Sheet ref={preview} id="alpha-title-preview" title={eventName({ kind: 'title', chapter: club })}
+        footer={<button type="button" className="x2-cta is-block" data-testid="alpha-preview-open" disabled={disabled} onClick={() => view!.enter('open')}>Enter an Open · {size} pairs</button>}>
+        <div className="ag-preview">
+          <p className="ag-preview-lock"><Lock size={18} aria-hidden="true" /><strong>Locked: {need - rating} more rating needed ({rating} / {need}).</strong></p>
+          <p>Get it by winning sets, in an Open or in a club set. A lost set takes some away.</p>
+          <p className="ag-preview-prize">{trophy && <img src={trophy} alt="" width={44} height={44} decoding="async" />}<span>Win the Championship for <b>{prize}</b>.</span></p>
+          <PairField title="Who is waiting" pairs={[{ id: 'champion', name: FRONTIERS[club]!.champion.name, note: 'Champions', featured: true }]} />
+          <p>{size} pairs, {rounds} wins in a row. You can meet the champions only in the final. The other pairs are drawn when you enter.</p>
         </div>
-      </div>
+      </Sheet>}
       <p className="ag-door-how" data-testid="alpha-door-how">Knockout, {size} pairs: win {rounds} sets in a row. One loss and you’re out.{title ? '' : ' Every set you win adds rating.'}</p>
       <PairField title={`Who is in · ${size} pairs`} pairs={seats.map(seat => ({ id: seat.id, name: seat.name, featured: seat.role === 'champion',
         note: seat.role === 'champion' ? 'Champions' : undefined }))} />

@@ -61,7 +61,7 @@ describe('the screens of the TEST', () => {
     const delta = (await career()).delta;
     for (const rating of [0, ROAD_TITLE_AT[0]!]) {
       const door = renderToStaticMarkup(<RoadProvider value={view(delta, rating)}><RoadDoor onOrdinary={() => {}} /></RoadProvider>);
-      expect(door.match(/x2-cta/g)).toHaveLength(1);
+      expect(door.replace(/<dialog[\s\S]*?<\/dialog>/g, '').match(/x2-cta/g)).toHaveLength(1);
       expect(door).toMatch(/x2-cta is-block"[^>]*data-testid="alpha-door-enter"/);
       expect(door).toContain('ordinary club set');
       expect(renderToStaticMarkup(<RoadProvider value={view(delta, rating)}><RoundBack onBack={() => {}} /></RoadProvider>)).toContain('Back to the road');
@@ -82,6 +82,11 @@ describe('the screens of the TEST', () => {
     expect(closed).toContain(`Rating 8 / ${ROAD_TITLE_AT[0]}`);
     expect(closed).toContain('Enter an Open');
     expect(closed).toContain('One loss and you’re out.');
+    // Short of rating the Championship can only be looked at: its preview offers an Open, never its own entry.
+    expect(closed).toContain('alpha-title-preview');
+    expect(closed).toContain(`${ROAD_TITLE_AT[0]! - 8} more rating needed`);
+    expect(closed).not.toContain('Enter the Championship');
+    expect(open).not.toContain('alpha-title-preview');
     expect(open).toContain('Championship unlocked');
     expect(open).not.toContain('Championship locked');
   });
