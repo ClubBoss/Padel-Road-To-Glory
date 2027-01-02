@@ -1645,7 +1645,7 @@
   }
 }
 @media (max-height: 600px) {
-  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat:has([data-testid="road-result"]) :is(.rival-voice, .cw-loss-diagnosis > small) {
+  .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat:has([data-testid="road-result"]) :is(.rival-voice, .cw-loss-diagnosis > small, .ag-gate-gives) {
     display: none;
   }
   .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat:has([data-testid="road-result"]) .ag-round {
