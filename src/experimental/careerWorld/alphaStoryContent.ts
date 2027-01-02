@@ -70,26 +70,29 @@ const ALPHA_BEATS:readonly (readonly Beat[])[]=[
     line([], 'At home, the corner of the duck sticker has lifted. A small painted wave shows underneath.','duck1'),
   ],
   [
-    BEATS[2]![0]!, BEATS[2]![1]!, BEATS[2]![2]!, BEATS[2]![3]!,
+    BEATS[2]![0]!, BEATS[2]![1]!, BEATS[2]![2]!,
+    line(['sofia'],'Sofia unfolds the invitation. Marco’s signature is there. The line for Elena is empty.','invitation'),
     line([], 'The sticker has loosened a little more. Next to the wave is the start of another mark.','duck2'),
-    BEATS[2]![5]!,
+    BEATS[2]![6]!,
   ],
   [
     ...BEATS[3]!.slice(0,5),
     line([], 'Lucas points to an older page, with four painted marks and three words: “They never came.”','duck2'),
   ],
   [
-    ...BEATS[4]!,
-    line([], 'One blank score explained. At the Arena hangs another, far older than Elena and Marco’s.','pair'),
+    BEATS[4]![0]!, BEATS[4]![1]!,
+    line(['elena'],'That blank score was a final they never played, not a loss.','score'),
+    BEATS[4]![3]!,
   ],
   [
     line(['helena'],'“You have earned a place in the Championship. The Arena title still has to be won.”'),
     ...BEATS[5]!.slice(2,4),
     BEATS[6]![3]!, BEATS[6]![4]!,
-    line(['elena'],'“Leave the old photos for now. Play your final, not ours.”'),
+    line(['elena'],'Elena taps the draw. “This is the one with your name on it.”'),
   ],
   [
-    BEATS[5]![0]!, BEATS[5]![1]!,
+    BEATS[5]![0]!,
+    line(['elena','marco'],'Marco holds the invitation flat. This time Elena signs beside his name.','signed'),
     line(['elena'],'“The Arena title belongs to your pair. Your score goes on the new board.”','page'),
     BEATS[6]![1]!, line(['sofia'],'“You have beaten every club. Next, earn your place in the Open Cup.”'),
     BEATS[7]![0]!,
@@ -104,7 +107,7 @@ const ALPHA_BEATS:readonly (readonly Beat[])[]=[
   [
     BEATS[10]![0]!,
     line(['elena','marco'],'Elena and Marco are a pair again, for a friendly set. They play Nora and Sam.'),
-    line(['elena'],'Elena takes out her old photo. “Today we lost 4:6. At last.” She keeps the score of this friendly set, not the final they never played.','filled'),
+    line(['elena'],'Elena turns the old photo over. On the back she writes: “Today: 4:6 to Nora and Sam.” “We lost,” she says. “At last.”','score'),
     ...BEATS[10]!.slice(3),
   ],
   [
@@ -121,7 +124,7 @@ export function alphaChapterBeats(chapter:number,state:StoryState,rating:RatingV
   return count!==undefined&&Number.isInteger(chapter)&&chapter>=0&&chapter<count?ALPHA_BEATS[chapter]:undefined;
 }
 
-export type AlphaInterludeId='alphafirst'|'alphaentry'|'alphaclay'|'alpharem'|'alphaarena'|'alphafinal'|'alphamedals'|'alphaleague';
+export type AlphaInterludeId='alphafirst'|'alphaentry'|'alphaclay'|'alpharem'|'alphaarena'|'alphafinal'|'alphamedals'|'alphaleague'|'alphaopen'|'alpharegqual'|'alpharegf'|'alphacoast'|'alphacoastq'|'alphaarrive'|'alphaacup'|'alphaworld';
 export type AlphaInterlude=Readonly<{
   /** Lowercase acknowledgement key compatible with the existing guide.seen limits.
    * Not an existing SceneId, chapter number, or sporting achievement. */
@@ -152,6 +155,11 @@ function admission(state:StoryState,rows:ReturnType<typeof withClub>,club:number
   return rows.some(({entry,club:at})=>at===club&&entry.rating>=ROAD_TITLE_AT[club]!);
 }
 
+/** The actual result that first brought a rating admission into reach, if it
+ * appears in the historical ledger. It is a story cue, never an admission rule. */
+const admissionSet=(rows:ReturnType<typeof withClub>,club:number)=>
+  rows.find(({entry,club:at})=>at===club&&entry.rating>=ROAD_TITLE_AT[club]!)?.entry.seq;
+
 /** A new chapter can only be earned after every preceding chapter's real fact.
  * Gates are presentation-only: Championship admission uses the already-verified
  * ledger and never requires Arena medals, Academy, a partner or a story read. */
@@ -171,6 +179,29 @@ export function alphaStoryCount(state:StoryState,rating:RatingV1|undefined,cups:
  * starts at the earliest not yet acknowledged scene, without forcing viewing. */
 export const alphaStoryNext=(count:number,seen:number):number|undefined=>seen>=0&&seen<count?seen:undefined;
 
+export type AlphaMainQuest = Readonly<{count:number;next:string;detail?:string}>;
+/** One next earned milestone: the existing story count and actual current
+ * rating/round are read-only facts. The real road still owns every action. */
+export function alphaMainQuest(state:StoryState,rating:RatingV1|undefined,cups:CupProgress|undefined,ru:boolean):AlphaMainQuest|undefined{
+  const count=alphaStoryCount(state,rating,cups,ru);
+  if(count===undefined)return undefined;
+  if(count===ALPHA_CHAPTERS.length)return {count,next:'World Cup Crown earned'};
+  const next=ALPHA_CHAPTERS[count]!.ahead;
+  const gate=count===2?0:count===6?3:undefined;
+  if(gate!==undefined)return {count,next,detail:`Rating ${rating!.rating}/${ROAD_TITLE_AT[gate]}`};
+  const run=state.roadV1?.active;
+  if(run?.kind==='title'&&run.chapter===state.cleared&&[3,4,5,7].includes(count))
+    return {count,next,detail:`${run.wins.length}/${roadRounds(run.chapter)} rounds won`};
+  return {count,next};
+}
+
+/** A result has room for one existing secondary story action. Offer an earned
+ * moment only on its verified settled set, not every set until it is read.
+ * A core chapter/people cue or unsafe activity always takes precedence. */
+export function alphaResultMoment(earned:readonly AlphaInterlude[],seen:readonly string[],seq:number,available:boolean,hasStoryCue:boolean):AlphaInterlude|undefined{
+  return available&&!hasStoryCue&&seen.length<48?earned.find(moment=>moment.seq===seq&&!seen.includes(moment.id)):undefined;
+}
+
 /** Optional snapshots are earned by existing facts. No repeated-loss challenge,
  * specific partner, extra Arena medal or reading requirement is introduced. */
 export function alphaInterludes(state:StoryState,rating:RatingV1|undefined,cups:CupProgress|undefined,ru:boolean):readonly AlphaInterlude[]{
@@ -182,7 +213,7 @@ export function alphaInterludes(state:StoryState,rating:RatingV1|undefined,cups:
     line(['elena'],'“That set is over. You are still here.”'),
     line(['elena'],'“Pick one ball you would play differently. There is another set when you’re ready.”'),
   ]});
-  if(admission(state,rows,0))out.push({id:'alphaentry',title:'A place in the draw',club:0,beats:[
+  if(admission(state,rows,0))out.push({id:'alphaentry',title:'A place in the draw',club:0,seq:admissionSet(rows,0),beats:[
     line(['elena'],'“Getting into the Championship is one thing. Winning it is another.”'),
     line(['nora'],'“Inez and Dani wait in the final. Leave them something to worry about.”'),
   ]});
@@ -205,7 +236,7 @@ export function alphaInterludes(state:StoryState,rating:RatingV1|undefined,cups:
     ]});
     break;
   }
-  if(admission(state,rows,3))out.push({id:'alphaarena',title:'Before the Arena',club:3,beats:[
+  if(admission(state,rows,3))out.push({id:'alphaarena',title:'Before the Arena',club:3,seq:admissionSet(rows,3),beats:[
     line(['helena'],`“The Championship asks for ${roadRounds(3)} wins in a row. No one carries yesterday’s win onto the next court.”`),
     line(['marco'],'“Your pair, your plan. Give yourselves something worth remembering.”'),
   ]});
@@ -217,6 +248,46 @@ export function alphaInterludes(state:StoryState,rating:RatingV1|undefined,cups:
       line(['elena'],'“The score belongs to you and your partner, whatever you put in that square.”'),
     ],
   });
+  // Small authored bridges between the long competitive chapters. Each fact
+  // is reached once per career, regardless of the number of repeated Opens.
+  const open=rows.find(({entry,club})=>club===0&&entry.won&&entry.road?.kind==='open'&&entry.road.round===roadRounds(0)-1);
+  if(open)out.push({id:'alphaopen',title:'A little silver',club:0,seq:open.entry.seq,beats:[
+    line(['nora'],'“Your first Knockout trophy. We can put a score under it.” Nora glances at Elena’s photograph.'),
+    line(['sam'],'“I asked once,” says Sam. “She handed me a pen. I gave it back.”'),
+  ]});
+  if(admission(state,rows,1))out.push({id:'alpharegqual',title:'Two signatures',club:1,seq:admissionSet(rows,1),beats:[
+    line(['sofia'],'Sofia turns the old invitation over. “One name is not a pair.”','invitation'),
+    line(['sofia'],'“When you and your partner make a plan, make sure both of you heard it.”'),
+  ]});
+  const regionalFinal=rows.find(({entry,club})=>club===1&&entry.won&&entry.road?.kind==='title'&&entry.road.round===roadRounds(1)-2);
+  if(regionalFinal)out.push({id:'alpharegf',title:'The spare lunchbox',club:1,seq:regionalFinal.entry.seq,beats:[
+    line(['sofia'],'“You are in the final.” Sofia brings two matching lunchboxes, one for you and one for your partner.'),
+    line(['sofia'],'“Both boxes are yours,” says Sofia. “The one with the dent opens if you hit it.”'),
+  ]});
+  const coastal=rows.find(({club})=>club===2);
+  if(state.cleared>=2&&coastal)out.push({id:'alphacoast',title:'The margin of the notebook',club:2,seq:coastal.entry.seq,beats:[
+    line(['lucas'],'Lucas shows you a plan crossed out halfway down a page. “There was room for another idea.”'),
+    line(['lucas'],'“In the old notes, they never crossed anything out. Not even when it hurt.”'),
+  ]});
+  if(admission(state,rows,2))out.push({id:'alphacoastq',title:'The other handwriting',club:2,seq:admissionSet(rows,2),beats:[
+    line(['lucas'],'“Have you seen this? Two kinds of handwriting in the same notebook.”'),
+    line(['elena'],'Elena closes it gently. “We each wrote what we meant. We forgot to say it.”'),
+  ]});
+  const arena=rows.find(({club})=>club===3);
+  if(state.cleared>=3&&arena)out.push({id:'alphaarrive',title:'Helena at the net',club:3,seq:arena.entry.seq,beats:[
+    line(['helena'],'“Marco had a partner before me. I have a partner now. Those are different things.”'),
+    line(['helena'],'“When you get to our final, I want to play you. Not the old photograph.”'),
+  ]});
+  const arenaCup=rows.find(({entry,club})=>club===3&&entry.won&&entry.road?.kind==='open'&&entry.road.round===roadRounds(3)-1);
+  if(arenaCup)out.push({id:'alphaacup',title:'Room on the shelf',club:3,seq:arenaCup.entry.seq,beats:[
+    line(['marco'],'“An Arena Knockout trophy.” Marco pauses by the board. “I used to think a trophy could settle every argument.”'),
+    line(['helena'],'Helena moves the trophy a little to the left. “Leave room. Someone else won it with you.”'),
+  ]});
+  const ranked=rows.find(({entry,club})=>club>=4&&entry.won&&(entry.kind==='cup'||entry.kind==='league'));
+  if(state.cleared>=4&&ranked)out.push({id:'alphaworld',title:'A postcard from home',club:0,seq:ranked.entry.seq,beats:[
+    line(['rosa'],'A postcard arrives from Rosa: “Sold two loaves to a man who wanted to know whose racket you’ve got.”',undefined,'bakery'),
+    line(['rosa'],'“He’s coming back tomorrow. I’ll bake three.”',undefined,'bakery'),
+  ]});
   // The Arena medals remain a genuine optional sporting celebration, not a story ticket.
   if(state.cleared>=4&&(['glass','overhead','precision'] as const).every(event=>state.arenaMedals?.includes(event)))out.push({
     id:'alphamedals',title:'Three Arena cups',club:3,beats:[
@@ -233,7 +304,7 @@ export function alphaInterludes(state:StoryState,rating:RatingV1|undefined,cups:
       line(['elena'],'“Leave room for the next name.”'),
     ],
   });
-  return out;
+  return out.sort((a,b)=>(a.seq??state.matchSeq+1)-(b.seq??state.matchSeq+1));
 }
 
 /** Acknowledgements may be stored by the existing guide operation, if the

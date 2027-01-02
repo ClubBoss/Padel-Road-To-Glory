@@ -5,7 +5,7 @@ import { createDelta } from '../w19/deltaEngine';
 import { freshInc } from '../incrementalV02/state';
 import { freshCareerBlock } from '../careerReputation/model';
 import { freshWorldBlock } from './model';
-import { StoryScene } from './Story';
+import { StoryScene, ResultSteps, QuestCard } from './Story';
 import { StoryBoard } from './StoryBoard';
 import { CareerRoad } from './CareerRoad';
 import { BEATS } from './storyBeats';
@@ -75,6 +75,30 @@ describe('Unified Alpha cinematic reader, existing authored beats and earned gat
     expect(road).toContain('The missing signature');
     expect(road).toContain('Ch. 8/12');
   }));
+  it('reuses one secondary Result story slot without overriding an existing main or people scene',()=>withAlpha(()=>{
+    const d={...earned,roadV1:freshRoad('ladder')};
+    const rating={...freshAlphaRating(String(d.athlete.createdAtMs),'hybrid','ladder'),log:[{t:'match',seq:1,kind:'club',won:true,rival:'Nora & Sam',change:8,rating:8,matchId:'one'},{t:'match',seq:2,kind:'club',won:false,rival:'Nora & Sam',change:0,rating:8,matchId:'two'}] as RatingEntry[]};
+    const moment=alphaInterludes(d,rating,undefined,false)[0]!;
+    const render=(scene?:number,alphaStory=true,busy=false)=>renderToStaticMarkup(<ResultSteps chapter={undefined} scene={scene} alphaStory={alphaStory} moment={moment} onMoment={noop} onScene={noop} busy={busy} ru={false}/>);
+    expect(render()).toContain('data-testid="cw-result-moment"');
+    expect(render()).toContain('Back to the glass');
+    expect(render()).not.toContain('cw-result-scene');
+    expect(render(1)).toContain('cw-result-scene');
+    expect(render(1)).not.toContain('cw-result-moment');
+    expect(render(undefined,false)).not.toContain('cw-result-moment');
+    expect(render(undefined,true,true)).toContain('disabled');
+  }));
+  it('labels the current Main Quest as a single existing row, leaving optional activities separate',()=>{
+    const html=renderToStaticMarkup(<QuestCard inc={inc} chapter={{id:1,quests:[],left:[],sealed:[]}} storyChapter={1} mainQuest={{count:2,next:'Municipal Championship opens',detail:'Rating 8/50'}} unread={true} onScene={noop} ru={false}/>);
+    expect(html).toContain('Main Quest · 2/12');
+    expect(html).toContain('Municipal Championship opens');
+    expect(html).toContain('Rating 8/50');
+    expect(html).toContain('Optional career activities below');
+    expect(html.match(/data-testid="cw-story-row"/g)).toHaveLength(1);
+    const complete=renderToStaticMarkup(<QuestCard inc={inc} chapter={{id:11,quests:[],left:[],sealed:[]}} storyChapter={11} mainQuest={{count:12,next:'World Cup Crown earned'}} unread={false} onScene={noop} ru={false}/>);
+    expect(complete).toContain('Main Quest complete · 12/12');
+    expect(complete).not.toContain('Next: World Cup Crown earned');
+  });
   it('outside Alpha keeps the existing reader controls and archive',()=>{
     const html=renderToStaticMarkup(<StoryScene scene={0} inc={inc} courtNoir onClose={noop} ru={false}/>);
     expect(html).not.toContain('data-alpha-story');expect(html).not.toContain('cw-scene-back');

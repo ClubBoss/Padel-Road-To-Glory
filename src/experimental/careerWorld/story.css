@@ -174,3 +174,9 @@ dialog.cw-scene[data-cn-story][open] { display: grid; grid-template-rows: auto m
 .x2[data-court-noir]:lang(en) .cw-new-page i { background: linear-gradient(110deg, #f6dfa0, #e5b74e); color: #16221b; }
 .x2[data-court-noir]:lang(en) .cw-visit { border-color: rgba(241, 212, 119, .55); background: linear-gradient(105deg, #273b38, #17282d); color: #f5e6b8; }
 .x2[data-court-noir]:lang(en) .cw-visit > svg { color: #f1d477; }
+
+/* Optional story cue reuses the existing result slot, quieter than Play. */
+.x2[data-court-noir]:lang(en) .cw-new-page[data-story-moment] { border-color: #52747e; background: #19303a; }
+.x2[data-court-noir]:lang(en) .cw-new-page[data-story-moment] i { background: #2c4852; color: #f1d477; }
+.cw-main-quest-note { display: grid; gap: 3px; margin: 0 16px 8px; color: #f1d477; font-size: 13px; overflow-wrap: anywhere; }
+.cw-main-quest-note small { color: #bbc9ce; font-size: 12px; }

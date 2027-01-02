@@ -5,7 +5,7 @@ import {freshAlphaRating,freshRating,type RatingEntry,type RatingV1} from '../li
 import {freshWorldBlock,isGuideNote,rememberGuide} from './model';
 import {BEATS} from './storyBeats';
 import {PEOPLE,sceneMark,storyCount} from './storyline';
-import {alphaStoryContentEnabled,alphaChapterBeats,alphaStoryCount,alphaStoryNext,alphaInterludes,alphaUnreadInterludes} from './alphaStoryContent';
+import {alphaStoryContentEnabled,alphaChapterBeats,alphaStoryCount,alphaStoryNext,alphaMainQuest,alphaResultMoment,alphaInterludes,alphaUnreadInterludes} from './alphaStoryContent';
 
 const born=createDelta(77);
 const base:DeltaState={...born,roadV1:freshRoad('ladder')};
@@ -119,6 +119,17 @@ describe('isolated first chapters and optional narrative moments',()=>{
     expect(text(alphaChapterBeats(7,arena,alpha,false,cups(0)))).toContain('Arena title belongs');
     expect(text(alphaChapterBeats(7,arena,alpha,false,cups(0)))).not.toContain('World Cup: the Crown');
     expect(alphaStoryCount(arena,alpha,{titles:{world:1},open:[]},false)).toBe(8);
+    // Preserve the order of revealed clues and the two different historical finals.
+    const municipal=alphaChapterBeats(3,arena,alpha,false,cups(0))!;
+    expect(municipal.filter(b=>b.prop==='duck1')).toHaveLength(0);
+    expect(municipal.filter(b=>b.prop==='duck2')).toHaveLength(1);
+    expect(text(municipal)).toContain('The line for Elena is empty.');
+    expect(text(alphaChapterBeats(5,arena,alpha,false,cups(0)))).not.toContain('Play your final');
+    expect(text(alphaChapterBeats(6,arena,alpha,false,cups(0)))).toContain('Elena taps the draw');
+    expect(text(alphaChapterBeats(7,arena,alpha,false,cups(0)))).toContain('Elena signs beside his name');
+    const reconciliation=alphaChapterBeats(10,arena,alpha,false,cups(3))!;
+    expect(text(reconciliation)).toContain('On the back she writes: “Today: 4:6 to Nora and Sam.”');
+    expect(reconciliation.some(b=>b.prop==='filled')).toBe(false);
     const final=text(alphaChapterBeats(11,arena,alpha,false,cups(4)));
     expect(final).toContain('World Cup: the Crown');
     expect(final).toContain('Three point two kilos');
@@ -129,6 +140,50 @@ describe('isolated first chapters and optional narrative moments',()=>{
     expect(alphaStoryCount(arena,log(),cups(4),false)).toBe(1);
     const late={...base,cleared:3,matchSeq:7,wins:6};
     expect(alphaStoryCount(late,log(...r.slice(0,6),match(7,false,418)),cups(0),false)).toBe(7);
+  });
+  it('offers each new bridge only after its matching played fact, never again on later results',()=>{
+    // Projected read-only facts. The production caller supplies a validated ledger.
+    const set=(seq:number,rating:number,kind:'open'|'title',round:number,final=false)=>match(seq,true,rating,{kind:kind==='title'&&final?'title':'club',road:{kind,edition:seq,round}});
+    const entries=[
+      set(1,8,'open',0),set(2,16,'open',1),match(3,true,50),
+      set(4,65,'title',1,true),match(5,true,100),match(6,true,150),
+      set(7,155,'title',1),set(8,180,'title',2,true),match(9,true,240),
+      match(10,true,290),set(11,305,'title',2,true),match(12,true,380),
+      set(13,400,'open',3),set(14,440,'title',3,true),match(15,true,445,{kind:'league'}) ];
+    const clearing=[0,0,0,1,1,1,1,2,2,2,3,3,3,4,4];
+    const stages=[['alphaopen',2],['alpharegqual',6],['alpharegf',7],['alphacoast',9],['alphacoastq',10],['alphaarrive',12],['alphaacup',13],['alphaworld',15]] as const;
+    const earned=(seq:number)=>alphaInterludes({...base,matchSeq:seq,wins:seq,cleared:clearing[seq-1]??0},log(...entries.slice(0,seq)),undefined,false);
+    for(const [id,seq] of stages){
+      expect(earned(seq-1).some(page=>page.id===id),id).toBe(false);
+      const moment=earned(seq).find(page=>page.id===id)!;
+      expect(moment?.seq).toBe(seq);
+      expect(moment.beats).toHaveLength(2);
+      expect(isGuideNote({seen:id})).toBe(true);
+      expect(earned(15).filter(page=>page.id===id)).toHaveLength(1);
+      expect(alphaResultMoment([moment],[],seq,true,false)?.id).toBe(id);
+      expect(alphaResultMoment([moment],[],seq+1,true,false)).toBeUndefined();
+      expect(alphaResultMoment([moment],[id],seq,true,false)).toBeUndefined();
+      expect(alphaResultMoment([moment],[],seq,false,false)).toBeUndefined();
+      expect(alphaResultMoment([moment],[],seq,true,true)).toBeUndefined();
+      expect(alphaResultMoment([moment],Array.from({length:48},(_,i)=>String(i)),seq,true,false)).toBeUndefined();
+    }
+    const all=earned(15);expect(new Set(all.map(page=>page.id)).size).toBe(all.length);
+    const blocked=log(entries[0]!,{...forfeit,seq:2,road:{kind:'open',edition:2,round:1}});
+    expect(ids({...base,matchSeq:2,wins:1},blocked)).not.toContain('alphaopen');
+    expect(alphaInterludes({...base,matchSeq:15,wins:15,cleared:4},log(...entries),undefined,true)).toEqual([]);
+    const missedRanked=log(...entries.slice(0,14),match(15,false,430,{kind:'league'}));
+    expect(ids({...base,matchSeq:15,wins:14,cleared:4},missedRanked)).not.toContain('alphaworld');
+  });
+  it('reads one next Main Quest from actual story progress and records no additional entitlement',()=>{
+    const fresh=alphaMainQuest(base,ledger,undefined,false);
+    expect(fresh).toEqual({count:1,next:'First win'});
+    const d={...base,matchSeq:1,wins:1};
+    expect(alphaMainQuest(d,log(match(1,true,8)),undefined,false)).toEqual({count:2,next:'Municipal Championship opens',detail:'Rating 8/50'});
+    const admitted={...d,roadV1:{...base.roadV1!,active:{kind:'title' as const,chapter:0,edition:1,wins:[]}}};
+    expect(alphaMainQuest(admitted,log(match(1,true,50)),undefined,false)).toEqual({count:3,next:'Municipal title',detail:'0/2 rounds won'});
+    const late={...d,cleared:4};
+    expect(alphaMainQuest(late,log(match(1,true,50)),{titles:{open:1,regional:1,national:1,world:1},open:[]},false)).toEqual({count:12,next:'World Cup Crown earned'});
+    expect(alphaMainQuest(d,ledger,undefined,true)).toBeUndefined();
   });
   it('acknowledgements fit existing guide schema and can be filtered without mutating the saved facts or old scene markers',()=>{
     const state={...base,matchSeq:2,wins:1},r=log(match(1,false,0),match(2,true,50)),before=JSON.stringify([state,r]);
