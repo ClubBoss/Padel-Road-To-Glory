@@ -3,3 +3,8 @@
 .x2[data-court-noir] .cn-folio-archive .cn-record-summary > div { display:grid; gap:3px; padding:7px 4px; text-align:center; min-width:0; border:1px solid var(--cn-line,#41565b); border-radius:9px; background:#1d3036; }
 .x2[data-court-noir] .cn-folio-archive .cn-record-summary dt { color:var(--cn-muted,#bccfd1); font-size:11.5px; line-height:1.2; }
 .x2[data-court-noir] .cn-folio-archive .cn-record-summary dd { margin:0; color:#f4e6b9; font-size:18px; font-weight:750; line-height:1.15; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+/* Records rows carry the game's own objects instead of bare text. */
+.x2[data-court-noir] [data-testid='cw-career-archive'] :is([data-testid='lc-career-details'], [data-testid='cm-career-disclosure-seasons']) > summary::before { content: ''; flex: none; width: 36px; height: 36px; background: center / contain no-repeat url('/assets/career-art/awards/clubs.webp'); }
+.x2[data-court-noir] [data-testid='cw-career-archive'] [data-testid='cm-career-disclosure-seasons'] > summary::before { background-image: url('/assets/career-art/icons/trophy-club-0.webp'); }
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir] [data-testid='wx-career-hub'] .cn-folio-archive > details > summary { justify-content: flex-start; gap: 10px; min-height: 52px; padding-block: 7px; }
+.x2[data-court-noir] .cn-folio-archive .cn-folio-art { flex: none; width: 36px; height: 36px; object-fit: contain; }

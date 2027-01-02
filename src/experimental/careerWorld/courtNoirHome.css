@@ -194,7 +194,7 @@
 }
 .x2[data-court-noir] #court-noir-home .cn-clubhouse-row {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) 16px;
+  grid-template-columns: 40px minmax(0, 1fr) 16px;
   align-items: center;
   gap: 10px;
   width: 100%;
@@ -2049,3 +2049,10 @@
   .x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cn-home-activities-sheet"] .cn-home-rail > [data-home-action-zone="keepsake"] {min-height:46px;padding-block:3px;}
   .x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cn-home-activities-sheet"] .cn-home-rail > [data-home-action-zone="keepsake"] > img {width:34px;height:34px;}
 }
+
+/* Clubhouse opens on the club itself; its rows carry the game's own objects. */
+.x2[data-court-noir] #court-noir-home .cn-clubhouse-scene { position: relative; display: flex; align-items: flex-end; gap: 10px; height: clamp(96px, 17dvh, 140px); padding: 8px 12px; border: 1px solid var(--cn-line); border-radius: var(--cn-radius); background: center 62% / cover no-repeat; }
+.x2[data-court-noir] #court-noir-home .cn-clubhouse-scene img { width: 44px; height: 44px; object-fit: contain; }
+.x2[data-court-noir] #court-noir-home .cn-clubhouse-scene strong { align-self: flex-end; font: 700 18px/1.2 var(--cn-display, var(--cn-body)); color: #fff6df; text-shadow: 0 2px 4px #000; }
+.x2[data-court-noir] #court-noir-home .cn-clubhouse-art { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .45)); }
+@media (max-height: 600px) { .x2[data-court-noir] #court-noir-home .cn-clubhouse-scene { display: none; } }

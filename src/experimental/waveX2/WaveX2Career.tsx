@@ -52,6 +52,7 @@ import './clubhouseCareer.css';
 import { crownSeriesCareerObjective, type ObjectiveCandidate } from '../livingWorld7/nextObjective';
 import type { DeckCard } from '../careerWorld/Deck';
 import { titleArt } from '../careerWorld/titleStake';
+import { awardArt } from '../careerWorld/careerArt';
 import { crownCall } from '../careerWorld/crown';
 import { listDue } from '../careerWorld/ladder';
 import { ListShelf } from '../careerWorld/ListShelf';
@@ -591,8 +592,8 @@ export function WaveX2Career({
   const masteryFocus = !current && !tour && !state.draft && !disabled && crownMasteryPanel && afterCrownMastery?.act ? afterCrownMastery : undefined;
   const masteryStart = masteryFocus?.id === 'mastery:start';
   const masteryPair = masteryFocus && !masteryStart ? CROWN_SERIES_RIVALS.find(name=>masteryFocus.id==='mastery:'+name) : undefined;
-  const bookFold = (label: string, content: ReactNode, Icon: LucideIcon) =>
-    <details className="cn-folio-fold cn-folio-tool"><summary><Icon size={19} aria-hidden="true"/><span>{label}</span></summary>{content}</details>;
+  const bookFold = (label: string, content: ReactNode, Icon: LucideIcon, art?: string) =>
+    <details className="cn-folio-fold cn-folio-tool"><summary>{art?<img className="cn-folio-art" src={art} alt="" width={36} height={36} loading="lazy" decoding="async"/>:<Icon size={19} aria-hidden="true"/>}<span>{label}</span></summary>{content}</details>;
   // Show a title only when the career actually owns it. Old saves may know
   // that a club title was earned but not the match/date, so never invent either.
   const world=pilotInc?.world, latest=world?.titles.at(-1), titleId=latest?.[0]??(state.cleared>0?`club-${Math.min(state.cleared,FRONTIERS.length)-1}`:undefined), trophy=titleId&&titleArt(titleId);
@@ -644,7 +645,7 @@ export function WaveX2Career({
           {bookFold(state.cleared >= FRONTIERS.length ? 'Post-Crown challenges' : 'Club goals & conversations',tasks,Target)}
           {bookFold('Rivalries & scouting',<>{circle}{wall}</>,UsersRound)}
         </div> : <>{goalFirst && header}{titleMoment}{journeyPanel}{tasks}{plans}{circle}{wall}</>}</div> }] : []),
-          { id: 'archive', label: t('Records', 'Архив'), icon: Archive, panel: <div className="cw-rows" data-testid="cw-career-archive">{notebook ? <div className="cn-folio cn-folio-archive">{recordFront}{replay}{story8}{records}{bookFold('Club journal & school',around,GraduationCap)}{bookFold('Arena, sponsors & study',deskTools,Award)}</div> : <>{records}{story8}{around}{desk}</>}</div> },
+          { id: 'archive', label: t('Records', 'Архив'), icon: Archive, panel: <div className="cw-rows" data-testid="cw-career-archive">{notebook ? <div className="cn-folio cn-folio-archive">{recordFront}{replay}{story8}{records}{bookFold('Club journal & school',around,GraduationCap,awardArt('lessons'))}{bookFold('Arena, sponsors & study',deskTools,Award,awardArt('arena'))}</div> : <>{records}{story8}{around}{desk}</>}</div> },
         ])}
       </> : <>{header}{records}{titleMoment}{tasks}{story8}{plans}{around}{circle}{desk}{wall}</>}
     </div>
