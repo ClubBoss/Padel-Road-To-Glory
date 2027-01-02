@@ -234,3 +234,24 @@
 .rk-hero[data-alpha-closeup] .rk-hero-status{margin:0}
 .rk-dialog[data-premium] .rk-hero[data-alpha-closeup] .rk-roman{z-index:2}
 .rk-dialog[data-premium] .rk-hero[data-alpha-closeup] .rk-pose-toggle{background:transparent!important;border:0!important;box-shadow:none!important;text-shadow:none!important}
+
+/* A selected-item inspection must make even boots and the wrapped grip readable.
+   Both panes are the same native ready pose; no extra panel height. */
+.rk-dialog[data-premium] .rk-hero[data-alpha-closeup] .rk-court-pose{
+ display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:5px;padding:24px 4px 4px;box-sizing:border-box;align-items:center
+}
+.rk-pose-pane{min-width:0;height:100%;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+.rk-pose-pane canvas{width:100%;height:calc(100% - 16px);max-height:100%;flex:1;min-height:0;object-fit:contain}
+.rk-pose-pane span{font-size:10px;line-height:14px;font-weight:750;letter-spacing:.04em;color:#c5dedf}
+.rk-pose-detail{background:#0d26338a;border:1px solid #b0dce14a;border-radius:6px}
+.rk-pose-detail[data-headwear-hidden] canvas{display:none}
+.rk-pose-detail[data-headwear-hidden] span{padding:6px;text-align:center}
+.rk-dialog[data-premium] .rk-hero[data-masterwork] .rk-roman{
+ border-color:var(--rk-accent);box-shadow:0 3px #07191e,0 0 11px color-mix(in srgb,var(--rk-accent) 45%,transparent);overflow:hidden
+}
+.rk-dialog[data-premium] .rk-hero[data-masterwork] .rk-roman::after{
+ content:"";pointer-events:none;position:absolute;inset:0;background:linear-gradient(100deg,transparent 35%,color-mix(in srgb,var(--rk-accent) 40%,transparent) 50%,transparent 65%);
+ transform:translateX(110%);animation:rk-masterwork-glint 1.25s .16s ease-out both
+}
+@keyframes rk-masterwork-glint{from{transform:translateX(-110%)}to{transform:translateX(110%)}}
+@media(prefers-reduced-motion:reduce){.rk-dialog[data-premium] .rk-hero[data-masterwork] .rk-roman::after{animation:none;visibility:hidden}}

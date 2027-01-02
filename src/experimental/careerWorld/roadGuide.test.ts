@@ -3,9 +3,11 @@ import { createDelta,DELTA_ARENA_EVENTS,deltaFrontier,type DeltaState } from '..
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { freshArchive } from '../bplus/archive';
 import { freshLiving } from '../livingHome/rules';
-import { freshWorldBlock } from './model';
+import { freshWorldBlock,type RivalMemory } from './model';
 import { roadGuide,resumableRoad,sideRoad,type RoadGuideContext } from './roadGuide';
-import { listDue } from './ladder';
+import { listDue,listOrder,pairList } from './ladder';
+import { freshRoad } from '../longTerm/preCrownRoad';
+import { rivalKey } from './rivalIdentity';
 import { seasonEvents,type SeasonSources } from './season';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { crownCall } from './crown';
@@ -185,4 +187,63 @@ it('v7 states the actual first win objective and Crown wait, while the previous 
   const c={...ctx({access:{open:{ready:false,reason:'defences-required'}},road:{defended:1}}),listOffer:{rivalName:row.pair.name,list:row.no}};
   expect(roadGuide(d,w,c,'world')?.brings?.[0]).toBe('First win · Crown challenger in 2 sets');
   expect(roadGuide(old,w,c,'world')?.brings?.[0]).toContain('Pair 1 of 81');
+});
+
+
+describe('Unified Alpha World rivals after the League',()=>{
+  const setup=()=>{
+    // Read-only post-League presentation fixture, not an earned or restorable career.
+    const base=createArchiveCareer(1000,'sport-stable');
+    const d:DeltaState={...base,cleared:4,titles:4,matchSeq:400,localWins:0,
+      arenaMedals:[...DELTA_ARENA_EVENTS],roadV1:freshRoad('ladder'),
+      athlete:{...base.athlete,economy:{...base.athlete.economy,ledgerVersion:2}}};
+    const world={...freshWorldBlock(d),crown:{n:0,from:d.matchSeq+2,run:0,best:0,met:{}}};
+    const c=ctx({titles:{open:1,regional:1,national:1,world:1},road:{division:{open:true,div:0,have:5,need:5}}});
+    return {d,world,c};
+  };
+  it('guides to the exact offered next pair and does not reserve, grant or settle it',()=>{
+    const {d,world,c}=setup(),row=listDue(d,world)!,offered=listIntent(d,row,true)!;
+    expect(offered?.call?.id).toBe(row.pair.id);
+    const before=JSON.stringify({d,world}),context={...c,callOffer:offered};
+    const goal=roadGuide(d,world,context)!;
+    expect(goal).toMatchObject({id:'world-list-next',pair:row.pair.name,choice:{kind:'call'},have:0,need:row.of,
+      brings:['Round 1/3 · First win','Round 1/3 · First win']});
+    const choose=vi.fn();followGoal(goal,{choose},true);
+    expect(choose).toHaveBeenCalledExactlyOnceWith({kind:'call'},true);
+    expect(JSON.stringify({d,world})).toBe(before);
+    const reopened=JSON.parse(before) as {d:DeltaState;world:typeof world};
+    expect(roadGuide(reopened.d,reopened.world,context)).toEqual(goal);
+    // An unoffered, differently chosen or stale pair must not become actionable.
+    expect(roadGuide(d,world,c)).toBeUndefined();
+    expect(roadGuide(d,world,{...c,callOffer:{...offered,list:row.no+1}})).toBeUndefined();
+    expect(roadGuide(d,world,{...c,callOffer:{...offered,call:{...offered.call!,id:'n100'}}})).toBeUndefined();
+    expect(roadGuide(d,world,{...c,callOffer:{...offered,rivalName:'another pair'}})).toBeUndefined();
+    expect(roadGuide(d,world,{...c,callOffer:{...offered,call:{...offered.call!,style:row.pair.style==='power'?'control':'power'}}})).toBeUndefined();
+    expect(roadGuide({...d,roadV1:freshRoad()},world,context)).toBeUndefined();
+    expect(roadGuide(d,world,context,'league')).toBeUndefined();
+  });
+  it('uses real round counts and remaining plans, then stops when the list is complete',()=>{
+    const {d,world,c}=setup(),order=listOrder(String(d.athlete.createdAtMs));
+    const memory=(all:boolean):RivalMemory=>({first:[1,1,4,0],last:[1,1,4,0],best:[1,1,4,0],run:1,
+      plans:all?{balanced:[1,0],net_pressure:[1,0],patient_defense:[1,0]}:{balanced:[1,0]}});
+    const withPlans=(all:boolean)=>({...world,rivals:Object.fromEntries(order.map(p=>[rivalKey(d,p.name,p.id),memory(all)]))});
+    const second=withPlans(false),row=listDue(d,second)!;
+    const goal=roadGuide(d,second,{...c,callOffer:listIntent(d,row,true)})!;
+    expect(goal).toMatchObject({have:0,need:order.length});
+    expect(goal.brings?.[0]).toContain('Round 2/3');
+    expect(goal.brings?.[0]).toContain('Win with');
+    expect(goal.brings?.[0]).not.toContain('Standard');
+    const done=withPlans(true);
+    expect(pairList(d,done)).toMatchObject({round:3,beaten:order.length,total:order.length*3});
+    expect(roadGuide(d,done,{...c,callOffer:listIntent(d,row,true)})).toBeUndefined();
+  });
+  it('does not bypass a due call or interrupt an active event',()=>{
+    const {d,world,c}=setup(),due={...world,crown:{...world.crown,from:d.matchSeq}},call=crownCall(d,due)!;
+    const offer=callIntent(d,call,true)!;
+    expect(offer?.call?.id).toBe(call.pair.id);
+    expect(roadGuide(d,due,{...c,callOffer:offer})).toMatchObject({id:'world-list-between',pair:call.pair.name,choice:{kind:'call'}});
+    const active={...c,season:{...c.season,active:{id:'world' as const,leg:1 as const,next:'Actual final'}}};
+    expect(roadGuide(d,due,{...active,callOffer:offer})).toBeUndefined();
+    expect(resumableRoad(d,active)).toMatchObject({route:'cup',tier:'world'});
+  });
 });

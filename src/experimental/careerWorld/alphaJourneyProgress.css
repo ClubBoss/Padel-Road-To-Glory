@@ -33,3 +33,5 @@
 .aj-optional-goals>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font:700 14px/1.25 var(--x2-body,system-ui,sans-serif)}
 /* The nested Career host limits legacy buttons to 48%; its single road action must span the card. */
 .aj-career-primary .x2-cta.is-block{width:100%;max-width:none;min-width:0}
+.aj-world>p.aj-world-mastery{display:grid;gap:2px;color:#ffe3a3;padding-top:5px}
+.aj-world-mastery>small{color:#b6e2c9;font-size:11px;font-weight:600}

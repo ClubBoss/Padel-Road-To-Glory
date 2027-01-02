@@ -44,6 +44,22 @@ describe('Academy path and lesson', () => {
     expect(html).toContain('a demo, no stars');
     expect(html.match(/class="ac-track"/g)).toHaveLength(4);
   });
+  it('Alpha shows exact tier progress, replay and the next available lesson without premature mastery', () => {
+    const alpha = { ...learning({ glass: [1], volley: [1] }), tiered: true };
+    const html = renderToStaticMarkup(<AcademyMap stars={[]} learning={alpha} open={() => {}} />);
+    expect(html).toContain('Tutorial · 2/4 complete');
+    expect(html).toContain('Back glass, 1 of 3 stages, Tutorial complete · Replay');
+    expect(html).toContain('Lob · Tutorial');
+    expect(html).not.toContain('Mastered · Replay');
+    expect(html).toContain('Stars save with this career');
+    const waiting = renderToStaticMarkup(<AcademyLesson lesson={{ drill: 'glass' }} stars={[]} learning={alpha} back={() => {}} open={() => {}} />);
+    expect(waiting).toContain('Challenge, locked, finish all four shots at Tutorial');
+    expect(waiting).toContain('Next lesson');
+    expect(waiting).toContain('Replay Tutorial');
+    const unlocked = renderToStaticMarkup(<AcademyLesson lesson={{ drill: 'glass' }} stars={SHOT_DRILLS} learning={{ ...learning(), tiered: true }} back={() => {}} open={() => {}} />);
+    expect(unlocked).toContain('Start Challenge');
+    expect(unlocked).toContain('Master, locked, finish all four shots at Challenge');
+  });
   it('a player on Auto sees the demonstration first and is told stars need their own aim', () => {
     const html = renderToStaticMarkup(<AcademyMap stars={[]} learning={learning({}, 'auto')} open={() => {}} />);
     expect(html.indexOf('practice-learning-watch')).toBeLessThan(html.indexOf('ac-path'));
@@ -73,6 +89,17 @@ describe('Academy result', () => {
     const last = show({ level: 3, done: [1, 2, 3] });
     expect(last).toContain('Lob mastered.');
     expect(last).not.toContain('practice-scenario-next');
+  });
+  it('Alpha returns to the Academy rather than allowing the next tier early', () => {
+    const locked = show({ done: [1], tierLimit: 1 });
+    expect(locked).toContain('Complete all four Tutorial lessons to unlock Challenge');
+    expect(locked).not.toContain('practice-scenario-next');
+    expect(locked).toContain('data-primary="back"');
+    expect(show({ done: [1], tierLimit: 2 })).toContain('Next: Challenge');
+    const challenge = show({ level: 2, done: [1, 2], tierLimit: 2 });
+    expect(challenge).toContain('Complete all four Challenge lessons to unlock Master');
+    expect(challenge).not.toContain('practice-scenario-next');
+    expect(show({ level: 2, done: [1, 2], tierLimit: 3 })).toContain('Next: Master');
   });
   it('says what to do next after a miss, and never gives a demonstration a star', () => {
     const miss = show({ idle: true, result: { status: 'retry', message: 'Forehand · 63 km/h · Different shot.' } });

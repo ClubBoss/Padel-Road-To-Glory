@@ -236,8 +236,8 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
      const canPreview=Boolean(GearCourtPreview&&typeof location!=='undefined'&&localAlphaArtRoute(location.href));
      const preview=canPreview&&previewModel===selected;
      const pieces=ALPHA_ART_LOCAL_BUILD&&preview?gearPreviewLevels(archive,visibleCases,selected,ownedSelected):undefined;
-     return <><div className="rk-hero" data-alpha-closeup={canPreview||undefined} data-rarity={selectedModel.rarity}>
-      {premium&&<strong className="rk-rarity-badge">{capital(selectedModel.rarity)}</strong>}
+     return <><div className="rk-hero" data-alpha-closeup={canPreview||undefined} data-masterwork={canPreview&&p.level===5||undefined} data-rarity={selectedModel.rarity}>
+      {premium&&<strong className="rk-rarity-badge">{capital(selectedModel.rarity)}{canPreview&&p.level===5&&' · Masterwork'}</strong>}
       <b className="rk-roman">{ROMAN[p.level]}</b>{preview&&GearCourtPreview?<Suspense fallback={<div className="rk-court-pose"><small role="status">Loading court appearance…</small></div>}><GearCourtPreview current={archive.equipped} selected={selected} kitColor={kitColor} pieces={pieces}/></Suspense>:<img src={ART_TEST_BUILD?levelArtPath(selected,p.level)??rarityItemArt(selected):rarityItemArt(selected)} alt=""/>}
       {!premium&&<strong>{capital(selectedModel.rarity)} · {name(selected)}</strong>}
       <small className={premium?'rk-hero-status':undefined}>{premium&&worn&&<Check size={15} aria-hidden="true"/>}{preview?(worn?'Preview · equipped':'Preview · not equipped'):worn?'Equipped':!ownedSelected?(premium?'Not collected yet':'Not owned · available in any case'):capital(selectedModel.role)+' · '+slotName(selectedModel.slot)}</small>{canPreview&&<button className="rk-pose-toggle" type="button" data-testid="rk-see-on-court" aria-pressed={preview} onClick={()=>setPreviewModel(preview?undefined:selected)}>{preview?'Item close-up':'See on court'}</button>}</div>
