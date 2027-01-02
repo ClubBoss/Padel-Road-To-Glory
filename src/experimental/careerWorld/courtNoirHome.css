@@ -2057,16 +2057,35 @@
 .x2[data-court-noir] #court-noir-home .cn-clubhouse-art { width: 40px; height: 40px; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .45)); }
 @media (max-height: 600px) { .x2[data-court-noir] #court-noir-home .cn-clubhouse-scene { display: none; } }
 
-/* Tall phones: no dead strip under Home. The next set takes the spare height with the court it will be
- * played on, and its button stays by the thumb. Short phones keep the compact stack. */
+/* Tall phones: no dead strip under Home. The room itself takes the spare height and grows toward the screen edges,
+ * with nothing new around it; the next set and its button stay by the thumb. Short phones keep the compact stack. */
 @media (min-height: 640px) and (max-width: 500px) {
   .x2[data-court-noir] #court-noir-home[data-room-first] { flex: 1 0 auto; }
-  .x2[data-court-noir] #court-noir-home[data-room-first] [data-testid='wx-living-room'] { position: relative; z-index: 3; } /* the Train button hangs over the ticket's picture */
-  .x2.x2.x2[data-court-noir] #court-noir-home[data-room-first] [data-testid='wx-next-ticket'] { flex: 1 0 auto; align-content: end; justify-content: flex-end; background: linear-gradient(180deg, rgba(13, 22, 28, .12), rgba(13, 22, 28, .55) calc(100% - 132px), rgba(13, 22, 28, .93) calc(100% - 92px)), var(--cn-ticket-scene) center / cover no-repeat; border-radius: 14px 14px 0 0; }
+  .x2[data-court-noir] #court-noir-home[data-room-first] [data-testid='wx-living-room'] { flex: 1 0 auto; display: flex; flex-direction: column; }
+  .x2.x2.x2[data-court-noir] #court-noir-home[data-room-first]:not(:has(> :is(.cw-case-row, .cn-drill-return, .cw-return))):not(:has(.cn-home-alternates)) .premium-home-stage { width: min(100%, 390px, max(300px, calc(100svh - 372px))); margin: auto; }
+  /* The wider stage would push half of the Tasks chip off the screen. */
+  .x2.x2.x2[data-court-noir] #court-noir-home[data-room-first] .cw-room .cn-room-tasks { left: 8px; translate: 0 -50%; }
 }
 /* 320x568: the row under the button stays clear of the tab bar when the ticket text takes three lines. */
 @media (max-height: 600px) and (max-width: 360px) { .x2.x2[data-court-noir] #court-noir-home[data-room-first] .cn-home-secondary { margin-top: -5px; } }
 /* On the shortest phones the Train button hangs over the line under the room; lift it clear. */
 @media (max-height: 600px) and (max-width: 360px) {
   .x2[data-court-noir] #court-noir-home[data-room-first] .cw-room .cn-room-train-direct { top: auto !important; bottom: 0 !important; translate: -50% 0; }
+}
+/* A new career has one growth tile and one keepsake: side by side, as two tiles, not two lonely rows. */
+.x2.x2.x2[data-court-noir] #court-noir-home[data-room-first] [data-testid="cn-home-activities-sheet"] .cn-home-rail:has([data-home-action-zone="growth"]):has([data-home-action-zone="keepsake"]):not(:has([data-home-action-zone="growth"] ~ [data-home-action-zone="growth"])):not(:has([data-home-action-zone="keepsake"] ~ [data-home-action-zone="keepsake"])) > :is([data-home-action-zone="growth"], [data-home-action-zone="keepsake"]) {
+  grid-column: span 3;
+  grid-template-columns: none;
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+  min-height: 94px;
+  padding: 6px 5px;
+  border: 1px solid var(--cn-line);
+  border-radius: 11px;
+  background: linear-gradient(180deg, #263d3b90, #1a2d3160);
+}
+/* On very tall phones the room sits in its own warm light, so the air around it reads as part of the scene. */
+@media (min-height: 780px) and (max-width: 500px) {
+  .x2.x2[data-court-noir] #court-noir-home[data-room-first] [data-testid='wx-living-room'] { background: radial-gradient(78% 46% at 50% 54%, rgba(255, 190, 110, .17), rgba(120, 190, 190, .06) 60%, transparent 78%); }
 }

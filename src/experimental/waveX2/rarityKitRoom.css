@@ -14,6 +14,8 @@
 .rk-card{height:104px;display:flex;flex-direction:column;align-items:stretch;text-align:left;padding:0!important;border-radius:8px;isolation:isolate;box-shadow:0 2px 0 #07171b}
 .rk-card[data-rarity]::before{content:"";position:absolute;inset:0 0 auto;height:var(--rk-edge-size);background:var(--rk-edge)}
 .rk-card:not([data-rarity]){border-style:dashed!important}.rk-card:not([data-rarity]) img{opacity:.24;filter:grayscale(1)}
+/* The club's loan kit: shown as real things, quieter than your own gear, never as a hole. */
+.rk-card[data-rental]:not([data-rarity]){border-style:solid!important;--rk-accent:#b7c9c6}.rk-card[data-rental]:not([data-rarity]) img{opacity:.88;filter:saturate(.75) drop-shadow(0 5px 4px #09181b80)}
 .rk-card img{position:absolute;inset:14px 5px 25px;width:calc(100% - 10px);height:calc(100% - 39px);object-fit:contain;z-index:-1;filter:drop-shadow(0 5px 4px #09181b80)}
 .rk-slot{font-size:10px;font-weight:800;color:#e9efeb;margin:7px 5px;text-transform:uppercase;white-space:nowrap}
 .rk-roman{position:absolute;right:5px;top:5px;min-width:24px;padding:3px 4px;text-align:center;color:var(--rk-accent);background:#10232bf5;border:1px solid var(--rk-accent);border-radius:6px;font:700 17px/1 Georgia,serif}
@@ -268,3 +270,5 @@
  .rk-grid[data-doll]>.rk-figure{grid-area:1/2/4/3;display:block;position:relative;min-width:0;border-radius:12px;background:radial-gradient(60% 14% at 50% 93%,rgba(0,0,0,.5),transparent 70%),radial-gradient(75% 55% at 50% 42%,rgba(113,248,221,.16),transparent 72%),linear-gradient(#16303a,#10222a)}
  .rk-figure>*{position:absolute;inset:4px 0;width:100%;height:calc(100% - 8px);object-fit:contain}
 }
+/* Tall phones: the athlete and the slots grow into the spare height. */
+@media(min-height:800px){.rk-room[data-rental-presentation]>.rk-grid[data-doll]>.rk-card{height:108px}}

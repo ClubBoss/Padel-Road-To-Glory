@@ -1640,8 +1640,8 @@
     padding-bottom: 3px;
   }
   .x2.x2.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] .living-result[data-court-noir-result].is-defeat:has([data-testid="road-result"]) .living-result-scorecard {
-    gap: 8px;
-    padding-block: 4px;
+    gap: 10px;
+    padding-block: 2px;
   }
 }
 @media (max-height: 600px) {

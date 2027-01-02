@@ -2146,3 +2146,9 @@
 .x2 .cn-crown-lead .cn-crown-road img {
   filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55));
 }
+
+/* Tall phones: the road map takes the spare height instead of leaving a dark strip under the Career buttons. */
+@media (min-height: 700px) and (max-width: 500px) {
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world][data-alpha-art][data-premium-visual-pilot] [data-testid='wx-career-hub'] { flex: 1 0 auto; padding-bottom: 0; } /* the page already keeps clear of the tab bar */
+  .x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world][data-alpha-art][data-premium-visual-pilot] [data-testid='wx-career-hub'] > [data-testid='cw-career-road'] { flex: 1 0 auto; max-height: 440px; }
+}
