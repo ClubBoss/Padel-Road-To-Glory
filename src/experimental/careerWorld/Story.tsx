@@ -12,8 +12,8 @@ import { clubLayers } from './clubs';
 import type { Feature, Opening } from './opening';
 import type { Chapter, QuestKind } from './quests';
 import { TitleArt } from './CareerWorld';
-import { BEATS, CHAPTER_CLUB, CHAPTER_FACE, NAMES, PEOPLE_BEATS, type Prop, type Who } from './storyBeats';
-import { BOOK_ONE, CHAPTER_COUNT, chapterTitle, pageRows, personScene, type SceneId } from './storyline';
+import { BEATS, NAMES, PEOPLE_BEATS, type Prop, type Who } from './storyBeats';
+import { BOOK_ONE, CHAPTER_COUNT, chapterTitle, chapterClub, chapterFace, pageRows, personScene, type SceneId } from './storyline';
 import { titleName } from './view';
 import { BAKERY, chapterPlace, faceArt, GIRL_FACE, STORY_FACE } from './careerArt';
 import { openSheet, Sheet } from './Sheet';
@@ -90,11 +90,11 @@ export function StoryScene({ inc, scene, interlude, replacement, onClose, ru, co
   const person = scene===undefined?undefined:personScene(scene), chapter = typeof scene === 'number' ? scene : -1, l = (p: readonly [string, string]) => p[ru ? 1 : 0];
   const beats = cinematic&&interlude ? interlude.beats : cinematic&&replacement ? replacement : person ? PEOPLE_BEATS[person[0]][person[1] - 1] : BEATS[chapter];
   if (!beats) return null;
-  const beat = beats[Math.min(at, beats.length - 1)]!, last = at >= beats.length - 1, title = interlude?.title ?? (person ? l(NAMES[person[0]]) : l(chapterTitle(chapter)));
+  const beat = beats[Math.min(at, beats.length - 1)]!, last = at >= beats.length - 1, title = interlude?.title ?? (person ? l(NAMES[person[0]]) : l(chapterTitle(chapter,Boolean(replacement))));
   const forward = () => last ? onClose() : setAt(n => Math.min(n + 1, beats.length - 1));
   const back = () => setAt(n => Math.max(0,n - 1));
   // The clubs have portrait paintings of their courts; the hometown hall has its own stage picture.
-  const club = interlude?.club ?? (person ? PERSON_CLUB[person[0]] ?? 0 : CHAPTER_CLUB[chapter] ?? 0), court = chapterPlace(chapter) ?? (club > 0 ? duetMatchdayBackdrop(club) : null);
+  const club = interlude?.club ?? (person ? PERSON_CLUB[person[0]] ?? 0 : (chapter>=0?chapterClub(chapter,Boolean(replacement)):0)), court = (replacement&&chapter<8?undefined:chapterPlace(chapter)) ?? (club > 0 ? duetMatchdayBackdrop(club) : null);
   const place = beat.place === 'bakery' ? { '--stage': `url("${BAKERY}")` } as CSSProperties : court ? { '--stage': `url("${court}")` } as CSSProperties : stage(club, inc?.career?.projects ?? 0);
   const where = beat.place === 'bakery' ? 'Rosa’s bakery' : venueName(FRONTIERS[club]?.name ?? FRONTIERS[0]!.name, false);
   return <dialog ref={box} className="cw-scene" data-alpha-story={cinematic || undefined} data-cn-story={noirScene || undefined} data-court={court || beat.place ? '' : undefined} data-testid="cw-scene" data-chapter={person || interlude ? undefined : chapter} data-scene={interlude?.id??scene} aria-label={title} style={place} onCancel={e => { e.preventDefault(); onClose(); }}>
@@ -121,14 +121,15 @@ export function StoryScene({ inc, scene, interlude, replacement, onClose, ru, co
 
 export const KIND: Readonly<Record<QuestKind, LucideIcon>> = { match: Swords, title: Trophy, gear: Shirt, train: Dumbbell, points: Star, lesson: GraduationCap, partner: Users, home: House, club: Building2, medal: Medal, cup: Trophy, tour: Medal, defence: Shield, rival: Swords, clips: Video };
 /** Home: the chapter being lived, its steps as marks on a road, and the one to do now. */
-export function QuestCard({ inc, chapter, unread, person, onScene, onGo, disabled = false, ru }: { inc: IncState; chapter: Chapter; unread: boolean; /** A person whose new scene is waiting. */ person?: SceneId; onScene: (scene: SceneId) => void; onGo?: (goal: HorizonGoal, keyboard: boolean) => void; disabled?: boolean; ru: boolean }) {
+export function QuestCard({ inc, chapter, storyChapter, unread, person, onScene, onGo, disabled = false, ru }: { inc: IncState; chapter: Chapter; storyChapter?: number; unread: boolean; /** A person whose new scene is waiting. */ person?: SceneId; onScene: (scene: SceneId) => void; onGo?: (goal: HorizonGoal, keyboard: boolean) => void; disabled?: boolean; ru: boolean }) {
   const sheet = useRef<HTMLDialogElement>(null), [picked, pick] = useState<string>(), l = (p: readonly [string, string]) => p[ru ? 1 : 0];
-  const shown = chapter.quests.find(q => q.id === picked) ?? chapter.now, face = FACE[CHAPTER_FACE[chapter.id]!](), who = person === undefined ? undefined : personScene(person)?.[0];
-  const card = <section className="x2-card cw-story" data-testid="cw-quests" data-chapter={chapter.id} aria-label={ru ? 'История карьеры' : 'Career story'}>
-    <button type="button" className="cw-story-head" data-testid="cw-story-open" data-unread={unread || undefined} style={stage(CHAPTER_CLUB[chapter.id]!, inc.career?.projects ?? 0)} onClick={() => onScene(chapter.id)}>
-      <img src={face} alt="" width={64} height={64} decoding="async" /><span><small>{ru ? `Глава ${chapter.id + 1} из ${CHAPTER_COUNT}` : `Chapter ${chapter.id + 1} of ${CHAPTER_COUNT}`}</small><strong>{l(chapterTitle(chapter.id))}</strong></span>
+  const alpha=storyChapter!==undefined, scene=storyChapter??chapter.id;
+  const shown = chapter.quests.find(q => q.id === picked) ?? chapter.now, face = FACE[chapterFace(scene,alpha)](), who = person === undefined ? undefined : personScene(person)?.[0];
+  const card = <section className="x2-card cw-story" data-testid="cw-quests" data-chapter={scene} aria-label={ru ? 'История карьеры' : 'Career story'}>
+    <button type="button" className="cw-story-head" data-testid="cw-story-open" data-unread={unread || undefined} style={stage(chapterClub(scene,alpha), inc.career?.projects ?? 0)} onClick={() => onScene(scene)}>
+      <img src={face} alt="" width={64} height={64} decoding="async" /><span><small>{ru ? `Глава ${scene + 1} из ${CHAPTER_COUNT}` : `Chapter ${scene + 1} of ${CHAPTER_COUNT}`}</small><strong>{l(chapterTitle(scene,alpha))}</strong></span>
       <i aria-hidden="true"><Play size={18} fill="currentColor" /></i><span className="cw-sr">{ru ? 'Смотреть сцену' : 'Watch the scene'}</span></button>
-    <ol className="cw-steps" aria-label={ru ? 'Шаги главы' : 'Chapter steps'}>{chapter.quests.map(q => { const Icon = KIND[q.kind]; return <li key={q.id} data-done={q.done || undefined}>
+    <ol className="cw-steps" aria-label={ru ? 'Шаги главы' : alpha?'Optional career activities':'Chapter steps'}>{chapter.quests.map(q => { const Icon = KIND[q.kind]; return <li key={q.id} data-done={q.done || undefined}>
       <button type="button" data-testid={`cw-quest-${q.id}`} data-now={q === shown || undefined} data-main={q.main} aria-pressed={q === shown} aria-label={`${l(q.name)}. ${q.done ? (ru ? 'Готово' : 'Done') : `${q.have}/${q.need}`}`} style={part(q.have / q.need)} onClick={() => pick(q.id)}>
         <Icon size={22} aria-hidden="true" />{q.done && <b aria-hidden="true"><Check size={12} strokeWidth={4} /></b>}</button></li>; })}</ol>
     {shown && (shown.done ? <p className="cw-step-done" data-testid="cw-quest-done"><Check size={18} strokeWidth={3} aria-hidden="true" />{l(shown.name)}</p>
@@ -137,21 +138,21 @@ export function QuestCard({ inc, chapter, unread, person, onScene, onGo, disable
   </section>;
   const news = unread || person !== undefined, next = chapter.now;
   // The match button right above already names the next set, so the row keeps to the story.
-  const said = next && (next.kind === 'title' || next.id === 'first-set' || next.id.startsWith('medal-'));
+  const said = alpha || next && (next.kind === 'title' || next.id === 'first-set' || next.id.startsWith('medal-'));
   return <>
     <button type="button" className="cw-story-row" data-testid="cw-story-row" aria-haspopup="dialog" data-mark={news || undefined} onClick={() => openSheet(sheet.current)}>
-      <img src={news && who ? FACE[who]() : face} alt="" width={44} height={44} decoding="async" /><span><small>{said ? (ru ? `Глава ${chapter.id + 1}` : `Chapter ${chapter.id + 1}`) : l(chapterTitle(chapter.id))}</small><strong>{l(said ? chapterTitle(chapter.id) : (next ?? shown)?.name ?? chapterTitle(chapter.id))}</strong></span>
+      <img src={news && who ? FACE[who]() : face} alt="" width={44} height={44} decoding="async" /><span><small>{said ? (ru ? `Глава ${scene + 1}` : `Chapter ${scene + 1}`) : l(chapterTitle(scene,alpha))}</small><strong>{l(said ? chapterTitle(scene,alpha) : (next ?? shown)?.name ?? chapterTitle(scene,alpha))}</strong></span>
       {news && <span className="cw-sr">{ru ? 'Новая сцена' : 'New scene'}</span>}<ChevronRight size={20} aria-hidden="true" /></button>
-    <Sheet ref={sheet} id="cw-story-sheet" title={ru ? `Глава ${chapter.id + 1}` : `Chapter ${chapter.id + 1}`}>{card}</Sheet>
+    <Sheet ref={sheet} id="cw-story-sheet" title={ru ? `Глава ${scene + 1}` : `Chapter ${scene + 1}`}>{card}</Sheet>
   </>;
 }
 
 /** Result: a page that this set has turned comes first; otherwise the same road, with the steps it has finished already ticked. */
-export function ResultSteps({ chapter, scene, onScene, onGo, busy, ru }: { chapter: Chapter | undefined; scene?: SceneId; onScene?: (scene: SceneId) => void; onGo?: (goal: HorizonGoal, keyboard: boolean) => void; busy?: boolean; ru: boolean }) {
+export function ResultSteps({ chapter, scene, onScene, onGo, busy, ru, alphaStory=false }: { alphaStory?: boolean; chapter: Chapter | undefined; scene?: SceneId; onScene?: (scene: SceneId) => void; onGo?: (goal: HorizonGoal, keyboard: boolean) => void; busy?: boolean; ru: boolean }) {
   if (scene !== undefined && onScene) {
-    const person = personScene(scene), who = person?.[0] ?? CHAPTER_FACE[scene as number]!, name = person ? NAMES[person[0]] : chapterTitle(scene as number);
+    const person = personScene(scene), who = person?.[0] ?? chapterFace(scene as number,alphaStory), name = person ? NAMES[person[0]] : chapterTitle(scene as number,alphaStory);
     return <button type="button" className="cw-new-page" data-testid="cw-result-scene" data-scene={scene} disabled={busy} onClick={() => onScene(scene)}><img src={FACE[who]()} alt="" width={56} height={56} decoding="async" />
-      <span><small>{person ? (ru ? 'Новая сцена' : 'New scene') : ru ? 'Новая глава' : 'New chapter'}</small><strong>{name[ru ? 1 : 0]}</strong></span><i><Play size={18} fill="currentColor" aria-hidden="true" /></i></button>;
+      <span><small>{person ? (ru ? 'Новая сцена' : 'New scene') : ru ? 'Новая глава' : alphaStory?'Continue story':'New chapter'}</small><strong>{name[ru ? 1 : 0]}</strong></span><i><Play size={18} fill="currentColor" aria-hidden="true" /></i></button>;
   }
   if (!chapter?.now || !onGo) return null;
   const { quests, now } = chapter;

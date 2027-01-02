@@ -1,3 +1,4 @@
+import { arenaCopy } from './alphaArenaLabels';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
 import type { NextMatch } from '../waveX2/waveX2Model';
@@ -19,7 +20,7 @@ import { DIVISION_ROMAN } from './view';
 type GuideContext=Readonly<{ season:SeasonSources; plan:MatchPlan; waitingCases?:number; allowVeteran?:boolean; listOffer?:Readonly<{rivalName:string; list?:number}>; callOffer?:NextMatch|null }>;
 export type RoadGuideContext=GuideContext;
 const NAME={open:'Open Cup',regional:'Regional Cup',national:'National Cup',world:'World Cup',league:'World League'} as const;
-const line=(text:string)=>[text,text] as const;
+const line=(text:string)=>[arenaCopy(text),text] as const;
 /** Existing goal and route fields only. Nothing here enters, equips, pays, grants or schedules. */
 const goal=(id:string,title:string,route:HorizonGoal['route'],have=0,need=1,extra:Partial<HorizonGoal>={}):HorizonGoal=>
   ({id,title:line(title),term:'season',route,have,need,...extra});

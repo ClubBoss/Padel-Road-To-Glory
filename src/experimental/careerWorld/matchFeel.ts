@@ -1,3 +1,4 @@
+import { arenaCopy } from './alphaArenaLabels';
 /**
  * Match Feel TEST (docs/match-feel-test.md): three things a player should read at once. Why the point ended, who is about to
  * play for what, and whether Alex met the ball comfortably. Words and drawing only: everything is read from the recorded point
@@ -54,7 +55,7 @@ export function setIntro(setup: IntroSetup, titleId?: string, road?: RoadMark): 
   }
   const cup = setup.rankedCupEventV1, league = setup.rankedEventV1;
   if (cup) return { event: `${CUP[cup.format] ?? 'Cup'} · ${cup.leg ? 'Final' : 'Semi-final'}`, stake: cup.leg ? 'Win to take the cup' : 'Win to reach the final' };
-  const event = league ? `World League · Set ${league.leg + 1} of 2` : setup.champion ? 'Title set' : setup.callV1 ? 'Crown challenge' : 'Club set';
+  const event = league ? `World League · Set ${league.leg + 1} of 2` : setup.champion ? 'Title set' : setup.callV1 ? arenaCopy('Crown challenge') : 'Club set';
   return { event, ...(prize ? { stake: `Win to take ${prize}` } : {}) };
 }
 

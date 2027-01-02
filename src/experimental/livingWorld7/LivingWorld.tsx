@@ -1,3 +1,4 @@
+import { arenaCopy } from '../careerWorld/alphaArenaLabels';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { clubExhibitionGearOptions, type ClubExhibitionGear } from './clubExhibitionGear';
 import type { CourtSide } from '../../core/types';
@@ -767,9 +768,9 @@ export function AfterCrown({ state, ru, t, disabled = false, training, onPrepare
   const otherTitleGear = canAct && titleGear?.act && next?.kind !== 'title-gear' ? titleGear : undefined;
   const openCount = pending.length + (collectionOpen ? 1 : 0) + (athlete?.open ? 1 : 0) + (otherTitleGear ? 1 : 0);
   return (
-    <section className="x2-card lw-after" data-testid="lw-after-crown" aria-label={t('After the Crown', 'После Короны')}>
+    <section className="x2-card lw-after" data-testid="lw-after-crown" aria-label={t(arenaCopy('After the Crown'), 'После Короны')}>
       <p className="x2-eyebrow">{t('Four club titles won', 'Четыре клубных титула взяты')}</p>
-      <h3 className="x2-h3">{t('After the Crown', 'После Короны')}</h3>
+      <h3 className="x2-h3">{t(arenaCopy('After the Crown'), 'После Короны')}</h3>
       <p className="x2-small">{hasOpenGoals
         ? t('Optional goals from your own record. They add no new rewards.', 'Цели по желанию из вашей собственной истории. Новых наград они не дают.')
         : t('Every goal in your record is complete.', 'Все цели из вашей истории выполнены.')}</p>

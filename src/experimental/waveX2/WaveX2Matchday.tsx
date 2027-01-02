@@ -1,3 +1,5 @@
+import { alphaTest } from '../careerWorld/alphaTest';
+import { arenaCopy } from '../careerWorld/alphaArenaLabels';
 import type { AcademySession } from '../careerWorld/AlphaAcademy';
 import { ALPHA_RATING_PROFILE } from '../liveSettlement/ratingLedger';
 import { ForfeitButton, useRating } from '../careerWorld/ratingView';
@@ -768,7 +770,7 @@ export function WaveX2Matchday({
   /** What this set is for after the last club: the way to the next cup, or the tour it belongs to. */
   const step = careerWorldPage() && showMatch && !selectedVeteran ? arenaStep(state) : undefined;
   const arenaTag = matchdayArenaContext({ step, called: Boolean(call || calledDraft), tourActive: Boolean(tour), cupSelected: Boolean(arenaEvent) });
-  const formatTitle = selectedVeteran ? t('Veteran club Live','Ветеранский сет Live') : !showMatch ? t('No match selected', 'Матч не выбран') : call || calledDraft ? isGuestId((call ?? calledDraft)!.id) ? 'Old friends' : listRow?.pair.id === (call ?? calledDraft)!.id ? 'Your list' : 'Crown set' : arenaEvent
+  const formatTitle = selectedVeteran ? t('Veteran club Live','Ветеранский сет Live') : !showMatch ? t('No match selected', 'Матч не выбран') : call || calledDraft ? isGuestId((call ?? calledDraft)!.id) ? 'Old friends' : listRow?.pair.id === (call ?? calledDraft)!.id ? 'Your list' : arenaCopy('Crown set') : arenaEvent
     ? ARENA_NAMES[lang][arenaEvent]
     : isTitle ? titleLabel : arenaTag && step?.tour ? step.tour.name : state.roadV1?.field && state.draft?.roadGameV1 ? state.draft.roadGameV1.kind === 'open' ? 'Knockout set' : 'Championship set' : living ? t('Club set', 'Клубный сет') : t('Club doubles', 'Клубная пара');
 
@@ -881,7 +883,7 @@ export function WaveX2Matchday({
           {crownDue && <button type="button" data-testid="wx-rival-call" aria-pressed={Boolean(call)} disabled={livePreparationBusy} onClick={() => choose({ kind: 'call' })}>
             <span className="wf-rival-art" aria-hidden="true"><X3PairArt name={crownDue.pair.name} variant="chip" eager /></span>
             <span className="wf-rival-name">{crownDue.pair.name}</span>
-            <small className="wf-rival-style">{crownDue.guest ? 'Old friends' : <><Crown size={12} aria-hidden="true" /> Crown set</>}</small>
+            <small className="wf-rival-style">{crownDue.guest ? 'Old friends' : <>{alphaTest()?<Trophy size={12} aria-hidden="true"/>:<Crown size={12} aria-hidden="true"/>} {arenaCopy('Crown set')}</>}</small>
             <WinPrize prize={prizeOf(false, crownDue.pair.name)} />
           </button>}
           {listRow && <button type="button" data-testid="wx-rival-list" aria-pressed={Boolean(call)} disabled={livePreparationBusy} onClick={() => choose({ kind: 'call' })}>
@@ -1023,7 +1025,7 @@ export function WaveX2Matchday({
         {encounter.speech && <RivalVoice name={rivalName} speech={encounter.speech} anonymous={generatedEncounter} reply={reply} testId="wx-rival-opening" />}
         {encounter.history && <span data-testid="wx-rival-encounter">{encounter.history}</span>}
       </div>}
-      {groundVenue !== undefined ? <MatchStakes ground={groundVenue} call={call ? crownDue : undefined} list={call && listRow?.pair.id === call.id ? listRow : undefined} planReadout={listPlanCue}>{premiumOrdinary ? titlePick : crownDue && !call && !draft && !tour && <button type="button" className="x2-btn is-quiet pv-title-choice" data-testid="cn-stakes-crown" disabled={livePreparationBusy} onClick={() => choose({ kind: 'call' })}><Crown size={13} aria-hidden="true" />Crown set</button>}</MatchStakes> : <>
+      {groundVenue !== undefined ? <MatchStakes ground={groundVenue} call={call ? crownDue : undefined} list={call && listRow?.pair.id === call.id ? listRow : undefined} planReadout={listPlanCue}>{premiumOrdinary ? titlePick : crownDue && !call && !draft && !tour && <button type="button" className="x2-btn is-quiet pv-title-choice" data-testid="cn-stakes-crown" disabled={livePreparationBusy} onClick={() => choose({ kind: 'call' })}>{alphaTest()?<Trophy size={13} aria-hidden="true"/>:<Crown size={13} aria-hidden="true"/>}{arenaCopy('Crown set')}</button>}</MatchStakes> : <>
         {call && crownDue && <CrownBand call={crownDue} />}
         {call && listRow?.pair.id === call.id && <ListBand row={listRow} planReadout={listPlanCue}/>}
         {ground !== undefined && groundCard?.(rivalName, ground)}</>}

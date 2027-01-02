@@ -72,8 +72,8 @@ export function RoadTicket({ plan, onMatch }: { /** The plan chosen on Match. */
   const { career, rating, disabled } = view, chapter = career.cleared, run = career.roadV1!.active, need = ROAD_TITLE_AT[chapter]!;
   const next = run && roadNext(career), rival = run && roadOpponent(career, run, run.wins.length);
   const seats = run && roadDraw(career, run), alpha=Boolean(career.roadV1?.field);
-  return <section className="x2-ticket rd-ticket" data-alpha={alpha || undefined} data-testid="road-ticket" aria-label="Road to the Crown">
-    <p className="rd-eyebrow">Road to the Crown · club {chapter + 1} of {FRONTIERS.length}</p>
+  return <section className="x2-ticket rd-ticket" data-alpha={alpha || undefined} data-testid="road-ticket" aria-label={alpha?"Club Championships":"Road to the Crown"}>
+    <p className="rd-eyebrow">{alpha?"Club Championships":"Road to the Crown"} · club {chapter + 1} of {FRONTIERS.length}</p>
     <h3>{run ? eventName(run) : venue(chapter)}</h3>
     {run && next && rival ? <>
       <div className="rd-rival"><X3PairArt name={rival.name} variant="chip" eager className="is-rival" /><strong>{rival.name}<small>{kindOf(rival)}</small></strong></div>

@@ -1,3 +1,4 @@
+import { arenaPair } from './alphaArenaLabels';
 import { deedGoal } from '../careerReputation/ReputationCard';
 import { careerView, DEEDS, nextDeeds, progress, type CupProgress, type DeedFamily } from '../careerReputation/model';
 import type { IncState } from '../incrementalV02/state';
@@ -37,7 +38,7 @@ export function achievements(state: DeltaState, inc: IncState, cups: CupProgress
     const at = have(deed), done = dated.has(deed.id) || at >= deed.need, step = deed.family === 'rivals' && deed.who ? rivalStep(state, deed.who) : undefined;
     const base = !done && can.has(deed.family) && (deed.family !== 'rivals' || step?.choice || step?.veteran) && (!deed.cup || cups?.open.includes(deed.cup)) ? deedGoal(state, { deed, have: at, cost: 0 }, view) : undefined;
     const seq = dated.get(deed.id), goal = base && { ...base, ...(step ?? {}) };
-    return { family: deed.family, feat: { id: deed.id, title: deed.title, have: Math.min(at, deed.need), need: deed.need, done, ...(seq ? { seq } : {}), ...(goal ? { goal } : {}) } satisfies Feat };
+    return { family: deed.family, feat: { id: deed.id, title: arenaPair(deed.title), have: Math.min(at, deed.need), need: deed.need, done, ...(seq ? { seq } : {}), ...(goal ? { goal } : {}) } satisfies Feat };
   });
   const learned = new Map(world.lessons), played = playFeats(state, world).map(({ shelf: on, go, ...f }) => ({ on, feat: { ...f, done: f.have >= f.need,
     ...(go && f.have < f.need ? { goal: { id: `feat-${f.id}`, term: 'season', route: go, title: f.title, have: f.have, need: f.need } } : {}) } satisfies Feat }));

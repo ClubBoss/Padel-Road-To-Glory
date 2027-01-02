@@ -72,7 +72,7 @@ export function RoadDoor({ onOrdinary, you, practice }: { onOrdinary(): void; yo
   const prize = titlePrize(club);
   return <section className="ag-door" data-testid="alpha-road-door" aria-label={eventName({ kind: 'title', chapter: club })}>
     <header className="ag-door-hero" style={{ backgroundImage: `url("${duetMatchdayBackdrop(club, true) ?? visualWorldClubStage(club)}")` }}>
-      <p className="ag-eyebrow">Road to the Crown · club {club + 1} of {FRONTIERS.length}</p>
+      <p className="ag-eyebrow">Club Championships · club {club + 1} of {FRONTIERS.length}</p>
       <h2>{eventName({ kind: 'title', chapter: club })}</h2>
       {you && partner && <div className="ag-door-pair" data-testid="alpha-door-pair">
         <HeroFace full alt="" decoding="async" /><img src={partnerPortrait(partner.id, true)} alt="" decoding="async" />

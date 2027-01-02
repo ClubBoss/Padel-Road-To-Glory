@@ -104,6 +104,16 @@ it('generated world opponent has actual authority profile, no invented portrait 
  const done=renderToStaticMarkup(<RankedCupCard {...props} view={actual}/>);
  expect(done).toContain('World Cup winner · TEST');expect(done).toContain('Final · Played Live');
  expect(done).toContain('ranked-earned-cup-recognition');expect(done).not.toContain('Final · NPC simulation');
+ // Read-only UI projection, no sporting state is awarded. Alpha reserves Crown for two verified World Cup wins.
+ vi.stubGlobal('location',{search:'?unifiedAlphaTest=1'});
+ try {
+   expect(renderToStaticMarkup(<RankedCupCard {...props} view={active}/>)).not.toContain('Crown Champion');
+   expect(renderToStaticMarkup(<RankedCupCard {...props} view={actual}/>)).toContain('World Cup · Crown Champion');
+   const falseWinner:RankedCupView={...actual,last:{...actual.last!,playerLegs:[actual.last!.playerLegs[0]!]}};
+   expect(renderToStaticMarkup(<RankedCupCard {...props} view={falseWinner}/>)).not.toContain('Crown Champion');
+   const runnerUp:RankedCupView={...actual,last:{...actual.last!,placement:'runner-up',winnerId:genC.id,playerLegs:[actual.last!.playerLegs[0]!,{...actual.last!.playerLegs[1]!,won:false}]}};
+   expect(renderToStaticMarkup(<RankedCupCard {...props} view={runnerUp}/>)).not.toContain('Crown Champion');
+ } finally { vi.unstubAllGlobals(); }
 });
 it('earned history counts only two genuinely won legs, not abandoned or NPC-only titles',()=>{
  const history=[{ordinal:1,tier:'open' as const,legs:[semiWon,finalWon]},{ordinal:2,tier:'regional' as const,legs:[semiWon,finalLost]},

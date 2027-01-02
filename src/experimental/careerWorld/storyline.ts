@@ -4,7 +4,9 @@ import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { deltaChapterCount, type DeltaState } from '../w19/deltaEngine';
 import type { Pair } from './lessons';
 import { lessonsDone, type TitleMemory, type WorldBlock } from './model';
-import { BOOK_TWO_TITLES, FIRST_TITLE } from './storyBeats';
+import { BOOK_TWO_TITLES, FIRST_TITLE, CHAPTER_FACE, CHAPTER_CLUB } from './storyBeats';
+import { ALPHA_CHAPTERS, alphaStoryCount } from './alphaStoryContent';
+import type { RatingV1 } from '../liveSettlement/ratingLedger';
 
 /**
  * How far the story has been lived. The first seven chapters turn as before; the second book follows the ranked road,
@@ -13,7 +15,9 @@ import { BOOK_TWO_TITLES, FIRST_TITLE } from './storyBeats';
 export const BOOK_ONE = CHAPTERS.length, CHAPTER_COUNT = BOOK_ONE + BOOK_TWO_TITLES.length;
 const ROAD = ['open', 'regional', 'national', 'world'] as const;
 
-export function storyCount(state: DeltaState, cups?: CupProgress): number {
+export function storyCount(state: DeltaState, cups?: CupProgress, rating?: RatingV1, ru = false): number {
+  const alpha = alphaStoryCount(state,rating,cups,ru);
+  if(alpha!==undefined)return alpha;
   const first = deltaChapterCount(state);
   // On the road of the Crown the second book opens with the first set won in a cup, in older careers with one won in the League.
   if (first < BOOK_ONE || !cups || ((cups.defended === undefined ? cups.league : !cups.begun) && !ROAD.some(tier => cups.titles[tier]))) return first;
@@ -21,7 +25,10 @@ export function storyCount(state: DeltaState, cups?: CupProgress): number {
   const next = ROAD.findIndex(tier => !cups.titles[tier]);
   return BOOK_ONE + 1 + (next < 0 ? ROAD.length : next);
 }
-export const chapterTitle = (id: number): Pair => id === 0 ? FIRST_TITLE : id < BOOK_ONE ? [CHAPTERS[id]!.title, CHAPTERS[id]!.ruTitle] : BOOK_TWO_TITLES[id - BOOK_ONE]!;
+export const chapterTitle = (id: number, alpha = false): Pair => alpha ? [ALPHA_CHAPTERS[id]!.title, ALPHA_CHAPTERS[id]!.title] : id === 0 ? FIRST_TITLE : id < BOOK_ONE ? [CHAPTERS[id]!.title, CHAPTERS[id]!.ruTitle] : BOOK_TWO_TITLES[id - BOOK_ONE]!;
+
+export const chapterFace = (id:number,alpha=false) => alpha ? ALPHA_CHAPTERS[id]!.face : CHAPTER_FACE[id]!;
+export const chapterClub = (id:number,alpha=false) => alpha ? ALPHA_CHAPTERS[id]!.club : CHAPTER_CLUB[id]!;
 
 /** Only the prologue offers itself automatically. Earned scenes remain in the story
  * and on the result/Home cards; returning to the court never requires reading one. */

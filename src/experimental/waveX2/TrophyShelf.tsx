@@ -1,3 +1,4 @@
+import { arenaCopy } from '../careerWorld/alphaArenaLabels';
 import { Gem, Medal, Trophy } from 'lucide-react';
 import { ARCHIVE_GRADES, archiveModel } from '../bplus/archive';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
@@ -36,7 +37,7 @@ export function trophyShelf(state: DeltaState) {
 export function TrophyShelf({ state, rpg, inc, veteranWins, t, ru, mantel = false }: { state: DeltaState; rpg?: RpgState; inc?: IncState; veteranWins?: readonly ClubRevisitWin[]; t: T; ru: boolean; mantel?: boolean }) {
   const { titles, medals, best, crowned } = trophyShelf(state);
   const phase = careerPhase(state, rpg), rank = athleteRank(rpg), story = careerStory(state);
-  const l = (pair: readonly [string, string]) => ru ? pair[1] : pair[0];
+  const l = (pair: readonly [string, string]) => ru ? pair[1] : arenaCopy(pair[0]);
   const won = titles.filter(x => x.won).length;
   const road7 = road7ExperienceEnabled();
   const cell = { display: 'grid', justifyItems: 'center', gap: 2, minWidth: 0, textAlign: 'center' as const };
@@ -44,7 +45,7 @@ export function TrophyShelf({ state, rpg, inc, veteranWins, t, ru, mantel = fals
     aria-label={t(`Trophy shelf: ${won} of ${titles.length} club titles`, `Полка трофеев: ${won} из ${titles.length} титулов`)}
     style={{ display: 'grid', gap: 8 }}>
     <p className="x2-eyebrow" style={{ margin: 0 }}>
-      {crowned ? t('Trophy shelf · Crown complete', 'Полка трофеев · Корона собрана') : t(`Trophy shelf · ${won}/${titles.length} titles`, `Полка трофеев · титулов ${won}/${titles.length}`)}
+      {crowned ? t(arenaCopy('Trophy shelf · Crown complete'), 'Полка трофеев · Корона собрана') : t(`Trophy shelf · ${won}/${titles.length} titles`, `Полка трофеев · титулов ${won}/${titles.length}`)}
     </p>
     <p style={{ margin: 0, display: 'flex', flexWrap: 'wrap', gap: '2px 10px', alignItems: 'baseline' }} data-testid="trophy-phase" data-phase={phase}>
       <b>{l(PHASE_COPY[phase].name)}</b>

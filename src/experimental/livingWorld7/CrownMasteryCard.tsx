@@ -1,3 +1,4 @@
+import { arenaCopy } from '../careerWorld/alphaArenaLabels';
 import type { ReactNode } from 'react';
 import type { OpponentPolicyV1 } from '../livePractice/opponentPolicyV1';
 import { rivalOpeningComparison, rivalPolicyRallyRead } from '../waveX2/matchupRead';
@@ -26,7 +27,7 @@ export function CrownMasteryCard({ notebook = false, book, available, ru, t, sta
   const order = compact ? [...CROWN_SERIES_RIVALS].sort((a,b) => Number(Boolean(book?.rounds.some(r => r.rival === a))) - Number(Boolean(book?.rounds.some(r => r.rival === b)))) : CROWN_SERIES_RIVALS;
   return <section className="x2-card" data-notebook={compact || undefined} data-testid="crown-mastery" aria-labelledby="crown-mastery-title">
     <p className="x2-eyebrow">{compact ? 'Optional · club challenge' : t('Optional · after four club titles', 'По желанию · после четырёх клубных титулов')}</p>
-    <h3 id="crown-mastery-title" className="x2-h3">{t('Crown Mastery', 'Мастерство после Короны')}</h3>
+    <h3 id="crown-mastery-title" className="x2-h3">{t(arenaCopy('Crown Mastery'), 'Мастерство после Короны')}</h3>
     <p className="x2-small">{compact ? (complete ? 'Two winning setups saved.' : 'Win one Live set against each pair with different opening plans.') : complete
       ? t('Two rivals, two different plans. Reuse either winning setup in another Live set.',
         'Две пары, два плана. Любой победный план можно использовать в новом сете на корте.')

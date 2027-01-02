@@ -57,6 +57,9 @@ describe('Unified Alpha presentation from existing road and division authority',
     const legacy=renderToStaticMarkup(<RoadProvider value={view(old,0)}><RoadTicket/><RoundCard plan="balanced" onPlan={()=>{}}/></RoadProvider>);
     expect(legacy).not.toContain('alpha-road-progress');
     expect(legacy).toContain('Championship opens at rating');
+    expect(legacy).toContain('Road to the Crown');
+    expect(render(need-1)).toContain('Club Championships');
+    expect(render(need-1)).not.toContain('Road to the Crown');
   });
   it('replaces the obsolete primary club-goal CTA only when explicitly given the Alpha road, preserving the personal goal doorway',async()=>{
     const save=await fresh(),inc=save.inc!,state={...save.delta,matchSeq:3},career=careerGoals(state,save.rpg,inc),next=career.goals[0];
@@ -74,8 +77,11 @@ describe('Unified Alpha presentation from existing road and division authority',
   it('shows real World Cup gate, progressing divisions and completed league without suggesting a new award',()=>{
     const show=(cups:CupProgress)=>renderToStaticMarkup(<AlphaWorldTrail cups={cups}/>);
     const crown=show({titles:{},open:[],defended:2,gate:{tier:'open',need:3},division:{div:3,have:0,need:4,open:false}});
-    expect(crown).toContain('Road: Open Cup · 2/3 Crown wins');
+    expect(crown).toContain('Road: Open Cup · 2/3 Arena title wins');
     expect(crown).not.toContain('available');
+    expect(crown).not.toContain('Crown');
+    expect(show({titles:{open:1,regional:1,national:1},open:['world']})).not.toContain('Crown Champion');
+    expect(show({titles,open:[],division:{div:3,have:0,need:5,open:true}})).toContain('World Cup · Crown Champion');
     for(const div of [3,2,1] as const){
       const html=show({titles,open:[],division:{div,have:2,need:5,open:true}});
       expect(html).toContain('World League '+({3:'III',2:'II',1:'I'}[div])+' · 2/5 wins');

@@ -1,3 +1,4 @@
+import { arenaCopy } from '../careerWorld/alphaArenaLabels';
 import { Check, Medal, Star, Trophy } from 'lucide-react';
 import { useMemo } from 'react';
 import type { RpgState } from '../../lib/legacies/progression';
@@ -49,7 +50,7 @@ export function CareerPath({ state, rpg, inc, veteranWins, t, ru }: { state: Del
     <MilestoneArt milestone={m} art={art} />
     <span><b>{l(m.title)}</b>{m.detail && <small className="x2-small"> · {l(m.detail)}</small>}</span>
   </li>;
-  const l = (pair: readonly [string, string]) => ru ? pair[1] : pair[0];
+  const l = (pair: readonly [string, string]) => ru ? pair[1] : arenaCopy(pair[0]);
   const art = road7ExperienceEnabled();
   return <div className="cp" data-testid="career-path" data-phase={path.phase}>
     <ol className="cp-stages" aria-label={t('Career path', 'Путь карьеры')}>
