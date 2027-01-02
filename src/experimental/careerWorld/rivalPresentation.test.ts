@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { initializeFunctionalWorld, recordCareerWorld } from '../v10d/career';
-import { creditedRivalOrdinal, rivalBreakthrough, rivalEncounter, rivalIdentity, rivalSetReaction } from './rivalPresentation';
+import { alphaRoadVoice, creditedRivalOrdinal, rivalBreakthrough, rivalEncounter, rivalIdentity, rivalSetReaction } from './rivalPresentation';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { THREE_PAIR_CARDS } from '../liveSettlement/threePairRoster';
 import { rivalVariants, RIVAL_VARIANTS } from './rivalVoiceVariants';
@@ -171,4 +171,37 @@ it('never gives a generated namesake the authored club personality or a guessed 
   const speech=rivalSetReaction(name,{encounterOrdinal:1,generated:true,won:true,games:[3,0],titleDecided:false,firstRecordedWin:false,tieBreak:false});
   expect(speech).toEqual([0,'Well played. That set is yours.']);
   expect(speech).not.toEqual(rivalIdentity(name)?.playerWon);
+});
+
+
+it('adds only the five authored Alpha voices, rotates rematches by actual pair encounters, and leaves namesakes silent', () => {
+  const fresh = initializeFunctionalWorld(createArchiveCareer(1000, 'sport-stable'));
+  const name = 'Nora & Sam', facts = { encounterOrdinal: 1, won: true, games: [3, 0] as const, titleDecided: false, firstRecordedWin: false, tieBreak: false };
+  expect(rivalEncounter(fresh, name, undefined, false, true).speech).toEqual([0, 'Sam, you keep the balls. I’ll keep score.']);
+  expect(rivalEncounter(fresh, name).speech).toEqual([0, 'Sam, did you bring the balls?']);
+  expect(rivalEncounter(fresh, name, undefined, true, true).speech).toBeUndefined();
+  const seat = { name, id: 'club:' + name, role: 'regular' as const, style: 'control' as const, axes: { power: 1, agility: 1, control: 1 } };
+  expect(alphaRoadVoice(fresh, seat)).toEqual(rivalIdentity(name, true)?.opening);
+  expect(alphaRoadVoice(fresh, { ...seat, role: 'world', id: 'n12' })).toBeUndefined();
+  expect(alphaRoadVoice(fresh, { ...seat, id: 'n12' })).toBeUndefined();
+  expect(alphaRoadVoice(fresh, { ...seat, name: 'Mia & Leo', id: 'club:Mia & Leo' })).toBeUndefined();
+  const met = { ...fresh, matchSeq: 9, world: { ...fresh.world!, rivals: { [name]: { played: 1, won: 0 } } } };
+  const frozen = JSON.stringify(met);
+  expect(alphaRoadVoice(met, seat)).toEqual([1, 'Fresh balls. Same very reliable excuses.']);
+  expect(alphaRoadVoice(met, seat)).toEqual(rivalEncounter(met, name, undefined, false, true).speech);
+  expect(JSON.stringify(met)).toBe(frozen);
+  expect(rivalSetReaction(name, { ...facts, alphaAuthored: true, firstRecordedWin: true, brokenLossRun: 2 })).toEqual([1, 'Fine. Put that one in ink.']);
+  expect(rivalSetReaction(name, { ...facts, alphaAuthored: true })?.[1]).not.toContain('ink');
+  expect(rivalSetReaction(name, { ...facts, alphaAuthored: true, generated: true, firstRecordedWin: true })?.[1]).not.toContain('ink');
+  for (const f of FRONTIERS) {
+    const champion = f.champion.name;
+    const identity = rivalIdentity(champion, true)!;
+    expect(identity.opening).not.toEqual(rivalIdentity(champion)?.opening);
+    expect(rivalSetReaction(champion, { ...facts, alphaAuthored: true, titleDecided: true })).toEqual(identity.title?.won);
+    expect(rivalSetReaction(champion, { ...facts, alphaAuthored: true, titleDecided: true, won: false })).toEqual(identity.title?.lost);
+    expect(rivalSetReaction(champion, { ...facts, alphaAuthored: true, titleDecided: true, won: false, encounterOrdinal: 2 })).toBeUndefined();
+    expect(rivalSetReaction(champion, { ...facts, alphaAuthored: true })).not.toEqual(identity.title?.won);
+    expect(rivalSetReaction(champion, { ...facts, titleDecided: true })).toEqual(rivalIdentity(champion)?.title?.won);
+  }
+  expect(rivalSetReaction('Valeria & Tomas', { ...facts, alphaAuthored: true, games: [3, 2] })).toEqual([1, 'I had three endings ready for that one.']);
 });

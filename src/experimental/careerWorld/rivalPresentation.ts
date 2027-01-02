@@ -5,6 +5,7 @@ import type { LiveMatchRecord } from '../liveSettlement/record';
 import { isGeneratedRivalId, rivalKey, worldIdOf } from './rivalIdentity';
 import { rivalVariants } from './rivalVoiceVariants';
 import { voiceSlot } from './voiceRotation';
+import type { RoadSeat } from '../longTerm/preCrownRoad';
 
 type PairSpeech = readonly [speaker: 0 | 1, line: string];
 type RivalIdentity = {
@@ -165,11 +166,50 @@ const identities: Readonly<Record<string, RivalIdentity>> = {
   },
 };
 
-export function rivalIdentity(name: string): RivalIdentity | undefined {
-  return Object.hasOwn(identities, name) ? identities[name] : undefined;
+// Only the five recurring authored pairs have new Alpha voices. The caller
+// establishes the actual opponent, not a displayed name from a generated seat.
+const alphaVoices: Readonly<Record<string, Partial<RivalIdentity>>> = {
+  'Nora & Sam': {
+    opening: [0, 'Sam, you keep the balls. I’ll keep score.'],
+    rematch: [1, 'Fresh balls. Same very reliable excuses.'],
+    firstWin: [1, 'Fine. Put that one in ink.'],
+  },
+  'Inez & Dani': {
+    opening: [0, 'Leave the trophy here, Dani. We need two rackets.'],
+    title: { won: [0, 'Our turn is over. Go on. Lift it.'], lost: [1, 'It stays here. For now.'] },
+  },
+  'Camila & Diego': {
+    opening: [0, 'Diego, think ahead. I’ll take the net.'],
+    rematch: [1, 'Your move. I’m listening.'],
+    title: { won: [0, 'That was a move I didn’t see.'], lost: [1, 'One board, one winner. Good set.'] },
+  },
+  'Valeria & Tomas': {
+    opening: [0, 'Tomas, save the commentary for after.'],
+    close: [1, 'I had three endings ready for that one.'],
+    title: { won: [0, 'New champion. No commentary needed.'], lost: [1, 'Well. That’s tomorrow’s headline.'] },
+  },
+  'Helena & Marco': {
+    opening: [0, 'I’ve checked everything. Your racket, Marco?'],
+    rematch: [1, 'Ready. And this time I’m listening.'],
+    title: { won: [0, 'Both your names on that trophy. Don’t forget.'], lost: [1, 'Good set. Helena, thank you.'] },
+  },
+};
+
+export function rivalIdentity(name: string, alphaAuthored = false): RivalIdentity | undefined {
+  const base = Object.hasOwn(identities, name) ? identities[name] : undefined;
+  return base && alphaAuthored && Object.hasOwn(alphaVoices, name) ? { ...base, ...alphaVoices[name] } : base;
 }
 
-export function rivalEncounter(state: DeltaState, name: string, savedLast?: SetScore, generated = false) {
+/** The actual deterministic draw's seat, never just its printed name. */
+export function alphaRoadVoice(state: Pick<DeltaState, 'world'>, seat: RoadSeat): PairSpeech | undefined {
+  if (!Object.hasOwn(alphaVoices, seat.name) ||
+      !(seat.role === 'regular' && seat.id === 'club:' + seat.name || seat.role === 'champion' && seat.id === 'champion')) return;
+  const identity = rivalIdentity(seat.name, true)!;
+  const prior = recordedSets(state, seat.name);
+  return prior ? voiceSlot([identity.rematch, ...rivalVariants(seat.name)!.R], prior.played) : identity.opening;
+}
+
+export function rivalEncounter(state: DeltaState, name: string, savedLast?: SetScore, generated = false, alphaAuthored = false) {
   const record = recordedSets(state, name);
   const current = lastMeeting(state, name);
   // The notebook history can predate the latest overall set. Treat it as the
@@ -177,7 +217,7 @@ export function rivalEncounter(state: DeltaState, name: string, savedLast?: SetS
   const latest = current ?? (savedLast && savedLast[0] === state.matchSeq && savedLast[0] > 0
     ? { won: savedLast[1] === 1, score: `${savedLast[2]}–${savedLast[3]}` } : undefined);
   const prior = record && latest && (latest.won ? record.won : record.lost) > 0 ? latest : undefined;
-  const identity = generated ? undefined : rivalIdentity(name);
+  const identity = generated ? undefined : rivalIdentity(name, alphaAuthored);
   const tally = record && (record.won === record.lost ? `Level at ${record.won}–${record.lost}`
     : record.won > record.lost ? `You lead ${record.won}–${record.lost}` : `They lead ${record.lost}–${record.won}`);
   // The last set joins the head-to-head instead of replacing it.
@@ -223,8 +263,9 @@ export function rivalSetReaction(name: string, facts: {
   brokenLossRun?: number;
   encounterOrdinal?: number;
   generated?: boolean;
+  alphaAuthored?: boolean;
 }): PairSpeech | undefined {
-  const identity = facts.generated ? undefined : rivalIdentity(name);
+  const identity = facts.generated ? undefined : rivalIdentity(name, facts.alphaAuthored);
   const [near, far] = facts.games;
   const close = facts.tieBreak || (Math.min(near, far) >= 1 && Math.abs(near - far) === 1);
   const variant = facts.generated ? undefined : rivalVariants(name), ordinal = facts.encounterOrdinal;
@@ -233,6 +274,7 @@ export function rivalSetReaction(name: string, facts: {
   if (facts.titleDecided) return facts.won
     ? identity?.title?.won ?? [0,'Congratulations. You earned the title.']
     : voiceSlot(identity?.title?.lost ? [identity.title.lost] : [[0,'Thanks for the final.']],ordinal);
+  if (!facts.generated && facts.alphaAuthored && name === 'Nora & Sam' && facts.won && facts.firstRecordedWin) return identity?.firstWin;
   if (facts.won && Number.isSafeInteger(facts.brokenLossRun) && facts.brokenLossRun!>=2) {
     const count=facts.brokenLossRun===2?'two':String(facts.brokenLossRun);
     const side=identity?.firstWin?.[0] ?? identity?.playerWon[0] ?? 0;

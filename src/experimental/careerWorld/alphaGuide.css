@@ -78,3 +78,7 @@ button.ag-goal-card { width: 100%; color: inherit; font: inherit; text-align: le
 /* The way back from a club match: a link, not another block. */
 .ag-back { display: flex; align-items: center; gap: 4px; min-height: 44px; margin: 0; padding: 0 var(--x2-gutter, 16px); border: 0; background: none; color: #efd080; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .x2-main:not(.is-bleed) .ag-back { padding-inline: 0; }
+
+/* A little personality under the actual pair; not a second action or a new card. */
+.ag-round p[data-testid="alpha-round-voice"] { margin: 3px 0 7px; padding-inline-start: 7px; border-inline-start: 2px solid var(--rival-accent, #d8ac8b); overflow-wrap: anywhere; }
+.ag-round [data-testid="alpha-round-voice"] strong { display: inline; margin: 0; font-size: inherit; }

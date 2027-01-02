@@ -1080,6 +1080,8 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
       titleDecided: Boolean(titleArt || (!reward.won && reward.champion && playedSetup.champion && !playedSetup.bo3Leg)),
       tieBreak: Boolean(terminalTie),
       encounterOrdinal: voiceOrdinal, generated:generatedResultRival,
+      alphaAuthored: Boolean(alphaTest() && state.roadV1?.field && voiceOrdinal && !playedSetup.callV1 && !playedSetup.worldCourtV1 &&
+        (!playedSetup.roadFoeV1 || playedSetup.roadFoeV1.id === 'champion')),
       firstRecordedWin: Boolean(voiceOrdinal && reward.won && rivalRecord?.won === 1 && rivalRecord.lost > 0),
       brokenLossRun: playedSetup.champion || reward.champion || !voiceOrdinal ? undefined : brokenLossRun,
     }) : undefined;
