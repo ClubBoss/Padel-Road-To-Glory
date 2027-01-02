@@ -5,6 +5,7 @@ import { MemoryAuthority } from '../liveSettlement/authority';
 import type { RatingV1 } from '../liveSettlement/ratingLedger';
 import { freshRoad, roadDraw, roadEnter, roadOpponent, ROAD_SIZES, ROAD_TITLE_AT } from '../longTerm/preCrownRoad';
 import type { DeltaState } from '../w19/deltaEngine';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { PairField } from './PairField';
 import { AlphaResultGate, RoadDoor, RoundBack, RoundCard, StallHelp } from './AlphaGuide';
 import { stalled, stallHelps } from './alphaHelp';
@@ -51,7 +52,7 @@ describe('the screens of the TEST', () => {
     const card = renderToStaticMarkup(<RoadProvider value={view(open, 0)}><RoundCard plan="net_pressure" onPlan={() => {}} onOrdinary={() => {}} /><RoadDoor onOrdinary={() => {}} /></RoadProvider>);
     expect(card).toContain('Play the semi-final');
     expect(card).toMatch(/aria-pressed="true"[^>]*data-testid="alpha-plan-net_pressure"/);
-    expect(card).toContain('club match');
+    expect(card).toContain('Club match instead');
     expect(card).not.toContain('alpha-road-door');
     const between = renderToStaticMarkup(<RoadProvider value={view(delta, 0)}><RoundCard plan="balanced" onPlan={() => {}} /><RoadDoor onOrdinary={() => {}} /></RoadProvider>);
     expect(between).not.toContain('alpha-round');
@@ -78,13 +79,12 @@ describe('the screens of the TEST', () => {
       equipFailed={false} onEquip={noop} onViewGear={noop} onTrain={noop} onNext={noop} onHome={noop} /></RoadProvider>);
     expect(html).toMatch(/class="x2-cta is-block"[^>]*data-testid="wx-reward-next"[^>]*aria-label="Back to the road"/);
   });
-  it('names the very pairs the event will have, and your pair, before it is entered', async () => {
+  it('names the very pairs the event will have before it is entered', async () => {
     const delta = (await career()).delta;
-    const door = renderToStaticMarkup(<RoadProvider value={view(delta, ROAD_TITLE_AT[0]!)}><RoadDoor onOrdinary={() => {}} you={{ name: 'Alex', partnerId: delta.athlete.selectedPartnerId }} /></RoadProvider>);
+    const door = renderToStaticMarkup(<RoadProvider value={view(delta, ROAD_TITLE_AT[0]!)}><RoadDoor onOrdinary={() => {}} /></RoadProvider>);
     const field = roadDraw(delta, roadEnter(delta.roadV1!, 'title', delta.cleared).active!).filter(s => s.role !== 'player');
     expect(field).toHaveLength(ROAD_SIZES[0] - 1);
     for (const seat of field) expect(door).toContain(seat.name.replace('&', '&amp;'));
-    expect(door).toContain('data-testid="alpha-door-pair"');
   });
   it('says what opens the Championship and how the event is played', async () => {
     const delta = (await career()).delta, door = (rating: number) => renderToStaticMarkup(<RoadProvider value={view(delta, rating)}><RoadDoor onOrdinary={() => {}} /></RoadProvider>);
@@ -149,4 +149,20 @@ it('shows one compact authored line only for the actual next authored road seat,
   }
   expect(voiced).toBeGreaterThan(0);
   expect(quiet).toBeGreaterThan(0);
+});
+
+it('builds the round and Championship posters from the career alone: the real pair and the real progress', async () => {
+  const delta = (await career()).delta, practice = <button type="button" data-testid="practice">Practice</button>;
+  const run = { kind: 'title' as const, chapter: 1, edition: 1, wins: [1] };
+  const road = { ...delta, cleared: 1, roadV1: { ...delta.roadV1!, entered: 1, active: run } };
+  const card = renderToStaticMarkup(<RoadProvider value={view(road, 0)}><RoundCard plan="balanced" onPlan={() => {}} onOrdinary={() => {}} practice={practice} /></RoadProvider>);
+  expect(card).toContain(`aria-label="Round 2 of 3, ${ROAD_SIZES[1]} pairs"`);
+  expect(card).toContain(roadOpponent(road, run, 1).name.replace('&', '&amp;'));
+  expect(card.match(/data-state="won"/g)).toHaveLength(1);
+  expect(card).toContain('Club match instead');
+  expect(card).toContain('data-testid="practice"');
+  const locked = renderToStaticMarkup(<RoadProvider value={view({ ...delta, cleared: 1 }, 79)}><RoadDoor onOrdinary={() => {}} practice={practice} /></RoadProvider>);
+  expect(locked).toContain(`Rating 79 / ${ROAD_TITLE_AT[1]}`);
+  expect(locked).toContain(`aria-label="${FRONTIERS[1]!.champion.name.replace('&', '&amp;')}"`);
+  expect(locked).toContain('data-testid="practice"');
 });

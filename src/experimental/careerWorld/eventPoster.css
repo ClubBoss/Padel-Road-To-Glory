@@ -1,0 +1,34 @@
+/* The event poster: see EventPoster.tsx. The art takes the height the screen has left after the actions. */
+.ep { text-align: left; min-width: 0; }
+.ep-art { position: relative; display: flex; flex-direction: column; height: clamp(210px, calc(100dvh - 378px), 470px); overflow: hidden; background: #16242c center 38% / cover no-repeat; isolation: isolate; }
+.ep[data-compact] .ep-art { height: clamp(210px, 38dvh, 300px); }
+.ep-art::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(10,18,24,.82) 0, rgba(10,18,24,.2) 38%, rgba(16,28,34,0) 60%, #101b20 100%); }
+.ep-head { position: relative; z-index: 2; padding: 8px var(--x2-gutter, 16px) 0; }
+.ep p.ep-kicker { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #f2cf6b; }
+.ep .ep-head h2 { margin: 0; font: 700 clamp(22px, 7.6vw, 30px)/1.1 var(--x2-display, 'X2 Display', 'Arial Narrow', system-ui), sans-serif; text-transform: uppercase; text-shadow: 0 2px 10px #000c; }
+.ep .ep-steps { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 0; padding: 0; list-style: none; }
+.ep .ep-steps li { display: flex; align-items: center; gap: 3px; height: 22px; margin: 0; padding: 0 9px; border-radius: 11px; border: 1px solid #ffffff33; background: #0b1519d9; font-size: 11px; font-weight: 800; color: #c4d0cc; }
+.ep .ep-steps li[data-state='won'] { background: #1f4a38; border-color: #3f8a66; color: #9fe3bd; }
+.ep .ep-steps li[data-state='now'] { background: #f2cf6b; border-color: #f2cf6b; color: #17242a; }
+/* Fills what the heading leaves, so a face is never under the title. */
+.ep-pair { display: flex; flex: 1; min-height: 0; justify-content: center; align-items: flex-end; }
+.ep .ep-pair img { height: 100%; max-height: 270px; width: auto; max-width: 55%; object-fit: contain; object-position: bottom; filter: drop-shadow(0 6px 12px #000a); -webkit-mask-image: linear-gradient(180deg, #000 66%, #0000 99%); mask-image: linear-gradient(180deg, #000 66%, #0000 99%); }
+.ep .ep-pair img + img { margin-left: -7%; }
+.ep-crest { align-self: center; font: 700 64px var(--x2-display, 'X2 Display', 'Arial Narrow', system-ui), sans-serif; color: #f2cf6b; }
+.ep-plate { position: absolute; z-index: 2; left: 8px; right: 8px; bottom: 2px; text-align: center; text-shadow: 0 2px 8px #000; }
+.ep .ep-plate strong { display: block; margin: 0; font: 700 clamp(21px, 7vw, 28px)/1.1 var(--x2-display, 'X2 Display', 'Arial Narrow', system-ui), sans-serif; }
+.ep .ep-plate small { display: block; font-size: 12px; font-weight: 600; color: #d3ded9; }
+.ep-lock { position: absolute; z-index: 2; left: 50%; bottom: 50px; transform: translateX(-50%); display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 3px solid #101b20; background: linear-gradient(#f8de8d, #e0b146); color: #17242a; }
+.ep-body { display: grid; gap: 8px; min-width: 0; padding: 6px var(--x2-gutter, 16px) 0; }
+.ep .ep-body p { margin: 0; }
+.ep-body > .x2-cta.is-block, .ep .ep-body .x2-cta.is-block { margin: 0; }
+/* The quiet choices: real buttons in one row. */
+.ep-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; min-width: 0; }
+.x2 .x2-main .ep .ep-more > button.x2-btn.is-quiet { width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 4px 6px; gap: 5px; justify-self: stretch; align-self: stretch; font-family: var(--x2-display, 'X2 Display', 'Arial Narrow', system-ui), sans-serif; font-size: 13px; font-weight: 600; text-transform: uppercase; line-height: 1.15; white-space: normal; }
+.ep .ep-more svg { flex: none; }
+.x2-main:not(.is-bleed) .ep-body { padding-inline: 0; }
+.x2-main:not(.is-bleed) .ep-head { padding-inline: 12px; }
+@media (max-height: 600px) and (orientation: portrait) {
+  .ep .ep-body { gap: 5px; padding-top: 4px; }
+  .ep-body > [data-testid='alpha-round-voice'] { display: none; }
+}

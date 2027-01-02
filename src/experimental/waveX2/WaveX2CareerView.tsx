@@ -1389,7 +1389,7 @@ export function WaveX2CareerView({
     goFromControl('matchday', false);
   };
   const alphaCareerPrimary=!ru&&incremental?.inc.world&&alphaRoad(road)&&onRoad(road)&&!state.draft
-    ? waitingRound(road)?<RoundCard plan={plan} onPlan={setPlan}/>:<RoadTicket plan={plan} onMatch={clubMatch}/>:undefined;
+    ? waitingRound(road)?<RoundCard compact plan={plan} onPlan={setPlan}/>:<RoadTicket plan={plan} onMatch={clubMatch}/>:undefined;
   const stallGo = (to: Help['to'], keyboard: boolean) => {
     if (to !== 'training') { goFromControl('athlete', keyboard, to); return; }
     goFromControl('home', keyboard); afterRoute('home', openLivingTraining);
@@ -3819,8 +3819,8 @@ export function WaveX2CareerView({
         {(tab === 'matchday' && !openArena && !matchdayQualification || tab === 'career') && readyCard}
         {tab === 'matchday' && <><RoadRound mark={state.draft?.roadGameV1}/><RatingStakes/></>}
         {tab === 'matchday' && !competitionActive && roundFirst && (() => { const practice = alphaAcademy && sectionOpen('practice') && !state.draft ? <RoundAcademy career={state.athlete.createdAtMs} session={academySession} disabled={worldBlocked || pendingPlay} onLook={() => noteSection('practice')} /> : undefined;
-          return <><RoundCard plan={plan} onPlan={setPlan} onOrdinary={() => setOrdinaryInstead(true)} /><RoadDoor onOrdinary={clubMatch} you={{ name: athleteName.value ?? state.athlete.athleteName, partnerId: state.athlete.selectedPartnerId }} practice={practice} />{!roadDoorOpen(road) && practice}</>; })()}
-        {tab === 'career' && !alphaCareerPrimary && <RoundCard plan={plan} onPlan={setPlan} />}
+          return <><RoundCard plan={plan} onPlan={setPlan} onOrdinary={() => setOrdinaryInstead(true)} practice={practice} /><RoadDoor onOrdinary={clubMatch} practice={practice} /></>; })()}
+        {tab === 'career' && !alphaCareerPrimary && <RoundCard compact plan={plan} onPlan={setPlan} />}
         {tab === 'matchday' && !competitionActive && !openArena && !state.draft && !roundFirst && <RoundBack onBack={() => { setOrdinaryInstead(false); setChoice(undefined); }} />}
         {tab === 'matchday' && !competitionActive && !roundFirst && (
           <WaveX2Matchday academySession={alphaAcademy ? academySession : undefined} titlePlanAdvice={matchTitlePlan} titleQualification={matchdayQualification} practiceOpen={!incremental?.inc.world || sectionOpen('practice')} onPracticeLook={() => noteSection('practice')} skillPoints={matchSkillPoints} friendly={friendlyPairs.length && convergence ? { pairs: friendlyPairs, start: (pair, opener, keyboard) => {
