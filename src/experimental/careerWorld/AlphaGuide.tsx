@@ -1,4 +1,5 @@
 /** Unified Alpha TEST only (docs/unified-alpha-journey.md). Nothing here renders in any other career. English only for now. */
+import type { ReactNode } from 'react';
 import { Play } from 'lucide-react';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { AlphaClubTrail, AlphaRatingGate, AlphaRoundStatus } from './AlphaJourneyProgress';
@@ -15,6 +16,7 @@ import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { eventName, kindOf, onRoad, roundName, useRoad, type RoadView } from './roadView';
 import { useRating } from './ratingView';
 import { stalled, stallHelps, type Help } from './alphaHelp';
+import { PairField } from './PairField';
 import './alphaGuide.css';
 
 /** The road of this TEST: the only one whose clubs have a field of strength. */
@@ -57,7 +59,7 @@ export function RoundBack({ onBack }: { onBack(): void }) {
  * Match, between events: the club and your pair, who is in the event and what it decides, then the same single next step as
  * Home. An ordinary set counts for rating and stays a free choice.
  */
-export function RoadDoor({ onOrdinary, you }: { onOrdinary(): void; you?: { name: string; partnerId: string } }) {
+export function RoadDoor({ onOrdinary, you, practice }: { onOrdinary(): void; you?: { name: string; partnerId: string }; /** The way to Practice, kept on the same screen. */ practice?: ReactNode }) {
   const view = useRoad();
   if (!roadDoorOpen(view)) return null;
   const { career, rating, disabled } = view!, club = career.cleared, need = ROAD_TITLE_AT[club]!, title = rating >= need;
@@ -77,15 +79,17 @@ export function RoadDoor({ onOrdinary, you }: { onOrdinary(): void; you?: { name
     </header>
     <div className="ag-door-body">
       <p className="ag-door-count">{size} pairs · {roadRounds(club)} wins to take it</p>
-      <ul className="ag-door-field" data-testid="alpha-door-field" aria-label="Who is in">{seats.map(seat => <li key={seat.id} data-champion={seat.role === 'champion' || undefined}>
-        <X3PairArt name={seat.name} variant="chip" className="is-rival" /><span>{seat.name}</span><small>{seat.role === 'champion' ? 'Champions' : seat.role === 'regular' ? 'Club pair' : 'Visitors'}</small>
-      </li>)}</ul>
+      <PairField title={`Who is in · ${size} pairs`} pairs={seats.map(seat => ({ id: seat.id, name: seat.name, featured: seat.role === 'champion',
+        note: seat.role === 'champion' ? 'Club champions' : seat.role === 'regular' ? 'Club pair' : 'Visitors' }))} />
       {title && <p className="ag-door-prize" data-testid="alpha-door-prize">{trophy && <img src={trophy} alt="" width={40} height={40} decoding="async" />}
         <span>Win the final for the <b>club title</b>{club < FRONTIERS.length - 1 ? ' and the next club.' : ' and the Crown.'}</span></p>}
       <AlphaRatingGate chapter={club} rating={rating}/>
       <button type="button" className="x2-cta is-block" data-testid="alpha-door-enter" disabled={disabled} onClick={() => view!.enter(kind)}>
         {title ? 'Enter the Championship' : `Enter an Open · ${size} pairs`}</button>
-      <button type="button" className="x2-btn is-quiet ag-enter" data-testid="alpha-door-ordinary" onClick={onOrdinary}>Play an ordinary club set instead</button>
+      <div className="ag-door-more" data-pairs={size}>
+        <button type="button" className="x2-btn is-quiet ag-enter" data-testid="alpha-door-ordinary" onClick={onOrdinary}>Play an ordinary club set instead</button>
+        {practice}
+      </div>
     </div>
   </section>;
 }

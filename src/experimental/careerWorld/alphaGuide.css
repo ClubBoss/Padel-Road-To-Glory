@@ -32,20 +32,19 @@
 .ag-door-body { display: grid; gap: 8px; min-width: 0; padding: 6px var(--x2-gutter, 16px) 0; }
 .ag-door-body p { margin: 0; }
 .ag-door-count { font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; opacity: .75; }
-.ag-door-field { list-style: none; margin: 0; padding: 0 0 2px; display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; min-width: 0; }
-.ag-door-field li { flex: none; width: 110px; display: grid; justify-items: center; gap: 1px; padding: 5px 4px; border-radius: 12px; border: 1px solid #ffffff1f; background: #ffffff0a; text-align: center; }
-.ag-door-field li[data-champion] { border-color: #e8c062; background: #e8c0621a; }
-.ag-door-field .x2-pair { width: 56px; height: 40px; overflow: hidden; border-radius: 10px; }
-.ag-door-field span { max-width: 100%; font-size: 12px; font-weight: 700; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ag-door-field small { font-size: 10px; opacity: .72; }
 .ag-door-prize { display: flex; align-items: center; gap: 10px; font-size: 13px; line-height: 1.3; }
 .ag-door-body .x2-cta { margin: 0; }
 .ag-door-body .ag-enter { margin: 0; }
-.ag-door ~ .alpha-round-academy { display: flex; width: calc(100% - 2 * var(--x2-gutter, 16px)); margin: 14px auto 12px; }
+/* The two quiet choices share a row, so the whole field and every button fit one screen. */
+.ag-door-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; min-width: 0; }
+.ag-door .ag-door-more > button.x2-btn.is-quiet { justify-self: stretch; align-self: stretch; width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 4px 6px; gap: 5px; font-family: var(--x2-display, 'X2 Display', 'Arial Narrow', system-ui), sans-serif; font-size: 13px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; line-height: 1.15; white-space: normal; }
+.ag-door .ag-door-more > button svg { flex: none; }
 @media (max-height: 600px) and (orientation: portrait) {
-  .ag-door-hero { min-height: 112px; padding-top: 6px; }
-  .ag-door-body { gap: 6px; }
+  .ag-door-hero { min-height: 84px; padding-top: 4px; }
+  .ag-door-hero .ag-eyebrow { display: none; }
+  .ag-door-pair img { width: 40px; height: 40px; }
+  .ag-door-body { gap: 5px; padding-top: 4px; }
   .ag-door-count { display: none; }
-  .ag-door-prize img { width: 28px; height: 28px; }
-  .ag-door ~ .alpha-round-academy { margin: 8px auto; }
+  .ag-door-prize { font-size: 12px; }
+  .ag-door-prize img { width: 24px; height: 24px; }
 }

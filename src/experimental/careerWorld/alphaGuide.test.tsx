@@ -5,6 +5,7 @@ import { MemoryAuthority } from '../liveSettlement/authority';
 import type { RatingV1 } from '../liveSettlement/ratingLedger';
 import { freshRoad, roadDraw, roadEnter, ROAD_SIZES, ROAD_TITLE_AT } from '../longTerm/preCrownRoad';
 import type { DeltaState } from '../w19/deltaEngine';
+import { PairField } from './PairField';
 import { AlphaResultGate, RoadDoor, RoundBack, RoundCard, StallHelp } from './AlphaGuide';
 import { stalled, stallHelps } from './alphaHelp';
 import { RatingProvider } from './ratingView';
@@ -75,6 +76,17 @@ describe('the screens of the TEST', () => {
     expect(door).toContain('data-testid="alpha-door-pair"');
     expect(door).not.toContain('alpha-door-prize');
     expect(renderToStaticMarkup(<RoadProvider value={view(delta, ROAD_TITLE_AT[0]!)}><RoadDoor onOrdinary={() => {}} /></RoadProvider>)).toContain('alpha-door-prize');
+  });
+  it('keeps a sixteen-pair field on one screen and every pair one tap away', () => {
+    const field = (others: number) => renderToStaticMarkup(<PairField title="Who is in" pairs={[{ id: 'c', name: 'Top & Pair', note: 'Club champions', featured: true },
+      ...Array.from({ length: others }, (_, i) => ({ id: String(i), name: `Pair & No${i}`, note: 'Visitors' }))]} />);
+    const eight = field(6), sixteen = field(14);
+    expect(eight).not.toContain('pair-field-more');
+    expect(eight).toContain('No5');
+    expect(sixteen).toContain('<b>+7</b>');
+    const [inline, sheet] = sixteen.split('<dialog');
+    expect(inline).not.toContain('No7<');
+    for (let i = 0; i < 14; i++) expect(sheet).toContain(`No${i}<`);
   });
   it('shows the rating gate on a result instead of any title meter, and nothing while an event runs', async () => {
     const delta = (await career()).delta, gate = (v: RoadView) => renderToStaticMarkup(<RoadProvider value={v}><AlphaResultGate /></RoadProvider>);
