@@ -1,0 +1,66 @@
+name: Opt-in native poster evidence
+on:
+  push:
+    branches: ['qa/native-evidence/fair-v4-poster-37a6e51-20270102']
+permissions:
+  contents: read
+jobs:
+  poster:
+    runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright@sha256:daa1690ea366d2d6b52ea085a59a221a6e954cd9d9c13c89bd7eccb0673e8961
+      options: --ipc=host
+    timeout-minutes: 6
+    env:
+      SOURCE_SHA: 37a6e51bf295d1850164f3322b15114b2e7f9b5e
+      SOURCE_TREE: ac4008b4e7ed274162593f0765cf641523ee7e91
+      HOME: /root
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify isolated QA-only parent and exact game tree
+        run: |
+          test "$(git rev-parse HEAD^)" = "$SOURCE_SHA"
+          printf '%s\n' '.github/workflows/native-evidence.yml' 'scripts/qa/fair-poster-evidence.mjs' | sort > "$RUNNER_TEMP/expected-paths"
+          git diff --name-only "$SOURCE_SHA" HEAD | sort > "$RUNNER_TEMP/actual-paths"
+          diff -u "$RUNNER_TEMP/expected-paths" "$RUNNER_TEMP/actual-paths"
+          git worktree add --detach "$RUNNER_TEMP/padel-candidate" "$SOURCE_SHA"
+          test "$(git -C "$RUNNER_TEMP/padel-candidate" rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(git -C "$RUNNER_TEMP/padel-candidate" rev-parse HEAD^{tree})" = "$SOURCE_TREE"
+          test -z "$(git -C "$RUNNER_TEMP/padel-candidate" status --porcelain)"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - name: Reuse pinned standard CI browser and exact Bun/lockfile
+        run: |
+          test "$(node --version)" = v22.23.5
+          test "$PLAYWRIGHT_BROWSERS_PATH" = /ms-playwright
+          test -d /ms-playwright/chromium-1161
+          test -d /ms-playwright/chromium_headless_shell-1161
+          test -d /ms-playwright/ffmpeg-1011
+          npm install --prefix "$RUNNER_TEMP/padel-bun" --no-save --no-package-lock bun@1.4.5
+          test "$("$RUNNER_TEMP/padel-bun/node_modules/.bin/bun" --version)" = 1.4.5
+          echo "$RUNNER_TEMP/padel-bun/node_modules/.bin" >> "$GITHUB_PATH"
+          npm install --prefix "$RUNNER_TEMP/padel-browser" --no-save --no-package-lock playwright@1.51.1
+      - name: Build exact local-only Alpha and capture bounded real poster states
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/artifacts/native-evidence"
+          export QA_TREE="$(git rev-parse HEAD^{tree})"
+          cd "$RUNNER_TEMP/padel-candidate"
+          bun install --frozen-lockfile
+          bun run build:alpha-art-local
+          export PADEL_BROWSER_ROOT="$RUNNER_TEMP/padel-browser"
+          node --import tsx --import ./scripts/collection-mastery/ignore-assets.mjs --import ./scripts/qa/replay-once.mjs "$GITHUB_WORKSPACE/scripts/qa/fair-poster-evidence.mjs" "$RUNNER_TEMP/padel-candidate" "$GITHUB_WORKSPACE/artifacts/native-evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fair-v4-poster-37a6e51-attempt-${{ github.run_attempt }}
+          path: |
+            artifacts/native-evidence/*.png
+            artifacts/native-evidence/manifest.json
+            artifacts/native-evidence/SHA256SUMS
+          retention-days: 2
+          if-no-files-found: error
