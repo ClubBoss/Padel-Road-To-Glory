@@ -47,7 +47,7 @@ describe('Unified Alpha presentation from existing road and division authority',
   });
   it('shows actual rating progress and preserves locked admission and the ordinary/pre-Crown TEST display',async()=>{
     const save=await fresh(),state=save.delta,need=ROAD_TITLE_AT[0];
-    const render=(rating:number)=>renderToStaticMarkup(<RoadProvider value={view(state,rating)}><RoadTicket/><RoadDoor/></RoadProvider>);
+    const render=(rating:number)=>renderToStaticMarkup(<RoadProvider value={view(state,rating)}><RoadTicket/><RoadDoor onOrdinary={()=>{}}/></RoadProvider>);
     expect(render(need-1)).toContain(`${need-1} / ${need}`);
     expect(render(need-1)).not.toContain('road-enter-title');
     expect(render(need)).toContain('road-enter-title');

@@ -67,3 +67,17 @@ it('keeps exact completed requirements and the owned comparison directly reachab
  expect(html).not.toMatch(/data-testid="lh-ready-gear"[^>]*disabled/);
  expect(renderToStaticMarkup(<ReadyCard compactMatchday title="Title" ready={{...ready,body:4}} wins={{have:2,need:2}} onTrain={open} onGear={open} gearHelp={hint}/>)).not.toContain('data-testid="lh-match-ready"');
 });
+
+
+it('shows actual rating and wins as separate title requirements, including a retained qualification',()=>{
+  const open=()=>undefined, ready={ask:{body:10,gear:6},body:9,weakest:'agility' as const,gear:6,ready:false};
+  for(const compactHome of [false,true]){
+    const html=renderToStaticMarkup(<ReadyCard title="Title of Coastal Masters" ready={ready} wins={{have:2,need:2}} clubRating={{points:6,of:8,open:false}} compactHome={compactHome} onTrain={open} onGear={open}/>);
+    expect(html).toContain('Club rating 6/8'); expect(html).toContain('Wins: 2 of 2, done'); expect(html).toContain('Agility: 9 of 10'); expect(html).toContain('Gear: 6 of 6, done');
+    expect(html).not.toContain('Qualified');
+  }
+  const blocked=renderToStaticMarkup(<ReadyCard title="Title" ready={{...ready,body:10,ready:true}} wins={{have:2,need:2}} clubRating={{points:6,of:8,open:false}} onTrain={open} onGear={open}/>);
+  expect(blocked).not.toContain('data-done'); expect(blocked).toContain('Win sets of this club');
+  const retained=renderToStaticMarkup(<ReadyCard title="Title" ready={{...ready,body:10,ready:true}} wins={{have:2,need:2}} clubRating={{points:6,of:8,open:true}} onTrain={open} onGear={open}/>);
+  expect(retained).toContain('Club rating 6/8 · Qualified'); expect(retained).toContain('data-done="true"');
+});

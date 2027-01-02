@@ -1,6 +1,8 @@
 import type { AcademySession } from '../careerWorld/AlphaAcademy';
 import { ALPHA_RATING_PROFILE } from '../liveSettlement/ratingLedger';
 import { ForfeitButton, useRating } from '../careerWorld/ratingView';
+import { onRoad, useRoad } from '../careerWorld/roadView';
+import { alphaRoad } from '../careerWorld/AlphaGuide';
 import { pairsOf, threePairCard } from '../liveSettlement/threePairRoster';
 import { contractMatchHint, type ContractChallenge } from './careerChallenge';
 import { MatchDisclosure } from './MatchDisclosure';
@@ -11,6 +13,7 @@ import { GROUND_NAME } from '../careerWorld/GroundStrip';
 import type { Ground } from '../livePractice/ground';
 import { CrownBand, ListBand, MatchStakes } from '../careerWorld/CrownCard';
 import type { ListRow } from '../careerWorld/ladder';
+import { listPlanReadout } from '../careerWorld/worldRivalReadout';
 import type { CrownCall } from '../careerWorld/crown';
 import { isGuestId } from '../longTerm/callPair';
 import { practiceRally } from '../careerWorld/practiceRally';
@@ -310,7 +313,7 @@ export function WaveX2Matchday({
 }) {
   const premiumVisual = usePremiumVisualPilot();
   const rivalSheet = useRef<HTMLDialogElement>(null), prepareSheet = useRef<HTMLDialogElement>(null);
-  const rating = useRating();
+  const rating = useRating(), road = useRoad(), ratingRoad = alphaRoad(road) && onRoad(road);
   const discardDialog = useRef<HTMLDialogElement>(null);
   const nextPlay = useRef<HTMLButtonElement>(null);
   const returnAction = useRef<HTMLButtonElement>(null);
@@ -486,6 +489,8 @@ export function WaveX2Matchday({
   const equippedSoftAngle = Boolean(!draft && pairPlan && livePairRpg?.activeAngle &&
     livePairRpg.learnedAngle && angleAccess(livePairRpg));
   const displayPlan = (matchProgram && draft ? draft.selected ?? draft.plan : pairPlan ? draft?.selected : draft?.plan) ?? plan;
+  const listPlanCue = !ru && !invalid && !selectedVeteran && crownLiveChoice
+    ? listPlanReadout(state,listRow,intent,displayPlan,rating?.ledger.profile===ALPHA_RATING_PROFILE) : undefined;
   // Quick settlement still permits ordinary sporting play. The existing
   // Styles Tour predicate decides which selected tactics can advance the tour.
   // Read actual club eligibility and the authoritative record for the intended
@@ -522,6 +527,7 @@ export function WaveX2Matchday({
       const firstCase = firstWinCaseGoal(state, intent);
       compactClubStakes = firstCase
         ? t('First win: gear case', 'Первая победа: кейс')
+        : ratingRoad ? 'Optional club set · counts for rating'
         : !progress.ready
           ? progress.rating ? `${rating ? 'Title progress' : 'Club rating'} ${progress.rating.points}/${progress.rating.of} · Win +${CLUB_RATING.win} · Loss −${CLUB_RATING.loss}`
           : progress.wins + 1 === progress.needed
@@ -530,6 +536,7 @@ export function WaveX2Matchday({
           : t('Optional club set', 'Необязательный сет');
       clubStakes = firstCase
         ? t('Your first win earns a gear case; its contents vary.', 'За первую победу — кейс экипировки; содержимое случайное.')
+        : ratingRoad ? 'Optional · This set counts for rating. The road moves through an Open or the Championship.'
         : !progress.ready
         ? progress.wins + 1 === progress.needed ? t('A win here unlocks the title set.', 'Победа откроет титульный сет.')
           : t('A win here brings you closer to the title set.', 'Победа приблизит вас к титульному сету.')
@@ -1016,9 +1023,9 @@ export function WaveX2Matchday({
         {encounter.speech && <RivalVoice name={rivalName} speech={encounter.speech} anonymous={generatedEncounter} reply={reply} testId="wx-rival-opening" />}
         {encounter.history && <span data-testid="wx-rival-encounter">{encounter.history}</span>}
       </div>}
-      {groundVenue !== undefined ? <MatchStakes ground={groundVenue} call={call ? crownDue : undefined} list={call && listRow?.pair.id === call.id ? listRow : undefined}>{premiumOrdinary ? titlePick : crownDue && !call && !draft && !tour && <button type="button" className="x2-btn is-quiet pv-title-choice" data-testid="cn-stakes-crown" disabled={livePreparationBusy} onClick={() => choose({ kind: 'call' })}><Crown size={13} aria-hidden="true" />Crown set</button>}</MatchStakes> : <>
+      {groundVenue !== undefined ? <MatchStakes ground={groundVenue} call={call ? crownDue : undefined} list={call && listRow?.pair.id === call.id ? listRow : undefined} planReadout={listPlanCue}>{premiumOrdinary ? titlePick : crownDue && !call && !draft && !tour && <button type="button" className="x2-btn is-quiet pv-title-choice" data-testid="cn-stakes-crown" disabled={livePreparationBusy} onClick={() => choose({ kind: 'call' })}><Crown size={13} aria-hidden="true" />Crown set</button>}</MatchStakes> : <>
         {call && crownDue && <CrownBand call={crownDue} />}
-        {call && listRow?.pair.id === call.id && <ListBand row={listRow} />}
+        {call && listRow?.pair.id === call.id && <ListBand row={listRow} planReadout={listPlanCue}/>}
         {ground !== undefined && groundCard?.(rivalName, ground)}</>}
   </>;
   // Career World: the one choice of this screen comes first, what is known about the rivals right under it.
@@ -1040,6 +1047,11 @@ export function WaveX2Matchday({
   const recommendedPlan = scoutRead?.tendency?.style === 'attacking' ? 'patient_defense'
     : scoutRead?.tendency?.style === 'defensive' ? 'net_pressure'
       : scoutRead?.tendency?.style === 'balanced' ? 'balanced' : undefined;
+  // The red ordinary-match warning and the Scout panel read the same existing
+  // recommendation. Keep it beside the selected radio; the player still picks.
+  const visibleSuggestedPlan = noirPlan&&!ru&&!state.roadV1?.field&&!draft&&!invalid&&!disabled&&!pending&&!quickRunning&&
+    !livePreparationBusy&&!selectedVeteran&&!isTitle&&!arenaEvent&&scoutRead&&scoutRead.fit<0&&recommendedPlan!==displayPlan
+    ? recommendedPlan : undefined;
   const howToBeat = recommendedPlan === 'patient_defense' ? 'Lob deep to push them off the net.'
     : recommendedPlan === 'net_pressure' ? 'Move forward early and take the net.'
       : recommendedPlan === 'balanced' ? 'Hold the middle and mix your shots.' : undefined;
@@ -1375,7 +1387,7 @@ export function WaveX2Matchday({
       </button>
     ) : crownLiveChoice ? (
       <button type="button" className={premiumOrdinary ? "x2-cta is-block pv-primary" : "x2-cta is-block"} data-testid="wx-post-crown-live" ref={nextPlay}
-        style={{ minHeight: 44 }} aria-describedby={arenaWinGoal ? "wx-arena-win-progress" : undefined}
+        style={{ minHeight: 44 }} aria-describedby={[arenaWinGoal&&"wx-arena-win-progress",listPlanCue&&"cw-list-plan-consequence"].filter(Boolean).join(" ")||undefined}
         disabled={disabled || pending || invalid} onClick={() => onPlay(selection, undefined, true)}>
         <Play size={15} aria-hidden="true" />
         {pending ? t('Heading to court…', 'Выходим на корт…') : <>
@@ -1487,7 +1499,7 @@ export function WaveX2Matchday({
             {frozenKitCount > 0 && <> · {t(`${frozenKitCount} gear item${frozenKitCount === 1 ? '' : 's'} locked`, `Предметов из коллекции: ${frozenKitCount}`)}</>}
           </p>
           {frozenReceiving ?? <p className="x2-small">{t('Default receiving formation', 'Обычная расстановка на приёме')}</p>}
-        </div> : living ? <LivingPlans records={rivalName ? planRecords?.(rivalName) : undefined} plan={displayPlan} labels={PLAN_LABELS[lang]} onSelect={onSelectPlan} locked={Boolean(draft) || livePreparationBusy} t={t}/> :
+        </div> : living ? <LivingPlans records={rivalName ? planRecords?.(rivalName) : undefined} plan={displayPlan} labels={PLAN_LABELS[lang]} onSelect={onSelectPlan} suggested={visibleSuggestedPlan} locked={Boolean(draft) || livePreparationBusy} t={t}/> :
         <div className="x2-seg" role="radiogroup" aria-label={t('Game plan', 'План на игру')}>
           {DELTA_PLANS.map(p => (
             <button

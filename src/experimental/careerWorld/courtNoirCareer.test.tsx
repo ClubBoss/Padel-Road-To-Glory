@@ -7,7 +7,8 @@ import { freshWorldBlock } from './model';
 import { CrownMasteryCard } from '../livingWorld7/CrownMasteryCard';
 import { CROWN_SERIES_RIVALS } from '../livingWorld7/postCrownSeries';
 import { CareerRoad } from './CareerRoad';
-import { CareerGoal } from './CareerWorld';
+import { GoalBar } from '../livingHome/LivingHome';
+import { CareerGoal, HomeGoals } from './CareerWorld';
 import { StoryBoard } from './StoryBoard';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
 
@@ -102,4 +103,20 @@ it('names both genuine Crown challenge pairs before enrollment without granting 
   expect(html(true,false,false)).toContain('disabled');
   expect(html(true,true,true)).not.toContain('Challenge opponents');
   expect(html(false,false,true)).not.toContain('Challenge opponents');
+});
+
+
+it('omits an empty progress bar for a due Crown encounter, not for a real multi-set goal',()=>{
+ const {state,inc}=makeState({cleared:4,matchSeq:35});
+ const call:HorizonGoal={id:'crown-before-tour',term:'season',route:'match',title:['Crown set: Yago & Nerea',''],choice:{kind:'call'},pair:'Yago & Nerea',have:0,need:1};
+ const variants=(goal:HorizonGoal)=>[
+  renderToStaticMarkup(<GoalBar goal={goal} onOpen={()=>{}}/>),
+  renderToStaticMarkup(<CareerGoal courtNoir state={state} inc={inc} next={goal} onNext={()=>{}} t={t} ru={false}/>),
+  renderToStaticMarkup(<HomeGoals noir career={{goals:[goal]}} state={state} inc={inc} routes={{choose:()=>{}}} t={t} ru={false}/>),
+ ];
+ const [activity,career,home]=variants(call);
+ for(const html of [activity,career,home]){expect(html).toContain('Crown set: Yago &amp; Nerea');expect(html).not.toContain('cw-bar');expect(html).not.toContain('0 of 1');}
+ expect(activity).not.toContain('<u>');
+ const [activityReal,careerReal,homeReal]=variants({...call,id:'crown-world',have:1,need:3});
+ expect(activityReal).toContain('<u>'); expect(careerReal).toContain('cw-bar'); expect(homeReal).toContain('cw-bar');
 });

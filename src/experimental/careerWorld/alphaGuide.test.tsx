@@ -5,7 +5,7 @@ import { MemoryAuthority } from '../liveSettlement/authority';
 import type { RatingV1 } from '../liveSettlement/ratingLedger';
 import { freshRoad, ROAD_TITLE_AT } from '../longTerm/preCrownRoad';
 import type { DeltaState } from '../w19/deltaEngine';
-import { RoadDoor, RoundCard, StallHelp } from './AlphaGuide';
+import { AlphaResultGate, RoadDoor, RoundBack, RoundCard, StallHelp } from './AlphaGuide';
 import { stalled, stallHelps } from './alphaHelp';
 import { RatingProvider } from './ratingView';
 import { RoadProvider, type RoadView } from './roadView';
@@ -46,15 +46,34 @@ describe('the screens of the TEST', () => {
   it('shows the waiting round with a choice of plan, and an entry between events', async () => {
     const delta = (await career()).delta;
     const open: DeltaState = { ...delta, roadV1: { ...delta.roadV1!, entered: 1, active: { kind: 'open', chapter: 0, edition: 1, wins: [] } } };
-    const card = renderToStaticMarkup(<RoadProvider value={view(open, 0)}><RoundCard plan="net_pressure" onPlan={() => {}} onOrdinary={() => {}} /><RoadDoor /></RoadProvider>);
+    const card = renderToStaticMarkup(<RoadProvider value={view(open, 0)}><RoundCard plan="net_pressure" onPlan={() => {}} onOrdinary={() => {}} /><RoadDoor onOrdinary={() => {}} /></RoadProvider>);
     expect(card).toContain('Play the semi-final');
     expect(card).toMatch(/aria-pressed="true"[^>]*data-testid="alpha-plan-net_pressure"/);
     expect(card).toContain('ordinary club set');
     expect(card).not.toContain('alpha-road-door');
-    const between = renderToStaticMarkup(<RoadProvider value={view(delta, 0)}><RoundCard plan="balanced" onPlan={() => {}} /><RoadDoor /></RoadProvider>);
+    const between = renderToStaticMarkup(<RoadProvider value={view(delta, 0)}><RoundCard plan="balanced" onPlan={() => {}} /><RoadDoor onOrdinary={() => {}} /></RoadProvider>);
     expect(between).not.toContain('alpha-round');
     expect(between).toContain('Enter an Open');
-    expect(renderToStaticMarkup(<RoadProvider value={view(delta, ROAD_TITLE_AT[0]!)}><RoadDoor /></RoadProvider>)).toContain('Enter the Championship');
+    expect(renderToStaticMarkup(<RoadProvider value={view(delta, ROAD_TITLE_AT[0]!)}><RoadDoor onOrdinary={() => {}} /></RoadProvider>)).toContain('Enter the Championship');
+  });
+  it('between events leads with one gold entry and keeps the ordinary set a choice, as does the way back', async () => {
+    const delta = (await career()).delta;
+    for (const rating of [0, ROAD_TITLE_AT[0]!]) {
+      const door = renderToStaticMarkup(<RoadProvider value={view(delta, rating)}><RoadDoor onOrdinary={() => {}} /></RoadProvider>);
+      expect(door.match(/x2-cta/g)).toHaveLength(1);
+      expect(door).toMatch(/x2-cta is-block"[^>]*data-testid="alpha-door-enter"/);
+      expect(door).toContain('ordinary club set');
+      expect(renderToStaticMarkup(<RoadProvider value={view(delta, rating)}><RoundBack onBack={() => {}} /></RoadProvider>)).toContain('Back to the road');
+    }
+  });
+  it('shows the rating gate on a result instead of any title meter, and nothing while an event runs', async () => {
+    const delta = (await career()).delta, gate = (v: RoadView) => renderToStaticMarkup(<RoadProvider value={v}><AlphaResultGate /></RoadProvider>);
+    expect(gate(view(delta, 8))).toContain(`8 / ${ROAD_TITLE_AT[0]}`);
+    expect(gate(view(delta, 8))).not.toContain('unlocked');
+    expect(gate(view(delta, ROAD_TITLE_AT[0]!))).toContain('Championship unlocked');
+    const running: DeltaState = { ...delta, roadV1: { ...delta.roadV1!, entered: 1, active: { kind: 'open', chapter: 0, edition: 1, wins: [] } } };
+    expect(gate(view(running, 8))).toBe('');
+    expect(gate(view({ ...delta, roadV1: freshRoad() }, 8))).toBe('');
   });
   it('leaves the Championship final to the title set that Match already shows', async () => {
     const delta = (await career()).delta;
@@ -67,6 +86,6 @@ describe('the screens of the TEST', () => {
     expect(help(view(save.delta, 0), 'lllllwwwww')).toBe('');
     const other = view({ ...save.delta, roadV1: freshRoad() }, 0);
     expect(help(other, 'llllllllll')).toBe('');
-    expect(renderToStaticMarkup(<RoadProvider value={other}><RoadDoor /></RoadProvider>)).toBe('');
+    expect(renderToStaticMarkup(<RoadProvider value={other}><RoadDoor onOrdinary={() => {}} /></RoadProvider>)).toBe('');
   });
 });

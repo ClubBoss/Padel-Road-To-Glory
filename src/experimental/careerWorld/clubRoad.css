@@ -185,3 +185,11 @@
     font-size: 20px; line-height: 1.15; margin: 0; white-space: nowrap;
   }
 }
+
+/* A labelled club meter reserves its own width rather than covering the objective. */
+.x2.x2.x2.x2.x2.x2.x2.x2[data-court-noir][data-career-world] #court-noir-home .pv-home-rival + .pv-home-objective:has(> .cr-pips[data-rating-label]) {
+  display: flex; align-items: center; gap: 7px; padding-inline-start: 0;
+}
+#court-noir-home .pv-home-objective > .cr-pips[data-rating-label] {
+  position: static; order: -1; translate: none; max-width: none; flex: none;
+}

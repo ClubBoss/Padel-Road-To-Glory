@@ -215,7 +215,7 @@ describe('what the player sees', () => {
   const text = (html: string) => html.replace(/<[^>]+>/g, '');
   it('lists the tasks with their progress, the week, and offers a change only where it is allowed', () => {
     const html = markup(<DailyList board={board([row('points', 40, { have: 12 }), row('comeback', 1)], { done: { points: 6 }, week: { no: weekOf(DAY), done: 5, k: 'strokes', n: 400, have: 120 } })} canSwap={k => k === 'points'} onSwap={() => {}} />);
-    for (const words of ['Win 40 pointsII12/40', 'Take a game from 0:2 downNot yet', 'Hit 400 shotsWeek task120/400']) expect(text(html)).toContain(words);
+    for (const words of ['Win 40 pointsRank II12/40', 'Take a game from 0:2 downNot yet', 'Hit 400 shotsWeek task120/400']) expect(text(html)).toContain(words);
     expect(html).toContain('5 tasks done this week');
     expect(html.match(/data-testid="cw-task-swap"/g)).toHaveLength(1);
   });

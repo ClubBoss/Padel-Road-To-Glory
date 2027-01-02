@@ -89,7 +89,7 @@ export function DailyList({ board, canSwap, onSwap, nextTime, action, streak, bo
     </div>}
     {rows.length ? <ul>{shownRows.map(({ row }) => { const times = board.done[row.k] ?? 0, rank = rankOfTask(times), focus = action?.kind === row.k ? action : undefined; return <li key={row.k} data-testid="cw-task" data-kind={row.k} data-featured={featured===row.k || undefined} data-recommended={Boolean(focus) || undefined}>
       <BoardArt name={TASK_ART[row.k]} className="cw-task-art" />
-      <span className="cw-task-name">{dailyName(row)}{rank > 0 && <small title={`Done ${times} times`}>{RANK[rank]}</small>}</span>
+      <span className="cw-task-name">{dailyName(row)}{rank > 0 && <small title={`Done ${times} times`}>Rank {RANK[rank]}</small>}</span>
       <Progress row={row} />
       {focus && <button type="button" className="x2-btn cw-task-action" data-testid="cw-task-action" data-kind={focus.kind} aria-label={`${focus.label}: ${focus.detail}`} onClick={event => focus.open(event.detail === 0)}>
         <span><strong>{focus.label}</strong></span><ChevronRight size={18} aria-hidden="true" />

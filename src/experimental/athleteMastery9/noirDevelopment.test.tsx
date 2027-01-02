@@ -16,6 +16,7 @@ import { AthleteSpecializationCard } from './AthleteSpecializationCard';
 import { SavedAthleteCadence } from '../waveX2/AthletePlayingProfile';
 import { pointAllocationPreview } from '../waveX2/PointAllocationReview';
 import { DevelopmentJourney } from '../waveX2/JourneyGoalsCard';
+import { BodyLevels } from '../livingHome/body';
 
 const ordinary:RpgState={...freshRpg(),techniqueProfileV1:TECHNIQUE_PROFILE_V1,xp:80,sets:4,earnedSets:['ordinary-1','ordinary-2','ordinary-3','ordinary-4'],techniqueOrdinaryMatch:'ordinary-1',ranks:{power:0,agility:2,control:0,endurance:0}};
 function tree(rpg=ordinary,full=true){
@@ -302,4 +303,29 @@ it('does not tell players to equip an unlearned technique; distinguishes learnin
  expect(before).toContain('Ready to learn');
  const after=tree(learnTechniqueV1(ordinary,'net_rush'));
  expect(after).toContain('Equip a learned technique');
+});
+
+
+it('makes the Arena-locked technique a truthful neutral locked action instead of a primary Learn button',()=>{
+  vi.stubGlobal('window',{location:careerWorldUrl()});
+  const render=(locked:boolean)=>renderToStaticMarkup(<CollectionMasteryProvider value={{variant:2,record:earnedRecord('fixture',undefined)}}><InteractiveTalentTree rpg={ordinary} ru={false} locked={locked} lockedUntil={locked?'After the Arena tour':undefined} act={()=>{}}/></CollectionMasteryProvider>);
+  const locked=render(true).match(/<button[^>]*data-testid="ordinary-technique-net_rush-action"[^>]*>.*?<\/button>/s)?.[0] ?? '';
+  expect(locked).toContain('is-locked');
+  expect(locked).not.toContain('is-primary');
+  expect(locked).not.toContain('pv-primary');
+  expect(locked).toContain('disabled=""');
+  expect(locked).toContain('aria-label="Net Rush: After the Arena tour"');
+  expect(locked).toContain('lucide-lock');
+  const open=render(false).match(/<button[^>]*data-testid="ordinary-technique-net_rush-action"[^>]*>.*?<\/button>/s)?.[0] ?? '';
+  expect(open).toContain('is-primary');
+  expect(open).not.toContain('is-locked');
+  expect(open).toContain('Learn for free');
+});
+
+it('separates the held technique requirement from its Train navigation label',()=>{
+  vi.stubGlobal('window',{location:careerWorldUrl()});
+  const poised={...ordinary,ranks:{...ordinary.ranks,agility:3}};
+  const html=renderToStaticMarkup(<CollectionMasteryProvider value={{variant:2,record:earnedRecord('fixture',undefined)}}><BodyLevels.Provider value={{level:()=>9,train:()=>{}}}><InteractiveTalentTree rpg={poised} ru={false} locked={false} act={()=>{}}/></BodyLevels.Provider></CollectionMasteryProvider>);
+  expect(html).toContain('class="am9-held-training" aria-label="Train Agility · 9 of 15"');
+  expect(html).toContain('9</b> of 15</span> <em>Train</em>');
 });

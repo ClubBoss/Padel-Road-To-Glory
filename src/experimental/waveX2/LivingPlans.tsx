@@ -15,7 +15,7 @@ export const PLAN_LABELS: Record<'en' | 'ru', Record<MatchPlan, string>> = caree
   ru: { balanced: 'Баланс', net_pressure: 'У сетки', patient_defense: 'Защита' },
 };
 
-export function LivingPlans({ plan, labels, onSelect, locked, t, label, describedBy = 'living-plan-hint', testIdPrefix = 'wx-plan', records }: {
+export function LivingPlans({ plan, labels, onSelect, locked, t, label, describedBy = 'living-plan-hint', testIdPrefix = 'wx-plan', records, suggested }: {
   plan: MatchPlan;
   labels: Record<MatchPlan, string>;
   onSelect: (plan: MatchPlan) => void;
@@ -24,6 +24,8 @@ export function LivingPlans({ plan, labels, onSelect, locked, t, label, describe
   label?: string;
   describedBy?: string;
   testIdPrefix?: string;
+  /** Existing Scout suggestion, visual only; never changes the chosen radio. */
+  suggested?: MatchPlan;
   /** Career World: own sets won and lost on each plan against this pair. */
   records?: readonly { plan: MatchPlan; won: number; lost: number }[];
 }) {
@@ -42,9 +44,9 @@ export function LivingPlans({ plan, labels, onSelect, locked, t, label, describe
         const Icon = icons[choice], own = records?.find(r => r.plan === choice), all = own ? own.won + own.lost : 0;
         return (
           <button key={choice} type="button" role="radio" aria-checked={plan === choice} tabIndex={plan === choice ? 0 : -1}
-            data-testid={`${testIdPrefix}-${choice}`} disabled={locked} onKeyDown={event => handleKey(event, index)} onClick={() => onSelect(choice)}>
+            data-testid={`${testIdPrefix}-${choice}`} data-suggested={!locked&&suggested===choice||undefined} disabled={locked} onKeyDown={event => handleKey(event, index)} onClick={() => onSelect(choice)}>
             {careerWorldPage() ? <PlanCourt plan={choice} /> : <Icon size={15} aria-hidden="true"/>}
-            <span>{labels[choice]}</span>
+            <span>{labels[choice]}{!locked&&suggested===choice&&<small className="cw-plan-suggested" data-testid="cw-plan-suggested">{t('Suggested','Рекомендуется')}</small>}</span>
             {own && all > 0 && <span className="cw-plan-own" role="img" aria-label={t(`Against this pair: ${own.won} won, ${own.lost} lost`, `Against this pair: ${own.won} won, ${own.lost} lost`)}>
               <i><em style={{ width: `${own.won / all * 100}%` }} /></i><b className="x2-num">{own.won}–{own.lost}</b></span>}
           </button>

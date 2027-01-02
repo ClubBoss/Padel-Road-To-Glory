@@ -90,6 +90,8 @@ describe('a point and a level say only what the court shows', () => {
     const { state, rpg } = early;
     expect(state.livingV1!.endurance.level).toBeLessThan(12);
     expect(nextLevelCourt(state, rpg, 'endurance', 5)).toMatch(/^Lv 12 on court: Tiring /);
+    expect(nextLevelCourt(state, rpg, 'endurance', 18)).toBe('No extra match stamina at this step. Endurance still helps qualify for titles.');
+    expect(nextLevelCourt(state, rpg, 'endurance', 30)).toBe('Endurance at maximum');
     const flat = renderToStaticMarkup(<TrainingReward state={state} line="Skipping rope, 30 min"
       note={{ drill: 'rope', ms: 1, from: [5], to: [8], end: 'stopped' }} court={{ rpg }} />);
     expect(flat).toContain('Endurance 5 → 8');

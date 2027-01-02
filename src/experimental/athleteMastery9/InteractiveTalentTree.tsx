@@ -292,18 +292,19 @@ export function InteractiveTalentTree({
         </button>)}
       </div>;
     }
+    const lockedLabel = locked ? lockedUntil ?? t('After current activity', 'После текущего занятия') : undefined;
     return action && <button
-      className={`t3-link-btn am9-node-action${info.status === 'equipped' ? ' is-unequip' : ' is-primary'}${visualPilot && isSpotlight && info.status !== 'equipped' ? ' pv-primary' : ''}`}
+      className={`t3-link-btn am9-node-action${locked ? ' is-locked' : (info.status === 'equipped' ? ' is-unequip' : ' is-primary') + (visualPilot && isSpotlight && info.status !== 'equipped' ? ' pv-primary' : '')}`}
       type="button"
       disabled={locked}
-      aria-label={info.copy.name + ': ' + info.actionLabel}
+      aria-label={info.copy.name + ': ' + (lockedLabel ?? info.actionLabel)}
       data-testid={'ordinary-technique-' + info.id + '-action'}
       onClick={() => {
         if (locked) return;
         if (visualPilot) setSelectedId(info.id);
         act(action);
       }}
-    >{locked && lockedUntil ? lockedUntil : info.actionLabel}</button>;
+    >{lockedLabel && <Lock size={16} aria-hidden="true" />}{lockedLabel ?? info.actionLabel}</button>;
   }
 
   const renderNodeCard = (info: ReturnType<typeof evaluateTechnique>, isSpotlight: boolean) => {
@@ -370,7 +371,7 @@ export function InteractiveTalentTree({
             <p>Learned for good. {pointAt === undefined ? 'Every point is already placed.' : <>Your next point puts it on court: about <b className="x2-num">{setsToPoint}</b> {setsToPoint === 1 ? 'set' : 'sets'}.</>}</p>
             {pointAt !== undefined && <progress aria-label="XP to the next point" value={rpg.xp} max={pointAt} />}</div>}
           {info.held && <div className="lh-held" data-testid="living-held"><strong>Level {info.held.tier} waits for the body</strong>
-            {info.held.needs.map(n => <button key={n.axis} type="button" disabled={!body?.train} onClick={() => body?.train?.(n.axis)}><AxisIcon axis={n.axis} size={16} /><span>{AXIS_WORD[n.axis]} <b className="x2-num">{n.have}</b> of {n.need}</span><em>Train</em></button>)}</div>}
+            {info.held.needs.map(n => <button key={n.axis} type="button" className="am9-held-training" aria-label={`Train ${AXIS_WORD[n.axis]} · ${n.have} of ${n.need}`} disabled={!body?.train} onClick={() => body?.train?.(n.axis)}><AxisIcon axis={n.axis} size={16} /><span>{AXIS_WORD[n.axis]} <b className="x2-num">{n.have}</b> of {n.need}</span>{' '}<em>Train</em></button>)}</div>}
           {noirDeck && info.status === 'ready-to-learn' && <small className="cn-technique-learning">Learn once for free. Equip for 1 refundable SP.</small>}
           {noirDeck && info.status === 'ready-to-equip' && <small className="cn-technique-learning">Learned for good. Remove from court to get your point back.</small>}
           {renderAction(info, true)}

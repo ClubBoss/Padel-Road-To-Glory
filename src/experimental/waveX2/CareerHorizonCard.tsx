@@ -1,5 +1,6 @@
 import { ArrowUpRight, Award, ChevronDown, Flag, Mountain } from 'lucide-react';
 import type { HorizonGoal, HorizonRoute } from './careerHorizonPlan';
+import { hasGoalProgress } from './goalProgress';
 import type { MatchChoice, T } from './waveX2Model';
 
 export type HorizonRoutes = Partial<Record<HorizonRoute, (keyboard: boolean) => void>> & {
@@ -65,7 +66,7 @@ export function CareerHorizonCard({ goals, routes, t, ru, disabled = false }: {
               onClick={event => run(event.detail === 0)}>
               <ArrowUpRight size={16} aria-hidden="true" />
             </button> : <span style={{ gridRow: 'span 3' }} />}
-            <progress value={pct} max={100} aria-hidden="true" style={{ width: '100%', height: 4 }} />
+            {hasGoalProgress(goal) && <progress value={pct} max={100} aria-hidden="true" style={{ width: '100%', height: 4 }} />}
             {goal.brings ? <small className="x2-small">{l(goal.brings)}</small> : <span />}
           </li>;
         })}

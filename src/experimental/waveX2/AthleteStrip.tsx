@@ -8,7 +8,7 @@ const ICON = { power: Zap, agility: Footprints, control: Target, endurance: Moun
 /** The face of the Attributes button: trained level (the number exercises and titles use), ★ rank beside it
  * ("+1★" where the rank adds to the level on court; Living Endurance reads its ★ alone),
  * and the court number both of them and the kit make. */
-export function AthleteStrip({ readout, free }: { readout: Readonly<Record<Axis, AttributeReadout>>; free: number }) {
+export function AthleteStrip({ readout, free, skillWeb }: { readout: Readonly<Record<Axis, AttributeReadout>>; free: number; skillWeb?: boolean }) {
   return <>{AXIS_ORDER.map(axis => {
     const Icon = ICON[axis], a = readout[axis];
     return <span key={axis} data-axis={axis} data-testid={`strip-${axis}`}>
@@ -16,5 +16,5 @@ export function AthleteStrip({ readout, free }: { readout: Readonly<Record<Axis,
       <b className="x2-num"><Icon size={14} aria-hidden="true" />{a.level}{a.rank > 0 && <i>{axis === 'endurance' ? '' : '+'}{a.rank}★</i>}</b>
       <em className="x2-num">{a.court}{axis === 'endurance' && ' tiring'}</em>
     </span>;
-  })}{free > 0 && <strong>+{free} {free === 1 ? 'point' : 'points'}</strong>}</>;
+  })}{free > 0 && <strong>+{free} {free === 1 ? 'point' : 'points'}{skillWeb && ' · Skill Web'}</strong>}</>;
 }

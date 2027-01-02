@@ -30,6 +30,7 @@ import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { DeltaState } from '../w19/deltaEngine';
 import { followGoal, type HorizonRoutes } from '../waveX2/CareerHorizonCard';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
+import { hasGoalProgress } from '../waveX2/goalProgress';
 import { homeEvolution } from '../waveX2/HomeEvolution';
 import { mobileRoomThumbnail } from '../waveX2/mobileRoomThumbnail';
 import { venueName } from '../waveX2/waveX2Model';
@@ -211,7 +212,7 @@ export function HomeGoals({ noir = false, career, state, inc, routes, disabled =
     const kind=g.mine&&career.mine?.id?career.mine.id:axis?`skill-${axis}`:g.route==='gear'?'collection':undefined;
     return <button type="button" className={big ? 'cw-goal-big' : 'cw-goal-tile'} data-testid={`career-horizon-go-${g.id}`} disabled={!may(g)} onClick={e => followGoal(g, routes, e.detail === 0)}>
       <span className="cw-goal-art" data-ambition-kind={noir&&(kind?.startsWith('skill-')||kind==='collection')?kind:undefined}><GoalArt goal={g} career={career} state={state} inc={inc} ru={ru} />{countOf(g, ru) && <em className="x2-num">{countOf(g, ru)}</em>}</span>
-      <span className="cw-goal-text">{big && (g.mine ? <small className="cw-mine"><Star size={13} fill="currentColor" aria-hidden="true" />{t('My goal', 'Моя цель')}</small> : noir && <small className="cn-home-goal-kicker">Next goal</small>)}<strong>{shortTitle(g, ru)}</strong>{big && <Chips text={g.brings} ru={ru} named={noir} />}<span className="cw-bar" style={part(amount(g))} aria-hidden="true"><i /></span></span>
+      <span className="cw-goal-text">{big && (g.mine ? <small className="cw-mine"><Star size={13} fill="currentColor" aria-hidden="true" />{t('My goal', 'Моя цель')}</small> : noir && <small className="cn-home-goal-kicker">Next goal</small>)}<strong>{shortTitle(g, ru)}</strong>{big && <Chips text={g.brings} ru={ru} named={noir} />}{hasGoalProgress(g) && <span className="cw-bar" style={part(amount(g))} aria-hidden="true"><i /></span>}</span>
       {!big && noir && !ru && <small className="cn-home-other-route">{may(g)?goalActionLabel(g):"View only"}{may(g)&&<ArrowRight size={14} aria-hidden="true" />}</small>}
       {big && (noir ? <span className="cn-home-goal-route">{may(g)?goalActionLabel(g):'View only'}{may(g)&&<ArrowRight size={18} aria-hidden="true"/>}</span> : <Play size={20} fill="currentColor" aria-hidden="true" />)}</button>;
   };
@@ -285,7 +286,7 @@ export function AmbitionPicker({ notebook=false, next, career, state, inc, act, 
     const groups=new Set<string>(), quick=other.filter(a=>{const group=a.id.startsWith('skill-')?'skill':a.id;if(groups.has(group))return false;groups.add(group);return true;}).slice(0,3);
     const remaining=other.filter(a=>!quick.includes(a));
     const art=(a:Ambition)=><i data-ambition-kind={a.id.startsWith('skill-')||a.id==='collection'?a.id:undefined}><AmbitionArt id={a.id} goal={a.goal!} state={state} inc={inc} ru={ru}/></i>;
-    const progress=(g:HorizonGoal)=>g.have<g.need?<span className="cw-bar" style={part(amount(g))} aria-hidden="true"><i /></span>:null;
+    const progress=(g:HorizonGoal)=>hasGoalProgress(g)&&g.have<g.need?<span className="cw-bar" style={part(amount(g))} aria-hidden="true"><i /></span>:null;
     const row=(a:Ambition)=> <li key={a.id}><button type="button" data-testid={`cw-ambition-${a.id}`} disabled={unavailable} aria-pressed={mine===a.id} onClick={()=>void commit(a.id)}>{art(a)}<span><strong>{a.name[0]}</strong><small>{a.goal!.title[0]}</small></span>{mine===a.id?<Check size={19} aria-hidden="true"/>:<ChevronDown size={15} style={{transform:'rotate(-90deg)'}} aria-hidden="true"/>}</button></li>;
     return <div className="cn-goal-list" data-testid="cn-ambitions">
       {focus?<section className="cn-goal-focus" data-testid="cn-goal-focus" data-spotlight={selected?'chosen':'suggested'}>
@@ -366,7 +367,7 @@ export function CareerGoal({ side, onSide, draw, showRoad = true, worldJourney, 
     {next && !drawn && <div className="cw-goal-now">
       {rival && !next.mine ? <X3PairArt name={rival} eager /> : <span className="cw-goal-art">{inc ? <GoalArt goal={next} career={career} state={state} inc={inc} ru={ru} /> : <TitleArt id={goalTitle(next, state)} />}{countOf(next, ru) && <em className="x2-num">{countOf(next, ru)}</em>}</span>}
       <div>{next.mine && <small className="cw-mine"><Star size={13} fill="currentColor" aria-hidden="true" />{t('My goal', 'Моя цель')}</small>}<strong>{shortTitle(next, ru)}</strong><Chips text={next.brings} ru={ru} />
-        <span className="cw-bar" style={part((next.have - from) / Math.max(1, next.need - from))} aria-hidden="true"><i /></span></div>
+        {hasGoalProgress(next) && <span className="cw-bar" style={part((next.have - from) / Math.max(1, next.need - from))} aria-hidden="true"><i /></span>}</div>
     </div>}
     {/* A ranked event cannot be entered during an Arena tour; the tour's own button stands above. */}
     {next && !drawn && !state.draft && !(next.route === 'cup' && state.tour?.active) && <button type="button" className="x2-cta is-block lc-play" data-testid="cw-goal-go" disabled={!onNext} onClick={e => onNext?.(e.detail === 0)}><Play size={18} aria-hidden="true" />{courtNoir && !ru ? goalActionLabel(next) : !ru&&next.id.startsWith('resume-')?'Continue event':t('Go', 'Вперёд')}</button>}
