@@ -1,7 +1,7 @@
 /** Unified Alpha TEST only (docs/unified-alpha-journey.md). Nothing here renders in any other career. English only for now. */
 import { useRef, type ReactNode } from 'react';
 import { ChevronLeft, Play } from 'lucide-react';
-import { AlphaRatingGate, titlePrize } from './AlphaJourneyProgress';
+import { AlphaClubTrail, AlphaRatingGate, titlePrize } from './AlphaJourneyProgress';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { RpgState } from '../../lib/legacies/progression';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -51,6 +51,7 @@ export function RoundCard({ plan, onPlan, onOrdinary, practice, compact }: { pla
         {onOrdinary && <button type="button" className="x2-btn is-quiet" data-testid="alpha-round-ordinary" onClick={onOrdinary}>Club match instead</button>}
         {practice}
       </div>}
+      <AlphaClubTrail career={view.career}/>
     </EventPoster>
   </section>;
 }
