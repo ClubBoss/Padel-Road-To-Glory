@@ -92,3 +92,21 @@ it('describes exact natural rarity odds without promising a model, including the
  expect(rarityDiscoveryText('common',pity.common)).toEqual({label:'0% Common chance',note:'Not available in the next case: the Legendary+ guarantee is active.'});
  expect(rarityDiscoveryText('legendary',pity.legendary).label).toBe('99.95% Legendary chance');
 });
+
+
+it('shows rental as presentation only in the admitted Court Noir scope; old kit ownership is unchanged',()=>{
+ const render=(rentalPresentation:boolean)=>renderToStaticMarkup(<RarityKitRoom archive={archive} visibleCases={[owned]} disabled={false} canBuy onBuyCase={()=>undefined} onEquip={()=>undefined} rentalPresentation={rentalPresentation}/>);
+ const ordinary=render(false),alpha=render(true);
+ expect(ordinary).not.toContain('data-rental');
+ expect(ordinary.match(/Not equipped/g)).toHaveLength(5);
+ expect(alpha).toContain('data-rental-presentation="true"');
+ expect(alpha.match(/data-rental="true"/g)).toHaveLength(4);
+ const headwear=alpha.match(/<button[^>]*data-testid="rk-slot-wristband"[^>]*>.*?<\/button>/)?.[0];
+ expect(headwear).toContain('Not equipped');
+ expect(headwear).not.toContain('data-rental');
+ expect(headwear).not.toContain('<img');
+ expect(headwear).not.toContain('data-owned');
+ expect(alpha.match(/data-owned="true"/g)).toHaveLength(1);
+ expect(alpha).toContain('data-testid="rk-item-r:racket:common:drive" data-owned="true"');
+ expect(alpha).not.toMatch(/data-rental="true"[^>]+data-owned/);
+});
