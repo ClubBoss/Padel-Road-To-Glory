@@ -18,7 +18,7 @@ import { titleName } from './view';
 import { BAKERY, chapterPlace, faceArt, GIRL_FACE, STORY_FACE } from './careerArt';
 import { openSheet, Sheet } from './Sheet';
 import { alphaTest } from './alphaTest';
-import type { AlphaInterlude } from './alphaStoryContent';
+import type { AlphaInterlude, AlphaMainQuest } from './alphaStoryContent';
 import type { Beat } from './storyBeats';
 import { venueName } from '../waveX2/waveX2Model';
 import { DuckRacket, LostPair, RaffleTicket, type Peel } from './Keepsake';
@@ -121,7 +121,7 @@ export function StoryScene({ inc, scene, interlude, replacement, onClose, ru, co
 
 export const KIND: Readonly<Record<QuestKind, LucideIcon>> = { match: Swords, title: Trophy, gear: Shirt, train: Dumbbell, points: Star, lesson: GraduationCap, partner: Users, home: House, club: Building2, medal: Medal, cup: Trophy, tour: Medal, defence: Shield, rival: Swords, clips: Video };
 /** Home: the chapter being lived, its steps as marks on a road, and the one to do now. */
-export function QuestCard({ inc, chapter, storyChapter, unread, person, onScene, onGo, disabled = false, ru }: { inc: IncState; chapter: Chapter; storyChapter?: number; unread: boolean; /** A person whose new scene is waiting. */ person?: SceneId; onScene: (scene: SceneId) => void; onGo?: (goal: HorizonGoal, keyboard: boolean) => void; disabled?: boolean; ru: boolean }) {
+export function QuestCard({ inc, chapter, storyChapter, mainQuest, unread, person, onScene, onGo, disabled = false, ru }: { inc: IncState; chapter: Chapter; storyChapter?: number; mainQuest?: AlphaMainQuest; unread: boolean; /** A person whose new scene is waiting. */ person?: SceneId; onScene: (scene: SceneId) => void; onGo?: (goal: HorizonGoal, keyboard: boolean) => void; disabled?: boolean; ru: boolean }) {
   const sheet = useRef<HTMLDialogElement>(null), [picked, pick] = useState<string>(), l = (p: readonly [string, string]) => p[ru ? 1 : 0];
   const alpha=storyChapter!==undefined, scene=storyChapter??chapter.id;
   const shown = chapter.quests.find(q => q.id === picked) ?? chapter.now, face = FACE[chapterFace(scene,alpha)](), who = person === undefined ? undefined : personScene(person)?.[0];
@@ -129,8 +129,9 @@ export function QuestCard({ inc, chapter, storyChapter, unread, person, onScene,
     <button type="button" className="cw-story-head" data-testid="cw-story-open" data-unread={unread || undefined} style={stage(chapterClub(scene,alpha), inc.career?.projects ?? 0)} onClick={() => onScene(scene)}>
       <img src={face} alt="" width={64} height={64} decoding="async" /><span><small>{ru ? `Глава ${scene + 1} из ${CHAPTER_COUNT}` : `Chapter ${scene + 1} of ${CHAPTER_COUNT}`}</small><strong>{l(chapterTitle(scene,alpha))}</strong></span>
       <i aria-hidden="true"><Play size={18} fill="currentColor" /></i><span className="cw-sr">{ru ? 'Смотреть сцену' : 'Watch the scene'}</span></button>
+    {mainQuest && <p className="cw-main-quest-note" data-testid="alpha-main-quest-detail"><strong>{mainQuest.next}</strong>{mainQuest.detail ? <small>{mainQuest.detail}</small> : null}<small>Optional career activities below</small></p>}
     <ol className="cw-steps" aria-label={ru ? 'Шаги главы' : alpha?'Optional career activities':'Chapter steps'}>{chapter.quests.map(q => { const Icon = KIND[q.kind]; return <li key={q.id} data-done={q.done || undefined}>
-      <button type="button" data-testid={`cw-quest-${q.id}`} data-now={q === shown || undefined} data-main={q.main} aria-pressed={q === shown} aria-label={`${l(q.name)}. ${q.done ? (ru ? 'Готово' : 'Done') : `${q.have}/${q.need}`}`} style={part(q.have / q.need)} onClick={() => pick(q.id)}>
+      <button type="button" data-testid={`cw-quest-${q.id}`} data-now={q === shown || undefined} data-main={!alpha&&q.main||undefined} aria-pressed={q === shown} aria-label={`${l(q.name)}. ${q.done ? (ru ? 'Готово' : 'Done') : `${q.have}/${q.need}`}`} style={part(q.have / q.need)} onClick={() => pick(q.id)}>
         <Icon size={22} aria-hidden="true" />{q.done && <b aria-hidden="true"><Check size={12} strokeWidth={4} /></b>}</button></li>; })}</ol>
     {shown && (shown.done ? <p className="cw-step-done" data-testid="cw-quest-done"><Check size={18} strokeWidth={3} aria-hidden="true" />{l(shown.name)}</p>
       : <button type="button" className="cw-step-go" data-testid="cw-quest-go" disabled={disabled || !onGo} onClick={e => onGo?.(shown.goal, e.detail === 0)}><img src={FACE[shown.who]()} alt={l(NAMES[shown.who])} width={36} height={36} decoding="async" /><strong>{l(shown.name)}</strong>{shown.need > 1 && <span className="x2-num">{shown.have}/{shown.need}</span>}<ChevronRight size={20} aria-hidden="true" /></button>)}
@@ -140,25 +141,30 @@ export function QuestCard({ inc, chapter, storyChapter, unread, person, onScene,
   // The match button right above already names the next set, so the row keeps to the story.
   const said = alpha || next && (next.kind === 'title' || next.id === 'first-set' || next.id.startsWith('medal-'));
   return <>
-    <button type="button" className="cw-story-row" data-testid="cw-story-row" aria-haspopup="dialog" data-mark={news || undefined} onClick={() => openSheet(sheet.current)}>
-      <img src={news && who ? FACE[who]() : face} alt="" width={44} height={44} decoding="async" /><span><small>{said ? (ru ? `Глава ${scene + 1}` : `Chapter ${scene + 1}`) : l(chapterTitle(scene,alpha))}</small><strong>{l(said ? chapterTitle(scene,alpha) : (next ?? shown)?.name ?? chapterTitle(scene,alpha))}</strong></span>
+    <button type="button" className="cw-story-row" data-testid="cw-story-row" aria-haspopup="dialog" data-alpha-main-quest={Boolean(mainQuest)||undefined} aria-label={mainQuest?`Main Quest: ${mainQuest.count} of 12 chapters unlocked. ${mainQuest.count===CHAPTER_COUNT?'':'Next: '}${mainQuest.next}`:undefined} data-mark={news || undefined} onClick={() => openSheet(sheet.current)}>
+      <img src={news && who ? FACE[who]() : face} alt="" width={44} height={44} decoding="async" /><span><small>{mainQuest?`Main Quest${mainQuest.count===CHAPTER_COUNT?' complete':''} · ${mainQuest.count}/12`:said ? (ru ? `Глава ${scene + 1}` : `Chapter ${scene + 1}`) : l(chapterTitle(scene,alpha))}</small><strong>{mainQuest?.next??l(said ? chapterTitle(scene,alpha) : (next ?? shown)?.name ?? chapterTitle(scene,alpha))}</strong></span>
       {news && <span className="cw-sr">{ru ? 'Новая сцена' : 'New scene'}</span>}<ChevronRight size={20} aria-hidden="true" /></button>
     <Sheet ref={sheet} id="cw-story-sheet" title={ru ? `Глава ${scene + 1}` : `Chapter ${scene + 1}`}>{card}</Sheet>
   </>;
 }
 
 /** Result: a page that this set has turned comes first; otherwise the same road, with the steps it has finished already ticked. */
-export function ResultSteps({ chapter, scene, onScene, onGo, busy, ru, alphaStory=false }: { alphaStory?: boolean; chapter: Chapter | undefined; scene?: SceneId; onScene?: (scene: SceneId) => void; onGo?: (goal: HorizonGoal, keyboard: boolean) => void; busy?: boolean; ru: boolean }) {
+export function ResultSteps({ chapter, scene, moment, onMoment, onScene, onGo, busy, ru, alphaStory=false }: { moment?: AlphaInterlude; onMoment?: (moment:AlphaInterlude)=>void; alphaStory?: boolean; chapter: Chapter | undefined; scene?: SceneId; onScene?: (scene: SceneId) => void; onGo?: (goal: HorizonGoal, keyboard: boolean) => void; busy?: boolean; ru: boolean }) {
   if (scene !== undefined && onScene) {
     const person = personScene(scene), who = person?.[0] ?? chapterFace(scene as number,alphaStory), name = person ? NAMES[person[0]] : chapterTitle(scene as number,alphaStory);
     return <button type="button" className="cw-new-page" data-testid="cw-result-scene" data-scene={scene} disabled={busy} onClick={() => onScene(scene)}><img src={FACE[who]()} alt="" width={56} height={56} decoding="async" />
-      <span><small>{person ? (ru ? 'Новая сцена' : 'New scene') : ru ? 'Новая глава' : alphaStory?'Continue story':'New chapter'}</small><strong>{name[ru ? 1 : 0]}</strong></span><i><Play size={18} fill="currentColor" aria-hidden="true" /></i></button>;
+      <span><small>{person ? (ru ? 'Новая сцена' : 'New scene') : ru ? 'Новая глава' : alphaStory?'Earned chapter':'New chapter'}</small><strong>{name[ru ? 1 : 0]}</strong></span><i><Play size={18} fill="currentColor" aria-hidden="true" /></i></button>;
+  }
+  if (alphaStory&&moment&&onMoment) {
+    const who=moment.beats[0]?.who[0]??'elena';
+    return <button type="button" className="cw-new-page" data-testid="cw-result-moment" data-story-moment={moment.id} disabled={busy} onClick={()=>onMoment(moment)}><img src={FACE[who]()} alt="" width={56} height={56} decoding="async"/>
+      <span><small>Story moment</small><strong>{moment.title}</strong></span><i><Play size={18} fill="currentColor" aria-hidden="true"/></i></button>;
   }
   if (!chapter?.now || !onGo) return null;
   const { quests, now } = chapter;
   return <button type="button" className="cw-result-steps" data-testid="cw-result-steps" disabled={busy} onClick={e => onGo(now.goal, e.detail === 0)}>
     <span className="cw-result-marks" role="img" aria-label={ru ? `Шаги главы: ${quests.filter(q => q.done).length} из ${quests.length}` : `Chapter steps: ${quests.filter(q => q.done).length} of ${quests.length}`}>{quests.map(q => { const Icon = q.done ? Check : KIND[q.kind]; return <i key={q.id} data-done={q.done || undefined} data-now={q === now || undefined}><Icon size={15} strokeWidth={q.done ? 4 : 2} aria-hidden="true" /></i>; })}</span>
-    <strong>{now.name[ru ? 1 : 0]}</strong><ChevronRight size={18} aria-hidden="true" /></button>;
+    <strong>{alphaStory?'Optional · ':''}{now.name[ru ? 1 : 0]}</strong><ChevronRight size={18} aria-hidden="true" /></button>;
 }
 
 const FEATURE: Readonly<Record<Feature, LucideIcon>> = { gear: Shirt, mentors: GraduationCap, invest: Coins, talents: Sparkles, clips: Video, pairs: Swords, practice: Target, tasks: ListChecks, goals: Star, partner: HeartHandshake };

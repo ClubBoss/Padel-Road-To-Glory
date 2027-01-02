@@ -64,7 +64,7 @@ function Chapters({ inc, count, chapter, seen, onScene, onGo, ru, notebook, alph
     const other=Array.from({length:count},(_,id)=>id).filter(id=>id!==current);
     return <div className="cn-chapter-page">
       <section className="cn-chapter-hero" data-alpha-story-book={cinematic || undefined} data-testid="cn-chapter-hero" style={stage(chapterClub(current,alpha),inc?.career?.projects??0)}>
-        <small>Chapter {current+1} of {CHAPTER_COUNT} · {unread?'New scene':'Current chapter'}</small>
+        <small>Chapter {current+1} of {CHAPTER_COUNT} · {alpha?(unread?'Unlocked':'Earned'):unread?'New scene':'Current chapter'}</small>
         <div className="cn-chapter-portrait"><img src={FACE[chapterFace(current,alpha)]()} alt="" width={96} height={96} decoding="async"/></div>
         <strong>{chapterTitle(current,alpha)[0]}</strong>
         {cinematic && <span className="alpha-story-chapter-note">{ahead(current)} · {currentMoments ?? BEATS[current]?.length ?? 0} moments</span>}
@@ -80,7 +80,7 @@ function Chapters({ inc, count, chapter, seen, onScene, onGo, ru, notebook, alph
         <div className="cn-chapter-progress"><progress value={Math.min(step.have,step.need)} max={step.need} aria-label={step.name[0]}/><span>{step.have}/{step.need}</span></div>
         {onGo&&<button type="button" className="x2-btn is-quiet" onClick={e=>onGo(step.goal,e.detail===0)}>Continue goal <ChevronRight size={16} aria-hidden="true"/></button>}
       </div>}
-      {count<CHAPTER_COUNT&&<div className="cn-chapter-locked"><Lock size={18} aria-hidden="true"/><span><small>{cinematic?'Next story unlock':'Next chapter unlock'}</small><strong>{ahead(count)}</strong></span></div>}
+      {count<CHAPTER_COUNT&&<div className="cn-chapter-locked"><Lock size={18} aria-hidden="true"/><span><small>{cinematic?(alpha?'Next story unlock · Main Quest':'Next story unlock'):'Next chapter unlock'}</small><strong>{ahead(count)}</strong></span></div>}
       {other.length>0&&<details className="cn-folio-fold cn-chapter-archive" data-testid="cn-chapter-archive"><summary>{alpha?'Other earned chapters':'Earlier chapters'} · {other.length}</summary><ul>{other.map(id=><li key={id}>
         <button type="button" data-testid={`cw-chapter-${id}`} data-unread={id>=seen||undefined} data-sealed={!alpha&&chapter?.sealed.includes(id)||undefined} onClick={()=>onScene(id)}><img src={FACE[chapterFace(id,alpha)]()} alt="" width={48} height={48} loading="lazy" decoding="async"/><span><small>Chapter {id+1}</small><strong>{chapterTitle(id,alpha)[0]}</strong></span>{!alpha&&chapter?.sealed.includes(id)?<Star size={17} fill="currentColor" aria-label="All steps done"/>:<Play size={17} aria-hidden="true"/>}</button>
       </li>)}</ul></details>}

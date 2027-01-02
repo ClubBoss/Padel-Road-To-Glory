@@ -2,7 +2,7 @@ import { alphaHomeGoals } from './alphaHomeMotivation';
 import { RoundAcademy, useAcademySession } from '../careerWorld/AlphaAcademy';
 import { alphaAcademyEnabled } from '../livePractice/practiceScenarioGate';
 import { ALPHA_RATING_PROFILE } from '../liveSettlement/ratingLedger';
-import { alphaChapterBeats, alphaInterludes, alphaStoryCount, alphaStoryNext, alphaUnreadInterludes, type AlphaInterludeId, type AlphaInterlude } from '../careerWorld/alphaStoryContent';
+import { alphaChapterBeats, alphaInterludes, alphaMainQuest, alphaResultMoment, alphaStoryCount, alphaStoryNext, alphaUnreadInterludes, type AlphaInterludeId, type AlphaInterlude } from '../careerWorld/alphaStoryContent';
 import {SkillWebPanel} from '../skillWeb/SkillWebPanel';
 import { manualMergeProgress, visibleManualMergeCount } from '../bplus/manualMerge';
 import { RatingStakes, useRating } from '../careerWorld/ratingView';
@@ -1962,7 +1962,7 @@ export function WaveX2CareerView({
   /** Scenes not watched yet. Home offers any of them; Result only what this very set has opened. */
   const worldPeople = incremental?.inc.world ? peopleOf(state, incremental.inc.world) : [], waiting = unwatched(worldPeople, incremental?.inc.world?.guide?.seen);
   const alphaChapterCount=alphaStoryCount(state,ratingView?.ledger,reputationCups,ru);
-  const alphaNarrative=alphaChapterCount!==undefined;
+  const alphaNarrative=alphaChapterCount!==undefined, mainQuest=alphaMainQuest(state,ratingView?.ledger,reputationCups,ru);
   const newChapter = alphaChapterCount!==undefined ? alphaStoryNext(alphaChapterCount,storySeen) : worldChapter && storySeen <= worldChapter.id ? worldChapter.id : undefined;
   const alphaStoryChapter=alphaChapterCount===undefined?undefined:newChapter??alphaChapterCount-1;
   const resultScene = newChapter ?? waiting.find(id => { const at = personScene(id)!; return worldPeople.some(p => p.person.id === at[0] && p.person.by !== 'lessons' && p.have === p.person.needs[at[1] - 1]); });
@@ -2143,6 +2143,7 @@ export function WaveX2CareerView({
   const alphaMoments = useMemo(()=>alphaEnrolled&&courtNoir ? alphaInterludes(state,ratingView?.ledger,reputationCups,ru) : [],[alphaEnrolled,courtNoir,state,ratingView?.ledger,reputationCups,ru]);
   const activeAlphaMoment = alphaMoments.find(moment=>moment.id===alphaMoment);
   const guideMarks=incremental?.inc.world?.guide?.seen ?? [];
+  const resultMoment=alphaResultMoment(alphaMoments,guideMarks,state.matchSeq,Boolean(alphaNarrative&&courtNoir&&rewardInfo?.source==='live'&&!worldBlocked&&!resultBusy&&!state.draft&&!competitionActive&&!state.tour?.active&&!state.roadV1?.active),resultScene!==undefined);
   const allowMoment = !worldBlocked&&!state.draft&&!competitionActive&&!modal&&!state.tour?.active;
   const unreadAlphaMoment = allowMoment&&guideMarks.length<48 ? alphaUnreadInterludes(alphaMoments,guideMarks)[0] : undefined;
   const openAlphaMoment = (moment: AlphaInterlude) => { if(allowMoment&&worldScene===undefined) setAlphaMoment(moment.id); };
@@ -3459,7 +3460,7 @@ export function WaveX2CareerView({
                 ...(courtNoir && caseRow ? { reward: caseRow } : {}),
                 ...(sectionOpen('tasks') ? { tasks: <DailyTasks state={state} world={incremental.inc.world} disabled={worldBlocked} actionFor={dailyActionFor} onSwap={k => { void incremental.act?.({ op: 'world-daily-swap', k }); }} onLook={() => noteSection('tasks')} /> } : {}),
                 ready: living2 && !state.draft && ((state.roadV1?.field?undefined:readyCard) ?? (homeActivityNext && sectionOpen('goals') && <GoalBar goal={homeActivityNext} onOpen={() => { if(!state.roadV1?.field&&!ru&&state.cleared>=FRONTIERS.length&&!worldBlocked&&!competitionDisabled)followGoal(homeActivityNext,homeLifeRoutes,false);else openDeck('cw-home-deck', 'goals'); }} />)),
-                story: <>{courtNoir && caseRow ? null : caseRow ?? homePair ?? homeNews}{!caseRow && !homePair && !homeNews && nextLine && <NextTimeLine line={nextLine} />}{worldChapter && <QuestCard inc={incremental.inc} chapter={worldChapter} storyChapter={alphaStoryChapter} unread={newChapter !== undefined} person={waiting[0]} onScene={setWorldScene}
+                story: <>{courtNoir && caseRow ? null : caseRow ?? homePair ?? homeNews}{!caseRow && !homePair && !homeNews && nextLine && <NextTimeLine line={nextLine} />}{worldChapter && <QuestCard inc={incremental.inc} chapter={worldChapter} storyChapter={alphaStoryChapter} mainQuest={mainQuest} unread={newChapter !== undefined} person={waiting[0]} onScene={setWorldScene}
                   onGo={worldBlocked || state.draft ? undefined : followStep} ru={ru} />}</>, ...(storySeen > 0 ? { keepsake: { peel: peelAfter(storySeen), given: storySeen >= GIVEN_AWAY, onOpen: () => setWorldScene(storySeen >= GIVEN_AWAY ? GIVEN_AWAY - 1 : PEEL_CHAPTER[peelAfter(storySeen)]) } } : {}),
                 saving: saving && <SavingChip saving={saving} showGymStep={courtNoir && !ru} disabled={worldBlocked} onOpen={state.draft ? undefined : keyboard => { if (saving.short === 0 && saving.cash < saving.left) void incremental.act({ op: 'collect' });
                   else if (courtNoir && !ru && saving.kind === 'home' && openSavedHomePlan()) return;
@@ -4325,7 +4326,7 @@ export function WaveX2CareerView({
       )}
       {living && resultB && !blockedReceipt && showReward && rewardInfo && (
         <Suspense fallback={<div className="x2-sheet-backdrop"><section className="x2-sheet" role="status" aria-live="polite">{t('Opening your result…','Открываем результат…')}</section></div>}>
-        <ResultPresentation onReviewContract={!worldBlocked&&!resultBusy&&!competitionActive&&!state.draft&&sectionOpen('goals')&&sponsorChallenge?.status==='ready' ? keyboard=>{onDismissReward(state);goFromControl('home',keyboard);afterRoute('home',()=>openDeck('cw-home-deck','deals'));} : undefined} courtNoir={courtNoir} caseRow={wonNow && (wonNow.kind === 'earned' && wonNow.milestone === 'milestone:first-win' ? <CaseHero disabled={resultBusy} onOpen={() => openOne(wonNow)} /> : <CaseSaved count={sealed.length} today={wonNow.kind === 'daily' || (dailyWinsToday(state)?.used ?? 0) < 5 ? dailyWinsToday(state) : undefined} disabled={resultBusy} onOpen={() => openOne(wonNow)} />)} worldSteps={worldChapter ? <ResultSteps chapter={worldChapter} scene={resultScene} alphaStory={alphaNarrative} onScene={id => { onDismissReward(); setWorldScene(id); }} busy={worldBlocked || resultBusy} onGo={rankedResult ? undefined : (goal, keyboard) => { onDismissReward(); followStep(goal, keyboard); }} ru={ru} /> : undefined} worldCareer={worldCareer} onWorldGoal={worldBlocked || resultBusy ? undefined : (goal, keyboard) => { onDismissReward(); followGoal(goal, homeLifeRoutes, keyboard); }} careerInc={incremental?.inc} worldDirection={worldDirection} onWorldFix={incremental?.inc.world && !worldBlocked && !resultBusy ? (fixes, keyboard) => {
+        <ResultPresentation onReviewContract={!worldBlocked&&!resultBusy&&!competitionActive&&!state.draft&&sectionOpen('goals')&&sponsorChallenge?.status==='ready' ? keyboard=>{onDismissReward(state);goFromControl('home',keyboard);afterRoute('home',()=>openDeck('cw-home-deck','deals'));} : undefined} courtNoir={courtNoir} caseRow={wonNow && (wonNow.kind === 'earned' && wonNow.milestone === 'milestone:first-win' ? <CaseHero disabled={resultBusy} onOpen={() => openOne(wonNow)} /> : <CaseSaved count={sealed.length} today={wonNow.kind === 'daily' || (dailyWinsToday(state)?.used ?? 0) < 5 ? dailyWinsToday(state) : undefined} disabled={resultBusy} onOpen={() => openOne(wonNow)} />)} worldSteps={worldChapter ? <ResultSteps chapter={worldChapter} scene={resultScene} alphaStory={alphaNarrative} moment={resultMoment} onMoment={moment=>{onDismissReward();setAlphaMoment(moment.id);}} onScene={id => { onDismissReward(); setWorldScene(id); }} busy={worldBlocked || resultBusy} onGo={rankedResult ? undefined : (goal, keyboard) => { onDismissReward(); followStep(goal, keyboard); }} ru={ru} /> : undefined} worldCareer={worldCareer} onWorldGoal={worldBlocked || resultBusy ? undefined : (goal, keyboard) => { onDismissReward(); followGoal(goal, homeLifeRoutes, keyboard); }} careerInc={incremental?.inc} worldDirection={worldDirection} onWorldFix={incremental?.inc.world && !worldBlocked && !resultBusy ? (fixes, keyboard) => {
             onDismissReward();
             const drill = fixes.find(f => f.do === 'drill');
             const practice = fixes.find(f => f.do === 'practice');
