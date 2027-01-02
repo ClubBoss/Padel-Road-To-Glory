@@ -1,5 +1,7 @@
 /** What the screens show of the road to the Crown TEST. Nothing here renders in any other career. English only for now. */
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useRef } from 'react';
+import { RaiseRating } from './RaiseRating';
+import { openSheet } from './Sheet';
 import { Play } from 'lucide-react';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
@@ -64,8 +66,8 @@ function lastLine(view: RoadView) {
 }
 
 /** Home: the place of the ordinary ticket while the road to the Crown is open. One obvious next step. */
-export function RoadTicket({ plan }: { /** The plan chosen on Match. */ plan?: MatchPlan }) {
-  const view = useRoad();
+export function RoadTicket({ plan, onMatch }: { /** The plan chosen on Match. */ plan?: MatchPlan; /** Alpha: the way to a club match. */ onMatch?(): void }) {
+  const view = useRoad(), choice = useRef<HTMLDialogElement>(null);
   if (!onRoad(view)) return null;
   const { career, rating, disabled } = view, chapter = career.cleared, run = career.roadV1!.active, need = ROAD_TITLE_AT[chapter]!;
   const next = run && roadNext(career), rival = run && roadOpponent(career, run, run.wins.length);
@@ -87,8 +89,11 @@ export function RoadTicket({ plan }: { /** The plan chosen on Match. */ plan?: M
       {!alpha&&lastLine(view)}
       {alpha ? <div data-testid="road-rank"><AlphaRatingGate chapter={chapter} rating={rating}/></div> : <p className="rd-rank" data-testid="road-rank">{rating >= need ? `Your rating ${rating} opens the Championship.` : `Championship opens at rating ${need}. Yours is ${rating}.`}</p>}
       {rating >= need && <button type="button" className="x2-cta is-block" data-testid="road-enter-title" disabled={disabled} onClick={() => view.enter('title')}>Enter the Championship</button>}
-      <button type="button" className={rating >= need ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="road-enter-open" disabled={disabled} onClick={() => view.enter('open')}>Enter a Knockout · {ROAD_SIZES[chapter]} pairs</button>
-      {alpha&&<><p className="rd-how" data-testid="road-how">Knockout: one loss and you’re out. Sets you win add rating. Rating {need} unlocks the Championship: {titlePrize(chapter)}.</p><AlphaClubTrail career={career}/>{lastLine(view)}</>}
+      {!alpha && <button type="button" className={rating >= need ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="road-enter-open" disabled={disabled} onClick={() => view.enter('open')}>Enter a Knockout · {ROAD_SIZES[chapter]} pairs</button>}
+      {alpha&&<>{rating < need && <p className="rd-how" data-testid="road-how">Not enough rating yet. The Championship gives {titlePrize(chapter)}.</p>}
+        <button type="button" className={rating >= need ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="road-raise" aria-haspopup="dialog" disabled={disabled} onClick={() => openSheet(choice.current)}>{rating >= need ? 'Play for more rating' : 'Raise your rating'}</button>
+        <RaiseRating ref={choice} id="road-raise-sheet" open={rating >= need} size={ROAD_SIZES[chapter]!} rounds={roadRounds(chapter)} disabled={disabled} onMatch={onMatch} onTournament={() => view.enter('open')} tournamentTestId="road-enter-open" />
+        <AlphaClubTrail career={career}/>{lastLine(view)}</>}
     </>}
   </section>;
 }
