@@ -5,7 +5,13 @@ import { AlphaClubTrail, AlphaRatingGate, AlphaRoundStatus } from './AlphaJourne
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { RpgState } from '../../lib/legacies/progression';
 import type { DeltaState } from '../w19/deltaEngine';
-import { ROAD_SIZES, ROAD_TITLE_AT, roadNext, roadOpponent } from '../longTerm/preCrownRoad';
+import { ROAD_SIZES, ROAD_TITLE_AT, roadDraw, roadEnter, roadNext, roadOpponent, roadRounds } from '../longTerm/preCrownRoad';
+import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
+import { duetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
+import { HeroFace } from '../heroLook/HeroFace';
+import { partnerPortrait } from '../waveX2/PlaytestKit';
+import { visualWorldClubStage, visualWorldClubTrophy } from '../visualWorld/visualWorldAssets';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { eventName, kindOf, onRoad, roundName, useRoad, type RoadView } from './roadView';
 import { useRating } from './ratingView';
 import { stalled, stallHelps, type Help } from './alphaHelp';
@@ -47,18 +53,40 @@ export function RoundBack({ onBack }: { onBack(): void }) {
   return <div className="ag-round"><button type="button" className="x2-btn is-quiet ag-enter" data-testid="alpha-round-back" aria-label={`Back to the ${eventName(run)} ${roundName(run.chapter,next.mark.round).toLowerCase()}`} onClick={onBack}>Back to the {run.kind==='open'?'Open':'Championship'} {roundName(run.chapter, next.mark.round).toLowerCase()}</button></div>;
 }
 
-/** Match, between events: the same single next step as Home; an ordinary set counts for rating and stays a free choice. */
-export function RoadDoor({ onOrdinary }: { onOrdinary(): void }) {
+/**
+ * Match, between events: the club and your pair, who is in the event and what it decides, then the same single next step as
+ * Home. An ordinary set counts for rating and stays a free choice.
+ */
+export function RoadDoor({ onOrdinary, you }: { onOrdinary(): void; you?: { name: string; partnerId: string } }) {
   const view = useRoad();
   if (!roadDoorOpen(view)) return null;
-  const { career, rating, disabled } = view!, need = ROAD_TITLE_AT[career.cleared]!, title = rating >= need;
-  return <section className="ag-round" data-testid="alpha-road-door">
-    <p className="ag-eyebrow">Road to the Crown · club {career.cleared + 1}</p>
-    <strong>{title ? 'The Championship is open' : 'Next: a club Open'}</strong>
-    <AlphaRatingGate chapter={career.cleared} rating={rating}/>
-    <button type="button" className="x2-cta is-block" data-testid="alpha-door-enter" disabled={disabled} onClick={() => view!.enter(title ? 'title' : 'open')}>
-      {title ? 'Enter the Championship' : `Enter an Open · ${ROAD_SIZES[career.cleared]} pairs`}</button>
-    <button type="button" className="x2-btn is-quiet" data-testid="alpha-door-ordinary" onClick={onOrdinary}>Play an ordinary club set instead</button>
+  const { career, rating, disabled } = view!, club = career.cleared, need = ROAD_TITLE_AT[club]!, title = rating >= need;
+  const kind = title ? 'title' : 'open', size = ROAD_SIZES[club]!;
+  // The draw the button enters: fixed by the career, the club and the event's number, so these are the pairs that will be there.
+  const seats = roadDraw(career, roadEnter(career.roadV1!, kind, club).active!).filter(seat => seat.role !== 'player')
+    .sort((a, b) => Number(b.role === 'champion') - Number(a.role === 'champion'));
+  const partner = you && PARTNERS_CATALOG[you.partnerId as keyof typeof PARTNERS_CATALOG], trophy = title ? visualWorldClubTrophy(club) : undefined;
+  return <section className="ag-door" data-testid="alpha-road-door" aria-label={eventName({ kind, chapter: club })}>
+    <header className="ag-door-hero" style={{ backgroundImage: `url("${duetMatchdayBackdrop(club, true) ?? visualWorldClubStage(club)}")` }}>
+      <p className="ag-eyebrow">Road to the Crown · club {club + 1} of {FRONTIERS.length}</p>
+      <h2>{eventName({ kind, chapter: club })}</h2>
+      {you && partner && <div className="ag-door-pair" data-testid="alpha-door-pair">
+        <HeroFace full alt="" decoding="async" /><img src={partnerPortrait(partner.id, true)} alt="" decoding="async" />
+        <strong>{you.name} & {partner.name.split(' ')[0]}</strong>
+      </div>}
+    </header>
+    <div className="ag-door-body">
+      <p className="ag-door-count">{size} pairs · {roadRounds(club)} wins to take it</p>
+      <ul className="ag-door-field" data-testid="alpha-door-field" aria-label="Who is in">{seats.map(seat => <li key={seat.id} data-champion={seat.role === 'champion' || undefined}>
+        <X3PairArt name={seat.name} variant="chip" className="is-rival" /><span>{seat.name}</span><small>{seat.role === 'champion' ? 'Champions' : seat.role === 'regular' ? 'Club pair' : 'Visitors'}</small>
+      </li>)}</ul>
+      {title && <p className="ag-door-prize" data-testid="alpha-door-prize">{trophy && <img src={trophy} alt="" width={40} height={40} decoding="async" />}
+        <span>Win the final for the <b>club title</b>{club < FRONTIERS.length - 1 ? ' and the next club.' : ' and the Crown.'}</span></p>}
+      <AlphaRatingGate chapter={club} rating={rating}/>
+      <button type="button" className="x2-cta is-block" data-testid="alpha-door-enter" disabled={disabled} onClick={() => view!.enter(kind)}>
+        {title ? 'Enter the Championship' : `Enter an Open · ${size} pairs`}</button>
+      <button type="button" className="x2-btn is-quiet ag-enter" data-testid="alpha-door-ordinary" onClick={onOrdinary}>Play an ordinary club set instead</button>
+    </div>
   </section>;
 }
 

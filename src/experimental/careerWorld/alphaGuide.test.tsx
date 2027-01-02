@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { newGame } from '../../../scripts/economy-pilot/playable';
 import { MemoryAuthority } from '../liveSettlement/authority';
 import type { RatingV1 } from '../liveSettlement/ratingLedger';
-import { freshRoad, ROAD_TITLE_AT } from '../longTerm/preCrownRoad';
+import { freshRoad, roadDraw, roadEnter, ROAD_SIZES, ROAD_TITLE_AT } from '../longTerm/preCrownRoad';
 import type { DeltaState } from '../w19/deltaEngine';
 import { AlphaResultGate, RoadDoor, RoundBack, RoundCard, StallHelp } from './AlphaGuide';
 import { stalled, stallHelps } from './alphaHelp';
@@ -65,6 +65,16 @@ describe('the screens of the TEST', () => {
       expect(door).toContain('ordinary club set');
       expect(renderToStaticMarkup(<RoadProvider value={view(delta, rating)}><RoundBack onBack={() => {}} /></RoadProvider>)).toContain('Back to the road');
     }
+  });
+  it('names the very pairs the event will have, and your pair, before it is entered', async () => {
+    const delta = (await career()).delta;
+    const door = renderToStaticMarkup(<RoadProvider value={view(delta, 0)}><RoadDoor onOrdinary={() => {}} you={{ name: 'Alex', partnerId: delta.athlete.selectedPartnerId }} /></RoadProvider>);
+    const field = roadDraw(delta, roadEnter(delta.roadV1!, 'open', delta.cleared).active!).filter(s => s.role !== 'player');
+    expect(field).toHaveLength(ROAD_SIZES[0] - 1);
+    for (const seat of field) expect(door).toContain(seat.name.replace('&', '&amp;'));
+    expect(door).toContain('data-testid="alpha-door-pair"');
+    expect(door).not.toContain('alpha-door-prize');
+    expect(renderToStaticMarkup(<RoadProvider value={view(delta, ROAD_TITLE_AT[0]!)}><RoadDoor onOrdinary={() => {}} /></RoadProvider>)).toContain('alpha-door-prize');
   });
   it('shows the rating gate on a result instead of any title meter, and nothing while an event runs', async () => {
     const delta = (await career()).delta, gate = (v: RoadView) => renderToStaticMarkup(<RoadProvider value={v}><AlphaResultGate /></RoadProvider>);

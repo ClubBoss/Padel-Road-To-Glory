@@ -3792,7 +3792,7 @@ export function WaveX2CareerView({
         </>}
         {(tab === 'matchday' && !openArena && !matchdayQualification || tab === 'career') && readyCard}
         {tab === 'matchday' && <><RoadRound mark={state.draft?.roadGameV1}/><RatingStakes/></>}
-        {tab === 'matchday' && !competitionActive && roundFirst && <><RoundCard plan={plan} onPlan={setPlan} onOrdinary={() => setOrdinaryInstead(true)} /><RoadDoor onOrdinary={() => setOrdinaryInstead(true)} />{alphaAcademy && sectionOpen('practice') && !state.draft && <RoundAcademy career={state.athlete.createdAtMs} session={academySession} disabled={worldBlocked || pendingPlay} onLook={() => noteSection('practice')} />}</>}
+        {tab === 'matchday' && !competitionActive && roundFirst && <><RoundCard plan={plan} onPlan={setPlan} onOrdinary={() => setOrdinaryInstead(true)} /><RoadDoor onOrdinary={() => setOrdinaryInstead(true)} you={{ name: athleteName.value ?? state.athlete.athleteName, partnerId: state.athlete.selectedPartnerId }} />{alphaAcademy && sectionOpen('practice') && !state.draft && <RoundAcademy career={state.athlete.createdAtMs} session={academySession} disabled={worldBlocked || pendingPlay} onLook={() => noteSection('practice')} />}</>}
         {tab === 'career' && !alphaCareerPrimary && <RoundCard plan={plan} onPlan={setPlan} />}
         {tab === 'matchday' && !competitionActive && !openArena && !state.draft && !roundFirst && <RoundBack onBack={() => { setOrdinaryInstead(false); setChoice(undefined); }} />}
         {tab === 'matchday' && !competitionActive && !roundFirst && (
