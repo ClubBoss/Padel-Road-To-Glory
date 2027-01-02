@@ -233,6 +233,11 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
      const returnSetup=(keyboard:boolean)=>{if(!direct||disabled)return;close();direct.open(keyboard);};
      const next=premium&&p.level<5?points(selected,(p.level+1) as 2|3|4|5):undefined;
      const nextGains=next?axes.filter(a=>next[a]!==stats[a]):[];
+     // Fair comparable TEST only. The meter is a read-only view of the already
+     // earned, visible exact-copy steps; no new receipt, timer or selection law.
+     const detailFavorite=archive.comparableEconomyV1?.v===3&&targeting&&!receipt&&ownedSelected&&worn&&p.level<5
+       ?rarityTargetInfo(archive,selected,visibleCases):undefined;
+
      const entry=premium&&ownedSelected&&titleGate?rarityEntryImpact(titleGate.state,selected,titleGate.requirement):undefined;
      // On the reference shot: what wearing it changes, what the worn one is giving, or what the upgrade just added.
      const onCourt=premium&&ownedSelected&&court?(()=>{
@@ -274,7 +279,14 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
         onClick={event=>{const keyboard=event.detail===0;void fit(selected,direct&&onEquipConfirmed?()=>returnSetup(keyboard):undefined);}}>{direct&&onEquipConfirmed?'Equip & setup':gain?'Equip':'Equip anyway'}</button>
       </div></>}
       {direct&&worn&&<button type="button" className="rk-secondary" data-testid="rk-worn-setup" disabled={disabled||pending} onClick={event=>returnSetup(event.detail===0)}>Match setup · {direct.rival}</button>}
-      {targeting&&!receipt&&ownedSelected&&p.level<5&&!rarityTargetInfo(archive,selected,visibleCases)?.active&&<button type="button" className="rk-secondary" data-testid="rk-target-from-detail" disabled={disabled||pending||!onRarityTarget} onClick={()=>void chooseTarget(selected)}>Make favorite</button>}
+      {detailFavorite?<section className="rk-detail-favorite" data-testid="rk-detail-favorite" aria-label="Favorite copy progress">
+        <div><strong>{detailFavorite.active?'Your favorite':'Favorite copy progress'}</strong>
+         <small>{targetGap?'Open older waiting cases to see progress':<>{detailFavorite.progress}/{detailFavorite.required} steps · One extra exact copy at {detailFavorite.required}</>}</small>
+         {!targetGap&&<progress max={detailFavorite.required} value={detailFavorite.progress} aria-label="Favorite steps toward one exact copy"/>}
+         {!detailFavorite.active&&<small>Future cases only. Natural copy resets progress.</small>}
+        </div>
+        {!detailFavorite.active&&<button type="button" className="rk-secondary" data-testid="rk-target-from-detail" disabled={disabled||pending||!onRarityTarget} onClick={()=>void chooseTarget(selected)}>{target&&!target.maxed?'Replace favorite':'Make favorite'}</button>}
+       </section>:targeting&&!receipt&&ownedSelected&&p.level<5&&!rarityTargetInfo(archive,selected,visibleCases)?.active&&<button type="button" className="rk-secondary" data-testid="rk-target-from-detail" disabled={disabled||pending||!onRarityTarget} onClick={()=>void chooseTarget(selected)}>Make favorite</button>}
       {premium&&<details className="rk-target-rules rk-meaning"><summary><CircleHelp size={19} aria-hidden="true"/>What do these stats do?</summary><div className="rk-stat-help">{V5_AXES.map(a=>{const {Icon,meaning}=STAT_VISUAL[a];return <div key={a} data-stat={a}><Icon size={23} aria-hidden="true"/><span><strong>{capital(a)}</strong><small>{meaning}</small></span></div>;})}</div><p className="rk-note">Training and gear improve match stats. Only your base athlete stats unlock techniques.</p></details>}
      </>;
     })()}

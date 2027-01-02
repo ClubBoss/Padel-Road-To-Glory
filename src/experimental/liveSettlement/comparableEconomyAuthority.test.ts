@@ -313,3 +313,24 @@ it('fair v4 route, storage and return-note isolation',()=>{
  expect(alphaStorageSuffix('comparable-fair')).not.toBe(alphaStorageSuffix('comparable-explicit'));
  expect(returnSnapshotKey('7','seen',false,true,true,true,'comparable-fair')).toBe('padel:return-summary-v1:world-comparable-rating-test-v4:seen:7');
 });
+
+it('fair v4 optional favorite after actual signed court does not spend, equip, merge, issue a copy or retarget old cases',async()=>{
+ const c=game(new MemoryAuthority(),3);await c.open(born);
+ const first=await play(c,'n80');
+ const archive=first.settled.save.delta.archive!;
+ expect(archive.comparableEconomyV1!.v).toBe(3);
+ const target=archive.owned[0];expect(target).toBeDefined();
+ if(!target)throw Error('Actual first win did not produce owned gear');
+ const equipped=await act(c,first.settled,{type:'equip',model:target});
+ const before=equipped.save,prior=before.delta.archive!;
+ const selected=await act(c,equipped,{type:'rarity-target',id:target,revision:prior.revision});
+ const next=selected.save.delta.archive!;
+ expect(next.rarityTargetV1?.target).toBe(target);
+ expect(next.rarityTargetV1?.changes.at(-1)).toMatchObject({id:target,caseCount:prior.cases.length,matchSeq:before.delta.matchSeq,revision:prior.revision+1});
+ // Whole saved game apart from precisely the two fields the existing action owns.
+ const expected={...before,delta:{...before.delta,archive:{...prior,revision:next.revision,rarityTargetV1:next.rarityTargetV1}}};
+ expect(selected.save).toEqual(expected);
+ expect((await c.open(born)).row.payload).toBe(selected.row.payload);
+ expect((await c.writeSnapshot(selected,{type:'rarity-target',id:target,revision:next.revision},born)).status).not.toBe('applied');
+ expect((await c.open(born)).row.payload).toBe(selected.row.payload);
+},15000);
