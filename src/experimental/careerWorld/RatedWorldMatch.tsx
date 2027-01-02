@@ -39,7 +39,7 @@ export function RatedWorldMatch({view,pair,rating,plan,onPlan,onSelect,onPlay,on
   const comparable='law' in view&&view.law==='world-comparable-elo', local=view.stage==='local';
   const unranked=comparable&&'comparable' in pair&&!pair.comparable;
   const venue=local&&'clubIndex' in view&&view.clubIndex!==undefined?FRONTIERS[view.clubIndex]?.name.split('· ')[1]:undefined;
-  return <section className="rw-match" data-testid="rated-world-match" aria-label={comparable?"Choose an opponent":"Rated world match"}>
+  return <section className={compact&&comparable?"rw-match rw-home":"rw-match"} data-testid="rated-world-match" aria-label={comparable?"Choose an opponent":"Rated world match"}>
     <header><small>{local?(venue??'Club circuit'):'World circuit'} · towards {STAGE[view.stage]}</small><b>{pair.id===view.recommendedId?'Recommended':'Selected'}</b></header>
     <strong className="rw-rival" data-testid="rated-world-pair">{pair.name}</strong>
     <p className="rw-style">{STYLE[pair.style]}{!local&&<> · {STAGE[pair.cohort]} group</>}</p>

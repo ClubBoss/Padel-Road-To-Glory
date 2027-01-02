@@ -24,3 +24,22 @@
 .rw-other,.rw-match>.x2-cta{width:100%;min-height:44px}
 
 .rw-qualification{font-size:12px;color:#c4d4dc;font-variant-numeric:tabular-nums}
+
+/* Home card of the comparable-rating TEST on short phones: every fact stays, laid out in fewer rows,
+   so the gold button ends above the tab bar (320x568). Taller screens and the Match tab are unchanged. */
+@media (max-height:700px) and (orientation:portrait){
+  .rw-match.rw-home{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:8px 12px}
+  .rw-home>*{grid-column:1/-1}
+  .rw-home>.rw-rival{grid-column:1;align-self:baseline}
+  .rw-home>.rw-style{grid-column:2;align-self:baseline;text-align:right}
+  .rw-home>.rw-ratings{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px}
+  .rw-home>.rw-ratings>span{display:flex;align-items:baseline;gap:6px;padding:0;background:none}
+  .rw-home>.rw-ratings b{font-size:15px}
+  .x2[data-court-noir] #court-noir-home[data-room-first]:has(.rw-home) .cn-identity-strip .x2-room-plaque>div{column-gap:4px}
+  .x2[data-court-noir] #court-noir-home[data-room-first]:has(.rw-home) .cn-identity-strip .x2-title{font-size:11px}
+  .x2[data-court-noir] #court-noir-home[data-room-first]:has(.rw-home) .cn-identity-strip .rt-chip{padding-inline:5px}
+  .x2[data-court-noir] #court-noir-home[data-room-first]:has(.rw-home) .cn-identity-strip .hl-resident{font-size:19px}
+}
+@media (max-height:600px) and (orientation:portrait){
+  .x2[data-court-noir] #court-noir-home[data-room-first]:has(.rw-home) .premium-home-stage{width:min(100%,228px);margin-block:-14px -4px}
+}
