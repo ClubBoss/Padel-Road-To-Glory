@@ -15,7 +15,7 @@ import type { CrownCall } from '../careerWorld/crown';
 import { isGuestId } from '../longTerm/callPair';
 import { practiceRally } from '../careerWorld/practiceRally';
 import { PracticeHub, type FriendlyPair } from '../careerWorld/PracticeHub';
-import { completeStage, completedStages, type LearningProgress } from '../careerWorld/practiceLearningMap';
+import { completeStage, completedStages, nextStage, tierLimit, type LearningProgress } from '../careerWorld/practiceLearningMap';
 import { alphaAcademyEnabled, scenarioTestEnabled, type ScenarioLearning, type ScenarioLevel } from '../livePractice/practiceScenarioGate';
 import { reviewPracticeTransfer, type PracticeTransferReview } from '../careerWorld/practiceTransfer';
 import { addShotStar, readShotProgress, readShotStars } from '../careerWorld/shotStars';
@@ -669,9 +669,9 @@ export function WaveX2Matchday({
   const learningProgress = academySession?.progress ?? (learningSession?.career === state.athlete.createdAtMs ? learningSession.progress : {});
   const [shotDrill, setShotDrill] = useState<{ drill: ShotDrill; loaded: LoadedSetup; learning?:ScenarioLearning }>();
   const openShot = (drill: ShotDrill) => setShotDrill({ drill, loaded: shotDrillSetup() });
-  const openLearningStage=(drill:ShotDrill,level:ScenarioLevel)=>setShotDrill({drill,loaded:shotDrillSetup(),learning:{mode:'manual',level,
+  const openLearningStage=(drill:ShotDrill,level:ScenarioLevel)=>{if(academySession && nextStage(drill,shotStars,learningProgress,true)!==level && !completedStages(drill,shotStars,learningProgress).includes(level))return;setShotDrill({drill,loaded:shotDrillSetup(),learning:{mode:'manual',level,
     onPassed:passed=>{if(academySession)academySession.pass(drill,passed,shotStars);else setLearningSession(previous=>({career:state.athlete.createdAtMs,
-      progress:completeStage(drill,passed,shotStars,previous?.career===state.athlete.createdAtMs?previous.progress:{})}));}}});
+      progress:completeStage(drill,passed,shotStars,previous?.career===state.athlete.createdAtMs?previous.progress:{})}));}}}); };
   const openLearningDemo=()=>setShotDrill({drill:'glass',loaded:shotDrillSetup(),learning:{mode:'demo',level:1}});
   const openPractice = () => setPractice(livePairRpg && practiceRally(state, livePairRpg, displayPlan, receivingSide, manualServiceCareerV1));
   const closePairWarmup = () => {
@@ -1761,8 +1761,8 @@ export function WaveX2Matchday({
       {frozenReview && <div className="cn-frozen-notes" data-testid="cn-frozen-notes">{matchupScoutLine}{!prepared && preparationDetails}</div>}
       {careerWorldPage() && !draft && clubRevisitPicker}
       {!noirPlan && practiceAction}
-      {hub && <PracticeHub ref={practiceHub} general={openPractice} stars={shotStars} recommended={counterDrill} transfer={practiceTransfer} onShot={openShot} learning={learningMap?{control:readLearningControl,progress:learningProgress,onStage:openLearningStage,onDemo:openLearningDemo}:undefined} pairs={friendly?.pairs ?? []} onPair={friendly?.start} />}
-      {shotDrill && <OwnWarmupDialog loaded={shotDrill.loaded} locale={lang} contactDrill={shotDrill.drill} notice="" shotPlay={shotDrill.learning?undefined:drillPlay} shotStar={shotStars.includes(shotDrill.drill)} scenarioLearning={shotDrill.learning&&{...shotDrill.learning,done:completedStages(shotDrill.drill,shotStars,learningProgress)}}
+      {hub && <PracticeHub ref={practiceHub} general={openPractice} stars={shotStars} recommended={counterDrill} transfer={practiceTransfer} onShot={openShot} learning={learningMap?{control:readLearningControl,progress:learningProgress,tiered:Boolean(academySession),storageProblem:academySession?.storageProblem,onStage:openLearningStage,onDemo:openLearningDemo}:undefined} pairs={friendly?.pairs ?? []} onPair={friendly?.start} />}
+      {shotDrill && <OwnWarmupDialog loaded={shotDrill.loaded} locale={lang} contactDrill={shotDrill.drill} notice="" shotPlay={shotDrill.learning?undefined:drillPlay} shotStar={shotStars.includes(shotDrill.drill)} scenarioLearning={shotDrill.learning&&{...shotDrill.learning,done:completedStages(shotDrill.drill,shotStars,learningProgress),tierLimit:academySession?tierLimit(shotStars,learningProgress):undefined}}
         onShotStar={() => setShotStars(stars => addShotStar(state.athlete.createdAtMs, stars, shotDrill.drill, state.matchSeq))} close={() => { const returnMap=Boolean(shotDrill.learning&&learningMap);setShotDrill(undefined); requestAnimationFrame(() => {if(returnMap)openSheet(practiceHub.current);else practiceButton.current?.focus({ preventScroll: true });}); }} />}
       {practice && <OwnWarmupDialog loaded={practice} locale={lang} notice="" close={() => { setPractice(undefined); requestAnimationFrame(() => practiceButton.current?.focus({ preventScroll: true })); }} />}
       {draft && !finished && needsDiscardConfirmation && (

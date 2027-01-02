@@ -25,7 +25,7 @@ export function ReturnSummaryCard({ awayMs, lines, collectable, onCollect, next,
   if (dedicated && !ru) {
     const bankReady=collectable>=100&&Boolean(onCollect);
     const achievement=['titles','medals','home','rank','training','points','level','partner','axis-power','axis-agility','axis-control','drills','sets','income','progress'].map(id=>lines.find(line=>line.id===id)).find(Boolean)??lines[0];
-    const nextAction=next&&onNext&&(compact?next.route!=='match':!word&&!(next.route==='match'&&!next.choice&&!next.veteran))?next:undefined;
+    const nextAction=next&&onNext&&(next.id==='alpha-return-case'||(compact?next.route!=='match':!word&&!(next.route==='match'&&!next.choice&&!next.veteran)))?next:undefined;
     const otherFacts=lines.filter(line=>line!==achievement&&line.id!=='progress');
     const finish=()=>{sheet.current?.close();onClose();};
     return <>
@@ -41,14 +41,15 @@ export function ReturnSummaryCard({ awayMs, lines, collectable, onCollect, next,
           </div>
           {achievement&&<p className="cn-return-achievement" data-testid={`return-line-${achievement.id}`}>{achievement.en}</p>}
           {bankReady&&<button type="button" className="x2-cta is-block cn-return-collect" data-testid="cw-return-bank-action" disabled={disabled} onClick={onCollect}>Collect {formatCashCents(collectable)}</button>}
-          {!bankReady&&!compact&&onPlay&&<button type="button" className="x2-cta is-block" data-testid="return-summary-play" disabled={disabled} onClick={e=>onPlay(e.detail===0)}>Play</button>}
-          {(otherFacts.length>0||nextAction||onRepeat||bankReady&&!compact&&onPlay)&&<details className="cn-return-details" data-testid="return-summary-more"><summary>More while away</summary>
+          {!bankReady&&nextAction?.id==='alpha-return-case'&&onNext&&<button type="button" className="x2-cta is-block" data-testid="return-summary-go" disabled={disabled} onClick={e=>onNext(e.detail===0)}>{nextAction.title[0]}<ChevronRight size={15} aria-hidden="true"/></button>}
+          {!bankReady&&nextAction?.id!=='alpha-return-case'&&!compact&&onPlay&&<button type="button" className="x2-cta is-block" data-testid="return-summary-play" disabled={disabled} onClick={e=>onPlay(e.detail===0)}>Play</button>}
+          {(otherFacts.length>0||nextAction&&(bankReady||nextAction.id!=='alpha-return-case')||onRepeat||bankReady&&!compact&&onPlay)&&<details className="cn-return-details" data-testid="return-summary-more"><summary>More while away</summary>
             {otherFacts.length>0&&<ul>{otherFacts.map(line=><li key={line.id} data-testid={`return-line-${line.id}`}>{line.en}</li>)}</ul>}
-            {nextAction&&onNext&&<button type="button" className="x2-btn is-quiet" data-testid="return-summary-go" disabled={disabled} onClick={e=>onNext(e.detail===0)}>{nextAction.title[0]}<ChevronRight size={15} aria-hidden="true"/></button>}
+            {nextAction&&(bankReady||nextAction.id!=='alpha-return-case')&&onNext&&<button type="button" className="x2-btn is-quiet" data-testid="return-summary-go" disabled={disabled} onClick={e=>onNext(e.detail===0)}>{nextAction.title[0]}<ChevronRight size={15} aria-hidden="true"/></button>}
             {!nextAction&&onRepeat&&<button type="button" className="x2-btn is-quiet" data-testid="return-summary-repeat" disabled={disabled} onClick={onRepeat.run}><RotateCcw size={14} aria-hidden="true"/>{onRepeat.label}</button>}
             {bankReady&&!compact&&onPlay&&<button type="button" className="x2-btn is-quiet" data-testid="return-summary-play" disabled={disabled} onClick={e=>onPlay(e.detail===0)}>Play</button>}
           </details>}
-          <button type="button" className={bankReady||!compact&&onPlay?'x2-btn is-quiet':'x2-cta is-block'} data-testid="return-summary-close" onClick={finish}>Back home</button>
+          <button type="button" className={bankReady||nextAction?.id==='alpha-return-case'||!compact&&onPlay?'x2-btn is-quiet':'x2-cta is-block'} data-testid="return-summary-close" onClick={finish}>Back home</button>
         </section>
       </Sheet>
     </>;

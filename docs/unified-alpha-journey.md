@@ -73,3 +73,16 @@ of all sets, and after the League ends the game is easy (92% wins).
 - One career identity past the Crown. The road to the Crown was played once more for it and once for "none", because the saves at
   these points were needed; the 36 careers of the challenge were not run again.
 - The help looks at results, not at why a set was lost.
+
+
+## After-League mastery continuation (Alpha presentation-only refinement)
+
+Once all four cups and the three divisions are won, Home and Career keep the actual World rivals mastery in sight: current round,
+pairs beaten, and completed challenges across the three rounds. The next legal list encounter becomes the recommended Career
+goal; its real remaining-plan objective is shown. An actual due Crown call or returning pair keeps its existing priority, and
+the list resumes when its existing eligibility allows. Prepared or explicitly selected other sets and open events are not
+replaced. Personal development ambitions still take precedence, and completing all list rounds does not invent another goal or reward.
+
+The list, admission, draw, ranking, gear, rewards, saves and match balance are unchanged. The previously measured ~102-set normal
+path to the Crown and ~200-set developed post-Crown League route are historical Auto evidence, not new measurements. The earlier
+single-career late win rate near 92% is worth checking in a real playtest; do not retune it from this sample alone.

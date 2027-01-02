@@ -127,7 +127,7 @@ import { reachOf, HOLDOUT_SCENARIOS, type ActorId, type Direction, type Practice
 import { decisiveRallyContact, terminalErrorContact, isDecisiveGlassReturn, pointFeedback, type DecisiveRallyContact } from '../waveX3/playtestFeedback';
 import type { Finish, PointResult } from './ball';
 import { ballOnsetContrastEnabled, continuousCourtPresentationEnabled, courtFeel, courtFeelEnabled, courtTone, wave1CourtReadabilityEnabled } from './courtFeel';
-import { baselineTone, courtImpact, FootstepTracker, placeCourtSound, racketHaptic, spatialCourtImpact } from './sportingFeedback';
+import { alphaRacketHaptic, baselineTone, courtImpact, FootstepTracker, placeCourtSound, racketHaptic, spatialCourtImpact } from './sportingFeedback';
 import { rallyRise, weighImpact } from '../careerWorld/hitWeight';
 import { MatchPlayback, slowAutoBetweenPoints, type PlaybackSpeed } from './playbackSpeed';
 import { readOrdinarySpeed, writeOrdinarySpeed } from './ordinarySpeedPref';
@@ -141,7 +141,7 @@ import { PracticeEnd, PracticeHint } from '../careerWorld/PracticeCourt';
 import { PracticeClock, type PracticeStep } from '../careerWorld/practiceRally';
 import { ComfortCourt } from '../careerWorld/ComfortCourt';
 import { HandBack, readControl, useControl } from '../careerWorld/controlMode';
-import { calmMotion, canBuzz, readComfort } from '../careerWorld/comfort';
+import { calmMotion, canBuzz, readComfort, writeComfort } from '../careerWorld/comfort';
 import { CourtSpectacle, crowdReaction, type PointEnd } from '../careerWorld/courtSpectacle';
 import { FirstTouch, useFirstTouch, touchLessonVisible, firstSetAimCue } from '../careerWorld/firstTouch';
 import { pointWords } from '../careerWorld/pointWords';
@@ -1104,7 +1104,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       cancelAssist();
       readiness.interrupt(display.phase);
       audio?.stop();
-      if (audio && hapticsRef.current) vibrate(0);
+      if ((audio || matchFeel) && hapticsRef.current) vibrate(0);
       joystick.release();
       aimer.release();
       const between = disposable?.onFinish && display.phase === 'ended' && !display.set?.winner;
@@ -1135,6 +1135,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       joystick.release();
       aimer.release();
       audio?.stop();
+      if (matchFeel && hapticsRef.current) vibrate(0);
     }
 
     controls.current = {
@@ -1648,14 +1649,21 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                 if (impact) audio.play(undefined, impact);
               } else audio.play(tone, impact, false, Boolean(literalRacket)&&isLiteralHeroRacketContact(event,impact));
             }
-            if (hapticsRef.current && playback.speed === 1) {
+            if (!matchFeel && hapticsRef.current && playback.speed === 1) {
               const pattern = racketHaptic(event);
               if (pattern) vibrate(pattern);
             }
           } else if (feedbackRef.current) {
             const tone = selective ? courtTone(event, point.serve?.attempt) : baselineTone(event, point.serve?.attempt);
             if (tone) soundFx.playTone(tone);
-            const pattern = racketHaptic(event);
+            if (!matchFeel) {
+              const pattern = racketHaptic(event);
+              if (pattern) vibrate(pattern);
+            }
+          }
+          if (matchFeel) {
+            const pattern = alphaRacketHaptic(event, { enabled: hapticsRef.current,
+              speed: playback.speed, rushing: playback.rushing, hidden: document.hidden });
             if (pattern) vibrate(pattern);
           }
           if (event.kind === 'stroke') {
@@ -2116,6 +2124,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       abort.abort();
       keepScreen?.(false);
       audio?.stop();
+      if (matchFeel && hapticsRef.current) vibrate(0);
       audioSession.current = null;
       observer.disconnect();
       joystick.destroy();
@@ -2349,6 +2358,13 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     if (enabled) audioSession.current?.activate();
     setFeedback(enabled);
     disposable?.onExplicitFeedback?.(enabled);
+  }
+  function setCourtHaptics(enabled: boolean) {
+    if (!canBuzz()) return;
+    hapticsRef.current = enabled;
+    setHaptics(enabled);
+    writeComfort({ ...readComfort(), buzz: enabled });
+    if (!enabled) vibrate(0);
   }
   const restart = (scenario: SportingWarmupFeed) => { setMenuOpen(false); controls.current?.start(scenario); };
   const introSetup = matchFeel && disposable && !disposable.kind && !disposable.checkpoint ? disposable.loaded.setup : undefined;
@@ -2696,10 +2712,11 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
               {translated(`Same feed: ${pairPlanName[otherPlan]}`, `Тот же мяч: ${pairPlanName[otherPlan]}`)}
             </a>
           </> : scenarioTest && scenarioResult && shotDrill ? <AcademyResult drill={shotDrill} level={scenarioLevel} result={scenarioResult} demo={scenarioDemo}
-            learning={Boolean(learning)} idle={scenarioIdle} done={[...new Set([...(learning?.done ?? []), ...courtStars])]} placement={hud.firstPracticePlacement}
+            learning={Boolean(learning)} tierLimit={learning?.tierLimit} idle={scenarioIdle} done={[...new Set([...(learning?.done ?? []), ...courtStars])]} placement={hud.firstPracticePlacement}
             onAgain={() => controls.current?.start(hud.scenario)} onBack={() => controls.current?.back()}
             onNext={() => {
               const next = nextScenarioLevel(scenarioLevelRef.current);
+              if (learning?.tierLimit !== undefined && next > learning.tierLimit) return;
               scenarioLevelRef.current = next; setScenarioLevel(next); controls.current?.start(hud.scenario);
             }} />
            : shotDrill && skill && hud.rehearsalContact ? <ShotDrillResult drill={shotDrill}
@@ -3038,7 +3055,8 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             onClick={() => setTouchTips(!touchTipsOpen)}>{touchTipsOpen ? 'On' : 'Off'}</button>
           <p className="live-practice-help">{alone ? 'Try the next gesture on court. Change Control here anytime.' : 'Learn the remaining drag on court. Auto is always available.'}</p>
         </fieldset>}
-        {phoneCourt && <ComfortCourt ownSet={ownSet && locale !== 'en'} />}
+        {phoneCourt && <ComfortCourt ownSet={ownSet && locale !== 'en'}
+          {...(matchFeel && !compareAudio && canBuzz() ? { buzz: haptics, onBuzz: setCourtHaptics } : {})} />}
         {allowCourtContrast && <fieldset className="live-practice-sound">
           <legend>{phoneCourt && locale === 'en' ? 'Clearer ball and pairs' : translated('High-contrast court', 'Высокий контраст корта')}</legend>
           <button

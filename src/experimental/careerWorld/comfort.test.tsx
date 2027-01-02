@@ -2,6 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { calmQuery, canGrow, comfortTextMode, readComfort, viewportFor, writeComfort } from './comfort';
 import { ComfortSheet } from './ComfortSheet';
+import { ComfortCourt } from './ComfortCourt';
 
 afterEach(() => vi.unstubAllGlobals());
 const kept = (value: string | null) => ({ getItem: () => value });
@@ -52,4 +53,17 @@ test('the door names the open career and never precedes its backup controls', ()
   expect(sheet(false)).toContain('<strong>Living home trial</strong>');
   expect(sheet(true)).toContain('<strong>Back to your main career</strong>');
   expect(sheet(true)).toContain('You are in the Living home trial');
+});
+
+test('the existing in-court comfort menu only offers the added vibration switch when the owning Alpha court supplies it', () => {
+  vi.stubGlobal('window', { localStorage: kept(null), screen: { width: 390, height: 844 } });
+  vi.stubGlobal('navigator', { maxTouchPoints: 5 });
+  const ordinary = renderToStaticMarkup(<ComfortCourt ownSet={false} />);
+  expect(ordinary).not.toContain('Vibrate on hits');
+  for (const buzz of [true, false]) {
+    const alpha = renderToStaticMarkup(<ComfortCourt ownSet={false} buzz={buzz} onBuzz={() => {}} />);
+    expect(alpha).toContain(`aria-label="Vibrate on hits" aria-checked="${buzz}"`);
+    expect(alpha).toContain('data-testid="court-comfort-calm"');
+    expect(alpha).toContain('data-testid="court-comfort-big"');
+  }
 });

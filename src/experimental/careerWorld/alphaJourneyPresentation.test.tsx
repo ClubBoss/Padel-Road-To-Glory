@@ -3,7 +3,7 @@ import {describe,expect,it} from 'vitest';
 import {newGame} from '../../../scripts/economy-pilot/playable';
 import {MemoryAuthority} from '../liveSettlement/authority';
 import {freshRoad,ROAD_SIZES,ROAD_TITLE_AT,roadRounds,roadNext,roadOpponent} from '../longTerm/preCrownRoad';
-import type {DeltaState} from '../w19/deltaEngine';
+import {DELTA_ARENA_EVENTS,type DeltaState} from '../w19/deltaEngine';
 import type {IncSave} from '../incrementalV02/extension';
 import type {CupProgress} from '../careerReputation/model';
 import {AlphaClubTrail,AlphaRatingGate,AlphaWorldTrail} from './AlphaJourneyProgress';
@@ -11,6 +11,8 @@ import {RoundCard,RoadDoor,RoundBack} from './AlphaGuide';
 import {RoadProvider,RoadTicket,type RoadView} from './roadView';
 import {CareerWorldPanel} from './CareerWorld';
 import {careerGoals} from './ambition';
+import {listDue,pairList} from './ladder';
+import {listIntent} from '../waveX2/waveX2Model';
 import {EventSet,EventTicket,type EventNow} from './EventBoard';
 
 const ALPHA={sportMasteryFreshV1:1,arenaWinTourTestV1:1,ratingTestV1:1,preCrownTestV1:1,rarityPoolV1:7,equipmentBalanceV1:1,skillWeb:2,unifiedAlphaTestV1:1} as const;
@@ -81,6 +83,38 @@ describe('Unified Alpha presentation from existing road and division authority',
       expect(html.match(/aria-current="step"/g)).toHaveLength(1);
     }
     expect(show({titles,open:[],division:{div:0,have:5,need:5,open:true}})).toContain('World League complete');
+  });
+  it('reads actual World rivals completion alongside the completed League and no new award',()=>{
+    const complete={titles,open:[],division:{div:0,have:5,need:5,open:true}} as CupProgress;
+    const mastery={round:2,beaten:12,of:81,total:93};
+    const html=renderToStaticMarkup(<AlphaWorldTrail cups={complete} mastery={mastery}/>);
+    expect(html).toContain('World League complete');
+    expect(html).toContain('World rivals · Round 2/3 · 12/81 pairs');
+    expect(html).toContain('93/243 challenges complete');
+    expect(html.match(/data-state="won"/g)).toHaveLength(7);
+    expect(html).not.toContain('aria-current="step"');
+    const done=renderToStaticMarkup(<AlphaWorldTrail cups={complete} mastery={{round:3,beaten:81,of:81,total:243}}/>);
+    expect(done).toContain('World rivals complete');
+    expect(done).not.toContain('Next on your list');
+    expect(renderToStaticMarkup(<AlphaWorldTrail cups={{...complete,division:{div:1,have:2,need:5,open:true}}} mastery={mastery}/>)).not.toContain('alpha-world-mastery');
+  });
+  it('puts the offered mastery match first only when the player has not chosen another goal',async()=>{
+    const save=await fresh(),inc=save.inc!;
+    // Read-only presentation fixture: no title, mastery win or other outcome is granted.
+    const state:DeltaState={...save.delta,cleared:4,titles:4,matchSeq:400,wins:300,localWins:0,arenaMedals:[...DELTA_ARENA_EVENTS]};
+    const world={...inc.world!,crown:{n:0,from:state.matchSeq+2,run:0,best:0,met:{}}};
+    const cups:CupProgress={titles,open:[],division:{div:0,have:5,need:5,open:true}};
+    const row=listDue(state,world)!,offer=listIntent(state,row,true)!;
+    expect(offer?.call?.id).toBe(row.pair.id);
+    const road={season:{titles,history:[],access:{},can:[],road:{division:cups.division}},plan:'balanced' as const,callOffer:offer};
+    const career=careerGoals(state,save.rpg,{...inc,world},undefined,true,cups,false,road);
+    expect(career.goals[0]).toMatchObject({id:'world-list-next',pair:row.pair.name});
+    const html=renderToStaticMarkup(<CareerWorldPanel worldJourney={<AlphaWorldTrail cups={cups} mastery={pairList(state,world)}/>} state={state} inc={{...inc,world}} career={career} next={career.goals[0]} onNext={()=>{}} act={()=>true} disabled={false} t={t} ru={false}/>);
+    expect(html).toContain(row.pair.name.replace('&','&amp;'));
+    expect(html).toContain('alpha-world-mastery');
+    expect(html.match(/data-testid="cw-goal-go"/g)).toHaveLength(1);
+    const personal=careerGoals(state,save.rpg,{...inc,world:{...world,ambition:'skill-power'}},undefined,true,cups,false,road);
+    expect(personal.goals[0]).toMatchObject({id:'skill-power',mine:true});
   });
   it('shares the same late road with existing Home and Match event actions, and changes no ordinary event rendering',()=>{
     const event:EventNow={id:'league',division:2,name:'World League II',next:'Santi & Clara',leg:1,of:2,played:[{rival:'Bruno & Alba',won:true,gamesFor:5,gamesAgainst:4}]};

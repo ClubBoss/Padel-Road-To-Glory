@@ -16,5 +16,5 @@ export function alphaAcademyEnabled(href: unknown, dev: boolean, eligible: boole
     return url.pathname === '/' && alphaTestRoute(q, url.origin) && [...q.keys()].every(key => key === ALPHA_TEST_MARK || key === 'lang');
   } catch { return false; }
 }
-export type ScenarioLearning = Readonly<{ mode: 'manual' | 'demo'; level: ScenarioLevel; onPassed?: (level: ScenarioLevel) => void; /** Stars already shown for this skill; for display. */ done?: readonly ScenarioLevel[] }>;
+export type ScenarioLearning = Readonly<{ mode: 'manual' | 'demo'; level: ScenarioLevel; onPassed?: (level: ScenarioLevel) => void; /** Stars already shown for this skill; for display. */ done?: readonly ScenarioLevel[]; /** Alpha only: whole-tier access. */ tierLimit?: ScenarioLevel }>;
 export const SCENARIO_STAGE_NAME: Readonly<Record<ScenarioLevel, string>> = { 1: 'Tutorial', 2: 'Challenge', 3: 'Master' };

@@ -1,3 +1,4 @@
+import { alphaHomeGoals } from './alphaHomeMotivation';
 import { RoundAcademy, useAcademySession } from '../careerWorld/AlphaAcademy';
 import { alphaAcademyEnabled } from '../livePractice/practiceScenarioGate';
 import { ALPHA_RATING_PROFILE } from '../liveSettlement/ratingLedger';
@@ -52,7 +53,7 @@ import { nextDayLoss,visibleReturnStreak } from '../careerWorld/returnStreak';
 import { OpeningStrip, QuestCard, ResultSteps, stage as worldStage, StoryScene } from '../careerWorld/Story';
 import { RivalStars } from '../careerWorld/RivalBook';
 import { crownCall, defended } from '../careerWorld/crown';
-import { listDue } from '../careerWorld/ladder';
+import { listDue, pairList } from '../careerWorld/ladder';
 import { GroundStrip } from '../careerWorld/GroundStrip';
 import type { Ground } from '../livePractice/ground';
 import { StoryBoard, type BoardTab } from '../careerWorld/StoryBoard';
@@ -980,8 +981,8 @@ export function WaveX2CareerView({
   const rankedWorldContext=useLongTerm();
   const road=useRoad();
   const alphaEnrolled = useRating()?.ledger.profile === ALPHA_RATING_PROFILE;
-  const academySession = useAcademySession(state.athlete.createdAtMs);
   const alphaAcademy = alphaAcademyEnabled(typeof location==='undefined'?undefined:location.href,import.meta.env.DEV,!ru,alphaEnrolled);
+  const academySession = useAcademySession(state.athlete.createdAtMs, alphaAcademy);
   const rankedActive=rankedCompetition?.view.active, cupActive=rankedCup?.view.active;
   const competitionActive=rankedActive||cupActive;
   // Home speaks about the pair that Play opens: inside a League or cup event that is the event's next pair.
@@ -1028,7 +1029,7 @@ export function WaveX2CareerView({
     ...(crownGate?{gate:{tier:crownGate,need:CUP_GATE[crownGate]}}:{}),...(leagueStage?{division:{...leagueStage,open:Boolean(rankedCompetition?.open)}}:{})}):undefined;
   const cupTitleKey=rankedCup?.titles&&JSON.stringify(rankedCup.titles);
   const reputationCups=useMemo<CupProgress|undefined>(()=>cupKeys===undefined||!cupTitleKey?undefined:{titles:JSON.parse(cupTitleKey) as CupTitles,open:cupKeys?cupKeys.split(',') as RankedCupTier[]:[],...(cupLeague?{league:true as const}:{}),...(worldRoadKey?JSON.parse(worldRoadKey) as Pick<CupProgress,'begun'|'defended'|'gate'|'division'>:{})},[cupKeys,cupTitleKey,cupLeague,worldRoadKey]);
-  const alphaWorldJourney=!ru&&alphaRoad(road)&&state.cleared>=FRONTIERS.length&&reputationCups?<AlphaWorldTrail cups={reputationCups}/>:undefined;
+  const alphaWorldJourney=!ru&&alphaRoad(road)&&state.cleared>=FRONTIERS.length&&reputationCups?<AlphaWorldTrail cups={reputationCups} mastery={reputationCups.division?.div===0?pairList(state,incremental?.inc.world):undefined}/>:undefined;
   /** Career World reads the ranked layer's own decisions; it never admits or draws an event itself. */
   const openTour=state.tour?.active?arenaStep(state)?.tour:undefined;
   const seasonBlocker:SeasonSources['blocker']=ru?undefined:state.draft?'draft':state.trialPartner?'trial':(state.development?.home||state.development?.coach||state.training||convergence?.earth!==undefined)?'drill':undefined;
@@ -1805,7 +1806,10 @@ export function WaveX2CareerView({
   /** Career World TEST: an open Arena tour keeps goals, money, training and the story usable. Only techniques, the racket choice,
    * the rebuild and other competitions wait for its end, as the career rules ask. */
   const tourShut = Boolean(state.tour?.active) && !incremental?.inc.world;
-  const returning = useReturnSummary(homeLife, state, convergence?.rpg, incremental?.inc);
+  // Career World: a won case stays closed until the player opens it, at the result, at home or in Gear.
+  const { sealed, open: unseal } = useSealedCases(state, Boolean(incremental?.inc.world)), [unboxed, setUnboxed] = useState<ArchiveCase>();
+  const known = useMemo(() => veiled(state, sealed), [state, sealed]);
+  const returning = useReturnSummary(homeLife, state.roadV1?.field ? known : state, convergence?.rpg, incremental?.inc);
   // A receipt can project the latest ordinary exhibition while its modal is visible.
   // Only navigation (not projection) requires the receipt to be dismissed.
   const fixedVeteran=fixedVeteranReturn({state,record:liveRecord,credit:convergence?.rpg.earnedSets.at(-1),
@@ -1902,11 +1906,8 @@ export function WaveX2CareerView({
     if (plan?.do === 'plan') { optedInToLocalSetup.current = true; setPlan(plan.plan); }
     if (side?.do === 'side' && courtSideEnabled) setCourtSide(side.side);
   }
-  // Career World: a won case stays closed until the player opens it, at the result, at home or in Gear.
-  const { sealed, open: unseal } = useSealedCases(state, Boolean(incremental?.inc.world)), [unboxed, setUnboxed] = useState<ArchiveCase>();
   // Living Home trial: new training equipment waits in a box at home until the player opens it.
   const delivery = useDelivery(state, state.livingV1 && incremental?.inc);
-  const known = useMemo(() => veiled(state, sealed), [state, sealed]);
   const lastCase = showReward ? earnedCaseForLastSet(state) : undefined, wonNow = lastCase && sealed.includes(lastCase) ? lastCase : undefined;
   const openOne = (one: ArchiveCase) => { unseal(one); setUnboxed(one); };
   // Opening is an optional presentation of an already-settled case. Keep the
@@ -1932,7 +1933,14 @@ export function WaveX2CareerView({
   const caseRow = !showReward && sealed.length > 0 && !state.draft ? <CaseRow count={sealed.length} disabled={worldBlocked} onOpen={() => openOne(sealed[0]!)} /> : undefined;
   const worldCareer = incremental?.inc.world ? careerGoals(state, convergence?.rpg, incremental.inc, homeVeteranProgress, Boolean(rankedWorldContext), reputationCups, false,!ru&&worldSeason?{season:worldSeason,plan,waitingCases:sealed.length,allowVeteran:Boolean(homeVeteranProgress),listOffer,callOffer:matchdayIntent}:undefined) : undefined;
   const worldNext = worldCareer?.goals[0];
-  const worldGoalLine = worldNext && `Goal: ${worldNext.title[0]}${worldNext.need > 1 && worldNext.need <= 100 && !/\d\/\d/.test(worldNext.title[0]) ? ` · ${worldNext.have}/${worldNext.need}` : ''}`;
+  const homeActivityNext = state.roadV1?.field && incremental?.inc.world
+    ? alphaHomeGoals(known,careerGoals(known,convergence?.rpg,incremental.inc,homeVeteranProgress,Boolean(rankedWorldContext),reputationCups)).goals[0]
+    : worldNext;
+  // The Home ticket already names a list pair or a Crown caller. Show only the useful mastery goal
+  // here; the world trail below it has the complete round and challenge counts.
+  const worldGoalLine = worldNext?.id==='world-list-between' ? undefined
+    : worldNext?.id==='world-list-next' ? `Goal: ${worldNext.brings?.[0] ?? 'World rivals mastery'}`
+    : worldNext && `Goal: ${worldNext.title[0]}${worldNext.need > 1 && worldNext.need <= 100 && !/\d\/\d/.test(worldNext.title[0]) ? ` · ${worldNext.have}/${worldNext.need}` : ''}`;
   // Career World: which sections this career has met, the chapter it is living and the scene being watched.
   // A section that opened with the last set is told first; one the player has passed by for a while may wait.
   const openNow = opening(state, incremental?.inc, convergence?.rpg), openBefore = opening({ ...state, matchSeq: state.matchSeq - 1 }, incremental?.inc, convergence?.rpg);
@@ -3323,7 +3331,7 @@ export function WaveX2CareerView({
             recoveryCue={recoveryCue} titlePlanAdvice={homeTitlePlan}
             returnWorkoutReady={Boolean(returnWorkout)}
             returnEntry={courtNoir&&!ru&&!living2&&Boolean(incremental?.inc.world)}
-            returnPanel={homeLife && incremental && !state.draft && !tourShut ? <HomeReturnSummary courtNoir={courtNoir} roomEntry={courtNoir&&!ru&&!living2&&Boolean(incremental.inc.world)} rival={homeRival} cups={reputationCups} state={state} rpg={convergence?.rpg}
+            returnPanel={homeLife && incremental && !state.draft && !tourShut ? <HomeReturnSummary courtNoir={courtNoir} roomEntry={courtNoir&&!ru&&!living2&&Boolean(incremental.inc.world)} rival={homeRival} cups={reputationCups} state={state.roadV1?.field?known:state} waitingCases={state.roadV1?.field?sealed.length:0} rpg={convergence?.rpg}
               inc={homeInc!} act={incremental.act} returning={returning} workout={returnWorkout} routes={homeLifeRoutes} veteranProgress={homeVeteranProgress} t={t} ru={ru}
               disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} /> : undefined}
             clubhouse={clubhouse}
@@ -3425,7 +3433,7 @@ export function WaveX2CareerView({
                   ...(livingReady && !livingReady.ready && !livingBusy && livingWins?.have === 2 ? { objective: 'Get ready for the title set' } : {}) } : {}),
                 ...(courtNoir && caseRow ? { reward: caseRow } : {}),
                 ...(sectionOpen('tasks') ? { tasks: <DailyTasks state={state} world={incremental.inc.world} disabled={worldBlocked} actionFor={dailyActionFor} onSwap={k => { void incremental.act?.({ op: 'world-daily-swap', k }); }} onLook={() => noteSection('tasks')} /> } : {}),
-                ready: living2 && !state.draft && (readyCard ?? (worldNext && sectionOpen('goals') && <GoalBar goal={worldNext} onOpen={() => { if(!ru&&state.cleared>=FRONTIERS.length&&!worldBlocked&&!competitionDisabled)followGoal(worldNext,homeLifeRoutes,false);else openDeck('cw-home-deck', 'goals'); }} />)),
+                ready: living2 && !state.draft && ((state.roadV1?.field?undefined:readyCard) ?? (homeActivityNext && sectionOpen('goals') && <GoalBar goal={homeActivityNext} onOpen={() => { if(!state.roadV1?.field&&!ru&&state.cleared>=FRONTIERS.length&&!worldBlocked&&!competitionDisabled)followGoal(homeActivityNext,homeLifeRoutes,false);else openDeck('cw-home-deck', 'goals'); }} />)),
                 story: <>{courtNoir && caseRow ? null : caseRow ?? homePair ?? homeNews}{!caseRow && !homePair && !homeNews && nextLine && <NextTimeLine line={nextLine} />}{worldChapter && <QuestCard inc={incremental.inc} chapter={worldChapter} unread={newChapter !== undefined} person={waiting[0]} onScene={setWorldScene}
                   onGo={worldBlocked || state.draft ? undefined : followStep} ru={ru} />}</>, ...(storySeen > 0 ? { keepsake: { peel: peelAfter(storySeen), given: storySeen >= GIVEN_AWAY, onOpen: () => setWorldScene(storySeen >= GIVEN_AWAY ? GIVEN_AWAY - 1 : PEEL_CHAPTER[peelAfter(storySeen)]) } } : {}),
                 saving: saving && <SavingChip saving={saving} showGymStep={courtNoir && !ru} disabled={worldBlocked} onOpen={state.draft ? undefined : keyboard => { if (saving.short === 0 && saving.cash < saving.left) void incremental.act({ op: 'collect' });

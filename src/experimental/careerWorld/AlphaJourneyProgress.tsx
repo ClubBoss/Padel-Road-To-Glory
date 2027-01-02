@@ -7,6 +7,7 @@ import { ROAD_SIZES, ROAD_TITLE_AT, roadRounds, type RoadCareer, type RoadRun } 
 import { tourCupArt } from '../visualWorld/visualWorldAssets';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { CUP_CHAIN } from './season';
+import { LIST_ROUNDS, type PairList } from './ladder';
 import './alphaJourneyProgress.css';
 
 const CLUB_SHORT = ['Municipal','Regional','Coastal','Arena'] as const;
@@ -47,7 +48,7 @@ export function AlphaRatingGate({chapter,rating}:{chapter:number;rating:number})
 }
 
 /** Current *road* progress, not the active event's round. The latter remains in EventSet/Ticket. */
-export function AlphaWorldTrail({cups}:{cups:CupProgress}) {
+export function AlphaWorldTrail({cups,mastery}:{cups:CupProgress;mastery?:Pick<PairList,'round'|'beaten'|'of'|'total'>}) {
   const division=cups.division;
   const steps=[
     ...CUP_CHAIN.map((id,i)=>({id,label:CUPS[i]!,name:`${CUPS[i]} Cup`,won:Boolean(cups.titles[id])})),
@@ -68,5 +69,9 @@ export function AlphaWorldTrail({cups}:{cups:CupProgress}) {
           <span className="aj-trail-art">{art?<img src={art} alt="" width={24} height={24} decoding="async"/>:<Trophy size={21} aria-hidden="true"/>}{step.won&&<Check size={12} aria-hidden="true"/>}</span><strong>{step.label}</strong>
         </li>;})}
     </ol>
+    {next===-1&&mastery&&<p className="aj-world-mastery" data-testid="alpha-world-mastery">
+      {mastery.total===mastery.of*LIST_ROUNDS?'World rivals complete':`World rivals · Round ${mastery.round}/${LIST_ROUNDS} · ${mastery.beaten}/${mastery.of} pairs`}
+      <small>{mastery.total}/{mastery.of*LIST_ROUNDS} challenges complete</small>
+    </p>}
   </div>;
 }

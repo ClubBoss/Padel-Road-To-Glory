@@ -22,6 +22,10 @@ import { closeSheets } from '../careerWorld/Sheet';
 import { trainingLine, trainingStartCommitted } from '../livingHome/LivingHome';
 import { drillOf, LIVING_CAP, livingLevel } from '../livingHome/rules';
 import { useLongTerm } from '../longTerm/context';
+import { alphaHomeGoals, alphaReturnGoal } from './alphaHomeMotivation';
+import { useRoad } from '../careerWorld/roadView';
+import { roadOpponent } from '../longTerm/preCrownRoad';
+import { FRONTIERS } from '../w181/idleBattlerEngine';
 import type { ClubRevisitProgress, ClubRevisitWin } from '../road8/clubRevisit';
 import { Coins, Dumbbell, Layers, Handshake, Target, Trophy } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -92,8 +96,9 @@ export function useReturnSummary(enabled: boolean, state: DeltaState, rpg: RpgSt
 
 
 /** The return summary for the top of Home. Collect is the existing incremental op; the other button only navigates. */
-export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, routes, t, ru, disabled, veteranProgress, rival, courtNoir = false, roomEntry = false, workout }: {
+export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, routes, t, ru, disabled, veteranProgress, rival, courtNoir = false, roomEntry = false, workout, waitingCases = 0 }: {
   workout?: ReturnWorkout;
+  /** Unopened earned receipts, not the contents of their draws. Alpha only. */ waitingCases?: number;
   /** Room-first only: voluntary summary entry beside Home activities. */ roomEntry?: boolean;
   /** Career World: the pair of the next set. */ rival?: string; /** Court Noir Home has its own Play and Collect, so the short card serves the whole road to the Crown. */ courtNoir?: boolean;
   state: DeltaState; rpg?: RpgState; inc?: IncState; act?: (op: IncOp) => unknown;
@@ -102,10 +107,14 @@ export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, route
 }) {
   const summary = returning.summary, startingWorkout=useRef(false);
   const caseLed = Boolean(useLongTerm());
-  const next: HorizonGoal | undefined = useMemo(() => careerGoals(state, rpg, inc, veteranProgress, caseLed, cups).goals[0], [state, rpg, inc, veteranProgress, caseLed, cups]);
+  const next: HorizonGoal | undefined = useMemo(() => alphaReturnGoal(state,careerGoals(state, rpg, inc, veteranProgress, caseLed, cups),waitingCases), [state, rpg, inc, veteranProgress, caseLed, cups, waitingCases]);
+  const road = useRoad();
+  // The next ordinary pair is not the next round of a bracket. Between events there is no known rival yet.
+  const run = road?.career.roadV1?.active, returnRival = state.roadV1?.field && state.cleared < FRONTIERS.length
+    ? road && run ? roadOpponent(road.career, run, run.wins.length).name : undefined : rival;
   const bank = inc ? collectable(inc, state) : 0;
   const compact = !ru && Boolean(inc?.world) && state.matchSeq > 0 && (state.matchSeq <= 30 || courtNoir && state.cleared < 4);
-  if (!summary || (!compact && !summary.lines.length && bank < 100)) return null;
+  if (!summary || (!compact && !summary.lines.length && bank < 100 && !(state.roadV1?.field && waitingCases > 0))) return null;
   const last = state.livingV1 ? undefined : inc?.world?.lastDrill, d = state.development, trained = state.livingV1?.last, again = trained && !state.livingV1!.now && !state.livingV1!.tired ? drillOf(trained.drill) : undefined;
   const repeat = last && act && d && !d.home && !d.coach && !state.training && (state.athlete.axes[last[0]] < 30 || peakDrillsAllowed(state.archive))
     ? { label: `${AXIS_NAME[last[0]][ru ? 1 : 0]} · ${last[1] ? t('5 min', '5 мин') : t('1 min', '1 мин')}`, run: () => { void act(inc?.world?.singleDrillOnly ? { op: 'world-drill', drill: last } : { op: 'world-queue', queue: [last] }); } } : again && act && again.axes.some(a => livingLevel(state, a) < LIVING_CAP) ? { label: again.name, run: () => { void act({ op: 'home-train', drill: again.id }); } } : undefined;
@@ -123,7 +132,7 @@ export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, route
   }}:undefined;
   // The promise of the last evening kept: without the money of these hours the next home was still out of reach.
   const saving = inc?.world && summary.earned ? savingFor(state, inc, chosen(inc)) : undefined, home = saving?.kind === 'home' && saving.short === 0 && saving.cash + saving.bank - summary.earned! < saving.left ? saving.name : undefined;
-  const word = !ru && inc?.world && morningOf(inc.world, rival, summary.awayMs, home) ? <MorningWord state={state} world={inc.world} rival={rival} awayMs={summary.awayMs} home={home} /> : undefined;
+  const word = !ru && inc?.world && morningOf(inc.world, returnRival, summary.awayMs, home) ? <MorningWord state={state} world={inc.world} rival={returnRival} awayMs={summary.awayMs} home={home} /> : undefined;
   // On a quiet return, orient the player with the actual career total, not a
   // made-up new milestone. A closed case still reveals its own contents later.
   const progress = { id:'progress', en: state.cleared > 0
@@ -157,14 +166,14 @@ export function HomeLifeSection({ courtNoir = false, onLook, onPanels, open = ()
   const cm = useCollectionMastery();
   const mantel = clubhouse && cm?.variant === 2;
   const caseLed = Boolean(useLongTerm());
-  const career = useMemo(() => careerGoals(state, rpg, inc, veteranProgress, caseLed, cups), [state, rpg, inc, veteranProgress, caseLed, cups]), goals = career.goals;
+  const career = useMemo(() => alphaHomeGoals(state,careerGoals(state, rpg, inc, veteranProgress, caseLed, cups)), [state, rpg, inc, veteranProgress, caseLed, cups]), goals = career.goals;
   // Career World TEST: play, train, one goal, one place for money and one cabinet. Milestones wait in the fold below.
   const titles = inc?.world ? cabinetTitleIds(state, cups?.titles, inc.world.titles) : [];
   const living = Boolean(state.livingV1);
   const sections: readonly (DeckCard & { id: HomeCard })[] = inc?.world ? [
       { id: 'train', label: t(courtNoir ? 'Development' : 'Train', 'Тренировка'), icon: Dumbbell, off: living || activeArena || !drillsOpen(state) && !athlete, mark: Boolean(rpg && availableSp(rpg) > 0),
         panel: <>{!activeArena && <DrillQueueCard own={rpg && { power: permanentRank(rpg, 'power'), agility: permanentRank(rpg, 'agility'), control: permanentRank(rpg, 'control') }} state={state} inc={inc} act={act} disabled={disabled} rival={rival} direction={direction} t={t} ru={ru} />}{athlete}</> },
-      { id: 'goals', label: t('Goals', 'Цели'), icon: Target, off: !open('goals'), mark: Boolean(careerView(state, inc)?.choice),
+      { id: 'goals', label: t('Goals', 'Цели'), icon: Target, off: !open('goals'), mark: !state.roadV1?.field && Boolean(careerView(state, inc)?.choice),
         panel: <><HomeGoals canChoosePersonalGoal={Boolean(act)} noir={courtNoir && !ru} career={career} state={state} inc={inc} routes={activeArena ? {} : routes} t={t} ru={ru} disabled={disabled || activeArena} />
           <ReputationCard homeNoir={courtNoir} onAwards={onAwards} state={state} inc={inc} act={act} disabled={disabled} t={t} ru={ru} /></> },
       { id: 'invest', label: t('Invest', 'Вложить'), icon: Coins, off: !gym && !open('invest'), mark: !activeArena && bigBuyReady(state, inc, direction, chosen(inc)),

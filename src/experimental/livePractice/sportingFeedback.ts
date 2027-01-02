@@ -29,6 +29,14 @@ export function racketHaptic(event: PracticeEvent): number | number[] | undefine
   if (event.kind === 'stroke' && event.actor === 'alex') return strongContact(event) ? [18, 30, 12] : 10;
 }
 
+/** The Alpha player's vibration preference is independent of sound. Never
+ * reproduce an accelerated contact as a physical jolt. */
+export function alphaRacketHaptic(event: PracticeEvent, state: {
+  enabled: boolean; speed: number; rushing: boolean; hidden: boolean;
+}): number | number[] | undefined {
+  if (state.enabled && state.speed === 1 && !state.rushing && !state.hidden) return racketHaptic(event);
+}
+
 export function courtImpact(event: PracticeEvent): CourtImpact | undefined {
   if (event.kind === 'stroke') {
     const kind = strongContact(event) ? 'hard_racket' : event.action === 'lob' || event.speed < 12 ? 'soft_racket' : 'racket';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildCourtImpulses } from '../../adapters/audio/courtImpacts';
-import { baselineTone, courtImpact, FootstepTracker, racketHaptic, spatialCourtImpact } from './sportingFeedback';
+import { alphaRacketHaptic, baselineTone, courtImpact, FootstepTracker, racketHaptic, spatialCourtImpact } from './sportingFeedback';
 import { advanceBall, type Ball } from './ball';
 import { PracticePoint, SCENARIOS, type PracticeEvent } from './simulation';
 
@@ -155,4 +155,18 @@ it('recognizes kernel fence cues on rebound and terminal contacts only under the
     .toEqual({winner:'far',reason:'out'});
   expect(emitted[0]).toMatchObject({surface:'out'});
   expect(spatialCourtImpact(emitted[0]!, undefined, true, true, true)).toBeUndefined();
+});
+
+it('Alpha haptics are independent of audio, own-contact only and never replayed in a hidden or accelerated frame', () => {
+  const serve: PracticeEvent = { kind: 'serve', tick: 10, actor: 'alex', attempt: 1, deuce: true, x: 2, y: .42, z: 6, speed: 24 };
+  const hit: PracticeEvent = { kind: 'stroke', tick: 10, actor: 'alex', action: 'forehand', x: 2, y: .42, z: 6,
+    speed: 19, reach: 0, offGlass: false, stretch: 0, incoming: 0 };
+  const state = { enabled: true, speed: 1, rushing: false, hidden: false };
+  expect(alphaRacketHaptic(hit, state)).toBe(10);
+  expect(alphaRacketHaptic({ ...hit, speed: 24 }, state)).toEqual([18, 30, 12]);
+  expect(alphaRacketHaptic(serve, state)).toBeUndefined();
+  for (const actor of ['mateo', 'mia', 'leo'] as const) expect(alphaRacketHaptic({ ...hit, actor }, state)).toBeUndefined();
+  for (const blocked of [{ enabled: false }, { speed: 2 }, { speed: 3 }, { rushing: true }, { hidden: true }]) {
+    expect(alphaRacketHaptic(hit, { ...state, ...blocked })).toBeUndefined();
+  }
 });

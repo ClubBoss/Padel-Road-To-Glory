@@ -9,7 +9,7 @@ import { previouslyMetVeterans, canPrepareClubRevisit } from '../road8/clubRevis
 import { gearGuidance,earnedGearRoute,type RewardRoute } from '../livingHome/gearGuidance';
 import { readiness,stageAsk } from '../livingHome/demands';
 import { crownCall } from './crown';
-import { LIST_MARK,listDue,pairList } from './ladder';
+import { LIST_MARK,LIST_ROUNDS,listDue,pairList } from './ladder';
 import { worldMastery } from './worldRivalReadout';
 import { arenaStep } from './arenaStep';
 import { CUP_CHAIN,seasonEvents,type SeasonSources,type SeasonEventId } from './season';
@@ -109,6 +109,28 @@ export function sideRoad(d:DeltaState,world:WorldBlock|undefined,ctx:RoadGuideCo
   return name&&name!==main.pair?other:undefined;
 }
 
+/** Once the League is complete, keep the existing World rivals mastery visible and actionable.
+ * Only the exact Matchday encounter can supply a Prepare action. Other careers, active events,
+ * explicit different opponents and completed lists keep their existing goal order.
+ */
+function afterLeagueGoal(d:DeltaState,world:WorldBlock|undefined,ctx:RoadGuideContext):HorizonGoal|undefined {
+  if(!d.roadV1?.field||!world||d.draft||d.tour?.active||ctx.season.active)return;
+  const list=pairList(d,world), offered=ctx.callOffer;
+  if(!list?.next||!offered?.call||offered.champion||offered.arenaEvent)return;
+  const row=list.next, progress=`Round ${list.round}/${LIST_ROUNDS} · ${list.beaten}/${list.of} pairs`;
+  if(offered.list===row.no&&offered.call.id===row.pair.id&&offered.call.style===row.pair.style&&offered.rivalName===row.pair.name&&listDue(d,world)?.pair.id===row.pair.id){
+    const mastery=worldMastery(row);
+    return goal('world-list-next',`Next on your list: ${row.pair.name}`,'match',list.beaten,list.of,{
+      choice:{kind:'call'},pair:row.pair.name,brings:line(`Round ${list.round}/${LIST_ROUNDS}${mastery?` · ${mastery}`:''}`),
+    });
+  }
+  const call=crownCall(d,world);
+  if(offered.list!==undefined||!call||call.wait!==0||offered.call.id!==call.pair.id||offered.call.style!==call.pair.style||offered.rivalName!==call.pair.name)return;
+  const title=call.guest?`Old friends: ${call.pair.name}`:call.taken?`Take back your Crown: ${call.pair.name}`:`Crown set: ${call.pair.name}`;
+  return goal('world-list-between',title,'match',0,1,{choice:{kind:'call'},pair:call.pair.name,
+    brings:line(`World rivals · ${progress}; the list resumes between calls`)});
+}
+
 /** The next lawful step toward a chosen title or the World League. Reads the real access flags,
  * readiness requirements and already-earned reward opportunities. An optional Arena visit is
  * recommended only for a useful medal/eligible PP or an explicitly entered tour. */
@@ -117,7 +139,7 @@ export function roadGuide(d:DeltaState,world:WorldBlock|undefined,ctx:RoadGuideC
   const {season,plan}=ctx, division=season.road?.division;
   const requested=target??(season.titles.world?'league':'world');
   if(requested!=='league'&&season.titles[requested])return;
-  if(requested==='league'&&division?.div===0)return;
+  if(requested==='league'&&division?.div===0)return target===undefined&&division.open&&CUP_CHAIN.every(c=>season.titles[c])?afterLeagueGoal(d,world,ctx):undefined;
   const until=requested==='league'?CUP_CHAIN:CUP_CHAIN.slice(0,CUP_CHAIN.indexOf(requested)+1);
   const tier=until.find(t=>!season.titles[t])??'league';
   if(tier==='league'&&!division?.div)return;

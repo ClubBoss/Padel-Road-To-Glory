@@ -7,7 +7,8 @@ import { loadPadelSpritePack, resolveIdentityActionBank, resolveRacketSet, type 
 import { heldBank } from '../integratedMatch/grips';
 import { getCastTintedSprite, heroKitTint } from '../integratedMatch/castIdentity';
 import { courtHeroSprite } from '../heroLook/courtHero';
-import { drawCourtHeadwear } from '../heroLook/headwearDraw';
+import { courtHeadBounds, drawCourtHeadwear } from '../heroLook/headwearDraw';
+import { poseDetailCrop } from './gearPoseDetail';
 import { equippedHeadwear, useHeadwearHidden } from '../heroLook/headwearTest';
 import { useHeroLook } from '../heroLook/HeroFace';
 import type { AthleteKitColor } from './athleteDisplayName';
@@ -24,8 +25,10 @@ export function previewKit(current: ArchiveLoadout, selected: ModelId): ArchiveL
 export default function GearCourtPreview({current,selected,kitColor,pieces}:{
  current:ArchiveLoadout;selected:ModelId;kitColor?:AthleteKitColor;pieces?:readonly FrozenArtPiece[];
 }){
- const ref=useRef<HTMLCanvasElement>(null);
+ const ref=useRef<HTMLCanvasElement>(null),detailRef=useRef<HTMLCanvasElement>(null);
+ const slot=rarityPoolModel(selected)?.slot;
  const look=useHeroLook(),hidden=useHeadwearHidden();
+ const hiddenDetail=slot==='wristband'&&hidden;
  const [status,setStatus]=useState<'loading'|'ready'|'error'>('loading');
  const pieceKey=JSON.stringify(pieces??[]);
  const equipment=useMemo(()=>mapNativeArchiveToEquipmentLoadout(previewKit(current,selected),JSON.parse(pieceKey) as readonly FrozenArtPiece[]),[current,selected,pieceKey]);
@@ -56,12 +59,28 @@ export default function GearCourtPreview({current,selected,kitColor,pieces}:{
    ctx.fillStyle='rgba(8,21,29,.55)';ctx.beginPath();ctx.ellipse(w*.49,h*.90,w*.17,h*.025,0,0,Math.PI*2);ctx.fill();
    if(sprite.racketBehind){drawRacket();drawBody();}
    else{drawBody();drawRacket();ctx.save();ctx.beginPath();ctx.arc(handX,handY,Math.max(2,sh*.022),0,Math.PI*2);ctx.clip();drawBody();ctx.restore();}
+   // Derive the magnified view from the composited pixels, including the same
+   // real grip occlusion, registered headwear, and frozen level as the full pose.
+   const detail=detailRef.current,focus=detail?.getContext('2d');
+   if(detail&&focus&&slot){
+    focus.clearRect(0,0,detail.width,detail.height);
+    if(!hiddenDetail){
+     const head=courtHeadBounds(sprite);
+     const crop=poseDetailCrop(slot,{body:{x,y,w:sw,h:sh},racket:{x:0,y:0,w:racket.width,h:racket.height,anchorX:racket.anchorX,anchorY:racket.anchorY,scale:rs,angle:sprite.racketAngle,hand:{x:handX,y:handY},sweetX:racket.sweetSpotOffsetX,sweetY:racket.sweetSpotOffsetY},head:head?{x:x+head.x*sw,y:y+head.y*sh,w:head.w*sw,h:head.h*sh}:undefined},w);
+     focus.imageSmoothingEnabled=false;focus.drawImage(canvas,crop.x,crop.y,crop.size,crop.size,0,0,detail.width,detail.height);
+     detail.dataset.crop=JSON.stringify(crop);
+    }else delete detail.dataset.crop;
+   }
    setStatus('ready');
   }).catch(()=>{if(active)setStatus('error');});
   return()=>{active=false;};
- },[equipment,look,hidden,kitColor]);
+ },[equipment,look,hidden,kitColor,slot,hiddenDetail]);
  return <div className="rk-court-pose" data-testid="rk-court-preview" data-status={status} data-model={selected} data-loadout={JSON.stringify(equipment.rawNative)} data-levels={JSON.stringify(equipment.visualLevels??{})}>
-   <canvas ref={ref} width={300} height={300} role="img" aria-label="Enlarged native court outfit preview"/>
+   <div className="rk-pose-pane"><canvas ref={ref} width={300} height={300} role="img" aria-label="Full native court outfit"/><span>Full outfit</span></div>
+   <div className="rk-pose-pane rk-pose-detail" data-headwear-hidden={hiddenDetail||undefined}>
+    <canvas ref={detailRef} width={300} height={300} role="img" aria-label="Selected equipment on court, magnified" aria-hidden={hiddenDetail||undefined}/>
+    {hiddenDetail?<span>Headwear hidden</span>:<span>Fit detail</span>}
+   </div>
    {status!=='ready'&&<small role="status">{status==='loading'?'Loading court appearance…':'Court appearance unavailable'}</small>}
  </div>;
 }
