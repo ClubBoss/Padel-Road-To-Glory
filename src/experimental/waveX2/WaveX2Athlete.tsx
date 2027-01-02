@@ -999,8 +999,8 @@ export function WaveX2Athlete({
               <div className="x2-pp-sets" data-testid="wx-pp-sets" data-remainder={setsPP.remainder}>
                 {gearTiles && <>{courtNoir&&!ru && <span className="cn-counted-sets" data-testid="cn-counted-sets" aria-hidden="true">Counted sets · {setsPP.remainder}/{setsPP.blockSize??8}</span>}<Pips done={setsPP.remainder} of={setsPP.blockSize??8} /><b className="x2-num" aria-hidden="true">+{setsPP.nextBlockPP} PP</b></>}
                 <span className={gearTiles ? 'cw-sr' : 'x2-small x2-num'}>
-                  {t(`Counted sets ${setsPP.remainder}/{setsPP.blockSize??8} · next +${setsPP.nextBlockPP} PP at Tier ${setsPP.tier}`,
-                    `Зачётные сеты ${setsPP.remainder}/{setsPP.blockSize??8} · затем +${setsPP.nextBlockPP} PP на уровне ${setsPP.tier}`)}
+                  {t(`Counted sets ${setsPP.remainder}/${setsPP.blockSize??8} · next +${setsPP.nextBlockPP} PP at Tier ${setsPP.tier}`,
+                    `Зачётные сеты ${setsPP.remainder}/${setsPP.blockSize??8} · затем +${setsPP.nextBlockPP} PP на уровне ${setsPP.tier}`)}
                 </span>
                 {!gearTiles && <div className="x2-meter is-thin" aria-hidden="true"><span style={{ width: `${(setsPP.remainder / (setsPP.blockSize??8)) * 100}%` }} /></div>}
               </div>
