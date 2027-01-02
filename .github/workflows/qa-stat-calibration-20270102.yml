@@ -1,0 +1,41 @@
+name: Public stat calibration QA
+on:
+  push:
+    branches:
+      - qa/stat-calibration/20270102
+permissions:
+  contents: read
+jobs:
+  controlled-stat-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.24.0'
+      - name: Verify exact source and run public fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected=37a6e51bf295d1850164f3322b15114b2e7f9b5e
+          test "$(git rev-parse HEAD^)" = "$expected"
+          test "$(git diff --name-only HEAD^ HEAD | sort)" = "$(printf '%s\n' '.github/workflows/qa-stat-calibration-20270102.yml' 'scripts/qa/public-stat-calibration-20270102.mjs')"
+          cp scripts/qa/public-stat-calibration-20270102.mjs "$RUNNER_TEMP/public-stat-calibration.mjs"
+          git checkout --detach "$expected"
+          test "$(git rev-parse HEAD^{tree})" = ac4008b4e7ed274162593f0765cf641523ee7e91
+          node --experimental-transform-types "$RUNNER_TEMP/public-stat-calibration.mjs" "$PWD" "$RUNNER_TEMP/public-stat-results"
+      - name: Sanitized numeric fixture evidence only
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-stat-calibration
+          path: |
+            ${{ runner.temp }}/public-stat-results/preregistration.json
+            ${{ runner.temp }}/public-stat-results/sets.jsonl
+            ${{ runner.temp }}/public-stat-results/summary.json
+          if-no-files-found: warn
+          retention-days: 3
