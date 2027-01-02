@@ -156,9 +156,9 @@ it('builds the round and Championship posters from the career alone: the real pa
   const run = { kind: 'title' as const, chapter: 1, edition: 1, wins: [1] };
   const road = { ...delta, cleared: 1, roadV1: { ...delta.roadV1!, entered: 1, active: run } };
   const card = renderToStaticMarkup(<RoadProvider value={view(road, 0)}><RoundCard plan="balanced" onPlan={() => {}} onOrdinary={() => {}} practice={practice} /></RoadProvider>);
-  expect(card).toContain(`aria-label="Round 2 of 3, ${ROAD_SIZES[1]} pairs"`);
+  expect(card).toContain(`aria-label="Round 2 of 3 · ${ROAD_SIZES[1]} pairs"`);
   expect(card).toContain(roadOpponent(road, run, 1).name.replace('&', '&amp;'));
-  expect(card.match(/data-state="won"/g)).toHaveLength(1);
+  expect(card.split('</ol>')[0]!.match(/data-state="won"/g)).toHaveLength(1);
   expect(card).toContain('Club match instead');
   expect(card).toContain('data-testid="practice"');
   const locked = renderToStaticMarkup(<RoadProvider value={view({ ...delta, cleared: 1 }, 79)}><RoadDoor onOrdinary={() => {}} practice={practice} /></RoadProvider>);

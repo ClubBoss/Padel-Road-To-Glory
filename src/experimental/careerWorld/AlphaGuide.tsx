@@ -43,7 +43,7 @@ export function RoundCard({ plan, onPlan, onOrdinary, practice, compact }: { pla
     return { name, label: SHORT[name] ?? name, state: i < won ? 'won' : i === won ? 'now' : 'later' }; });
   return <section className="ag-poster" data-testid="alpha-round">
     <EventPoster compact={compact} backdrop={courtOf(run.chapter)} kicker={eventName(run)} title={round} steps={steps}
-      stepsLabel={`Round ${won + 1} of ${rounds}, ${ROAD_SIZES[run.chapter]} pairs`} pair={rival.name} note={kindOf(rival)}
+      stepsLabel={`Round ${won + 1} of ${rounds} · ${ROAD_SIZES[run.chapter]} pairs`} pair={rival.name} note={kindOf(rival)}
       voice={speech && <RivalVoice name={rival.name} speech={speech} testId="alpha-round-voice" />}>
       <div className="ag-plans" role="group" aria-label="Game plan">{PLANS.map(([id, name]) => <button key={id} type="button" className="x2-btn is-quiet" aria-pressed={plan === id} data-testid={`alpha-plan-${id}`} onClick={() => onPlan(id)}>{name}</button>)}</div>
       <button type="button" className="x2-cta is-block" data-testid="alpha-round-play" disabled={view.disabled} onClick={() => view.play(plan)}><Play size={18} aria-hidden="true" /> Play the {round.toLowerCase()}</button>
