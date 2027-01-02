@@ -1,3 +1,4 @@
+import {fixedComparableCourt,type ComparableCourtContext} from '../longTerm/comparableRating';
 import { courtLawAxis, ELO_PER_X, LAW_LOW, LAW_PACE, LAW_SPAN, paidFor, ratingOf, strengthOfCourt, TYPES, type PlayerType } from './playerFormula';
 import { dressedCourt, mateCourt, rivalKit, type KitLawMark } from './kitLaw';
 import { readTogether, rivalRead, talentLean, talentPerk, talentRead, type DepthLawMark } from './depthLaw';
@@ -98,7 +99,7 @@ export type PartnerMannerMark = { readonly partnerMannerV1?: 1 };
 export const hasPartnerMannerMark = (v: unknown): boolean => Boolean(v && typeof v === 'object' && Object.hasOwn(v, 'partnerMannerV1'));
 export const PARTNER_MANNER: Readonly<Record<string, Style>> = { partner_mateo: 'attacking', partner_sofia: 'defensive', partner_lucas: 'balanced' };
 
-type LawSetup = CourtLawMark & KitLawMark & DepthLawMark & PartnerMannerMark & ShotSkillMark & ChargeLawMark & PlaceLawMark & StepLawMark & TitleEaseMark & GroundMark & RallyLawMark & Readonly<{ partnerId?: string; rivalName?: string; frontierIndex: number; champion: boolean; chemistry: number; styles: Readonly<{ near: Style; far: Style }>;
+type LawSetup = ComparableCourtContext & CourtLawMark & KitLawMark & DepthLawMark & PartnerMannerMark & ShotSkillMark & ChargeLawMark & PlaceLawMark & StepLawMark & TitleEaseMark & GroundMark & RallyLawMark & Readonly<{ partnerId?: string; rivalName?: string; frontierIndex: number; champion: boolean; chemistry: number; styles: Readonly<{ near: Style; far: Style }>;
   athletes: readonly Readonly<{ effective: Readonly<PrimaryAxes> }>[] }>;
 const AXES = ['power', 'agility', 'control'] as const;
 export const rivalEase = (frontier: number, champion: boolean): number => RIVAL_EASE[frontier]?.[champion ? 1 : 0] ?? 0;
@@ -117,10 +118,10 @@ export function courtLawBuilds(setup: LawSetup): Builds {
   // Depth law 1: talent points shape the athlete at the same strength, and the rivals grew since their card was written.
   const depth = law ? setup.depthLawV1 : undefined, lean = depth && talentLean(depth.ranks);
   const card = (e: PrimaryAxes): PrimaryAxes => court({ power: e.power - ease, agility: e.agility - ease, control: e.control - ease });
-  const rise = depth?.rise ?? 0;
+  const fixed=fixedComparableCourt(setup),rise = fixed?0:depth?.rise ?? 0;
   const worn = law ? rivalKit(setup.frontierIndex, setup.champion) : 0;
   const near = (e: PrimaryAxes, sync?: number): Build => ({ power: e.power - worn, agility: e.agility - worn + edge - pace, control: e.control - worn + edge - pace, ...(sync === undefined ? {} : { sync }) });
-  const far = (e: PrimaryAxes): Build => { const own = card(e), read = depth ? rivalRead(ratingOf(strengthOfCourt(own)) + rise * 100 / LAW_SPAN * ELO_PER_X) : 0; return { ...(read ? { read } : {}), power: own.power + rise, agility: own.agility + rise - pace, control: own.control + rise - pace }; };
+  const far = (e: PrimaryAxes): Build => { const own = fixed?.court??card(e), read = depth ? rivalRead(ratingOf(strengthOfCourt(own)) + rise * 100 / LAW_SPAN * ELO_PER_X) : 0; return { ...(read ? { read } : {}), power: own.power + rise, agility: own.agility + rise - pace, control: own.control + rise - pace }; };
   const manner = setup.partnerMannerV1 === 1 && setup.partnerId ? PARTNER_MANNER[setup.partnerId] : undefined;
   const skill = setup.shotSkillV1 === 1 ? { shotSkill: 1 as const } : {};
   // One formula for every player: a type's perk is paid for with the stats it is worth (playerFormula.ts).

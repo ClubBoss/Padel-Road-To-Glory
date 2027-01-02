@@ -1,4 +1,8 @@
+import {smoothProof,smoothReceiptMark} from '../economyPilot/comparableEconomy';
+import {matchFormat} from '../livePractice/courtLaw';
+import {comparablePairOf} from '../longTerm/comparableRating';
 /** The rating ledger seen from a whole career save: its evidence and its two court transitions. */
+import { foeRating, worldFoeRating, longFoeReference } from './ratingLaws';
 import { roadForfeit, roadHolds } from '../longTerm/preCrownRoad';
 import { forfeitedCrown, type Crown } from '../careerWorld/crown';
 import type { WorldBlock } from '../careerWorld/model';
@@ -14,7 +18,7 @@ import { restoreCheckpoint } from './isolation';
 import { setupDigestOf } from './record';
 import { setupForHistoricalDigest } from './setupCompatibility';
 import { countedAs, ledgerHoldsRoad } from './ratedRoad';
-import { ledgerStep, ratedKindOf, recordForfeit, validRating, withoutStart, type ForfeitedRun, type RatedEvent, type RatedRound, type RatingEvidence, type RatingV1 } from './ratingLedger';
+import { arenaTitleWon, ledgerStep, ratedKindOf, recordForfeit, validRating, withoutStart, type ForfeitedRun, type RatedEvent, type CountedAs, type RatingEvidence, type RatingV1 } from './ratingLedger';
 
 /** The part of the career world that a forfeit can touch. */
 const worldOf = (save: CandidateSave) => (save as { inc?: { world?: WorldBlock } }).inc?.world;
@@ -41,7 +45,7 @@ const digestOfSet = (save: CandidateSave) => {
 };
 
 /** What a Unified Alpha ledger writes about the prepared set besides its pair. */
-const counted = (save: CandidateSave): { foe?: number; road?: RatedRound | null } => save.ratingV1?.law && save.delta.roadV1?.field ? countedAs(save.delta, save.delta.draft!) : {};
+const counted = (save: CandidateSave): CountedAs => save.ratingV1?.law && save.delta.roadV1?.field ? countedAs(save.delta, save.delta.draft!, save) : {};
 export function ratingEvidence(save: CandidateSave): RatingEvidence {
   const { delta } = save, draft = delta.draft;
   return {
@@ -49,6 +53,7 @@ export function ratingEvidence(save: CandidateSave): RatingEvidence {
     matchSeq: delta.matchSeq,
     earnedSets: save.rpg?.earnedSets ?? [],
     wins: delta.archive?.economyPilotHistory?.wins,
+    ...(delta.archive?.comparableEconomyV1?{smoothRewardProofs:delta.archive.comparableEconomyV1.receipts.map(smoothProof)}:{}),
     prepared: draft ? { reservation: save.reservation, kind: ratedKindOf(draft), rival: draft.rivalName, event: ratedEvent(save), ...counted(save),
       setupIs: digest => {
         const setup = preparedLiveSetup(delta, save.rpg);
@@ -64,8 +69,44 @@ export function ratingEvidence(save: CandidateSave): RatingEvidence {
 /** Road to the Crown TEST: every round the road calls won is a won set of the ledger. A career without a road has nothing to check. */
 export const savedRoadHolds = (save: CandidateSave): boolean => save.delta.roadV1 === undefined || Boolean(save.ratingV1) && roadHolds(save.delta, save.ratingV1!.log);
 /** A career without a ledger has nothing to check. */
-export const ratingHolds = (save: CandidateSave): boolean => save.ratingV1 === undefined ||
-  validRating(save.ratingV1, ratingEvidence(save)) && (save.ratingV1.law === undefined || ledgerHoldsRoad(save.delta, save.ratingV1));
+const comparableEligibilityHolds=(save:CandidateSave):boolean=>{
+ const draft=save.delta.draft;
+ if(save.ratingV1?.law!=='world-comparable-elo')return !draft||!Object.hasOwn(draft,'comparableRankedV1');
+ if(!draft)return true;
+ const p=comparablePairOf(save.identity,draft);
+ return (draft.comparableRankedV1===1)===Boolean(p&&Math.abs(p.reference-save.ratingV1.rating)<=100);
+};
+/** The receipt is minted from the verified Live score and bears that actual match ID.
+ * Historical reward evidence must agree with the independent authenticated rating ledger. */
+function smoothReceiptsHold(save:CandidateSave):boolean{
+ const p=save.delta.archive, smooth=p?.comparableEconomyV1;
+ if(!smooth)return true;
+ const ledger=save.ratingV1;
+ if(ledger?.law!=='world-comparable-elo'||!save.rpg||smooth.receipts.length!==save.delta.matchSeq)return false;
+ let prior=0,seen=0;
+ for(const e of ledger.log){
+   if(e.t==='match'){
+     const r=smooth.receipts[e.seq-1];
+     if(!r||r.matchId!==e.matchId||r.matchId!==save.rpg.earnedSets[e.seq-1]||smoothProof(r)!==e.rewardProof)return false;
+     const ordinary=e.kind==='club'||e.kind==='world';
+     const ranked=e.foe!==undefined&&e.foe>=0&&Math.abs(e.foe-prior)<=100;
+     const expected=smoothReceiptMark(ordinary,ranked,e.won,r.gamesFor,r.format,p.eligibility?.[e.seq-1]==='1');
+     if(r.mark!==expected)return false;
+     seen++;
+   }
+   prior=e.rating;
+ }
+ if(seen!==smooth.receipts.length)return false;
+ const current=save.result;
+ if(current?.source==='live'&&save.delta.matchSeq>0){
+   const r=smooth.receipts.at(-1)!;
+   const expectedFormat=ledger.log.find(e=>e.t==='match'&&e.seq===save.delta.matchSeq)?.kind==='tour'?'set':matchFormat(current.record.setup);
+   if(r.matchId!==current.record.matchId||r.gamesFor!==current.record.outcome.finalScore.gamesPlayer||r.format!==expectedFormat)return false;
+ }
+ return true;
+}
+export const ratingHolds = (save: CandidateSave): boolean => smoothReceiptsHold(save)&&comparableEligibilityHolds(save)&&(save.ratingV1 === undefined ||
+  validRating(save.ratingV1, ratingEvidence(save)) && (save.ratingV1.law === undefined || ledgerHoldsRoad(save.delta, save.ratingV1, save)));
 
 /** The prepared set that has started in a rated career. It can be finished or forfeited, not cancelled. */
 export const ratedSetStarted = (save: CandidateSave): boolean => save.ratingV1?.open !== undefined;
@@ -80,9 +121,9 @@ export function startRatedSet(save: CandidateSave, reservation: number): Candida
 }
 
 /** What the prepared set would change in a ledger whose law looks at the pair. Undefined for the accepted +6/−2. */
-export function ratingStakesOf(save: CandidateSave): { win: number; loss: number } | undefined {
+export function ratingStakesOf(save: CandidateSave): { win: number; loss: number; reference?: number } | undefined {
   const ledger = save.ratingV1, { foe } = save.delta.draft ? counted(save) : { foe: undefined };
-  return ledger?.law && ledger.law !== 'fixed' && foe !== undefined ? { win: ledgerStep(ledger, 'won', foe).change, loss: ledgerStep(ledger, 'lost', foe).change } : undefined;
+  return ledger?.law && ledger.law !== 'fixed' && foe !== undefined ? { win: ledgerStep(ledger, 'won', foe,save.delta.draft?.worldLadderV1===1).change, loss: ledgerStep(ledger, 'lost', foe,save.delta.draft?.worldLadderV1===1).change, ...(ledger.law==='world-comparable-elo'?(foe>=0?{reference:foe}:{}):ledger.law==='world-long-ladder'?{reference:longFoeReference(foe,ledger.field!,arenaTitleWon(ledger.log),save.delta.draft?.worldLadderV1===1)}:ledger.law==='world-ladder'?{reference:arenaTitleWon(ledger.log)?worldFoeRating(foe):foeRating(foe,ledger.field!)}:{}) } : undefined;
 }
 
 export type EndedRun = 'Cup run' | 'League event' | 'Tour run' | 'Open' | 'Championship';

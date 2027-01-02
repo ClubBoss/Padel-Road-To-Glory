@@ -102,6 +102,8 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
         s.study.xp > 40 || typeof s.study.paused !== 'boolean'))) return null;
     // Road to the Crown TEST: the stored road and the round frozen on a prepared set are exactly what the draw gives.
     if (Object.hasOwn(s, 'roadV1') && !validRoad(s.roadV1, s)) return null;
+    if(s.draft&&(Object.hasOwn(s.draft,'comparableEconomyV1')!==Boolean(s.archive?.comparableEconomyV1)||Object.hasOwn(s.draft,'comparableEconomyV1')&&s.draft.comparableEconomyV1!==s.archive?.comparableEconomyV1?.v))return null;
+    if(s.draft&&(Object.hasOwn(s.draft,'comparableRatingV1')!==(s.roadV1?.comparableV1===1)||Object.hasOwn(s.draft,'comparableRatingV1')&&s.draft.comparableRatingV1!==1||Object.hasOwn(s.draft,'comparableRankedV1')&&(s.draft.comparableRankedV1!==1||s.roadV1?.comparableV1!==1)))return null;
     if (s.draft && (Object.hasOwn(s.draft, 'roadGameV1') || (s.roadV1 && s.draft.champion && s.cleared < FRONTIERS.length))) {
       const round = roadNext(s);
       if (!round || s.draft.champion !== round.champion || s.draft.rivalName !== round.name || JSON.stringify(s.draft.roadGameV1) !== JSON.stringify(round.mark)) return null;
@@ -295,7 +297,7 @@ function readDelta(raw: string, verifyExternalResult?: (state: DeltaState) => bo
     if(s.last&&s.last.match.sportingEngine!==s.sportingEngine)return null;
     if(s.rpg&&s.last){const r=s.last.match.rpg;if(!r||r.model!==s.rpg.model||r.allocation!==s.rpg.allocation||(r.signature&&!s.learned.includes(r.signature))||RPG_AXES.some(a=>r.permanent[a]>s.athlete.axes[a]||((r.activeMask&talentBit(a))&&!s.rpg!.learned.includes(a))))return null;}
     if(s.draft&&DELTA_PLANS.some(plan=>s.draft!.choices[plan].sportingEngine!==s.sportingEngine))return null;
-    if(Object.hasOwn(s,'worldCourtHistoryV1')&&(!allowD23Live||!validWorldCourtHistory(s.worldCourtHistoryV1,String(s.athlete.createdAtMs))||s.cleared!==FRONTIERS.length))return null;
+    if(Object.hasOwn(s,'worldCourtHistoryV1')&&(!allowD23Live||!validWorldCourtHistory(s.worldCourtHistoryV1,String(s.athlete.createdAtMs))||s.roadV1?.comparableV1!==1&&s.cleared!==FRONTIERS.length))return null;
     const generated=s.worldCourtHistoryV1?Object.values(s.worldCourtHistoryV1).reduce((total,row)=>({played:total.played+row.played,won:total.won+row.won}),{played:0,won:0}):undefined;
     if (!validCareerWorld(s, [...FRONTIERS.flatMap(f => [f.champion.name, ...ordinaryRoster(f.index, hasThirdPairs(s)).map(r => r.name)]), ...DELTA_ARENA_EVENTS.map(e => deltaArenaRival(e).name), ...(s.roadV1 ? worldPairs(String(s.athlete.createdAtMs)).map(p => p.name) : []), ...(allowD23Live && s.cleared === FRONTIERS.length ? worldPairs(String(s.athlete.createdAtMs)).flatMap(p => [p.name, rivalKey(s, p.name, p.id)]) : [])],generated)) return null;
     if (!validDevelopment(s) || (s.development && !s.equipment)) return null;

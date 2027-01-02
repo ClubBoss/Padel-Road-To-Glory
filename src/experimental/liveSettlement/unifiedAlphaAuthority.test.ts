@@ -15,7 +15,7 @@ import { CANDIDATE_SLOT, encodeCandidate, type CandidateSave } from './candidate
 import { careerFiles } from './careerFile';
 import { depthLawOf, preparedLiveSetup } from './deltaAdapter';
 import { ATHLETE_INTEGRATION_KERNEL, LiveMatchRecorder } from './record';
-import { forfeitEnds, forfeitMeter } from './ratedSave';
+import { forfeitEnds, forfeitMeter, ratingStakesOf } from './ratedSave';
 import { foeStrength, type RatingEntry, type RatingV1 } from './ratingLedger';
 import { ratingStep } from './ratingLaws';
 
@@ -61,6 +61,37 @@ async function play(c: CandidateCareer, at = start, ordinary?: string) {
 const earned = ({ delta, rpg, ratingV1, ...save }: CandidateSave) => ({ cash: delta.athlete.economy.cashCents, pp: delta.archive!.ppHalf, cases: delta.archive!.cases.length, owned: delta.archive!.owned,
   taskPP: delta.archive!.taskPPV1, daily: delta.archive!.dailyWinsV1, copies: [...claimedMasteryCopies(delta.archive!)], sets: delta.matchSeq, cleared: delta.cleared, road: delta.roadV1,
   xp: rpg!.xp, skills: rpg!.skillWebV1, rating: ratingV1, world: (save as { inc?: { world?: unknown } }).inc?.world });
+
+describe('Long world ladder isolated TEST', () => {
+  it('new law opens no old profile, cannot select world opponents before Arena, settles real first round once',async()=>{
+    const a=new MemoryAuthority(),c=alpha(a,{ratingLaw:'world-long-ladder'}),fresh=await c.open(start);
+    expect(fresh.save.ratingV1?.law).toBe('world-long-ladder');
+    for(const law of ['hybrid','world-ladder'] as const){const other=alpha(new MemoryAuthority(),{ratingLaw:law});const row=await other.open(start);expect(c.readForeign(row.row.payload)).toBeFalsy();expect(other.readForeign(fresh.row.payload)).toBeFalsy();}
+    expect(await c.write(fresh,{type:'prepare-rated-world',pairId:'n15',plan:'balanced'})).toBe('rejected');
+    expect(await c.write(fresh,{type:'road-enter',event:'title'})).toBe('rejected');
+    const played=await play(c),entry=played.settled.save.ratingV1!.log.at(-1)!;expect(entry.change).toBe(entry.t==='match'&&entry.won?ratingStakesOf(played.started.save)!.win:ratingStakesOf(played.started.save)!.loss);
+    expect((await alpha(a,{ratingLaw:'world-long-ladder'}).open()).row).toEqual(played.settled.row);
+    expect((await c.settle(played.record,played.reservation,start)).status).not.toBe('applied');
+  },60_000);
+});
+
+describe('World rating ladder isolated TEST', () => {
+  it('settles one actual round once; shows the same signed stakes; resumes reciprocally only in its own profile', async () => {
+    const a=new MemoryAuthority(), c=alpha(a,{ratingLaw:'world-ladder'}), fresh=await c.open(start);
+    expect(fresh.save.ratingV1?.law).toBe('world-ladder');
+    expect(alpha(new MemoryAuthority()).readForeign(fresh.row.payload)).toBeFalsy();
+    const ordinary=await alpha(new MemoryAuthority()).open(start);
+    expect(c.readForeign(ordinary.row.payload)).toBeFalsy();
+    const set=await play(c), stakes=ratingStakesOf(set.started.save)!, entry=set.settled.save.ratingV1!.log.at(-1)!;
+    expect(stakes.reference).toBeDefined();
+    expect(entry.change).toBe(entry.t==='match'&&entry.won?stakes.win:stakes.loss);
+    expect(set.settled.save.delta.matchSeq).toBe(1);
+    expect(set.settled.save.rpg?.earnedSets).toHaveLength(1);
+    expect((await alpha(a,{ratingLaw:'world-ladder'}).open()).row).toEqual(set.settled.row);
+    expect((await c.settle(set.record,set.reservation,start)).status).not.toBe('applied');
+    expect((await c.open()).row).toEqual(set.settled.row);
+  },60_000);
+});
 
 describe('Unified Alpha TEST: one isolated career', () => {
   it('is an eighth profile: no other career opens it, and it opens no other, in storage, backup or restore', async () => {

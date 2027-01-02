@@ -1,3 +1,4 @@
+import {taskPPEligibleFact} from './taskPPTest';
 import { rememberNetTime, type NetTime } from './netTime';
 import { rememberDiagnosis } from './matchDiagnosis';
 import { rememberGrown, rememberLuck, validGrown, type GrownRow } from './growthShot';
@@ -249,7 +250,7 @@ export function settleWorld(h: Host, world: WorldBlock, renownRank: number, prio
   const earned = [...world.earned, d.athlete.economy.lifetimeEarnedCents].slice(-EARNED_ROWS);
   const day = Math.max(world.days.at(-1)?.[1] ?? 0, Math.floor(d.clockMs / 86_400_000));
   const days = world.days.at(-1)?.[1] === day ? world.days : [...world.days, [d.matchSeq, day] as const];
-  const { path: _old, said, ...kept } = world, fact = settledFact(h), path = fact && setPath(h, fact), deals = settleDeal(world.deals, d.matchSeq, fact);
+  const { path: _old, said, ...kept } = world, fact = settledFact(h), path = fact && setPath(h, fact), deals = settleDeal(world.deals, d.matchSeq, fact, d.archive?.comparableEconomyV1?.v!==3||Boolean(fact?.live&&h.result?.record?.setup.comparableRankedV1===1));
   let next: WorldBlock = { ...kept, seq: d.matchSeq, days, earned, drilled: [], ...(path ? { path } : {}), ...(deals ? { deals } : {}) };
   if (!fact) return next;
   // Everything the career remembers about this opponent goes under its key; the Crown and old friends already go by id.
@@ -288,7 +289,7 @@ export function settleWorld(h: Host, world: WorldBlock, renownRank: number, prio
   if (grown) next = { ...next, grown };
   // Today's tasks count the set as the career stood before it (daily.ts), so the tasks shown are the tasks counted.
   const identity = String(d.athlete.createdAtMs), tasks = { identity, seq: d.matchSeq - 1, cleared: prior?.cleared ?? d.cleared, rivals: world.rivals }, today = dailyDay(d.clockMs);
-  if (dailyOpen(tasks)) next = { ...next, daily: settleDaily(world.daily, tasks, today, { fact: known, ...(fact.live && form ? { form, court: courts.get(h.result!.record!)! } : {}), ...(path ? { path: path[1] } : {}) }) };
+  if (dailyOpen(tasks)&&(d.archive?.comparableEconomyV1?.v!==3||taskPPEligibleFact(fact))) next = { ...next, daily: settleDaily(world.daily, tasks, today, { fact: known, ...(fact.live && form ? { form, court: courts.get(h.result!.record!)! } : {}), ...(path ? { path: path[1] } : {}) }) };
   else if (dailyOpen({ seq: d.matchSeq, cleared: d.cleared })) next = { ...next, daily: rollDaily(world.daily, { identity, seq: d.matchSeq, cleared: d.cleared, rivals: next.rivals }, today) };
   const active = world.active, lesson = active && lessonById(active.id);
   if (active && lesson && lessonOpen(lesson, d, world, renownRank)) {

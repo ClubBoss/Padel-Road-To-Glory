@@ -3,7 +3,7 @@ import { ALPHA_RATING_PROFILE } from '../liveSettlement/ratingLedger';
 import { alphaAcademyEnabled } from './practiceScenarioGate';
 import { CourtHighlight } from './CourtHighlight';
 import { CourtHighlights, type Highlight } from './highlightFrames';
-import { firstPracticeContact, firstPracticePlacement, heldAimLane, manualContactReadout, observedCourtRival, observedProfileAction, partnerLandingReadout, practiceContactText, practiceTechniqueContact } from './courtContactReadout';
+import { firstPracticeContact, firstPracticePlacement, heldAimLane, manualContactReadout, manualPressureResolutionReadout, observedCourtRival, observedProfileAction, partnerLandingReadout, practiceContactText, practiceTechniqueContact } from './courtContactReadout';
 import { aimNameplateClip, courtPairNames, courtRivalHabit, firstCourtName, seenRivalHabit, servingSide, umpireCall, partnerCall, observedPartnerCall, currentPartnerCall, type PartnerCallText, type CourtCall } from './courtLife';
 import { thirdPairCast } from '../liveSettlement/threePairRoster';
 import { roadFoeCast } from '../longTerm/preCrownRoad';
@@ -119,7 +119,7 @@ import { clubExhibitionRally } from './clubExhibitionRally';
 import { PHYSICAL_V1, physicalBuildsV1, upgradePhysicalFixture } from './physicalV1';
 import { canDiscoverLob, discoverLob, readLobLearning, learnedAim, learnedRacket, type LobLearningMode } from './lobLearningV1';
 import { LiveSet } from './liveSet';
-import { canTeachCourtGesture, englishSetGuide, idleCourtControlLabel } from './courtGuideCopy';
+import { activeServeHint, canTeachCourtGesture, englishSetGuide, idleCourtControlLabel } from './courtGuideCopy';
 import { PHYSICAL_COORDINATION_SCALE, executionForSetup, type ScaleId } from './sportingSetup';
 import { LocomotionTracker, resolveAll } from './locomotion';
 import { automaticServeOpening, careerManualServiceWindow, practiceFrame, type BallGuide, type ContactEvent } from './practiceFrame';
@@ -1689,7 +1689,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             const served = manualServeContactCue(manualServiceCareer && presentationCourt && !point.result, point.events[eventIndex-1], event);
             if (served) showCue(served,70);
             else if (applied) showCue('appliedTechnique', 85, undefined, undefined, undefined, { appliedTechnique: applied.id, ...(contactReadoutCourt ? { contactCue: `${Math.round(event.speed * 3.6)} km/h` } : {}) });
-            else if (event.actor === 'alex' && event.requested === 'pressure' && event.resolved !== 'pressure') showCue('downgrade', 95, undefined, undefined, undefined, { contactCue });
+            else if (event.actor === 'alex' && event.requested === 'pressure' && event.resolved !== 'pressure') showCue('downgrade', 95, undefined, undefined, undefined, { contactCue: matchFeel ? manualPressureResolutionReadout(event,Boolean(returnCue)) ?? contactCue : contactCue });
             else if (!newTechniqueExecution && (clubhouseHud || angleLabActive) && appliedSoftAngle(event)) showCue('softAngle', 85);
             else if (!newTechniqueExecution && (courtVenue || rushPractice) && appliedNetRush(event)) {
               showCue('netRush', 85);
@@ -2501,7 +2501,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                   `Смена подачи · ${playerLabel(hud.set.server)}`)
                 : englishCareerCourt ? hud.set.attempt === 1 ? `${playerLabel(hud.set.server)} serves` : `${playerLabel(hud.set.server)} · 2nd serve`
                   : t.serves(playerLabel(hud.set.server), hud.set.attempt)}
-              {hud.manualServeWindow&&!showAimHoldCue&&!ownServiceGuide&&<small data-testid="career-service-hint"> · {translated('Hold aim or Auto','Держите прицел или Авто')}</small>}
+              {hud.manualServeWindow&&(!showAimHoldCue&&!ownServiceGuide||matchFeel&&Boolean(hud.aimLabel))&&<small data-testid="career-service-hint"> · {matchFeel ? activeServeHint(Boolean(hud.aimLabel)) : translated('Hold aim or Auto','Держите прицел или Авто')}</small>}
             </span>}
             {phoneCourt && locale !== 'ru' && hud.phase === 'ready' && gameCount(hud.set) && <span className="live-court-venue-pill" data-testid="cw-game-count">{gameCount(hud.set)}</span>}
             {cupLeg && hud.phase==='ready' && <span className="live-court-venue-pill" data-testid="live-cup-set-number">{translated(`Set ${cupLeg} of 3`,`Сет ${cupLeg} из 3`)}</span>}

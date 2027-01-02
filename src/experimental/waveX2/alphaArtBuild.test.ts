@@ -16,6 +16,10 @@ it('dedicated compilation is necessary and exact real root alpha loopback URL is
  const url='http:'+'//127.0.0.1:6306/?unifiedAlphaTest=1&lang=en';
  expect(ALPHA_ART_LOCAL_BUILD).toBe(false);expect(localAlphaArtRoute(url,false)).toBe(false);
  expect(localAlphaArtRoute(url,true)).toBe(true);
+ expect(localAlphaArtRoute(url+'&worldComparableRatingTest=3',true)).toBe(true);
+ expect(localAlphaArtRoute(url+'&worldComparableRatingTest=4',true)).toBe(true);
+ expect(localAlphaArtRoute(url+'&worldComparableRatingTest=5',true)).toBe(false);
+ expect(localAlphaArtRoute(url+'&worldComparableRatingTest=3&worldRatingTest=1',true)).toBe(false);
  expect(catalogArtTestEnabled(url,false,true)).toBe(true);expect(headwearTestEnabled(url,false,true)).toBe(true);
  expect(catalogArtTestEnabled(url,true,false)).toBe(false);expect(headwearTestEnabled(url,true,false)).toBe(false);
  for(const u of ['http:'+'//example.com/?unifiedAlphaTest=1','file://localhost/?unifiedAlphaTest=1','http:'+'//localhost/playtest?unifiedAlphaTest=1','http:'+'//localhost/?unifiedAlphaTest=0','http:'+'//localhost/?unifiedAlphaTest=1&unifiedAlphaTest=1','http:'+'//localhost/?unifiedAlphaTest=1&career=living','http:'+'//localhost/?unifiedAlphaTest=1&ratingTest=1','http:'+'//localhost/?unifiedAlphaTest=1&levelArtTest=1','http:'+'//localhost/?unifiedAlphaTest=1&lang=en&lang=ru','http:'+'//localhost/?lang=en','http:'+'//localhost/?athleteIntegrationTest=1']){

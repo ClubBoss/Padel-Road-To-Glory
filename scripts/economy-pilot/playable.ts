@@ -1,3 +1,5 @@
+import {ratedWorldChoices} from '../../src/experimental/longTerm/ratedWorldChoices';
+import {smoothQualified,SMOOTH_EARLY_COUNT} from '../../src/experimental/economyPilot/comparableEconomy';
 /** Actual isolated runtime reducer / extension validation of the Owner GO pilot.
  * No personal data or browser save: fresh MemoryAuthority, legal earned Quick
  * traces with real incremental purchases/programs, plus exact checkpoint reload.
@@ -78,13 +80,13 @@ function trainWeakest(ext:ReturnType<typeof incExtension>,save:IncSave):IncSave{
 export type PreCrownPlay=Readonly<{marks:TestMarks;
  /** The tactic for a pair of this style, chosen as a person does from the scouting: prepare, read, discard, prepare. */ plan?:(far:string)=>MatchPlan;
  /** Spends skill points and lessons between sets. */ perks:(rpg:RpgState,n:number,save:IncSave)=>RpgState;
- /** The event to enter when none is open, or a club pair for an ordinary set instead. */ enter:(save:IncSave)=>'open'|'title'|Readonly<{pair:string}>;
+ /** The event to enter when none is open, or a club pair for an ordinary set instead. */ enter:(save:IncSave)=>'open'|'title'|Readonly<{pair:string}|{pairId:string}>;
  note:(row:{n:number;/** Absent for an ordinary set. */mark?:NonNullable<IncSave['delta']['draft']>['roadGameV1'];won:boolean;plan:MatchPlan;setup:NonNullable<ReturnType<typeof preparedLiveSetup>>;save:IncSave})=>void}>;
 export type SnapshotCallback=(save:IncSave,n:number,authority:MemoryAuthority)=>Promise<void>|void;
 
 export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=300,policy:TourPolicy='mixed',callback?:SnapshotCallback,marks:readonly number[]=[],share=.6,cases:'top'|'collector'|'commission'='top',fixedFocus?:'control'|'test',commissionControl=false,upgrade:0|1|2=0,premiumB=false,deferCases=false,
  /** Career Reputation TEST. `pick` chooses habits (0 train, 1 profile), `clips` publishes one clip per visit in either profile. */
- life:{reputation?:boolean;pick?:0|1;projects?:boolean;clips?:boolean;
+ life:{comparable?:boolean;reputation?:boolean;pick?:0|1;projects?:boolean;clips?:boolean;
   /** Career World TEST; `queue` fills every earned drill place on each drill visit. */ world?:boolean;queue?:boolean;/** Signs a sponsor contract whenever one is offered and buys things for the home from idle Cash. */ life?:boolean;
   /** The fresh single-drill Unified Premium Career World; needs `premiumB`, `reputation` and `world`. */ unified?:boolean;
   /** Quick as Career World plays it: the prepared court set by Auto, settled and paid by the Live path. */ court?:boolean;/** Plays a call for the Crown as soon as the pair is here; needs `court`. */ crown?:boolean;
@@ -105,6 +107,22 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
  let playedSetup:NonNullable<ReturnType<typeof preparedLiveSetup>>|undefined;
  const reputation=Boolean(life.reputation),world=Boolean(life.world),unified=Boolean(life.unified),living=life.living,main=Boolean(life.main),trial=Boolean(living)&&!main,rivalIdentity=Boolean(life.rivalIdentity),ext=unified?(v7?incExtension('phase2-200',2,pilot,true,true,true,false,true,false,true,false,true,true):incExtension('phase2-200',2,pilot,true,true,true,trial,false,false,false,rivalIdentity,false,main)):incExtension('phase2-200',2,pilot,reputation,world);
  const preCrown=life.preCrown;
+ const comparable=life.comparable===true;
+ const comparablePick=(s:IncSave):string=>{
+   const options=ratedWorldChoices(s);
+   assert(options?.available&&options.recommendedId,'No genuinely available comparable pair at '+s.ratingV1?.rating+' set '+s.delta.matchSeq);
+   const chosen=options.pairs.find(p=>p.id===options.recommendedId);
+   assert(chosen&&Math.abs(chosen.reference-s.ratingV1!.rating)<=100,'Comparable choice is outside the authorized band');
+   return chosen.id;
+ };
+ const comparableCup=(s:IncSave):ReturnType<typeof roadEvent>=>{
+   if(s.rankedCupV1?.active)return s.rankedCupV1.active.tier??'open';
+   const next=CUP_CHAIN.find(t=>!cupTitles(s.rankedCupV1)[t]);
+   const last=s.rankedCupV1?.completed.at(-1);
+   if(last&&last.legs.some(l=>!l.won)&&s.delta.matchSeq-last.legs.at(-1)!.seq<3)return;
+   return next&&canStartRankedCup(s,next)?next:undefined;
+ };
+ const nextEvent=(s:IncSave)=>comparable?comparableCup(s):roadEvent(s);
  if(preCrown)assert(v7&&!life.road&&!life.crown&&!life.list,'the road TEST is walked by a fresh V7 career, to the Crown');
  const game=(authority:MemoryAuthority)=>newGame(authority,pilot,fixedFocus==='test',(cases==='commission'||commissionControl),upgrade,premiumB,reputation,world,unified,trial,Boolean(life.season),rivalIdentity,false,main,v7,preCrown?.marks??life.testMarks);
  let playedMark:NonNullable<IncSave['delta']['draft']>['roadGameV1'],playedPlan:MatchPlan='balanced';
@@ -128,16 +146,16 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    const bound=road?rankedEventBinding(start.save.rankedWorldV1)??rankedCupBinding(start.save.rankedCupV1):undefined;
    const late=d.cleared===FRONTIERS.length,elite=Boolean(event&&d.tour?.active?.elite),name=prepareDeltaMatch(d,champion,plan,event,elite).draft?.rivalName;
    const bracket=async()=>{
-     const wish=start.save.delta.roadV1!.active?undefined:preCrown!.enter(start.save as IncSave),pair=typeof wish==='object'?wish.pair:undefined;
+     const wish=start.save.delta.roadV1!.active?undefined:preCrown!.enter(start.save as IncSave),pair=typeof wish==='object'&&'pair' in wish?wish.pair:undefined,pairId=typeof wish==='object'&&'pairId' in wish?wish.pairId:undefined;
      if(wish&&typeof wish!=='object')await go({type:'road-enter',event:wish});
-     const set=async(tactic:MatchPlan)=>{await go(pair?{type:'prepare',args:[false,tactic,undefined,false,pair]}:{type:'prepare',road:true,args:[false,tactic]});return preparedLiveSetup(start.save.delta,start.save.rpg)!;};
+     const set=async(tactic:MatchPlan)=>{await go(pairId?{type:'prepare-rated-world',pairId,plan:tactic}:pair?{type:'prepare',args:[false,tactic,undefined,false,pair]}:{type:'prepare',road:true,args:[false,tactic]});return preparedLiveSetup(start.save.delta,start.save.rpg)!;};
      const first=await set(plan),wanted=preCrown!.plan?.(first.styles.far)??plan;
      if(wanted!==plan){await go({type:'discard'});await set(wanted);}
      playedMark=start.save.delta.draft!.roadGameV1;playedPlan=wanted;
      await go({type:'rated-start',reservation:start.save.reservation!});
      return {status:'applied' as const,snapshot:start};
    };
-   const ready=preCrown?await bracket():await career.writeSnapshot(start,bound?{type:road==='league'?'prepare-ranked-world':'prepare-ranked-cup',ordinal:bound.ordinal,leg:bound.leg,plan}:event?{type:'prepare',args:[true,plan,event,elite,undefined],lateLive:true}
+   const ready=preCrown?await bracket():await career.writeSnapshot(start,bound?{type:road==='league'?'prepare-ranked-world':'prepare-ranked-cup',ordinal:bound.ordinal,leg:bound.leg,plan}:comparable?{type:'prepare-rated-world',pairId:comparablePick(start.save as IncSave),plan}:event?{type:'prepare',args:[true,plan,event,elite,undefined],lateLive:true}
      :late?{type:'prepare',...(call?{crownCall:true as const}:{}),args:[false,plan,undefined,false,call??name],postCrownLive:true,...(d.tour?.active?{lateLive:true as const}:{})}:{type:'prepare',args:[champion,plan,undefined,false]});
    assert(ready.status==='applied',`court set ${d.matchSeq+1} ${champion} ${event} ${name}: ${ready.status}`);
    // A rated career marks the set as started before it keeps a point of it, as the Match screen does.
@@ -197,6 +215,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
      if(slots&&save.delta.development?.home){const queued=ext.act(save,{op:'world-queue',queue:Array.from({length:slots},(_,i)=>[AXES[(n/6+i)%3]!,1])}) as IncSave|null;assert(queued,'earned drill queue rejected');save=queued;}
    }
    save=advance(save,elapsed);
+   if(comparable&&save.delta.archive?.comparableEconomyV1?.v===3)assert(!(save.delta.livingV1?.now&&save.inc?.content),'Concurrent active home activities');
    const bank=save.inc!.bankCents;
    assert(bank<=passiveCapacity(save.inc!,save.delta),'bank over cap');
    maxBank=Math.max(maxBank,bank);
@@ -229,7 +248,7 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    const perks=preCrown?.perks??life.perks;
    if(perks)rpg=perks(rpg,n,{...save,delta:d});else if(!entered&&availableSp(rpg)>0)rpg=allocate(rpg,axis);
    if(d.tour?.active&&attemptsInTour>=16&&policy==='mixed'){d=cancelDeltaTour(d);attemptsInTour=0;}
-   if((!life.road||life.tours&&!entered&&!roadEvent({...save,delta:d,rpg}))&&d.cleared===FRONTIERS.length&&deltaTourUnlocked(d)&&!d.tour?.active){
+   if(!comparable&&(!life.road||life.tours&&!entered&&!nextEvent({...save,delta:d,rpg}))&&d.cleared===FRONTIERS.length&&deltaTourUnlocked(d)&&!d.tour?.active){
      const format=policy==='mixed'&&tourStarts%2===1?'mastery':'styles';
      d=startDeltaTour(d,format,deltaEliteUnlocked(d));if(d.tour?.active){tourStarts++;attemptsInTour=0;}
    }
@@ -241,12 +260,12 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
        DELTA_ARENA_EVENTS.find(e=>!d.arenaMedals?.includes(e))??DELTA_ARENA_EVENTS[(n-1)%DELTA_ARENA_EVENTS.length];
      if(active&&event)plan=active.format==='mastery'?(event==='glass'?'patient_defense':event==='overhead'?'net_pressure':'balanced'):deltaTourAllowedPlans(d.tour!,event)[0]??plan;
    }
-   const visitor=life.crown&&(life.callsFirst&&!entered||!life.road||!roadEvent({...save,delta:d,rpg}))?crownCall(d,save.inc!.world):undefined,due=visitor?.wait===0?visitor.pair.name:undefined;
-   let road=life.road&&!due&&d.cleared===FRONTIERS.length?roadEvent({...save,delta:d,rpg}):undefined;
+   const visitor=!comparable&&life.crown&&(life.callsFirst&&!entered||!life.road||!nextEvent({...save,delta:d,rpg}))?crownCall(d,save.inc!.world):undefined,due=visitor?.wait===0?visitor.pair.name:undefined;
+   let road=life.road&&!due&&d.cleared===FRONTIERS.length?nextEvent({...save,delta:d,rpg}):undefined;
    // Winning Division I is the end of the road: a measured career (`list` given either way) does not go on entering the League.
    if(road==='league'&&life.list!==undefined&&!save.rankedWorldV1?.active&&save.inc!.world!.titles.some(t=>t[0]==='league-1'))road=undefined;
    if(due||road)event=undefined;
-   const row=life.list&&!due&&!road&&!(champion&&cupBeforeList(d))?listDue(d,save.inc!.world):undefined,listed=row?.pair.name;
+   const row=!comparable&&life.list&&!due&&!road&&!(champion&&cupBeforeList(d))?listDue(d,save.inc!.world):undefined,listed=row?.pair.name;
    // A later round counts only a plan that has not beaten them yet, so the player takes one.
    if(row){event=undefined;if(row.round>1)plan=PLANS.find(p=>!row.won.includes(p))??plan;}
    let settled:typeof d;
@@ -259,7 +278,13 @@ export async function playCareer(seed:number,habit:Habit,pilot:Profile,horizon=3
    assert.equal(settled.matchSeq,n);
    const won=settled.wins>d.wins;
    if(d.tour?.active&&!due)attemptsInTour++;
-   if(settled.archive!.eligibleSets!>d.archive!.eligibleSets!)eligibleRpgXp+=won?12:10;
+   if(comparable){
+     const smooth=settled.archive!.comparableEconomyV1,prev=d.archive!.comparableEconomyV1;
+     assert(smooth&&prev&&smooth.receipts.length===prev.receipts.length+1,'Smooth receipt must advance exactly once');
+     const prior=smoothQualified(prev.receipts,d.archive!.economyPilotHistory!.wins,prev.v),latest=smooth.receipts.at(-1)!;
+     if(prev.v>=2){assert(smooth.v===prev.v&&smooth.carryQuarter===0&&eligibleRpgXp===0,'Explicit-only profile cannot issue match-count qualified XP');}
+     else if(latest.mark!=='none')eligibleRpgXp+=prior.count<SMOOTH_EARLY_COUNT?(won?12:10):(won?6:5);
+   }else if(settled.archive!.eligibleSets!>d.archive!.eligibleSets!)eligibleRpgXp+=won?12:10;
    if(!life.court){rpg=creditSet(rpg,{id:'quick:'+n,won});assert.equal(creditSet(rpg,{id:'quick:'+n,won}),rpg);}
    d=life.season&&!life.court?grantDailyCase(d,settled,1+Math.floor((n-1)/life.season)):settled;
    // 'collector': after the Crown, buy the already-open Sport case tier most likely to add a new model per PP.

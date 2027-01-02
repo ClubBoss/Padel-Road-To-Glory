@@ -100,6 +100,7 @@ export function DealCard({ noir = false, state, inc, act, disabled = false }: { 
           <button type="button" disabled={busy} data-testid="cw-deal-end-confirm" onClick={()=>{setEnding(undefined);run({op:'world-deal',brand:null});}}>End contract</button></> :
           <button type="button" disabled={busy} data-testid="cw-deal-drop" onClick={()=>setEnding(contract)}>End contract…</button>}
       </div>}
+      {state.archive?.comparableEconomyV1?.v===3&&<p className="cw-tasks-note">Only in-band rated sets count toward contract goals. All completed sets count toward the deadline.</p>}
       {note}
     </section>;
   }

@@ -1,4 +1,4 @@
-import { alphaTestRoute, ALPHA_TEST_MARK } from '../careerWorld/alphaTest';
+import { alphaTestRoute, ALPHA_TEST_MARK, WORLD_RATING_TEST_MARK,LONG_WORLD_RATING_TEST_MARK } from '../careerWorld/alphaTest';
 export type ScenarioLevel = 1 | 2 | 3;
 export function scenarioTestEnabled(href: unknown, dev: boolean, eligible: boolean): boolean {
   if (!dev || !eligible || typeof href !== 'string') return false;
@@ -13,7 +13,7 @@ export function alphaAcademyEnabled(href: unknown, dev: boolean, eligible: boole
   if (dev || !eligible || !alphaEnrolled || typeof href !== 'string') return false;
   try {
     const url = new URL(href), q = url.searchParams;
-    return url.pathname === '/' && alphaTestRoute(q, url.origin) && [...q.keys()].every(key => key === ALPHA_TEST_MARK || key === 'lang');
+    return url.pathname === '/' && alphaTestRoute(q, url.origin) && [...q.keys()].every(key => key === ALPHA_TEST_MARK || key === WORLD_RATING_TEST_MARK || key===LONG_WORLD_RATING_TEST_MARK || key === 'lang');
   } catch { return false; }
 }
 export type ScenarioLearning = Readonly<{ mode: 'manual' | 'demo'; level: ScenarioLevel; onPassed?: (level: ScenarioLevel) => void; /** Stars already shown for this skill; for display. */ done?: readonly ScenarioLevel[]; /** Alpha only: whole-tier access. */ tierLimit?: ScenarioLevel }>;

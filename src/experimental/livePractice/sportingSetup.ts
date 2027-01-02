@@ -4,6 +4,8 @@ import {markedThirdPair,threePairCard} from '../liveSettlement/threePairRoster';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { hasPartnerGrowthMark, validPartnerGrowthProfile, type PartnerGrowthV1 } from '../longTerm/partnerVeteranGrowth';
 import { canonicalJson } from '../liveSettlement/digest';
+import {validComparableCourt} from '../longTerm/comparableRating';
+import {validWorldLadderSportMark} from './worldLadderSportV1';
 import {hasWorldCourtMark,admittedSportingPair,worldCourtStyleKind} from '../longTerm/worldCourtAdmission';
 import {callKind,type CallPairV1} from '../longTerm/callPair';
 import type {WorldCourtProfileV1} from '../longTerm/worldCourtProfile';
@@ -92,7 +94,7 @@ export interface SportingSetup {
   readonly primeRecoveryV1?:number;
   readonly rankedEventV1?:RankedEventMark;
   readonly rankedCupEventV1?:RankedCupMark;
-  readonly worldCourtV1?:WorldCourtProfileV1; /** A pair of the world that came for the Crown. */ readonly callV1?:CallPairV1; /** Road to the Crown TEST: the pair of a bracket set that is not a club regular. */ readonly roadFoeV1?:RoadFoe;
+  readonly worldCourtV1?:WorldCourtProfileV1; readonly worldLadderV1?:1; readonly worldLadderSportV1?:1; readonly comparableRatingV1?:1; readonly comparableRankedV1?:1; readonly comparableEconomyV1?:1|2|3; /** A pair of the world that came for the Crown. */ readonly callV1?:CallPairV1; /** Road to the Crown TEST: the pair of a bracket set that is not a club regular. */ readonly roadFoeV1?:RoadFoe;
   readonly primeFormV1?:Readonly<PrimaryAxes>;
   readonly economyPilotV1?: 1;
   readonly equipmentJourneyV1?:1;
@@ -255,7 +257,7 @@ function validThirdPairSetup(setup:SportingSetup){
     setup.athletes.slice(2).every((a,i)=>a.name===c.name.split(' & ')[i]&&AXES.every(k=>a.permanent[k]===axes[k]&&a.effective[k]===axes[k])));
 }
 export const validStaminaCareerSetup = (setup: SportingSetup, scale: ScaleId): boolean =>
-  validThirdPairSetup(setup) &&
+  validThirdPairSetup(setup) && validComparableCourt(setup) && validWorldLadderSportMark(setup) &&
   (!Object.hasOwn(setup,'equipmentBalanceV1')||(setup.equipmentBalanceV1===1&&setup.highCourtV1===1)) &&
   (Object.hasOwn(setup,'athleteIntegrationV1') ? setup.athleteIntegrationV1===1&&setup.equipmentBalanceV1===1&&Object.hasOwn(setup,'skillWebV1') : !(Object.hasOwn(setup,'equipmentBalanceV1')&&Object.hasOwn(setup,'skillWebV1'))) &&
   (!Object.hasOwn(setup,'skillWebV1') || (setup.manualServiceCareerV1===6&&setup.unifiedAlphaV1===1&&setup.primeSportV1===3&&setup.primeRecoveryV1===1000&&setup.primeFormV1!==undefined&&Object.values(setup.primeFormV1).every(n=>n===0)&&validFrozenSkillWeb(setup.skillWebV1)&&setup.techniqueLoadoutV1?.profile==='ordinary-techniques-v2'&&canonicalJson(setup.techniqueLoadoutV1.active)===canonicalJson(ownedTechniques(setup.skillWebV1).filter(t=>t.id==='soft_angle'||t.id==='net_rush')))) &&
@@ -410,8 +412,9 @@ export function sportingSetupFromCareer(career: DeltaState, plan: MatchPlan = 'b
     champion: draft.champion,
     frontierIndex: draft.frontierIndex,
     rivalName: draft.rivalName,
+    ...(draft.comparableRatingV1===1?{comparableRatingV1:1 as const,...(draft.comparableRankedV1===1?{comparableRankedV1:1 as const}:{}),...(draft.comparableEconomyV1!==undefined?{comparableEconomyV1:draft.comparableEconomyV1}:{})}:{}),
     ...(draft.thirdPairV1===1?{thirdPairV1:1 as const}:{}),
-    ...(generated?{worldCourtV1:generated,rankedCupEventV1:draft.rankedCupEventV1}:{}),...(call?{callV1:call}:{}),...(foe?{roadFoeV1:foe}:{}),
+    ...(generated?{worldCourtV1:generated,...(draft.worldLadderSportV1===1?{worldLadderSportV1:1 as const}:{}),...(draft.worldLadderV1===1?{worldLadderV1:1 as const}:{rankedCupEventV1:draft.rankedCupEventV1})}:{}),...(call?{callV1:call}:{}),...(foe?{roadFoeV1:foe}:{}),
     ...(hasClubRevisitMark(draft)?{clubRevisitV1:draft.clubRevisitV1}:{}),
     ...(hasPremiumJourneyMark(draft)?{premiumJourneyV1:draft.premiumJourneyV1}:{}),
     ...(isCourtLaw(draft.courtLawV1)?{courtLawV1:draft.courtLawV1}:{}),...(isCourtLaw(draft.courtLawV1)&&draft.partnerMannerV1===1?{partnerMannerV1:1 as const}:{}),...(isCourtLaw(draft.courtLawV1)&&draft.shotSkillV1===1?{shotSkillV1:1 as const,...(draft.chargeLawV1===1?{chargeLawV1:1 as const,...(draft.placeLawV1===1?{placeLawV1:1 as const,...(draft.stepLawV1===1?{stepLawV1:1 as const,...(draft.titleEaseV1===1?{titleEaseV1:1 as const,...(draft.rallyLawV1===1?{rallyLawV1:1 as const}:{})}:{}),...(isGround(draft.groundV1)?{groundV1:draft.groundV1}:{})}:{})}:{})}:{})}:{}),

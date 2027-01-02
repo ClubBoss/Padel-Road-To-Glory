@@ -113,9 +113,9 @@ export function DailyList({ board, canSwap, onSwap, nextTime, action, streak, bo
       </div>
     </section>
     {bonus&&streak&&bonus.streaks!==3&&<p className="cw-task-pp" data-testid="cw-task-pp-streak"><PadelBallIcon size={16}/><span>{!(bonus.streaks&1)?'First 3-day best · +2 PP':'First 7-day best · +4 PP'}</span></p>}
-    {streak && <p className="cw-tasks-note">One missed day per week is forgiven. Only completed court sets count.</p>}
+    {streak && <p className="cw-tasks-note">One missed day per week is forgiven. {bonus?.direct?'Qualifying ordinary Live sets count.':'Only completed court sets count.'}</p>}
     {rows.length > 0 && nextTime && <TomorrowLine nextTime={nextTime} />}
-    <p className="cw-tasks-note">{bonus?'Earn PP on your next eligible completed career set.':`Lost sets count too. Unfinished tasks stay, up to ${DAILY_MAX}.`}</p>
+    <p className="cw-tasks-note">{bonus?bonus.direct?'PP is credited immediately on a qualifying task or home drill completion. Ordinary Live sets with at least one game count; not Quick or tournament sets.':'Earn PP on your next eligible completed career set.':`Lost sets count too. Unfinished tasks stay, up to ${DAILY_MAX}.`}</p>
   </div>;
 }
 

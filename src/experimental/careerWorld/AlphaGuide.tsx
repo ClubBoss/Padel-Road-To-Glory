@@ -1,3 +1,4 @@
+import { titleGates } from '../liveSettlement/ratingLaws';
 /** Unified Alpha TEST only (docs/unified-alpha-journey.md). Nothing here renders in any other career. English only for now. */
 import { useRef, type ReactNode } from 'react';
 import { ChevronLeft, Lock, Play } from 'lucide-react';
@@ -6,7 +7,7 @@ import { AlphaClubTrail, AlphaRatingGate, AlphaRoundStatus, titlePrize } from '.
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import type { RpgState } from '../../lib/legacies/progression';
 import type { DeltaState } from '../w19/deltaEngine';
-import { ROAD_SIZES, ROAD_TITLE_AT, roadDraw, roadEnter, roadNext, roadOpponent, roadRounds } from '../longTerm/preCrownRoad';
+import { ROAD_SIZES, roadDraw, roadEnter, roadNext, roadOpponent, roadRounds } from '../longTerm/preCrownRoad';
 import { PARTNERS_CATALOG } from '../../content/catalogs/gameCatalog';
 import { duetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
 import { HeroFace } from '../heroLook/HeroFace';
@@ -32,14 +33,14 @@ export const waitingRound = (view: RoadView | undefined) => alphaRoad(view) && o
 const PLANS = [['balanced', 'Standard'], ['net_pressure', 'Aggression'], ['patient_defense', 'Defence']] as const;
 
 /** Match and Career: the same round as Home, so the three screens never name different next sets. */
-export function RoundCard({ plan, onPlan, onOrdinary }: { plan: MatchPlan; onPlan(plan: MatchPlan): void; /** Match only: an ordinary club set stays a free choice. */ onOrdinary?: () => void }) {
+export function RoundCard({ plan, onPlan, onOrdinary, fullRoad }: { plan: MatchPlan; onPlan(plan: MatchPlan): void; fullRoad?:boolean; /** Match only: an ordinary club set stays a free choice. */ onOrdinary?: () => void }) {
   const view = useRoad(), run = waitingRound(view);
   const next = run && roadNext(view!.career);
   if (!view || !run || !next) return null;
   const round = roundName(run.chapter, next.mark.round), rival = roadOpponent(view.career, run, run.wins.length);
   const speech = alphaRoadVoice(view.career, rival);
   return <section className="ag-round" data-testid="alpha-round">
-    <AlphaClubTrail career={view.career}/>
+    <AlphaClubTrail career={view.career} fullRoad={fullRoad}/>
     <p className="ag-eyebrow">{eventName(run)} · {round}</p>
     <div className="rd-rival"><X3PairArt name={rival.name} variant="chip" eager className="is-rival"/><strong>vs {rival.name}<small>{kindOf(rival)}</small></strong></div>
     {speech && <RivalVoice name={rival.name} speech={speech} testId="alpha-round-voice" />}
@@ -68,7 +69,7 @@ export function RoundBack({ onBack }: { onBack(): void }) {
 export function RoadDoor({ onOrdinary, you, practice }: { onOrdinary(): void; you?: { name: string; partnerId: string }; /** The way to Practice, kept on the same screen. */ practice?: ReactNode }) {
   const view = useRoad(), choice = useRef<HTMLDialogElement>(null);
   if (!roadDoorOpen(view)) return null;
-  const { career, rating, disabled } = view!, club = career.cleared, need = ROAD_TITLE_AT[club]!, title = rating >= need;
+  const { career, rating, disabled } = view!, club = career.cleared, need = titleGates(view!.law)[club]!, have=view!.qualificationRating??rating, title = have >= need;
   const size = ROAD_SIZES[club]!, rounds = roadRounds(club);
   // The draw the button enters: fixed by the career, the club and the event's number, so these are the pairs that will be there.
   const seats = title ? roadDraw(career, roadEnter(career.roadV1!, 'title', club).active!).filter(seat => seat.role !== 'player') : [];
@@ -87,8 +88,9 @@ export function RoadDoor({ onOrdinary, you, practice }: { onOrdinary(): void; yo
       <div className="ag-goal-card" data-testid="alpha-door-goal" data-open={title || undefined}>
         {title ? trophy && <img src={trophy} alt="" width={34} height={34} decoding="async" /> : <Lock size={22} aria-hidden="true" />}
         <span><span className="ag-goal-head"><strong>{title ? 'Championship unlocked' : 'Not enough rating'}</strong><b>{title ? `Rating ${rating}` : `Rating ${rating} / ${need}`}</b></span>
-          {!title && <span className="ag-goal-bar" aria-hidden="true"><i style={{ width: `${Math.min(rating / need, 1) * 100}%` }} /></span>}
-          <small>{title ? `Win it for ${prize}.` : `${need - rating} more to get in.`}</small></span>
+          {!title && <span className="ag-goal-bar" aria-hidden="true"><i style={{ width: `${Math.min(have / need, 1) * 100}%` }} /></span>}
+          {have!==rating&&<small>Best qualification rating {have} / {need}</small>}
+          <small>{title ? `Win it for ${prize}.` : `${need - have} more to get in.`}</small></span>
       </div>
       {!title && <p className="ag-preview-prize">{trophy && <img src={trophy} alt="" width={40} height={40} decoding="async" />}<span>Win the Championship for <b>{prize}</b>.</span></p>}
       <p className="ag-door-how" data-testid="alpha-door-how">{size} pairs: win {rounds} sets in a row. One loss and you’re out.{title ? '' : ' The champions wait in the final.'}</p>
@@ -109,9 +111,9 @@ export function RoadDoor({ onOrdinary, you, practice }: { onOrdinary(): void; yo
 export function AlphaResultGate() {
   const view = useRoad();
   if (!roadDoorOpen(view)) return null;
-  const chapter = view!.career.cleared, need = ROAD_TITLE_AT[chapter]!;
-  return <div className="ag-round" data-testid="alpha-result-gate"><AlphaRatingGate chapter={chapter} rating={view!.rating}/>
-    <p className="ag-gate-gives">{view!.rating >= need ? 'Win it for' : `Reach ${need} to enter. It gives`} {titlePrize(chapter)}.</p></div>;
+  const chapter = view!.career.cleared, need = titleGates(view!.law)[chapter]!;
+  return <div className="ag-round" data-testid="alpha-result-gate"><AlphaRatingGate chapter={chapter} rating={view!.rating} law={view!.law} qualificationRating={view!.qualificationRating}/>
+    <p className="ag-gate-gives">{(view!.qualificationRating??view!.rating) >= need ? 'Win it for' : `Reach ${need} to enter. It gives`} {titlePrize(chapter)}.</p></div>;
 }
 
 /** After a losing run: what is waiting to be used, each with the way to it. */

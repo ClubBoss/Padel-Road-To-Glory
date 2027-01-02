@@ -186,3 +186,32 @@ test('Unified Alpha TEST is exact loopback only, never mixes, and never opens a 
   }
   expect(marks(open('http://127.0.0.1/')).has('unifiedAlphaTest')).toBe(false);
 });
+
+
+test('World rating TEST has its own exact real loopback Alpha opt-in', () => {
+  const good=new URLSearchParams(open('http://127.0.0.1/?unifiedAlphaTest=1&worldRatingTest=1').page.search);
+  expect(good.get('unifiedAlphaTest')).toBe('1');expect(good.get('worldRatingTest')).toBe('1');
+  for(const a of ['https://example.com/?unifiedAlphaTest=1&worldRatingTest=1','http://127.0.0.1/?worldRatingTest=1','http://127.0.0.1/?unifiedAlphaTest=1&worldRatingTest=2','http://127.0.0.1/?unifiedAlphaTest=1&worldRatingTest=1&worldRatingTest=1']) {
+    const q=new URLSearchParams(open(a).page.search);expect(q.get('unifiedAlphaTest'),a).toBe('invalid');expect(q.has('worldRatingTest')).toBe(false);
+  }
+});
+
+test('Long world rating test is exact fresh loopback, reciprocal against comparator and invalid mixes',()=>{
+ const q=new URLSearchParams(open('http://127.0.0.1/?unifiedAlphaTest=1&worldLongRatingTest=1').page.search);
+ expect(q.get('worldLongRatingTest')).toBe('1');expect(q.has('worldRatingTest')).toBe(false);
+ for(const address of ['https://example.com/?unifiedAlphaTest=1&worldLongRatingTest=1','http://127.0.0.1/?worldLongRatingTest=1','http://127.0.0.1/?unifiedAlphaTest=1&worldLongRatingTest=1&worldRatingTest=1','http://127.0.0.1/?unifiedAlphaTest=1&worldLongRatingTest=2','http://127.0.0.1/?unifiedAlphaTest=1&worldLongRatingTest=1&worldLongRatingTest=1']){
+  const q=new URLSearchParams(open(address).page.search);expect(q.get('unifiedAlphaTest'),address).toBe('invalid');expect(q.has('worldLongRatingTest')).toBe(false);
+ }
+});
+
+test('Comparable economy TEST v2/v3/v4 keeps a separate explicit loopback query, without accepting wrong/mixed/remote marks',()=>{
+ for(const version of ['1','2','3','4']){
+   const address='http://127.0.0.1/?unifiedAlphaTest=1&worldComparableRatingTest='+version;
+   const q=new URLSearchParams(open(address).page.search);
+   expect(q.get('unifiedAlphaTest')).toBe('1');expect(q.get('worldComparableRatingTest')).toBe(version);
+   expect(alphaTestRoute(q,'http://127.0.0.1:4173')).toBe(true);
+ }
+ for(const address of ['https://example.org/?unifiedAlphaTest=1&worldComparableRatingTest=2','http://127.0.0.1/?worldComparableRatingTest=2','http://127.0.0.1/?unifiedAlphaTest=1&worldComparableRatingTest=5','http://127.0.0.1/?unifiedAlphaTest=1&worldComparableRatingTest=2&worldComparableRatingTest=1','http://127.0.0.1/?unifiedAlphaTest=1&worldComparableRatingTest=2&worldLongRatingTest=1']){
+   const q=new URLSearchParams(open(address).page.search);expect(q.get('unifiedAlphaTest'),address).toBe('invalid');expect(q.has('worldComparableRatingTest')).toBe(false);
+ }
+});

@@ -134,18 +134,20 @@ describe('the screens of the TEST', () => {
 });
 
 
-it('shows one compact authored line only for the actual next authored road seat, not generated or other pairs', async () => {
+it('shows one compact line for the actual next authored road seat across clubs, never a generated seat', async () => {
   const delta = (await career()).delta;
   let voiced = 0, quiet = 0;
-  for (let edition = 1; edition <= 20; edition++) {
-    const run = { kind: 'open' as const, chapter: 0, edition, wins: [] };
-    const road = { ...delta, roadV1: { ...delta.roadV1!, entered: edition, active: run } };
-    const seat = roadOpponent(road, run, 0);
-    const html = renderToStaticMarkup(<RoadProvider value={view(road, 0)}><RoundCard plan="balanced" onPlan={() => {}} /></RoadProvider>);
-    const isNora = seat.role === 'regular' && seat.name === 'Nora & Sam';
-    expect(html.match(/data-testid="alpha-round-voice"/g)?.length ?? 0).toBe(isNora ? 1 : 0);
-    expect(html.match(/data-testid="alpha-round-play"/g)).toHaveLength(1);
-    if (isNora) { voiced++; expect(html).toContain('Sam, you keep the balls. I’ll keep score.'); } else quiet++;
+  for (let chapter = 0; chapter < 4; chapter++) {
+    for (let edition = 1; edition <= 12; edition++) {
+      const run = { kind: 'open' as const, chapter, edition, wins: [] };
+      const road = { ...delta, cleared: chapter, roadV1: { ...delta.roadV1!, entered: edition, active: run } };
+      const seat = roadOpponent(road, run, 0);
+      const html = renderToStaticMarkup(<RoadProvider value={view(road, 0)}><RoundCard plan="balanced" onPlan={() => {}} /></RoadProvider>);
+      const authored = seat.role === 'regular' && seat.id === 'club:' + seat.name;
+      expect(html.match(/data-testid="alpha-round-voice"/g)?.length ?? 0).toBe(authored ? 1 : 0);
+      expect(html.match(/data-testid="alpha-round-play"/g)).toHaveLength(1);
+      if (authored) voiced++; else quiet++;
+    }
   }
   expect(voiced).toBeGreaterThan(0);
   expect(quiet).toBeGreaterThan(0);

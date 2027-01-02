@@ -1,3 +1,4 @@
+import {comparablePairOf} from '../longTerm/comparableRating';
 import {freezeSkillWeb,ownedTechniques,validFrozenSkillWeb} from '../skillWeb/careerPlan';
 import {livingLevel} from '../livingHome/rules';
 import { onCurrentCourt } from '../livePractice/wholeCourt';
@@ -7,6 +8,7 @@ import { rawKitPointsV6 } from '../bplus/integerRarityPoolV6';
 import { integerPoolEndurancePoints } from '../bplus/integerRarityPoolV5';
 import { kitItems, kitPoints } from '../bplus/kitPoints';
 import type { KitLawV1 } from '../livePractice/kitLaw';
+import {fixedWorldLadderRise} from '../livePractice/worldLadderSportV1';
 import { rivalRise, type DepthLawV1, type TourKind } from '../livePractice/depthLaw';
 import { eligiblePartnerGrowthDraft, hasPartnerGrowthMark, mateStep, validEarnedPartnerGrowth } from '../longTerm/partnerVeteranGrowth';
 import {primeRecoveryPermille} from '../longTerm/primeEndurance';
@@ -168,7 +170,7 @@ export function kitLawOf(s: DeltaState, rpg: RpgState | undefined, kit: ArchiveL
 export const tourKind = (d: DeltaMatchDraft): TourKind => d.arenaEvent ? d.arenaElite ? 'elite' : 'arena' : d.worldCourtV1 ? 'world' : d.rankedCupEventV1 ? 'cup' : d.rankedEventV1 ? d.rankedEventV1.div ? `league${d.rankedEventV1.div}` as const : 'league' : d.clubRevisitV1 ? 'veteran' : 'regular';
 export function depthLawOf(s: DeltaState, rpg: RpgState | undefined, draft: DeltaMatchDraft): DepthLawV1 {
   const rank = (axis: keyof PrimaryAxes) => rpg ? permanentRank(rpg, axis) : 0;
-  return { v: 1, rise: s.cleared < FRONTIERS.length ? roadRise(s.roadV1?.field, s.cleared, roadRole(draft)) : rivalRise(tourKind(draft), draft.rivalName, draft.rivalAxes, draft.seq, draft.callV1?.style), ranks: { power: rank('power'), agility: rank('agility'), control: rank('control') } };
+  return { v: 1, rise: draft.comparableRatingV1===1&&comparablePairOf(String(s.athlete.createdAtMs),draft)?0:s.cleared < FRONTIERS.length ? roadRise(s.roadV1?.field, s.cleared, roadRole(draft)) : draft.worldLadderSportV1===1&&draft.worldCourtV1?fixedWorldLadderRise(draft.worldCourtV1,Boolean(draft.rankedCupEventV1)):rivalRise(tourKind(draft), draft.rivalName, draft.rivalAxes, draft.seq, draft.callV1?.style), ranks: { power: rank('power'), agility: rank('agility'), control: rank('control') } };
 }
 export function preparedLiveSetup(s: DeltaState,rpg?: RpgState): SportingSetup|null {
   let setup = eventLiveSetup(s, rpg); const draft = s.draft;
@@ -213,6 +215,6 @@ export function settleWithLiveOutcome(s: DeltaState, record: LiveMatchRecord, ve
   // The cup objective of an Arena set is read from the same replay as its score.
   const cup = s.draft?.arenaEvent && objectives ? liveCupObjective(s.draft.arenaEvent, objectives, verified.winner) : undefined;
   if (s.draft?.arenaEvent && cup?.status !== 'available') return null;
-  const next = settleDeltaSportingScore(s, rewardInput(verified), cup?.status === 'available' ? cup.achieved : undefined);
+  const next = settleDeltaSportingScore(s, rewardInput(verified), cup?.status === 'available' ? cup.achieved : undefined,record.matchId);
   return next.matchSeq === setup.seq ? next : null;
 }

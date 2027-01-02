@@ -1,3 +1,4 @@
+import {contentBlocksLivingTraining} from '../livingHome/activity';
 import { careerView, type CupProgress } from '../careerReputation/model';
 import { ReputationCard } from '../careerReputation/ReputationCard';
 import { cabinetTitleIds } from '../careerWorld/cabinet';
@@ -115,10 +116,11 @@ export function HomeReturnSummary({ cups, state, rpg, inc, act, returning, route
   const bank = inc ? collectable(inc, state) : 0;
   const compact = !ru && Boolean(inc?.world) && state.matchSeq > 0 && (state.matchSeq <= 30 || courtNoir && state.cleared < 4);
   if (!summary || (!compact && !summary.lines.length && bank < 100 && !(state.roadV1?.field && waitingCases > 0))) return null;
-  const last = state.livingV1 ? undefined : inc?.world?.lastDrill, d = state.development, trained = state.livingV1?.last, again = trained && !state.livingV1!.now && !state.livingV1!.tired ? drillOf(trained.drill) : undefined;
+  const recording=contentBlocksLivingTraining({delta:state,inc});
+  const last = state.livingV1 ? undefined : inc?.world?.lastDrill, d = state.development, trained = state.livingV1?.last, again = trained && !recording && !state.livingV1!.now && !state.livingV1!.tired ? drillOf(trained.drill) : undefined;
   const repeat = last && act && d && !d.home && !d.coach && !state.training && (state.athlete.axes[last[0]] < 30 || peakDrillsAllowed(state.archive))
     ? { label: `${AXIS_NAME[last[0]][ru ? 1 : 0]} · ${last[1] ? t('5 min', '5 мин') : t('1 min', '1 мин')}`, run: () => { void act(inc?.world?.singleDrillOnly ? { op: 'world-drill', drill: last } : { op: 'world-queue', queue: [last] }); } } : again && act && again.axes.some(a => livingLevel(state, a) < LIVING_CAP) ? { label: again.name, run: () => { void act({ op: 'home-train', drill: again.id }); } } : undefined;
-  const resume = workout&&act ? {label:workout.label, detail:workout.detail, run:async()=>{
+  const resume = workout&&act&&!recording ? {label:workout.label, detail:workout.detail, run:async()=>{
     if(disabled||startingWorkout.current)return;
     startingWorkout.current=true;
     const op={op:'home-train' as const,drill:workout.drill};

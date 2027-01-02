@@ -90,6 +90,32 @@ describe('Unified Alpha presentation from existing road and division authority',
     }
     expect(show({titles,open:[],division:{div:0,have:5,need:5,open:true}})).toContain('World League complete');
   });
+  it('shows the continuous path in the existing Career card only, and distinguishes live rating, earned qualification and actual title',async()=>{
+    const save=await fresh(),state=save.delta;
+    const club=renderToStaticMarkup(<AlphaClubTrail career={state} fullRoad/>);
+    expect(club).toContain('Hometown');
+    expect(club).toContain('World · Crown');
+    expect(club.match(/aria-current="step"/g)).toHaveLength(1);
+    expect(club.match(/data-state="won"/g)).toBeNull();
+    expect(renderToStaticMarkup(<AlphaClubTrail career={state}/>)).not.toContain('alpha-full-road');
+    const gate={tier:'open' as const,have:475,need:510,current:460,earned:false};
+    const cups:CupProgress={titles:{},open:[],ratingJourney:true,ratingGate:gate};
+    const locked=renderToStaticMarkup(<AlphaWorldTrail cups={cups} clubTitles={4}/>);
+    expect(locked).toContain('Best qualification rating 475/510');
+    expect(locked).toContain('Current rating 460 · Reach 510');
+    expect(locked).not.toContain('Arena title wins');
+    expect(locked).not.toContain('available');
+    expect(locked.match(/data-state="won"/g)).toHaveLength(4);
+    const earned={...cups,ratingGate:{...gate,have:515,earned:true},open:['open' as const]};
+    const retained=renderToStaticMarkup(<AlphaWorldTrail cups={earned}/>);
+    expect(retained).toContain('Open Cup available');
+    expect(retained).toContain('Qualification retained · Best 515');
+    expect(retained).not.toContain('Crown Champion');
+    const blocked=renderToStaticMarkup(<AlphaWorldTrail cups={{...earned,open:[]}}/>);
+    expect(blocked).toContain('Qualification retained');
+    expect(blocked).not.toContain('available');
+    expect(renderToStaticMarkup(<AlphaWorldTrail cups={{titles,open:[],ratingJourney:true}}/>)).toContain('World Cup · Crown Champion');
+  });
   it('reads actual World rivals completion alongside the completed League and no new award',()=>{
     const complete={titles,open:[],division:{div:0,have:5,need:5,open:true}} as CupProgress;
     const mastery={round:2,beaten:12,of:81,total:93};

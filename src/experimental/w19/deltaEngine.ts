@@ -1,3 +1,4 @@
+import {SMOOTH_RATED_PURSE,smoothReceiptMark,type SmoothReceipt} from '../economyPilot/comparableEconomy';
 import { hasThirdPairs, ordinaryRoster, threePairCard } from '../liveSettlement/threePairRoster';
 import { rivalKey } from '../careerWorld/rivalIdentity';
 import { initManualMerge } from '../bplus/manualMerge';
@@ -278,6 +279,11 @@ export interface DeltaReceipt {
 interface DeltaEncounter {
   readonly thirdPairV1?:1;
   readonly worldCourtV1?:WorldCourtProfileV1;
+  readonly worldLadderV1?:1;
+  readonly comparableRatingV1?:1;
+  readonly comparableEconomyV1?:1|2|3;
+  readonly comparableRankedV1?:1;
+  readonly worldLadderSportV1?:1;
   readonly primeQuickV1?:PrimaryAxes;
   readonly clubRevisitV1?:ClubRevisitV1; /** Career World TEST: a pair of the world that came for the Crown. */ readonly callV1?:CallPairV1; /** Road to the Crown TEST: the bracket round this set plays. */ readonly roadGameV1?:RoadMark;
   readonly rankedEventV1?:import("../longTerm/rankedEventMark").RankedEventMark;
@@ -794,7 +800,7 @@ export function startClubSeason(s: DeltaState): DeltaState {
 function movedRating(s: DeltaState, e: Pick<DeltaEncounter, 'champion' | 'clubRevisitV1' | 'worldCourtV1'>, won: boolean, advanced: boolean) {
   const r = s.clubRatingV1!;
   if (advanced) return { ...r, points: 0, open: false };
-  if (s.cleared >= FRONTIERS.length || e.clubRevisitV1 || e.worldCourtV1 || (e.champion && won)) return r;
+  if (s.cleared >= FRONTIERS.length || e.clubRevisitV1 || e.worldCourtV1&&s.roadV1?.comparableV1!==1 || (e.champion && won)) return r;
   const points = Math.max(0, Math.min(CLUB_RATING.open, r.points + (won ? CLUB_RATING.win : -CLUB_RATING.loss)));
   return { ...r, points, open: r.open || points === CLUB_RATING.open };
 }
@@ -825,7 +831,7 @@ function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifier
     loadout: perk ? { ...s.athlete.loadout, equippedPerkIds: [perk] } : s.rpg?{...s.athlete.loadout,equippedPerkIds:[]}:s.athlete.loadout,
     perkMastery: perk ? { ...s.athlete.perkMastery, [perk]: deltaTechniqueRank(s, s.equipped!) } : baselineMastery };
   const encounter: DeltaEncounter = {
-    seq: s.matchSeq + 1, frontierIndex: f.index, champion,...(worldCourtV1?{worldCourtV1}:{}),...(call?{callV1:call}:{}),...(road?{roadGameV1:road}:{}),...(primeQuickV1?{primeQuickV1}:{}),
+    seq: s.matchSeq + 1, frontierIndex: f.index, champion,...(s.roadV1?.comparableV1===1?{comparableRatingV1:1 as const,...(s.archive?.comparableEconomyV1?{comparableEconomyV1:s.archive.comparableEconomyV1.v}:{})}:{}),...(worldCourtV1?{worldCourtV1}:{}),...(call?{callV1:call}:{}),...(road?{roadGameV1:road}:{}),...(primeQuickV1?{primeQuickV1}:{}),
     ...(revisitClub===undefined?{}:{clubRevisitV1:{version:1 as const,club:revisitClub}}),
     ...(s.equipment ? { equipmentFrame: s.equipment.equipped } : {}),
     ...(s.athleteKit?{kitLoadout:{...s.athleteKit.active}}:{}),
@@ -843,7 +849,7 @@ function encounterSnapshot(s: DeltaState, champion: boolean, mode: DeltaModifier
 type SportingScore = Pick<PracticeMatch, 'winner' | 'finalScore'>;
 /** Cash of one set in each division of the World League, won and lost. The last title set of the Arena pays 240 and 60. */
 export const LEAGUE_PURSE: Readonly<Record<1 | 2 | 3, readonly [won: number, lost: number]>> = { 3: [15000, 4500], 2: [20000, 6000], 1: [30000, 9000] };
-type RewardedSet = Pick<DeltaEncounter, 'champion' | 'rivalName' | 'arenaEvent' | 'arenaElite' | 'clubRevisitV1' | 'worldCourtV1' | 'callV1' | 'rankedEventV1'> & Parameters<typeof matchFormat>[0];
+type RewardedSet = Pick<DeltaEncounter, 'champion' | 'rivalName' | 'arenaEvent' | 'arenaElite' | 'clubRevisitV1' | 'worldCourtV1' | 'callV1' | 'rankedEventV1' | 'comparableRatingV1' | 'comparableRankedV1' | 'comparableEconomyV1'> & Pick<DeltaMatchDraft,'rankedCupEventV1'> & Parameters<typeof matchFormat>[0];
 
 function archiveSportReward(s: DeltaState, e: RewardedSet, score: SportingScore, match?: PracticeMatch, arena?: ArenaSet, length?: MatchFormat) {
   const f = deltaFrontier(s);
@@ -855,7 +861,8 @@ function archiveSportReward(s: DeltaState, e: RewardedSet, score: SportingScore,
     deltaTourAllowedPlans(s.tour!, event,s.archive?.arenaWinTourTestV1===1).includes(tactic));
   const newMastery = Boolean(event && arena && !s.arenaMastery?.includes(event) && arena.achieved());
   const league = e.rankedEventV1?.div;
-  const relevant = league ? true : e.champion
+  const comparableOrdinary=e.comparableRatingV1===1&&!e.champion&&!e.rankedCupEventV1&&!e.rankedEventV1&&(!e.comparableEconomyV1||!event);
+  const relevant = comparableOrdinary&&e.comparableRankedV1!==1?false:league ? true : e.champion
     ? s.cleared < FRONTIERS.length || Boolean(event && !s.arenaMedals?.includes(event)) || tourAttempt || newMastery
     : e.callV1?false // Pays what any repeated Arena set pays: the Crown is the stake, not the purse.
     : e.worldCourtV1?!s.worldCourtHistoryV1?.[e.worldCourtV1.pairId]?.won:(!e.clubRevisitV1 && !canPlayChampion(s)) || !s.world?.rivals[e.rivalName]?.won;
@@ -866,8 +873,13 @@ function archiveSportReward(s: DeltaState, e: RewardedSet, score: SportingScore,
   // An Arena cup pays the same on court as in Quick, whatever its length.
   const format = length ?? (match || event ? 'set' as const : matchFormat(e));
   // A short match can be lost without a game and still be a real one.
-  const eligible = relevant && (won || gp > 0 || format !== 'set');
-  if (eligible) return { kind: 'career' as const, purse: formatPurse(won ? league ? LEAGUE_PURSE[league][0] : (e.champion ? f.championWinCents : f.ordinaryWinCents) : lossCash, format),
+  const honest=won||gp>0||format!=='set';
+  const eligible = relevant && honest;
+  // Comparable TEST: ordinary ranked purse/base XP is uniform by result and venue.
+  // Historic archive/PP eligibility is deliberately independent until economy calibration.
+  const uniformRated=comparableOrdinary&&e.comparableRankedV1===1&&honest;
+  const smooth=uniformRated&&s.archive?.comparableEconomyV1&&e.comparableEconomyV1===s.archive.comparableEconomyV1.v?SMOOTH_RATED_PURSE[f.index]:undefined;
+  if (eligible||uniformRated) return { kind: eligible?'career' as const:'practice' as const,uniformRated,purse: formatPurse(smooth ? smooth[won?0:1] : won ? league ? LEAGUE_PURSE[league][0] : (e.champion ? f.championWinCents : f.ordinaryWinCents) : lossCash, format),
     xp: won ? (e.champion || league ? 45 : 24) : lossXP };
   // Scale consolation by the number of games actually contested, with a positive floor.
   // No real-time delay, daily cap, or reward penalty for using See result.
@@ -889,13 +901,16 @@ function bringsItem(s: DeltaState, set: Pick<DeltaEncounter, 'champion' | 'arena
 export function winPrize(s: DeltaState, set: Pick<DeltaEncounter, 'champion' | 'rivalName' | 'arenaEvent' | 'arenaElite' | 'clubRevisitV1' | 'callV1'>, plan: MatchPlan, length: MatchFormat, at = Date.now()): { cents: number; about: boolean; gear: boolean; /** Club rating of a win, while it still has to open the title set. */ rating?: number } | undefined {
   if (s.archive?.mode !== 'sport-stable' || (set.champion && !canPlayChampion(s))) return;
   const score = { winner: 'player_pair' as const, finalScore: { gamesPlayer: 3, gamesOpponent: 1 } } as SportingScore;
-  const reward = archiveSportReward(s, { ...set, seq: s.matchSeq + 1, frontierIndex: deltaFrontier(s).index }, score, undefined,
+  const exact=s.roadV1?.comparableV1===1?s.draft?.rivalName===set.rivalName&&s.draft.champion===set.champion?s.draft:undefined:undefined;
+  if(s.roadV1?.comparableV1===1&&!exact)return;
+  const reward = archiveSportReward(s, { ...set,...(exact??{}), seq: s.matchSeq + 1, frontierIndex: deltaFrontier(s).index }, score, undefined,
     set.arenaEvent ? { tactic: plan, won: true, achieved: () => false } : undefined, length);
-  return { cents: reward.purse, about: reward.kind !== 'career',
+  return { cents: reward.purse, about: reward.kind !== 'career'&&!('uniformRated' in reward&&reward.uniformRated),
     gear: bringsItem(s, set, plan) || (dailyWinsLeft(s, at) ?? 0) > 0,
     ...(s.clubRatingV1 && !s.clubRatingV1.open && s.cleared < FRONTIERS.length && !set.champion && !set.clubRevisitV1 ? { rating: CLUB_RATING.win } : {}) };
 }
-function settleEncounter(s: DeltaState, e: DeltaEncounter, score: SportingScore, match?: PracticeMatch, captureTour = false, live?: ArenaSet): DeltaState {
+function settleEncounter(s: DeltaState, e: DeltaEncounter, score: SportingScore, match?: PracticeMatch, captureTour = false, live?: ArenaSet, verifiedMatchId?:string): DeltaState {
+  if(s.archive?.comparableEconomyV1&&(!verifiedMatchId||e.comparableEconomyV1!==s.archive.comparableEconomyV1.v))return s;
   if (e.seq !== s.matchSeq + 1 || e.frontierIndex !== deltaFrontier(s).index ||
       (e.champion && !canPlayChampion(s))) return s;
   // A bracket set moves its event; one whose round is not the open one settles nothing.
@@ -936,7 +951,7 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, score: SportingScore,
     ...(mastered ? { arenaMastered: true } : {}), ...(e.arenaElite ? { arenaElite: true } : {}) };
   const eliminated = Boolean(arena && !won) && tourRunRidesOn(s, e);
   const settled: DeltaState = { ...paid, matchSeq: e.seq, wins: s.wins + Number(won),
-    localWins: titleWon || eliminated ? 0 : s.localWins + Number(!e.champion && won && !e.clubRevisitV1&&!e.worldCourtV1),
+    localWins: titleWon || eliminated ? 0 : s.localWins + Number(!e.champion && won && !e.clubRevisitV1&&(!e.worldCourtV1||s.roadV1?.comparableV1===1&&s.cleared<FRONTIERS.length)),
     ...(s.clubRatingV1 ? { clubRatingV1: movedRating(s, e, won, advanced) } : {}),
     cleared: s.cleared + Number(advanced), titles: s.titles + Number(titleWon),
     ...(road ? { roadV1: road } : {}),
@@ -958,7 +973,8 @@ function settleEncounter(s: DeltaState, e: DeltaEncounter, score: SportingScore,
       if (archiveReward) settled.last.archiveReward = archiveReward;
     }
     const eligibleOutcome = { ...receipt, match: { winner: score.winner, seed: match?.seed ?? s.athlete.createdAtMs + ':delta:' + e.seq } };
-    return settleArchiveMatch(s, settled, equipmentEntitlement(s, settled, eligibleOutcome), archiveReward);
+    const smoothReceipt:SmoothReceipt|undefined=s.archive.comparableEconomyV1&&verifiedMatchId?{matchId:verifiedMatchId,mark:smoothReceiptMark(!e.champion&&!e.arenaEvent&&!e.rankedEventV1&&!('rankedCupEventV1' in e&&e.rankedCupEventV1),e.comparableRankedV1===1,won,score.finalScore.gamesPlayer,match||e.arenaEvent?'set':matchFormat(e),archiveReward==='career'),gamesFor:score.finalScore.gamesPlayer,format:match||e.arenaEvent?'set':matchFormat(e)}:undefined;
+    return settleArchiveMatch(s, settled, equipmentEntitlement(s, settled, eligibleOutcome), archiveReward,smoothReceipt);
   }
   return attachEquipmentReward(s, settled);
 }
@@ -971,7 +987,7 @@ export function prepareDeltaMatch(s: DeltaState, champion: boolean, plan: MatchP
   if (onRoad && !champion) ordinaryName = round!.name;
   if(call&&(ordinaryName!==call.name||revisitClub!==undefined||primeQuickV1||worldCourtV1||arenaEvent||elite||!postCrownOrdinaryLivePair(besideTour(s),deltaFrontier(s).ordinaryRivals[0].name)||
     !admittedCallPair({callV1:call,rivalName:call.name,frontierIndex:deltaFrontier(s).index,champion},String(s.athlete.createdAtMs))))return s;
-  if(worldCourtV1&&(!validWorldCourtProfile(worldCourtV1,String(s.athlete.createdAtMs))||ordinaryName!==worldCourtV1.name||s.cleared!==FRONTIERS.length||s.titles<FRONTIERS.length||!s.world?.functional||!s.development||s.archive?.mode!=='sport-stable'||s.athlete.economy.ledgerVersion!==2||champion||arenaEvent||elite||revisitClub!==undefined||primeQuickV1||s.tour?.active||s.trialPartner||s.sportResearch))return s;
+  if(worldCourtV1&&(!validWorldCourtProfile(worldCourtV1,String(s.athlete.createdAtMs))||ordinaryName!==worldCourtV1.name||(s.roadV1?.comparableV1!==1&&(s.cleared!==FRONTIERS.length||s.titles<FRONTIERS.length))||!s.world?.functional||!s.development||s.archive?.mode!=='sport-stable'||s.athlete.economy.ledgerVersion!==2||champion||arenaEvent||elite||revisitClub!==undefined||primeQuickV1||s.tour?.active||s.trialPartner||s.sportResearch))return s;
   if(primeQuickV1&&(!validPrimeQuickForm(primeQuickV1)||champion||arenaEvent||elite||revisitClub!==undefined||!postCrownOrdinaryLivePair(s,ordinaryName)))return s;
   if(revisitClub!==undefined&&(champion||arenaEvent||elite||!canPrepareClubRevisit(s,revisitClub,ordinaryName)))return s;
   if (!worldCourtV1&&!call&&!round?.mark.foe&&revisitClub===undefined&&ordinaryName!==undefined&&(champion||!s.world?.functional||!deltaFrontier(s).ordinaryRivals.some(r=>r.name===ordinaryName)))return s;
@@ -1000,13 +1016,13 @@ export function settleDeltaMatch(s: DeltaState, tactic: MatchPlan, captureTour =
 }
 /** Scoring boundary for verified live records. An Arena set also needs to know whether its replay met the cup objective;
  * an unmarked Arena or tour draft stays on the canonical path. */
-export function settleDeltaSportingScore(s: DeltaState, score: SportingScore, arenaObjective?: boolean): DeltaState {
+export function settleDeltaSportingScore(s: DeltaState, score: SportingScore, arenaObjective?: boolean, verifiedMatchId?:string): DeltaState {
   const d = s.draft;
   if (!d?.selected || !s.development || s.archive?.mode !== 'sport-stable' ||
       (s.cleared >= FRONTIERS.length && !isPostCrownOrdinaryLiveDraft(s) && !isArenaLiveDraft(s)) ||
       (d.arenaEvent ? !isArenaLiveDraft(s) || arenaObjective === undefined : false) || tourBlocksLive(s)) return s;
   return settleEncounter(s, d, score, undefined, true,
-    d.arenaEvent ? { tactic: d.selected, won: score.winner === 'player_pair', achieved: () => arenaObjective === true } : undefined);
+    d.arenaEvent ? { tactic: d.selected, won: score.winner === 'player_pair', achieved: () => arenaObjective === true } : undefined,verifiedMatchId);
 }
 
 /** Explicit auto-result path for benchmarks and accessibility. Never invoked by the clock. */

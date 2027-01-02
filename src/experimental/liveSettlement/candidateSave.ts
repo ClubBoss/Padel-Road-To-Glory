@@ -1,3 +1,5 @@
+import {smoothProof,smoothAdvance,smoothCount,smoothBlockSize} from '../economyPilot/comparableEconomy';
+import {comparableByIdentity} from '../longTerm/comparableRating';
 import {validSkillWeb} from '../skillWeb/careerPlan';
 import {livingLevel} from '../livingHome/rules';
 import { sportMasteryEnrolled, validSportMastery } from '../careerWorld/sportMastery';
@@ -11,6 +13,8 @@ import { hasCourtLawMark } from '../livePractice/courtLaw';
 import { validCareer } from '../careerReputation/model';
 import { hasPartnerGrowthMark } from '../longTerm/partnerVeteranGrowth';
 import { validPartnerMatchHistoryAdvance } from '../longTerm/partnerVeteranGrowth';
+import {validWorldLadderSportMark} from '../livePractice/worldLadderSportV1';
+import {worldLadderProfileForName,admittedWorldLadderProfile,worldCohortReference} from '../longTerm/ratedWorldChoices';
 import {hasWorldCourtMark} from '../longTerm/worldCourtAdmission';
 import {rankedCupBinding,recordRankedCupLeg,validRankedCup,type RankedCupV1} from '../longTerm/rankedCup';
 import {hasRankedCupMark,rankedCupMatchesBinding,rankedCupLegFromRecord} from '../longTerm/rankedCupMark';
@@ -74,11 +78,11 @@ type SavedResult =
 type SavedLiveResult = Extract<SavedResult, { source: 'live' }>;
 
 export type VerifiedLivePpBlock = Readonly<{
-  seq: number; matchId: string; rival: string; scoreLabel: string; blockPP: number; casePpHalf: number;
+  seq: number; matchId: string; rival: string; scoreLabel: string; blockPP: number; casePpHalf: number; blockSize?:number;
 }>;
 type BlockWitness = {
   block: VerifiedLivePpBlock; receiptDigest: string; casesDigest: string;
-  eligibility: string; eligibleSets: number; carryHalf: number;
+  eligibility: string; eligibleSets: number; carryHalf: number; smoothDigest?:string;
 };
 // Readback evidence, not save state. Populated only on the already verified decode
 // path using its signed preparation and the native settlement it already computed.
@@ -238,6 +242,7 @@ export function applyCandidateLive(save: CandidateSave, record: LiveMatchRecord,
   if(save.equipmentJourneyV1===1?record.setup.equipmentJourneyV1!==1:Object.hasOwn(record.setup,"equipmentJourneyV1"))return null;
   if(save.premiumMasteryJourneyV1===1&&record.setup.premiumJourneyV1===2?record.setup.premiumMasteryJourneyV1!==1:Object.hasOwn(record.setup,"premiumMasteryJourneyV1"))return null;
   if (!matchesEconomyPilotMark(save,save.delta.archive) || !matchesEconomyPilotMark(save,record.setup)) return null;
+  if(save.delta.archive?.comparableEconomyV1?.v!==record.setup.comparableEconomyV1)return null;
   const ranked=save.rankedWorldV1, binding=ranked&&rankedEventBinding(ranked);
   const isEvent=hasRankedEventMark(record.setup);
   if(Boolean(binding)!==isEvent||isEvent&&(!ranked||save.visionLongTermV1!==5&&save.visionLongTermV1!==6&&save.visionLongTermV1!==7||!rankedEventMatchesBinding(record.setup.rankedEventV1,binding,record.setup)))return null;
@@ -265,7 +270,9 @@ export function applyCandidateLive(save: CandidateSave, record: LiveMatchRecord,
   const sharedWitness=techniqueWitness(save.rpg,record);
   const revisitWins=save.clubRevisitV1===1?appendClubRevisitWin(save.clubRevisitWins,save.delta,next,record,outcome.winner):undefined;
   // Every verified career set on court is rated, in the same write as its reward.
-  const ratingV1=save.ratingV1&&draft?recordRatedMatch(save.ratingV1,{seq:next.matchSeq,matchId:record.matchId,kind:ratedKindOf(draft),rival:draft.rivalName,won:outcome.winner==='near',...(save.ratingV1.law?countedAs(save.delta,draft):{})}):undefined;
+  const smooth=next.archive?.comparableEconomyV1?.receipts.at(-1);
+  if(save.delta.archive?.comparableEconomyV1&&(!smooth||smooth.matchId!==record.matchId||!save.ratingV1))return null;
+  const ratingV1=save.ratingV1&&draft?recordRatedMatch(save.ratingV1,{seq:next.matchSeq,matchId:record.matchId,kind:ratedKindOf(draft),rival:draft.rivalName,won:outcome.winner==='near',...(save.ratingV1.law?countedAs(save.delta,draft,save):{}),...(smooth?{rewardProof:smoothProof(smooth)}:{})}):undefined;
   return { ...save, ...(ratingV1?{ratingV1}:{}), ...(cupAfter?{rankedCupV1:cupAfter}:{}), ...(rankedAfter?{rankedWorldV1:rankedAfter}:{}), ...(revisitWins?{clubRevisitWins:revisitWins}:{}), delta: archive === next.archive ? next : {...next,archive}, reservation: null, interrupted: null,
     ...(save.rpg ? {rpg: {...creditSet(save.rpg, {id: record.matchId, won: outcome.winner === 'near'}), ...(witness?{flatDriveOrdinaryMatch:witness}:{}), ...(sharedWitness?{techniqueOrdinaryMatch:sharedWitness}:{})}} : {}),
     result: { source: 'live', record, preparation, ...(save.rpg ? { preparationRpg: save.rpg } : {}), receipt: makeReceipt(save.delta, next, record, preparation, save.reservation) } };
@@ -274,14 +281,18 @@ export function applyCandidateLive(save: CandidateSave, record: LiveMatchRecord,
 function rememberLivePpBlock(result: SavedLiveResult, before: DeltaState, after: DeltaState) {
   const prior = before.archive, settled = after.archive;
   if (prior?.mode !== 'sport-stable' || settled?.mode !== 'sport-stable' ||
-      prior.eligibleSets === undefined || settled.eligibleSets === undefined || prior.eligibility === undefined ||
+      prior.eligibleSets === undefined || settled.eligibleSets === undefined || prior.eligibility === undefined || settled.eligibility===undefined ||
       after.matchSeq !== before.matchSeq + 1 || after.matchSeq !== result.record.setup.seq ||
-      before.cleared !== result.record.setup.frontierIndex || settled.eligibleSets !== prior.eligibleSets + 1 ||
-      settled.eligibleSets % 8 !== 0 || settled.eligibility !== prior.eligibility + '1') return;
-
+      before.cleared !== result.record.setup.frontierIndex) return;
   const tier = archiveTier(before.cleared);
   const chunks = prior.carryHalf + tier;
-  const blockHalf = chunks - chunks % 2;
+  const sm=prior.comparableEconomyV1,latest=settled.comparableEconomyV1?.receipts.at(-1);
+  if((sm?.v??0)>=2)return; // This profile has no ordinary set PP to remember.
+  if(sm?(!latest||latest.matchId!==result.record.matchId||settled.comparableEconomyV1!.receipts.length!==sm.receipts.length+1)
+    :(settled.eligibleSets !== prior.eligibleSets + 1 || settled.eligibleSets % 8 !== 0 || settled.eligibility !== prior.eligibility + '1'))return;
+  const count=sm?smoothCount(sm.receipts):0;
+  const advanced=sm&&latest?smoothAdvance(sm.carryQuarter,count,latest,tier):undefined;
+  const blockHalf = advanced?.awardHalf??chunks-chunks%2;
   const newCases = settled.cases.slice(prior.cases.length);
   const earned = newCases[0];
   if (settled.cases.length < prior.cases.length || newCases.length > 1 ||
@@ -289,15 +300,15 @@ function rememberLivePpBlock(result: SavedLiveResult, before: DeltaState, after:
   const casePpHalf = earned?.ppHalf ?? 0;
   const pilot = hasEconomyPilotMark(settled) ? pilotRewardForSet(after,after.matchSeq) : undefined;
   const pilotHalf = pilot ? 2*(pilot.latePP+pilot.elitePP) : 0;
-  if (!Number.isSafeInteger(blockHalf) || blockHalf <= 0 || settled.carryHalf !== chunks % 2 ||
+  if (!Number.isSafeInteger(blockHalf) || blockHalf <= 0 || (advanced?settled.comparableEconomyV1?.carryQuarter!==advanced.carryQuarter:settled.carryHalf!==chunks%2) ||
       settled.ppHalf !== prior.ppHalf + blockHalf + casePpHalf + pilotHalf) return;
 
   const { gamesPlayer, gamesOpponent } = result.record.outcome.finalScore;
   verifiedBlocks.set(result, {
     block: Object.freeze({ seq: after.matchSeq, matchId: result.receipt.matchId, rival: result.record.setup.rivalName,
-      scoreLabel: gamesPlayer + '–' + gamesOpponent, blockPP: blockHalf / 2, casePpHalf }),
+      scoreLabel: gamesPlayer + '–' + gamesOpponent, blockPP: blockHalf / 2, casePpHalf,...(sm?{blockSize:smoothBlockSize(count)}:{}) }),
     receiptDigest: digestOf(result.receipt), casesDigest: digestOf(settled.cases),
-    eligibility: settled.eligibility, eligibleSets: settled.eligibleSets, carryHalf: settled.carryHalf,
+    eligibility: settled.eligibility, eligibleSets: settled.eligibleSets, carryHalf: settled.carryHalf,...(sm?{smoothDigest:digestOf(settled.comparableEconomyV1)}:{}),
   });
 }
 
@@ -306,7 +317,7 @@ export function verifiedLivePpBlock(save: CandidateSave): VerifiedLivePpBlock | 
   if (result?.source !== 'live' || save.delta.last || save.delta.draft || archive?.mode !== 'sport-stable') return undefined;
   const w = verifiedBlocks.get(result);
   if (!w || result.receipt.identity !== save.identity || w.block.seq !== save.delta.matchSeq ||
-      archive.eligibility !== w.eligibility || archive.eligibleSets !== w.eligibleSets || archive.carryHalf !== w.carryHalf ||
+      archive.eligibility !== w.eligibility || archive.eligibleSets !== w.eligibleSets || archive.carryHalf !== w.carryHalf || (archive.comparableEconomyV1?digestOf(archive.comparableEconomyV1):undefined)!==w.smoothDigest ||
       digestOf(result.receipt) !== w.receiptDigest || digestOf(archive.cases) !== w.casesDigest) return undefined;
   return w.block;
 }
@@ -376,13 +387,20 @@ function validLiveResult(result: SavedLiveResult, delta: DeltaState, identity: s
   if(taskBefore&&taskAfter){
     const list=taskAfter.receipts, prior=taskBefore.receipts;
     if(list.length<prior.length||list.length>prior.length+1||digestOf(list.slice(0,prior.length))!==digestOf(prior))return false;
-    if(list.length>prior.length){const receipt=list.at(-1)!;if(!next||receipt.seq!==delta.matchSeq||receipt.matchId!==result.record.matchId||digestOf(receipt.deferred??[])!==digestOf(taskBefore.pending??[])||next.archive?.eligibility?.at(-1)!=='1'||result.record.setup.champion||result.record.setup.clubRevisitV1||hasRankedCupMark(result.record.setup)||hasRankedEventMark(result.record.setup)||result.record.outcome.finalScore.gamesPlayer===0)return false;}
+    if(taskBefore.v!==taskAfter.v)return false;
+    if(taskBefore.v===2){
+      const homes=taskAfter.home!,oldHomes=taskBefore.home!;
+      if(!Array.isArray(homes)||!Array.isArray(oldHomes)||homes.length<oldHomes.length||
+         digestOf(homes.slice(0,oldHomes.length))!==digestOf(oldHomes)||homes.slice(oldHomes.length).some(h=>h.seq!==delta.matchSeq))return false;
+    }
+    if(list.length>prior.length){const receipt=list.at(-1)!;if(!next||receipt.seq!==delta.matchSeq||receipt.matchId!==result.record.matchId||digestOf(receipt.deferred??[])!==digestOf(taskBefore.pending??[])||taskBefore.v===1&&next.archive?.eligibility?.at(-1)!=='1'||result.record.setup.champion||result.record.setup.clubRevisitV1||hasRankedCupMark(result.record.setup)||hasRankedEventMark(result.record.setup)||result.record.outcome.finalScore.gamesPlayer===0)return false;}
   }
   const valid = Boolean(next && Number.isSafeInteger(result.receipt?.reservation) && result.receipt.reservation >= 1 &&
     digestOf(makeReceipt(before, next, result.record, result.preparation, result.receipt.reservation)) === digestOf(result.receipt) &&
     delta.matchSeq === next.matchSeq && delta.wins === next.wins && delta.localWins === left!.localWins &&
     delta.cleared === next.cleared && delta.titles === next.titles && digestOf(delta.arenaMedals ?? null) === digestOf(next.arenaMedals ?? null) && delta.archive?.eligibility === next.archive?.eligibility &&
     (!hasEconomyPilotMark(delta.archive) || digestOf(delta.archive?.economyPilotHistory)===digestOf(next.archive?.economyPilotHistory)) &&
+    digestOf(delta.archive?.comparableEconomyV1??null)===digestOf(next.archive?.comparableEconomyV1??null) &&
     // The journal can advance between matches without changing the settled sporting world.
     (delta.world?.functional?.storyRead ?? 0) >= (next.world?.functional?.storyRead ?? 0) &&
     digestOf(delta.world && { ...delta.world, functional: next.world?.functional }) === digestOf(next.world) &&
@@ -605,7 +623,7 @@ export async function decodeClockCandidate(raw:string,...profile:DecodeProfile):
   } catch { return null; }
 }
 function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>, replayHistory:typeof settledHistory, allowStaminaCareer = false, allowCrownMastery = false, allowA633Career: boolean|2 = false,
-  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5|6=false, allowRegionalRotation?:1, allowRacketRoles?:1, allowRarityOverlap?:1, allowWorldDraw?:1, allowUnifiedPremium?:1, allowClub4Changeover?:1, allowUnifiedWorld?:1, allowClubSeason?:1,allowRarityPool?:1|2|3|4|5|6|7|'ordinary-v7'|'balance-v1',allowSkillWeb?:1|2,allowArenaWinTourTest?:1,allowRating?:1,allowRoad?:1,allowAlpha?:1): CandidateSave | null {
+  allowElementTraining = false, allowEquipmentMastery=false, allowOutfitStyles=false, allowOutfitPacing=false, allowFlatDrive=false, allowTechniqueMastery=false, allowDevelopment:boolean|2|3=false, allowEconomyPilot:EconomyProfile=false,duplicateFocus=false,cashCommission=false,allowClubRevisit=false,allowPremiumJourney:boolean|2|3=false,allowRebuild=false,allowMastery=false,allowEquipmentJourney=false,allowControl=false,allowVisionLongTerm:boolean|2|3|4|5|6|7=false,allowPartnerGrowth=false,allowManualService:boolean|2|3|4|5|6=false, allowRegionalRotation?:1, allowRacketRoles?:1, allowRarityOverlap?:1, allowWorldDraw?:1, allowUnifiedPremium?:1, allowClub4Changeover?:1, allowUnifiedWorld?:1, allowClubSeason?:1,allowRarityPool?:1|2|3|4|5|6|7|'ordinary-v7'|'balance-v1',allowSkillWeb?:1|2,allowArenaWinTourTest?:1,allowRating?:1,allowRoad?:1,allowAlpha?:1,allowWorldRating?:1|2|3|4|5|6): CandidateSave | null {
   try {
     if (!parsed) return null;
     const skillMarked=Object.hasOwn(parsed.rpg??{},'skillWebV1');
@@ -622,6 +640,10 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
     if(allowUnifiedWorld!==undefined ? allowUnifiedWorld!==1 || !club4 || !unified || parsed.unifiedCareerWorldV1!==1 ||
        parsed.inc?.world?.singleDrillOnly!==true : Object.hasOwn(parsed,'unifiedCareerWorldV1') || (unified && parsed.inc?.world!==undefined))return null;
     const markers = markerSources(parsed);
+    const smoothVersion=allowWorldRating===6?3:allowWorldRating===5?2:allowWorldRating===4?1:undefined;
+    const smoothMatches=(a:ReturnType<typeof rawPayload>)=>smoothVersion===undefined?!a||!Object.hasOwn(a,'comparableEconomyV1'):a?.comparableEconomyV1?.v===smoothVersion;
+    if(!smoothMatches(markers.delta?.archive)||parsed.result?.source==='live'&&!smoothMatches(markers.preparation?.archive))return null;
+
     const enrolled=parsed.rarityPoolEnrolledV1===1;
     const adoption=allowRarityPool==='ordinary-v7',balance=allowRarityPool==='balance-v1';
     if(Object.hasOwn(parsed,'rarityPoolEnrolledV1')&&(!enrolled||!adoption))return null;
@@ -805,7 +827,7 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
     if(cupMarked){
       const evidence=worldEvidence(save);
       if(allowVisionLongTerm!==6&&allowVisionLongTerm!==7||!cup||!evidence||!save.rpg||!validRankedCup(cup,{
-        identity:save.identity,matchSeq:delta.matchSeq,wins:evidence.wins,earnedSets:save.rpg.earnedSets},ranked,allowRegionalRotation===1?previouslyMetVeterans(delta):undefined,allowWorldDraw))return null;
+        identity:save.identity,matchSeq:delta.matchSeq,wins:evidence.wins,earnedSets:save.rpg.earnedSets},ranked,allowRegionalRotation===1?previouslyMetVeterans(delta):undefined,allowWorldDraw,allowWorldRating===6&&save.ratingV1?.law==='world-comparable-elo'&&Array.isArray(save.ratingV1.log)?save.ratingV1.log:undefined))return null;
     }
     const cupBinding=rankedCupBinding(cup),cupDraft=hasRankedCupMark(delta.draft);
     if(cupDraft&&(!cupBinding||allowVisionLongTerm!==6&&allowVisionLongTerm!==7||!delta.draft||!rankedCupMatchesBinding(delta.draft.rankedCupEventV1,cupBinding,delta.draft,cup?.active?.tier??'open')))return null;
@@ -823,9 +845,56 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
     if(allowVisionLongTerm!==7&&(hasWorldCourtMark(delta.draft)||Object.hasOwn(delta,'worldCourtHistoryV1')||
       cup&&[...cup.completed,...cup.cancelled,...(cup.active?[cup.active]:[])].some(e=>e.tier==='national'||e.tier==='world')))return null;
     const generated:Record<string,{played:number;won:number}>={};
-    if(cup)for(const e of [...cup.completed,...cup.cancelled,...(cup.active?[cup.active]:[])])if(e.tier==='national'||e.tier==='world')for(const leg of e.legs){
+    if(cup)for(const e of [...cup.completed,...cup.cancelled,...(cup.active?[cup.active]:[])])if(e.tier==='national'||e.tier==='world'||e.tier==='regional'&&e.regionalComparableV1===1||e.tier===undefined&&e.openComparableV1===1)for(const leg of e.legs){
       const prior=generated[leg.rivalId]??{played:0,won:0};
       generated[leg.rivalId]={played:prior.played+1,won:prior.won+Number(leg.won)};
+    }
+    // Generated ordinary world sets are available ONLY in fresh long ladder. The exact generated identity and cohort
+    // are re-derived from its signed ledger, never from a player's claimed collection or opponent display label.
+    const markedWorld=[delta.draft,result?.source==='live'?result.record.setup:undefined,save.interrupted?.finished?.setup].filter(v=>v&&Object.hasOwn(v,'worldLadderV1'));
+    if(markedWorld.some(v=>!v||v.worldLadderV1!==1||!v.worldCourtV1)||markedWorld.length&&allowWorldRating!==2&&allowWorldRating!==3&&allowWorldRating!==4&&allowWorldRating!==5&&allowWorldRating!==6)return null;
+    const sportMarks=[delta.draft,result?.source==='live'?result.record.setup:undefined,save.interrupted?.finished?.setup].filter(v=>v&&Object.hasOwn(v,'worldLadderSportV1'));
+    if(sportMarks.length&&allowWorldRating!==2||sportMarks.some(v=>!v||!validWorldLadderSportMark({...v,depthLawV1:typeof v.depthLawV1==='object'?v.depthLawV1:undefined},v!==delta.draft)))return null;
+    const comparableMarks=[delta.draft,result?.source==='live'?result.record.setup:undefined,save.interrupted?.finished?.setup].filter(Boolean);
+    if(comparableMarks.some(v=>smoothVersion===undefined?Boolean(v&&Object.hasOwn(v,'comparableEconomyV1')):v?.comparableEconomyV1!==smoothVersion))return null;
+    if(comparableMarks.some(v=>Boolean(v&&Object.hasOwn(v,'comparableRatingV1'))!==((allowWorldRating===3||allowWorldRating===4||allowWorldRating===5||allowWorldRating===6))||Boolean(v&&Object.hasOwn(v,'comparableRatingV1')&&v.comparableRatingV1!==1)||Boolean(v&&Object.hasOwn(v,'comparableRankedV1')&&((allowWorldRating!==3&&allowWorldRating!==4&&allowWorldRating!==5&&allowWorldRating!==6)||v.comparableRankedV1!==1))))return null;
+    if((allowWorldRating===3||allowWorldRating===4||allowWorldRating===5||allowWorldRating===6)){
+      if(save.ratingV1?.law!=='world-comparable-elo')return null;
+      // The genuine first two local wins keep the original career milestone cases,
+      // independent from the archive PP eligibility bit. Bind every such case to
+      // its exact signed ledger match and actual club; cannot mint it on a repeat receipt.
+      const localCases=new Map<number,string>();
+      let localClub=0,localWins=0;
+      for(const e of save.ratingV1.log)if(e.t==='match'&&e.won&&localClub<FRONTIERS.length){
+        if(e.kind==='title'){localClub++;localWins=0;continue;}
+        localWins++;
+        if(localWins<=2)localCases.set(e.seq,localClub===0&&localWins===1?'milestone:first-win':`win:${localClub}:${localWins}`);
+      }
+      const storedLocal=(delta.archive?.cases??[]).filter(c=>c.kind==='earned'&&(c.milestone==='milestone:first-win'||/^win:[0-3]:[12]$/.test(c.milestone)));
+      if(storedLocal.length!==localCases.size||storedLocal.some(c=>c.kind!=='earned'||localCases.get(c.seq)!==c.milestone))return null;
+      if(delta.draft?.worldLadderV1===1&&(!delta.draft.worldCourtV1||!comparableByIdentity(save.identity,delta.draft.worldCourtV1.pairId)))return null;
+      for(const entry of save.ratingV1.log)if(entry.kind==='world'&&entry.t==='match'){
+        const p=entry.opponentId&&comparableByIdentity(save.identity,entry.opponentId);
+        if(!p||p.name!==entry.rival||p.reference!==entry.foe)return null;
+        const prior=generated[p.id]??{played:0,won:0};generated[p.id]={played:prior.played+1,won:prior.won+Number(entry.won)};
+      }
+      if(result?.source==='live'){
+        const index=save.ratingV1.log.findIndex(e=>e.t==='match'&&e.seq===delta.matchSeq),entry=save.ratingV1.log[index],marked=result.record.setup.worldLadderV1===1;
+        if(!entry||(result.record.setup.comparableRankedV1===1)!==(entry.foe!==undefined&&entry.foe>=0&&Math.abs(entry.foe-(save.ratingV1.log[index-1]?.rating??0))<=100))return null;
+        if((entry?.kind==='world')!==marked||marked&&(entry?.opponentId!==result.record.setup.worldCourtV1?.pairId||entry?.rival!==result.record.setup.worldCourtV1?.name))return null;
+      }
+    }
+    if(allowWorldRating===2){
+      if(save.ratingV1?.law!=='world-long-ladder')return null;
+      if(delta.draft?.worldLadderV1===1&&(!delta.draft.worldCourtV1||!admittedWorldLadderProfile(save,delta.draft.worldCourtV1)))return null;
+      for(const entry of save.ratingV1.log){if(entry.kind==='world'&&entry.t==='match'){
+        const p=worldLadderProfileForName(save.identity,entry.rival);if(!p||!admittedWorldLadderProfile(save,p,entry.seq)||entry.foe!==worldCohortReference(p))return null;
+        const prior=generated[p.pairId]??{played:0,won:0};generated[p.pairId]={played:prior.played+1,won:prior.won+Number(entry.won)};
+      }}
+      if(result?.source==='live'){
+        const entry=save.ratingV1.log.find(e=>e.t==='match'&&e.seq===delta.matchSeq),marked=result.record.setup.worldLadderV1===1;
+        if((entry?.kind==='world')!==marked||marked&&(entry?.rival!==result.record.setup.worldCourtV1?.name||entry?.foe!==worldCohortReference(result.record.setup.worldCourtV1!)))return null;
+      }
     }
     if(digestOf(delta.worldCourtHistoryV1??null)!==digestOf(Object.keys(generated).length?generated:null))return null;
 
@@ -915,6 +984,8 @@ function decodeParsedCandidate(raw:string, parsed:ReturnType<typeof JSON.parse>,
           digestOf(finished.attempts) !== digestOf(checkpoint.attempts)))) save.interrupted = null;
     }
     // The rating TEST and every other profile reject each other's saves unchanged.
+    if((save.delta.roadV1?.comparableV1===1)!==((allowWorldRating===3||allowWorldRating===4||allowWorldRating===5||allowWorldRating===6)))return null;
+    if((save.ratingV1?.law==='world-ladder')!==(allowWorldRating===1)||(save.ratingV1?.law==='world-long-ladder')!==(allowWorldRating===2)||(save.ratingV1?.law==='world-comparable-elo')!==((allowWorldRating===3||allowWorldRating===4||allowWorldRating===5||allowWorldRating===6))||allowWorldRating!==undefined&&allowAlpha!==1)return null;
     if(allowRating!==undefined ? allowRating!==1||!save.ratingV1||(save.ratingV1.v===4)!==(allowAlpha===1)||!ratingHolds(save) : Object.hasOwn(parsed,'ratingV1'))return null;
     // The road TEST and every other profile, the rating TEST among them, reject each other's saves unchanged.
     if(allowRoad===1 ? !save.delta.roadV1||!savedRoadHolds(save) : save.delta.roadV1!==undefined)return null;

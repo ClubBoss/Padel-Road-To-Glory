@@ -53,9 +53,9 @@ function rows(x: Src, chapter: number): readonly Row[] {
   const wear = (n: number, name: Pair): Row => ({ id: `wear-${n}`, kind: 'gear', name, have: worn, need: n, go: go('gear'), wait: ownedSlots(x.seen ?? state) < n });
   const home = (n: number, name: Pair): Row => ({ id: `home-${n}`, kind: 'home', name, have: inc.tier, need: n, go: go('home', { panel: 'spend' }), wait: !moveReady });
   const project = (n: number, name: Pair): Row => ({ id: `project-${n}`, kind: 'club', name, have: inc.career?.projects ?? 0, need: n, go: go('home', { panel: 'spend' }), wait: !project1?.open || project1.cents > cash });
-  const gate = cups?.gate;
+  const gate = cups?.gate, ratingGate=cups?.ratingGate;
   /** What opens the next cup: sets won for the Crown. */
-  const crown = (tier: string): Partial<Row> => gate?.tier === tier ? { name: arenaPair([CROWN_STEP[gate.tier], CROWN_STEP[gate.tier]]), have: cups?.defended ?? 0, need: gate.need, go: go('match') } : {};
+  const crown = (tier: string): Partial<Row> => ratingGate?.tier===tier&&!ratingGate.earned ? {name:[`Reach rating ${ratingGate.need}`,`Reach rating ${ratingGate.need}`],have:Math.min(ratingGate.have,ratingGate.need),need:ratingGate.need,go:go('match')} : gate?.tier === tier ? { name: arenaPair([CROWN_STEP[gate.tier], CROWN_STEP[gate.tier]]), have: cups?.defended ?? 0, need: gate.need, go: go('match') } : {};
   const cup = (tier: 'open' | 'regional' | 'national' | 'world', name: Pair, main?: true): Row => ({ id: `cup-${tier}`, kind: 'cup', name, have: Number(Boolean(cups?.titles[tier])), go: go('cup', { tier: cups?.league ? 'league' : tier }), ...(main ? { main } : {}), ...crown(tier) });
   const together = (id: 'partner_sofia' | 'partner_lucas', n: number, name: Pair): Row => ({ id: `${id.slice(8)}-${n}`, kind: 'partner', name, have: state.athlete.story.pairHistory?.[id]?.played ?? 0, need: n, go: go('partner'), who: id === 'partner_sofia' ? 'sofia' : 'lucas' });
   /** A step that an achievement already counts. */

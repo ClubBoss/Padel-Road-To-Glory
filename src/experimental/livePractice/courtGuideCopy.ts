@@ -23,3 +23,6 @@ export const idleCourtControlLabel = (mode: Exclude<ControlMode,'manual'>) => mo
 export function canTeachCourtGesture(o: { phase: string; serving: boolean; menu: boolean; result: boolean; changeover: boolean }): boolean {
   return o.phase === 'live' && !o.serving && !o.menu && !o.result && !o.changeover;
 }
+
+/** The serve preview is a real held request, not a promise of contact or a legal landing. */
+export const activeServeHint = (aimSelected:boolean) => aimSelected ? 'Hold until hit' : 'Hold aim or Auto';

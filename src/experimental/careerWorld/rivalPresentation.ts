@@ -166,9 +166,47 @@ const identities: Readonly<Record<string, RivalIdentity>> = {
   },
 };
 
-// Only the five recurring authored pairs have new Alpha voices. The caller
-// establishes the actual opponent, not a displayed name from a generated seat.
+// All sixteen fixed club pairs can speak in Alpha. Keep the original voices
+// outside Alpha and only replace lines that give the authored pair character.
+// The caller establishes the actual opponent, not a generated display name.
 const alphaVoices: Readonly<Record<string, Partial<RivalIdentity>>> = {
+  'Mia & Leo': {
+    opening: [0, 'Leo, let’s make room for two more.'],
+    playerWon: [1, 'We’d come early for that set again.'],
+  },
+  'Lina & Hugo': {
+    playerWon: [1, 'Next time, I’ll save a little energy.'],
+  },
+  'Rafa & Bea': {
+    opening: [1, 'Rafa, let the ball do the travelling.'],
+  },
+  'Marcos & Elena': {
+    playerWon: [0, 'Elena, I had an explanation. Never mind.'],
+  },
+  'Nadia & Victor': {
+    playerWon: [1, 'Fine, Nadia. I’ll smile for that one.'],
+  },
+  'Bruno & Alba': {
+    playerWon: [0, 'Alba, I think I skipped the patience part.'],
+  },
+  'Santi & Clara': {
+    opening: [1, 'Same ritual, Santi. One ball at a time.'],
+    firstWin: [0, 'You came back a different player.'],
+  },
+  'Gala & Ivo': {
+    opening: [0, 'Ivo, let’s get to the net together.'],
+    playerWon: [1, 'Gala, remind me that we can wait.'],
+  },
+  'Eva & Pablo': {
+    opening: [0, 'No rush, Pablo. Make them play.'],
+  },
+  'Lara & Teo': {
+    opening: [1, 'Lara, let’s make them look up.'],
+    firstWin: [0, 'That’s one fist bump you’ve earned.'],
+  },
+  'Irene & Omar': {
+    playerWon: [1, 'You made me glad I stretched.'],
+  },
   'Nora & Sam': {
     opening: [0, 'Sam, you keep the balls. I’ll keep score.'],
     rematch: [1, 'Fresh balls. Same very reliable excuses.'],
@@ -202,9 +240,10 @@ export function rivalIdentity(name: string, alphaAuthored = false): RivalIdentit
 
 /** The actual deterministic draw's seat, never just its printed name. */
 export function alphaRoadVoice(state: Pick<DeltaState, 'world'>, seat: RoadSeat): PairSpeech | undefined {
-  if (!Object.hasOwn(alphaVoices, seat.name) ||
-      !(seat.role === 'regular' && seat.id === 'club:' + seat.name || seat.role === 'champion' && seat.id === 'champion')) return;
+  if (!Object.hasOwn(alphaVoices, seat.name)) return;
   const identity = rivalIdentity(seat.name, true)!;
+  if (identity.title ? seat.role !== 'champion' || seat.id !== 'champion'
+    : seat.role !== 'regular' || seat.id !== 'club:' + seat.name) return;
   const prior = recordedSets(state, seat.name);
   return prior ? voiceSlot([identity.rematch, ...rivalVariants(seat.name)!.R], prior.played) : identity.opening;
 }

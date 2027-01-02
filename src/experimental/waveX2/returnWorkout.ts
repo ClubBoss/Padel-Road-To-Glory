@@ -1,3 +1,4 @@
+import {contentBlocksLivingTraining} from '../livingHome/activity';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { IncState } from '../incrementalV02/state';
 import type { Readiness } from '../livingHome/demands';
@@ -10,7 +11,7 @@ const NAMES={power:'Power',agility:'Agility',control:'Control',endurance:'Endura
  * the real next event's unmet body requirement. Never restart training by itself. */
 export function returnWorkoutOf(state:DeltaState, inc:IncState|undefined, returning:ReturnSummary|undefined, need:Readiness|undefined):ReturnWorkout|undefined {
   const living=state.livingV1;
-  if(!inc||!returning||returning.seen||!returning.lines.some(line=>line.id==='training')||
+  if(!inc||contentBlocksLivingTraining({delta:state,inc})||!returning||returning.seen||!returning.lines.some(line=>line.id==='training')||
     !living||living.now||living.tired||living.energyMs<=0||living.last?.end!=='tired'||state.draft||state.tour?.active||
     !need||need.body>=need.ask.body||livingLevel(state,need.weakest)!==need.body||need.body>=LIVING_CAP)return;
   // Target just the missing attribute first, rather than recommending a

@@ -1,6 +1,6 @@
 import { arenaWinTourTestRoute } from '../careerWorld/arenaWinTourTest';
 import { ratingTest, roadTest } from '../careerWorld/ratingTest';
-import { alphaTest } from '../careerWorld/alphaTest';
+import { alphaTest, worldRatingProfile } from '../careerWorld/alphaTest';
 import { returnStreakTest } from '../careerWorld/returnStreak';
 import { formatCashCents } from '../../core/economy/ledger';
 import { AXES } from '../v10c/development';
@@ -43,7 +43,7 @@ const RANK_AXES = ['power', 'agility', 'control', 'endurance'] as const;
 export const RETURN_AWAY_MS = 15 * 60_000;
 export type ReturnSlot = 'seen' | 'session';
 /** 'seen' follows every saved change; 'session' is the career as it stood when the current session began. */
-export const returnSnapshotKey = (id: string, slot: ReturnSlot = 'seen',lawTest=arenaWinTourTestRoute(),rated=ratingTest(),road=roadTest(),alpha=alphaTest()) => `padel:return-summary-v1:${alpha?'unified-alpha-test:':lawTest?'arena-win-tour-test:':road?'pre-crown-test:':rated?'rating-test:':returnStreakTest()?'return-test:':''}${slot}:${id}`;
+export const returnSnapshotKey = (id: string, slot: ReturnSlot = 'seen',lawTest=arenaWinTourTestRoute(),rated=ratingTest(),road=roadTest(),alpha=alphaTest(),world=worldRatingProfile()) => `padel:return-summary-v1:${alpha?(world==='comparable-fair'?'world-comparable-rating-test-v4:':world==='comparable-explicit'?'world-comparable-rating-test-v3:':world==='comparable-smooth'?'world-comparable-rating-test-v2:':world==='comparable'?'world-comparable-rating-test:':world?'world-rating-test:':'unified-alpha-test:'):lawTest?'arena-win-tour-test:':road?'pre-crown-test:':rated?'rating-test:':returnStreakTest()?'return-test:':''}${slot}:${id}`;
 
 export function returnSnapshot(id: string, at: number, state: DeltaState, rpg: RpgState | undefined, inc: IncState | undefined): ReturnSnapshot {
   const peak = peakMastery(state, inc);

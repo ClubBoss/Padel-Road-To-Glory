@@ -1,3 +1,4 @@
+import { titleGates, type RatingLawId } from '../liveSettlement/ratingLaws';
 /**
  * English-first narrative slice for the isolated Unified Alpha TEST.
  * Read-only content: it introduces no gate, reward, match action or saved field.
@@ -5,12 +6,13 @@
  * the earned chapters returned here, and offer derived optional interludes.
  */
 import type { CupProgress } from '../careerReputation/model';
-import { ALPHA_RATING_PROFILE, type RatingEntry, type RatingV1 } from '../liveSettlement/ratingLedger';
-import { ROAD_TITLE_AT, roadRounds } from '../longTerm/preCrownRoad';
+import { ALPHA_RATING_PROFILE, earnedRatingPeak, type RatingEntry, type RatingV1 } from '../liveSettlement/ratingLedger';
+import { roadRounds } from '../longTerm/preCrownRoad';
+import { COMPARABLE_WORLD_GATES, comparableByIdentity, comparableStakes } from '../longTerm/comparableRating';
 import type { DeltaState } from '../w19/deltaEngine';
 import { BEATS, type Beat, type Who } from './storyBeats';
 
-type StoryState = Pick<DeltaState,'athlete'|'cleared'|'matchSeq'|'wins'|'roadV1'|'arenaMedals'>;
+type StoryState = Pick<DeltaState,'athlete'|'cleared'|'matchSeq'|'wins'|'roadV1'|'arenaMedals'|'archive'>;
 const line=(who:readonly Who[],text:string,prop?:Beat['prop'],place?:Beat['place']):Beat=>
   ({who,text:[text,text],...(prop?{prop}:{}),...(place?{place}:{})});
 
@@ -124,7 +126,7 @@ export function alphaChapterBeats(chapter:number,state:StoryState,rating:RatingV
   return count!==undefined&&Number.isInteger(chapter)&&chapter>=0&&chapter<count?ALPHA_BEATS[chapter]:undefined;
 }
 
-export type AlphaInterludeId='alphafirst'|'alphaentry'|'alphaclay'|'alpharem'|'alphaarena'|'alphafinal'|'alphamedals'|'alphaleague'|'alphaopen'|'alpharegqual'|'alpharegf'|'alphacoast'|'alphacoastq'|'alphaarrive'|'alphaacup'|'alphaworld';
+export type AlphaInterludeId='alphafirst'|'alphaentry'|'alphaclay'|'alpharem'|'alphaarena'|'alphafinal'|'alphamedals'|'alphaleague'|'alphaopen'|'alpharegqual'|'alpharegf'|'alphacoast'|'alphacoastq'|'alphaarrive'|'alphaacup'|'alphaworld'|'alphawaymark';
 export type AlphaInterlude=Readonly<{
   /** Lowercase acknowledgement key compatible with the existing guide.seen limits.
    * Not an existing SceneId, chapter number, or sporting achievement. */
@@ -148,17 +150,17 @@ function withClub(state:StoryState,ledger:RatingV1):readonly Readonly<{entry:Pla
 /** These are historical story moments, not new admission checks. After a gate
  * has been reached the page stays eligible for the Journal even if rating falls.
  * If the actual admission UI is currently locked it remains locked. */
-function admission(state:StoryState,rows:ReturnType<typeof withClub>,club:number):boolean{
+function admission(state:StoryState,rows:ReturnType<typeof withClub>,club:number,law?:RatingLawId):boolean{
   if(state.cleared>club)return true;
   if(state.cleared!==club)return false;
   if(state.roadV1?.active?.kind==='title'&&state.roadV1.active.chapter===club)return true;
-  return rows.some(({entry,club:at})=>at===club&&entry.rating>=ROAD_TITLE_AT[club]!);
+  return rows.some(({entry,club:at})=>at===club&&entry.rating>=titleGates(law)[club]!);
 }
 
 /** The actual result that first brought a rating admission into reach, if it
  * appears in the historical ledger. It is a story cue, never an admission rule. */
-const admissionSet=(rows:ReturnType<typeof withClub>,club:number)=>
-  rows.find(({entry,club:at})=>at===club&&entry.rating>=ROAD_TITLE_AT[club]!)?.entry.seq;
+const admissionSet=(rows:ReturnType<typeof withClub>,club:number,law?:RatingLawId)=>
+  rows.find(({entry,club:at})=>at===club&&entry.rating>=titleGates(law)[club]!)?.entry.seq;
 
 /** A new chapter can only be earned after every preceding chapter's real fact.
  * Gates are presentation-only: Championship admission uses the already-verified
@@ -167,8 +169,8 @@ export function alphaStoryCount(state:StoryState,rating:RatingV1|undefined,cups:
   if(!alphaStoryContentEnabled(state,rating,ru))return undefined;
   const rows=withClub(state,rating!);
   const stages=[true,state.wins>0&&rows.some(({entry})=>entry.won),
-    admission(state,rows,0),state.cleared>=1,state.cleared>=2,state.cleared>=3,
-    admission(state,rows,3),state.cleared>=4,
+    admission(state,rows,0,rating!.law),state.cleared>=1,state.cleared>=2,state.cleared>=3,
+    admission(state,rows,3,rating!.law),state.cleared>=4,
     Boolean(cups?.titles.open),Boolean(cups?.titles.regional),Boolean(cups?.titles.national),Boolean(cups?.titles.world)];
   const next=stages.indexOf(false);
   return next<0?ALPHA_CHAPTERS.length:next;
@@ -188,7 +190,20 @@ export function alphaMainQuest(state:StoryState,rating:RatingV1|undefined,cups:C
   if(count===ALPHA_CHAPTERS.length)return {count,next:'World Cup Crown earned'};
   const next=ALPHA_CHAPTERS[count]!.ahead;
   const gate=count===2?0:count===6?3:undefined;
-  if(gate!==undefined)return {count,next,detail:`Rating ${rating!.rating}/${ROAD_TITLE_AT[gate]}`};
+  if(gate!==undefined){
+    const r=rating!, need=titleGates(r.law)[gate]!;
+    const peak=r.law==='world-comparable-elo'?earnedRatingPeak(r.log):r.rating;
+    return {count,next,detail:peak!==r.rating?`Rating ${r.rating} · Best ${peak}/${need}`:`Rating ${r.rating}/${need}`};
+  }
+  // The fair long career spends many earned sets between its local title
+  // chapters. Show the same actual rating target on Main Quest while waiting
+  // for Regional/Coastal admission; the bracket still owns the match progress.
+  if(fairStory(state,rating!)&&(count===4||count===5)){
+    const r=rating!,need=titleGates(r.law)[count-3]!,peak=earnedRatingPeak(r.log);
+    if(peak<need)return {count,next,detail:peak!==r.rating?`Rating ${r.rating} · Best ${peak}/${need}`:`Rating ${r.rating}/${need}`};
+  }
+  const cupGate=cups?.ratingGate;
+  if(cupGate&&!cupGate.earned&&count>=8)return {count,next,detail:'Rating '+cupGate.current+' · Best '+cupGate.have+'/'+cupGate.need};
   const run=state.roadV1?.active;
   if(run?.kind==='title'&&run.chapter===state.cleared&&[3,4,5,7].includes(count))
     return {count,next,detail:`${run.wins.length}/${roadRounds(run.chapter)} rounds won`};
@@ -202,6 +217,25 @@ export function alphaResultMoment(earned:readonly AlphaInterlude[],seen:readonly
   return available&&!hasStoryCue&&seen.length<48?earned.find(moment=>moment.seq===seq&&!seen.includes(moment.id)):undefined;
 }
 
+/** The caller supplies an already admitted ledger. The old long-world law
+ * binds the ordinary world match through its signed kind and foe; the comparable
+ * law additionally carries the fixed generated opponent ID. A win outside the
+ * comparable window moves no rating and earns no earlier story moment. */
+function ratedWorldWin(entry:PlayedEntry,ledger:RatingV1):boolean{
+  if(entry.kind!=='world'||!entry.won||!Number.isSafeInteger(entry.change)||entry.change<=0||
+    entry.road!==null||!entry.matchId||entry.matchId.startsWith('quick:'))return false;
+  if(ledger.law==='world-long-ladder')return Number.isSafeInteger(entry.foe)&&entry.foe!>=0;
+  if(ledger.law!=='world-comparable-elo'||!entry.opponentId||!/^n\d+$/.test(entry.opponentId))return false;
+  const pair=comparableByIdentity(ledger.career,entry.opponentId),prior=entry.rating-entry.change;
+  return Boolean(pair&&pair.name===entry.rival&&pair.reference===entry.foe&&Number.isSafeInteger(prior)&&prior>=0&&
+    comparableStakes(prior,pair.reference,prior).win===entry.change);
+}
+
+/** Only the already isolated fair comparable career receives these additional
+ * presentation details. The signed fresh profile marker is not a URL flag. */
+const fairStory=(state:StoryState,ledger:RatingV1)=>
+  ledger.law==='world-comparable-elo'&&state.roadV1?.comparableV1===1&&state.archive?.comparableEconomyV1?.v===3;
+
 /** Optional snapshots are earned by existing facts. No repeated-loss challenge,
  * specific partner, extra Arena medal or reading requirement is introduced. */
 export function alphaInterludes(state:StoryState,rating:RatingV1|undefined,cups:CupProgress|undefined,ru:boolean):readonly AlphaInterlude[]{
@@ -213,7 +247,7 @@ export function alphaInterludes(state:StoryState,rating:RatingV1|undefined,cups:
     line(['elena'],'“That set is over. You are still here.”'),
     line(['elena'],'“Pick one ball you would play differently. There is another set when you’re ready.”'),
   ]});
-  if(admission(state,rows,0))out.push({id:'alphaentry',title:'A place in the draw',club:0,seq:admissionSet(rows,0),beats:[
+  if(admission(state,rows,0,rating!.law))out.push({id:'alphaentry',title:'A place in the draw',club:0,seq:admissionSet(rows,0,rating!.law),beats:[
     line(['elena'],'“Getting into the Championship is one thing. Winning it is another.”'),
     line(['nora'],'“Inez and Dani wait in the final. Leave them something to worry about.”'),
   ]});
@@ -236,7 +270,7 @@ export function alphaInterludes(state:StoryState,rating:RatingV1|undefined,cups:
     ]});
     break;
   }
-  if(admission(state,rows,3))out.push({id:'alphaarena',title:'Before the Arena',club:3,seq:admissionSet(rows,3),beats:[
+  if(admission(state,rows,3,rating!.law))out.push({id:'alphaarena',title:'Before the Arena',club:3,seq:admissionSet(rows,3,rating!.law),beats:[
     line(['helena'],`“The Championship asks for ${roadRounds(3)} wins in a row. No one carries yesterday’s win onto the next court.”`),
     line(['marco'],'“Your pair, your plan. Give yourselves something worth remembering.”'),
   ]});
@@ -255,7 +289,7 @@ export function alphaInterludes(state:StoryState,rating:RatingV1|undefined,cups:
     line(['nora'],'“Your first Knockout trophy. We can put a score under it.” Nora glances at Elena’s photograph.'),
     line(['sam'],'“I asked once,” says Sam. “She handed me a pen. I gave it back.”'),
   ]});
-  if(admission(state,rows,1))out.push({id:'alpharegqual',title:'Two signatures',club:1,seq:admissionSet(rows,1),beats:[
+  if(admission(state,rows,1,rating!.law))out.push({id:'alpharegqual',title:'Two signatures',club:1,seq:admissionSet(rows,1,rating!.law),beats:[
     line(['sofia'],'Sofia turns the old invitation over. “One name is not a pair.”','invitation'),
     line(['sofia'],'“When you and your partner make a plan, make sure both of you heard it.”'),
   ]});
@@ -269,7 +303,7 @@ export function alphaInterludes(state:StoryState,rating:RatingV1|undefined,cups:
     line(['lucas'],'Lucas shows you a plan crossed out halfway down a page. “There was room for another idea.”'),
     line(['lucas'],'“In the old notes, they never crossed anything out. Not even when it hurt.”'),
   ]});
-  if(admission(state,rows,2))out.push({id:'alphacoastq',title:'The other handwriting',club:2,seq:admissionSet(rows,2),beats:[
+  if(admission(state,rows,2,rating!.law))out.push({id:'alphacoastq',title:'The other handwriting',club:2,seq:admissionSet(rows,2,rating!.law),beats:[
     line(['lucas'],'“Have you seen this? Two kinds of handwriting in the same notebook.”'),
     line(['elena'],'Elena closes it gently. “We each wrote what we meant. We forgot to say it.”'),
   ]});
@@ -283,11 +317,24 @@ export function alphaInterludes(state:StoryState,rating:RatingV1|undefined,cups:
     line(['marco'],'“An Arena Knockout trophy.” Marco pauses by the board. “I used to think a trophy could settle every argument.”'),
     line(['helena'],'Helena moves the trophy a little to the left. “Leave room. Someone else won it with you.”'),
   ]});
-  const ranked=rows.find(({entry,club})=>club>=4&&entry.won&&(entry.kind==='cup'||entry.kind==='league'));
+  // The same postcard now has an earlier, real opportunity in the long World
+  // climb. Four preceding Championship wins, not a generated opponent name or
+  // pre-Arena comparable match, establish the narrative boundary.
+  const ranked=rows.find(({entry,club})=>club>=4&&entry.won&&(entry.kind==='cup'||entry.kind==='league'||ratedWorldWin(entry,rating!)));
   if(state.cleared>=4&&ranked)out.push({id:'alphaworld',title:'A postcard from home',club:0,seq:ranked.entry.seq,beats:[
     line(['rosa'],'A postcard arrives from Rosa: “Sold two loaves to a man who wanted to know whose racket you’ve got.”',undefined,'bakery'),
     line(['rosa'],'“He’s coming back tomorrow. I’ll bake three.”',undefined,'bakery'),
   ]});
+  // One spare acknowledgement slot remains (10 features + 21 people + 16
+  // original interludes). The world rating waymark is a real credited win,
+  // not a claim that a Cup was entered, won, or that a roster is ready.
+  if(state.cleared>=4&&fairStory(state,rating!)){
+    const waymark=rows.find(({entry,club})=>club>=4&&entry.rating>=COMPARABLE_WORLD_GATES.regional&&ratedWorldWin(entry,rating!));
+    if(waymark)out.push({id:'alphawaymark',title:'Through the glass',club:0,seq:waymark.entry.seq,beats:[
+      line(['elena'],'Elena sends a photo of the club board. “Taken from outside, through the glass.”'),
+      line(['elena'],'“Not so long ago, that was your view.”'),
+    ]});
+  }
   // The Arena medals remain a genuine optional sporting celebration, not a story ticket.
   if(state.cleared>=4&&(['glass','overhead','precision'] as const).every(event=>state.arenaMedals?.includes(event)))out.push({
     id:'alphamedals',title:'Three Arena cups',club:3,beats:[

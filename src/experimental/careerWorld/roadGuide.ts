@@ -8,7 +8,7 @@ import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { CUP_GATE } from '../longTerm/rankedCup';
 import { previouslyMetVeterans, canPrepareClubRevisit } from '../road8/clubRevisit';
 import { gearGuidance,earnedGearRoute,type RewardRoute } from '../livingHome/gearGuidance';
-import { readiness,stageAsk } from '../livingHome/demands';
+import { readiness,stageAsk,fairRatingAdmission } from '../livingHome/demands';
 import { crownCall } from './crown';
 import { LIST_MARK,LIST_ROUNDS,listDue,pairList } from './ladder';
 import { worldMastery } from './worldRivalReadout';
@@ -148,6 +148,12 @@ export function roadGuide(d:DeltaState,world:WorldBlock|undefined,ctx:RoadGuideC
   const prefix=`road-${tier}`;
   if(season.can.includes(tier))return goal(tier==='league'?`league-${division!.div}`:`cup-${tier}`,tier==='league'?`${label}: win sets (${division!.have}/${division!.need})`:`Enter the ${label}`,'cup',tier==='league'?division!.have:0,tier==='league'?division!.need:1,{tier,brings:line('Choose your entry and play the earned matches')});
 
+  const ratingGate=season.road?.ratingGate;
+  if(tier!=='league'&&ratingGate?.tier===tier&&season.access[tier]?.ready===false&&season.access[tier]?.reason==='rating-required'){
+    // Do not choose a weaker pair, claim a promised point gain or redirect to Arena defence.
+    // Open the existing Match screen; the actual frozen opponent/stakes still belong to it.
+    return goal(`rating-${tier}`,`Reach rating ${ratingGate.need} for ${label}`,'match',Math.min(ratingGate.have,ratingGate.need),ratingGate.need,{brings:line(`Current rating ${ratingGate.current} · Best qualification rating ${ratingGate.have}`)});
+  }
   const defended=season.road?.defended;
   const crownRequired=tier!=='league'&&season.access[tier]?.ready===false&&season.access[tier]?.reason==='defences-required';
   if(crownRequired&&defended!==undefined&&defended<CUP_GATE[tier]){
@@ -166,7 +172,7 @@ export function roadGuide(d:DeltaState,world:WorldBlock|undefined,ctx:RoadGuideC
     if(call?.guest)return {...waiting,title:line(`A returning pair: ${call.pair.name}`),choice:{kind:'call'},brings:line('An optional visit while the next Crown challenger arrives; no Crown win or new case promised')};
     return waitingAlternative(d,world,waiting,ctx.waitingCases,ctx.allowVeteran);
   }
-  if(d.livingV1&&d.archive?.arenaWinTourTestV1!==1){
+  if(d.livingV1&&d.archive?.arenaWinTourTestV1!==1&&!fairRatingAdmission(d)){
     const stage=tier==='league'?division!.div as 1|2|3:tier, r=readiness(d,stageAsk(stage));
     if(r.body<r.ask.body)return goal(`${prefix}-${r.weakest}`,`${label}: train ${r.weakest} to ${r.ask.body}`,'home',r.body,r.ask.body,{panel:'drill',brings:line('Use the existing home training')});
     if(r.gear<r.ask.gear){

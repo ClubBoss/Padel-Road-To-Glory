@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { firstPracticeContact, heldAimLane, manualContactReadout, observedCourtRival, partnerLandingReadout, practiceTechniqueContact } from './courtContactReadout';
+import { firstPracticeContact, heldAimLane, manualContactReadout, manualPressureResolutionReadout, observedCourtRival, partnerLandingReadout, practiceTechniqueContact } from './courtContactReadout';
 import { flatDriveContact, playAuthoredContact } from './ordinaryTechniqueContactFixture';
 import { academyShotFeed, advanceAcademyShot } from './academyShotMastery';
 import { shotDrillSetup } from './shotDrillSetup';
@@ -159,4 +159,22 @@ it('same legal feed, opposite aim: measures different landing and point result w
   expect(right.placement.observed.point.x).toBeGreaterThan(1);
   expect(left.result?.winner).toBe('far');
   expect(right.result?.winner).toBe('near');
+});
+
+it('labels only confirmed downgraded own return, distinguishing request from real measured contact',()=>{
+  expect(manualPressureResolutionReadout(shot,true)).toBe('Pressure → placed volley · 72 km/h');
+  expect(manualPressureResolutionReadout(aimedShot,true)).toBeUndefined();
+  expect(manualPressureResolutionReadout(shot,false)).toBeUndefined();
+  expect(manualPressureResolutionReadout({...shot,actor:'mateo'},true)).toBeUndefined();
+  expect(manualPressureResolutionReadout({...shot,incoming:0},true)).toBeUndefined();
+});
+
+it('reads a real recorded pressure downgrade without changing its replay',()=>{
+  const point=new PracticePoint('reach',1);
+  while(!point.result&&point.tick<102)point.step(null,{x:0,y:-1});
+  const actual=point.events.find(e=>e.kind==='stroke'&&e.actor==='alex'&&e.requested==='pressure'&&e.resolved==='placed');
+  expect(actual?.kind).toBe('stroke');if(actual?.kind!=='stroke')throw Error('missing real contact');
+  const before=JSON.stringify(point.replayData());
+  expect(manualPressureResolutionReadout(actual,true)).toBe('Pressure → placed forehand · 63 km/h');
+  expect(JSON.stringify(point.replayData())).toBe(before);
 });

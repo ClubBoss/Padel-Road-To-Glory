@@ -1,4 +1,4 @@
-import { ALPHA_TEST_DB_SUFFIX, alphaTest } from './alphaTest';
+import { alphaStorageSuffix, alphaTest, worldRatingProfile } from './alphaTest';
 import { RATING_TEST_DB_SUFFIX, ratingTest, roadTest } from './ratingTest';
 /** Owner-approved isolated law-wave experiment. Only release bootstrap can
  * expose this exact opt-in on a real loopback origin; no ordinary career opts in. */
@@ -22,4 +22,4 @@ export function arenaWinTourPayloadMatches(raw:string,test:boolean):boolean {
   }catch{return false;}
 }
 
-export const mantelSeenKey=(id:string|number,test=arenaWinTourTestRoute(),rated=ratingTest(),road=roadTest(),alpha=alphaTest())=>`padel.cm.mantel-seen.v2.${id}${alpha?ALPHA_TEST_DB_SUFFIX:test?ARENA_WIN_TOUR_TEST_DB_SUFFIX:road?'_pre_crown_road_v2':rated?RATING_TEST_DB_SUFFIX:''}`;
+export const mantelSeenKey=(id:string|number,test=arenaWinTourTestRoute(),rated=ratingTest(),road=roadTest(),alpha=alphaTest(),world=worldRatingProfile())=>`padel.cm.mantel-seen.v2.${id}${alpha?alphaStorageSuffix(world):test?ARENA_WIN_TOUR_TEST_DB_SUFFIX:road?'_pre_crown_road_v2':rated?RATING_TEST_DB_SUFFIX:''}`;

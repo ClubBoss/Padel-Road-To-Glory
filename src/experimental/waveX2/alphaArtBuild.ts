@@ -12,5 +12,5 @@ export function localAlphaArtRoute(href:unknown,compiled=ALPHA_ART_LOCAL_BUILD):
  const q=url.searchParams,lang=q.getAll('lang');
  return (url.protocol==='http:'||url.protocol==='https:')&&['localhost','127.0.0.1','[::1]'].includes(url.hostname)&&url.pathname==='/'&&
  q.getAll('unifiedAlphaTest').length===1&&q.get('unifiedAlphaTest')==='1'&&
- [...q.keys()].every(k=>k==='unifiedAlphaTest'||k==='lang')&&lang.length<=1&&(!lang.length||lang[0]==='en'||lang[0]==='ru');
+ ['worldRatingTest','worldLongRatingTest','worldComparableRatingTest'].filter(k=>q.has(k)).length<=1&&[...q.keys()].every(k=>k==='unifiedAlphaTest'||k==='lang'||(k==='worldRatingTest'||k==='worldLongRatingTest'||k==='worldComparableRatingTest')&&q.getAll(k).length===1&&(q.get(k)==='1'||k==='worldComparableRatingTest'&&['2','3','4'].includes(q.get(k)??'')))&&lang.length<=1&&(!lang.length||lang[0]==='en'||lang[0]==='ru');
 }

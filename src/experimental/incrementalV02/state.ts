@@ -1,3 +1,4 @@
+import {overlappingHomeActivities,trainingBlocksContent} from '../livingHome/activity';
 /**
  * V0.2 incremental career state: a versioned block `inc` carried inside the disposable
  * CandidateSave. Old code (flag off) never reads it and decodeCandidate keeps unknown
@@ -230,6 +231,7 @@ export function validWings(c: IncConfig, tier: number, local: Record<Track, numb
 
 export function incompatibleIncHost(h: IncHost, version: IncVersion, economyPilot: EconomyProfile = false): boolean {
   const eco = h.delta.athlete.economy;
+  if (overlappingHomeActivities(h)) return true;
   if (economyProfileOf(h.delta) !== economyPilot || (economyPilot && version !== INC_VERSION_V2) ||
       (eco.ledgerVersion ?? 1) !== version || incompatibleInc(h.inc, version, economyPilot)) return true;
   if (version === INC_VERSION) return false;
@@ -316,7 +318,7 @@ export const sponsorCentsH = (d: DeltaState) => incomeRate(d) + (hasEconomyPilot
 export const hourCents = (s: IncState, d: DeltaState) => sponsorCentsH(d) + audienceCentsH(s);
 export const passiveCapacity = (s: IncState, d: DeltaState) => bankCapacity(bankConfig(s), sponsorCentsH(d) + audienceCentsH(s));
 /** Content progresses only while no physical program or match runs, so it never doubles as free time. */
-export const contentBlocked = (h: IncHost) => Boolean(h.delta.draft || h.delta.development?.home || h.delta.development?.coach || h.delta.training || h.earth);
+export const contentBlocked = (h: IncHost) => Boolean(h.delta.draft || h.delta.development?.home || h.delta.development?.coach || h.delta.training || h.earth || trainingBlocksContent(h));
 
 /** Cash the ledger can still credit (legacy $9.99M cap on v1; $90T technical envelope on v2). */
 export const ledgerHeadroom = (d: DeltaState) => ledgerCreditHeadroom(d.athlete.economy);

@@ -25,6 +25,25 @@ describe('one lawful post-Crown road',()=>{
    expect(g).toMatchObject({route:'cup',tier:'open',id:'cup-open'});
    expect(JSON.stringify(d)).toBe(before);
  });
+ it('routes rating qualification to Match without guessing a pair, a win or a new gate',()=>{
+   const d=d0(),w=freshWorldBlock(d),ratingGate={tier:'open' as const,have:475,need:510,current:460,earned:false};
+   const c=ctx({access:{open:{ready:false,reason:'rating-required'}},road:{ratingJourney:true,ratingGate}});
+   const g=roadGuide(d,w,c,'world')!;
+   expect(g).toMatchObject({route:'match',have:475,need:510,id:'rating-open'});
+   expect(g.title[0]).toContain('Reach rating 510');
+   expect(g.brings?.[0]).toContain('Current rating 460');
+   expect(g.choice).toBeUndefined();
+   expect(g.arena).toBeUndefined();
+   const event=seasonEvents(c.season)[0]!;
+   expect(event.state).toBe('locked');
+   expect(event.need?.[0]).toBe('Reach rating 510');
+   expect(event.way).toEqual({have:475,need:510,kind:'rating'});
+   const earned=ctx({can:['open'],road:{ratingJourney:true,ratingGate:{...ratingGate,have:515,earned:true}}});
+   expect(roadGuide(d,w,earned,'world')).toMatchObject({route:'cup',tier:'open'});
+   const activity=ctx({blocker:'drill',access:{open:{ready:true,roster:[]}},road:{ratingJourney:true,ratingGate:{...ratingGate,have:515,earned:true}}});
+   expect(seasonEvents(activity.season)[0]?.state).toBe('locked');
+   expect(seasonEvents(activity.season)[0]?.way).toBeUndefined();
+ });
  it('goes to the exact Crown caller when due; uses a new medal instead of empty waiting sets',()=>{
    const d=d0(),w={...freshWorldBlock(d),crown:{n:0,from:d.matchSeq,run:0,best:0,met:{}}};
    const c=ctx({access:{open:{ready:false,reason:'defences-required'}},road:{defended:1}});
