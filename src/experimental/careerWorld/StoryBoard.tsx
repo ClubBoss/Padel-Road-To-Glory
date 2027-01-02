@@ -17,9 +17,13 @@ import { RivalBook } from './RivalBook';
 import type { ListOffer } from './ListShelf';
 import { rivalBook, starTally } from './rivalStars';
 import { FACE, KIND, part, stage } from './Story';
-import { CHAPTER_CLUB, CHAPTER_FACE, NAMES, PERSON_EVENT_LABELS, type Who } from './storyBeats';
+import { BEATS, CHAPTER_CLUB, CHAPTER_FACE, NAMES, PERSON_EVENT_LABELS, type Who } from './storyBeats';
 import { CHAPTER_COUNT, chapterTitle, peopleOf, PEOPLE, sceneMark, storyCount, unwatched, type Person, type SceneId } from './storyline';
 import { setLabel, titleName } from './view';
+import { alphaTest } from './alphaTest';
+import type { AlphaInterlude } from './alphaStoryContent';
+import { alphaChapterBeats, alphaUnreadInterludes } from './alphaStoryContent';
+import type { RatingV1 } from '../liveSettlement/ratingLedger';
 
 /** The club noticeboard: chapters, people and achievements of one career in one place. */
 export type BoardTab = 'chapters' | 'people' | 'rivals' | 'feats';
@@ -33,7 +37,7 @@ const MENTOR: readonly Who[] = ['elena', 'sofia', 'lucas', 'marco'];
 export function chapterRailOffset(cardLeft:number,firstLeft:number,notebook:boolean) {
   return Math.max(0,cardLeft-(notebook?firstLeft:48));
 }
-function Chapters({ inc, count, chapter, seen, onScene, onGo, ru, notebook }: { notebook?:boolean; inc: IncState | undefined; count: number; chapter?: Chapter; seen: number; onScene: (scene: SceneId) => void; onGo?: Go; ru: boolean }) {
+function Chapters({ inc, count, chapter, seen, onScene, onGo, ru, notebook, currentMoments, moments=[], onMoment }: { currentMoments?:number; moments?:readonly AlphaInterlude[]; onMoment?:(moment:AlphaInterlude)=>void; notebook?:boolean; inc: IncState | undefined; count: number; chapter?: Chapter; seen: number; onScene: (scene: SceneId) => void; onGo?: Go; ru: boolean }) {
   const list = useRef<HTMLOListElement>(null), l = (p: Pair) => p[ru ? 1 : 0], left = chapter?.left.filter(q => !q.wait).slice(0, 3) ?? [];
   // Start at the newest chapter, so a long career does not open on its first page.
   useLayoutEffect(() => {
@@ -55,21 +59,26 @@ function Chapters({ inc, count, chapter, seen, onScene, onGo, ru, notebook }: { 
     return ()=>observer.disconnect();
   }, [count,notebook]);
   if (notebook) {
-    const current=count-1, step=chapter?.now, sealed=chapter?.sealed.includes(current), unread=current>=seen;
+    const current=count-1, step=chapter?.now, sealed=chapter?.sealed.includes(current), unread=current>=seen, cinematic=alphaTest();
     return <div className="cn-chapter-page">
-      <section className="cn-chapter-hero" data-testid="cn-chapter-hero" style={stage(CHAPTER_CLUB[current]!,inc?.career?.projects??0)}>
+      <section className="cn-chapter-hero" data-alpha-story-book={cinematic || undefined} data-testid="cn-chapter-hero" style={stage(CHAPTER_CLUB[current]!,inc?.career?.projects??0)}>
         <small>Chapter {count} of {CHAPTER_COUNT} · {unread?'New scene':'Current chapter'}</small>
         <div className="cn-chapter-portrait"><img src={FACE[CHAPTER_FACE[current]!]()} alt="" width={96} height={96} decoding="async"/></div>
         <strong>{chapterTitle(current)[0]}</strong>
-        <button type="button" className="x2-cta is-block" data-testid={`cw-chapter-${current}`} data-current-chapter="true" aria-current="step" data-unread={unread||undefined} data-sealed={sealed||undefined} onClick={()=>onScene(current)}><Play size={17} aria-hidden="true"/>{unread?'Read chapter':'Replay chapter'}</button>
+        {cinematic && <span className="alpha-story-chapter-note">{AHEAD[current]![0]} · {currentMoments ?? BEATS[current]?.length ?? 0} moments</span>}
+        <button type="button" className="x2-cta is-block" data-testid={`cw-chapter-${current}`} data-current-chapter="true" aria-current="step" data-unread={unread||undefined} data-sealed={sealed||undefined} onClick={()=>onScene(current)}><Play size={17} aria-hidden="true"/>{cinematic ? unread?'Read scene':'Replay scene' : unread?'Read chapter':'Replay chapter'}</button>
       </section>
+      {cinematic && moments.length>0 && <section className="alpha-story-archive" data-testid="alpha-story-moments" aria-label="Earned story moments">
+        <h3>Story moments <small>{moments.length}</small></h3>
+        {moments.map(moment=>{const read=Boolean(inc?.world?.guide?.seen?.includes(moment.id));return <button type="button" key={moment.id} data-testid={`alpha-moment-${moment.id}`} className="alpha-story-current" disabled={!onMoment} onClick={()=>onMoment?.(moment)}><Play size={17} aria-hidden="true"/><span><small>{read?'Replay moment':'Read moment'}</small><strong>{moment.title}</strong></span><ChevronRight size={18} aria-hidden="true"/></button>;})}
+      </section>}
       {step && !step.done && !step.wait && <div className="cn-chapter-step" data-testid="cn-chapter-step">
-        <small>Your next chapter goal</small>
+        <small>{cinematic?'Optional chapter activity':'Your next chapter goal'}</small>
         <strong>{step.name[0]}</strong>
         <div className="cn-chapter-progress"><progress value={Math.min(step.have,step.need)} max={step.need} aria-label={step.name[0]}/><span>{step.have}/{step.need}</span></div>
         {onGo&&<button type="button" className="x2-btn is-quiet" onClick={e=>onGo(step.goal,e.detail===0)}>Continue goal <ChevronRight size={16} aria-hidden="true"/></button>}
       </div>}
-      {count<CHAPTER_COUNT&&<div className="cn-chapter-locked"><Lock size={18} aria-hidden="true"/><span><small>Next chapter unlock</small><strong>{AHEAD[count]![0]}</strong></span></div>}
+      {count<CHAPTER_COUNT&&<div className="cn-chapter-locked"><Lock size={18} aria-hidden="true"/><span><small>{cinematic?'Next story unlock':'Next chapter unlock'}</small><strong>{AHEAD[count]![0]}</strong></span></div>}
       {current>0&&<details className="cn-folio-fold cn-chapter-archive" data-testid="cn-chapter-archive"><summary>Earlier chapters · {current}</summary><ul>{Array.from({length:current},(_,id)=><li key={id}>
         <button type="button" data-testid={`cw-chapter-${id}`} data-unread={id>=seen||undefined} data-sealed={chapter?.sealed.includes(id)||undefined} onClick={()=>onScene(id)}><img src={FACE[CHAPTER_FACE[id]!]()} alt="" width={48} height={48} loading="lazy" decoding="async"/><span><small>Chapter {id+1}</small><strong>{chapterTitle(id)[0]}</strong></span>{chapter?.sealed.includes(id)?<Star size={17} fill="currentColor" aria-label="All steps done"/>:<Play size={17} aria-hidden="true"/>}</button>
       </li>)}</ul></details>}
@@ -200,14 +209,14 @@ function Feats({ whole = true, courtNoir = false, shelves, collectionArchive, in
   </div>;
 }
 
-export function StoryBoard({ courtNoir = false, state, inc, cups, chapter, seen, tab, onTab, onScene, onGo, listOffer, collectionArchive, ru }: { collectionArchive?: ArchiveProgress; courtNoir?: boolean; state: DeltaState; inc: IncState | undefined; cups?: CupProgress; chapter?: Chapter; seen: number; tab: BoardTab; onTab: (tab: BoardTab) => void; onScene: (scene: SceneId) => void; onGo?: Go; listOffer?: ListOffer; ru: boolean }) {
+export function StoryBoard({ courtNoir = false, state, inc, cups, chapter, seen, tab, onTab, onScene, onGo, listOffer, collectionArchive, rating, moments=[], onMoment, ru }: { rating?:RatingV1; moments?:readonly AlphaInterlude[]; onMoment?:(moment:AlphaInterlude)=>void; collectionArchive?: ArchiveProgress; courtNoir?: boolean; state: DeltaState; inc: IncState | undefined; cups?: CupProgress; chapter?: Chapter; seen: number; tab: BoardTab; onTab: (tab: BoardTab) => void; onScene: (scene: SceneId) => void; onGo?: Go; listOffer?: ListOffer; ru: boolean }) {
   const tabs = useRef<HTMLDivElement>(null);
   if (!inc?.world) return null;
   const count = storyCount(state, cups), people = peopleOf(state, inc.world), shelves = achievements(state, inc, cups), total = tally(shelves), stars = starTally(rivalBook(state, inc.world));
   // A newcomer sees what is theirs; the totals of the whole career appear with the first title or after a few sets.
   const whole = doorOpen(state, inc, 'totals'), badge = (have: number, all: number) => whole ? `${have}/${all}` : have ? String(have) : '';
   const TABS: readonly (readonly [BoardTab, Pair, string, boolean])[] = [
-    ['chapters', ['Chapters', 'Главы'], `${count}/${CHAPTER_COUNT}`, seen < count],
+    ['chapters', ['Chapters', 'Главы'], `${count}/${CHAPTER_COUNT}`, seen < count || Boolean(onMoment && (inc.world.guide?.seen?.length??0)<48 && alphaUnreadInterludes(moments,inc.world.guide?.seen).length)],
     ['people', ['People', 'Люди'], badge(people.reduce((n, p) => n + p.open, 0), PEOPLE.length * 3), unwatched(people, inc.world.guide?.seen).length > 0],
     ['rivals', ['Rivals', 'Rivals'], badge(stars.have, stars.total), false],
     ['feats', ['Awards', 'Награды'], badge(total.done, total.total), false]];
@@ -217,7 +226,7 @@ export function StoryBoard({ courtNoir = false, state, inc, cups, chapter, seen,
     onTab(next); tabs.current?.querySelector<HTMLElement>(`[data-testid="cw-board-${next}"]`)?.focus();
   };
   const page: Readonly<Record<BoardTab, ReactNode>> = {
-    chapters: <Chapters notebook={courtNoir&&!ru} inc={inc} count={count} chapter={chapter} seen={seen} onScene={onScene} onGo={onGo} ru={ru} />,
+    chapters: <Chapters currentMoments={alphaChapterBeats(count-1,state,rating,ru)?.length} moments={moments} onMoment={onMoment} notebook={courtNoir&&!ru} inc={inc} count={count} chapter={chapter} seen={seen} onScene={onScene} onGo={onGo} ru={ru} />,
     rivals: <RivalBook notebook={courtNoir && !ru} state={state} world={inc.world} onGo={onGo} listOffer={listOffer} />,
     people: <People notebook={courtNoir} state={state} inc={inc} onScene={onScene} ru={ru} />, feats: <Feats whole={whole} courtNoir={courtNoir} shelves={shelves} collectionArchive={collectionArchive} inc={inc} onGo={onGo} ru={ru} /> };
   return <section className="x2-card cw-club-board" data-testid="cw-story-shelf" aria-label={ru ? 'Доска клуба' : 'Club board'}>

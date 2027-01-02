@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { ListChecks, Check, ChevronRight, Dumbbell, HeartHandshake, House, Lock, Medal, Play, Shield, Shirt, Sparkles, Star, Swords, Trophy, Users, Video, X, GraduationCap, Building2, Coins, type LucideIcon, Target } from 'lucide-react';
+import { ListChecks, Check, ChevronLeft, ChevronRight, Dumbbell, HeartHandshake, House, Lock, Medal, Play, Shield, Shirt, Sparkles, Star, Swords, Trophy, Users, Video, X, GraduationCap, Building2, Coins, type LucideIcon, Target } from 'lucide-react';
 import type { IncState } from '../incrementalV02/state';
 import { duetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
 import { OpeningBoard } from '../livingStory/StoryOpening';
@@ -17,8 +17,13 @@ import { BOOK_ONE, CHAPTER_COUNT, chapterTitle, pageRows, personScene, type Scen
 import { titleName } from './view';
 import { BAKERY, chapterPlace, faceArt, GIRL_FACE, STORY_FACE } from './careerArt';
 import { openSheet, Sheet } from './Sheet';
+import { alphaTest } from './alphaTest';
+import type { AlphaInterlude } from './alphaStoryContent';
+import type { Beat } from './storyBeats';
+import { venueName } from '../waveX2/waveX2Model';
 import { DuckRacket, LostPair, RaffleTicket, type Peel } from './Keepsake';
 import './story.css';
+import './alphaStory.css';
 
 type T = (en: string, ru: string) => string;
 /** Everyone in the story wears the face they already have in the career. */
@@ -39,8 +44,8 @@ function Invitation({ signed, ru }: { signed: boolean; ru: boolean }) {
 const PAGE_CUP: Readonly<Record<number, string>> = { 8: 'cup-open', 9: 'cup-regional', 10: 'cup-national', 11: 'cup-world' };
 /** The best pairs of the hometown club. The player is not there yet, then last, then first. */
 const LADDER = FRONTIERS[0]!, CLUB_PAIRS = [LADDER.champion.name, ...[...LADDER.ordinaryRivals].reverse().map(r => r.name)];
-function NameBoard({ place }: { place: 0 | 1 | 2 }) {
-  const you = 'You & Mateo', rows = place === 2 ? [you, ...CLUB_PAIRS] : place === 1 ? [...CLUB_PAIRS, you] : CLUB_PAIRS;
+function NameBoard({ place, you = 'You & Mateo' }: { place: 0 | 1 | 2; you?: string }) {
+  const rows = place === 2 ? [you, ...CLUB_PAIRS] : place === 1 ? [...CLUB_PAIRS, you] : CLUB_PAIRS;
   return <div className="cw-page is-names" role="img" aria-label={`Club board: ${rows.join(', ')}`}><ol>{rows.map((name, i) => <li key={name} data-you={name === you || undefined}><b className="x2-num">{i + 1}</b><strong>{name}</strong>{i === 0 && <Trophy size={20} aria-hidden="true" />}</li>)}
     {place === 0 && <li data-blank=""><b className="x2-num">{rows.length + 1}</b></li>}</ol></div>;
 }
@@ -52,9 +57,9 @@ function BoardPage({ inc, chapter, ru }: { inc: IncState | undefined; chapter: n
     {chapter === BOOK_ONE && <li data-small=""><Swords aria-hidden="true" /><strong>First cup set won</strong><Check size={18} strokeWidth={4} aria-hidden="true" /></li>}
     <li data-blank="" aria-hidden="true" /></ol></div>;
 }
-function PropArt({ prop, inc, chapter, ru }: { prop: Prop; inc: IncState | undefined; chapter: number; ru: boolean }) {
+function PropArt({ prop, inc, chapter, ru, individual }: { prop: Prop; inc: IncState | undefined; chapter: number; ru: boolean; individual?: boolean }) {
   if (prop === 'page') return <BoardPage inc={inc} chapter={chapter} ru={ru} />;
-  if (prop.startsWith('names')) return <NameBoard place={Number(prop.at(-1)) as 0 | 1 | 2} />;
+  if (prop.startsWith('names')) return <NameBoard place={Number(prop.at(-1)) as 0 | 1 | 2} you={individual?'You':undefined} />;
   if (prop.startsWith('duck')) return <div className="cw-keepsake" role="img" aria-label="A pink racket with a duck on it"><DuckRacket peel={Number(prop.at(-1)) as Peel} /></div>;
   if (prop === 'ticket') return <div className="cw-keepsake" role="img" aria-label="Raffle ticket number one"><RaffleTicket /></div>;
   if (prop === 'pair' || prop === 'weight') return <div className="cw-board is-pair" role="img" aria-label="An old photo: two shadows at the net"><LostPair {...(prop === 'weight' ? { score: '3:2' } : {})} /></div>;
@@ -67,34 +72,50 @@ function PropArt({ prop, inc, chapter, ru }: { prop: Prop; inc: IncState | undef
 
 /** Where a person's scene stands: at home for old friends, in their own club for the others. */
 const PERSON_CLUB: Readonly<Partial<Record<Who, number>>> = { sofia: 1, lucas: 2, marco: 3 };
+/** Present only the artefact in the current authored beat; never preview the next clue. */
+const PROP_LABEL: Readonly<Record<Prop, string>> = {
+  names0:'Club noticeboard',names1:'Club noticeboard',names2:'Club noticeboard',
+  duck0:'Raffle racket',duck1:'Raffle racket',duck2:'Raffle racket',duck3:'Raffle racket',
+  paper:'The Morning Set',pair:'Old photograph',closed:'Notice',ticket:'Raffle ticket',
+  weight:'Old photograph',board:'Old photograph',score:'Blank final score',
+  invitation:'Final invitation',signed:'Signed invitation',page:'Title record',
+  filled:'Recorded score',newcomer:'New player card',
+};
 /** One chapter, or one scene of a person, as a short scene: the place, the people and one line at a time. It can be left at any moment and seen again later. */
-export function StoryScene({ inc, scene, onClose, ru, courtNoir = false }: { courtNoir?: boolean; inc: IncState | undefined; scene: SceneId; onClose: () => void; ru: boolean }) {
+export function StoryScene({ inc, scene, interlude, replacement, onClose, ru, courtNoir = false }: { courtNoir?: boolean; inc: IncState | undefined; scene?: SceneId; interlude?: AlphaInterlude; replacement?: readonly Beat[]; onClose: () => void; ru: boolean }) {
   const box = useRef<HTMLDialogElement>(null), next = useRef<HTMLButtonElement>(null), [at, setAt] = useState(0);
   useLayoutEffect(() => { const node = box.current; if (node && !node.open) node.showModal?.(); return () => node?.close?.(); }, []);
   useEffect(() => { next.current?.focus({ preventScroll: true }); }, []);
-  const noirScene = courtNoir && !ru;
-  const person = personScene(scene), chapter = typeof scene === 'number' ? scene : -1, l = (p: readonly [string, string]) => p[ru ? 1 : 0];
-  const beats = person ? PEOPLE_BEATS[person[0]][person[1] - 1] : BEATS[chapter];
+  const noirScene = courtNoir && !ru, cinematic = noirScene && alphaTest();
+  const person = scene===undefined?undefined:personScene(scene), chapter = typeof scene === 'number' ? scene : -1, l = (p: readonly [string, string]) => p[ru ? 1 : 0];
+  const beats = cinematic&&interlude ? interlude.beats : cinematic&&replacement ? replacement : person ? PEOPLE_BEATS[person[0]][person[1] - 1] : BEATS[chapter];
   if (!beats) return null;
-  const beat = beats[Math.min(at, beats.length - 1)]!, last = at >= beats.length - 1, title = person ? l(NAMES[person[0]]) : l(chapterTitle(chapter));
-  const forward = () => last ? onClose() : setAt(at + 1);
+  const beat = beats[Math.min(at, beats.length - 1)]!, last = at >= beats.length - 1, title = interlude?.title ?? (person ? l(NAMES[person[0]]) : l(chapterTitle(chapter)));
+  const forward = () => last ? onClose() : setAt(n => Math.min(n + 1, beats.length - 1));
+  const back = () => setAt(n => Math.max(0,n - 1));
   // The clubs have portrait paintings of their courts; the hometown hall has its own stage picture.
-  const club = person ? PERSON_CLUB[person[0]] ?? 0 : CHAPTER_CLUB[chapter] ?? 0, court = chapterPlace(chapter) ?? (club > 0 ? duetMatchdayBackdrop(club) : null);
+  const club = interlude?.club ?? (person ? PERSON_CLUB[person[0]] ?? 0 : CHAPTER_CLUB[chapter] ?? 0), court = chapterPlace(chapter) ?? (club > 0 ? duetMatchdayBackdrop(club) : null);
   const place = beat.place === 'bakery' ? { '--stage': `url("${BAKERY}")` } as CSSProperties : court ? { '--stage': `url("${court}")` } as CSSProperties : stage(club, inc?.career?.projects ?? 0);
-  return <dialog ref={box} className="cw-scene" data-cn-story={noirScene || undefined} data-court={court || beat.place ? '' : undefined} data-testid="cw-scene" data-chapter={person ? undefined : chapter} data-scene={scene} aria-label={title} style={place} onCancel={e => { e.preventDefault(); onClose(); }}>
-    <header><ol aria-hidden="true">{beats.map((b, i) => <li key={b.text[0]} data-on={i <= at || undefined} />)}</ol>
-      <div><span><small>{person ? (ru ? `Сцена ${person[1]} из 3` : `Scene ${person[1]} of 3`) : ru ? `Глава ${chapter + 1}` : `Chapter ${chapter + 1}`}</small><strong>{title}</strong></span>
-        <button type="button" className="cw-scene-x" data-testid="cw-scene-close" aria-label={ru ? 'Пропустить сцену' : 'Skip the scene'} onClick={onClose}>{chapter === 0 && !ru ? 'Skip' : <X size={22} aria-hidden="true" />}</button></div></header>
-    <div className="cw-scene-stage" key={at} data-prop={beat.prop} onClick={forward}>
-      {beat.prop && <PropArt prop={beat.prop} inc={inc} chapter={chapter} ru={ru} />}
+  const where = beat.place === 'bakery' ? 'Rosa’s bakery' : venueName(FRONTIERS[club]?.name ?? FRONTIERS[0]!.name, false);
+  return <dialog ref={box} className="cw-scene" data-alpha-story={cinematic || undefined} data-cn-story={noirScene || undefined} data-court={court || beat.place ? '' : undefined} data-testid="cw-scene" data-chapter={person || interlude ? undefined : chapter} data-scene={interlude?.id??scene} aria-label={title} style={place} onCancel={e => { e.preventDefault(); onClose(); }}>
+    <header><ol aria-hidden="true">{beats.map((b, i) => <li key={b.text[0]} data-on={i <= at || undefined} data-current={cinematic && i===at || undefined} />)}</ol>
+      <div><span><small>{interlude?'Story moment':person ? (ru ? `Сцена ${person[1]} из 3` : `Scene ${person[1]} of 3`) : ru ? `Глава ${chapter + 1}` : `Chapter ${chapter + 1}`}</small><strong>{title}</strong></span>
+        <button type="button" className="cw-scene-x" data-testid="cw-scene-close" aria-label={ru ? 'Пропустить сцену' : 'Skip the scene'} title={cinematic?'Replay any earned scene in Story':undefined} onClick={onClose}>{cinematic || chapter === 0 && !ru ? 'Skip' : <X size={22} aria-hidden="true" />}</button></div></header>
+    <div className="cw-scene-stage" key={at} data-prop={beat.prop} data-cast={cinematic?beat.who.length:undefined} onClick={forward}>
+      {cinematic && <small className="alpha-story-location" data-testid="alpha-story-location">{where}</small>}
+      {beat.prop && (cinematic?<div className="alpha-story-prop" data-testid="alpha-story-prop">
+        <PropArt prop={beat.prop} inc={inc} chapter={chapter} ru={ru} individual={Boolean(replacement)}/><span>{PROP_LABEL[beat.prop]}</span>
+      </div>:<PropArt prop={beat.prop} inc={inc} chapter={chapter} ru={ru} />)}
       {beat.who.length > 0 && <div className="cw-scene-cast" data-many={beat.who.length > 1 || undefined}>{beat.who.map(who => <figure key={who}><img src={FACE[who]()} alt="" decoding="async" /><figcaption>{l(NAMES[who])}</figcaption></figure>)}</div>}
     </div>
     <footer>
       {noirScene ? <div className="cw-scene-dialogue">
-        <span className="cw-scene-counter x2-num" aria-hidden="true">{at + 1} / {beats.length}</span>
+        <span className="cw-scene-counter x2-num" aria-hidden="true">{cinematic?'Moment ':''}{at + 1} / {beats.length}</span>
         <p aria-live="polite" data-testid="cw-scene-line">{l(beat.text)}</p>
       </div> : <p aria-live="polite" data-testid="cw-scene-line">{l(beat.text)}</p>}
-      <button ref={next} type="button" className="x2-cta is-block" data-testid="cw-scene-next" onClick={forward}>{last ? <><Play size={18} aria-hidden="true" />{ru ? 'Играть дальше' : 'Play on'}</> : <>{ru ? 'Дальше' : 'Next'}<ChevronRight size={18} aria-hidden="true" /></>}</button></footer>
+      {cinematic ? <div className="alpha-story-controls"><button type="button" className="alpha-story-back" data-testid="cw-scene-back" aria-label="Previous moment" disabled={at===0} onClick={back}><ChevronLeft size={18} aria-hidden="true"/>Back</button>
+        <button ref={next} type="button" className="x2-cta is-block" data-testid="cw-scene-next" onClick={forward}>{last ? 'Return to game' : <>Next<ChevronRight size={18} aria-hidden="true"/></>}</button>
+      </div>:<button ref={next} type="button" className="x2-cta is-block" data-testid="cw-scene-next" onClick={forward}>{last ? <><Play size={18} aria-hidden="true" />{ru ? 'Играть дальше' : 'Play on'}</> : <>{ru ? 'Дальше' : 'Next'}<ChevronRight size={18} aria-hidden="true" /></>}</button>}</footer>
   </dialog>;
 }
 

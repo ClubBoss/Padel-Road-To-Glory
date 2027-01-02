@@ -1,0 +1,84 @@
+/* Unified Alpha only. The authored art and beats stay intact; this is the reader's presentation. */
+dialog.cw-scene[data-alpha-story] {
+  image-rendering: auto;
+  background: linear-gradient(180deg,rgba(5,12,19,.9),rgba(5,12,19,.2) 27%,rgba(5,12,19,.12) 50%,rgba(5,12,19,.92) 85%),var(--stage) center / cover no-repeat #0b1620;
+}
+dialog.cw-scene[data-alpha-story][data-court] {
+  background: linear-gradient(180deg,rgba(5,12,19,.85),rgba(5,12,19,.1) 27%,rgba(5,12,19,.1) 55%,rgba(5,12,19,.95) 84%),var(--stage) center top / cover no-repeat #0b1620;
+}
+.cw-scene[data-alpha-story] header {padding-top:calc(12px + env(safe-area-inset-top));gap:8px}
+.cw-scene[data-alpha-story] header li[data-current] {background:#fff1bd;box-shadow:0 0 9px #f6d987}
+.cw-scene[data-alpha-story] header strong {font-size:clamp(21px,5.8vw,27px);letter-spacing:.01em}
+.cw-scene[data-alpha-story] .cw-scene-x {min-width:52px;min-height:46px;color:#f4f0e6}
+.cw-scene[data-alpha-story] .cw-scene-stage {
+  position:relative;align-content:center;gap:8px;padding:36px 16px 8px;overflow:auto;overscroll-behavior:contain;
+}
+.alpha-story-location {
+  position:absolute;left:16px;top:7px;max-width:calc(100% - 32px);padding:5px 10px;border-radius:5px;
+  border:1px solid #f2d68a40;background:#0b1721bf;color:#f8e6af;
+  font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;white-space:normal
+}
+.alpha-story-prop {
+  display:grid;justify-items:center;gap:7px;min-width:0;max-width:100%;align-self:center;
+  filter:drop-shadow(0 10px 12px #06101865)
+}
+.alpha-story-prop>span {
+  padding:5px 9px;border:1px solid #f4dc9f55;border-radius:5px;background:#141f27e6;
+  color:#f8e5b3;font-size:12px;font-weight:700;line-height:1.25;text-align:center
+}
+.cw-scene[data-alpha-story] .alpha-story-prop .cw-board {width:min(100%,320px)}
+.cw-scene[data-alpha-story] .alpha-story-prop .cw-page {width:min(100%,320px);box-sizing:border-box}
+.cw-scene[data-alpha-story] .alpha-story-prop .cw-keepsake :is(img,svg) {
+  height:clamp(120px,34dvh,280px);width:auto;max-width:100%;object-fit:contain;
+  transform:rotate(3deg)
+}
+/* One portrait + a prop should fit the same shot, including short phones.
+   More characters retain the readable vertical composition. */
+.cw-scene[data-alpha-story] .cw-scene-stage[data-prop][data-cast="1"] {
+  grid-template-columns:minmax(0,1fr) minmax(84px,.68fr);align-items:center
+}
+.cw-scene[data-alpha-story] .cw-scene-stage[data-prop][data-cast="1"] .cw-scene-cast img {
+  width:clamp(82px,25dvw,135px)
+}
+.cw-scene[data-alpha-story] .cw-scene-stage[data-prop][data-cast="1"] .alpha-story-prop .cw-keepsake :is(img,svg) {
+  height:clamp(120px,32dvh,245px);max-width:100%
+}
+.cw-scene[data-alpha-story] .cw-scene-stage[data-prop]:not([data-cast="0"]) .alpha-story-prop .cw-page li {
+  gap:5px;min-height:26px
+}
+.cw-scene[data-alpha-story] .cw-scene-cast {max-width:100%;gap:10px;align-items:end}
+.cw-scene[data-alpha-story] .cw-scene-cast figure {min-width:0;max-width:100%}
+.cw-scene[data-alpha-story] .cw-scene-cast img {max-width:100%;width:clamp(110px,25dvh,210px);border-radius:12px}
+.cw-scene[data-alpha-story] .cw-scene-cast[data-many] img {width:min(30dvw,18dvh,138px)}
+.cw-scene[data-alpha-story] .cw-scene-cast figcaption {margin-top:-10px;padding:4px 9px;max-width:100%;font-size:12px;text-align:center}
+.cw-scene[data-alpha-story] footer {gap:8px;padding-top:8px}
+.cw-scene[data-alpha-story] .cw-scene-dialogue {border-radius:12px;padding:10px 14px}
+.cw-scene[data-alpha-story] footer p {text-align:start;min-height:2.8em;line-height:1.45}
+.alpha-story-controls {display:grid;grid-template-columns:84px minmax(0,1fr);align-items:stretch;gap:8px}
+.alpha-story-back {
+  display:flex;align-items:center;justify-content:center;gap:2px;min-height:48px;
+  color:#f4f0df;background:#14262c;border:1px solid #e8dca650;border-radius:10px;font-weight:700
+}
+.alpha-story-back:disabled {opacity:.44;cursor:default}
+.alpha-story-current {
+  display:grid;grid-template-columns:24px minmax(0,1fr) 18px;gap:9px;align-items:center;
+  border:1px solid #dfc37870;border-radius:10px;background:linear-gradient(100deg,#2c3830,#102530);
+  color:#f1e6c3;text-align:start;min-height:50px;padding:7px 12px;width:100%;cursor:pointer
+}
+.alpha-story-current span {display:grid;gap:2px;min-width:0}
+.alpha-story-current small {font-size:11px;line-height:1.2;letter-spacing:.04em;color:#dfc87d}
+.alpha-story-current strong {font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.alpha-story-chapter-note {grid-column:1/-1;color:#e7d6ad;font-size:12px;line-height:1.3}
+.cn-chapter-hero[data-alpha-story-book] {padding-block:14px;gap:9px}
+@media (max-height:600px) {
+  .cw-scene[data-alpha-story] .cw-scene-stage {padding-top:32px;padding-bottom:4px}
+  .cw-scene[data-alpha-story] .cw-scene-stage[data-prop][data-cast="1"] .alpha-story-prop .cw-keepsake :is(img,svg) {height:clamp(108px,29dvh,190px)}
+  .cw-scene[data-alpha-story] .cw-scene-stage[data-prop][data-cast="1"] .alpha-story-prop .cw-page {padding:8px}
+  .cw-scene[data-alpha-story] footer p {font-size:15px}
+  .cw-scene[data-alpha-story] .alpha-story-prop .cw-page strong {font-size:13px}
+}
+
+.alpha-story-archive {display:grid;gap:8px;padding:10px 0}
+.alpha-story-archive h3 {font-size:14px;margin:0;color:#eeddb5;display:flex;justify-content:space-between}
+.alpha-story-archive h3 small {color:#c6cacc;font-size:12px}
+.alpha-story-archive .alpha-story-current:disabled {opacity:.6;cursor:default}
