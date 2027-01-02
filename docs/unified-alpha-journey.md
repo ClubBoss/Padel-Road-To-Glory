@@ -9,9 +9,12 @@ careers and the art are unchanged.
 - **One next set on Home, Match and Career.** While a tournament round waits, Match and Career open on that round: the pair, the
   game plan and "Play the semi-final". Before, Home named the round, Match offered a club set and Career picked another pair, and
   a round could only be played with the Standard plan.
-- **The ordinary set is still there.** "Play an ordinary club set instead" opens the usual Match screen, with "Back to the …"
+- **The ordinary set is still there.** "Play a club match instead" opens the usual Match screen, with "Back to the …"
   under it. A pair chosen by name or Practice opens the usual screen at once. The Championship final uses the existing title set.
-- **Between events** Match names the rating gate and opens the next Open or the Championship.
+- **Between events** Match shows the Championship: what it gives and the rating it needs. Below that rating it can only be
+  looked at, and Home and Match offer one step, "Raise your rating", with two equal choices: a club match or a Knockout
+  Tournament. With enough rating the step is "Enter the Championship". A tournament already entered opens on its round.
+  Screens say "Knockout"; the code still calls it `open`.
 - **A stuck player gets help.** After 6 losses in the last 10 sets, Home and Match show up to three things the athlete can do
   now, each with a button that goes there. A thing that is not possible now is not shown. Nothing is spent or changed by itself,
   and training and gear stay free choices.
