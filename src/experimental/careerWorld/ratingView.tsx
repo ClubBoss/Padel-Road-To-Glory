@@ -3,13 +3,14 @@ import { arenaCopy } from './alphaArenaLabels';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { CrownMove, EndedRun } from '../liveSettlement/ratedSave';
 import { ALPHA_RATING_PROFILE, ledgerStep, type RatingV1 } from '../liveSettlement/ratingLedger';
+import {isWorldRatingLaw} from '../liveSettlement/ratingLaws';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import './ratingView.css';
 
 export type RatingView = Readonly<{
   ledger: RatingV1;
   /** What the prepared set would change, when that depends on the pair (Unified Alpha TEST). */
-  stakes?: Readonly<{ win: number; loss: number }>;
+  stakes?: Readonly<{ win: number; loss: number; reference?: number }>;
   /** Alpha only: once the Crown is earned, the ledger still changes but opens no event. */
   progressionRelevant?: boolean;
   disabled: boolean;
@@ -23,7 +24,7 @@ export const useRating = () => useContext(Rating);
 /** Presentation only. Keep the real rating stakes in the signed ledger even
  * when they no longer unlock a Championship. Other rating profiles are unchanged. */
 export const careerRatingStakesVisible = (ledger: RatingV1 | undefined, cleared: number): boolean =>
-  Boolean(ledger && (ledger.profile !== ALPHA_RATING_PROFILE || cleared < FRONTIERS.length));
+  Boolean(ledger && (ledger.profile !== ALPHA_RATING_PROFILE || isWorldRatingLaw(ledger.law) || cleared < FRONTIERS.length));
 
 const signed = (n: number) => n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '±0';
 
@@ -35,7 +36,7 @@ export function RatingChip() {
 /** Match: what this set is worth, before it starts. */
 export function RatingStakes() {
   const view = useRating(), stakes = view?.progressionRelevant===false ? undefined : view?.stakes;
-  return stakes ? <p className="rt-stakes" data-testid="rating-stakes">Rating: win <b>{signed(stakes.win)}</b> · loss <b>{signed(stakes.loss)}</b></p> : null;
+  return stakes ? <p className="rt-stakes" data-testid="rating-stakes">{stakes.reference!==undefined&&<><span>Rating {view!.ledger.rating} · Rival ref. {stakes.reference}</span><br/></>}{view!.ledger.law==='world-comparable-elo'&&stakes.win===0&&stakes.loss===0?'Unranked · no rating':<>Rating: win <b>{signed(stakes.win)}</b> · loss <b>{signed(stakes.loss)}</b>{view!.ledger.law==='world-comparable-elo'&&stakes.win>0&&stakes.loss===0?' · Newcomer protected':''}</>}</p> : null;
 }
 
 /** The change made by the set that a result screen is about. */
@@ -74,7 +75,7 @@ export function ForfeitConfirm({ ledger, ends, title, crown, onKeep, onForfeit }
   const [busy, setBusy] = useState(false);
   const open = ledger.open;
   if (!open) return null;
-  const after = ledgerStep(ledger, 'forfeit', open.foe);
+  const after = ledgerStep(ledger, 'forfeit', open.foe,open.kind==='world');
   const run = ends ? ` Your ${ends === 'Open' ? 'Knockout' : ends === 'Championship' ? ends : ends.toLowerCase()} ends.` : '';
   return <Dialog label="rt-forfeit-title" onClose={onKeep}>
     <h2 id="rt-forfeit-title">Forfeit this match?</h2>

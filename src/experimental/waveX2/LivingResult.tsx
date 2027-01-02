@@ -645,7 +645,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
     livePpBlock.seq === state.matchSeq && livePpBlock.rival === reward.rival &&
     livePpBlock.scoreLabel === reward.scoreLabel && livePpBlock.casePpHalf === (earned?.ppHalf ?? 0)
       ? livePpBlock : undefined;
-  const outcome = reopened ? { kind: 'counted' as const, remainder: 0, awarded: reopened.blockPP } : setOutcome(state);
+  const outcome = reopened ? { kind: 'counted' as const, remainder: 0, awarded: reopened.blockPP,blockSize:reopened.blockSize } : setOutcome(state);
   const caseOpportunity=clubhouse&&explainRewardSource&&onReviewCase&&!busy&&!problemText&&exactSource
     ? resultCaseOpportunity(state,reward,{record:liveRecord,resultPP,block:livePpBlock}) : undefined;
   const pilotReward = exactSource && state.archive?.economyPilotV1 === 1 ? pilotRewardForSet(state,state.matchSeq) : undefined;
@@ -1305,14 +1305,14 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
             {!!pilotReward?.elitePP && <> · {t('Elite tours','Элитные туры')} +{pilotReward.elitePP}</>}
           </p>}
           {compactBreakdown !== undefined && !sealed && <div className="club-result-breakdown" aria-label={t('Point reward sources', 'Источники PP')}>
-            <span data-testid="wx-set-pp" data-kind="counted">{t(`+${compactBreakdown} PP from sets (8/8)`, `+${compactBreakdown} PP за сеты (8/8)`)}</span>
+            <span data-testid="wx-set-pp" data-kind="counted">{t(`+${compactBreakdown} PP from sets (${outcome?.kind==='counted'?outcome.blockSize??8:8}/${outcome?.kind==='counted'?outcome.blockSize??8:8})`, `+${compactBreakdown} PP за сеты (${outcome?.kind==='counted'?outcome.blockSize??8:8}/${outcome?.kind==='counted'?outcome.blockSize??8:8})`)}</span>
             <span data-testid="wx-result-case-pp">{t(`+${casePP} PP from case`, `+${casePP} PP из кейса`)}</span>
           </div>}
           {outcome && compactBreakdown === undefined && <p className="x2-small x2-set-line" data-testid="wx-set-pp" data-kind={outcome.kind}>
             {outcome.kind === 'counted'
               ? outcome.awarded > 0
-                ? t(`Counted set · 8/8 · +${outcome.awarded} PP from sets`, `Зачётный сет · 8/8 · +${outcome.awarded} PP за сеты`)
-                : t(`Counted set · ${outcome.remainder}/8 toward set PP`, `Зачётный сет · ${outcome.remainder}/8 до PP за сеты`)
+                ? t(`Counted set · ${outcome.blockSize??8}/${outcome.blockSize??8} · +${outcome.awarded} PP from sets`, `Зачётный сет · ${outcome.blockSize??8}/${outcome.blockSize??8} · +${outcome.awarded} PP за сеты`)
+                : t(`Counted set · ${outcome.remainder}/${outcome.blockSize??8} toward set PP`, `Зачётный сет · ${outcome.remainder}/${outcome.blockSize??8} до PP за сеты`)
               : outcome.kind === 'shutout'
                 ? (rpgGain === undefined ? t('Scoreless set · Cash and XP only, not counted for PP', 'Сухое поражение · только Cash и XP, без зачёта PP') : t('Scoreless set · No progress toward set PP', 'Сухое поражение · без зачёта PP за сеты'))
                 : (rpgGain === undefined ? t('Practice set · Cash and XP only, not counted for PP', 'Тренировочный сет · только Cash и XP, без зачёта PP') : t('Practice set · No progress toward set PP', 'Тренировочный сет · без зачёта PP за сеты'))}

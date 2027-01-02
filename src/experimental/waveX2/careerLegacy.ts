@@ -87,7 +87,7 @@ export function legacyRecords(state: DeltaState, rpg: RpgState | undefined, _inc
     list.push({ id: `rank-${rank.next.level}`, family: 'rank', have: rpg.xp, need: rank.nextXp, route: 'athlete',
       title: [`Rank: ${rank.next.name[0]} at Lv ${rank.next.level} (about ${sets} sets)`, `Ранг: ${rank.next.name[1]} на ур. ${rank.next.level} (около ${sets} сетов)`] });
   }
-  if(state.archive?.economyPilotV1===1 && rpg && state.cleared===FRONTIERS.length){
+  if(state.archive?.economyPilotV1===1 && (state.archive.comparableEconomyV1?.v??0)<2 && rpg && state.cleared===FRONTIERS.length){
     const earned=pilotLateEntitledPP(state);
     const next=LATE_PILOT_MILESTONES[Math.floor(earned/PILOT_PP_PER_MILESTONE)];
     if(next){

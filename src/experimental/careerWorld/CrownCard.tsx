@@ -2,6 +2,8 @@ import { arenaCopy } from './alphaArenaLabels';
 import './crown.css';
 import { Crown as CrownIcon, Trophy } from 'lucide-react';
 import { alphaTest } from './alphaTest';
+import { useRating } from './ratingView';
+import { worldRatingGate } from '../liveSettlement/ratingLedger';
 import type { CupProgress } from '../careerReputation/model';
 import { duetMatchdayBackdrop } from '../duetVisualExcellence/matchdayArt';
 import { CUP_GATE } from '../longTerm/rankedCup';
@@ -67,13 +69,18 @@ export function MatchStakes({ ground, call, list, planReadout, children }: { gro
     <span><strong>{arenaCopy(title)}</strong>{!call&&list&&planReadout?<ListPlanCue readout={planReadout}/>:note && <small>{note}{run > 0 && ` · ${run} in a row`}</small>}{guest && <Evenings have={guest.evening - 1} />}{(call || list) && <small>{GROUND_PLAY[ground]}</small>}</span>{children}</div>;
 }
 /** What the wins for the Crown open: how many are left to the next cup, or that it has just opened. */
-function roadWords(world: WorldBlock, road: Pick<CupProgress, 'gate' | 'open'> | undefined): string | undefined {
+function roadWords(world: WorldBlock, road: Pick<CupProgress, 'gate' | 'open' | 'ratingJourney' | 'ratingGate'> | undefined): string | undefined {
+  if(road?.ratingJourney){
+    const gate=road.ratingGate;
+    return gate&&!gate.earned?'Best rating '+gate.have+'/'+gate.need+' for '+CUP_TITLE[gate.tier]:undefined;
+  }
   const won = defended(world), opened = road?.open.find(tier => CUP_GATE[tier] === won), left = road?.gate && road.gate.need - won;
   return opened ? `The ${CUP_TITLE[opened]} is open` : left && left > 0 ? `${left} more win${left === 1 ? '' : 's'} open${left === 1 ? 's' : ''} the ${CUP_TITLE[road!.gate!.tier]}` : undefined;
 }
 /** Pairs after the Crown: who stands on the other side of the net, on the court of that set, and how far the next cup is. */
 export function CrownLead({ call, world, ground, list, state, actual, children }: { call: CrownCall; world: WorldBlock; ground: Ground | undefined; /** The next pair of the list, while no pair has come. */ list?: ListRow; state?:DeltaState; /** The same actual intent passed to the Career header. */ actual?:NextMatch|null; children?: ReactNode }) {
-  const won = defended(world), next = (['open', 'regional', 'national', 'world'] as const).find(tier => CUP_GATE[tier] > won);
+  const rating=useRating()?.ledger, ratingJourney=worldRatingGate(rating,'open')!==undefined;
+  const won = defended(world), next = ratingJourney?undefined: (['open', 'regional', 'national', 'world'] as const).find(tier => CUP_GATE[tier] > won);
   const [title, note] = call.guest ? ['Old friends', call.guest.come] : crownWords(call);
   const picked=state?.draft??actual, pickedCall=state?.draft?.callV1??actual?.call, pickedName=picked?.rivalName;
   // A waiting Crown/list prediction cannot replace the actual chosen or frozen Arena/ordinary encounter.
@@ -104,7 +111,7 @@ export function CrownLead({ call, world, ground, list, state, actual, children }
   </header>;
 }
 /** Result: the Crown was kept, lost or taken back, or the next pair has arrived. One line, on the first screen. */
-export function CrownResult({ state, world, fact, road }: { state: DeltaState; world: WorldBlock; fact: SetFact | undefined; road?: Pick<CupProgress, 'gate' | 'open'> }) {
+export function CrownResult({ state, world, fact, road }: { state: DeltaState; world: WorldBlock; fact: SetFact | undefined; road?: Pick<CupProgress, 'gate' | 'open' | 'ratingJourney' | 'ratingGate'> }) {
   const crown = world.crown, evening = guestWords(world, fact);
   if (evening) return <p className="cw-crown-line" data-testid="cw-result-guest"><PairFaces name={evening.pair.name} /><span><strong>{evening.pair.name}</strong><small>{evening.text}</small><Evenings have={evening.evening} /></span></p>;
   if (fact?.call && !(crown && wasCall(crown, fact))) return <ListResult state={state} world={world} fact={fact} />;

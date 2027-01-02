@@ -997,21 +997,21 @@ export function WaveX2Athlete({
             )}
             {kit && setsPP && (
               <div className="x2-pp-sets" data-testid="wx-pp-sets" data-remainder={setsPP.remainder}>
-                {gearTiles && <>{courtNoir&&!ru && <span className="cn-counted-sets" data-testid="cn-counted-sets" aria-hidden="true">Counted sets · {setsPP.remainder}/8</span>}<Pips done={setsPP.remainder} of={8} /><b className="x2-num" aria-hidden="true">+{setsPP.nextBlockPP} PP</b></>}
+                {gearTiles && <>{courtNoir&&!ru && <span className="cn-counted-sets" data-testid="cn-counted-sets" aria-hidden="true">Counted sets · {setsPP.remainder}/{setsPP.blockSize??8}</span>}<Pips done={setsPP.remainder} of={setsPP.blockSize??8} /><b className="x2-num" aria-hidden="true">+{setsPP.nextBlockPP} PP</b></>}
                 <span className={gearTiles ? 'cw-sr' : 'x2-small x2-num'}>
-                  {t(`Counted sets ${setsPP.remainder}/8 · next +${setsPP.nextBlockPP} PP at Tier ${setsPP.tier}`,
-                    `Зачётные сеты ${setsPP.remainder}/8 · затем +${setsPP.nextBlockPP} PP на уровне ${setsPP.tier}`)}
+                  {t(`Counted sets ${setsPP.remainder}/${setsPP.blockSize??8} · next +${setsPP.nextBlockPP} PP at Tier ${setsPP.tier}`,
+                    `Зачётные сеты ${setsPP.remainder}/${setsPP.blockSize??8} · затем +${setsPP.nextBlockPP} PP на уровне ${setsPP.tier}`)}
                 </span>
-                {!gearTiles && <div className="x2-meter is-thin" aria-hidden="true"><span style={{ width: `${(setsPP.remainder / 8) * 100}%` }} /></div>}
+                {!gearTiles && <div className="x2-meter is-thin" aria-hidden="true"><span style={{ width: `${(setsPP.remainder / (setsPP.blockSize??8)) * 100}%` }} /></div>}
               </div>
             )}
             {kit && (
               <details className="x2-axis-more" data-testid="wx-pp-help">
                 <summary>{t('Where Padel Points (PP) come from', 'Откуда берутся PP')}</summary>
                 <ul className="x2-small x2-pp-list">
-                  {curve ? <>
+                  {(state.archive?.comparableEconomyV1?.v??0)>=2 ? <li>PP comes from case bonuses, eligible task rewards and specific earned sporting prizes. Playing more sets alone gives no PP.</li> : curve ? <>
                     <li>{t('Some milestone wins open a case with a random item and bonus PP. The bonus amount varies.', 'За некоторые победы в важных матчах открывается кейс: случайный предмет и бонус PP. Размер бонуса меняется.')}</li>
-                    <li>{t('Every 8 counted sets award PP. Win or take a game in an eligible match. Rematches can count while qualifying for a title.', 'Каждые 8 зачётных сетов дают PP. Выиграйте сет или возьмите гейм в подходящем матче. Реванши могут засчитываться до допуска к титулу.')}</li>
+                    <li>{state.archive?.comparableEconomyV1?'First 16 counted sets: PP every 8; then every 16. Honest rated rematches count. Eligible titles keep their existing terms.':t('Every 8 counted sets award PP. Win or take a game in an eligible match. Rematches can count while qualifying for a title.', 'Каждые 8 зачётных сетов дают PP. Выиграйте сет или возьмите гейм в подходящем матче. Реванши могут засчитываться до допуска к титулу.')}</li>
                     <li>{t('Scoreless losses do not count. Eligible title and Arena Cup sets can count.', 'Сухие поражения не засчитываются. Подходящие титульные сеты и сеты Кубка арены могут засчитываться.')}</li>
                   </> : <>
                     <li>{mastery?t('Milestone wins open an earned case: gear, Cash and a chance of bonus PP.', 'Победы-вехи открывают кейс: предмет, деньги и шанс бонусных PP.'):t('Milestone wins open an earned case: gear plus PP.', 'Победы-вехи открывают заработанный кейс: снаряжение и PP.')}</li>
@@ -1027,7 +1027,7 @@ export function WaveX2Athlete({
               <p className="x2-small" data-testid="wx-pp-short">{t(`${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP more for a sport case.`, `До спорт-кейса не хватает ${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP.`)}</p>
             )}
             {!kit && !canSport && pp < sportCost && (
-              <p className="x2-small">{t(`${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP more for a sport case. PP comes from wins and every 8 sets.`, `До спорт-кейса не хватает ${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP. PP дают победы и каждые 8 сетов.`)}</p>
+              <p className="x2-small">{(state.archive?.comparableEconomyV1?.v??0)>=2?`${(sportCost-pp).toFixed(pp % 1 ? 1 : 0)} PP more for a sport case. Earn PP from case bonuses, eligible tasks and sporting prizes.`:t(`${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP more for a sport case. PP comes from wins and every 8 sets.`, `До спорт-кейса не хватает ${(sportCost - pp).toFixed(pp % 1 ? 1 : 0)} PP. PP дают победы и каждые 8 сетов.`)}</p>
             )}
           </section>;
   const targetOpen = !gearReturn && !gearMatch && state.archive?.upgradeTargetV1;

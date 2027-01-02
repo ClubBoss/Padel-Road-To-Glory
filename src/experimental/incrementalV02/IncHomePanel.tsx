@@ -1,3 +1,4 @@
+import {trainingBlocksContent} from '../livingHome/activity';
 import { arenaCopy } from '../careerWorld/alphaArenaLabels';
 import { homeEvolution } from '../waveX2/HomeEvolution';
 import { mobileRoomThumbnail } from '../waveX2/mobileRoomThumbnail';
@@ -404,6 +405,7 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
   const sponsor = liveSponsorGoal && sponsorMatch &&
     JSON.stringify(liveSponsorGoal) === JSON.stringify(sponsorMatch.goal)
     ? <SponsorMatchOffer target={sponsorMatch} t={t}/> : null;
+  const activeTraining = trainingBlocksContent({delta:state});
   const clipBlocked = earthActive || contentBlocked({ delta: state, inc });
   const available = collectable(inc, state);
   const aud = audienceCentsH(inc), spon = sponsorCentsH(state);
@@ -810,6 +812,7 @@ export function IncHomePanelContent({ prop, state, ru, t, disabled, earthActive,
         })}
       </ul>)}
 
+      {activeTraining&&<p className="x2-small" data-testid="inc2-clip-training-block">Finish or stop training to record a clip.</p>}
       {!clipDecision && <div className="inc2-row">
         {inc.content
           ? <button type="button" className="x2-btn is-small is-quiet" data-testid="inc2-clip-cancel" disabled={busy} onClick={() => act({ op: 'cancel-content' })}>

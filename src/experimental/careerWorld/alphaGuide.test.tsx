@@ -134,19 +134,48 @@ describe('the screens of the TEST', () => {
 });
 
 
-it('shows one compact authored line only for the actual next authored road seat, not generated or other pairs', async () => {
+it('shows one compact line for the actual next authored road seat across clubs, never a generated seat', async () => {
   const delta = (await career()).delta;
   let voiced = 0, quiet = 0;
-  for (let edition = 1; edition <= 20; edition++) {
-    const run = { kind: 'open' as const, chapter: 0, edition, wins: [] };
-    const road = { ...delta, roadV1: { ...delta.roadV1!, entered: edition, active: run } };
-    const seat = roadOpponent(road, run, 0);
-    const html = renderToStaticMarkup(<RoadProvider value={view(road, 0)}><RoundCard plan="balanced" onPlan={() => {}} /></RoadProvider>);
-    const isNora = seat.role === 'regular' && seat.name === 'Nora & Sam';
-    expect(html.match(/data-testid="alpha-round-voice"/g)?.length ?? 0).toBe(isNora ? 1 : 0);
-    expect(html.match(/data-testid="alpha-round-play"/g)).toHaveLength(1);
-    if (isNora) { voiced++; expect(html).toContain('Sam, you keep the balls. I’ll keep score.'); } else quiet++;
+  for (let chapter = 0; chapter < 4; chapter++) {
+    for (let edition = 1; edition <= 12; edition++) {
+      const run = { kind: 'open' as const, chapter, edition, wins: [] };
+      const road = { ...delta, cleared: chapter, roadV1: { ...delta.roadV1!, entered: edition, active: run } };
+      const seat = roadOpponent(road, run, 0);
+      const html = renderToStaticMarkup(<RoadProvider value={view(road, 0)}><RoundCard plan="balanced" onPlan={() => {}} /></RoadProvider>);
+      const authored = seat.role === 'regular' && seat.id === 'club:' + seat.name;
+      expect(html.match(/data-testid="alpha-round-voice"/g)?.length ?? 0).toBe(authored ? 1 : 0);
+      expect(html.match(/data-testid="alpha-round-play"/g)).toHaveLength(1);
+      if (authored) voiced++; else quiet++;
+    }
   }
   expect(voiced).toBeGreaterThan(0);
   expect(quiet).toBeGreaterThan(0);
+});
+
+it('keeps the fair poster to the actual waiting round and historical-peak gate, with the older card unchanged', async()=>{
+  const delta=(await career()).delta,practice=<button type="button" data-testid="poster-practice">Practice</button>;
+  const run={kind:'title' as const,chapter:1,edition:1,wins:[1]};
+  const road={...delta,cleared:1,roadV1:{...delta.roadV1!,entered:1,active:run}};
+  const round=renderToStaticMarkup(<RoadProvider value={view(road,79)}><RoundCard poster fullRoad plan="net_pressure" onPlan={()=>{}} onOrdinary={()=>{}} practice={practice}/><RoadDoor poster onOrdinary={()=>{}} practice={practice}/></RoadProvider>);
+  expect(round).toContain(`aria-label="Round 2 of 3 · ${ROAD_SIZES[1]} pairs"`);
+  expect(round).toContain(roadOpponent(road,run,1).name.replace('&','&amp;'));
+  expect(round.split('</ol>')[0]!.match(/data-state="won"/g)).toHaveLength(1);
+  expect(round.match(/data-testid="alpha-round-play"/g)).toHaveLength(1);
+  expect(round.match(/data-testid="poster-practice"/g)).toHaveLength(1);
+  expect(round).toMatch(/aria-pressed="true"[^>]*data-testid="alpha-plan-net_pressure"/);
+  expect(round).not.toContain('alpha-road-door');
+  const between={...delta,cleared:1};
+  const door=(qualificationRating:number,poster:boolean)=>renderToStaticMarkup(<RoadProvider value={{...view(between,79),law:'world-comparable-elo',qualificationRating}}><RoadDoor poster={poster} onOrdinary={()=>{}} you={{name:'Alex',partnerId:delta.athlete.selectedPartnerId}} practice={practice}/></RoadProvider>);
+  const locked=door(800,true),unlocked=door(850,true),legacy=door(850,false);
+  expect(locked).toContain('Best qualification rating 800 / 850');
+  expect(locked).toContain('50 more to get in.');
+  expect(locked).not.toContain('data-testid="alpha-door-enter"');
+  expect(unlocked).toContain('Best qualification rating 850 / 850');
+  expect(unlocked.match(/data-testid="alpha-door-enter"/g)).toHaveLength(1);
+  expect(unlocked).not.toContain('alpha-door-pair');
+  for(const seat of roadDraw(between,roadEnter(between.roadV1!,'title',1).active!).filter(s=>s.role!=='player'))
+    expect(unlocked).toContain(seat.name.replace('&','&amp;'));
+  expect(legacy).toContain('alpha-door-pair');
+  expect(legacy).not.toContain('class="ep"');
 });

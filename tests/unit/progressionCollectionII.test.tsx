@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { archiveBonus, settleArchiveMatch, type ArchiveCase } from '../../src/experimental/bplus/archive';
 import { focusBlock, ppSetProgress, setOutcome } from '../../src/experimental/waveX2/economyCopy';
 import { createArchiveCareer } from '../../src/experimental/v10g/sportFirst';
+import { newGame } from '../../scripts/economy-pilot/playable';
+import { MemoryAuthority } from '../../src/experimental/liveSettlement/authority';
 import type { DeltaState } from '../../src/experimental/w19/deltaEngine';
 import { ReceiptDraws } from '../../src/experimental/waveX2/GearDecision';
 import { CollectionPanel, collectionState, collectionSummary } from '../../src/experimental/waveX2/CollectionPanel';
@@ -121,6 +123,18 @@ describe('Stage 2 · economy comprehension', () => {
     expect(html).toContain('12 PP more for a sport case.');
     const r = athlete(withArchive([], {}, { eligibility: '101', eligibleSets: 2, carryHalf: 2 }), 'equipment', ru);
     expect(r).toContain('Зачётные сеты 2/8 · затем +4 PP на уровне 1');
+  });
+  it('does not promise counted-set PP in the fresh explicit-only fair v4 Gear', async () => {
+    const {save}=await newGame(new MemoryAuthority(),'rpg3',false,false,2,true,true,true,true,false,true,false,false,false,true,{
+      sportMasteryFreshV1:1,arenaWinTourTestV1:1,ratingTestV1:1,preCrownTestV1:1,rarityPoolV1:7,equipmentBalanceV1:1,skillWeb:2,
+      unifiedAlphaTestV1:1,ratingLaw:'world-comparable-elo',roadField:'ladder',comparableEconomy:3,
+    }).open(now);
+    expect(save.delta.archive?.comparableEconomyV1?.v).toBe(3);
+    expect(ppSetProgress(save.delta)).toBeUndefined();
+    const html=athlete(save.delta);
+    expect(html).toContain('data-testid="rk-buy-case"');
+    expect(html).not.toContain('data-testid="wx-pp-sets"');
+    expect(html).not.toMatch(/Counted sets|every 8 sets|Every 8 counted sets/);
   });
   it('separates XP Raise from free effort and the shared free coach', () => {
     const html = athlete(withArchive([], {}), 'training');

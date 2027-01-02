@@ -12,7 +12,7 @@ import { RivalStars } from './RivalBook';
 import { AXIS_NAME } from './view';
 import { useRating } from './ratingView';
 import { onRoad, useRoad } from './roadView';
-import { ROAD_TITLE_AT } from '../longTerm/preCrownRoad';
+import { titleGates } from '../liveSettlement/ratingLaws';
 import { mult } from '../incrementalV02/IncHomePanel';
 
 const signed = (n: number) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
@@ -33,7 +33,7 @@ export function SinceLine({ since }: { since: SinceTry }) {
 export function ClubDraw({ draw, up, since, onPick, onClub, school }: { draw: Draw; school?: string; /** The pair Match would open now. */ up?: string; since?: SinceTry; onPick?: (choice: MatchChoice, keyboard: boolean) => void; onClub?: (club: number, keyboard: boolean) => void }) {
   const lead=draw.pairs.find(p=>p.name===up);
   // On the road to the Crown the title is a Championship that the player's rating opens, not the club's own title set.
-  const ratingView=useRating(), road=useRoad(), need=onRoad(road)?ROAD_TITLE_AT[road.career.cleared]!:undefined;
+  const ratingView=useRating(), road=useRoad(), need=onRoad(road)?titleGates(road.law)[road.career.cleared]!:undefined;
   return <div className="cd-draw" data-testid="cw-club-draw">
     <ol className="cd-clubs" aria-label={`Club titles: ${draw.club} of ${draw.clubs.length}`}>{draw.clubs.map(c => <li key={c.club} data-state={c.state}>
       <button type="button" disabled={c.state === 'ahead' || !onClub} aria-label={`${c.name}${c.state === 'won' ? `, title won${c.score ? ` ${c.score.join(':')}` : ''}` : c.state === 'ahead' ? ', ahead' : ''}`} onClick={e => onClub?.(c.club, e.detail === 0)}>
@@ -41,7 +41,7 @@ export function ClubDraw({ draw, up, since, onPick, onClub, school }: { draw: Dr
         {c.state === 'won' ? <i><Check size={10} strokeWidth={4} aria-hidden="true" /></i> : c.state === 'ahead' ? <i><Lock size={10} strokeWidth={3} aria-hidden="true" /></i> : null}</button></li>)}</ol>
     <header><h3>{draw.name}{school&&<small className="cd-school" data-testid="cd-school">{school}</small>}</h3><span className="cd-admission" data-testid="cd-title-gate" data-open={draw.open || undefined}>
       <img src={titleArt(`club-${draw.club}`)} alt="" width={28} height={28} decoding="async" />
-      <span>{need!==undefined&&!draw.open ? <><small>Championship</small><b>{road!.rating>=need?'Open':`Rating ${road!.rating}/${need}`}</b></> : draw.open ? 'Title set open' : <><small>{draw.rating && !ratingView ? 'Club rating' : 'Title set'}</small><b>{draw.rating ? `${draw.rating.points}/${draw.rating.of}${ratingView ? ' pts' : ''}` : `${Math.min(draw.wins, draw.needed)}/${draw.needed} wins`}</b></>}</span></span></header>
+      <span>{need!==undefined&&!draw.open ? <><small>Championship</small><b>{(road!.qualificationRating??road!.rating)>=need?'Open':`Rating ${road!.qualificationRating??road!.rating}/${need}`}</b></> : draw.open ? 'Title set open' : <><small>{draw.rating && !ratingView ? 'Club rating' : 'Title set'}</small><b>{draw.rating ? `${draw.rating.points}/${draw.rating.of}${ratingView ? ' pts' : ''}` : `${Math.min(draw.wins, draw.needed)}/${draw.needed} wins`}</b></>}</span></span></header>
     <ul className="cd-pairs">{draw.pairs.map(p => {
       const accent = rivalAccent(p.name);
       const first = p.name === up && Boolean(p.choice && onPick);

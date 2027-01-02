@@ -10,6 +10,7 @@ import type { PrimaryAxes } from '../../core/types';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
 import { ordinaryRoster } from '../liveSettlement/threePairRoster';
 import { hash, npcPopulation, type NpcStyle } from './npcWorld';
+import { comparableCatalog,COMPARABLE_TITLE_GATES } from './comparableRating';
 import { isRoadField, roadPoints, type RoadFieldId, type RoadRole } from './roadFields';
 
 export const ROAD_MARK = 'preCrownTest';
@@ -36,10 +37,10 @@ export type RoadRun = Readonly<{ kind: RoadKind; chapter: number; edition: numbe
   /** The event number whose bracket this one plays again after a forfeit. */ draw?: number }>;
 export type RoadEnd = 'won' | 'lost' | 'forfeit';
 type Held = Readonly<{ chapter: number; draw: number }>;
-export type RoadV1 = Readonly<{ v: 1; /** How strong the clubs are. Only a Unified Alpha career has it, from its first day. */ field?: RoadFieldId; entered: number; /** Open tournaments won. */ opens: number; active?: RoadRun; /** The event that ended last, and the set number that ended it. */ last?: RoadRun & Readonly<{ end: RoadEnd; at: number }>;
+export type RoadV1 = Readonly<{ v: 1; comparableV1?:1; /** How strong the clubs are. Only a Unified Alpha career has it, from its first day. */ field?: RoadFieldId; entered: number; /** Open tournaments won. */ opens: number; active?: RoadRun; /** The event that ended last, and the set number that ended it. */ last?: RoadRun & Readonly<{ end: RoadEnd; at: number }>;
   /** Brackets left by a forfeit, waiting to be played out on court. */ held?: Readonly<Partial<Record<RoadKind, Held>>> }>;
 
-export const freshRoad = (field?: RoadFieldId): RoadV1 => ({ v: 1, ...(field ? { field } : {}), entered: 0, opens: 0 });
+export const freshRoad = (field?: RoadFieldId,comparable=false): RoadV1 => ({ v: 1, ...(field ? { field } : {}),...(comparable?{comparableV1:1 as const}:{}), entered: 0, opens: 0 });
 
 /** What the road needs to know about a career. */
 export type RoadCareer = Readonly<{ athlete: { createdAtMs: number }; cleared: number; roadV1?: RoadV1; clubRatingV1?: { pairs?: 3 } }>;
@@ -94,7 +95,9 @@ export function roadDraw(career: RoadCareer, event: Event): readonly RoadSeat[] 
   const regulars: RoadSeat[] = ordinaryRoster(event.chapter, career.clubRatingV1?.pairs === 3)
     .map(r => ({ id: 'club:' + r.name, name: r.name, style: styleOf(r.axes), axes: r.axes, role: 'regular' }));
   const known = pick(regulars, 'regular').slice(0, 1);
-  const others = pick([...regulars.filter(r => r !== known[0]), ...roadPools(identity)[event.chapter]!], 'field').slice(0, size - 3);
+  const comparable=career.roadV1?.comparableV1===1;
+  const pool=comparable?comparableCatalog(identity).filter(p=>p.reference<=COMPARABLE_TITLE_GATES[event.chapter]!&&p.reference>=Math.max(0,(COMPARABLE_TITLE_GATES[event.chapter-1]??0)-200)).map(p=>({id:p.id,name:p.name,style:p.style,role:'world' as const,axes:axesOf(Math.round(Math.max(10,(p.physicalTarget-600)/25)),p.style)})):roadPools(identity)[event.chapter]!;
+  const others = pick([...regulars.filter(r => r !== known[0]), ...pool], 'field').slice(0, size - 3);
   const rest = pick([...known, ...others], 'seat');
   const champion: RoadSeat = { id: 'champion', name: f.champion.name, style: styleOf(f.champion.axes), axes: roadChampionAxes(event.kind, event.chapter), role: 'champion' };
   const player: RoadSeat = { id: 'player', name: 'You', style: 'control', axes: { power: 0, agility: 0, control: 0 }, role: 'player' };
@@ -151,11 +154,11 @@ export function roadNext(career: RoadCareer): { mark: RoadMark; champion: boolea
 export const roadFinalDue = (career: RoadCareer): boolean => roadNext(career)?.champion === true;
 
 /** Why an event cannot be entered now, if it cannot. */
-export function roadEntryBlock(career: RoadCareer, kind: RoadKind, rating: number): 'no-road' | 'crown' | 'open-event' | 'rating' | undefined {
+export function roadEntryBlock(career: RoadCareer, kind: RoadKind, rating: number, gates:readonly number[]=ROAD_TITLE_AT): 'no-road' | 'crown' | 'open-event' | 'rating' | undefined {
   if (!career.roadV1) return 'no-road';
   if (career.cleared >= FRONTIERS.length) return 'crown';
   if (career.roadV1.active) return 'open-event';
-  if (kind === 'title' && rating < ROAD_TITLE_AT[career.cleared]!) return 'rating';
+  if (kind === 'title' && rating < gates[career.cleared]!) return 'rating';
   return undefined;
 }
 export function roadEnter(road: RoadV1, kind: RoadKind, chapter: number): RoadV1 {
@@ -201,9 +204,10 @@ function validRun(raw: unknown, road: RoadV1, matchSeq: number, extra: readonly 
 }
 /** The shape of the stored road. Whether its wins really happened is checked against the rating ledger. */
 export function validRoad(raw: unknown, career: Readonly<{ cleared: number; matchSeq: number }>): raw is RoadV1 {
-  if (!raw || typeof raw !== 'object' || !keys(raw, ['v', 'entered', 'opens', ...['field', 'active', 'last', 'held'].filter(k => Object.hasOwn(raw, k))])) return false;
+  if (!raw || typeof raw !== 'object' || !keys(raw, ['v', 'entered', 'opens', ...['field', 'active', 'last', 'held','comparableV1'].filter(k => Object.hasOwn(raw, k))])) return false;
   const road = raw as RoadV1;
   if (road.v !== 1 || !count(road.entered) || !count(road.opens) || road.opens > road.entered) return false;
+  if(Object.hasOwn(road,'comparableV1')&&road.comparableV1!==1)return false;
   if (Object.hasOwn(road, 'field') && !isRoadField(road.field)) return false;
   if (Object.hasOwn(road, 'held') && !(road.held && typeof road.held === 'object' && Object.keys(road.held).length > 0 &&
       Object.entries(road.held).every(([kind, h]) => (kind === 'open' || kind === 'title') && h && keys(h, ['chapter', 'draw']) && count(h.chapter) && h.chapter < FRONTIERS.length && count(h.draw) && h.draw >= 1 && h.draw <= road.entered))) return false;

@@ -21,11 +21,14 @@ describe('candidate rating laws', () => {
     }
   });
 
-  it('keeps every stake a whole number inside its limits, and a win always worth more than nothing', () => {
+  it('keeps every stake inside its profile limits, including newcomer and far weaker protection', () => {
     for (const law of RATING_LAWS) for (const rating of RATINGS) for (const foe of FOES) for (const field of FIELDS) {
       const { win, loss } = ratingStakes(law, rating, foe, field);
-      expect(Number.isSafeInteger(win) && win >= 2 && win <= 10, `${law} ${rating} ${foe}`).toBe(true);
-      expect(Number.isSafeInteger(loss) && loss >= 0 && loss <= 4, `${law} ${rating} ${foe}`).toBe(true);
+      // Keep every existing profile's original bounds. The independently approved long TEST has a different numerical scale.
+      const long=law==='world-long-ladder',comparable=law==='world-comparable-elo';
+      expect(Number.isSafeInteger(win) && win >= (long||comparable?0:2) && win <= (long?40:10), `${law} ${rating} ${foe}`).toBe(true);
+      expect(Number.isSafeInteger(loss) && loss >= 0 && loss <= (long?20:comparable?10:4), `${law} ${rating} ${foe}`).toBe(true);
+      if((long||comparable)&&rating<200)expect(loss).toBe(0);
     }
   });
 
@@ -43,7 +46,7 @@ describe('candidate rating laws', () => {
     for (const law of RATING_LAWS) for (const rating of RATINGS) for (const foe of FOES) {
       const lost = ratingStep(law, rating, 'lost', foe, 'ladder'), left = ratingStep(law, rating, 'forfeit', foe, 'ladder');
       expect(left.rating).toBeLessThanOrEqual(lost.rating);
-      expect(left.rating).toBe(Math.max(0, rating - Math.max(2, ratingStakes(law, rating, foe, 'ladder').loss)));
+      expect(left.rating).toBe(law==='world-comparable-elo'&&Math.abs(foe-rating)>100?rating:Math.max(0, rating - Math.max(2, ratingStakes(law, rating, foe, 'ladder').loss)));
       expect(left.change).toBe(left.rating - rating);
     }
   });
@@ -56,7 +59,7 @@ describe('Unified Alpha ledger', () => {
       closed: { cup: [], league: [] }, crownLost: {}, arenas: [], formats: [], checkpoint: false };
   };
   const play = (law: RatingLawId) => [true, false, true, true, false].reduce((ledger, won, i) =>
-    recordRatedMatch(ledger, { seq: i + 1, matchId: 'm' + (i + 1), kind: 'club', rival: 'A & B', won, foe: 15 + i * 3, road: null }), freshAlphaRating('77', law, 'card'));
+    recordRatedMatch(ledger, { seq: i + 1, matchId: 'm' + (i + 1), kind: 'club', rival: 'A & B', won, foe: 15 + i * 3, road: null,...(law==='world-comparable-elo'?{opponentId:'test-pair'}:{}) }), freshAlphaRating('77', law, 'card'));
 
   it('reads back every law exactly and refuses a changed pair strength, law, change or profile', () => {
     for (const law of RATING_LAWS) {
@@ -64,7 +67,7 @@ describe('Unified Alpha ledger', () => {
       expect(validRating(ledger, at), law).toBe(true);
       expect(validRating(JSON.parse(JSON.stringify(ledger)), at)).toBe(true);
       const entry = ledger.log.at(-1)!, last = (edit: object) => ({ ...ledger, log: [...ledger.log.slice(0, -1), { ...entry, ...edit }] });
-      for (const bad of [last({ change: 99 }), last({ foe: 2 }), last({ foe: 20.5 }), last({ road: undefined }), last({ road: { kind: 'cup', edition: 1, round: 0 } }), last({ road: { kind: 'open', edition: 0, round: 0 } }), { ...ledger, field: 'easy' }, { ...ledger, rating: ledger.rating + 1 }, { ...ledger, law: 'easy' }, { ...ledger, v: 2 }, { ...ledger, v: 3 },
+      for (const bad of [last({ change: 99 }), last({ foe: law==='world-comparable-elo'?-2:2 }), last({ foe: 20.5 }), last({ road: undefined }), last({ road: { kind: 'cup', edition: 1, round: 0 } }), last({ road: { kind: 'open', edition: 0, round: 0 } }), { ...ledger, field: 'easy' }, { ...ledger, rating: ledger.rating + 1 }, { ...ledger, law: 'easy' }, { ...ledger, v: 2 }, { ...ledger, v: 3 },
         { ...ledger, profile: 'unified-rating-test' }, { ...ledger, extra: 1 }]) expect(validRating(bad, at)).toBe(false);
       const { law: _law, ...lawless } = ledger;
       expect(validRating(lawless, at)).toBe(false);

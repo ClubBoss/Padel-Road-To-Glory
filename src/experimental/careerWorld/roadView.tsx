@@ -1,3 +1,4 @@
+import { titleGates, type RatingLawId } from '../liveSettlement/ratingLaws';
 /** What the screens show of the road to the Crown TEST. Nothing here renders in any other career. English only for now. */
 import { createContext, useContext, useRef } from 'react';
 import { RaiseRating } from './RaiseRating';
@@ -6,7 +7,7 @@ import { Play } from 'lucide-react';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { MatchPlan } from '../../core/match/rallyTrace';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
-import { ROAD_SIZES, ROAD_TITLE_AT, roadChampionPath, roadDraw, roadNext, roadOpponent, roadRounds, type RoadCareer, type RoadKind, type RoadMark, type RoadSeat } from '../longTerm/preCrownRoad';
+import { ROAD_SIZES, roadChampionPath, roadDraw, roadNext, roadOpponent, roadRounds, type RoadCareer, type RoadKind, type RoadMark, type RoadSeat } from '../longTerm/preCrownRoad';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import './roadView.css';
 import { AlphaClubTrail, AlphaRatingGate, AlphaRoundStatus, titlePrize } from './AlphaJourneyProgress';
@@ -14,6 +15,9 @@ import { AlphaClubTrail, AlphaRatingGate, AlphaRoundStatus, titlePrize } from '.
 export type RoadView = Readonly<{
   career: RoadCareer & Readonly<Pick<DeltaState, 'matchSeq' | 'world'>>;
   rating: number;
+  law?:RatingLawId;
+  /** Exact authenticated peak only for comparable-rating TEST. */
+  qualificationRating?:number;
   disabled: boolean;
   enter(kind: RoadKind): void;
   /** Prepares the next set of the open event with this game plan (Standard if none); the court is opened from the match screen. */
@@ -67,10 +71,11 @@ function lastLine(view: RoadView) {
 }
 
 /** Home: the place of the ordinary ticket while the road to the Crown is open. One obvious next step. */
-export function RoadTicket({ plan, onMatch }: { /** The plan chosen on Match. */ plan?: MatchPlan; /** Alpha: the way to a club match. */ onMatch?(): void }) {
+export function RoadTicket({ plan, onMatch, fullRoad }: { fullRoad?:boolean; /** The plan chosen on Match. */ plan?: MatchPlan; /** Alpha: the way to a club match. */ onMatch?(): void }) {
   const view = useRoad(), choice = useRef<HTMLDialogElement>(null);
   if (!onRoad(view)) return null;
-  const { career, rating, disabled } = view, chapter = career.cleared, run = career.roadV1!.active, need = ROAD_TITLE_AT[chapter]!;
+  const { career, rating, disabled } = view, chapter = career.cleared, run = career.roadV1!.active, need = titleGates(view.law)[chapter]!;
+  const admission=view.qualificationRating??rating;
   const next = run && roadNext(career), rival = run && roadOpponent(career, run, run.wins.length);
   const seats = run && roadDraw(career, run), alpha=Boolean(career.roadV1?.field);
   return <section className="x2-ticket rd-ticket" data-alpha={alpha || undefined} data-testid="road-ticket" aria-label={alpha?"Club Championships":"Road to the Crown"}>
@@ -79,7 +84,7 @@ export function RoadTicket({ plan, onMatch }: { /** The plan chosen on Match. */
     {run && next && rival ? <>
       <div className="rd-rival"><X3PairArt name={rival.name} variant="chip" eager className="is-rival" /><strong>{rival.name}<small>{kindOf(rival)}</small></strong></div>
       <button type="button" className="x2-cta is-block" data-testid="road-play" disabled={disabled} onClick={() => view.play(plan)}><Play size={18} aria-hidden="true" /> Play the {roundName(run.chapter, next.mark.round).toLowerCase()}</button>
-      {alpha&&<><AlphaRoundStatus run={run}/><AlphaClubTrail career={career}/></>}
+      {alpha&&<><AlphaRoundStatus run={run}/><AlphaClubTrail career={career} fullRoad={fullRoad}/></>}
       {alpha ? <details className="rd-draw"><summary>Road through the bracket</summary><RoadPath view={view} run={run}/>{run.kind==='title'&&<ChampionPath view={view} run={run}/>}</details> : <><RoadPath view={view} run={run} />
       {run.kind === 'title' && <ChampionPath view={view} run={run} />}</>}
       <details className="rd-draw"><summary>The draw · {ROAD_SIZES[run.chapter]} pairs</summary>
@@ -88,13 +93,13 @@ export function RoadTicket({ plan, onMatch }: { /** The plan chosen on Match. */
       </details>
     </> : <>
       {!alpha&&lastLine(view)}
-      {alpha ? <div data-testid="road-rank"><AlphaRatingGate chapter={chapter} rating={rating}/></div> : <p className="rd-rank" data-testid="road-rank">{rating >= need ? `Your rating ${rating} opens the Championship.` : `Championship opens at rating ${need}. Yours is ${rating}.`}</p>}
-      {rating >= need && <button type="button" className="x2-cta is-block" data-testid="road-enter-title" disabled={disabled} onClick={() => view.enter('title')}>Enter the Championship</button>}
-      {!alpha && <button type="button" className={rating >= need ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="road-enter-open" disabled={disabled} onClick={() => view.enter('open')}>Enter a Knockout · {ROAD_SIZES[chapter]} pairs</button>}
-      {alpha&&<>{rating < need && <p className="rd-how" data-testid="road-how">Not enough rating yet. The Championship gives {titlePrize(chapter)}.</p>}
-        <button type="button" className={rating >= need ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="road-raise" aria-haspopup="dialog" disabled={disabled} onClick={() => openSheet(choice.current)}>{rating >= need ? 'Play for more rating' : 'Raise your rating'}</button>
-        <RaiseRating ref={choice} id="road-raise-sheet" open={rating >= need} size={ROAD_SIZES[chapter]!} rounds={roadRounds(chapter)} disabled={disabled} onMatch={onMatch} onTournament={() => view.enter('open')} tournamentTestId="road-enter-open" />
-        <AlphaClubTrail career={career}/>{lastLine(view)}</>}
+      {alpha ? <div data-testid="road-rank"><AlphaRatingGate chapter={chapter} rating={rating} law={view.law} qualificationRating={view.qualificationRating}/></div> : <p className="rd-rank" data-testid="road-rank">{admission >= need ? `Your rating ${rating} opens the Championship.` : `Championship opens at rating ${need}. Yours is ${rating}.`}</p>}
+      {admission >= need && <button type="button" className="x2-cta is-block" data-testid="road-enter-title" disabled={disabled} onClick={() => view.enter('title')}>Enter the Championship</button>}
+      {!alpha && <button type="button" className={admission >= need ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="road-enter-open" disabled={disabled} onClick={() => view.enter('open')}>Enter a Knockout · {ROAD_SIZES[chapter]} pairs</button>}
+      {alpha&&<>{admission < need && <p className="rd-how" data-testid="road-how">Not enough rating yet. The Championship gives {titlePrize(chapter)}.</p>}
+        <button type="button" className={admission >= need ? 'x2-btn is-quiet' : 'x2-cta is-block'} data-testid="road-raise" aria-haspopup="dialog" disabled={disabled} onClick={() => openSheet(choice.current)}>{admission >= need ? 'Play for more rating' : 'Raise your rating'}</button>
+        <RaiseRating ref={choice} id="road-raise-sheet" open={admission >= need} size={ROAD_SIZES[chapter]!} rounds={roadRounds(chapter)} disabled={disabled} onMatch={onMatch} onTournament={() => view.enter('open')} tournamentTestId="road-enter-open" />
+        <AlphaClubTrail career={career} fullRoad={fullRoad}/>{lastLine(view)}</>}
     </>}
   </section>;
 }

@@ -1,3 +1,4 @@
+import {smoothQualified,SMOOTH_EARLY_COUNT} from './comparableEconomy';
 import { originalPassiveIncome } from './profileMarker';
 /** Versioned local economy challenger only. Reward terms match the offline TEST.
  * No runtime route is enabled by this module. */
@@ -63,33 +64,34 @@ function distinct(p:PilotProgress){
 }
 export type PilotPP={elitePP:number;latePP:number};
 const totalPP=(p:PilotPP)=>p.elitePP+p.latePP;
-function entitlements(p:PilotProgress):PilotPP {
+export function pilotPpEntitlements(p:PilotProgress,explicitOnly=false):PilotPP {
   if(p.cleared!==FRONTIERS.length)return {elitePP:0,latePP:0};
   const elite=p.originalEliteCases===ELITE_CASE_CAP?ELITE_PILOT_MILESTONES.filter(m=>
     p.elite.styles+p.elite.mastery>=m.total&&Math.min(p.elite.styles,p.elite.mastery)>=m.both).length:0;
-  const late=LATE_PILOT_MILESTONES.filter(m=>p.qualifiedXp>=LONG_ATHLETE_THRESHOLDS[m.level-1]!&&
+  const late=explicitOnly?0:LATE_PILOT_MILESTONES.filter(m=>p.qualifiedXp>=LONG_ATHLETE_THRESHOLDS[m.level-1]!&&
     p.eligible>=m.eligible&&distinct(p)>=m.distinct).length;
   return {elitePP:PILOT_PP_PER_MILESTONE*elite,latePP:PILOT_PP_PER_MILESTONE*late};
 }
 function currentProgress(s:DeltaState):PilotProgress{
   const eligibility=s.archive!.eligibility!,wins=s.archive!.economyPilotHistory!.wins;
-  let qualifiedXp=0;
-  for(let i=0;i<eligibility.length;i++) if(eligibility[i]==='1') qualifiedXp+=wins[i]==='1'?12:10;
+  const smooth=s.archive!.comparableEconomyV1?smoothQualified(s.archive!.comparableEconomyV1.receipts,wins,s.archive!.comparableEconomyV1.v):undefined;
+  let qualifiedXp=smooth?.xp??0;
+  if(!smooth)for(let i=0;i<eligibility.length;i++) if(eligibility[i]==='1') qualifiedXp+=wins[i]==='1'?12:10;
   return {cleared:s.cleared,medals:s.arenaMedals?.length??0,mastery:s.arenaMastery?.length??0,
     regular:s.tour?.completed??{styles:0,mastery:0},elite:s.tour?.eliteCompleted??{styles:0,mastery:0},
-    eligible:s.archive!.eligibleSets!,qualifiedXp,
+    eligible:smooth?.count??s.archive!.eligibleSets!,qualifiedXp,
     originalEliteCases:s.archive!.cases.filter(c=>c.kind==='earned'&&/^milestone:elite:/.test(c.milestone)).length};
 }
 /** Display and settlement use exactly the same validated, cumulative terms. */
 export function pilotEarnedPP(s:DeltaState):number{
   if(s.archive?.economyPilotV1!==1||!s.archive.economyPilotHistory)return 0;
-  return totalPP(entitlements(currentProgress(s)));
+  return totalPP(pilotPpEntitlements(currentProgress(s),(s.archive.comparableEconomyV1?.v??0)>=2));
 }
 export function pilotEliteEntitledPP(s:DeltaState):number{
-  return s.archive?.economyPilotV1===1&&s.archive.economyPilotHistory?entitlements(currentProgress(s)).elitePP:0;
+  return s.archive?.economyPilotV1===1&&s.archive.economyPilotHistory?pilotPpEntitlements(currentProgress(s),(s.archive.comparableEconomyV1?.v??0)>=2).elitePP:0;
 }
 export function pilotLateEntitledPP(s:DeltaState):number{
-  return s.archive?.economyPilotV1===1&&s.archive.economyPilotHistory?entitlements(currentProgress(s)).latePP:0;
+  return s.archive?.economyPilotV1===1&&s.archive.economyPilotHistory?pilotPpEntitlements(currentProgress(s),(s.archive.comparableEconomyV1?.v??0)>=2).latePP:0;
 }
 export function pilotOriginalEliteCases(s:DeltaState):number{
   return s.archive?.cases.filter(c=>c.kind==='earned'&&/^milestone:elite:/.test(c.milestone)).length??0;
@@ -108,6 +110,8 @@ const exactKeys=(x:object,keys:readonly string[])=>Object.keys(x).every(k=>keys.
  * their precise set; no mutable granted-total or PP authority in the save.
  * Baseline historical archive draw/reward replay remains independent.
  */
+export const independentComparableLocalMilestone=(s:DeltaState,seq:number,id:string):boolean=>
+  s.roadV1?.comparableV1===1&&s.archive?.economyPilotHistory?.wins[seq-1]==='1'&&(id==='milestone:first-win'||/^win:[0-3]:[12]$/.test(id));
 export function readEconomyPilotCredits(s:DeltaState):Map<number,PilotPP>|undefined {
   const p=s.archive,history=p?.economyPilotHistory;
   if(p?.economyPilotV1!==1||!history||!exactKeys(history,['wins','sport'])||
@@ -134,7 +138,12 @@ export function readEconomyPilotCredits(s:DeltaState):Map<number,PilotPP>|undefi
   const earned=new Map<number,string>();
   for(const c of p.cases){
     if(c.kind!=='earned')continue;
-    if(earned.has(c.seq)||!safeSeq(c.seq)||c.seq>s.matchSeq||wins[c.seq-1]!=='1'||eligible[c.seq-1]!=='1')return;
+    // New comparable career independently pays the two existing local achievement
+    // cases for real wins, even when archive PP eligibility remains zero. The
+    // exact native milestone list/order is separately checked in validArchive.
+    // Do not add eligible credit, qualified XP, or exempt title/tour/cup cases.
+    const localMilestone=independentComparableLocalMilestone(s,c.seq,c.milestone);
+    if(earned.has(c.seq)||!safeSeq(c.seq)||c.seq>s.matchSeq||wins[c.seq-1]!=='1'||eligible[c.seq-1]!=='1'&&!localMilestone)return;
     earned.set(c.seq,c.milestone);
   }
   const medals=new Set<DeltaArenaEvent>(),mastery=new Set<DeltaArenaEvent>();
@@ -142,7 +151,9 @@ export function readEconomyPilotCredits(s:DeltaState):Map<number,PilotPP>|undefi
   const credits=new Map<number,PilotPP>(),latest=new Map<string,readonly [number,number,number]>();
   let pp={elitePP:0,latePP:0},allMedalsSeq=0,lastTourSeq=0;
   for(let seq=1;seq<=s.matchSeq;seq++){
-    if(eligible[seq-1]==='1'){a.eligible++;a.qualifiedXp+=wins[seq-1]==='1'?12:10;}
+    if(p.comparableEconomyV1?p.comparableEconomyV1.receipts[seq-1]?.mark!=='none':eligible[seq-1]==='1'){
+      if((p.comparableEconomyV1?.v??0)<2)a.qualifiedXp+=p.comparableEconomyV1&&a.eligible>=SMOOTH_EARLY_COUNT?(wins[seq-1]==='1'?6:5):(wins[seq-1]==='1'?12:10);a.eligible++;
+    }
     const id=earned.get(seq),e=events.get(seq);
     if(id===`milestone:title:${a.cleared+1}`)a.cleared++;
     if(id?.startsWith('milestone:cup:')){
@@ -168,13 +179,13 @@ export function readEconomyPilotCredits(s:DeltaState):Map<number,PilotPP>|undefi
       }else if(id?.startsWith('milestone:elite:'))return;
       latest.set(`${t.tier}:${t.format}`,[first,second,seq]);lastTourSeq=seq;
     }else if(id?.startsWith('milestone:elite:'))return;
-    const total=entitlements(a);
-    if(total.elitePP<pp.elitePP||total.latePP<pp.latePP||(totalPP(total)>totalPP(pp)&&eligible[seq-1]!=='1'))return;
+    const total=pilotPpEntitlements(a,(p.comparableEconomyV1?.v??0)>=2);
+    if(total.elitePP<pp.elitePP||total.latePP<pp.latePP||(totalPP(total)>totalPP(pp)&&(p.comparableEconomyV1?p.comparableEconomyV1.receipts[seq-1]?.mark==='none':eligible[seq-1]!=='1')))return;
     if(totalPP(total)>totalPP(pp)){credits.set(seq,{elitePP:total.elitePP-pp.elitePP,latePP:total.latePP-pp.latePP});pp=total;}
   }
   if(a.cleared!==s.cleared||medals.size!==(s.arenaMedals?.length??0)||
     mastery.size!==(s.arenaMastery?.length??0)||s.arenaMedals?.some(x=>!medals.has(x))||
-    s.arenaMastery?.some(x=>!mastery.has(x))||a.eligible!==p.eligibleSets||
+    s.arenaMastery?.some(x=>!mastery.has(x))||a.eligible!==(p.comparableEconomyV1?smoothQualified(p.comparableEconomyV1.receipts,wins,p.comparableEconomyV1.v).count:p.eligibleSets)||
     !DELTA_TOUR_FORMATS.every(f=>a.regular[f]===n(s.tour?.completed[f])&&a.elite[f]===n(s.tour?.eliteCompleted?.[f])))return;
   for(const tier of ['regular','elite'] as const)for(const f of DELTA_TOUR_FORMATS){
     const j=s.tour?.latest?.[tier]?.[f];

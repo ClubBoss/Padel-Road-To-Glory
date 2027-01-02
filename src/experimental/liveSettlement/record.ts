@@ -1,3 +1,4 @@
+import {validComparableCourt} from '../longTerm/comparableRating';
 import { hasChargeLawMark } from '../livePractice/chargeLaw';
 import { admittedRoadFoe } from '../longTerm/preCrownRoad';
 import { hasStepLawMark } from '../livePractice/stepLaw';
@@ -8,6 +9,7 @@ import { hasPlaceLawMark } from '../livePractice/placeLaw';
 import { hasWholeCourtMark, isWholeCourt } from '../livePractice/wholeCourt';
 import { hasShotSkillMark } from '../livePractice/shotSkill';
 import { hasKitLawMark, validKitLaw } from '../livePractice/kitLaw';
+import {validWorldLadderSportMark} from '../livePractice/worldLadderSportV1';
 import { hasDepthLawMark, validDepthLaw } from '../livePractice/depthLaw';
 import { isCourtLaw, firstServer, hasCourtLawMark, hasPartnerMannerMark, matchFormat } from '../livePractice/courtLaw';
 import {hasPartnerGrowthMark} from '../longTerm/partnerVeteranGrowth';
@@ -119,7 +121,10 @@ export const D23_MANUAL_CATALOGUE_CAREER_KERNEL = 'live-kernel-d23-vision-manual
 export const D23_SPORTING_CHOICE_CAREER_KERNEL = 'live-kernel-d23-vision-sporting-choice-1' as const;
 export const SKILL_WEB_CAREER_KERNEL='live-kernel-skill-web-context-v1' as const;
 export const ATHLETE_INTEGRATION_KERNEL='live-kernel-athlete-integration-v1' as const;
-const serviceKernel=(s:SportingSetup)=>s.athleteIntegrationV1===1?ATHLETE_INTEGRATION_KERNEL:s.skillWebV1?SKILL_WEB_CAREER_KERNEL:s.manualServiceCareerV1===6?D23_SPORTING_CHOICE_CAREER_KERNEL:s.manualServiceCareerV1===5?D23_MANUAL_CATALOGUE_CAREER_KERNEL:s.manualServiceCareerV1===4?D23_MANUAL_GLASS_CAREER_KERNEL:s.manualServiceCareerV1===3?D23_SERVICE_RULES_CAREER_KERNEL:s.manualServiceCareerV1===2?D23_SERVICE_FENCE_CAREER_KERNEL:D23_MANUAL_SERVICE_CAREER_KERNEL;
+export const WORLD_LADDER_ORDINARY_KERNEL='live-kernel-world-ladder-ordinary-v1' as const;
+export const WORLD_LADDER_SPORT_KERNEL='live-kernel-world-ladder-sport-v1' as const;
+export const COMPARABLE_RATING_KERNEL='live-kernel-world-comparable-rating-v1' as const;
+const serviceKernel=(s:SportingSetup)=>s.comparableRatingV1===1?COMPARABLE_RATING_KERNEL:s.worldLadderSportV1===1?WORLD_LADDER_SPORT_KERNEL:s.worldLadderV1===1?WORLD_LADDER_ORDINARY_KERNEL:s.athleteIntegrationV1===1?ATHLETE_INTEGRATION_KERNEL:s.skillWebV1?SKILL_WEB_CAREER_KERNEL:s.manualServiceCareerV1===6?D23_SPORTING_CHOICE_CAREER_KERNEL:s.manualServiceCareerV1===5?D23_MANUAL_CATALOGUE_CAREER_KERNEL:s.manualServiceCareerV1===4?D23_MANUAL_GLASS_CAREER_KERNEL:s.manualServiceCareerV1===3?D23_SERVICE_RULES_CAREER_KERNEL:s.manualServiceCareerV1===2?D23_SERVICE_FENCE_CAREER_KERNEL:D23_MANUAL_SERVICE_CAREER_KERNEL;
 export const D23_VISION_PRIME_ENDURANCE_KERNEL = 'live-kernel-d23-vision-prime-endurance-1' as const;
 export const D23_VISION_PRIME_PHYSICAL_KERNEL = 'live-kernel-d23-vision-prime-physical-1' as const;
 export const D23_VISION_PRIME_KERNEL = 'live-kernel-d23-vision-prime-xp-1' as const;
@@ -150,6 +155,9 @@ export function isStaminaCareerRecord(record: Pick<LiveMatchRecord, 'setup' | 'k
 
 const KERNELS = new Map<string, Replayer>([
   [ATHLETE_INTEGRATION_KERNEL,r=>replayPoint({...r,racketVersion:RACKET_SPORTING_CHOICE_CAREER_V1})],
+  [WORLD_LADDER_ORDINARY_KERNEL,r=>replayPoint({...r,racketVersion:RACKET_SPORTING_CHOICE_CAREER_V1})],
+  [COMPARABLE_RATING_KERNEL,r=>replayPoint({...r,racketVersion:RACKET_SPORTING_CHOICE_CAREER_V1})],
+  [WORLD_LADDER_SPORT_KERNEL,r=>replayPoint({...r,racketVersion:RACKET_SPORTING_CHOICE_CAREER_V1})],
   [SKILL_WEB_CAREER_KERNEL,r=>replayPoint({...r,racketVersion:RACKET_SPORTING_CHOICE_CAREER_V1})],
   [D23_SPORTING_CHOICE_CAREER_KERNEL,r=>replayPoint({...r,racketVersion:RACKET_SPORTING_CHOICE_CAREER_V1})],
   [D23_MANUAL_CATALOGUE_CAREER_KERNEL,r=>replayPoint({...r,racketVersion:RACKET_MANUAL_CATALOGUE_CAREER_V1})],
@@ -437,15 +445,15 @@ export function checkRecordShape(raw: unknown): VerifyResult | LiveMatchRecord {
   if (hasDepthLawMark(r) || hasDepthLawMark(r.setup) && (!validDepthLaw(r.setup.depthLawV1) || !hasKitLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasPartnerMannerMark(r) || hasPartnerMannerMark(r.setup) && (r.setup.partnerMannerV1 !== 1 || !hasCourtLawMark(r.setup))) return reject('unsupported_version',undefined,true);
   if (hasCourtLawMark(r) || hasCourtLawMark(r.setup) && (!isCourtLaw(r.setup.courtLawV1) || r.setup.courtLawV1 === 2 && !r.setup.champion || r.scale !== CONVERGENCE_SCALE || leg !== undefined)) return reject('unsupported_version',undefined,true);
-  if (Object.hasOwn(r,'roadFoeV1')||Object.hasOwn(r,'athleteIntegrationV1')||Object.hasOwn(r,'skillWebV1')||Object.hasOwn(r,'thirdPairV1')||Object.hasOwn(r,'rarityOverlapV1')||Object.hasOwn(r,'racketRolesV1')||Object.hasOwn(r,'manualServiceCareerV1')||hasPartnerGrowthMark(r)||hasWorldCourtMark(r)||hasRankedCupMark(r)||hasRankedEventMark(r)||Object.hasOwn(r,'primeRecoveryV1')||Object.hasOwn(r,'primeSportV1')||Object.hasOwn(r,'primeFormV1')||Object.hasOwn(r,'premiumMasteryJourneyV1')||Object.hasOwn(r,'equipmentJourneyV1')||hasPremiumJourneyMark(r)||hasClubRevisitMark(r) || Object.hasOwn(r,'economyPilotV1') || (Object.hasOwn(r,'unifiedAlphaV1') || Object.hasOwn(r,'unifiedKitV1')) || hasTechniqueLoadoutV1(r) || hasFlatDrivePilotMark(r) || hasA633CareerMark(r) || hasStaminaCareerMark(r) || !validStaminaCareerSetup(r.setup,r.scale)) return reject('unsupported_version',undefined,true);
+  if (Object.hasOwn(r,'comparableEconomyV1')||Object.hasOwn(r,'comparableRatingV1')||Object.hasOwn(r,'comparableRankedV1')||!validComparableCourt(r.setup,true)||Object.hasOwn(r,'worldLadderSportV1')||!validWorldLadderSportMark(r.setup,true)||Object.hasOwn(r,'worldLadderV1')||Object.hasOwn(r,'roadFoeV1')||Object.hasOwn(r,'athleteIntegrationV1')||Object.hasOwn(r,'skillWebV1')||Object.hasOwn(r,'thirdPairV1')||Object.hasOwn(r,'rarityOverlapV1')||Object.hasOwn(r,'racketRolesV1')||Object.hasOwn(r,'manualServiceCareerV1')||hasPartnerGrowthMark(r)||hasWorldCourtMark(r)||hasRankedCupMark(r)||hasRankedEventMark(r)||Object.hasOwn(r,'primeRecoveryV1')||Object.hasOwn(r,'primeSportV1')||Object.hasOwn(r,'primeFormV1')||Object.hasOwn(r,'premiumMasteryJourneyV1')||Object.hasOwn(r,'equipmentJourneyV1')||hasPremiumJourneyMark(r)||hasClubRevisitMark(r) || Object.hasOwn(r,'economyPilotV1') || (Object.hasOwn(r,'unifiedAlphaV1') || Object.hasOwn(r,'unifiedKitV1')) || hasTechniqueLoadoutV1(r) || hasFlatDrivePilotMark(r) || hasA633CareerMark(r) || hasStaminaCareerMark(r) || !validStaminaCareerSetup(r.setup,r.scale)) return reject('unsupported_version',undefined,true);
   const techniquesPilot = hasTechniqueLoadoutV1(r.setup);
   const flatDrivePilot = r.setup.flatDrivePilotV1 === 1;
   const revisit=hasClubRevisitMark(r.setup);
   const sportingJourney=r.setup.premiumJourneyV1===2;
   const visionJourney=r.setup.premiumJourneyV1===3;
   const manualService=isManualServiceCareerSetup(r.setup);
-  if((r.kernelVersion===D23_MANUAL_SERVICE_CAREER_KERNEL||r.kernelVersion===D23_SERVICE_FENCE_CAREER_KERNEL||r.kernelVersion===D23_SERVICE_RULES_CAREER_KERNEL||r.kernelVersion===D23_MANUAL_GLASS_CAREER_KERNEL||r.kernelVersion===D23_MANUAL_CATALOGUE_CAREER_KERNEL||r.kernelVersion===D23_SPORTING_CHOICE_CAREER_KERNEL||r.kernelVersion===SKILL_WEB_CAREER_KERNEL||r.kernelVersion===ATHLETE_INTEGRATION_KERNEL)!==manualService||manualService&&r.setup.primeSportV1!==3)return reject('kernel_mismatch');
-  if((r.kernelVersion===ATHLETE_INTEGRATION_KERNEL)!==Object.hasOwn(r.setup,'athleteIntegrationV1')||(r.kernelVersion===SKILL_WEB_CAREER_KERNEL||r.kernelVersion===ATHLETE_INTEGRATION_KERNEL)!==Object.hasOwn(r.setup,'skillWebV1'))return reject('kernel_mismatch');
+  if((r.kernelVersion===D23_MANUAL_SERVICE_CAREER_KERNEL||r.kernelVersion===D23_SERVICE_FENCE_CAREER_KERNEL||r.kernelVersion===D23_SERVICE_RULES_CAREER_KERNEL||r.kernelVersion===D23_MANUAL_GLASS_CAREER_KERNEL||r.kernelVersion===D23_MANUAL_CATALOGUE_CAREER_KERNEL||r.kernelVersion===D23_SPORTING_CHOICE_CAREER_KERNEL||r.kernelVersion===SKILL_WEB_CAREER_KERNEL||r.kernelVersion===ATHLETE_INTEGRATION_KERNEL||r.kernelVersion===WORLD_LADDER_ORDINARY_KERNEL||r.kernelVersion===WORLD_LADDER_SPORT_KERNEL||r.kernelVersion===COMPARABLE_RATING_KERNEL)!==manualService||manualService&&r.setup.primeSportV1!==3)return reject('kernel_mismatch');
+  if((r.kernelVersion===COMPARABLE_RATING_KERNEL)!==(r.setup.comparableRatingV1===1)||(r.kernelVersion===WORLD_LADDER_SPORT_KERNEL)!==(r.setup.worldLadderSportV1===1)||(r.kernelVersion===WORLD_LADDER_ORDINARY_KERNEL)!==(r.setup.worldLadderV1===1&&r.setup.worldLadderSportV1!==1&&r.setup.comparableRatingV1!==1)||(r.kernelVersion===ATHLETE_INTEGRATION_KERNEL||r.kernelVersion===WORLD_LADDER_ORDINARY_KERNEL||r.kernelVersion===WORLD_LADDER_SPORT_KERNEL||r.kernelVersion===COMPARABLE_RATING_KERNEL)!==Object.hasOwn(r.setup,'athleteIntegrationV1')||(r.kernelVersion===SKILL_WEB_CAREER_KERNEL||r.kernelVersion===ATHLETE_INTEGRATION_KERNEL||r.kernelVersion===WORLD_LADDER_ORDINARY_KERNEL||r.kernelVersion===WORLD_LADDER_SPORT_KERNEL||r.kernelVersion===COMPARABLE_RATING_KERNEL)!==Object.hasOwn(r.setup,'skillWebV1'))return reject('kernel_mismatch');
   const prime=r.setup.primeSportV1===1,primePhysical=r.setup.primeSportV1===2,primeEndurance=r.setup.primeSportV1===3,ranked=!manualService&&hasRankedEventMark(r.setup),cup=!manualService&&hasRankedCupMark(r.setup),regional=r.setup.rankedCupEventV1?.format==='cup-regional-v1',national=r.setup.rankedCupEventV1?.format==='cup-national-v1',worldCup=r.setup.rankedCupEventV1?.format==='cup-world-v1';
   const masteryJourney=r.setup.premiumMasteryJourneyV1===1;
   const journey=r.setup.premiumJourneyV1===1;

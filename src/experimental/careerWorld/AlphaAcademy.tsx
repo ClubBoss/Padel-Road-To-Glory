@@ -9,7 +9,7 @@ import { PracticeHub } from './PracticeHub';
 import { openSheet } from './Sheet';
 import { useControl } from './controlMode';
 import { completedStages, nextStage, tierLimit, type LearningProgress } from './practiceLearningMap';
-import { ALPHA_ACADEMY_NOTE, earnAlphaAcademyStage, readAlphaAcademyProgress } from './alphaAcademyProgress';
+import { alphaAcademyNote, earnAlphaAcademyStage, readAlphaAcademyProgress } from './alphaAcademyProgress';
 import { readShotStars } from './shotStars';
 
 export type AcademySession = Readonly<{ progress: LearningProgress; storageProblem: boolean; pass(drill: ShotDrill, level: ScenarioLevel, previous: readonly ShotDrill[]): void }>;
@@ -23,7 +23,7 @@ export function useAcademySession(career: number, enabled: boolean): AcademySess
   useEffect(() => {
     if (!enabled) return;
     const refresh = (event: StorageEvent) => {
-      if (event.key !== ALPHA_ACADEMY_NOTE && event.key !== null) return;
+      if (event.key !== alphaAcademyNote() && event.key !== null) return;
       setSession({ career, enabled, progress: readAlphaAcademyProgress(career), storageProblem: false });
     };
     window.addEventListener('storage', refresh);

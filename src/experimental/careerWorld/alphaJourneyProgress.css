@@ -28,10 +28,29 @@
 .aj-rating-bar{height:5px;overflow:hidden;border-radius:5px;background:#ffffff25}
 .aj-rating-bar>i{display:block;width:var(--aj-progress);height:100%;border-radius:5px;background:#d5b866}
 .aj-career-primary{min-width:0;margin:0 0 8px}
-.aj-career-primary .ag-round,.aj-career-primary .rd-ticket{margin-inline:0}
+.aj-career-primary .ag-round,.aj-career-primary .ag-poster .ep-body,.aj-career-primary .rd-ticket{margin-inline:0}
 .aj-optional-goals{margin-top:8px}
 .aj-optional-goals>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font:700 14px/1.25 var(--x2-body,system-ui,sans-serif)}
 /* The nested Career host limits legacy buttons to 48%; its single road action must span the card. */
 .aj-career-primary .x2-cta.is-block{width:100%;max-width:none;min-width:0}
 .aj-world>p.aj-world-mastery{display:grid;gap:2px;color:#ffe3a3;padding-top:5px}
 .aj-world-mastery>small{color:#b6e2c9;font-size:11px;font-weight:600}
+/* New rating-road Career only: same existing cards, one clear sporting path. */
+.aj-full-route{display:grid;gap:5px;min-width:0}
+.aj-full-route>p{font:650 11px/1.25 var(--x2-body,system-ui,sans-serif);color:#c7d7d8;margin:0}
+.aj-trail-future-cups{grid-template-columns:repeat(4,minmax(0,1fr))}
+.aj-trail-future-cups .aj-trail-art{height:24px;opacity:.8}
+/* The true 4-Cup route needs four readable cells at 320px; the League is
+   a distinct, compact optional row, never a second primary action. Legacy
+   seven-cell strip retains its original geometry. */
+.aj-rating-circuit{display:grid;gap:5px;min-width:0}
+.aj-trail-cups{grid-template-columns:repeat(4,minmax(0,1fr))}
+.aj-trail-cups>li{padding:4px 2px}
+.aj-trail-cups>li>strong{font-size:11px;overflow-wrap:normal}
+.aj-optional-league{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:6px;min-width:0;padding-top:4px;border-top:1px solid #ffffff1a}
+.aj-optional-league>small{font:650 11px/1.25 var(--x2-body,system-ui,sans-serif);color:#b9cbd0}
+.aj-trail-divisions{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.aj-trail-divisions>li{padding:2px 1px;gap:1px;background:#ffffff04}
+.aj-trail-divisions .aj-trail-art{height:19px}
+.aj-trail-divisions .aj-trail-art img,.aj-trail-divisions .aj-trail-art>svg:first-child{width:18px;height:18px;max-height:19px}
+.aj-trail-divisions>li>strong{font-size:10px}

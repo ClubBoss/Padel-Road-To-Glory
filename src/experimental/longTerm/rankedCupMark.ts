@@ -1,3 +1,4 @@
+import {comparablePairs,COMPARABLE_WORLD_GATES} from './comparableRating';
 import {hasWorldCourtMark} from './worldCourtAdmission';
 import {validWorldCourtProfile,type WorldCourtProfileV1} from './worldCourtProfile';
 import {canonicalJson} from '../liveSettlement/digest';
@@ -8,16 +9,16 @@ import type {LiveMatchRecord,LiveOutcome} from '../liveSettlement/record';
 
 export type RankedCupMark=Readonly<{format:'cup-v1'|'cup-regional-v1'|'cup-national-v1'|'cup-world-v1';ordinal:number;leg:0|1;rivalId:string}>;
 export const hasRankedCupMark=(value:unknown):boolean=>Boolean(value&&typeof value==='object'&&Object.hasOwn(value,'rankedCupEventV1'));
-type CupTarget={rivalName:string;seq:number;clubRevisitV1?:unknown;worldCourtV1?:WorldCourtProfileV1};
+type CupTarget={rivalName:string;seq:number;clubRevisitV1?:unknown;worldCourtV1?:WorldCourtProfileV1;comparableRatingV1?:1;comparableEconomyV1?:unknown};
 type CupBinding={ordinal:number;leg:0|1;rivalId:string;rivalName:string;expectedSeq:number;revisitClub?:number;worldProfile?:WorldCourtProfileV1};
-function validCupMark(value:unknown,target:Pick<CupTarget,'rivalName'|'clubRevisitV1'|'worldCourtV1'>):value is RankedCupMark{
+function validCupMark(value:unknown,target:Pick<CupTarget,'rivalName'|'clubRevisitV1'|'worldCourtV1'|'comparableRatingV1'|'comparableEconomyV1'>):value is RankedCupMark{
  if(!value||typeof value!=='object'||Array.isArray(value))return false;
  const m=value as RankedCupMark, pair=authoredRivalPair(target.rivalName)?.[0];
- if(m.format==='cup-national-v1'||m.format==='cup-world-v1'){
+ if(m.format==='cup-national-v1'||m.format==='cup-world-v1'||(m.format==='cup-regional-v1'||m.format==='cup-v1')&&hasWorldCourtMark(target)){
   const p=target.worldCourtV1;
   return Object.keys(m).length===4&&['format','ordinal','leg','rivalId'].every(k=>Object.hasOwn(m,k))&&Number.isSafeInteger(m.ordinal)&&m.ordinal>0&&(m.leg===0||m.leg===1)&&
    !!p&&validWorldCourtProfile(p,p.identity)&&p.name===target.rivalName&&p.pairId===m.rivalId&&!Object.hasOwn(target,'clubRevisitV1')&&
-   (m.format==='cup-national-v1'?p.rating>=96&&p.rating<108:p.rating>=108);
+   (m.format==='cup-national-v1'?p.rating>=96&&p.rating<108:m.format==='cup-world-v1'?p.rating>=108:target.comparableRatingV1===1&&target.comparableEconomyV1===3&&p.week===20&&comparablePairs(p.identity,COMPARABLE_WORLD_GATES[m.format==='cup-v1'?'open':'regional']).some(x=>x.id===p.pairId));
  }
  if(hasWorldCourtMark(target))return false;
  if(Object.keys(m).length!==4||!['format','ordinal','leg','rivalId'].every(k=>Object.hasOwn(m,k))||
@@ -39,7 +40,7 @@ export function rankedCupMatchesBinding(mark:unknown,binding:CupBinding|undefine
  (binding.revisitClub===undefined?!Object.hasOwn(target,'clubRevisitV1'):readClubRevisitMark(target.clubRevisitV1)?.club===binding.revisitClub);
 }
 export function validRankedCupShape(setup:{rankedCupEventV1?:RankedCupMark;premiumJourneyV1?:number;primeSportV1?:number;a633CareerV1?:number;frontierIndex:number;
- champion:boolean;clubRevisitV1?:unknown;bo3Leg?:unknown;rivalName:string;worldCourtV1?:WorldCourtProfileV1;}){
+ champion:boolean;clubRevisitV1?:unknown;bo3Leg?:unknown;rivalName:string;worldCourtV1?:WorldCourtProfileV1;comparableRatingV1?:1;comparableEconomyV1?:unknown;}){
  return !hasRankedCupMark(setup)||Boolean(!Object.hasOwn(setup,'rankedEventV1')&&setup.premiumJourneyV1===3&&setup.primeSportV1===3&&setup.a633CareerV1===2&&
   setup.frontierIndex===FRONTIERS.length-1&&setup.champion===false&&setup.bo3Leg===undefined&&validCupMark(setup.rankedCupEventV1,setup));
 }

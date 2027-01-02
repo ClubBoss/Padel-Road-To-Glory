@@ -55,3 +55,13 @@ it('continues to disclose and record the actual forfeit consequence even after t
   expect(confirm).toContain(String(after.rating));
   expect(renderToStaticMarkup(<ForfeitResult done={{rating:after.rating,change:after.change,rival:'Marta & Pia'}} onClose={()=>{}}/>)).toContain(String(after.rating));
 });
+
+
+it('labels the actual signed zero/zero comparable-round as unranked without mislabelling protected newcomer losses',()=>{
+  const ledger=freshAlphaRating('fixture','world-comparable-elo','ladder');
+  const render=(stakes:RatingView['stakes'])=>renderToStaticMarkup(<RatingProvider value={{ledger,stakes,disabled:false,askForfeit:()=>{}}}><RatingStakes/></RatingProvider>);
+  expect(render({win:0,loss:0,reference:500})).toContain('Unranked · no rating');
+  expect(render({win:8,loss:0,reference:0})).toContain('Newcomer protected');
+  expect(render({win:8,loss:0,reference:0})).not.toContain('Unranked');
+  expect(render({win:8,loss:-8,reference:0})).not.toContain('Newcomer protected');
+});

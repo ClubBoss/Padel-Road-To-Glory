@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LiveSet } from './liveSet';
 import { liveSetStatus } from './goldenPoint';
-import { canTeachCourtGesture, englishSetGuide, idleCourtControlLabel } from './courtGuideCopy';
+import { activeServeHint, canTeachCourtGesture, englishSetGuide, idleCourtControlLabel } from './courtGuideCopy';
 
 describe('read-only court guide', () => {
   it('agrees with every active scoring format, including the 3-point opener and full-set default', () => {
@@ -29,4 +29,9 @@ describe('read-only court guide', () => {
     for (const phase of ['ready','loading','ended','paused']) expect(canTeachCourtGesture({...now, phase})).toBe(false);
     for (const flag of ['serving','menu','result','changeover'] as const) expect(canTeachCourtGesture({...now,[flag]:true})).toBe(false);
   });
+});
+
+it('changes the serve instruction only after an actual aimed serve request',()=>{
+  expect(activeServeHint(false)).toBe('Hold aim or Auto');
+  expect(activeServeHint(true)).toBe('Hold until hit');
 });

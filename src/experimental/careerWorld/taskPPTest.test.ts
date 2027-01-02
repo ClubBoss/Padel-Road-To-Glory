@@ -1,6 +1,7 @@
 import { expect,it } from 'vitest';
-import { taskPPReceipt,taskPPAmount,validateTaskPP,emptyTaskPP } from './taskPPTest';
+import { taskPPReceipt,taskPPAmount,validateTaskPP,emptyTaskPP,taskPPEligibleFact,taskPPHomeAmount } from './taskPPTest';
 import { freshWorldBlock,type SetFact,type WorldBlock } from './model';
+import {settleDeal,type Deals} from './life';
 import { freshReturnStreak,recordReturnDay } from './returnStreak';
 import { weekOf,type DailyBlock } from './daily';
 const day=20815, initial={...freshWorldBlock(),returnStreakV1:freshReturnStreak()};
@@ -46,4 +47,40 @@ it('pending completed drill stays in origin day/week and never credits zero game
  expect(validateTaskPP({v:1,receipts:[r],pending:ledger.pending},next.seq,'1')).toBe(false);
  const later=after(initial,day+7,1,4),laterReceipt=taskPPReceipt(ledger,initial,later,fact(later.seq),day+7,id(later.seq),true)!;
  expect(taskPPAmount(laterReceipt)).toBe(4);expect(validateTaskPP({v:1,receipts:[laterReceipt]},later.seq,'1')).toBe(true);
+});
+
+it('direct fair ledger retains all old task caps across actual task/drill receipts, not archive novelty',()=>{
+ let ledger=emptyTaskPP(2),w:WorldBlock=initial;
+ for(const [d,n,weekly,big,expected] of [[day,3,3,false,1],[day,1,4,false,1],[day,4,8,true,3],[day,1,9,false,0],[day+1,1,10,false,1],[day+1,2,12,false,1]] as const){
+   const next=after(w,d,n,weekly,big),r=taskPPReceipt(ledger,w,next,fact(next.seq),d,id(next.seq),true);
+   expect(r?taskPPAmount(r):0).toBe(expected);
+   if(r)ledger={...ledger,receipts:[...ledger.receipts,r]};w=next;
+ }
+ expect(validateTaskPP(ledger,w.seq,'0'.repeat(w.seq),true)).toBe(true);
+ expect(validateTaskPP(ledger,w.seq,'0'.repeat(w.seq))).toBe(false);
+ for(const extra of [{live:false},{champion:true},{ranked:true},{event:'glass' as const},{veteran:true},{gamesFor:0}])
+  expect(taskPPEligibleFact(fact(1,extra))).toBe(false);
+ const prize={seq:w.seq,day:day+2,drill:1,daily:'drills' as const,marks:0,caseIndex:0};
+ expect(taskPPHomeAmount(prize)).toBe(1);
+ expect(validateTaskPP({...ledger,home:[prize]},w.seq,'0'.repeat(w.seq),true)).toBe(true);
+ expect(validateTaskPP({...ledger,home:[prize,{...prize,drill:2}]},w.seq,'0'.repeat(w.seq),true)).toBe(false);
+ expect(validateTaskPP({...ledger,home:[prize],pending:[prize]},w.seq,'0'.repeat(w.seq),true)).toBe(false);
+ const h={...ledger,home:[{...prize,day}]};
+ expect(validateTaskPP(h,w.seq,'0'.repeat(w.seq),true)).toBe(false);
+});
+
+it('direct fair sporting sponsor counts only admitted sets while total-set deadline remains',()=>{
+ const start:Deals={round:0,kept:{},now:{brand:'pista',task:'live',need:2,from:0,by:3,cents:6000,marks:[]}};
+ const win=(seq:number)=>fact(seq,{won:true,gamesFor:4});
+ const ignored=settleDeal(start,1,win(1),false)!;
+ expect(ignored).toEqual(start);
+ const first=settleDeal(ignored,2,win(2),true)!;
+ expect(first.now?.marks).toEqual(['2']);
+ const expired=settleDeal(first,3,win(3),false)!;
+ expect(expired.now).toMatchObject({end:'missed',marks:['2'],by:3});
+ const kept=settleDeal(settleDeal(start,1,win(1),true),2,win(2),true)!;
+ expect(kept.now).toMatchObject({end:'kept',marks:['1','2'],by:3});
+ expect(settleDeal(kept,3,win(3),false)).toEqual(kept);
+ // Unchanged old sponsor/default API still credits the same genuine fact.
+ expect(settleDeal(start,1,win(1))?.now?.marks).toEqual(['1']);
 });

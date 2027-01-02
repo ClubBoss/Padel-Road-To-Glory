@@ -4,9 +4,15 @@ import { eligibleClubRevisitPairs } from '../road8/clubRevisit';
 import { actualRankedCycles } from './actualWorldRanking';
 import { POINTS } from './worldAscent';
 import { FRONTIERS } from '../w181/idleBattlerEngine';
+import {comparablePairs,COMPARABLE_WORLD_GATES} from './comparableRating';
+import {freshSmoothEconomy} from '../economyPilot/comparableEconomy';
+import {stageReady,readiness,CUP_ASKS} from '../livingHome/demands';
+import {freshLiving} from '../livingHome/rules';
+import {freshRoad} from './preCrownRoad';
+import type {RatingEntry} from '../liveSettlement/ratingLedger';
 import type { DeltaState } from '../w19/deltaEngine';
 import { startRankedEvent, rankedEventBinding, recordRankedLeg, type RankedPlayerLeg, type RankedEventBinding, type RankedWorldV1 } from './rankedWorld';
-import { rankedCupAccess, rankedRegionalCupAccess, rankedNationalCupAccess, rankedWorldCupAccess, selectRankedRegionalRoster, startRankedCup, rankedCupBinding, recordRankedCupLeg, cancelRankedCup, rankedCupView, selectRankedCupRoster, validRankedCup, type RankedCupV1 } from './rankedCup';
+import { rankedCupAccess, rankedRegionalCupAccess, rankedNationalCupAccess, rankedWorldCupAccess, selectRankedRegionalRoster, selectComparableRegionalRoster, selectComparableCupRoster, startRankedCup, rankedCupBinding, recordRankedCupLeg, cancelRankedCup, rankedCupView, selectRankedCupRoster, validRankedCup, type RankedCupV1 } from './rankedCup';
 const identity='1796800400000',seq=90;
 const hex=(n:number)=>n.toString(16).padStart(14,'0');
 const leg=(binding:RankedEventBinding,won:boolean):RankedPlayerLeg=>({eventOrdinal:binding.ordinal,legIndex:binding.leg,seq:binding.expectedSeq,
@@ -41,6 +47,24 @@ describe('bounded knockout cup over existing eligible rivals',()=>{
    if(!choice.ready)throw Error('fixture admission');
    expect(choice.roster.map(p=>p.name)).toEqual(['Bruno & Alba','Santi & Clara','Mia & Leo']);
    expect(choice.roster[2]).toMatchObject({club:0,role:'veteran'});
+ });
+ it('fair-v4 Open uses a seeded fixed field with no legacy veteran, and body/gear are guidance only',()=>{
+   const base=delta(false),d={...base,roadV1:freshRoad('ladder',true),livingV1:freshLiving(),archive:{...base.archive!,comparableEconomyV1:freshSmoothEconomy(3)}};
+   const stage=COMPARABLE_WORLD_GATES.open,known=comparablePairs(identity,stage)[0]!;
+   const row:RatingEntry={t:'match',seq:89,kind:'world',rival:known.name,opponentId:known.id,foe:known.reference,rating:stage,change:8,won:true,matchId:hex(89),road:null};
+   const road={defended:0,rating:stage,comparable:1 as const,fairRegionalLog:[row]};
+   expect(readiness(d,CUP_ASKS.open).ready).toBe(false);
+   for(const tier of ['open','regional','national','world',1,2,3] as const)expect(stageReady(d,tier)).toBe(true);
+   expect(stageReady({...d,archive:{...d.archive,comparableEconomyV1:freshSmoothEconomy(2)}},'open')).toBe(false);
+   expect(rankedCupAccess(base,undefined,road)).toMatchObject({ready:false,reason:'veteran-unavailable'});
+   expect(rankedCupAccess(d,undefined,{...road,rating:stage-1})).toMatchObject({ready:false,reason:'rating-required'});
+   const state=startRankedCup(undefined,identity,d,undefined,'open',undefined,undefined,road)!;
+   expect(state.active).toMatchObject({openComparableV1:1,qualifiedBy:0});
+   expect(state.active!.roster).toEqual(selectComparableCupRoster(identity,[row],seq,'open'));
+   const wins='0'.repeat(seq),earnedSets=Array.from({length:seq},(_,i)=>hex(i+1)),ev={identity,matchSeq:seq,wins,earnedSets};
+   expect(validRankedCup(state,ev,undefined,undefined,undefined,[row])).toBe(true);
+   expect(validRankedCup(state,ev,undefined)).toBe(false);
+   const legacy=open(mini());expect(validRankedCup(legacy,evidence(legacy,mini(),seq),mini(),eligibleClubRevisitPairs(delta()),undefined,[row])).toBe(true);
  });
  it('closes on an actual semifinal loss; the final is NPC-only, never another player result',()=>{
    const league=mini(),cup=open(league),b=rankedCupBinding(cup)!;
@@ -102,6 +126,33 @@ describe('same Cup schedule, qualified Regional tier only',()=>{
    const d=delta(),rivals=Object.fromEntries(FRONTIERS.slice(0,2).flatMap(c=>c.ordinaryRivals.map(p=>[p.name,{played:1,won:1}])));
    return {...d,matchSeq:92,world:{...d.world!,rivals}};
  }
+ it('fair comparable Regional draw uses fixed canonical peers, no legacy veteran checklist, and validates exact signed leg identity',()=>{
+   // Pure unit fixture only, not a signed career or claimed native play.
+   const league=mini(),openWon=completedOpen(),base=delta(),stage=COMPARABLE_WORLD_GATES.regional;
+   const d={...base,matchSeq:94,archive:{...base.archive!,comparableEconomyV1:freshSmoothEconomy(3)}};
+   const peers=[...comparablePairs(identity,stage)].sort((a,b)=>b.reference-a.reference);
+   const known=peers.at(-1)!;
+   const match=(p:typeof known,n:number,rating:number):Extract<RatingEntry,{t:'match'}>=>({t:'match',seq:n,kind:'world',rival:p.name,opponentId:p.id,foe:p.reference,won:true,matchId:hex(n),rating,change:8,road:null});
+   const log=[match(known,93,stage)];
+   expect(selectComparableRegionalRoster(identity,log,92)).toBeUndefined();
+   const road={defended:0,rating:stage,comparable:1 as const,fairRegionalLog:log};
+   expect(rankedRegionalCupAccess(d,league,openWon,1,{...road,fairRegionalLog:undefined})).toMatchObject({ready:false,reason:'veteran-roster-required'});
+   expect(rankedRegionalCupAccess(d,league,undefined,1,road)).toMatchObject({ready:false,reason:'open-champion-required'});
+   expect(rankedRegionalCupAccess(d,league,openWon,1,{...road,rating:stage-1})).toMatchObject({ready:false,reason:'rating-required'});
+   const cup=startRankedCup(openWon,identity,d,league,'regional',undefined,1,road)!;
+   expect(cup.active).toMatchObject({regionalComparableV1:1,qualifiedOpenBy:1});
+   expect(cup.active!.roster[0].id).toBe(known.id);
+   expect(new Set(cup.active!.roster.map(p=>p.id)).size).toBe(3);
+   expect(selectComparableRegionalRoster(identity,[...log,match(peers[0]!,94,stage+8)],94)).toEqual(cup.active!.roster);
+   const ev=evidence(cup,league,94);
+   expect(validRankedCup(cup,ev,league,eligibleClubRevisitPairs(d),undefined,log)).toBe(true);
+   expect(validRankedCup(cup,ev,league,eligibleClubRevisitPairs(d))).toBe(false);
+   expect(validRankedCup({...cup,active:{...cup.active!,roster:[...cup.active!.roster].reverse()}},ev,league,eligibleClubRevisitPairs(d),undefined,log)).toBe(false);
+   const failed=recordRankedCupLeg(cup,leg(rankedCupBinding(cup)!,false))!;
+   const last:RatingEntry={...match(known,95,stage-8),kind:'cup',won:false,change:-8};
+   expect(validRankedCup(failed,evidence(failed,league,95),league,eligibleClubRevisitPairs(d),undefined,[...log,last])).toBe(true);
+   expect(validRankedCup(failed,evidence(failed,league,95),league,eligibleClubRevisitPairs(d),undefined,[...log,{...last,foe:known.reference+1}])).toBe(false);
+ });
  it('rotates only on completed Regional editions in the opted-in draw and freezes the actual first opponent',()=>{
    const league=mini(),openWon=completedOpen(),d=regionalDelta(),met=eligibleClubRevisitPairs(d);
    const start=(c:RankedCupV1,seq:number)=>startRankedCup(c,identity,{...d,matchSeq:seq},league,'regional',undefined,1)!;

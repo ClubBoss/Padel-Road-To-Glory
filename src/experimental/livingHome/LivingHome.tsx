@@ -1,3 +1,4 @@
+import {contentBlocksLivingTraining} from './activity';
 import { BedDouble, Check, ChevronRight, Footprints, HeartPulse, Lock, Mountain, Shirt, Square, Swords, Target, Trophy, Zap } from 'lucide-react';
 import { useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { effortProgress } from '../v10c/development';
@@ -71,8 +72,9 @@ export function TrainingSheet({ state, inc, act, disabled, needed, suggested, co
       }
     } finally { setBusy(false); }
   };
-  const times = timesOf(inc), off = disabled || busy || !act || Boolean(state.draft), now = drillOf(living.now?.drill), ready = !off && !living.tired;
-  if (courtNoir) return <NoirTraining state={state} inc={inc} needed={needed} suggested={suggested} off={off} run={run} />;
+  const recording=contentBlocksLivingTraining({delta:state,inc});
+  const times = timesOf(inc), off = disabled || busy || !act || Boolean(state.draft), now = drillOf(living.now?.drill), ready = !off && !living.tired && !recording;
+  if (courtNoir) return <NoirTraining state={state} inc={inc} needed={needed} suggested={suggested} off={off} recording={recording} run={run} />;
   const row = (drill: HomeDrill) => {
     const locked = drill.home > inc.tier, on = now?.id === drill.id, full = drill.axes.every(a => livingLevel(state, a) >= LIVING_CAP), Icon = LIVING_ICON[drill.axes[0]!];
     const next = drill.axes.map(a => ({ a, ...standing(state, inc, a) })), soon = next.filter(n => n.level < LIVING_CAP).map(n => ({ a: n.a, to: n.level + 1, ms: n.left / perMinute(drill, n.a, times) * 60_000 })).sort((x, y) => x.ms - y.ms)[0];
@@ -105,6 +107,7 @@ export function TrainingSheet({ state, inc, act, disabled, needed, suggested, co
       <span className="lh-bar" role="img" aria-label={`Energy ${Math.floor(living.energyMs / ENERGY_MS * 100)}%`} style={share(living.energyMs / ENERGY_MS)}><i /></span>
       <small>{living.tired ? 'Then choose the next exercise. Matches are open.' : now ? 'Goes on while the game is closed. Sets work on the same attribute.' : 'Choose one exercise. It runs until the energy ends.'}</small>
     </div>
+    {recording&&<p data-testid="lh-recording-block">Finish or cancel your clip to start training.</p>}
     <ul>{HOME_DRILLS.map(row)}</ul>
     {living.last && <p className="lh-last" data-testid="lh-last"><Check size={16} aria-hidden="true" />{trainingLine(living.last)}</p>}
   </section>;
@@ -112,9 +115,9 @@ export function TrainingSheet({ state, inc, act, disabled, needed, suggested, co
 
 /** Only the explicit Living Home/Court Noir surface uses selection before a command.
  * All rates/requirements and the commands themselves use the existing authority. */
-function NoirTraining({ state, inc, needed, suggested, off, run }: {
+function NoirTraining({ state, inc, needed, suggested, off, recording, run }: {
   state: DeltaState; inc: IncState; needed?: Readonly<{ axis: LivingAxis; target: number; title: string }>; suggested?: LivingAxis;
-  off: boolean; run: (op: IncOp, sheet?: HTMLDialogElement | null, keyboard?: boolean) => Promise<void>;
+  off: boolean; recording:boolean; run: (op: IncOp, sheet?: HTMLDialogElement | null, keyboard?: boolean) => Promise<void>;
 }) {
   const life = state.livingV1!, now = drillOf(life.now?.drill), times = timesOf(inc);
   const court = useContext(TrainingCourtContext);
@@ -135,13 +138,13 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
   useEffect(() => { if (now) choose(now.id); }, [now]); // HOME_DRILLS contains stable objects
   const selected = available.find(d => d.id === selection) ?? now ?? required ?? previous ?? recommended ?? available.find(d => !isFull(d)) ?? available[0]!;
   const full = isFull(selected), stopping = now?.id === selected.id, switching = Boolean(now && !stopping);
-  const allowed = !off && (stopping || (!life.tired && life.energyMs > 0 && !full));
+  const allowed = !off && (stopping || (!recording && !life.tired && life.energyMs > 0 && !full));
   const locked = HOME_DRILLS.filter(d => d.home > inc.tier);
   const selectedNeeded = fits(selected, needed?.axis), selectedSuggested = !needed && fits(selected, suggested);
   const axes = selected.axes.map(a => ({ axis:a, ...standing(state, inc, a), rate:perMinute(selected, a, times) }));
-  const label = stopping ? 'Stop training' : life.tired ? 'Resting' : full ? 'Max level' : switching ? 'Switch training' : 'Start training';
+  const label = stopping ? 'Stop training' : recording ? 'Recording a clip' : life.tired ? 'Resting' : full ? 'Max level' : switching ? 'Switch training' : 'Start training';
   const previewMs = life.tired ? ENERGY_MS : life.energyMs;
-  const status = life.tired ? 'Resting' : now ? 'Training now' : 'Ready to train';
+  const status = life.tired ? 'Resting' : recording ? 'Recording a clip' : now ? 'Training now' : 'Ready to train';
   const Stance = life.tired ? BedDouble : now ? LIVING_ICON[now.axes[0]!] : HeartPulse;
   const stamina = selected.id === 'rope' ? (() => {
     const level = livingLevel(state,'endurance'), [one,two] = ENDURANCE_RANKS;
@@ -177,6 +180,7 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
       onClick={e=>void run(stopping ? {op:'home-stop'} : {op:'home-train', drill:selected.id}, e.currentTarget.closest<HTMLDialogElement>('dialog[data-testid="living-training"]'), e.detail===0)}>
       {stopping ? <Square size={15} fill="currentColor" aria-hidden="true" /> : life.tired ? <BedDouble size={18} aria-hidden="true" /> : <ChevronRight size={19} aria-hidden="true"/>}{label}{allowed && !stopping && <small> · Free</small>}
     </button>
+    {recording&&<p className="cn-lh-hint" data-testid="lh-recording-block">Finish or cancel your clip to start training.</p>}
     {!life.tired && life.last && (reward ? <TrainingReward state={state} note={reward} court={court} needed={needed} line={lastLine!}/>
       : <p className="lh-last cn-lh-saved-banner" data-testid="lh-last"><Check size={16} aria-hidden="true"/>{trainingLine(life.last)}</p>)}
     {state.draft && <small className="cn-lh-hint">Training waits during this match.</small>}

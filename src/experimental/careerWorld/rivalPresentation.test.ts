@@ -174,7 +174,7 @@ it('never gives a generated namesake the authored club personality or a guessed 
 });
 
 
-it('adds only the five authored Alpha voices, rotates rematches by actual pair encounters, and leaves namesakes silent', () => {
+it('preserves the five first-wave Alpha voices, rotates rematches by actual pair encounters, and leaves namesakes silent', () => {
   const fresh = initializeFunctionalWorld(createArchiveCareer(1000, 'sport-stable'));
   const name = 'Nora & Sam', facts = { encounterOrdinal: 1, won: true, games: [3, 0] as const, titleDecided: false, firstRecordedWin: false, tieBreak: false };
   expect(rivalEncounter(fresh, name, undefined, false, true).speech).toEqual([0, 'Sam, you keep the balls. I’ll keep score.']);
@@ -184,7 +184,9 @@ it('adds only the five authored Alpha voices, rotates rematches by actual pair e
   expect(alphaRoadVoice(fresh, seat)).toEqual(rivalIdentity(name, true)?.opening);
   expect(alphaRoadVoice(fresh, { ...seat, role: 'world', id: 'n12' })).toBeUndefined();
   expect(alphaRoadVoice(fresh, { ...seat, id: 'n12' })).toBeUndefined();
-  expect(alphaRoadVoice(fresh, { ...seat, name: 'Mia & Leo', id: 'club:Mia & Leo' })).toBeUndefined();
+  expect(alphaRoadVoice(fresh, { ...seat, role: 'champion', id: 'champion' })).toBeUndefined();
+  expect(alphaRoadVoice(fresh, { ...seat, name: 'Inez & Dani', id: 'club:Inez & Dani' })).toBeUndefined();
+  expect(alphaRoadVoice(fresh, { ...seat, name: 'Mia & Leo', id: 'club:Mia & Leo' })).toEqual([0, 'Leo, let’s make room for two more.']);
   const met = { ...fresh, matchSeq: 9, world: { ...fresh.world!, rivals: { [name]: { played: 1, won: 0 } } } };
   const frozen = JSON.stringify(met);
   expect(alphaRoadVoice(met, seat)).toEqual([1, 'Fresh balls. Same very reliable excuses.']);
@@ -204,4 +206,45 @@ it('adds only the five authored Alpha voices, rotates rematches by actual pair e
     expect(rivalSetReaction(champion, { ...facts, titleDecided: true })).toEqual(rivalIdentity(champion)?.title?.won);
   }
   expect(rivalSetReaction('Valeria & Tomas', { ...facts, alphaAuthored: true, games: [3, 2] })).toEqual([1, 'I had three endings ready for that one.']);
+});
+
+
+it('adds character to the eleven remaining fixed Alpha pairs without altering their old voices, history or cadence', () => {
+  const names = ['Mia & Leo', 'Lina & Hugo', 'Rafa & Bea', 'Marcos & Elena', 'Nadia & Victor', 'Bruno & Alba',
+    'Santi & Clara', 'Gala & Ivo', 'Eva & Pablo', 'Lara & Teo', 'Irene & Omar'] as const;
+  const fresh = initializeFunctionalWorld(createArchiveCareer(1000, 'sport-stable'));
+  const facts = { encounterOrdinal: 1, won: true, games: [3, 0] as const, titleDecided: false, firstRecordedWin: false, tieBreak: false };
+  for (const name of names) {
+    const old = rivalIdentity(name)!, alpha = rivalIdentity(name, true)!;
+    expect(alpha, name).not.toEqual(old);
+    expect(alpha.title).toBeUndefined();
+    for (const speech of [alpha.opening, alpha.rematch, alpha.playerWon, alpha.playerLost, alpha.close, alpha.firstWin].filter(Boolean)) {
+      expect(speech![1].length, name).toBeLessThanOrEqual(48);
+      expect(name.split(' & ')[speech![0]], name).toBeTruthy();
+    }
+    const seat = { name, id: 'club:' + name, role: 'regular' as const, style: 'control' as const, axes: { power: 1, agility: 1, control: 1 } };
+    expect(alphaRoadVoice(fresh, seat)).toEqual(alpha.opening);
+    expect(alphaRoadVoice(fresh, { ...seat, id: 'n23', role: 'world' })).toBeUndefined();
+    expect(alphaRoadVoice(fresh, { ...seat, role: 'champion', id: 'champion' })).toBeUndefined();
+    expect(rivalEncounter(fresh, name, undefined, true, true).speech).toBeUndefined();
+    expect(rivalEncounter(fresh, name).speech).toEqual(old.opening);
+    expect(rivalEncounter(fresh, name, undefined, false, true).speech).toEqual(alpha.opening);
+    expect(rivalSetReaction(name, facts)).toEqual(old.playerWon);
+    expect(rivalSetReaction(name, { ...facts, alphaAuthored: true })).toEqual(alpha.playerWon);
+    expect(rivalSetReaction(name, { ...facts, alphaAuthored: true, won: false, games: [0, 3] })).toEqual(alpha.playerLost);
+    expect(rivalSetReaction(name, { ...facts, alphaAuthored: true, generated: true })).toEqual([0, 'Well played. That set is yours.']);
+    expect(rivalSetReaction(name, { ...facts, alphaAuthored: true, encounterOrdinal: 2 })).toBeUndefined();
+    expect(rivalSetReaction(name, { ...facts, alphaAuthored: true, encounterOrdinal: undefined })).toBeUndefined();
+    const met = { ...fresh, matchSeq: 9, world: { ...fresh.world!, rivals: { [name]: { played: 1, won: 0 } } } };
+    const before = JSON.stringify(met);
+    expect(alphaRoadVoice(met, seat)).toEqual(alpha.rematch);
+    expect(JSON.stringify(met)).toBe(before);
+  }
+  for (const name of ['Santi & Clara', 'Lara & Teo']) {
+    const line = rivalIdentity(name, true)!.firstWin;
+    expect(rivalSetReaction(name, { ...facts, alphaAuthored: true, firstRecordedWin: true })).toEqual(line);
+    expect(rivalSetReaction(name, { ...facts, alphaAuthored: true })).not.toEqual(line);
+    expect(rivalSetReaction(name, { ...facts, alphaAuthored: true, firstRecordedWin: true, won: false, games: [0, 3] })).not.toEqual(line);
+    expect(rivalSetReaction(name, { ...facts, alphaAuthored: true, firstRecordedWin: true, generated: true })).not.toEqual(line);
+  }
 });

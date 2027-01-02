@@ -7,9 +7,9 @@ import { computeChecksum } from '../../adapters/storage/saveStorage';
 import { heroLookKey } from '../heroLook/heroLook';
 import { athleteDisplayNameKey, athleteKitColorKey, readAthleteDisplayName } from '../waveX2/athleteDisplayName';
 import { returnSnapshotKey } from '../waveX2/returnSummary';
-import { ALPHA_TEST_BACKUP_KIND, ALPHA_TEST_FILE, isAlphaTest } from '../careerWorld/alphaTest';
+import { ALPHA_TEST_BACKUP_KIND, ALPHA_TEST_FILE, isAlphaTest, isComparableWorldRatingTestDb,isSmoothComparableDb,SMOOTH_COMPARABLE_BACKUP_KIND,SMOOTH_COMPARABLE_FILE,isExplicitComparableDb,EXPLICIT_COMPARABLE_BACKUP_KIND,EXPLICIT_COMPARABLE_FILE,isFairComparableDb,FAIR_COMPARABLE_BACKUP_KIND,FAIR_COMPARABLE_FILE,COMPARABLE_WORLD_RATING_TEST_BACKUP_KIND,COMPARABLE_WORLD_RATING_TEST_FILE, isWorldRatingTestDb, isLongWorldRatingTestDb,worldRatingDbProfile,type WorldRatingProfile,LONG_WORLD_RATING_TEST_BACKUP_KIND,LONG_WORLD_RATING_TEST_FILE,WORLD_RATING_TEST_BACKUP_KIND, WORLD_RATING_TEST_FILE } from '../careerWorld/alphaTest';
 import { careerNoteKey } from '../careerWorld/careerChoice';
-import { ALPHA_ACADEMY_NOTE, parseAlphaAcademyNote } from '../careerWorld/alphaAcademyProgress';
+import { alphaAcademyNote, parseAlphaAcademyNote } from '../careerWorld/alphaAcademyProgress';
 import { LIVING_HOME_DB_SUFFIX } from '../livingHome/flag';
 import type { CareerRow } from './authority';
 import type { CandidateCareer } from './candidateCareer';
@@ -47,12 +47,12 @@ function matchesRarity(db:string,career:string){
 const isRatingTest = (db:string)=>isAlphaTest(db)||db.endsWith(RATING_TEST_DB_SUFFIX);
 /** A rated ledger belongs to the rating TEST alone; no other profile takes it, and that profile takes nothing without it. */
 function matchesRating(db:string,career:string) {
-  try { const payload=JSON.parse(JSON.parse(career).payload), delta=JSON.parse(JSON.parse(payload.delta).payload); return Object.hasOwn(payload,'ratingV1')===isRatingTest(db)&&(payload.ratingV1?.v===4)===isAlphaTest(db)&&Object.hasOwn(delta,'roadV1')===isRoadTest(db); }
+  try { const payload=JSON.parse(JSON.parse(career).payload), delta=JSON.parse(JSON.parse(payload.delta).payload); return Object.hasOwn(payload,'ratingV1')===isRatingTest(db)&&(payload.ratingV1?.v===4)===isAlphaTest(db)&&(payload.ratingV1?.law==='world-ladder')===isWorldRatingTestDb(db)&&(payload.ratingV1?.law==='world-long-ladder')===isLongWorldRatingTestDb(db)&&(payload.ratingV1?.law==='world-comparable-elo')===isComparableWorldRatingTestDb(db)&&delta.archive?.comparableEconomyV1?.v===(isFairComparableDb(db)?3:isExplicitComparableDb(db)?2:isSmoothComparableDb(db)?1:undefined)&&Object.hasOwn(delta,'roadV1')===isRoadTest(db); }
   catch { return false; }
 }
 /** The W61 win-only law is carried by its own TEST and by the rating TEST. */
 const winTourLaw = (db:string)=>arenaWinTourTestDb(db)||isRatingTest(db);
-const fileKind=(db:string)=>isAlphaTest(db)?ALPHA_TEST_BACKUP_KIND:isRoadTest(db)?ROAD_KIND:isRatingTest(db)?RATING_KIND:arenaWinTourTestDb(db)?ARENA_WIN_TOUR_TEST_BACKUP_KIND:isIntegration(db)?INTEGRATION_KIND:isSkillWeb(db)?SKILL_KIND:isRarity(db)===8?BALANCE_KIND:isRarity(db)===7?RARITY_KIND_V7:isRarity(db)===6?RARITY_KIND_V6:isRarity(db)===5?RARITY_KIND_V5:isRarity(db)===4?RARITY_KIND_V4:isRarity(db)===3?RARITY_KIND_V3:isRarity(db)===2?RARITY_KIND_V2:isRarity(db)?RARITY_KIND:isReturnStreak(db)?RETURN_KIND:KIND;
+const fileKind=(db:string)=>isFairComparableDb(db)?FAIR_COMPARABLE_BACKUP_KIND:isExplicitComparableDb(db)?EXPLICIT_COMPARABLE_BACKUP_KIND:isSmoothComparableDb(db)?SMOOTH_COMPARABLE_BACKUP_KIND:isComparableWorldRatingTestDb(db)?COMPARABLE_WORLD_RATING_TEST_BACKUP_KIND:isLongWorldRatingTestDb(db)?LONG_WORLD_RATING_TEST_BACKUP_KIND:isWorldRatingTestDb(db)?WORLD_RATING_TEST_BACKUP_KIND:isAlphaTest(db)?ALPHA_TEST_BACKUP_KIND:isRoadTest(db)?ROAD_KIND:isRatingTest(db)?RATING_KIND:arenaWinTourTestDb(db)?ARENA_WIN_TOUR_TEST_BACKUP_KIND:isIntegration(db)?INTEGRATION_KIND:isSkillWeb(db)?SKILL_KIND:isRarity(db)===8?BALANCE_KIND:isRarity(db)===7?RARITY_KIND_V7:isRarity(db)===6?RARITY_KIND_V6:isRarity(db)===5?RARITY_KIND_V5:isRarity(db)===4?RARITY_KIND_V4:isRarity(db)===3?RARITY_KIND_V3:isRarity(db)===2?RARITY_KIND_V2:isRarity(db)?RARITY_KIND:isReturnStreak(db)?RETURN_KIND:KIND;
 /** About fifty times a long career. A bigger file is not one of ours, and reading it could hang the phone. */
 export const FILE_LIMIT = 10_000_000;
 const NOTE_LIMIT = 20_000;
@@ -88,9 +88,9 @@ export const MAIN_FILE = 'padel-career', TRIAL_FILE = 'padel-living-home';
 const OWN_NOTES = [...['sealed_cases', 'home_cards', 'side', 'shot_stars'].map(name => `padel_rtg_career_world_${name}_v1`), 'padel_rtg_living_delivery_v1'];
 /** Notes that belong to one career: its name, look and kit colour, builds, unopened cases, cards met, side, practice stars, delivery box. Settings of the phone stay with the phone. */
 function noteOf(db: string, id: number, key: string, value: string): boolean {
-  if (key === ALPHA_ACADEMY_NOTE) return isAlphaTest(db) && Boolean(parseAlphaAcademyNote(id, value));
-  if ([athleteDisplayNameKey(db, id), athleteKitColorKey(db, id), heroLookKey(db, id), `${db}:career-build-v1:${id}`, `${db}:match-builds-v1:${id}`, mantelSeenKey(id,arenaWinTourTestDb(db),isRatingTest(db),isRoadTest(db),isAlphaTest(db))].includes(key)) return true;
-  if (!OWN_NOTES.some(name => key === careerNoteKey(name, isTrial(db),isRarity(db),isSkillWeb(db),arenaWinTourTestDb(db),isRatingTest(db),isRoadTest(db),isAlphaTest(db)))) return false;
+  if (key === alphaAcademyNote(worldRatingDbProfile(db))) return isAlphaTest(db) && Boolean(parseAlphaAcademyNote(id, value));
+  if ([athleteDisplayNameKey(db, id), athleteKitColorKey(db, id), heroLookKey(db, id), `${db}:career-build-v1:${id}`, `${db}:match-builds-v1:${id}`, mantelSeenKey(id,arenaWinTourTestDb(db),isRatingTest(db),isRoadTest(db),isAlphaTest(db),worldRatingDbProfile(db))].includes(key)) return true;
+  if (!OWN_NOTES.some(name => key === careerNoteKey(name, isTrial(db),isRarity(db),isSkillWeb(db),arenaWinTourTestDb(db),isRatingTest(db),isRoadTest(db),isAlphaTest(db),worldRatingDbProfile(db)))) return false;
   try { return String((JSON.parse(value) as { id?: unknown } | null)?.id) === String(id); } catch { return false; }
 }
 export function readNotes(db: string, id: number, store: Store): Notes {
@@ -106,15 +106,15 @@ export function readNotes(db: string, id: number, store: Store): Notes {
 /** The restored career's notes take the place of what this phone remembers of it; the "while you were away" card starts afresh. */
 export function writeNotes(db: string, id: number, notes: Notes, store: Store): void {
   try {
-    for (const key of [...Object.keys(readNotes(db, id, store)), returnSnapshotKey(String(id),'seen',arenaWinTourTestDb(db),isRatingTest(db),isRoadTest(db),isAlphaTest(db)), returnSnapshotKey(String(id), 'session',arenaWinTourTestDb(db),isRatingTest(db),isRoadTest(db),isAlphaTest(db))]) store.removeItem(key);
+    for (const key of [...Object.keys(readNotes(db, id, store)), returnSnapshotKey(String(id),'seen',arenaWinTourTestDb(db),isRatingTest(db),isRoadTest(db),isAlphaTest(db),worldRatingDbProfile(db)), returnSnapshotKey(String(id), 'session',arenaWinTourTestDb(db),isRatingTest(db),isRoadTest(db),isAlphaTest(db),worldRatingDbProfile(db))]) store.removeItem(key);
     for (const [key, value] of Object.entries(notes)) if (noteOf(db, id, key, value)) store.setItem(key, value);
   } catch { /* Same as above. */ }
 }
 
-export const fileText = (copy: CareerCopy, streakTest=false, rarityTest=0,skillWeb=false,lawTest=false,ratingTest=false,road=false,alpha=false): string => JSON.stringify({ kind: alpha?ALPHA_TEST_BACKUP_KIND:road?ROAD_KIND:ratingTest?RATING_KIND:lawTest?ARENA_WIN_TOUR_TEST_BACKUP_KIND:skillWeb&&rarityTest===8?INTEGRATION_KIND:skillWeb?SKILL_KIND:rarityTest===8?BALANCE_KIND:rarityTest===7?RARITY_KIND_V7:rarityTest===6?RARITY_KIND_V6:rarityTest===5?RARITY_KIND_V5:rarityTest===4?RARITY_KIND_V4:rarityTest===3?RARITY_KIND_V3:rarityTest===2?RARITY_KIND_V2:rarityTest?RARITY_KIND:streakTest?RETURN_KIND:KIND, v: 1, ...copy });
-export function fileName(at: number, trial = false, streakTest = false,rarityTest=0,skillWeb=false,lawTest=false,ratingTest=false,road=false,alpha=false): string {
+export const fileText = (copy: CareerCopy, streakTest=false, rarityTest=0,skillWeb=false,lawTest=false,ratingTest=false,road=false,alpha=false,world:WorldRatingProfile=false): string => JSON.stringify({ kind: world==='comparable-fair'?FAIR_COMPARABLE_BACKUP_KIND:world==='comparable-explicit'?EXPLICIT_COMPARABLE_BACKUP_KIND:world==='comparable-smooth'?SMOOTH_COMPARABLE_BACKUP_KIND:world==='comparable'?COMPARABLE_WORLD_RATING_TEST_BACKUP_KIND:world==='long'?LONG_WORLD_RATING_TEST_BACKUP_KIND:world?WORLD_RATING_TEST_BACKUP_KIND:alpha?ALPHA_TEST_BACKUP_KIND:road?ROAD_KIND:ratingTest?RATING_KIND:lawTest?ARENA_WIN_TOUR_TEST_BACKUP_KIND:skillWeb&&rarityTest===8?INTEGRATION_KIND:skillWeb?SKILL_KIND:rarityTest===8?BALANCE_KIND:rarityTest===7?RARITY_KIND_V7:rarityTest===6?RARITY_KIND_V6:rarityTest===5?RARITY_KIND_V5:rarityTest===4?RARITY_KIND_V4:rarityTest===3?RARITY_KIND_V3:rarityTest===2?RARITY_KIND_V2:rarityTest?RARITY_KIND:streakTest?RETURN_KIND:KIND, v: 1, ...copy });
+export function fileName(at: number, trial = false, streakTest = false,rarityTest=0,skillWeb=false,lawTest=false,ratingTest=false,road=false,alpha=false,world:WorldRatingProfile=false): string {
   const d = new Date(at), two = (n: number) => String(n).padStart(2, '0');
-  return `${alpha?ALPHA_TEST_FILE:road?'padel-pre-crown-test':ratingTest?'padel-rating-test':lawTest?ARENA_WIN_TOUR_TEST_FILE:skillWeb&&rarityTest===8?'padel-athlete-integration-test-v1':skillWeb?'padel-skill-web-test-v1':rarityTest===8?'padel-equipment-balance-test-v1':rarityTest===7?'padel-rarity-test-v7':rarityTest===6?'padel-rarity-test-v6':rarityTest===5?'padel-rarity-test-v5':rarityTest===4?'padel-rarity-test-v4':rarityTest===3?'padel-rarity-test-v3':rarityTest===2?'padel-rarity-test-v2':rarityTest?'padel-rarity-test':streakTest ? 'padel-return-test' : trial ? TRIAL_FILE : MAIN_FILE}-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.json`;
+  return `${world==='comparable-fair'?FAIR_COMPARABLE_FILE:world==='comparable-explicit'?EXPLICIT_COMPARABLE_FILE:world==='comparable-smooth'?SMOOTH_COMPARABLE_FILE:world==='comparable'?COMPARABLE_WORLD_RATING_TEST_FILE:world==='long'?LONG_WORLD_RATING_TEST_FILE:world?WORLD_RATING_TEST_FILE:alpha?ALPHA_TEST_FILE:road?'padel-pre-crown-test':ratingTest?'padel-rating-test':lawTest?ARENA_WIN_TOUR_TEST_FILE:skillWeb&&rarityTest===8?'padel-athlete-integration-test-v1':skillWeb?'padel-skill-web-test-v1':rarityTest===8?'padel-equipment-balance-test-v1':rarityTest===7?'padel-rarity-test-v7':rarityTest===6?'padel-rarity-test-v6':rarityTest===5?'padel-rarity-test-v5':rarityTest===4?'padel-rarity-test-v4':rarityTest===3?'padel-rarity-test-v3':rarityTest===2?'padel-rarity-test-v2':rarityTest?'padel-rarity-test':streakTest ? 'padel-return-test' : trial ? TRIAL_FILE : MAIN_FILE}-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.json`;
 }
 
 /** `decode` is the running game's own strict reader, so a file can bring in nothing that a save could not. */
@@ -178,7 +178,7 @@ export function careerFiles(career: Career, db: string, build: string, onRestore
     // Unreadable bytes cannot authenticate an athlete identity. Preserve their
     // exact payload without exporting another career's local notes.
     const id = career.readForeign(row.payload)?.delta.athlete.createdAtMs, notes = store();
-    return fileText({ career: row.payload, notes: id !== undefined && notes ? readNotes(db, id, notes) : {}, savedAt: at, build },isReturnStreak(db),isRarity(db),isSkillWeb(db),arenaWinTourTestDb(db),isRatingTest(db),isRoadTest(db),isAlphaTest(db));
+    return fileText({ career: row.payload, notes: id !== undefined && notes ? readNotes(db, id, notes) : {}, savedAt: at, build },isReturnStreak(db),isRarity(db),isSkillWeb(db),arenaWinTourTestDb(db),isRatingTest(db),isRoadTest(db),isAlphaTest(db),worldRatingDbProfile(db));
   };
   const found = (text: string | undefined) => { const it = text === undefined ? undefined : read(text); return it && !('problem' in it) ? it : undefined; };
   return {
@@ -186,7 +186,7 @@ export function careerFiles(career: Career, db: string, build: string, onRestore
     async save() {
       const row = await career.readStored(), at = Date.now();
       if (!row) throw new Error('no career');
-      return { name: fileName(at, isTrial(db), isReturnStreak(db),isRarity(db),isSkillWeb(db),arenaWinTourTestDb(db),isRatingTest(db),isRoadTest(db),isAlphaTest(db)), text: pack(row, at) };
+      return { name: fileName(at, isTrial(db), isReturnStreak(db),isRarity(db),isSkillWeb(db),arenaWinTourTestDb(db),isRatingTest(db),isRoadTest(db),isAlphaTest(db),worldRatingDbProfile(db)), text: pack(row, at) };
     },
     async now() { const row = await career.readStored(); return row && found(pack(row, Date.now()))?.glance; },
     async before() { return found((await career.readStored(KEPT_CAREER))?.payload); },

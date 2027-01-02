@@ -89,6 +89,10 @@ function cupGoal(tier: (typeof CUP_CHAIN)[number], { cups,state,inc,road }: Sour
   if (!cups || !step) return undefined;
   const at = CUP_CHAIN.indexOf(tier), won = CUP_CHAIN.slice(0, at + 1).filter(x => cups.titles[x]).length;
   const row = { id: `cup-${step}`, term: 'season' as const, route: 'cup' as const, have: won, need: at + 1, tier: cups.league ? 'league' as const : step };
+  if(cups.ratingGate?.tier===step&&!cups.ratingGate.earned){
+    const gate=cups.ratingGate, text=`Reach rating ${gate.need} for ${CUP_TITLE[step]}`;
+    return {...row,id:`rating-${step}`,route:'match',tier:undefined,have:Math.min(gate.have,gate.need),need:gate.need,title:[text,text],brings:[`Current rating ${gate.current}`,`Current rating ${gate.current}`]};
+  }
   if (cups.gate?.tier === step) return { ...row, id: `crown-${step}`, route: 'match', have: Math.min(cups.defended ?? 0, cups.gate.need), need: cups.gate.need, title: arenaPair(['Win sets for your Crown', 'Win sets for your Crown']), brings: [`opens the ${CUP_TITLE[step]}`, `opens the ${CUP_TITLE[step]}`] };
   if (cups.league) return { ...row, title: ['Win a set in the World League', 'Выиграть сет в Мировой лиге'], brings: ['opens the Open Cup', 'откроет Открытый кубок'] };
   return { ...row, title: CUP[step]!, brings: step === tier ? ['permanent ranking points', 'очки постоянного рейтинга'] : [`on the way to: ${CUP[tier]![0]}`, `по пути к цели: ${CUP[tier]![1]}`] };

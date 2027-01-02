@@ -1,3 +1,4 @@
+import {contentBlocksLivingTraining} from './activity';
 import { dailyContext, dailyDay, drillDaily } from '../careerWorld/daily';
 import { incCurve, configOf, trackYield, type IncHost, type IncState } from '../incrementalV02/state';
 import { advanceLiving, creditSets, drillOf, enduranceEffort, HOME_DRILLS, startLiving, stopLiving, type DrillId, type LivingAxis } from './rules';
@@ -44,7 +45,7 @@ export function livingSettled<H extends IncHost>(before: H, after: H): H {
   return withEndurance({ ...after, delta: creditSets(delta, inc.seen.matchSeq - seen, incCurve(configOf(inc), inc), timesOf(inc)) });
 }
 export function livingAct<H extends IncHost>(h: H, o: LivingOp): H | null {
-  if (!h.inc) return null;
+  if (!h.inc || o.op === 'home-train' && contentBlocksLivingTraining(h)) return null;
   const delta = o.op === 'home-stop' ? stopLiving(h.delta) : startLiving(h.delta, o.drill, h.inc.tier);
   return delta && { ...h, delta };
 }

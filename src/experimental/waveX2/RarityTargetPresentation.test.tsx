@@ -3,6 +3,7 @@ import { expect,it } from 'vitest';
 import { freshArchive,type ArchiveCase,type ArchiveProgress,type ModelId } from '../bplus/archive';
 import { RarityKitRoom, rarityCollectionGoal, rarityDiscoveryText } from './RarityKitRoom';
 import { rarityPoolOdds } from '../bplus/rarityPool';
+import { freshSmoothEconomy } from '../economyPilot/comparableEconomy';
 import { RarityTargetReceipt, targetProgressHasGap } from './RarityTargetPresentation';
 
 // Unit-only visual fixtures; actual signed state is tested separately by the native authority.
@@ -109,4 +110,28 @@ it('shows rental as presentation only in the admitted Court Noir scope; old kit 
  expect(alpha.match(/data-owned="true"/g)).toHaveLength(1);
  expect(alpha).toContain('data-testid="rk-item-r:racket:common:drive" data-owned="true"');
  expect(alpha).not.toMatch(/data-rental="true"[^>]+data-owned/);
+});
+
+it('fair-v4 worn gear details explain optional favorite steps with the existing one-target selection only',()=>{
+ const fair:ArchiveProgress={...archive,rarityPoolV1:7,comparableEconomyV1:freshSmoothEconomy(3),
+   rarityTargetV1:{target:null,changes:[]},cases:[owned],owned:[favorite],equipped:{racket:favorite}};
+ const render=(p:ArchiveProgress,visible:ArchiveCase[]=p.cases,disabled=false)=>renderToStaticMarkup(<RarityKitRoom archive={p} visibleCases={visible}
+   disabled={disabled} canBuy onBuyCase={()=>undefined} onEquip={()=>undefined} onRarityTarget={async()=>true}
+   review={{model:favorite,rival:'Nora & Sam',open:()=>{}}}/>);
+ const detail=(html:string)=>html.match(/<section[^>]*data-testid="rk-detail-favorite"[^>]*>.*?<\/section>/)?.[0]??'';
+ const choose=detail(render(fair));
+ expect(choose).toContain('0/6 steps');expect(choose).toContain('One extra exact copy at 6');
+ expect(choose).toContain('Make favorite');expect(choose).toContain('Future cases only');
+ expect(render(fair).indexOf('data-testid="rk-worn-setup"')).toBeLessThan(render(fair).indexOf('data-testid="rk-detail-favorite"'));
+ expect(detail(render(fair,[owned],true))).toMatch(/data-testid="rk-target-from-detail" disabled/);
+ const active:ArchiveProgress={...fair,rarityTargetV1:{target:favorite,changes:[]},cases:[owned,sealed]};
+ const chosen=detail(render(active));expect(chosen).toContain('Your favorite');expect(chosen).toContain('2/6 steps');expect(chosen).not.toContain('Make favorite');
+ const later={...sealed,seq:3,rarityTarget:{id:favorite,steps:1 as const,progress:3,reward:false}};
+ const hidden=detail(render({...active,cases:[owned,sealed,later]},[owned,later]));
+ expect(hidden).toContain('Open older waiting cases');expect(hidden).not.toContain('3/6 steps');
+ const switchTo=detail(render({...fair,cases:[owned,{...owned,seq:2,draws:[{id:other,duplicate:false}]}],owned:[favorite,other],rarityTargetV1:{target:other,changes:[]}}));
+ expect(switchTo).toContain('Replace favorite');expect(switchTo).not.toContain('Make favorite');
+ expect(detail(render({...fair,comparableEconomyV1:freshSmoothEconomy(2)}))).toBe('');
+ expect(detail(render({...fair,comparableEconomyV1:undefined}))).toBe('');
+ expect(detail(render({...fair,equipped:{}}))).toBe('');
 });

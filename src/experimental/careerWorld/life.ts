@@ -71,10 +71,11 @@ export function closeDeal(deals: Deals): Deals {
   return { ...rest, round: rest.round + 1, ...(now?.end === 'kept' ? { kept: { ...rest.kept, [now.brand]: (rest.kept[now.brand] ?? 0) + 1 } } : {}) };
 }
 /** One settled set. A set without readable evidence still uses up its place, so a contract always ends. */
-export function settleDeal(deals: Deals | undefined, seq: number, fact: SetFact | undefined): Deals | undefined {
+/** A fair comparable contract admits only verified rated sets to sporting marks; the original absolute deadline still runs. */
+export function settleDeal(deals: Deals | undefined, seq: number, fact: SetFact | undefined, sportingAdmitted=true): Deals | undefined {
   const now = deals?.now;
   if (!deals || !now || now.end || seq <= now.from) return deals;
-  const mark = fact && TASKS[now.task].mark(fact), marks = mark === false ? [] : mark && !now.marks.includes(mark) ? [...now.marks, mark] : now.marks;
+  const mark = sportingAdmitted&&fact ? TASKS[now.task].mark(fact) : undefined, marks = mark === false ? [] : mark && !now.marks.includes(mark) ? [...now.marks, mark] : now.marks;
   const end = marks.length >= now.need ? 'kept' as const : seq >= now.by ? 'missed' as const : undefined;
   return marks === now.marks && !end ? deals : { ...deals, now: { ...now, marks, ...(end ? { end } : {}) } };
 }

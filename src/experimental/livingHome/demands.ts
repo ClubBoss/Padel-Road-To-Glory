@@ -6,6 +6,8 @@ import { LIVING_AXES, livingLevel, type LivingAxis } from './rules';
 export type Ask = Readonly<{ body: number; gear: number }>;
 export const CLUB_ASKS: readonly Ask[] = [{ body: 5, gear: 1 }, { body: 8, gear: 3 }, { body: 10, gear: 6 }, { body: 12, gear: 9 }];
 export const CUP_ASKS = { open: { body: 14, gear: 10 }, regional: { body: 16, gear: 12 }, national: { body: 19, gear: 14 }, world: { body: 21, gear: 16 } } as const satisfies Record<string, Ask>;
+/** Fair comparable TEST: actual rating and successive sporting titles qualify. Development remains optional. */
+export const fairRatingAdmission = (d:DeltaState):boolean => d.roadV1?.comparableV1===1&&d.archive?.comparableEconomyV1?.v===3;
 /** Divisions III, II and I of the World League. */
 export const LEAGUE_ASKS: readonly Ask[] = [{ body: 22, gear: 17 }, { body: 22, gear: 18 }, { body: 23, gear: 19 }];
 export type Readiness = Readonly<{ ask: Ask; body: number; weakest: LivingAxis; gear: number; ready: boolean }>;
@@ -24,6 +26,6 @@ export const STAGE_NAME = (stage: Stage): string => typeof stage === 'number' ? 
 export function nextStage(titles: Readonly<Partial<Record<keyof typeof CUP_ASKS, number>>> | undefined, division: number | undefined): Stage | undefined {
   return (['open', 'regional', 'national', 'world'] as const).find(tier => !titles?.[tier]) ?? (division === 1 || division === 2 || division === 3 ? division : undefined);
 }
-export const stageReady = (d: DeltaState, stage: Stage): boolean => d.archive?.arenaWinTourTestV1===1 || !d.livingV1 || readiness(d, stageAsk(stage)).ready;
+export const stageReady = (d: DeltaState, stage: Stage): boolean => fairRatingAdmission(d) || d.archive?.arenaWinTourTestV1===1 || !d.livingV1 || readiness(d, stageAsk(stage)).ready;
 /** A title that has begun is always played out. */
 export const titleReady = (d: DeltaState): boolean => !d.livingV1 || Boolean(d.draft?.champion) || (clubReadiness(d)?.ready ?? true);

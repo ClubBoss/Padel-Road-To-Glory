@@ -1,14 +1,16 @@
+import { RatedWorldMatch, selectedRatedPair, type RatedWorldControls } from '../careerWorld/RatedWorldMatch';
 import { alphaHomeGoals } from './alphaHomeMotivation';
 import { RoundAcademy, useAcademySession } from '../careerWorld/AlphaAcademy';
 import { alphaAcademyEnabled } from '../livePractice/practiceScenarioGate';
-import { ALPHA_RATING_PROFILE } from '../liveSettlement/ratingLedger';
+import { ALPHA_RATING_PROFILE, worldRatingGate } from '../liveSettlement/ratingLedger';
 import { alphaChapterBeats, alphaInterludes, alphaMainQuest, alphaResultMoment, alphaStoryCount, alphaStoryNext, alphaUnreadInterludes, type AlphaInterludeId, type AlphaInterlude } from '../careerWorld/alphaStoryContent';
 import {SkillWebPanel} from '../skillWeb/SkillWebPanel';
 import { manualMergeProgress, visibleManualMergeCount } from '../bplus/manualMerge';
 import { RatingStakes, useRating } from '../careerWorld/ratingView';
 import { onRoad, RoadRound, roadStep, RoadTicket, useRoad } from '../careerWorld/roadView';
 import { alphaRoad, roadDoorOpen, RoadDoor, RoundBack, RoundCard, StallHelp, waitingRound } from '../careerWorld/AlphaGuide';
-import { AlphaWorldTrail } from '../careerWorld/AlphaJourneyProgress';
+import { titleGates } from '../liveSettlement/ratingLaws';
+import { AlphaClubTrail, AlphaWorldTrail } from '../careerWorld/AlphaJourneyProgress';
 import type { Help } from '../careerWorld/alphaHelp';
 import type { ClaimManualMerge } from './ManualMergePresentation';
 import { pairsOf, threePairCard } from '../liveSettlement/threePairRoster';
@@ -41,7 +43,7 @@ import { AXIS_WORD, BodyLevels, type Body } from '../livingHome/body';
 import { GoalBar, LivingBadge, ReadyCard, TrainingSheet } from '../livingHome/LivingHome';
 import { useDelivery } from '../livingHome/delivery';
 import { DeliveryBox, Equipment } from '../livingHome/DeliveryBox';
-import { clubReadiness, nextStage, readiness, stageAsk, stageReady, STAGE_NAME, type Stage } from '../livingHome/demands';
+import { clubReadiness, fairRatingAdmission, nextStage, readiness, stageAsk, stageReady, STAGE_NAME, type Stage } from '../livingHome/demands';
 import { bodyOf, drillOf, ENDURANCE_RANKS, ENERGY_MS, type LivingAxis } from '../livingHome/rules';
 import { planMatchupRead, seasonEventReadiness } from '../careerWorld/matchupScout';
 import { bringTool } from '../careerWorld/Tool';
@@ -418,7 +420,7 @@ export function WaveX2CareerView({
   equipmentMasteryPanel,
   startPreparedEarth,
   onPrepare,
-  rankedCompetition, rankedCup,
+  rankedCompetition, rankedCup, ratedWorld,
   onStartLive,
   sessionPace,
   onCanonical,
@@ -516,6 +518,7 @@ export function WaveX2CareerView({
     prepare:(ordinal:number,leg:0|1,plan:MatchPlan,side?:'left'|'right')=>Promise<DeltaState|undefined>;
     abandon:(ordinal:number)=>Promise<DeltaState|undefined>;
   };
+  ratedWorld?:RatedWorldControls;
   rankedCup?: {
     /** Career Reputation: titles won per cup. */ titles?:CupTitles;
     view:RankedCupView;access:RankedCupAccess;regionalAccess:RankedCupAccess;canStart:boolean;canStartRegional:boolean;canAbandon:boolean;resume:boolean;recoveryPending:boolean;
@@ -659,6 +662,8 @@ export function WaveX2CareerView({
   useEffect(() => { if (localeOpening) writePreparationTarget(localeOpening.key); }, [localeOpening]);
   // Unified Alpha TEST: Match opens on the round that waits; an ordinary set is asked for and forgotten on leaving Match.
   const [ordinaryInstead, setOrdinaryInstead] = useState(false);
+  const [ratedWorldPick,setRatedWorldPick]=useState<{seq:number;id:string}>();
+  const ratedWorldWrite=useRef(false);
   const [choice, setChoice] = useState<MatchChoice | undefined>(() => localeOpening?.target
     ? { kind:'ordinary', name:localeOpening.target.rival } : undefined);
   const [openArena, setOpenArena] = useState(false);
@@ -1025,13 +1030,17 @@ export function WaveX2CareerView({
   // Career Reputation names a cup as the next goal only while the player may really enter it.
   const cupKeys=rankedCup?.titles?(['open','regional','national','world'] as const).filter(rankedEntryAvailable).join():undefined;
   const cupLeague=rankedCup?.access.ready===false&&rankedCup.access.reason==='mini-win-required';
-  const crownGate=rankedCup?([['open',rankedCup.access],['regional',rankedCup.regionalAccess],['national',rankedCup.nationalAccess],['world',rankedCup.worldAccess]] as const).find(([,a])=>a?.ready===false&&a.reason==='defences-required')?.[0]:undefined;
+  const ratingJourney=worldRatingGate(ratingView?.ledger,'open')!==undefined;
+  const nextRatingCup=ratingJourney&&rankedCup?.titles?(['open','regional','national','world'] as const).find(tier=>!rankedCup.titles?.[tier]):undefined;
+  const ratingGate=nextRatingCup?worldRatingGate(ratingView?.ledger,nextRatingCup):undefined;
+  const crownGate=!ratingJourney&&rankedCup?([['open',rankedCup.access],['regional',rankedCup.regionalAccess],['national',rankedCup.nationalAccess],['world',rankedCup.worldAccess]] as const).find(([,a])=>a?.ready===false&&a.reason==='defences-required')?.[0]:undefined;
   const leagueStage=rankedCompetition?.view.road,worldRoadKey=incremental?.inc.world&&rankedCup?.titles?JSON.stringify({defended:defended(incremental.inc.world),
     begun:Boolean(rankedCup.history?.some(e=>e.legs.some(l=>l.won))||cupActive?.playerLegs.some(l=>l.won)||rankedCompetition?.view.careerTable.some(r=>r.id==='you'&&r.wins>0)),
-    ...(crownGate?{gate:{tier:crownGate,need:CUP_GATE[crownGate]}}:{}),...(leagueStage?{division:{...leagueStage,open:Boolean(rankedCompetition?.open)}}:{})}):undefined;
+    ...(ratingJourney?{ratingJourney:true,...(ratingGate&&nextRatingCup?{ratingGate:{...ratingGate,tier:nextRatingCup}}:{})}:crownGate?{gate:{tier:crownGate,need:CUP_GATE[crownGate]}}:{}),...(leagueStage?{division:{...leagueStage,open:Boolean(rankedCompetition?.open)}}:{})}):undefined;
   const cupTitleKey=rankedCup?.titles&&JSON.stringify(rankedCup.titles);
-  const reputationCups=useMemo<CupProgress|undefined>(()=>cupKeys===undefined||!cupTitleKey?undefined:{titles:JSON.parse(cupTitleKey) as CupTitles,open:cupKeys?cupKeys.split(',') as RankedCupTier[]:[],...(cupLeague?{league:true as const}:{}),...(worldRoadKey?JSON.parse(worldRoadKey) as Pick<CupProgress,'begun'|'defended'|'gate'|'division'>:{})},[cupKeys,cupTitleKey,cupLeague,worldRoadKey]);
+  const reputationCups=useMemo<CupProgress|undefined>(()=>cupKeys===undefined||!cupTitleKey?undefined:{titles:JSON.parse(cupTitleKey) as CupTitles,open:cupKeys?cupKeys.split(',') as RankedCupTier[]:[],...(cupLeague?{league:true as const}:{}),...(worldRoadKey?JSON.parse(worldRoadKey) as Pick<CupProgress,'begun'|'defended'|'gate'|'division'|'ratingJourney'|'ratingGate'>:{})},[cupKeys,cupTitleKey,cupLeague,worldRoadKey]);
   const alphaWorldJourney=!ru&&alphaRoad(road)&&state.cleared>=FRONTIERS.length&&reputationCups?<AlphaWorldTrail cups={reputationCups} mastery={reputationCups.division?.div===0?pairList(state,incremental?.inc.world):undefined}/>:undefined;
+  const alphaWorldCareerJourney=ratingJourney&&alphaWorldJourney&&reputationCups?<AlphaWorldTrail cups={reputationCups} clubTitles={state.cleared} mastery={reputationCups.division?.div===0?pairList(state,incremental?.inc.world):undefined}/>:alphaWorldJourney;
   /** Career World reads the ranked layer's own decisions; it never admits or draws an event itself. */
   const openTour=state.tour?.active?arenaStep(state)?.tour:undefined;
   const seasonBlocker:SeasonSources['blocker']=ru?undefined:state.draft?'draft':state.trialPartner?'trial':(state.development?.home||state.development?.coach||state.training||convergence?.earth!==undefined)?'drill':undefined;
@@ -1093,7 +1102,7 @@ export function WaveX2CareerView({
       plan:veteranRematchPlan(record),side:courtSideEnabled?record.setup.courtSideV1:undefined});
     goFromControl('matchday',keyboard);
   };
-  const cupCard=()=>rankedCup?<RankedCupCard playLabel={eventPlayLabel} sharedNote={sharedCompetitionNote} view={rankedCup.view} access={rankedCup.access} you={athleteName.value||t('You','Вы')} t={t}
+  const cupCard=()=>rankedCup?<RankedCupCard ratingJourney={reputationCups?.ratingJourney} ratingGate={reputationCups?.ratingGate} playLabel={eventPlayLabel} sharedNote={sharedCompetitionNote} view={rankedCup.view} access={rankedCup.access} you={athleteName.value||t('You','Вы')} t={t}
     veteranReturn={fixedVeteran?.type==='regional-exit'?{rival:fixedVeteran.choice.rival,prepare:prepareFixedVeteran}:undefined}
     leagueCompleted={rankedCompetition?.view.completedEvents} regionalAccess={rankedCup.regionalAccess} canStartRegional={rankedCup.canStartRegional} canStart={rankedCup.canStart} canAbandon={rankedCup.canAbandon}
     resume={rankedCup.resume} disabled={competitionDisabled} nationalAccess={rankedCup.nationalAccess} worldAccess={rankedCup.worldAccess}
@@ -1388,8 +1397,26 @@ export function WaveX2CareerView({
     setOrdinaryInstead(true);
     goFromControl('matchday', false);
   };
-  const alphaCareerPrimary=!ru&&incremental?.inc.world&&alphaRoad(road)&&onRoad(road)&&!state.draft
-    ? waitingRound(road)?<RoundCard plan={plan} onPlan={setPlan}/>:<RoadTicket plan={plan} onMatch={clubMatch}/>:undefined;
+  const ratedPair=selectedRatedPair(ratedWorld?.view,ratedWorldPick?.seq===state.matchSeq?ratedWorldPick.id:undefined);
+  const comparableLocal=ratingView?.ledger.law==='world-comparable-elo'&&onRoad(road)&&ratedWorld?.view.stage==='local';
+  const localNeed=comparableLocal?titleGates(road!.law)[road!.career.cleared]:undefined;
+  const localRatingGate=comparableLocal&&localNeed!==undefined&&!road!.career.roadV1!.active?{have:road!.qualificationRating??road!.rating,need:localNeed}:undefined;
+  const ratedWorldDue=Boolean(!ru&&ratedWorld&&ratedPair&&(localRatingGate?localRatingGate.have<localRatingGate.need:ratingGate&&!ratingGate.earned)&&ratingView&&!competitionActive&&!state.draft&&!openArena&&!currentVeteranPick()&&!academyVisit);
+  const ratedWorldFocus=ratedWorldDue&&!ordinaryInstead&&!choice;
+  const openRatedMatch=()=>{setOrdinaryInstead(false);setChoice(undefined);setOpenArena(false);goFromControl('matchday',false);};
+  const playRatedMatch=async()=>{
+    if(!ratedWorld||!ratedPair||!ratedWorldFocus||competitionDisabled||modal||quickBusy.current||ratedWorldWrite.current||matchdayKitWrite.current)return;
+    ratedWorldWrite.current=true;setPendingPlay(true);
+    try {const prepared=await ratedWorld.prepare(ratedPair.id,plan,courtSideEnabled?courtSide:undefined);if(!prepared?.draft)setPendingPlay(false);}
+    finally{ratedWorldWrite.current=false;}
+  };
+  const ratedWorldCard=(compact:boolean)=>ratedWorldDue&&ratedWorld&&ratedPair&&ratingView?<RatedWorldMatch view={ratedWorld.view} pair={ratedPair} rating={ratingView.ledger.rating} plan={plan}
+    compact={compact} disabled={competitionDisabled||modal} onSelect={id=>setRatedWorldPick({seq:state.matchSeq,id})} onPlan={setPlan}
+    side={courtSide} onSide={courtSideEnabled?setCourtSide:undefined} onPlay={compact?openRatedMatch:()=>void playRatedMatch()}
+    qualification={ratingView.ledger.law==='world-comparable-elo'?(localRatingGate??ratingGate):undefined}
+    onTournament={comparableLocal&&roadDoorOpen(road)?()=>road!.enter('open'):undefined} onOther={()=>setOrdinaryInstead(true)}/>:undefined;
+  const alphaCareerPrimary=ratedWorldFocus&&comparableLocal&&onRoad(road)?<>{ratedWorldCard(true)}<AlphaClubTrail career={road.career} fullRoad/></>:!ru&&incremental?.inc.world&&alphaRoad(road)&&onRoad(road)&&!state.draft
+    ? waitingRound(road)?<RoundCard poster={fairRatingAdmission(state)} compact plan={plan} onPlan={setPlan} fullRoad={ratingJourney}/>:<RoadTicket plan={plan} onMatch={clubMatch} fullRoad={ratingJourney}/>:ratedWorldFocus?<>{ratedWorldCard(true)}{alphaWorldCareerJourney}</>:undefined;
   const stallGo = (to: Help['to'], keyboard: boolean) => {
     if (to !== 'training') { goFromControl('athlete', keyboard, to); return; }
     goFromControl('home', keyboard); afterRoute('home', openLivingTraining);
@@ -2052,6 +2079,22 @@ export function WaveX2CareerView({
     ? { ...(trialDoor&&trialChoice?{[trialDoor==='partner_lucas'?'lucas':'sofia']:(keyboard:boolean)=>void playWith(trialDoor,keyboard)}:{}), ...(sponsorDoor?{sponsor:true}:{}), ...(sectionOpen('goals')&&sponsorChallenge?{challenge:sponsorChallenge}:{}) } : undefined;
   const followStep = (goal: HorizonGoal, keyboard: boolean) => { const mate = stepPartner(goal.id);
     return goal.id.startsWith('quest-lesson') ? lookAtSection('mentors', keyboard) : mate ? void playWith(mate, keyboard) : followGoal(goal, homeLifeRoutes, keyboard); };
+  // In the fresh fair journey an earned tournament is the next sporting goal,
+  // not an unsolicited Arena challenge. Preserve all explicitly prepared/selected sets.
+  const fairCupGoal = !ru && fairRatingAdmission(state) && visualPilot && !competitionActive &&
+    !state.draft && !state.tour?.active && !state.trialPartner && !openArena &&
+    !currentVeteranPick() && !academyVisit && !preparedIntent && worldNext?.route === 'cup' &&
+    worldNext.tier && rankedEntryAvailable(worldNext.tier) ? worldNext : undefined;
+  const fairCupFocus = Boolean(fairCupGoal && !choice && !ordinaryInstead);
+  const fairCupTicket = fairCupGoal && fairCupFocus ? <section className="x2-ticket cw-event-ticket" data-testid="fair-cup-next" aria-label="Next tournament">
+    <p className="x2-eyebrow">{fairCupGoal.tier === 'league' ? 'Optional next challenge' : 'Next tournament'}</p>
+    <strong>{fairCupGoal.title[0]}</strong>
+    <button type="button" className="x2-cta is-block" data-testid="fair-cup-next-go" disabled={competitionDisabled || modal}
+      onClick={e=>followStep(fairCupGoal,e.detail===0)}>{fairCupGoal.tier === 'league' ? 'Explore World League' : 'Open tournament'}</button>
+    <button type="button" className="x2-btn is-quiet" data-testid="fair-cup-other-matches" disabled={competitionDisabled || modal}
+      onClick={e=>{goFromControl('matchday',e.detail===0);setOrdinaryInstead(true);}}>Other matches</button>
+    {alphaWorldJourney}
+  </section> : undefined;
   const stepMentor = Number([...(worldChapter?.quests ?? []), ...(worldChapter?.left ?? [])].find(q => q.kind === 'lesson' && !q.done && !q.wait)?.id.split('-')[1] ?? NaN);
   const openEverything = incremental?.act ? () => { void incremental.act({ op: 'world-guide', note: { all: true } }); } : undefined;
   const worldStrip = incremental?.inc.world && !state.draft
@@ -2099,7 +2142,7 @@ export function WaveX2CareerView({
   const saving = incremental?.inc.world && sectionOpen('invest') ? savingFor(state, incremental.inc, chosen(incremental.inc)) : undefined;
   // Living Home TEST: the next big match, its three demands and the ways to meet them.
   const living2 = state.livingV1 && incremental?.inc, livingStage = living2 && state.cleared >= FRONTIERS.length ? nextStage(rankedCup?.titles, rankedCompetition?.view.road?.div) : undefined;
-  const livingReady = living2 && state.archive?.arenaWinTourTestV1!==1 ? clubReadiness(state) ?? (livingStage && readiness(state, stageAsk(livingStage))) : undefined;
+  const livingReady = living2 && state.archive?.arenaWinTourTestV1!==1 && !fairRatingAdmission(state) ? clubReadiness(state) ?? (livingStage && readiness(state, stageAsk(livingStage))) : undefined;
   const ordinaryTitleRating = !ratingView && !state.roadV1 && state.cleared < FRONTIERS.length ? titleProgress(state).rating : undefined;
   const livingBusy = Boolean(state.draft || state.tour?.active || competitionActive), livingWins = state.cleared < FRONTIERS.length ? { have: ordinaryTitleRating ? Math.min(2,state.localWins) : titleProgress(state).wins, need: 2 } : undefined;
   const ordinaryRatingDue = Boolean(state.matchSeq > 0 && ordinaryTitleRating && (!ordinaryTitleRating.open || (livingWins && livingWins.have < livingWins.need)));
@@ -3351,7 +3394,7 @@ export function WaveX2CareerView({
             afterTicket={stallHelp}
             goalLine={alphaRoad(road)&&state.cleared>=FRONTIERS.length&&!state.draft?worldGoalLine:undefined}
             worldJourney={!state.draft?alphaWorldJourney:undefined}
-            activeCompetition={onRoad(road)&&!state.draft?<RoadTicket plan={alphaRoad(road)?plan:undefined} onMatch={clubMatch}/>:eventNow?<EventTicket event={eventNow} journey={alphaWorldJourney} disabled={competitionDisabled} onGo={rankedOpen}/>:competitionActive?competitionCards():undefined}
+            activeCompetition={ratedWorldFocus&&comparableLocal?ratedWorldCard(true):onRoad(road)&&!state.draft?<RoadTicket plan={alphaRoad(road)?plan:undefined} onMatch={clubMatch}/>:eventNow?<EventTicket event={eventNow} journey={alphaWorldJourney} disabled={competitionDisabled} onGo={rankedOpen}/>:competitionActive?competitionCards():fairCupFocus?fairCupTicket:ratedWorldFocus?ratedWorldCard(true):undefined}
             returnCue={returnCue}
             returnInviteReady={Boolean(returnCue && returnEligible && returnLoss?.rival!==homePrimary?.rivalName)}
             recoveryCue={recoveryCue} titlePlanAdvice={homeTitlePlan}
@@ -3723,7 +3766,7 @@ export function WaveX2CareerView({
             previous={receiptJourney?.previous} otherRecord={receiptJourney?.otherRecord}
             ready={Boolean(visibleJourney.followUp)} ru={ru} t={t}
             prepare={keyboard=>openJourneySetup(true,keyboard)} rematch={keyboard=>openJourneySetup(false,keyboard)} />}
-        {tab === 'matchday' && !currentVeteranPick() && crownMasteryMatchday && matchdayIntent && !modal && !disabled && !pendingPlay && (
+        {tab === 'matchday' && !fairCupFocus && !ratedWorldFocus && !currentVeteranPick() && crownMasteryMatchday && matchdayIntent && !modal && !disabled && !pendingPlay && (
           <section className="x2-card" data-testid="crown-mastery-matchday">
             <p className="x2-small">{crownMastery?.book?.rounds.some(round => round.rival === matchdayIntent.rivalName)
               ? t('A winning setup is saved in Career. Current equipment and techniques apply.',
@@ -3816,13 +3859,17 @@ export function WaveX2CareerView({
           </section>}
           {competitionCards()}
         </>}
-        {(tab === 'matchday' && !openArena && !matchdayQualification || tab === 'career') && readyCard}
-        {tab === 'matchday' && <><RoadRound mark={state.draft?.roadGameV1}/><RatingStakes/></>}
-        {tab === 'matchday' && !competitionActive && roundFirst && (() => { const practice = alphaAcademy && sectionOpen('practice') && !state.draft ? <RoundAcademy career={state.athlete.createdAtMs} session={academySession} disabled={worldBlocked || pendingPlay} onLook={() => noteSection('practice')} /> : undefined;
-          return <><RoundCard plan={plan} onPlan={setPlan} onOrdinary={() => setOrdinaryInstead(true)} /><RoadDoor onOrdinary={clubMatch} you={{ name: athleteName.value ?? state.athlete.athleteName, partnerId: state.athlete.selectedPartnerId }} practice={practice} />{!roadDoorOpen(road) && practice}</>; })()}
-        {tab === 'career' && !alphaCareerPrimary && <RoundCard plan={plan} onPlan={setPlan} />}
-        {tab === 'matchday' && !competitionActive && !openArena && !state.draft && !roundFirst && <RoundBack onBack={() => { setOrdinaryInstead(false); setChoice(undefined); }} />}
-        {tab === 'matchday' && !competitionActive && !roundFirst && (
+        {(tab === 'matchday' && !fairCupFocus && !ratedWorldFocus && !openArena && !matchdayQualification || tab === 'career' && !ratedWorldFocus) && readyCard}
+        {tab === 'matchday' && !fairCupFocus && !ratedWorldFocus && <><RoadRound mark={state.draft?.roadGameV1}/><RatingStakes/></>}
+        {tab === 'matchday' && !competitionActive && roundFirst && !ratedWorldFocus && (() => { const practice = alphaAcademy && sectionOpen('practice') && !state.draft ? <RoundAcademy career={state.athlete.createdAtMs} session={academySession} disabled={worldBlocked || pendingPlay} onLook={() => noteSection('practice')} /> : undefined;
+          return <><RoundCard poster={fairRatingAdmission(state)} practice={fairRatingAdmission(state)?practice:undefined} plan={plan} onPlan={setPlan} onOrdinary={() => setOrdinaryInstead(true)} /><RoadDoor poster={fairRatingAdmission(state)} onOrdinary={clubMatch} you={{ name: athleteName.value ?? state.athlete.athleteName, partnerId: state.athlete.selectedPartnerId }} practice={practice} />{!roadDoorOpen(road) && (!fairRatingAdmission(state)||!waitingRound(road)) && practice}</>; })()}
+        {tab === 'career' && !alphaCareerPrimary && <RoundCard poster={fairRatingAdmission(state)} compact plan={plan} onPlan={setPlan} />}
+        {tab === 'matchday' && !fairCupFocus && !competitionActive && !openArena && !state.draft && !roundFirst && !ratedWorldFocus && !ratedWorldDue && !fairCupGoal && <RoundBack onBack={() => { setOrdinaryInstead(false); setChoice(undefined); }} />}
+        {tab === 'matchday' && fairCupFocus && fairCupTicket}
+        {tab === 'matchday' && fairCupGoal && !fairCupFocus && <button type="button" className="x2-btn is-quiet" data-testid="fair-cup-next-back" disabled={competitionDisabled} onClick={()=>{setOrdinaryInstead(false);setChoice(undefined);}}>Back to tournaments</button>}
+        {tab === 'matchday' && ratedWorldFocus && !fairCupFocus && ratedWorldCard(false)}
+        {tab === 'matchday' && ratedWorldDue && !ratedWorldFocus && <button type="button" className="x2-btn is-quiet" data-testid="rated-world-back" disabled={competitionDisabled} onClick={openRatedMatch}>{comparableLocal?'Back to ranked choices':'Back to rated world matches'}</button>}
+        {tab === 'matchday' && !competitionActive && !roundFirst && !ratedWorldFocus && !fairCupFocus && (
           <WaveX2Matchday academySession={alphaAcademy ? academySession : undefined} titlePlanAdvice={matchTitlePlan} titleQualification={matchdayQualification} practiceOpen={!incremental?.inc.world || sectionOpen('practice')} onPracticeLook={() => noteSection('practice')} skillPoints={matchSkillPoints} friendly={friendlyPairs.length && convergence ? { pairs: friendlyPairs, start: (pair, opener, keyboard) => {
               if (quickBusy.current || matchdayKitWrite.current || worldBlocked || clubExhibition) return;
               const loaded = quickMatchSetup(state, convergence.rpg, pair, plan, courtSideEnabled ? courtSide : undefined, crypto.randomUUID());
@@ -3985,7 +4032,7 @@ export function WaveX2CareerView({
                 ready={Boolean(visibleJourney.followUp)} ru={ru} t={t}
                 prepare={keyboard=>openJourneySetup(true,keyboard)} rematch={keyboard=>openJourneySetup(false,keyboard)} />}
             pairsOpen={!incremental?.inc.world || sectionOpen('pairs')}
-            worldPanel={incremental?.inc.world ? extra => <CareerWorldPanel primaryRoad={alphaCareerPrimary} worldJourney={alphaWorldJourney} up={intent?.rivalName} courtNoir={courtNoir} extra={doorOpen(state, incremental.inc, 'records') ? extra : extra.filter(card => card.id !== 'archive')} onResume={state.draft || state.tour?.active ? keyboard => goFromControl('matchday', keyboard) : undefined} rpg={convergence?.rpg} mentorsOpen={sectionOpen('mentors')} mentor={Number.isNaN(stepMentor) ? undefined : stepMentor} strip={worldStrip} life={{ cups: reputationCups, rating: ratingView?.ledger, chapter: worldChapter, seen: storySeen, onScene: setWorldScene, moment:unreadAlphaMoment, onMoment:allowMoment?openAlphaMoment:undefined, onRivals: keyboard => openBoard('rivals', keyboard), unwatched: waiting.length > 0 }} story={<StoryBoard courtNoir={courtNoir} rating={ratingView?.ledger} moments={alphaMoments} onMoment={allowMoment?openAlphaMoment:undefined} state={state} inc={incremental.inc} collectionArchive={known.archive} cups={reputationCups} chapter={worldChapter} seen={storySeen} tab={boardTab} onTab={setBoardTab} onScene={setWorldScene} onGo={worldBlocked || state.draft ? undefined : followStep} listOffer={!ru && !competitionActive && !state.tour?.active && !state.trialPartner && state.archive?.rarityPoolV1===7 && matchdayIntent===listedIntent ? listedIntent : undefined} ru={ru} />} career={worldCareer} state={state} inc={incremental.inc} act={incremental.act} t={t} ru={ru}
+            worldPanel={incremental?.inc.world ? extra => <CareerWorldPanel primaryRoad={alphaCareerPrimary} worldJourney={alphaWorldCareerJourney} up={ratedWorldFocus?ratedPair?.name:intent?.rivalName} courtNoir={courtNoir} extra={doorOpen(state, incremental.inc, 'records') ? extra : extra.filter(card => card.id !== 'archive')} onResume={state.draft || state.tour?.active ? keyboard => goFromControl('matchday', keyboard) : undefined} rpg={convergence?.rpg} mentorsOpen={sectionOpen('mentors')} mentor={Number.isNaN(stepMentor) ? undefined : stepMentor} strip={worldStrip} life={{ cups: reputationCups, rating: ratingView?.ledger, chapter: worldChapter, seen: storySeen, onScene: setWorldScene, moment:unreadAlphaMoment, onMoment:allowMoment?openAlphaMoment:undefined, onRivals: keyboard => openBoard('rivals', keyboard), unwatched: waiting.length > 0 }} story={<StoryBoard courtNoir={courtNoir} rating={ratingView?.ledger} moments={alphaMoments} onMoment={allowMoment?openAlphaMoment:undefined} state={state} inc={incremental.inc} collectionArchive={known.archive} cups={reputationCups} chapter={worldChapter} seen={storySeen} tab={boardTab} onTab={setBoardTab} onScene={setWorldScene} onGo={worldBlocked || state.draft ? undefined : followStep} listOffer={!ru && !competitionActive && !state.tour?.active && !state.trialPartner && state.archive?.rarityPoolV1===7 && matchdayIntent===listedIntent ? listedIntent : undefined} ru={ru} />} career={worldCareer} state={state} inc={incremental.inc} act={incremental.act} t={t} ru={ru}
               disabled={disabled || Boolean(onReopen) || pendingPlay || Boolean(problemText)} next={worldNext}
               onNext={worldNext ? keyboard => followGoal(worldNext, homeLifeRoutes, keyboard) : undefined} onCompete={enterEvent} onEventGear={rankedReviewBlocked ? undefined : (tier, keyboard) => reviewRankedEntry(tier, keyboard)} onLeaveTour={state.draft?undefined:()=>{ void onDevelop(cancelDeltaTour); }} onTraining={homeLifeRoutes.panel ? keyboard => homeLifeRoutes.panel!('drill', keyboard) : undefined} season={worldSeason} record={liveRecord} onAlbum={(goal, keyboard) => followGoal(goal, homeLifeRoutes, keyboard)}
               onPrepare={(needs, keyboard) => prepareWorldSet(needs.flatMap(n => n.fix && !n.ok ? [n.fix] : []), keyboard)} /> : undefined}

@@ -35,6 +35,25 @@ describe('Unified Alpha Academy admission', () => {
   });
 });
 
+describe('fair-v4 Academy admission',()=>{
+  it('admits exactly the enrolled fair comparable release while refusing earlier comparable and malformed routes',()=>{
+    const href=(query:string,host='127.0.0.1:4173',path='/')=>['http:','',host+path+'?'+query].join('/');
+    const query='unifiedAlphaTest=1&worldComparableRatingTest=4';
+    expect(alphaAcademyEnabled(href(query),false,true,true)).toBe(true);
+    expect(alphaAcademyEnabled(href(query+'&lang=en'),false,true,true)).toBe(true);
+    expect(alphaAcademyEnabled(href(query),false,true,false)).toBe(false);
+    expect(alphaAcademyEnabled(href(query),false,false,true)).toBe(false);
+    expect(alphaAcademyEnabled(href(query),true,true,true)).toBe(false);
+    for(const bad of [
+      ...['1','2','3','5'].map(v=>href('unifiedAlphaTest=1&worldComparableRatingTest='+v)),
+      href(query+'&worldComparableRatingTest=4'),href(query+'&worldRatingTest=1'),
+      href(query+'&worldLongRatingTest=1'),href(query+'&practiceScenariosTest=1'),
+      href(query+'&other=1'),href(query+'&lang=en&lang=en'),href(query+'&lang=invalid'),
+      href(query,'example.com'),href(query,'localhost','/other'),href('worldComparableRatingTest=4'),
+    ])expect(alphaAcademyEnabled(bad,false,true,true)).toBe(false);
+  });
+});
+
 // Synthetic event fixtures only, not actual reachability proof.
 describe('DEV scenario test isolation', () => {
   it('requires development, actual eligible disposable drill, loopback and a single explicit flag', () => {

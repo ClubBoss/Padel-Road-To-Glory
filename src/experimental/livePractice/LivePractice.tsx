@@ -637,8 +637,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
     ownCareer:Boolean(disposable&&!disposable.kind&&disposable.loaded.source==='career'),
     separateSurface:disposable?.returnSurface==='cup',
   });
-  // Keep Alpha-only audio/haptic preferences and the introductory card exactly as they are.
-  // This branch adopts only recorded visual feedback for the positively enrolled ordinary set.
+  // Shared recorded visuals; Alpha-only audio/haptic preferences and intro remain matchFeel.
   const visualMatchFeel=matchFeel||ordinaryVisualMatchFeel;
   const [rallyReadout, setRallyReadout] = useState<{ actor: 'rival' | 'partner'; text: string; namedRival?: ActorId }>();
   const rivalHabit = enhancedCourt && disposable ? courtRivalHabit(disposable.loaded.setup.rivalName, disposable.loaded.setup.styles.far, contactReadoutCourt) : undefined;
@@ -1699,7 +1698,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
             const served = manualServeContactCue(manualServiceCareer && presentationCourt && !point.result, point.events[eventIndex-1], event);
             if (served) showCue(served,70);
             else if (applied) showCue('appliedTechnique', 85, undefined, undefined, undefined, { appliedTechnique: applied.id, ...(contactReadoutCourt ? { contactCue: `${Math.round(event.speed * 3.6)} km/h` } : {}) });
-            else if (event.actor === 'alex' && event.requested === 'pressure' && event.resolved !== 'pressure') showCue('downgrade', 95, undefined, undefined, undefined, { contactCue: ordinaryVisualMatchFeel ? manualPressureResolutionReadout(event,Boolean(returnCue)) ?? contactCue : contactCue });
+            else if (event.actor === 'alex' && event.requested === 'pressure' && event.resolved !== 'pressure') showCue('downgrade', 95, undefined, undefined, undefined, { contactCue: visualMatchFeel ? manualPressureResolutionReadout(event,Boolean(returnCue)) ?? contactCue : contactCue });
             else if (!newTechniqueExecution && (clubhouseHud || angleLabActive) && appliedSoftAngle(event)) showCue('softAngle', 85);
             else if (!newTechniqueExecution && (courtVenue || rushPractice) && appliedNetRush(event)) {
               showCue('netRush', 85);
@@ -2142,7 +2141,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
       cancelAnimationFrame(raf);
       controls.current = null;
     };
-  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, holdOrdinarySettingsLoad, ordinaryPauseOwner, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices, academy, personalWarmup, partnerRole, rushPractice, wornRacketModel, tunedWarmupPolicy, athleteIdentity, reachPrepTest, reachPrepWarmup, reachPrepFixed, reachPrepRehearsal, reachPrepCareer, sportingPractice, assistedManualTest, acceleratedHandoff, preserveShortMovement, generatedControlCourt, rememberOrdinarySpeed, premiumVisualStamina, manualServiceTest, manualServiceCareer, shotDrill, academyShot, enhancedCourt, contactReadoutCourt, englishShotDrill, scenarioTest, scenarioDemo, matchFeel, visualMatchFeel, ordinaryVisualMatchFeel]);
+  }, [ballNameplateGap, ballOnsetContrast, compareAudio, playtest, experience, heldAimAck, clubhouseHud, clubhousePressureCopy, holdOrdinarySettingsLoad, ordinaryPauseOwner, angleLabActive, angleLabSeed, rehearsal, shotRehearsal, selectedBuild, pairPlan, clubExhibition, clubRivalChoices, academy, personalWarmup, partnerRole, rushPractice, wornRacketModel, tunedWarmupPolicy, athleteIdentity, reachPrepTest, reachPrepWarmup, reachPrepFixed, reachPrepRehearsal, reachPrepCareer, sportingPractice, assistedManualTest, acceleratedHandoff, preserveShortMovement, generatedControlCourt, rememberOrdinarySpeed, premiumVisualStamina, manualServiceTest, manualServiceCareer, shotDrill, academyShot, enhancedCourt, contactReadoutCourt, englishShotDrill, scenarioTest, scenarioDemo, matchFeel, visualMatchFeel]);
 
   useEffect(() => {
     if (compareAudio) audioSession.current?.configure(audioMode, muted ? 0 : volume / 100);
@@ -2511,7 +2510,7 @@ export function LivePractice({ disposable }: { disposable?: DisposableLiveSet | 
                   `Смена подачи · ${playerLabel(hud.set.server)}`)
                 : englishCareerCourt ? hud.set.attempt === 1 ? `${playerLabel(hud.set.server)} serves` : `${playerLabel(hud.set.server)} · 2nd serve`
                   : t.serves(playerLabel(hud.set.server), hud.set.attempt)}
-              {hud.manualServeWindow&&(!showAimHoldCue&&!ownServiceGuide||ordinaryVisualMatchFeel&&Boolean(hud.aimLabel))&&<small data-testid="career-service-hint"> · {ordinaryVisualMatchFeel ? activeServeHint(Boolean(hud.aimLabel)) : translated('Hold aim or Auto','Держите прицел или Авто')}</small>}
+              {hud.manualServeWindow&&(!showAimHoldCue&&!ownServiceGuide||visualMatchFeel&&Boolean(hud.aimLabel))&&<small data-testid="career-service-hint"> · {visualMatchFeel ? activeServeHint(Boolean(hud.aimLabel)) : translated('Hold aim or Auto','Держите прицел или Авто')}</small>}
             </span>}
             {phoneCourt && locale !== 'ru' && hud.phase === 'ready' && gameCount(hud.set) && <span className="live-court-venue-pill" data-testid="cw-game-count">{gameCount(hud.set)}</span>}
             {cupLeg && hud.phase==='ready' && <span className="live-court-venue-pill" data-testid="live-cup-set-number">{translated(`Set ${cupLeg} of 3`,`Сет ${cupLeg} из 3`)}</span>}

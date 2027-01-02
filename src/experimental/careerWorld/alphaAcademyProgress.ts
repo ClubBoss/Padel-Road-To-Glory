@@ -1,11 +1,12 @@
 import type { ShotDrill } from '../livePractice/ShotDrillResult';
 import type { ScenarioLevel } from '../livePractice/practiceScenarioGate';
-import { ALPHA_TEST_DB_SUFFIX } from './alphaTest';
+import { ALPHA_TEST_DB_SUFFIX, alphaStorageSuffix, worldRatingProfile } from './alphaTest';
 import { completeStage, completedStages, type LearningProgress } from './practiceLearningMap';
 import { SHOT_DRILLS } from './shotStars';
 
 /** Recognition only: an isolated Alpha note, not part of the signed career or any sporting/reward decision. */
 export const ALPHA_ACADEMY_NOTE = 'padel_rtg_career_world_academy_stars_v1' + ALPHA_TEST_DB_SUFFIX;
+export const alphaAcademyNote = (world = worldRatingProfile()) => 'padel_rtg_career_world_academy_stars_v1' + alphaStorageSuffix(world);
 type Note = Readonly<{ id: number; stages: LearningProgress }>;
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -29,7 +30,7 @@ export function parseAlphaAcademyNote(career: number, raw: string | null): Note 
   } catch { return undefined; }
 }
 export function readAlphaAcademyProgress(career: number, storage?: Store): LearningProgress {
-  try { return parseAlphaAcademyNote(career, (storage ?? localStorage).getItem(ALPHA_ACADEMY_NOTE))?.stages ?? {}; }
+  try { return parseAlphaAcademyNote(career, (storage ?? localStorage).getItem(alphaAcademyNote()))?.stages ?? {}; }
   catch { return {}; }
 }
 
@@ -46,7 +47,7 @@ export function earnAlphaAcademyStage(career: number, drill: ShotDrill, level: S
   if (next === joined) return { progress: joined };
   try {
     if (!store) throw new Error('storage unavailable');
-    store.setItem(ALPHA_ACADEMY_NOTE, JSON.stringify({ id: career, stages: next }));
+    store.setItem(alphaAcademyNote(), JSON.stringify({ id: career, stages: next }));
     return { progress: next, saved: true };
   } catch { return { progress: next, saved: false }; }
 }

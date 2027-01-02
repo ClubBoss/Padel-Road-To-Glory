@@ -1,6 +1,10 @@
 import {describe,expect,it} from 'vitest';
 import {createDelta,type DeltaState} from '../w19/deltaEngine';
 import {freshRoad} from '../longTerm/preCrownRoad';
+import {comparableCatalog,COMPARABLE_WORLD_GATES} from '../longTerm/comparableRating';
+import {freshSmoothEconomy} from '../economyPilot/comparableEconomy';
+import {createArchiveCareer} from '../v10g/sportFirst';
+import {FEATURES} from './opening';
 import {freshAlphaRating,freshRating,type RatingEntry,type RatingV1} from '../liveSettlement/ratingLedger';
 import {freshWorldBlock,isGuideNote,rememberGuide} from './model';
 import {BEATS} from './storyBeats';
@@ -196,4 +200,103 @@ describe('isolated first chapters and optional narrative moments',()=>{
     expect(JSON.stringify([state,r])).toBe(before);
     expect(alphaInterludes(state,r,undefined,false)).toEqual(scenes);
   });
+});
+
+
+// These projected facts exercise the read-only selector; the native save
+// authority separately proves receipt/identity/reward-witness integrity.
+it('earns the same postcard from the first eligible signed world-win fact after four actual titles, before a Cup title',()=>{
+  const title=(seq:number,round:number,rival:string)=>match(seq,true,seq*50,{kind:'title',rival,road:{kind:'title',edition:seq,round}});
+  const titles=[title(1,1,'Inez & Dani'),title(2,2,'Camila & Diego'),title(3,2,'Valeria & Tomas'),title(4,3,'Helena & Marco')];
+  const pair=comparableCatalog(ledger.career).find(p=>p.reference>=2200)!;
+  const win=(seq:number,extra:Partial<Extract<RatingEntry,{t:'match'}>>={})=>match(seq,true,pair.reference+8,{kind:'world',opponentId:pair.id,rival:pair.name,foe:pair.reference,change:8,road:null,...extra});
+  const rated=(law:'world-comparable-elo'|'world-long-ladder'|'hybrid',entries:RatingEntry[])=>({...log(...entries),law});
+  const postcard=(entries:RatingEntry[],law:'world-comparable-elo'|'world-long-ladder'|'hybrid'='world-comparable-elo',cleared=4,seq=entries.at(-1)?.seq??0)=>alphaInterludes({...base,cleared,matchSeq:seq,wins:seq},rated(law,entries),undefined,false).find(x=>x.id==='alphaworld');
+  const early=win(5);
+  expect(postcard([...titles,early])).toMatchObject({seq:5,title:'A postcard from home'});
+  expect(postcard([...titles,early])?.beats).toHaveLength(2);
+  expect(postcard([...titles,early,match(6,true,2400,{kind:'cup'})])?.seq).toBe(5);
+  // The story demands both a cleared state AND four preceding actual title facts.
+  expect(postcard([...titles.slice(0,3),early])).toBeUndefined();
+  expect(postcard([...titles,early],'world-comparable-elo',3)).toBeUndefined();
+  expect(postcard([...titles,early],'world-comparable-elo',4,4)).toBeUndefined();
+  expect(postcard([win(1),...titles.slice(1),title(5,1,'Inez & Dani')])).toBeUndefined();
+  // A name alone, an unknown/other identity, wrong reference, zero gain or
+  // a win outside the strict rating band do not accelerate the story.
+  for(const bad of [win(5,{won:false}),win(5,{opponentId:undefined}),win(5,{opponentId:'unrated:world:'+pair.name}),
+    win(5,{opponentId:'n999'}),win(5,{rival:'Other & Pair'}),win(5,{foe:pair.reference+1}),
+    win(5,{change:0}),win(5,{rating:pair.reference+109}),win(5,{change:10}),
+    win(5,{matchId:'quick:5'}),win(5,{road:{kind:'open',edition:5,round:0}}),
+    {...forfeit,seq:5,kind:'world' as const,opponentId:pair.id,foe:pair.reference}])expect(postcard([...titles,bad])).toBeUndefined();
+  const first=postcard([...titles,win(5,{change:0}),win(6)])!;
+  expect(first.seq).toBe(6);
+  expect(alphaResultMoment([first],[],6,true,false)?.id).toBe('alphaworld');
+  expect(alphaResultMoment([first],['alphaworld'],6,true,false)).toBeUndefined();
+  expect(alphaResultMoment([first],[],7,true,false)).toBeUndefined();
+  expect(alphaResultMoment([first],[],6,true,true)).toBeUndefined();
+  expect(alphaResultMoment([first],Array.from({length:48},(_,i)=>String(i)),6,true,false)).toBeUndefined();
+  // The old long law already admits a separate world kind without an opponentId;
+  // other profiles retain their original first Cup/League fallback.
+  const oldWorld=win(5,{opponentId:undefined,foe:2690,change:32,rating:2145});
+  expect(postcard([...titles,oldWorld],'world-long-ladder')?.seq).toBe(5);
+  expect(postcard([...titles,oldWorld],'hybrid')).toBeUndefined();
+  expect(postcard([...titles,oldWorld,match(6,true,2450,{kind:'league'})],'hybrid')?.seq).toBe(6);
+  expect(postcard([...titles,match(5,true,2450,{kind:'cup'}),win(6)])?.seq).toBe(5);
+});
+
+// Fair isolated TEST only: read-only presentation fixtures. Actual signed
+// carrier coverage is separate; these deliberately do not emulate a save.
+const fairBase={...base,roadV1:freshRoad('ladder',true),archive:{...createArchiveCareer(77,'sport-stable').archive!,comparableEconomyV1:freshSmoothEconomy(3)}};
+const fairLedger=(...entries:RatingEntry[]):RatingV1=>({...log(...entries),law:'world-comparable-elo'});
+const fairTitle=(seq:number,round:number,rival:string,rating:number)=>match(seq,true,rating,{kind:'title',rival,road:{kind:'title',edition:seq,round}});
+const fairTitles=[fairTitle(1,1,'Inez & Dani',208),fairTitle(2,2,'Camila & Diego',858),fairTitle(3,2,'Valeria & Tomas',1708),fairTitle(4,3,'Helena & Marco',2208)];
+
+it('shows the actual Regional and Coastal Main Quest rating target before qualification only in the fair profile',()=>{
+  const clay={...fairBase,cleared:1,matchSeq:3,wins:2};
+  const regional=match(2,true,530,{change:8}),lost=match(3,false,523,{change:-7});
+  expect(alphaMainQuest(clay,fairLedger(fairTitles[0]!,regional,lost),undefined,false)).toEqual({count:4,next:'Regional title',detail:'Rating 523 · Best 530/850'});
+  const coastal={...fairBase,cleared:2,matchSeq:3,wins:3};
+  expect(alphaMainQuest(coastal,fairLedger(...fairTitles.slice(0,2),match(3,true,1284)),undefined,false)).toEqual({count:5,next:'Masters title',detail:'Rating 1284/1700'});
+  const eligible=fairLedger(...fairTitles.slice(0,2),match(3,true,1700));
+  expect(alphaMainQuest(coastal,eligible,undefined,false)?.detail).toBeUndefined();
+  const active={...coastal,roadV1:{...coastal.roadV1!,active:{kind:'title' as const,chapter:2,edition:3,wins:[2]}}};
+  expect(alphaMainQuest(active,eligible,undefined,false)?.detail).toBe('1/3 rounds won');
+  const old={...clay,archive:{...clay.archive!,comparableEconomyV1:freshSmoothEconomy(2)}};
+  expect(alphaMainQuest(old,fairLedger(fairTitles[0]!,regional,lost),undefined,false)?.detail).toBeUndefined();
+});
+
+it('earns one fair world waymark from a real credited world-win fact at the regional rating threshold, never from a name or title claim',()=>{
+  const gate=COMPARABLE_WORLD_GATES.regional;
+  const pair=comparableCatalog(ledger.career).find(p=>p.reference>=gate&&p.reference<=gate+100)!;
+  const win=(seq:number,extra:Partial<Extract<RatingEntry,{t:'match'}>>={}):Extract<RatingEntry,{t:'match'}>=>
+    match(seq,true,pair.reference+8,{kind:'world',opponentId:pair.id,rival:pair.name,foe:pair.reference,change:8,road:null,...extra});
+  const d={...fairBase,cleared:4,matchSeq:6,wins:6};
+  const cue=(entries:RatingEntry[],state=d,r:RatingV1=fairLedger(...entries))=>alphaInterludes(state,r,undefined,false).find(x=>x.id==='alphawaymark');
+  const won=win(5);
+  const moment=cue([...fairTitles,won,win(6)])!;
+  expect(moment).toMatchObject({seq:5,title:'Through the glass'});
+  expect(moment.beats).toHaveLength(2);
+  expect(cue([...fairTitles,won,win(6)],{...d,matchSeq:4})).toBeUndefined();
+  expect(cue([...fairTitles.slice(0,3),won])).toBeUndefined();
+  expect(cue([...fairTitles,won],{...d,cleared:3})).toBeUndefined();
+  for(const bad of [win(5,{rating:gate-1}),win(5,{won:false}),win(5,{change:0}),win(5,{matchId:'quick:5'}),
+    win(5,{foe:pair.reference+1}),win(5,{opponentId:'n999'}),win(5,{kind:'cup'}),
+    {...forfeit,seq:5,kind:'world' as const,opponentId:pair.id,foe:pair.reference}])expect(cue([...fairTitles,bad])).toBeUndefined();
+  expect(cue([...fairTitles,won],{...d,archive:{...d.archive!,comparableEconomyV1:freshSmoothEconomy(2)}})).toBeUndefined();
+  expect(cue([...fairTitles,won],d,{...fairLedger(...fairTitles,won),law:'world-long-ladder'})).toBeUndefined();
+  expect(alphaResultMoment([moment],[],5,true,false)).toEqual(moment);
+  expect(alphaResultMoment([moment],[],6,true,false)).toBeUndefined();
+  expect(alphaResultMoment([moment],[moment.id],5,true,false)).toBeUndefined();
+  expect(alphaResultMoment([moment],[],5,true,true)).toBeUndefined();
+  // All possible guide marks still fit. No widened validator, eviction, or
+  // new save field. A completed reader can replay, not re-earn, the scene.
+  const oldIds=['alphafirst','alphaentry','alphaclay','alpharem','alphaarena','alphafinal','alphamedals','alphaleague',
+    'alphaopen','alpharegqual','alpharegf','alphacoast','alphacoastq','alphaarrive','alphaacup','alphaworld'];
+  const keys=[...FEATURES.map(f=>f.id),...PEOPLE.flatMap(p=>[1,2,3].map(n=>sceneMark(p.id,n))),...oldIds,moment.id];
+  expect(new Set(keys).size).toBe(48);
+  let world=freshWorldBlock(d);
+  for(const key of keys){expect(isGuideNote({seen:key})).toBe(true);world=rememberGuide(world,{seen:key})!;}
+  expect(world.guide?.seen).toHaveLength(48);
+  expect(rememberGuide(world,{seen:moment.id})).toBeNull();
+  expect(alphaUnreadInterludes([moment],world.guide?.seen)).toEqual([]);
 });
