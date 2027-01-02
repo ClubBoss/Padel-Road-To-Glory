@@ -1,5 +1,6 @@
 import { RatingResult } from '../careerWorld/ratingView';
-import { RoadResult, roadStep, useRoad } from '../careerWorld/roadView';
+import { RoadResult, onRoad, roadStep, useRoad } from '../careerWorld/roadView';
+import { alphaRoad, AlphaResultGate } from '../careerWorld/AlphaGuide';
 import { firstSetContribution } from '../careerWorld/resultRecognition';
 import { taskPPForSet } from '../careerWorld/taskPPTest';
 import { PadelBallIcon } from '../careerWorld/PadelBallIcon';
@@ -739,7 +740,9 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
   const cupWon = Boolean(careerInc?.world && rankedEvent?.placement === 'champion' && !rankedEvent.active);
   // Career World: after a cup the button names the cup it opens; the Season card there has the pairs, the bracket and the gear.
   const cupNext = careerInc?.world && rankedEvent?.format === 'cup' && !rankedEvent.active ? rankedEvent.followup : undefined;
-  const roadNextStep = roadStep(useRoad());
+  const roadView = useRoad(), roadNextStep = roadStep(roadView);
+  // Unified Alpha TEST road: rating alone opens the Championship, so its result never shows the club title meter.
+  const ratingRoad = alphaRoad(roadView) && onRoad(roadView);
   const primaryLabel = roadNextStep ? roadNextStep.label : tourEliminated ? 'Continue career' : rankedEvent ? cupNext ? rankedEvent.placement === 'champion' && cupNext.tier !== rankedEvent.tier ? `Next: ${rankedEntryLabel(cupNext.tier, t)}` : `${rankedEntryLabel(cupNext.tier, t)} again` : (rankedEvent.active?(rankedEvent.format==='cup'?t('Prepare cup final','Подготовить финал кубка'):t('Next league set','Следующий сет лиги')):careerInc?.world?'To the season':(rankedEvent.format==='cup'?t('View cup bracket','Сетка кубка'):t('View league standings','Таблица лиги'))) : primaryVeteranRematch ? t('Review veteran rematch setup','К подготовке ветеранского реванша') : onReturnClubRevisit ? t('Back to Arena','Назад на Арену')
     : arenaReview && careerInc?.world ? arenaReview.kind === 'qualifier' ? t('Play next set', 'Следующий сет') : arenaReview.retry ? t('Rematch', 'Реванш') : `Next: ${ARENA_NAMES.en[arenaReview.event]}`
     : arenaReview ? arenaReview.kind==='qualifier'?t('Review qualifying set','К отборочному сету'):arenaReview.retry ? t('Review cup rematch setup','К настройкам реванша в кубке') : t('Review next cup setup','К настройкам следующего кубка') : seriesFollowup ? oldSeries?.lost === 1 ? t('See deciding set', 'К решающему сету')
@@ -1542,7 +1545,7 @@ export function LivingResult({ careerInc, onReviewContract, worldDirection, onWo
             {rivalVoice && <RivalVoice name={reward.rival} speech={rivalVoice} anonymous={generatedResultRival} gesture={reward.won ? 'nod' : 'lift'} testId="wx-result-rival-voice" />}
             {calm && taskWorld && <TaskChip world={taskWorld} seq={state.matchSeq} bonus={taskReceipt} />}
             {readyContract && <button type="button" className="cn-result-reaction cn-result-contract living-result-career-reaction" data-testid="wx-result-contract-ready" onClick={event=>onReviewContract?.(event.detail===0)}>Sponsor reward ready · {readyContract.badge.replace(/ ready$/,'')} <span aria-hidden="true">›</span></button>}
-            {clubWay && <ResultRoad road={clubWay} back={rematchPrize} />}
+            {ratingRoad ? !opened && <AlphaResultGate/> : clubWay && <ResultRoad road={clubWay} back={rematchPrize} />}
             {opened && <NextClubCard next={opened}>{titleDoorsCopy && <p className="cn-result-reaction living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind="title" data-first-champion-doors>{titleDoorsCopy}</p>}</NextClubCard>}
             {!clubWay && !opened && visibleReaction && <p className="cn-result-reaction living-result-career-reaction" data-testid="wx-result-career-reaction" data-reaction-kind={visibleReaction.kind} data-first-champion-doors={Boolean(titleDoorsCopy)||undefined}>{titleDoorsCopy??visibleReaction.text}</p>}
             {earnedGearPayoffFirst && earnedPayoff}

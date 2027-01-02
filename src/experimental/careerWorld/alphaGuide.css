@@ -10,6 +10,8 @@
 .x2-main:not(.is-bleed) .ag-round { margin-inline: 0; }
 .ag-enter { width: 100%; min-height: 44px; margin-top: 8px; }
 .ag-round .x2-cta + .x2-btn { margin-top: 8px; width: 100%; min-height: 44px; }
+.ag-round .aj-rating { margin-bottom: 8px; }
+.ag-round[data-testid="alpha-result-gate"] .aj-rating { margin-bottom: 0; }
 .ag-stall ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
 .ag-stall li { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
 .ag-stall li span { min-width: 0; }

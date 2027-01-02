@@ -70,7 +70,7 @@ export function RoadTicket({ plan }: { /** The plan chosen on Match. */ plan?: M
   const { career, rating, disabled } = view, chapter = career.cleared, run = career.roadV1!.active, need = ROAD_TITLE_AT[chapter]!;
   const next = run && roadNext(career), rival = run && roadOpponent(career, run, run.wins.length);
   const seats = run && roadDraw(career, run), alpha=Boolean(career.roadV1?.field);
-  return <section className="x2-ticket rd-ticket" data-testid="road-ticket" aria-label="Road to the Crown">
+  return <section className="x2-ticket rd-ticket" data-alpha={alpha || undefined} data-testid="road-ticket" aria-label="Road to the Crown">
     <p className="rd-eyebrow">Road to the Crown · club {chapter + 1} of {FRONTIERS.length}</p>
     <h3>{run ? eventName(run) : venue(chapter)}</h3>
     {run && next && rival ? <>

@@ -6,7 +6,7 @@ import {SkillWebPanel} from '../skillWeb/SkillWebPanel';
 import { manualMergeProgress, visibleManualMergeCount } from '../bplus/manualMerge';
 import { RatingStakes, useRating } from '../careerWorld/ratingView';
 import { onRoad, RoadRound, roadStep, RoadTicket, useRoad } from '../careerWorld/roadView';
-import { alphaRoad, RoadDoor, RoundBack, RoundCard, StallHelp, waitingRound } from '../careerWorld/AlphaGuide';
+import { alphaRoad, roadDoorOpen, RoadDoor, RoundBack, RoundCard, StallHelp, waitingRound } from '../careerWorld/AlphaGuide';
 import { AlphaWorldTrail } from '../careerWorld/AlphaJourneyProgress';
 import type { Help } from '../careerWorld/alphaHelp';
 import type { ClaimManualMerge } from './ManualMergePresentation';
@@ -1375,7 +1375,7 @@ export function WaveX2CareerView({
   }
 
   const [academyVisit, setAcademyVisit] = useState<VerifiedRearGlassSetback>();
-  const roundFirst = Boolean(waitingRound(road)) && !state.draft && !ordinaryInstead && !choice;
+  const roundFirst = Boolean(waitingRound(road) || (roadDoorOpen(road) && !openArena)) && !state.draft && !ordinaryInstead && !choice;
   const alphaCareerPrimary=!ru&&incremental?.inc.world&&alphaRoad(road)&&onRoad(road)&&!state.draft
     ? waitingRound(road)?<RoundCard plan={plan} onPlan={setPlan}/>:<RoadTicket plan={plan}/>:undefined;
   const stallGo = (to: Help['to'], keyboard: boolean) => {
@@ -3792,9 +3792,9 @@ export function WaveX2CareerView({
         </>}
         {(tab === 'matchday' && !openArena && !matchdayQualification || tab === 'career') && readyCard}
         {tab === 'matchday' && <><RoadRound mark={state.draft?.roadGameV1}/><RatingStakes/></>}
-        {tab === 'matchday' && !competitionActive && roundFirst && <><RoundCard plan={plan} onPlan={setPlan} onOrdinary={() => setOrdinaryInstead(true)} />{alphaAcademy && sectionOpen('practice') && !state.draft && <RoundAcademy career={state.athlete.createdAtMs} session={academySession} disabled={worldBlocked || pendingPlay} onLook={() => noteSection('practice')} />}</>}
+        {tab === 'matchday' && !competitionActive && roundFirst && <><RoundCard plan={plan} onPlan={setPlan} onOrdinary={() => setOrdinaryInstead(true)} /><RoadDoor onOrdinary={() => setOrdinaryInstead(true)} />{alphaAcademy && sectionOpen('practice') && !state.draft && <RoundAcademy career={state.athlete.createdAtMs} session={academySession} disabled={worldBlocked || pendingPlay} onLook={() => noteSection('practice')} />}</>}
         {tab === 'career' && !alphaCareerPrimary && <RoundCard plan={plan} onPlan={setPlan} />}
-        {tab === 'matchday' && !competitionActive && !openArena && !state.draft && !roundFirst && <><RoundBack onBack={() => { setOrdinaryInstead(false); setChoice(undefined); }} /><RoadDoor /></>}
+        {tab === 'matchday' && !competitionActive && !openArena && !state.draft && !roundFirst && <RoundBack onBack={() => { setOrdinaryInstead(false); setChoice(undefined); }} />}
         {tab === 'matchday' && !competitionActive && !roundFirst && (
           <WaveX2Matchday academySession={alphaAcademy ? academySession : undefined} titlePlanAdvice={matchTitlePlan} titleQualification={matchdayQualification} practiceOpen={!incremental?.inc.world || sectionOpen('practice')} onPracticeLook={() => noteSection('practice')} skillPoints={matchSkillPoints} friendly={friendlyPairs.length && convergence ? { pairs: friendlyPairs, start: (pair, opener, keyboard) => {
               if (quickBusy.current || matchdayKitWrite.current || worldBlocked || clubExhibition) return;

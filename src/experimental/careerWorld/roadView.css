@@ -18,3 +18,10 @@
 .rd-draw i { font-style: normal; opacity: .6; }
 .rd-round { margin: 0 0 8px; text-align: center; font-size: 14px; font-weight: 700; color: #ffd84a; }
 .rd-result { margin: 4px 0 0; text-align: center; font-size: 13px; font-weight: 700; }
+/* Unified Alpha TEST on a short phone: the ticket gives up height so that its main button stays above the tab bar; the room is untouched. */
+@media (max-height: 600px) and (orientation: portrait) {
+  .rd-ticket[data-alpha] { gap: 4px !important; } /* over the Home ticket layouts, which set their own gap */
+  .rd-ticket[data-alpha] h3 { font-size: 17px; line-height: 1.1; }
+  .rd-ticket[data-alpha] .rd-rival { min-height: 44px; }
+  .rd-ticket[data-alpha] .rd-rival > .x2-pair { width: 50px; height: 44px; }
+}

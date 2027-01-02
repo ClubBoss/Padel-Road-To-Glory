@@ -1,6 +1,8 @@
 import type { AcademySession } from '../careerWorld/AlphaAcademy';
 import { ALPHA_RATING_PROFILE } from '../liveSettlement/ratingLedger';
 import { ForfeitButton, useRating } from '../careerWorld/ratingView';
+import { onRoad, useRoad } from '../careerWorld/roadView';
+import { alphaRoad } from '../careerWorld/AlphaGuide';
 import { pairsOf, threePairCard } from '../liveSettlement/threePairRoster';
 import { contractMatchHint, type ContractChallenge } from './careerChallenge';
 import { MatchDisclosure } from './MatchDisclosure';
@@ -310,7 +312,7 @@ export function WaveX2Matchday({
 }) {
   const premiumVisual = usePremiumVisualPilot();
   const rivalSheet = useRef<HTMLDialogElement>(null), prepareSheet = useRef<HTMLDialogElement>(null);
-  const rating = useRating();
+  const rating = useRating(), road = useRoad(), ratingRoad = alphaRoad(road) && onRoad(road);
   const discardDialog = useRef<HTMLDialogElement>(null);
   const nextPlay = useRef<HTMLButtonElement>(null);
   const returnAction = useRef<HTMLButtonElement>(null);
@@ -522,6 +524,7 @@ export function WaveX2Matchday({
       const firstCase = firstWinCaseGoal(state, intent);
       compactClubStakes = firstCase
         ? t('First win: gear case', 'Первая победа: кейс')
+        : ratingRoad ? 'Optional club set · counts for rating'
         : !progress.ready
           ? progress.rating ? `${rating ? 'Title progress' : 'Club rating'} ${progress.rating.points}/${progress.rating.of} · Win +${CLUB_RATING.win} · Loss −${CLUB_RATING.loss}`
           : progress.wins + 1 === progress.needed
@@ -530,6 +533,7 @@ export function WaveX2Matchday({
           : t('Optional club set', 'Необязательный сет');
       clubStakes = firstCase
         ? t('Your first win earns a gear case; its contents vary.', 'За первую победу — кейс экипировки; содержимое случайное.')
+        : ratingRoad ? 'Optional · This set counts for rating. The road moves through an Open or the Championship.'
         : !progress.ready
         ? progress.wins + 1 === progress.needed ? t('A win here unlocks the title set.', 'Победа откроет титульный сет.')
           : t('A win here brings you closer to the title set.', 'Победа приблизит вас к титульному сету.')

@@ -36,25 +36,37 @@ export function RoundCard({ plan, onPlan, onOrdinary }: { plan: MatchPlan; onPla
   </section>;
 }
 
-/** Match, while an ordinary set is shown: the way back to the round that waits. */
+/** Between events: the road moves only through the next event, so Match leads with it, as Home does. */
+export const roadDoorOpen = (view: RoadView | undefined) => alphaRoad(view) && onRoad(view) && !view.career.roadV1!.active;
+
+/** Match, while an ordinary set is shown: the way back to the round or the event entry that waits. */
 export function RoundBack({ onBack }: { onBack(): void }) {
   const view = useRoad(), run = waitingRound(view), next = run && roadNext(view!.career);
+  if (roadDoorOpen(view)) return <div className="ag-round"><button type="button" className="x2-btn is-quiet ag-enter" data-testid="alpha-door-back" onClick={onBack}>Back to the road</button></div>;
   if (!run || !next) return null;
   return <div className="ag-round"><button type="button" className="x2-btn is-quiet ag-enter" data-testid="alpha-round-back" aria-label={`Back to the ${eventName(run)} ${roundName(run.chapter,next.mark.round).toLowerCase()}`} onClick={onBack}>Back to the {run.kind==='open'?'Open':'Championship'} {roundName(run.chapter, next.mark.round).toLowerCase()}</button></div>;
 }
 
-/** Match, between events: an ordinary set counts for rating, but the road moves only through an event. */
-export function RoadDoor() {
+/** Match, between events: the same single next step as Home; an ordinary set counts for rating and stays a free choice. */
+export function RoadDoor({ onOrdinary }: { onOrdinary(): void }) {
   const view = useRoad();
-  if (!alphaRoad(view) || !onRoad(view) || view.career.roadV1!.active) return null;
-  const { career, rating, disabled } = view, need = ROAD_TITLE_AT[career.cleared]!, title = rating >= need;
+  if (!roadDoorOpen(view)) return null;
+  const { career, rating, disabled } = view!, need = ROAD_TITLE_AT[career.cleared]!, title = rating >= need;
   return <section className="ag-round" data-testid="alpha-road-door">
     <p className="ag-eyebrow">Road to the Crown · club {career.cleared + 1}</p>
-    <strong>{title ? 'The Championship is open' : 'Next: the club Championship'}</strong>
+    <strong>{title ? 'The Championship is open' : 'Next: a club Open'}</strong>
     <AlphaRatingGate chapter={career.cleared} rating={rating}/>
-    <button type="button" className="x2-btn is-quiet ag-enter" data-testid="alpha-door-enter" disabled={disabled} onClick={() => view.enter(title ? 'title' : 'open')}>
+    <button type="button" className="x2-cta is-block" data-testid="alpha-door-enter" disabled={disabled} onClick={() => view!.enter(title ? 'title' : 'open')}>
       {title ? 'Enter the Championship' : `Enter an Open · ${ROAD_SIZES[career.cleared]} pairs`}</button>
+    <button type="button" className="x2-btn is-quiet" data-testid="alpha-door-ordinary" onClick={onOrdinary}>Play an ordinary club set instead</button>
   </section>;
+}
+
+/** Result: this TEST's road opens its Championship by rating only, so the club title meter says nothing here. */
+export function AlphaResultGate() {
+  const view = useRoad();
+  if (!roadDoorOpen(view)) return null;
+  return <div className="ag-round" data-testid="alpha-result-gate"><AlphaRatingGate chapter={view!.career.cleared} rating={view!.rating}/></div>;
 }
 
 /** After a losing run: what is waiting to be used, each with the way to it. */
