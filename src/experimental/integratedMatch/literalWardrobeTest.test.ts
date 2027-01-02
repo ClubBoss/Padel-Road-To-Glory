@@ -49,3 +49,14 @@ it('keeps work-boot sole dark instead of borrowing the safety vest reflective st
  const i=(73*w+35)*4;
  expect(boots.pixels[i]).toBeLessThan(100);expect(boots.pixels[i+1]).toBeLessThan(90);expect(boots.pixels[i+2]).toBeLessThan(80);
 });
+
+it('keeps dark source seams and distinct metallic light in Disco fabric instead of repainting all shorts silver',()=>{
+ const {source,mask,w,h}=sample(),at=(x:number,y:number)=>(y*w+x)*4;
+ source.set([16,22,27,255],at(18,42));
+ source.set([165,166,170,255],at(19,42));
+ const out=literalWardrobePixels(source,mask,w,h,'s25',{shorts:'Disco Set'}).pixels;
+ const light=(i:number)=>.299*out[i]!+.587*out[i+1]!+.114*out[i+2]!;
+ expect(light(at(18,42))).toBeLessThan(65);
+ expect(light(at(19,42))-light(at(18,42))).toBeGreaterThan(60);
+ expect(out[at(18,42)+3]).toBe(255);
+});

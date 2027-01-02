@@ -32,16 +32,17 @@ const luma=(d:Uint8ClampedArray,i:number)=>.299*d[i]!+.587*d[i+1]!+.114*d[i+2]!;
 function colour(d:Uint8ClampedArray,i:number,rgb:Rgb,gain=1){
   for(let k=0;k<3;k++)d[i+k]=Math.round(clamp(rgb[k]!*gain,0,255));
 }
-/** Fine satin-silver mosaic. Stable directional sheen and sparse glints,
- * no high-contrast coarse checkerboard or animated effects. */
-function mirrorTile(x:number,y:number,cell:number):Rgb{
-  const tx=Math.floor(x/cell),ty=Math.floor(y/cell),ix=x%cell,iy=y%cell;
-  const sheen=Math.sin(tx*.29+ty*.13)*12+Math.cos(tx*.07-ty*.31)*7;
-  const facet=((tx*7+ty*11+tx*ty*3)%7-3)*3.5;
-  const seam=ix===0||iy===0?-14:0;
-  const glint=ix===1&&iy===1&&(tx*13+ty*7)%19===0?24:0;
-  const light=178+sheen+facet+seam+glint;
-  return [Math.round(clamp(light-5,0,255)),Math.round(clamp(light+8,0,255)),Math.round(clamp(light+14,0,255))];
+/** Court-scale satin mirror fabric. Broad directional reflections read at
+ * the existing downsampled pose size, while authored source shadows and seams
+ * remain dark. No alpha, coverage or limb coordinates are changed. */
+function mirrorTile(x:number,y:number,cell:number,sourceLight:number):Rgb{
+  const ray=x/cell+y/cell*.47;
+  const sheen=Math.cos(ray*1.12)*12+Math.cos(x/cell*.35-y/cell*.25)*7;
+  const facet=Math.floor(ray)%3===0?11:0;
+  // Preserve the original contour and garment folds; never brighten a
+  // source shadow into a silver outline just because the mask covers it.
+  const light=sourceLight<40?12+sourceLight*.72:32+sourceLight*.79+sheen+facet;
+  return [Math.round(clamp(light-7,0,255)),Math.round(clamp(light+3,0,255)),Math.round(clamp(light+11,0,255))];
 }
 const palette={
   'Street Stop':{shirt:[43,61,74],vest:[233,110,25],shorts:[53,58,64],shoe:[148,92,49],trim:[221,226,213]},
@@ -94,7 +95,7 @@ export function literalWardrobePixels(source:Uint8ClampedArray,mask:Uint8Clamped
       if(fabric&&(fabric==='jersey'?jersey:shorts)==='Disco Set'&&source[i+3]!>=120){
         // Removable costume fabric layered over registered limb geometry.
         // Existing underlying original image stays unchanged.
-        colour(out,i,mirrorTile(x,y,Math.max(3,Math.round(waistW*.075))),clamp(.72+luma(source,i)/420,.76,1.06));
+        colour(out,i,mirrorTile(x,y,Math.max(6,Math.round(waistW*.18)),luma(source,i)));
         applied[i/4]=1;count[fabric]++;continue;
       }
     }
@@ -120,7 +121,7 @@ export function literalWardrobePixels(source:Uint8ClampedArray,mask:Uint8Clamped
           if(a>.43||yr>.91)rgb=[48,53,45];
         }
       } else if(jersey==='Disco Set'){
-        rgb=mirrorTile(x,y,Math.max(3,Math.round(waistW*.075)));
+        rgb=mirrorTile(x,y,Math.max(6,Math.round(waistW*.18)),luma(source,i));
       } else {
         // Small Hawaiian blossom clusters on teal, not arbitrary static noise.
         const cell=Math.max(6,Math.floor(waistW*.31)), fx=(x+Math.floor(y/cell)*4)%cell-cell/2,fy=y%cell-cell/2;
@@ -129,7 +130,7 @@ export function literalWardrobePixels(source:Uint8ClampedArray,mask:Uint8Clamped
         if(view==='front'&&a<.025)rgb=p.trim;
         if(yr<.12&&a<.27)rgb=[225,178,111];
       }
-      colour(out,i,rgb,gain);
+      colour(out,i,rgb,jersey==='Disco Set'?1:gain);
     }
     if(shorts&&isShort(i)){
       count.shorts++;
@@ -140,18 +141,18 @@ export function literalWardrobePixels(source:Uint8ClampedArray,mask:Uint8Clamped
       }else if(shorts==='Street Stop'||shorts==='Iron Survivor'){
         if(yr>.30&&yr<.77&&a>.25&&a<.48)rgb=yr<.38||yr>.70?p.trim:[p.shorts[0]+10,p.shorts[1]+10,p.shorts[2]+8];
         if(yr<.11||yr>.94)rgb=p.trim;
-      }else if(shorts==='Disco Set')rgb=mirrorTile(x,y,Math.max(3,Math.round(waistW*.075)));
+      }else if(shorts==='Disco Set')rgb=mirrorTile(x,y,Math.max(6,Math.round(waistW*.18)),luma(source,i));
       else if(yr<.12||yr>.91||a>.47)rgb=p.trim;
-      colour(out,i,rgb,gain);
+      colour(out,i,rgb,shorts==='Disco Set'?1:gain);
     }
     if(shoes&&isShoe(i)){
       count.shoes++;
       const p=palette[shoes];let rgb:Rgb=p.shoe;
       if(shoes==='Table Ace'&&mask[i+2]===255)rgb=p.trim;
       else if(boots&&mask[i+2]===255)rgb=shoes==='Street Stop'?[74,56,40]:[67,55,41]; // boot sole is leather, not reflective vest trim
-      else if(shoes==='Disco Set')rgb=mirrorTile(x,y,Math.max(3,Math.round(waistW*.065)));
+      else if(shoes==='Disco Set')rgb=mirrorTile(x,y,Math.max(6,Math.round(waistW*.18)),luma(source,i));
       else if(shoes==='Court Chord'&&((x+y)%5===0||(x-y)%5===0))rgb=[205,146,82];
-      colour(out,i,rgb,clamp(.64+luma(source,i)/270,.66,1.12));
+      colour(out,i,rgb,shoes==='Disco Set'?1:clamp(.64+luma(source,i)/270,.66,1.12));
     } else if(boots&&source[i+3]!>=200&&y>h*.74&&source[i]!>145&&source[i+1]!>145&&source[i+2]!>135&&Math.max(source[i]!,source[i+1]!,source[i+2]!)-Math.min(source[i]!,source[i+1]!,source[i+2]!)<60&&nearShoe(x,y)){
       // Only original light sock next to a real shoe mask becomes boot upper.
       count.ankle++;colour(out,i,palette[shoes!].shoe,.92);

@@ -65,19 +65,19 @@ export function drawHeadwear(ctx:CanvasRenderingContext2D,recipe:HeadwearRecipe,
     // Hair anchor is upper head; extend sphere below it to cover face.
     const cy=.40,r=.96;
     const sheen=ctx.createRadialGradient(-.32,cy-.37,.02,.10,cy+.13,r*1.13);
-    sheen.addColorStop(0,'#e5f0f7');sheen.addColorStop(.52,'#9eb5c9');sheen.addColorStop(1,'#485e75');
+    sheen.addColorStop(0,'#dce9f2');sheen.addColorStop(.52,'#8da3b8');sheen.addColorStop(1,'#344960');
     ctx.beginPath();ctx.arc(0,cy,r,0,Math.PI*2);ctx.fillStyle=sheen;finish();
     ctx.save();ctx.clip();
-    // Latitude rows use thinner facets towards sphere poles. Silver/blue
-    // reflection is directional, not a bright flat checkerboard.
-    for(let row=-7;row<=7;row++)for(let col=-8;col<=8;col++){
-      const ty=row*.132,tx=col*.132+(row%2)*.026;
+    // Broad, directionally lit mirror facets at the actual court head size.
+    // The original tiny 15×17 tile grid collapses into a pale solid sphere.
+    for(let row=-3;row<=3;row++)for(let col=-4;col<=4;col++){
+      const ty=row*.257,tx=col*.257+(row%2)*.045;
       const n=Math.sqrt(Math.max(0,1-(tx/r)**2-(ty/r)**2));
       if(!n)continue;
-      const light=Math.max(76,Math.min(222,128+n*47-tx*30-ty*22+((row*3+col*5+120)%7-3)*3));
-      const spark=(row===-3&&col===-3)||(row===-2&&col===-4);
-      ctx.fillStyle=spark?'#ecf7ff':rgb([Math.round(light),Math.round(light+10),Math.round(light+18)]);
-      ctx.fillRect(tx,cy+ty,.121,.121);
+      const light=Math.max(64,Math.min(205,103+n*38-tx*45-ty*32+((row*5+col*3+80)%5-2)*5));
+      const spark=row===-2&&col===-1;
+      ctx.fillStyle=spark?'#edf5fa':rgb([Math.round(light-4),Math.round(light+7),Math.round(light+16)]);
+      ctx.fillRect(tx,cy+ty,.224,.224);
     }
     ctx.restore();
     ctx.strokeStyle='#344b61';ctx.lineWidth=.034;ctx.beginPath();ctx.arc(0,cy,r,0,Math.PI*2);ctx.stroke();

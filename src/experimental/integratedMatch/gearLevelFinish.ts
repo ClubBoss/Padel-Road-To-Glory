@@ -143,7 +143,13 @@ export function finishWardrobePixels(painted:Uint8ClampedArray,source:Uint8Clamp
    const mark=quality||family?Boolean(familyColor):slot==='jersey'?(Math.abs(ry-(.36-.30*rx))<.025||level>=3&&(ry<.14&&Math.abs(rx-.5)>.22)||level>=4&&ry>.94||level===5&&Math.abs(rx-.33)+Math.abs(ry-.28)<.075)
     :slot==='shorts'?(Math.abs(rx-.15)<.025||Math.abs(rx-.85)<.025||level>=3&&ry>.91||level>=4&&ry<.08||level===5&&Math.abs(rx-.70)+Math.abs(ry-.30)<.06)
     :ry>.78&&level>=3||Math.abs(ry-(.4+.2*rx))<.065||level>=4&&Math.abs(rx-.65)<.06&&ry<.5||level===5&&ry<.22&&Math.abs(rx-.3)<.12;
-   if(mark){const rgb=familyColor??trim,strength=quality?.76:family?.68:.8;for(let c=0;c<3;c++)out[i+c]=Math.round(rgb[c]!*strength+painted[i+c]!*(1-strength));}
+   if(mark){
+    // Disco's source-shadow hierarchy is part of the material, not a spare
+    // accent surface. Keep the level trim restrained and off dark seams.
+    if(family==='disco-set'&&.299*painted[i]!+.587*painted[i+1]!+.114*painted[i+2]!<55)continue;
+    const rgb=familyColor??trim,strength=family==='disco-set'?.48:quality?.76:family?.68:.8;
+    for(let c=0;c<3;c++)out[i+c]=Math.round(rgb[c]!*strength+painted[i+c]!*(1-strength));
+   }
   }
  }
  return out;
