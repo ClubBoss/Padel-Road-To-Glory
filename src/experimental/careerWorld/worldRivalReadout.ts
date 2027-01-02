@@ -1,4 +1,6 @@
 import type { CallPairV1 } from '../longTerm/callPair';
+import type { MatchPlan } from '../../core/match/rallyTrace';
+import type { NextMatch } from '../waveX2/waveX2Model';
 import type { NpcStyle } from '../longTerm/npcWorld';
 import { THREE_PAIR_CARDS } from '../liveSettlement/threePairRoster';
 import type { DeltaState } from '../w19/deltaEngine';
@@ -25,4 +27,19 @@ export function worldMastery(row:ListRow):string|undefined {
   if(row.round===1)return 'First win';
   const plans=(['balanced','net_pressure','patient_defense'] as const).filter(p=>!row.won.includes(p));
   return plans.length?`Win with ${plans.map(p=>WORLD_PLAN[p][0]).join(' or ')}`:undefined;
+}
+
+
+export type ListPlanReadout=Readonly<{eligible:boolean;text:string}>;
+/** Only an actual, unprepared later-round list set in the isolated Alpha gets this
+ * conditional consequence; never retarget a match or change the selected plan. */
+export function listPlanReadout(state:DeltaState,row:ListRow|undefined,intent:NextMatch|null|undefined,plan:MatchPlan,alpha:boolean):ListPlanReadout|undefined {
+  if(!alpha||!state.roadV1?.field||state.draft||state.tour?.active||state.trialPartner||
+    !row||row.round<2||row.beaten||!intent?.postCrownOrdinaryLive||intent.champion||intent.arenaEvent||
+    intent.list!==row.no||intent.call?.id!==row.pair.id||intent.call.style!==row.pair.style||intent.rivalName!==row.pair.name)return;
+  const remaining=(['balanced','net_pressure','patient_defense'] as const).filter(p=>!row.won.includes(p));
+  if(!remaining.length)return;
+  const name=WORLD_PLAN[plan][0],eligible=remaining.includes(plan);
+  return {eligible,text:eligible?`Mastery: win with ${name} and keep this plan for the set.`
+    :`A ${name} win won't advance mastery. Win with ${remaining.map(p=>WORLD_PLAN[p][0]).join(' or ')} for the whole set.`};
 }

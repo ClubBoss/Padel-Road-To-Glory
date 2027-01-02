@@ -408,6 +408,24 @@
   border-color: rgba(255, 255, 255, 0.22) !important;
 }
 
+/* An event lock is an availability message, never a gold Learn/Equip CTA. */
+.am9-node-action.is-locked {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: #263740 !important; color: #c2ced1 !important;
+  border: 1px solid #51626a !important; box-shadow: none !important;
+  opacity: 1 !important; cursor: not-allowed;
+}
+.am9-node-action.is-locked > svg { flex: none; }
+
+/* Keep the training verb distinct from its numeric requirement on phones. */
+.lh-held button.am9-held-training {
+  display: flex; align-items: center; gap: 8px; text-align: left; min-width: 0;
+}
+.lh-held button.am9-held-training > svg,
+.lh-held button.am9-held-training > em { flex: none; }
+.lh-held button.am9-held-training > span { flex: 1; min-width: 0; }
+.lh-held button.am9-held-training > em { font-style: normal; margin-left: auto; }
+
 .am9-locked-note {
   margin: 0;
   padding: 7px 9px;

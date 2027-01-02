@@ -20,7 +20,9 @@ it('uses existing sporting artwork and truthful progress, rank, and weekly marks
   expect(html).toContain('/assets/career-art/awards/clubs.webp');
   expect(html).toContain('data-testid="cw-task-change-note"');
   expect(text(html)).toContain('1 change available');
-  expect(text(html)).toContain('Win 40 pointsII12/40');
+  expect(text(html)).toContain('Win 40 pointsRank II12/40');
+  expect(html).toContain('title="Done 6 times">Rank II</small>');
+  expect(html).not.toMatch(/Take a game[^<]*<small/);
   expect(text(html)).toContain('Take a game from 0:2 downNot yet');
   expect(text(html)).toContain('Hit 400 shotsWeek task120/400');
   expect(html).toContain('5 tasks done this week');

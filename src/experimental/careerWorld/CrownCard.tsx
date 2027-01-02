@@ -10,7 +10,7 @@ import { pairFace } from './pairFace';
 import { BounceMark, GROUND_NAME, GROUND_PLAY } from './GroundStrip';
 import { groundOf, groundOfDraft } from './grounds';
 import { ARENA_NAMES, type NextMatch } from '../waveX2/waveX2Model';
-import { worldMeeting, worldOrigin } from './worldRivalReadout';
+import { worldMeeting, worldOrigin, type ListPlanReadout } from './worldRivalReadout';
 import type { ReactNode } from 'react';
 import type { Ground } from '../livePractice/ground';
 import { GUESTS, worldPairs } from '../longTerm/callPair';
@@ -50,16 +50,19 @@ export function CrownBand({ call }: { call: CrownCall }) {
 }
 const listTitle = (row: ListRow) => row.round > 1 ? `Round ${row.round} · pair ${row.no} of ${row.of}` : `Pair ${row.no} of ${row.of} on your list`;
 /** Match: the next pair of the list, who they are and how far the list has come. */
-export function ListBand({ row }: { row: ListRow }) {
+function ListPlanCue({readout}:{readout:ListPlanReadout}) {
+  return <small className="cw-list-plan-cue" id="cw-list-plan-consequence" data-testid="cw-list-plan-consequence" data-eligible={readout.eligible} aria-live="polite">{readout.text}</small>;
+}
+export function ListBand({ row, planReadout }: { row: ListRow;planReadout?:ListPlanReadout }) {
   return <section className="cw-crown cw-list-band" data-testid="cw-list-band"><img className="cw-crown-emblem" src="/assets/career-art/awards/match.webp" alt="" width={30} height={30} decoding="async" />
-    <span className="cw-crown-text"><strong>{listTitle(row)}</strong><small>{listNote(row)}</small></span></section>;
+    <span className="cw-crown-text"><strong>{listTitle(row)}</strong>{planReadout?<ListPlanCue readout={planReadout}/>:<small>{listNote(row)}</small>}</span></section>;
 }
 /** Match after the Crown: why the pair came and how this court plays, one quiet caption under the scene. */
-export function MatchStakes({ ground, call, list, children }: { ground: Ground; call?: CrownCall; list?: ListRow; children?: ReactNode }) {
+export function MatchStakes({ ground, call, list, planReadout, children }: { ground: Ground; call?: CrownCall; list?: ListRow; planReadout?:ListPlanReadout; children?: ReactNode }) {
   const guest = call?.guest, [title, note] = !call ? list ? [listTitle(list), listNote(list)] : [GROUND_PLAY[ground], undefined] : guest ? ['Old friends', guest.come] : crownWords(call), run = call && !guest ? call.crown.run : 0;
   return <div className="cn-stakes" data-testid="cn-match-stakes" data-taken={call?.taken || undefined}>
     {call ? <img src={`/assets/career-art/awards/${guest ? 'team' : call.taken ? 'defence' : 'arena'}.webp`} alt="" width={34} height={34} decoding="async" /> : <BounceMark ground={ground} />}
-    <span><strong>{title}</strong>{note && <small>{note}{run > 0 && ` · ${run} in a row`}</small>}{guest && <Evenings have={guest.evening - 1} />}{(call || list) && <small>{GROUND_PLAY[ground]}</small>}</span>{children}</div>;
+    <span><strong>{title}</strong>{!call&&list&&planReadout?<ListPlanCue readout={planReadout}/>:note && <small>{note}{run > 0 && ` · ${run} in a row`}</small>}{guest && <Evenings have={guest.evening - 1} />}{(call || list) && <small>{GROUND_PLAY[ground]}</small>}</span>{children}</div>;
 }
 /** What the wins for the Crown open: how many are left to the next cup, or that it has just opened. */
 function roadWords(world: WorldBlock, road: Pick<CupProgress, 'gate' | 'open'> | undefined): string | undefined {

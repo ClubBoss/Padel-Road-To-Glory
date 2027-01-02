@@ -404,7 +404,11 @@ export function WaveX2Athlete({
   const training = playtest && tab === 'training' && Boolean(state.development);
   const athleteView = useRef<HTMLDivElement>(null);
   const attributesRequested = useRef(false);
+  // Skill Web owns point allocation in its enrolled TEST. Opening the old
+  // Attributes shell would only show a second link to this same page.
+  const skillWebDestination = Boolean(playingRpg?.skillWebV1 && talentWorkbench);
   function openAttributes() {
+    if (skillWebDestination) { closeSheets(); onTab('talents'); return; }
     const control = athleteView.current?.querySelector<HTMLElement>('[data-testid="wx-athlete-progression"]');
     if (!control) return;
     const details = control.closest('details');
@@ -695,7 +699,7 @@ export function WaveX2Athlete({
   const playingProfile = (hideCadence = courtNoir && !ru && training) => clubhouse && convergence && detailedKitTotals && convergenceGearRanks && <AthletePlayingProfile
         state={state} ranks={convergenceGearRanks} ru={ru} t={t} rpg={playingRpg} compact={alphaPresentation} hideCadence={hideCadence}
         openAttributes={!disabled && progressionPanel ? () => {
-          if (tab === 'training') openAttributes();
+          if (tab === 'training' || skillWebDestination) openAttributes();
           else {
             attributesRequested.current = true;
             onTab('training');
@@ -717,8 +721,10 @@ export function WaveX2Athlete({
           </button>
         </div>;
   const freeSp = !disabled && !state.draft && playingRpg ? availableSp(playingRpg) : 0;
-  const attributesTool = progressionPanel && (door('attributes') || freeSp > 0) && <Tool id="cw-tool-attributes" label={courtNoir && !ru && freeSp > 0 ? 'Spend points' : 'Attributes'} title="Attributes" icon={SlidersHorizontal} badge={freeSp > 0 ? `+${freeSp}` : undefined} hint={freeSp > 0 ? `${freeSp} to invest` : undefined}><NoirDevelopment.Provider value={courtNoir && !ru}>{progressionPanel}</NoirDevelopment.Provider></Tool>;
-  const ordinaryTree = tab === 'talents' && playingRpg?.techniqueProfileV1 === 'ordinary-techniques-v1';
+  const attributesTool = progressionPanel && (door('attributes') || freeSp > 0) && (skillWebDestination
+    ? <button type="button" data-testid="cw-skill-web-shortcut" aria-label={`Open Skill Web${freeSp > 0 ? `, ${freeSp} skill ${freeSp === 1 ? 'point' : 'points'} available` : ''}`} onClick={openAttributes}><i><Sparkles size={22} aria-hidden="true" /></i><span>Skill Web</span>{freeSp>0&&<em>+{freeSp}</em>}</button>
+    : <Tool id="cw-tool-attributes" label={courtNoir && !ru && freeSp > 0 ? 'Spend points' : 'Attributes'} title="Attributes" icon={SlidersHorizontal} badge={freeSp > 0 ? `+${freeSp}` : undefined} hint={freeSp > 0 ? `${freeSp} to invest` : undefined}><NoirDevelopment.Provider value={courtNoir && !ru}>{progressionPanel}</NoirDevelopment.Provider></Tool>);
+  const ordinaryTree = !skillWebDestination && tab === 'talents' && playingRpg?.techniqueProfileV1 === 'ordinary-techniques-v1';
   const noirDevelop = courtNoir && !ru;
   /** Living Home training: the four attributes and what they do on court are the first thing on the page, and the one way into them. */
   const athleteStrip = noirDevelop && training && livingTraining && playingRpg && progressionPanel && (door('attributes') || freeSp > 0)
@@ -729,6 +735,9 @@ export function WaveX2Athlete({
     onTrain={disabled || earthActive || state.draft || state.tour?.active || state.training || !state.development || state.development.home || state.development.coach || (buildChoice && state.athlete.axes[buildChoice] >= DEVELOPMENT_CAP) ? undefined : axis => onTrainAxis(axis, false)}
     onGear={buildChoice && onConfirmKitFitting && focusKitFitting(state, buildChoice) ? () => onTab('equipment') : undefined}/>));
   const trainingContext = <>{journey}{plan}</>;
+  // Both plan providers are deliberately withheld during an active Arena tour.
+  // Keep the Goals tool only when its sheet actually has content in this layout.
+  const trainingGoalsAvailable = Boolean(plan || journey || (noirDevelop ? state.development?.home : courtNoir && !elementFirst && elementTraining));
   const specialization = training && clubhouse && playingRpg?.techniqueProfileV1 === 'ordinary-techniques-v1' && <AthleteSpecializationCard rpg={playingRpg} delta={state} ru={ru} t={t} />;
   const trainingIdentity = noirDevelop && training ? <div className="r8-identity">
     <div className="r8-profile-heading road14-profile-identity"><HeroFace alt="" width={54} height={54}/><div><strong>{displayName || state.athlete.athleteName}</strong>{athleteProfileCard && playingRpg && <SavedAthleteCadence rpg={playingRpg} t={t} state={state}/>}</div></div>
@@ -750,7 +759,7 @@ export function WaveX2Athlete({
     </section>
     <button type="button" className="x2-cta is-block cn-profile-primary" data-testid="cn-profile-primary" onClick={()=>{
       closeSheets();
-      if(freeSp>0 && progressionPanel){if(tab==='training')openAttributes();else{attributesRequested.current=true;onTab('training');}}
+      if(freeSp>0 && progressionPanel){if(tab==='training'||skillWebDestination)openAttributes();else{attributesRequested.current=true;onTab('training');}}
       else if(tab!=='training')onTab('training');
     }}>{freeSp>0 && progressionPanel ? `Review ${freeSp} skill ${freeSp===1?'point':'points'}` : 'Back to training'}</button>
     {playingRpg.techniqueProfileV1==='ordinary-techniques-v1' ? <AthleteSpecializationCard rpg={playingRpg} delta={state} ru={false} t={t} poster posterDetails={posterExtra}/> : <details className="r8-fold"><summary>Profile details</summary>{posterExtra}</details>}
@@ -1496,10 +1505,13 @@ export function WaveX2Athlete({
         </>
       )}
 
-      {athleteStrip && <Tool id="cw-tool-attributes" label="Attributes" title="Attributes" icon={SlidersHorizontal} badge={freeSp > 0 ? `+${freeSp}` : undefined}
+      {athleteStrip && (skillWebDestination ? <button type="button" className="cn-athlete-strip" data-testid="cw-skill-web-shortcut"
+        data-ready={freeSp>0||undefined} aria-label={`${AXIS_ORDER.map(a=>`${AXIS_WORD[a]} level ${athleteStrip[a].level}`).join(', ')}. Open Skill Web${freeSp>0?`, ${freeSp} skill ${freeSp===1?'point':'points'} available`:''}`}
+        onClick={openAttributes}><AthleteStrip readout={athleteStrip} free={freeSp} skillWeb/></button>
+        : <Tool id="cw-tool-attributes" label="Attributes" title="Attributes" icon={SlidersHorizontal} badge={freeSp > 0 ? `+${freeSp}` : undefined}
         face={{ className: 'cn-athlete-strip', content: <AthleteStrip readout={athleteStrip} free={freeSp}/>,
           label: `${AXIS_ORDER.map(a => `${AXIS_WORD[a]} level ${athleteStrip[a].level}${athleteStrip[a].rank ? `, rank ${athleteStrip[a].rank}` : ''}`).join(', ')}. ${freeSp > 0 ? `${freeSp} skill ${freeSp === 1 ? 'point' : 'points'} to invest. ` : ''}Open attributes` }}>
-        <NoirDevelopment.Provider value={true}>{progressionPanel}</NoirDevelopment.Provider></Tool>}
+        <NoirDevelopment.Provider value={true}>{progressionPanel}</NoirDevelopment.Provider></Tool>)}
       {!athleteStrip && premiumWardrobe && training && playingRpg && availableSp(playingRpg)>0 && progressionPanel && !disabled && !state.draft &&
         <button type="button" className="x2-btn pv-primary" data-testid="pv-review-points" onClick={openAttributes}>
           {noirDevelop ? `Review ${freeSp} earned skill ${freeSp===1?'point':'points'}` : <>{t('Invest skill points', 'Вложить очки развития')} · {availableSp(playingRpg)}</>}
@@ -2289,7 +2301,7 @@ export function WaveX2Athlete({
           {training && !athleteStrip && attributesTool}
           {training && noirDevelop && !elementFirst && elementTraining && playingRpg && canTrainElementAtCap(playingRpg) &&
             <Tool id="cw-tool-elements" label="Mastery" title="Mastery training" icon={Sparkles}><NoirDevelopment.Provider value={true}>{elementTraining}</NoirDevelopment.Provider></Tool>}
-          {training && door('goals') && <Tool id="cw-tool-goals" label="Goals" title="Training goals and plans" icon={ClipboardList}>{noirDevelop ? <div className="r8-goals-sheet">
+          {training && door('goals') && trainingGoalsAvailable && <Tool id="cw-tool-goals" label="Goals" title="Training goals and plans" icon={ClipboardList}>{noirDevelop ? <div className="r8-goals-sheet">
             {state.development?.home && <p role="status" className="r8-kicker" data-testid="r8-active-drill">{state.development.home.axis} drill · {state.development.home.paused ? 'paused' : 'in progress'}</p>}
             {plan && (!careerPlanLabel && state.archive?.rarityPoolV1 === 7 ? <NoirDevelopment.Provider value={true}>{plan}</NoirDevelopment.Provider> : <details className="r8-fold" open={careerPlanLabel ? true : undefined} onToggle={event=>{if(event.target===event.currentTarget)unfoldContext(event.currentTarget);}}>
               <summary data-testid="r8-change-plan">{careerPlanLabel ? <>Training plan · <span>{careerPlanLabel}</span></> : "Choose training focus"}</summary><div><NoirDevelopment.Provider value={true}>{plan}</NoirDevelopment.Provider></div></details>)}
@@ -2298,7 +2310,7 @@ export function WaveX2Athlete({
           {door('profile') && profileTool()}
         </div>}
         {noirDevelop && training && subTabs.length === 1 && openingStrip}
-        {!gearTiles && training && <details className="pv-panel pv-disclosure pv-athlete-more">
+        {!gearTiles && training && (plan||journey) && <details className="pv-panel pv-disclosure pv-athlete-more">
           <summary>{t('Training goals and plans', 'Цели и планы тренировок')}</summary>
           {trainingContext}
         </details>}

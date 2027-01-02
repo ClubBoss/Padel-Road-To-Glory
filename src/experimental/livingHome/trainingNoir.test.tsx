@@ -28,6 +28,12 @@ describe('Court Noir Living training presentation', () => {
     expect(html).toContain('/assets/career-art/home/pushups.webp');
     for (const art of ['pushups','footwork','wall','rope']) expect(html).toMatch(new RegExp(`cn-lh-choice-art"[^>]*><img src="/assets/career-art/home/${art}.webp`));
   });
+  it('explains long training goals as active time over more than one session, not unexplained effort', () => {
+    const high = { ...state, athlete: { ...state.athlete, axes: { ...state.athlete.axes, power: 18 } } };
+    const html = render(high);
+    expect(html).toMatch(/Lv 19 · ~[0-9hmin s]+ training across sessions/);
+    expect(html).not.toContain('effort to Lv 19');
+  });
   it('defaults to the running drill and still offers a lawful Stop at the attribute cap', () => {
     const active = startLiving(state,'wall',0)!;
     const capped = {...active, athlete:{ ...active.athlete, axes:{ ...active.athlete.axes, control:30 } }};

@@ -4,6 +4,8 @@ import { effortProgress } from '../v10c/development';
 import { configOf, incCurve, trackLevel, type IncOp, type IncState } from '../incrementalV02/state';
 import type { DeltaState } from '../w19/deltaEngine';
 import type { HorizonGoal } from '../waveX2/careerHorizonPlan';
+import { hasGoalProgress } from '../waveX2/goalProgress';
+import type { ClubRating } from '../waveX2/waveX2Model';
 import { AXIS_WORD } from './body';
 import { timesOf } from './hook';
 import { equipmentStage } from './delivery';
@@ -167,7 +169,7 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
           <span className="cn-lh-progress" role="progressbar" aria-label={`${AXIS_WORD[a.axis]} level progress`} aria-valuenow={Math.round(Math.min(1,Math.max(0,a.part))*100)} aria-valuemin={0} aria-valuemax={100}><i style={{width:`${Math.round(Math.min(1,Math.max(0,a.part))*100)}%`}} /></span>
           <small>{a.level >= LIVING_CAP ? 'Max level' : a.left / a.rate * 60_000 <= previewMs
             ? `Lv ${a.level+1} · ~${spell(a.left / a.rate * 60_000)} training`
-            : `${a.left} effort to Lv ${a.level+1}`}</small>
+            : `Lv ${a.level+1} · ~${spell(a.left / a.rate * 60_000)} training across sessions`}</small>
         </div>)}
       </div>
     </div>
@@ -224,7 +226,7 @@ function NoirTraining({ state, inc, needed, suggested, off, run }: {
 }
 
 /** What the next big match still asks for. Every missing part is a button that leads to the way to get it. */
-export function ReadyCard({ title, ready, wins, onTrain, onGear, onPlay, onGoals, bodyHelp, gearHelp, earn, compactHome = false, compactMatchday = false }: { compactHome?: boolean; compactMatchday?: boolean; /** Opens the list of goals from the title. */ onGoals?: () => void; title: string; ready: Readiness; wins?: Readonly<{ have: number; need: number }>; onTrain: () => void; onGear: (keyboard: boolean) => void; onPlay?: (keyboard: boolean) => void; bodyHelp?: string; gearHelp?: string; earn?: {label:string;open:(keyboard:boolean)=>void} }) {
+export function ReadyCard({ title, ready, wins, clubRating, onTrain, onGear, onPlay, onGoals, bodyHelp, gearHelp, earn, compactHome = false, compactMatchday = false }: { compactHome?: boolean; compactMatchday?: boolean; /** Opens the list of goals from the title. */ onGoals?: () => void; title: string; ready: Readiness; wins?: Readonly<{ have: number; need: number }>; clubRating?: ClubRating; onTrain: () => void; onGear: (keyboard: boolean) => void; onPlay?: (keyboard: boolean) => void; bodyHelp?: string; gearHelp?: string; earn?: {label:string;open:(keyboard:boolean)=>void} }) {
   const sheet = useRef<HTMLDialogElement>(null);
   const leave = (go?: (keyboard:boolean)=>void, keyboard=false) => {
     if (!go) return;
@@ -235,22 +237,26 @@ export function ReadyCard({ title, ready, wins, onTrain, onGear, onPlay, onGoals
   const part = (id: string, ok: boolean, Icon: typeof Weak, name: string, have: number, need: number, help: string, go?: (keyboard: boolean) => void) =>
     <button type="button" key={id} data-testid={`lh-ready-${id}`} data-ok={ok || undefined} disabled={ok || !go} aria-label={`${name}: ${have} of ${need}${ok ? ', done' : `. ${help}`}`} onClick={e => leave(go,e.detail === 0)}>
       <i style={share(have / need)}>{ok ? <Check size={18} aria-hidden="true" /> : <Icon size={18} aria-hidden="true" />}</i><strong>{name}</strong><span className="x2-num">{Math.min(have, need)}/{need}</span></button>;
-  const short = !body ? bodyHelp ?? `Train ${AXIS_WORD[ready.weakest]} to ${ready.ask.body}: every attribute has to reach it` : !gear ? gearHelp ?? `Wear stronger gear: ${ready.ask.gear - ready.gear} more` : !won ? 'Win sets of this club' : 'All three are ready';
+  const ratingDone = !clubRating || clubRating.open;
+  const ratingText = clubRating ? `Club rating ${clubRating.points}/${clubRating.of}${clubRating.open && clubRating.points < clubRating.of ? ' · Qualified' : ''}` : '';
+  const ratingLine = clubRating && <small data-testid="lh-ready-rating" data-ok={ratingDone || undefined}>{ratingDone ? '✓ ' : ''}{ratingText}</small>;
+  const short = !body ? bodyHelp ?? `Train ${AXIS_WORD[ready.weakest]} to ${ready.ask.body}: every attribute has to reach it` : !gear ? gearHelp ?? `Wear stronger gear: ${ready.ask.gear - ready.gear} more` : !won || !ratingDone ? 'Win sets of this club' : 'All requirements are ready';
   // When gear alone blocks this title, show the finished hurdles as facts
   // and keep the real gear comparison one tap away. Other missing hurdles
   // and earn routes keep the full actionable requirements.
-  if (compactMatchday && body && won && !gear && !earn) return <section className="lh-ready lh-match-ready" data-testid="lh-ready" aria-label={`${title}: what it asks for`}>
+  if (compactMatchday && body && won && ratingDone && !gear && !earn) return <section className="lh-ready lh-match-ready" data-testid="lh-ready" aria-label={`${title}: what it asks for`}>
     <div className="lh-match-ready-row" data-testid="lh-match-ready">
       <span><strong>{title}</strong><span className="lh-match-ready-done">{wins && <span>✓ Wins {wins.need}/{wins.need}</span>}<span>✓ {AXIS_WORD[ready.weakest]} {ready.ask.body}/{ready.ask.body}</span></span></span>
       <button type="button" data-testid="lh-ready-gear" aria-label={`Gear: ${ready.gear} of ${ready.ask.gear}. ${short}`} onClick={e=>leave(onGear,e.detail===0)}>
         <Shirt size={18} aria-hidden="true"/><span>Gear <b>{ready.gear}/{ready.ask.gear}</b></span>
       </button>
     </div>
-    <small>{short}</small>
+    {ratingLine}<small>{short}</small>
   </section>;
-  const content = <section className="lh-ready" data-testid="lh-ready" data-done={ready.ready && won || undefined} aria-label={`${title}: what it asks for`}>
+  const content = <section className="lh-ready" data-testid="lh-ready" data-done={ready.ready && won && ratingDone || undefined} aria-label={`${title}: what it asks for`}>
     {onGoals ? <button type="button" className="lh-ready-title" data-testid="lh-ready-goals" aria-label={`${title}. All goals`} onClick={()=>leave(onGoals)}><Trophy size={16} aria-hidden="true" /><strong>{compactHome ? 'All goals' : title}</strong><ChevronRight size={18} aria-hidden="true" /></button>
       : !compactHome && <p><Trophy size={16} aria-hidden="true" /><strong>{title}</strong></p>}
+    {ratingLine}
     <div>{wins && part('wins', won, Swords, 'Wins', wins.have, wins.need, 'Win sets', onPlay)}
       {part('body', body, Weak, AXIS_WORD[ready.weakest], ready.body, ready.ask.body, 'Train it', onTrain)}
       {part('gear', gear, Shirt, 'Gear', ready.gear, ready.ask.gear, gearHelp ?? 'Wear stronger gear', onGear)}</div>
@@ -262,9 +268,9 @@ export function ReadyCard({ title, ready, wins, onTrain, onGear, onPlay, onGoals
   const badge = (name:string,have:number,need:number,ok:boolean) => <span key={name} data-ok={ok||undefined}>{name} {Math.min(have,need)}/{need}</span>;
   return <div className="lh-ready-home" data-testid="lh-ready-home">
     <button type="button" className="lh-ready-summary" data-testid="lh-ready-summary" aria-haspopup="dialog"
-      aria-label={`${title}. ${wins ? `Wins ${wins.have} of ${wins.need}. ` : ''}${AXIS_WORD[ready.weakest]} ${ready.body} of ${ready.ask.body}. Gear ${ready.gear} of ${ready.ask.gear}. View requirements`}
+      aria-label={`${title}. ${ratingText ? ratingText + '. ' : ''}${wins ? `Wins ${wins.have} of ${wins.need}. ` : ''}${AXIS_WORD[ready.weakest]} ${ready.body} of ${ready.ask.body}. Gear ${ready.gear} of ${ready.ask.gear}. View requirements`}
       onClick={()=>openSheet(sheet.current)}>
-      <Trophy size={22} aria-hidden="true"/><span><strong>{title}</strong><span className="lh-ready-counts">{wins&&badge('Wins',wins.have,wins.need,won)}{badge(AXIS_WORD[ready.weakest],ready.body,ready.ask.body,body)}{badge('Gear',ready.gear,ready.ask.gear,gear)}</span></span><ChevronRight size={18} aria-hidden="true"/>
+      <Trophy size={22} aria-hidden="true"/><span><strong>{title}</strong><span className="lh-ready-counts">{clubRating&&<span data-ok={ratingDone||undefined}>{ratingText}</span>}{wins&&badge('Wins',wins.have,wins.need,won)}{badge(AXIS_WORD[ready.weakest],ready.body,ready.ask.body,body)}{badge('Gear',ready.gear,ready.ask.gear,gear)}</span></span><ChevronRight size={18} aria-hidden="true"/>
     </button>
     <Sheet ref={sheet} id="lh-ready-sheet" title={title}>{content}</Sheet>
   </div>;
@@ -311,6 +317,6 @@ export function LivingBadge({ state }: { state: DeltaState }) {
 /** The next goal of the career as one bar on Home; the whole list opens from it. */
 export function GoalBar({ goal, onOpen }: { goal: HorizonGoal; onOpen: () => void }) {
   const done = goal.need > 0 ? goal.have / goal.need : 0;
-  return <button type="button" className="lh-goal" data-testid="lh-goal" aria-label={`Goals. Next: ${goal.title[0]}, ${goal.have} of ${goal.need}`} onClick={onOpen}>
-    <Trophy size={20} aria-hidden="true" /><span><strong>{goal.title[0]}</strong><i style={share(done)}><u /></i></span><ChevronRight size={20} aria-hidden="true" /></button>;
+  return <button type="button" className="lh-goal" data-testid="lh-goal" aria-label={`Goals. Next: ${goal.title[0]}${hasGoalProgress(goal) ? `, ${goal.have} of ${goal.need}` : ''}`} onClick={onOpen}>
+    <Trophy size={20} aria-hidden="true" /><span><strong>{goal.title[0]}</strong>{hasGoalProgress(goal) && <i style={share(done)}><u /></i>}</span><ChevronRight size={20} aria-hidden="true" /></button>;
 }

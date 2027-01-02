@@ -31,8 +31,8 @@ export function RoadPips({ club, wins, needed, fresh = false, rating, plain = fa
   const earned = rating ? rating.open : wins >= needed;
   const open = earned && ready !== false, gated = earned && !open;
   if (plain) {
-    if (rating) return <span className="cr-pips cr-rating cr-plain" data-testid="cr-rating" data-open={open || undefined} role="img" aria-label={open ? `${meter}: title set open` : `${meter}: ${rating.points} of ${rating.of}${gated ? '; title entry locked' : ''}`}>
-      <span className="x2-num">{open ? 'Title open' : gated ? 'Title locked' : `${rating.points}/${rating.of} pts`}</span></span>;
+    if (rating) return <span className="cr-pips cr-rating cr-plain" data-testid="cr-rating" data-open={open || undefined} data-rating-label={meter === 'Club rating' && !open && !gated || undefined} role="img" aria-label={open ? `${meter}: title set open` : `${meter}: ${rating.points} of ${rating.of}${gated ? '; title entry locked' : ''}`}>
+      <span className="x2-num">{open ? 'Title open' : gated ? 'Title locked' : `${meter === 'Club rating' ? meter + ' ' : ''}${rating.points}/${rating.of}${meter === 'Club rating' ? '' : ' pts'}`}</span></span>;
     return <span className="cr-pips cr-plain" data-testid="cr-pips" data-open={open || undefined} role="img" aria-label={`Wins to the title set: ${Math.min(wins, needed)} of ${needed}${gated ? '; title entry locked' : ''}`}>
       <span className="x2-num">{open ? 'Title open' : gated ? 'Title locked' : `${Math.min(wins, needed)}/${needed} wins`}</span></span>;
   }
@@ -51,7 +51,7 @@ export function ResultRoad({ road, back }: { road: ClubRoad; /** What a win in t
     <span className="cr-say"><strong>{say}{road.moved && <em data-down={road.lost || undefined}>{road.moved}</em>}</strong>
       {tries ? <small className="cr-tries" data-testid="cr-tries" data-closer={tries.closer || undefined}>{tries.closer ? <><TrendingUp size={14} aria-hidden="true" />Closer: <b>{tries.from.join(':')}</b><ArrowRight size={12} aria-label="then" /><b>{tries.to.join(':')}</b></> : <>Your closest: <b>{tries.to.join(':')}</b></>}</small>
         : gated && !(road.lost && back) ? <small>{rating ? `${meter} ${rating.points}/${rating.of}` : "Wins complete · entry requirements"}</small>
-        : rating && !road.open && !(road.lost && back) ? <small>{road.needed - road.wins === 1 ? 'A win opens the title set' : `${winsToGo(road.needed - road.wins)} to the title set`}</small>
+        : rating && !road.open && !(road.lost && back) ? <small>{meter === 'Club rating' ? 'Meet the title entry requirements' : road.needed - road.wins === 1 ? 'A win opens the title set' : `${winsToGo(road.needed - road.wins)} to the title set`}</small>
         : road.lost && back ? <small className="cr-back" data-testid="cr-back"><span>A win pays</span><WinPrize prize={back} /></small>
         : road.lost ? <small>{road.wins ? 'Title progress kept' : 'Every win here counts'}</small> : <small>{road.champion} hold the title</small>}</span>
     {!road.lost && <Faces pair={road.champion} />}

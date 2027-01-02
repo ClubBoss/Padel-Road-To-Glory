@@ -26,7 +26,7 @@ export function nextLevelCourt(state: DeltaState, rpg: RpgState, axis: LivingAxi
   if (axis === 'endurance') {
     const step = ENDURANCE_RANKS.find(l => l > level);
     const shift = step === undefined ? undefined : staminaShift(state, rpg, level, step);
-    return shift ? `Lv ${step} on court: ${shiftLine(shift)}` : 'Court stamina steps done; levels still count for titles';
+    return shift ? `Lv ${step} on court: ${shiftLine(shift)}` : 'No extra match stamina at this step. Endurance still helps qualify for titles.';
   }
   const shift = levelShift(state, rpg, axis, level, level + 1);
   return shift ? shiftLine(shift) : 'Next level: no visible court change';

@@ -671,3 +671,6 @@
   padding-block: 6px;
   align-content: center;
 }
+
+/* The existing Scout recommendation is discoverable on its actual plan choice. */
+.living-plans .cw-plan-suggested { display:block; color:#a6e4c5; font-size:10px; font-weight:700; text-transform:none; line-height:1.2; margin-top:2px; }

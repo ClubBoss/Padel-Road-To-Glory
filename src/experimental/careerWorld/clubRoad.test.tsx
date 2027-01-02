@@ -3,6 +3,8 @@ import { expect, it } from 'vitest';
 import { createArchiveCareer } from '../v10g/sportFirst';
 import { ReturnSummaryCard } from '../waveX2/ReturnSummaryCard';
 import { NextClubCard, PairStyle, ResultRoad, RoadPips } from './ClubRoad';
+import { ClubDraw } from './ClubDraw';
+import { clubDraw } from './clubPairs';
 import { WinPrize } from './WinPrize';
 import { freshWorldBlock, type RivalMemory, type SetFact } from './model';
 import { clubRoad, nextClub, triesOf } from './roadToTitle';
@@ -72,7 +74,7 @@ it('separates filled title progress from actual title eligibility in the compact
   expect(open).toContain('Title open');
   expect(open).toContain('data-open="true"');
   const partial = renderToStaticMarkup(<RoadPips club={1} wins={1} needed={2} rating={{ ...rating, points: 6, open: false }} plain ready={false} />);
-  expect(partial).toContain('6/8 pts');
+  expect(partial).toContain('Club rating 6/8');
   expect(partial).not.toContain('Title locked');
   const gatedWins = renderToStaticMarkup(<RoadPips club={1} wins={2} needed={2} plain ready={false} />);
   expect(gatedWins).toContain('Title locked');
@@ -89,6 +91,10 @@ it('retains filled result progress but never calls a blocked title open or zero 
   expect(locked).not.toContain('title set open');
   expect(locked).not.toContain('0 wins');
   expect(locked).not.toContain('data-open');
+  const pending = renderToStaticMarkup(<ResultRoad road={{ ...road, rating: { points: 6, of: 8, open: false }, wins: 1 }} />);
+  expect(pending).toContain('Club rating 6');
+  expect(pending).toContain('Meet the title entry requirements');
+  expect(pending).not.toContain('A win opens the title set');
   const open = renderToStaticMarkup(<ResultRoad road={{ ...road, open: true }} />);
   expect(open).toContain('Title set is open');
   expect(open).toContain('data-open="true"');
@@ -131,4 +137,14 @@ it('shows the full daily case allowance only on an opted-in prize while preservi
   expect(milestone).toContain('Daily 5/5 · milestone');
   expect(milestone).toContain('and a case; Daily cases 5/5 used; milestone case still available');
   expect(renderToStaticMarkup(<WinPrize prize={ordinary} />)).not.toContain('cw-daily-cap');
+});
+
+
+it('uses the same Club rating label in Career as on Home and Result',()=>{
+ const c=at({localWins:2,clubRatingV1:{points:6,open:false}});
+ const draw=clubDraw(c.state,c.world)!;
+ const html=renderToStaticMarkup(<ClubDraw draw={draw}/>);
+ expect(draw.open).toBe(false);
+ expect(html).toContain('<small>Club rating</small><b>6/8</b>');
+ expect(html).not.toContain('Title set open');
 });

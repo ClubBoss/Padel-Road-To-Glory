@@ -1,4 +1,7 @@
 import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import type { ComponentProps } from 'react';
+import { freshSkillWeb } from '../skillWeb/careerPlan';
 import type { ArchiveCase, ModelId, ArchiveSlot } from '../bplus/archive';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -16,7 +19,7 @@ const noop=()=>{};
 const fresh=createArchiveCareer(1000,'sport-stable');
 const state={...fresh,archive:{...fresh.archive!,equipmentMastery:1 as const,owned:['1:jersey:common' as const],equipped:{jersey:'1:jersey:common' as const}}};
 const rpg=freshRpg();
-function render(tab:'equipment'|'training',full=true, fixture: typeof fresh = state, focusSlot: ArchiveSlot = 'jersey'){
+function render(tab:'equipment'|'training',full=true, fixture: typeof fresh = state, focusSlot: ArchiveSlot = 'jersey', extra?: Partial<ComponentProps<typeof WaveX2Athlete>>){
   vi.stubGlobal('window',{location:full?careerWorldUrl():{pathname:'/playtest',hostname:'127.0.0.1',search:'?visualPilot1=1'}});
   return renderToStaticMarkup(<CollectionMasteryProvider value={{variant:2,record:earnedRecord('fixture',undefined)}}>
     <WaveX2Athlete state={fixture} playtest gearTiles={full} premiumAthlete clubhouse living convergence experience curve={{requirement:()=>40,bonus:()=>0}} playingRpg={rpg} convergenceGearRanks={{power:2,agility:0,control:0}}
@@ -24,7 +27,7 @@ function render(tab:'equipment'|'training',full=true, fixture: typeof fresh = st
       progressionPanel={<section data-testid="wx-athlete-progression">Actual attributes</section>} equipmentMasteryPanel={<div>merge</div>}
       onTab={noop} onEquip={noop} onBuyCase={noop} onTrainAxis={noop} onToggleHomeProgram={noop} onCancelHomeProgram={noop}
       onStartCoach={noop} onImproveAxis={noop} onSelectSide={noop} onInviteTrial={noop} onSwitchPartner={noop} onChoosePerk={noop}
-      onConfirmKitFitting={async()=>false}/></CollectionMasteryProvider>);
+      onConfirmKitFitting={async()=>false} {...extra}/></CollectionMasteryProvider>);
 }
 afterEach(()=>vi.unstubAllGlobals());
 describe('Court Noir athlete presentation',()=>{
@@ -102,6 +105,38 @@ describe('Court Noir athlete presentation',()=>{
     expect(html).toContain('data-testid="wx-athlete-progression"');
     expect(html).toContain('data-testid="cn-profile-poster"');
     expect(html).toContain('data-testid="cn-profile-primary"');
+  });
+  it('hides only an empty Training Goals tool, including the two actual saved Arena tours',()=>{
+    const signed=(name:string)=>{
+      const row=JSON.parse(gunzipSync(readFileSync(`scripts/qa/fixtures/v7-signed-careers/${name}.json.gz`)).toString());
+      const save=JSON.parse(JSON.parse(row.payload).payload);
+      return {state:JSON.parse(JSON.parse(save.delta).payload) as typeof fresh,rpg:save.rpg};
+    };
+    for (const name of ['0-35','0-130']) {
+      const {state,rpg}=signed(name);
+      expect(state.tour?.active).toBeTruthy();
+      const html=render('training',true,state,'jersey',{livingTraining:<div>Actual training</div>,playingRpg:rpg,door:()=>true});
+      expect(html).not.toContain('data-testid="cw-tool-goals"');
+      expect(html).not.toContain('Training goals and plans');
+      expect(html).toContain('Actual training');
+    }
+    const early=signed('0-12');
+    const html=render('training',true,early.state,'jersey',{livingTraining:<div>Actual training</div>,playingRpg:early.rpg,door:()=>true,careerBuildCard:<section data-testid="wx-career-build">Available focus</section>});
+    expect(html).toContain('data-testid="cw-tool-goals"');
+    expect(html).toContain('Available focus');
+  });
+  it('uses the direct Skill Web entry only when that TEST has its real talents panel; ordinary Attributes keep their dialog',()=>{
+    const extra={livingTraining:<div>Training</div>,door:()=>true,talentWorkbench:<div>Actual talents</div>};
+    const alpha=render('training',true,state,'jersey',{...extra,playingRpg:{...rpg,xp:12,skillWebV1:freshSkillWeb()},progressionPanel:<button>Skill web · 1 SP</button>});
+    const shortcut=alpha.match(/<button[^>]*data-testid="cw-skill-web-shortcut"[^>]*>/)?.[0];
+    expect(shortcut).toContain('Open Skill Web');
+    expect(shortcut).not.toContain('aria-haspopup');
+    expect(alpha).toContain('point · Skill Web');
+    expect(alpha).not.toContain('Skill web · 1 SP');
+    const ordinary=render('training',true,state,'jersey',extra);
+    expect(ordinary).toMatch(/<button[^>]*data-testid="cw-tool-attributes"[^>]*aria-haspopup="dialog"/);
+    expect(ordinary).not.toContain('cw-skill-web-shortcut');
+    expect(ordinary).toContain('Actual attributes');
   });
   it('presents an authored case shop with actual readable base odds, cost and existing disabled purchase',()=>{
     const html=render('equipment');
