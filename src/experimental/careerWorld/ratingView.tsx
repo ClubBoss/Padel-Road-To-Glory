@@ -63,7 +63,7 @@ export function ForfeitConfirm({ ledger, ends, title, crown, onKeep, onForfeit }
   const open = ledger.open;
   if (!open) return null;
   const after = ledgerStep(ledger, 'forfeit', open.foe);
-  const run = ends ? ` Your ${ends === 'Open' || ends === 'Championship' ? ends : ends.toLowerCase()} ends.` : '';
+  const run = ends ? ` Your ${ends === 'Open' ? 'Knockout' : ends === 'Championship' ? ends : ends.toLowerCase()} ends.` : '';
   return <Dialog label="rt-forfeit-title" onClose={onKeep}>
     <h2 id="rt-forfeit-title">Forfeit this match?</h2>
     <p data-testid="rating-forfeit-cost">Against {open.rival}. {after.change ? <>Rating {signed(after.change)}: <span className="rt-move">{ledger.rating} → {after.rating}</span>.</> : `Rating stays ${after.rating}.`}{title && <> Title progress: <span className="rt-move">{title.from} → {title.to}</span>.</>}{run}</p>
@@ -79,7 +79,7 @@ export function ForfeitConfirm({ ledger, ends, title, crown, onKeep, onForfeit }
 export function ForfeitResult({ done, onClose }: { done: ForfeitDone; onClose(): void }) {
   return <Dialog label="rt-forfeited-title" onClose={onClose}>
     <h2 id="rt-forfeited-title">Match forfeited</h2>
-    <p data-testid="rating-forfeited">{done.change ? `Rating ${signed(done.change)}, now ${done.rating}.` : `Rating stays ${done.rating}.`}{done.title ? ` Title progress now ${done.title.to}.` : ''}{done.run ? ` ${done.run} over.` : ''}{done.crown ? ` ${crownNow(done.crown)}` : ''}</p>
+    <p data-testid="rating-forfeited">{done.change ? `Rating ${signed(done.change)}, now ${done.rating}.` : `Rating stays ${done.rating}.`}{done.title ? ` Title progress now ${done.title.to}.` : ''}{done.run ? ` ${done.run === 'Open' ? 'Knockout' : done.run} over.` : ''}{done.crown ? ` ${crownNow(done.crown)}` : ''}</p>
     <p className="rt-small">No score or rewards.</p>
     <div className="rt-actions"><button type="button" autoFocus data-testid="rating-forfeited-ok" onClick={onClose}>OK</button></div>
   </Dialog>;

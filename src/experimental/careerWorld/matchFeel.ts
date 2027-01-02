@@ -48,7 +48,7 @@ export type SetIntro = Readonly<{ event: string; stake?: string }>;
 export function setIntro(setup: IntroSetup, titleId?: string, road?: RoadMark): SetIntro {
   const prize = titleId && PRIZE[titleId.split('-')[0]!];
   if (road) {
-    const last = road.round + 1 >= roadRounds(road.chapter), name = road.kind === 'open' ? 'Open' : 'Championship';
+    const last = road.round + 1 >= roadRounds(road.chapter), name = road.kind === 'open' ? 'Knockout' : 'Championship';
     const win = !last ? `Win to reach the ${roundName(road.chapter, road.round + 1).toLowerCase()}` : `Win to take ${prize ?? `the ${name}`}`;
     return { event: `${name} · ${roundName(road.chapter, road.round)}`, stake: `${win} · a loss ends the event` };
   }

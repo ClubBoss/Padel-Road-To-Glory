@@ -40,7 +40,7 @@ describe('Unified Alpha presentation from existing road and division authority',
       expect(html.match(/data-testid="alpha-road-progress"/g)).toHaveLength(2);
       expect(html).toContain('Play the final');
       const back=renderToStaticMarkup(<RoadProvider value={view(state,0)}><RoundBack onBack={()=>{}}/></RoadProvider>);
-      expect(back).toContain('Back to the Open final');
+      expect(back).toContain('Back to the Knockout final');
       expect(back).toContain('aria-label="Back to the ');
       expect(state).toEqual(before);
     }

@@ -1376,8 +1376,18 @@ export function WaveX2CareerView({
 
   const [academyVisit, setAcademyVisit] = useState<VerifiedRearGlassSetback>();
   const roundFirst = Boolean(waitingRound(road) || (roadDoorOpen(road) && !openArena)) && !state.draft && !ordinaryInstead && !choice;
+  // A club match picked from the rating choice: Match, showing the ordinary set.
+  const clubMatch = () => {
+    // Preserve an existing valid ordinary choice; do not open an unrelated title/cup or invalid stale intent.
+    if (!matchdayIntent || matchdayIntent.champion || matchdayIntent.arenaEvent || matchdayIntent.call) {
+      const rivals = deltaFrontier(state).ordinaryRivals, rival = rivals[state.matchSeq % rivals.length];
+      if (rival) chooseMatchday({kind:'ordinary',name:rival.name});
+    }
+    setOrdinaryInstead(true);
+    goFromControl('matchday', false);
+  };
   const alphaCareerPrimary=!ru&&incremental?.inc.world&&alphaRoad(road)&&onRoad(road)&&!state.draft
-    ? waitingRound(road)?<RoundCard plan={plan} onPlan={setPlan}/>:<RoadTicket plan={plan}/>:undefined;
+    ? waitingRound(road)?<RoundCard plan={plan} onPlan={setPlan}/>:<RoadTicket plan={plan} onMatch={clubMatch}/>:undefined;
   const stallGo = (to: Help['to'], keyboard: boolean) => {
     if (to !== 'training') { goFromControl('athlete', keyboard, to); return; }
     goFromControl('home', keyboard); afterRoute('home', openLivingTraining);
@@ -3327,7 +3337,7 @@ export function WaveX2CareerView({
             afterTicket={stallHelp}
             goalLine={alphaRoad(road)&&state.cleared>=FRONTIERS.length&&!state.draft?worldGoalLine:undefined}
             worldJourney={!state.draft?alphaWorldJourney:undefined}
-            activeCompetition={onRoad(road)&&!state.draft?<RoadTicket plan={alphaRoad(road)?plan:undefined}/>:eventNow?<EventTicket event={eventNow} journey={alphaWorldJourney} disabled={competitionDisabled} onGo={rankedOpen}/>:competitionActive?competitionCards():undefined}
+            activeCompetition={onRoad(road)&&!state.draft?<RoadTicket plan={alphaRoad(road)?plan:undefined} onMatch={clubMatch}/>:eventNow?<EventTicket event={eventNow} journey={alphaWorldJourney} disabled={competitionDisabled} onGo={rankedOpen}/>:competitionActive?competitionCards():undefined}
             returnCue={returnCue}
             returnInviteReady={Boolean(returnCue && returnEligible && returnLoss?.rival!==homePrimary?.rivalName)}
             recoveryCue={recoveryCue} titlePlanAdvice={homeTitlePlan}
@@ -3794,7 +3804,8 @@ export function WaveX2CareerView({
         </>}
         {(tab === 'matchday' && !openArena && !matchdayQualification || tab === 'career') && readyCard}
         {tab === 'matchday' && <><RoadRound mark={state.draft?.roadGameV1}/><RatingStakes/></>}
-        {tab === 'matchday' && !competitionActive && roundFirst && <><RoundCard plan={plan} onPlan={setPlan} onOrdinary={() => setOrdinaryInstead(true)} /><RoadDoor onOrdinary={() => setOrdinaryInstead(true)} />{alphaAcademy && sectionOpen('practice') && !state.draft && <RoundAcademy career={state.athlete.createdAtMs} session={academySession} disabled={worldBlocked || pendingPlay} onLook={() => noteSection('practice')} />}</>}
+        {tab === 'matchday' && !competitionActive && roundFirst && (() => { const practice = alphaAcademy && sectionOpen('practice') && !state.draft ? <RoundAcademy career={state.athlete.createdAtMs} session={academySession} disabled={worldBlocked || pendingPlay} onLook={() => noteSection('practice')} /> : undefined;
+          return <><RoundCard plan={plan} onPlan={setPlan} onOrdinary={() => setOrdinaryInstead(true)} /><RoadDoor onOrdinary={clubMatch} you={{ name: athleteName.value ?? state.athlete.athleteName, partnerId: state.athlete.selectedPartnerId }} practice={practice} />{!roadDoorOpen(road) && practice}</>; })()}
         {tab === 'career' && !alphaCareerPrimary && <RoundCard plan={plan} onPlan={setPlan} />}
         {tab === 'matchday' && !competitionActive && !openArena && !state.draft && !roundFirst && <RoundBack onBack={() => { setOrdinaryInstead(false); setChoice(undefined); }} />}
         {tab === 'matchday' && !competitionActive && !roundFirst && (
