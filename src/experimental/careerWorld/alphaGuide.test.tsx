@@ -74,18 +74,26 @@ describe('the screens of the TEST', () => {
     expect(field).toHaveLength(ROAD_SIZES[0] - 1);
     for (const seat of field) expect(door).toContain(seat.name.replace('&', '&amp;'));
     expect(door).toContain('data-testid="alpha-door-pair"');
-    expect(door).not.toContain('alpha-door-prize');
-    expect(renderToStaticMarkup(<RoadProvider value={view(delta, ROAD_TITLE_AT[0]!)}><RoadDoor onOrdinary={() => {}} /></RoadProvider>)).toContain('alpha-door-prize');
   });
-  it('keeps a sixteen-pair field on one screen and every pair one tap away', () => {
-    const field = (others: number) => renderToStaticMarkup(<PairField title="Who is in" pairs={[{ id: 'c', name: 'Top & Pair', note: 'Club champions', featured: true },
-      ...Array.from({ length: others }, (_, i) => ({ id: String(i), name: `Pair & No${i}`, note: 'Visitors' }))]} />);
-    const eight = field(6), sixteen = field(14);
-    expect(eight).not.toContain('pair-field-more');
-    expect(eight).toContain('No5');
-    expect(sixteen).toContain('<b>+7</b>');
+  it('says what opens the Championship and how the event is played', async () => {
+    const delta = (await career()).delta, door = (rating: number) => renderToStaticMarkup(<RoadProvider value={view(delta, rating)}><RoadDoor onOrdinary={() => {}} /></RoadProvider>);
+    const closed = door(8), open = door(ROAD_TITLE_AT[0]!);
+    expect(closed).toContain('Championship locked');
+    expect(closed).toContain(`Rating 8 / ${ROAD_TITLE_AT[0]}`);
+    expect(closed).toContain('Enter an Open');
+    expect(closed).toContain('One loss and you’re out.');
+    expect(open).toContain('Championship unlocked');
+    expect(open).not.toContain('Championship locked');
+  });
+  it('keeps any field in one row and every pair one tap away', () => {
+    const field = (others: number) => renderToStaticMarkup(<PairField title="Who is in" pairs={[...Array.from({ length: others }, (_, i) => ({ id: String(i), name: `Pair & No${i}` })),
+      { id: 'c', name: 'Top & Pair', note: 'Champions', featured: true }]} />);
+    const four = field(2), sixteen = field(14);
+    expect(four).not.toContain('pair-field-more');
+    expect(sixteen).toContain('<b>+12</b>');
     const [inline, sheet] = sixteen.split('<dialog');
-    expect(inline).not.toContain('No7<');
+    expect(inline).toContain('Top &amp; Pair');
+    expect(inline).not.toContain('No2<');
     for (let i = 0; i < 14; i++) expect(sheet).toContain(`No${i}<`);
   });
   it('shows the rating gate on a result instead of any title meter, and nothing while an event runs', async () => {

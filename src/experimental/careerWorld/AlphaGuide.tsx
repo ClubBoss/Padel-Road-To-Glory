@@ -1,6 +1,6 @@
 /** Unified Alpha TEST only (docs/unified-alpha-journey.md). Nothing here renders in any other career. English only for now. */
 import type { ReactNode } from 'react';
-import { Play } from 'lucide-react';
+import { Lock, Play } from 'lucide-react';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { AlphaClubTrail, AlphaRatingGate, AlphaRoundStatus } from './AlphaJourneyProgress';
 import type { MatchPlan } from '../../core/match/rallyTrace';
@@ -56,18 +56,18 @@ export function RoundBack({ onBack }: { onBack(): void }) {
 }
 
 /**
- * Match, between events: the club and your pair, who is in the event and what it decides, then the same single next step as
- * Home. An ordinary set counts for rating and stays a free choice.
+ * Match, between events. It reads top down: the event that can be entered now, the Championship as the goal with what opens it,
+ * how the event is played, who is in it, and the one step. An ordinary set counts for rating and stays a free choice.
  */
 export function RoadDoor({ onOrdinary, you, practice }: { onOrdinary(): void; you?: { name: string; partnerId: string }; /** The way to Practice, kept on the same screen. */ practice?: ReactNode }) {
   const view = useRoad();
   if (!roadDoorOpen(view)) return null;
   const { career, rating, disabled } = view!, club = career.cleared, need = ROAD_TITLE_AT[club]!, title = rating >= need;
-  const kind = title ? 'title' : 'open', size = ROAD_SIZES[club]!;
+  const kind = title ? 'title' : 'open', size = ROAD_SIZES[club]!, rounds = roadRounds(club);
   // The draw the button enters: fixed by the career, the club and the event's number, so these are the pairs that will be there.
-  const seats = roadDraw(career, roadEnter(career.roadV1!, kind, club).active!).filter(seat => seat.role !== 'player')
-    .sort((a, b) => Number(b.role === 'champion') - Number(a.role === 'champion'));
-  const partner = you && PARTNERS_CATALOG[you.partnerId as keyof typeof PARTNERS_CATALOG], trophy = title ? visualWorldClubTrophy(club) : undefined;
+  const seats = roadDraw(career, roadEnter(career.roadV1!, kind, club).active!).filter(seat => seat.role !== 'player');
+  const partner = you && PARTNERS_CATALOG[you.partnerId as keyof typeof PARTNERS_CATALOG], trophy = visualWorldClubTrophy(club);
+  const prize = club < FRONTIERS.length - 1 ? 'the club title and the next club' : 'the club title and the Crown';
   return <section className="ag-door" data-testid="alpha-road-door" aria-label={eventName({ kind, chapter: club })}>
     <header className="ag-door-hero" style={{ backgroundImage: `url("${duetMatchdayBackdrop(club, true) ?? visualWorldClubStage(club)}")` }}>
       <p className="ag-eyebrow">Road to the Crown · club {club + 1} of {FRONTIERS.length}</p>
@@ -78,15 +78,20 @@ export function RoadDoor({ onOrdinary, you, practice }: { onOrdinary(): void; yo
       </div>}
     </header>
     <div className="ag-door-body">
-      <p className="ag-door-count">{size} pairs · {roadRounds(club)} wins to take it</p>
+      <div className="ag-goal-card" data-testid="alpha-door-goal" data-open={title || undefined}>
+        {title ? trophy && <img src={trophy} alt="" width={34} height={34} decoding="async" /> : <Lock size={22} aria-hidden="true" />}
+        <div>
+          <p className="ag-goal-head"><strong>{title ? 'Championship unlocked' : 'Championship locked'}</strong><b>{title ? `Rating ${rating}` : `Rating ${rating} / ${need}`}</b></p>
+          {!title && <span className="ag-goal-bar" aria-hidden="true"><i style={{ width: `${Math.min(rating / need, 1) * 100}%` }} /></span>}
+          <small>{title ? `Win it for ${prize}.` : `Reach ${need} rating to enter. It gives ${prize}.`}</small>
+        </div>
+      </div>
+      <p className="ag-door-how" data-testid="alpha-door-how">Knockout, {size} pairs: win {rounds} sets in a row. One loss and you’re out.{title ? '' : ' Every set you win adds rating.'}</p>
       <PairField title={`Who is in · ${size} pairs`} pairs={seats.map(seat => ({ id: seat.id, name: seat.name, featured: seat.role === 'champion',
-        note: seat.role === 'champion' ? 'Club champions' : seat.role === 'regular' ? 'Club pair' : 'Visitors' }))} />
-      {title && <p className="ag-door-prize" data-testid="alpha-door-prize">{trophy && <img src={trophy} alt="" width={40} height={40} decoding="async" />}
-        <span>Win the final for the <b>club title</b>{club < FRONTIERS.length - 1 ? ' and the next club.' : ' and the Crown.'}</span></p>}
-      <AlphaRatingGate chapter={club} rating={rating}/>
+        note: seat.role === 'champion' ? 'Champions' : undefined }))} />
       <button type="button" className="x2-cta is-block" data-testid="alpha-door-enter" disabled={disabled} onClick={() => view!.enter(kind)}>
         {title ? 'Enter the Championship' : `Enter an Open · ${size} pairs`}</button>
-      <div className="ag-door-more" data-pairs={size}>
+      <div className="ag-door-more">
         <button type="button" className="x2-btn is-quiet ag-enter" data-testid="alpha-door-ordinary" onClick={onOrdinary}>Play an ordinary club set instead</button>
         {practice}
       </div>
