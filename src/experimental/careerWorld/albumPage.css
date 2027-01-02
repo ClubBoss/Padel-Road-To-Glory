@@ -1,0 +1,10 @@
+/* An open memory is a scene, not a text card: the object stands large on a court.
+ * The doubled class outranks the paper-page rules of story.css, which share `.cw-page` and had shrunk every picture to 32px. */
+dialog.cw-page.cw-page .cw-page-art { position: relative; isolation: isolate; width: calc(100% + 32px); height: clamp(136px, 27dvh, 208px); margin: -20px -16px 0; display: grid; place-items: center; align-content: center; overflow: hidden; }
+dialog.cw-page.cw-page .cw-page-art::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(closest-side, rgba(255, 214, 110, .34), transparent 78%), linear-gradient(rgba(8, 16, 26, .12), rgba(8, 16, 26, .34)), var(--cw-scene) center / cover; mask-image: linear-gradient(#000 68%, transparent); }
+dialog.cw-page.cw-page .cw-page-art > :is(img, svg) { width: auto; height: 82%; max-width: 72%; object-fit: contain; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .6)); image-rendering: auto; }
+dialog.cw-page.cw-page .cw-page-art > svg { aspect-ratio: 1; height: 62%; }
+dialog.cw-page.cw-page .cw-page-art > img.cw-face { height: 80%; aspect-ratio: 1; object-fit: cover; border: 3px solid #f1d477; border-radius: 50%; background: #16303a; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .6)); }
+dialog.cw-page.cw-page .cw-page-art > em { left: calc(50% + 40px); bottom: 10px; }
+dialog.cw-page.cw-page .cw-page-x { background: rgba(8, 18, 28, .82); }
+.cw-page-kicker { margin-bottom: -6px; color: #f1d477; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }

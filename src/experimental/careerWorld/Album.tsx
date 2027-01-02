@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { Check, HeartHandshake, X } from 'lucide-react';
 import { clubMentor } from '../livingWorld7/boardModel';
 import { recordedSets } from '../livingWorld7/worldModel';
@@ -11,9 +11,16 @@ import type { Page } from './albumPage';
 import type { WorldBlock } from './model';
 import { Versus } from './Visual';
 import { setLabel, titleName } from './view';
+import './albumPage.css';
+
+/** The court behind the object: a club title on its own court, medals and cups in the arena, a lesson at its mentor's club, everything else where the player plays now. */
+export function albumScene(page: Pick<Page, 'id' | 'mentor'>, cleared: number): string {
+  const club = /^title-club-(\d)/.exec(page.id)?.[1], event = /^title-(medal|cup)-/.test(page.id);
+  return `/assets/career-art/stages/stage-club-${Math.min(3, club !== undefined ? Number(club) : event ? 3 : page.mentor ?? cleared)}.webp`;
+}
 
 /** One page of the personal album: the object itself, who stood across the net, how it went and what can be played next. */
-export function AlbumPage({ page, art, state, world, record, titleArt, onClose, onNext, returnFocus, ru }: { returnFocus?: HTMLElement; titleArt?: (id: string) => ReactNode; page: Page; art: ReactNode; state: DeltaState; world: WorldBlock; record?: LiveMatchRecord; onClose: () => void; onNext?: (goal: HorizonGoal, keyboard: boolean) => void; ru: boolean }) {
+export function AlbumPage({ page, art, kicker, state, world, record, titleArt, onClose, onNext, returnFocus, ru }: { /** What sort of memory this is, as the shelf card names it. */ kicker?: string; returnFocus?: HTMLElement; titleArt?: (id: string) => ReactNode; page: Page; art: ReactNode; state: DeltaState; world: WorldBlock; record?: LiveMatchRecord; onClose: () => void; onNext?: (goal: HorizonGoal, keyboard: boolean) => void; ru: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null), closeButton = useRef<HTMLButtonElement>(null), title = useId(), l = (p: readonly [string, string]) => p[ru ? 1 : 0], t = (en: string, r: string) => ru ? r : en;
   useLayoutEffect(() => {
     const d = dialog.current, from = returnFocus ?? document.activeElement as HTMLElement | null;
@@ -33,7 +40,8 @@ export function AlbumPage({ page, art, state, world, record, titleArt, onClose, 
   return <dialog ref={dialog} className="x2 cw-page" data-career-world data-testid="cw-album-page" data-kind={page.kind} aria-labelledby={title} onCancel={e => { if (e.target === e.currentTarget) { e.preventDefault(); onClose(); } }} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
     <div className="cw-page-in">
       <button type="button" className="cw-page-x" ref={closeButton} aria-label={t('Close', 'Закрыть')} onClick={onClose}><X size={20} aria-hidden="true" /></button>
-      <div className="cw-page-art">{art}</div>
+      <div className="cw-page-art" style={{ '--cw-scene': `url("${albumScene(page, state.cleared)}")` } as CSSProperties}>{art}</div>
+      {kicker && <small className="cw-page-kicker">{kicker}</small>}
       <h2 id={title}>{l(page.title).split(': титул')[0]!.split(': club title')[0]}</h2>
       {timeline ? <small>Rival history</small> : together !== undefined ? <small>{together} {together===1?'set':'sets'} together</small> : page.seq !== undefined && <small>{setLabel(world, page.seq, ru)}</small>}
       {page.sets.length > 0 && <ol className="cw-page-sets" data-rival-timeline={timeline || undefined} data-pair-timeline={pairTimeline || undefined}>{page.sets.map((s, i) => <li key={i} data-won={s.won || undefined}>{timeline && s.moment
