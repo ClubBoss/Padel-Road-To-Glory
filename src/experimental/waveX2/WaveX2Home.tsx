@@ -39,7 +39,7 @@ import './freezeExperience.css';
 import { ClubRunway } from '../convergenceCup/ClubRunway';
 import { StoryLink } from '../livingCareerV05/LivingCareerExtras';
 import { rivalChapter } from '../livingCareerV05/livingV05';
-import { Pencil, ArrowUpRight, BookOpen, Coins, Dumbbell, History, House, Layers, Play, Shirt, Swords, Target, Trophy, Video, Handshake } from 'lucide-react';
+import { Pencil, ArrowUpRight, BookOpen, Coins, Dumbbell, History, House, Play, Shirt, Swords, Trophy, Video, Handshake } from 'lucide-react';
 import { livingHomeState, type RecentHomeSet } from './livingHomeModel';
 import './livingHome.css';
 import './premiumHome.css';
@@ -67,6 +67,7 @@ import { HeroFace } from '../heroLook/HeroFace';
 import { X3PairArt } from '../waveX3/X3PairArt';
 import { CareerArtImg } from '../duetVisualExcellence/CareerArtImg';
 import { DUET_CLUB_EMBLEMS } from '../duetVisualExcellence/careerArt';
+import { awardArt } from '../careerWorld/careerArt';
 import { PairArt } from './PairArt';
 import { HOUSING_TITLES, resolveX2RoomPlate } from './waveX2Assets';
 import { cupNeedsCourt, ARENA_NAMES, AXIS, activePartner, currentObjective, firstWinCaseGoal, matchIntent, nextMatch, pairStyle, sportingGoal, styleTail, titleProgress, trainingClock, venueName, type NextMatch, type T } from './waveX2Model';
@@ -744,7 +745,7 @@ export function WaveX2Home({
       {/* Welcome-back summary: shown in place, not folded away, so a return opens on what changed. */}
       {!noir && !compactReturn && returnPanel}
       {!visualPilot && clubhouse && !activeCompetition && !state.tour?.active && <ChapterBanner state={state} t={t} ru={ru} />}
-      {activeCompetition ?? <section className="x2-ticket" data-testid="wx-next-ticket" data-club-biome={clubhouse && !next?.arenaEvent ? clubBiomeForStage(state.draft?.frontierIndex ?? frontier.index) : undefined} aria-label={tourGoal ?? (draftOpen && savedSetLabel ? goal : t('Next match', 'Следующий матч'))}>
+      {activeCompetition ?? <section className="x2-ticket" data-testid="wx-next-ticket" style={noir ? { '--cn-ticket-scene': `url("/assets/career-art/stages/stage-club-${Math.min(3, state.draft?.frontierIndex ?? frontier.index)}.webp")` } as CSSProperties : undefined} data-club-biome={clubhouse && !next?.arenaEvent ? clubBiomeForStage(state.draft?.frontierIndex ?? frontier.index) : undefined} aria-label={tourGoal ?? (draftOpen && savedSetLabel ? goal : t('Next match', 'Следующий матч'))}>
         {visualPilot && rival && !hideLineup && !activeTour && (!eventChoice || quickOnly) && <div className="pv-home-rival">
           <X3PairArt name={rival} style={styleTail(pairStyle(rival), ru)} variant="chip" eager className="is-rival" />
           <strong>{noir && <small className="cn-ticket-venue">{ticketVenue}</small>}{rival}</strong>
@@ -865,6 +866,10 @@ export function WaveX2Home({
       </Sheet>}
       {noir && world && noirClub && <Sheet ref={clubSheet} id="cn-home-clubhouse-sheet" title="Clubhouse">
         <div className="cn-clubhouse-list">
+          {/* The club the player is at now, so the sheet opens on a place and not on a list. */}
+          <div className="cn-clubhouse-scene" aria-hidden="true" style={{ backgroundImage: `linear-gradient(transparent 42%, rgba(9,20,28,.9)), url("/assets/career-art/stages/stage-club-${Math.min(3, state.cleared)}.webp")` }}>
+            <img src={paintedArt(DUET_CLUB_EMBLEMS[frontier.index] ?? DUET_CLUB_EMBLEMS[0]!)} alt="" width={44} height={44} decoding="async"/><strong>{venueName(frontier.name, ru)}</strong>
+          </div>
           {doors?.sofia && <button type="button" className="cn-clubhouse-row cn-first-door" data-testid="cn-first-sofia" onClick={e=>{clubSheet.current?.close();doors.sofia?.(e.detail===0);}}>
             <img src={partnerPortrait('partner_sofia',true)} alt="" width={36} height={36} decoding="async"/>
             <span><strong>Try Sofia</strong><small>Open a trial match setup</small></span><span className="cn-clubhouse-chev" aria-hidden="true">›</span>
@@ -874,18 +879,18 @@ export function WaveX2Home({
             <span><strong>Try Lucas</strong><small>Open a trial match setup</small></span><span className="cn-clubhouse-chev" aria-hidden="true">›</span>
           </button>}
           {(doors?.sponsor || doors?.challenge) && <button type="button" className="cn-clubhouse-row cn-first-door" data-testid="cn-first-sponsors" onClick={()=>{clubSheet.current?.close();openDeck('cw-home-deck','deals');}}>
-            <Handshake size={20} aria-hidden="true"/><span><strong>{doors?.challenge?.title ?? 'Sponsor offers'}</strong><small>{doors?.challenge?.detail ?? 'Optional playing contracts'}</small></span><span className="cn-clubhouse-chev" aria-hidden="true">›</span>
+            <img className="cn-clubhouse-art" src="/assets/career-art/brands/rayo.webp" alt="" width={40} height={40} decoding="async"/><span><strong>{doors?.challenge?.title ?? 'Sponsor offers'}</strong><small>{doors?.challenge?.detail ?? 'Optional playing contracts'}</small></span><span className="cn-clubhouse-chev" aria-hidden="true">›</span>
           </button>}
           {([
-            { id: 'goals', label: 'Goals & reputation', note: 'Season targets, renown and awards', icon: Target },
-            { id: 'deals', label: 'Sponsors', note: 'Active contracts and sponsor offers', icon: Handshake },
-            { id: 'titles', label: 'Titles & album', note: 'Won trophies and career milestones', icon: Trophy },
-            { id: 'train', label: 'Development', note: 'Drills, skills and athlete growth', icon: Dumbbell },
-            { id: 'more', label: 'Homes, trophies & style', note: 'Housing ladder, cabinet and playing build', icon: Layers },
+            { id: 'goals', label: 'Goals & reputation', note: 'Season targets, renown and awards', art: awardArt('character') },
+            { id: 'deals', label: 'Sponsors', note: 'Active contracts and sponsor offers', art: '/assets/career-art/brands/rayo.webp' },
+            { id: 'titles', label: 'Titles & album', note: 'Won trophies and career milestones', art: '/assets/career-art/icons/trophy-club-3.webp' },
+            { id: 'train', label: 'Development', note: 'Drills, skills and athlete growth', art: awardArt('tactics') },
+            { id: 'more', label: 'Homes, trophies & style', note: 'Housing ladder, cabinet and playing build', art: awardArt('home') },
           ] as const).filter(item => clubPanels.includes(item.id) && !(item.id === 'deals' && (doors?.sponsor || doors?.challenge))).map(item => (
             <button key={item.id} type="button" className="cn-clubhouse-row" data-testid={`cn-club-open-${item.id}`}
               onClick={() => { clubSheet.current?.close(); openDeck('cw-home-deck', item.id); }}>
-              <item.icon size={20} aria-hidden="true" />
+              <img className="cn-clubhouse-art" src={item.art} alt="" width={40} height={40} decoding="async" />
               <span><strong>{item.label}</strong><small>{item.note}</small></span>
               <span className="cn-clubhouse-chev" aria-hidden="true">›</span>
             </button>

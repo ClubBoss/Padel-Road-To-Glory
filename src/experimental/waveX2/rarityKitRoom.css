@@ -255,3 +255,16 @@
 }
 @keyframes rk-masterwork-glint{from{transform:translateX(-110%)}to{transform:translateX(110%)}}
 @media(prefers-reduced-motion:reduce){.rk-dialog[data-premium] .rk-hero[data-masterwork] .rk-roman::after{animation:none;visibility:hidden}}
+
+/* Equipped tab: slots stand around the athlete, clothes left and playing gear right.
+ * Very short phones keep the plain grid so the case stays near the first screen. */
+.rk-figure{display:none}
+@media(min-height:601px){
+ .rk-grid[data-doll]{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:repeat(3,auto)}
+ .rk-room>.rk-grid[data-doll]>.rk-card{height:88px}
+ .rk-room>.rk-grid[data-doll]>.rk-card img{inset:16px 5px 23px;width:calc(100% - 10px);height:calc(100% - 39px)}
+ .rk-grid[data-doll]>[data-slot=jersey]{grid-area:1/1}.rk-grid[data-doll]>[data-slot=shorts]{grid-area:2/1}.rk-grid[data-doll]>[data-slot=shoes]{grid-area:3/1}
+ .rk-grid[data-doll]>[data-slot=racket]{grid-area:1/3}.rk-grid[data-doll]>[data-slot=overgrip]{grid-area:2/3}.rk-grid[data-doll]>[data-slot=wristband]{grid-area:3/3}
+ .rk-grid[data-doll]>.rk-figure{grid-area:1/2/4/3;display:block;position:relative;min-width:0;border-radius:12px;background:radial-gradient(60% 14% at 50% 93%,rgba(0,0,0,.5),transparent 70%),radial-gradient(75% 55% at 50% 42%,rgba(113,248,221,.16),transparent 72%),linear-gradient(#16303a,#10222a)}
+ .rk-figure>*{position:absolute;inset:4px 0;width:100%;height:calc(100% - 8px);object-fit:contain}
+}

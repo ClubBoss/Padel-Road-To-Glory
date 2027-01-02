@@ -24,6 +24,7 @@ import type { RpgState } from '../../lib/legacies/progression';
 import './rarityKitRoom.css';
 import './raritySurface.css';
 import { rarityItemArt } from './rarityItemArt';
+import { WaveX3AthleteHero } from '../waveX3/WaveX3AthleteHero';
 import { literalCatalogArtTestEntry } from './catalogArtTest';
 import type { AthleteKitColor } from './athleteDisplayName';
 const GearCourtPreview=ALPHA_ART_LOCAL_BUILD?lazy(()=>import('./GearCourtPreview')):undefined;
@@ -124,7 +125,7 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
  const show=(id:ModelId)=>{setPreviewModel(undefined);setUpgradedFrom(undefined);setError('');setMessage('');setReceipt(undefined);setGuide(false);setTargetPicker(false);setDetail(id);};
  const card=(s:ArchiveSlot,id?:ModelId)=>{
   const m=id&&rarityPoolModel(id),p=id&&manualMergeProgress(archive,id,visibleCases);
-  return <button type="button" className="rk-card" data-rarity={m?.rarity} key={id??s} data-testid={id?'rk-item-'+id:'rk-slot-'+s} data-owned={id?owned.includes(id):undefined} aria-label={id?name(id)+' '+capital(m!.rarity)+' '+ROMAN[p?.level??1]+(owned.includes(id)?'':' · not owned'):'Find '+slotName(s)} onClick={()=>id?show(id):(setTab('owned'),setSlot(s))}>
+  return <button type="button" className="rk-card" data-slot={s} data-rarity={m?.rarity} key={id??s} data-testid={id?'rk-item-'+id:'rk-slot-'+s} data-owned={id?owned.includes(id):undefined} aria-label={id?name(id)+' '+capital(m!.rarity)+' '+ROMAN[p?.level??1]+(owned.includes(id)?'':' · not owned'):'Find '+slotName(s)} onClick={()=>id?show(id):(setTab('owned'),setSlot(s))}>
    <span className="rk-slot">{id&&tab==='owned'?capital(m!.role):slotName(s)}</span>{p&&<b className="rk-roman">{ROMAN[p.level]}</b>}
    <img src={ART_TEST_BUILD?levelArtPath(id,p?.level)??rarityItemArt(id,s):rarityItemArt(id,s)} alt="" decoding="async"/><small>{m?capital(m.rarity):'Not equipped'}{id&&tab==='owned'&&browse&&!owned.includes(id)&&<span className="rk-card-ownership">Not owned</span>}</small>
    {id&&owned.includes(id)&&isReady(id)&&<em aria-label="Upgrade ready">↑</em>}
@@ -188,7 +189,8 @@ export function RarityKitRoom({archive,visibleCases,disabled,canBuy,onBuyCase,on
     {favoriteRow}
   </>}
   {tab==='owned'&&(premiumCollection?<div className="rk-collection-tools">{collectionTools}</div>:collectionTools)}
-  <div className="rk-grid" data-browse={tab==='owned'&&browse?true:undefined}>{tab==='kit'?ARCHIVE_SLOTS.map(s=>card(s,archive.equipped[s])):(browse?catalogue.map(m=>m.id):owned).filter(id=>slot==='all'||rarityPoolModel(id)?.slot===slot).sort((a,b)=>RARITY_POOL_ORDER.indexOf(rarityPoolModel(b)!.rarity)-RARITY_POOL_ORDER.indexOf(rarityPoolModel(a)!.rarity)).map(id=>card(rarityPoolModel(id)!.slot,id))}</div>
+  {/* The worn kit stands around the athlete who wears it; clothes on one side, playing gear on the other. */}
+  <div className="rk-grid" data-doll={tab==='kit'||undefined} data-browse={tab==='owned'&&browse?true:undefined}>{tab==='kit'?<>{ARCHIVE_SLOTS.map(s=>card(s,archive.equipped[s]))}<div className="rk-figure" aria-hidden="true"><WaveX3AthleteHero equipped={archive.equipped} testId="rk-figure"/></div></>:(browse?catalogue.map(m=>m.id):owned).filter(id=>slot==='all'||rarityPoolModel(id)?.slot===slot).sort((a,b)=>RARITY_POOL_ORDER.indexOf(rarityPoolModel(b)!.rarity)-RARITY_POOL_ORDER.indexOf(rarityPoolModel(a)!.rarity)).map(id=>card(rarityPoolModel(id)!.slot,id))}</div>
   {tab==='owned'&&!browse&&!owned.some(id=>slot==='all'||rarityPoolModel(id)?.slot===slot)&&<p className="rk-note">Open a Sport case to start collecting gear.</p>}
   {!(premiumCollection&&tab==='owned')&&favoriteRow}
   {earnedRow}

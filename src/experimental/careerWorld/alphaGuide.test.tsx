@@ -10,6 +10,7 @@ import { AlphaResultGate, RoadDoor, RoundBack, RoundCard, StallHelp } from './Al
 import { stalled, stallHelps } from './alphaHelp';
 import { RatingProvider } from './ratingView';
 import { RoadProvider, type RoadView } from './roadView';
+import { LivingResult } from '../waveX2/LivingResult';
 
 const ALPHA = { sportMasteryFreshV1: 1, arenaWinTourTestV1: 1, ratingTestV1: 1, preCrownTestV1: 1, rarityPoolV1: 7, equipmentBalanceV1: 1, skillWeb: 2, unifiedAlphaTestV1: 1 } as const;
 const career = async () => (await newGame(new MemoryAuthority(), 'rpg3', false, false, 2, true, true, true, true, false, true, false, false, false, true, ALPHA).open(Date.UTC(2026, 11, 28, 8))).save;
@@ -69,6 +70,13 @@ describe('the screens of the TEST', () => {
       expect(door).toContain('data-testid="alpha-raise-tournament"');
       expect(renderToStaticMarkup(<RoadProvider value={view(delta, rating)}><RoundBack onBack={() => {}} /></RoadProvider>)).toContain('Back to the road');
     }
+  });
+  it('keeps one big way on after a lost set that offers no rematch', async () => {
+    const delta = (await career()).delta, noop = () => {};
+    const reward = { source: 'canonical' as const, rival: 'Inez & Dani', won: false, champion: false, scoreLabel: '1–3', cashCents: 72, xp: 10 };
+    const html = renderToStaticMarkup(<RoadProvider value={view(delta, 8)}><LivingResult state={delta} reward={reward} clubhouse nextLive t={en => en} ru={false} busy={false}
+      equipFailed={false} onEquip={noop} onViewGear={noop} onTrain={noop} onNext={noop} onHome={noop} /></RoadProvider>);
+    expect(html).toMatch(/class="x2-cta is-block"[^>]*data-testid="wx-reward-next"[^>]*aria-label="Back to the road"/);
   });
   it('names the very pairs the event will have, and your pair, before it is entered', async () => {
     const delta = (await career()).delta;
