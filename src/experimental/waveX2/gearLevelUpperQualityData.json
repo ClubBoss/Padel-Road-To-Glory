@@ -218,5 +218,15 @@
         "sha256": "55bf2f3c6414cb8110668fb2f5f4fe9322f40ddbab2065a9f7f201424ed51021"
       }
     }
+  },
+  "r:racket:legendary:drive": {
+    "sourceBase": "/assets/career-art/literal-family-test/street-stop-racket.png",
+    "sourceSha256": "5ea8de1e92ad61aad3715b1e990703d11239319815f7611fc6716d1d46c4ae32",
+    "levels": {
+      "5": {
+        "path": "/assets/career-art/level-art-quality-test/street-stop-racket-l5-refined.webp",
+        "sha256": "b5615f31ec384ce401e5388c7cd74097c632fb9470fd0351af9ddf7e308a104f"
+      }
+    }
   }
 }

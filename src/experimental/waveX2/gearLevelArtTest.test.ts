@@ -107,9 +107,9 @@ it('remaining upper six families use exact source identities, independent visual
  expect(levelArtPath(ids[0],1)).toBeUndefined();
 });
 
-it('ten material-quality overrides retain exact old source bytes and use only the local art gate',()=>{
+it('eleven material/card-quality overrides retain exact old source bytes and use only the local art gate',()=>{
  const revised=Object.entries(quality);
- expect(revised).toHaveLength(10);expect(revised.flatMap(([,e])=>Object.keys(e.levels))).toHaveLength(40);
+ expect(revised).toHaveLength(11);expect(revised.flatMap(([,e])=>Object.keys(e.levels))).toHaveLength(41);
  for(const [id,e] of revised){
   expect(createHash('sha256').update(readFileSync('public'+e.sourceBase)).digest('hex')).toBe(e.sourceSha256);
   expect(levelArtPath(id,1)).toBeUndefined();
@@ -139,4 +139,25 @@ it('new quality is loopback-only and Iron base material finishes match the revis
  expect(qualityGarmentFinish('r:shorts:ultra:flex',.85,.42,1)).toBeDefined();
  expect(qualityGripFinish('r:overgrip:ultra:firm',-.08,0,1)).toBeDefined();
  expect(qualityGripFinish('r:overgrip:ultra:hybrid',-.08,0,1)).toBeUndefined();
+});
+
+
+it('Street Stop V card refinement is local-only, preserves old card and does not modify native prop material or levels',async()=>{
+ const id='r:racket:legendary:drive';
+ const local='http:'+'//127.0.0.1:6306/?unifiedAlphaTest=1';
+ const original='/assets/career-art/level-art-test/street-stop-racket-l5.webp';
+ const revised=quality[id].levels['5'];
+ expect(createHash('sha256').update(readFileSync('public'+original)).digest('hex')).toBe('a21d08d26b4c3cd7259ff9523661bfd53831724c2299446e4f7c5c2590ef60a0');
+ expect(revised.path).toBe('/assets/career-art/level-art-quality-test/street-stop-racket-l5-refined.webp');
+ expect(createHash('sha256').update(readFileSync('public'+revised.path)).digest('hex')).toBe('b5615f31ec384ce401e5388c7cd74097c632fb9470fd0351af9ddf7e308a104f');
+ expect(upperQualityArtPath(id,5,local,true)).toBe(revised.path);
+ expect(upperQualityArtPath(id,4,local,true)).toBeUndefined();
+ expect(upperQualityArtPath(id,5,local,false)).toBeUndefined();
+ expect(upperQualityArtPath(id,5,'https:'+'//example.com/?unifiedAlphaTest=1',true)).toBeUndefined();
+ vi.stubGlobal('location',url());
+ expect(levelArtPath(id,5)).toBe(original);
+ expect(levelArtPath(id,4)).toContain('street-stop-racket-l4.webp');
+ expect(levelArtFamily(id)).toBe('street-stop');
+ const {upperQualityApplies}=await import('../integratedMatch/gearLevelUpperQualityFinish');
+ expect(upperQualityApplies(id,5)).toBe(false);
 });
