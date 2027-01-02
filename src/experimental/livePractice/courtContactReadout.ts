@@ -20,6 +20,14 @@ export function manualContactReadout(event: Stroke, confirmed: boolean): string 
   return `${placed ? 'Placed ' + shot.toLowerCase() : shot} · ${kph(event)} km/h`;
 }
 
+/** An actual confirmed pressure downgrade should not be mistaken for the
+ * original request. Show the resolved shot, never infer why or promise landing. */
+export function manualPressureResolutionReadout(event:Stroke,confirmed:boolean):string|undefined {
+  if(event.requested!=='pressure'||!event.resolved||event.resolved==='pressure')return;
+  const resolved=manualContactReadout(event,confirmed);
+  return resolved?'Pressure → '+resolved.toLowerCase():undefined;
+}
+
 export function observedCourtRival(event: Stroke, style: Style): string | undefined {
   if (servingSide(event.actor) !== 'far' || !(event.incoming > 0)) return;
   const shot = courtShot(event);

@@ -1,3 +1,4 @@
+import {ordinaryMatchFeelProfile} from '../careerWorld/matchFeel';
 import { isClubPair } from './threePairRoster';
 import { playerWords } from '../careerWorld/plainWords';
 import { CAREER_REPUTATION_DB_SUFFIX, careerReputationFlag, unifiedPremiumSignature } from '../careerReputation/flag';
@@ -690,6 +691,7 @@ function UnifiedCareerProfile({ playtest }: { playtest: boolean }) {
     const View = court.View;
     return <View disposable={{
       loaded: court.loaded, checkpoint: court.checkpoint, openingPace: court.openingPace, athleteIdentity: court.athleteIdentity, pauseOnMount: court.pauseOnMount, setContext: court.setContext,
+      ordinaryMatchFeel: ordinaryMatchFeelProfile({release:RELEASE,unifiedCareerWorld:unifiedCareerWorldV1===1,isolated:Boolean(livingHome||streakTest||rivalTest||alphaTest||rarityPoolTest||arenaWinTourTest||ratedTest||skillWeb||save?.ratingV1)}),
       physical: isPhysicalScale(court.scale), physicalScale: court.scale, fastForward: true, visualMode: 'premium-v1',
       experience,
       premium2,
