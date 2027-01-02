@@ -13,6 +13,20 @@ import type { PracticeEvent, Terminal } from '../livePractice/simulation';
 /** On only in the Unified Alpha TEST. Ordinary and older TEST careers keep their court as it was. */
 export const matchFeelTest = (query?: URLSearchParams): boolean => alphaTest(query);
 
+/** Positive, ephemeral enrollment from the real release campaign selector.
+ * No saved field, URL or sporting setup change. Every isolated profile keeps
+ * its own existing Match Feel behavior. */
+export const ordinaryMatchFeelProfile = (p: { release:boolean; unifiedCareerWorld:boolean; isolated:boolean }):boolean =>
+  p.release && p.unifiedCareerWorld && !p.isolated;
+
+/** The positive profile enrollment alone never enables a practice, friendly,
+ * Quick, separate Cup surface, another language or non-recorded match. The
+ * legacy setup.unifiedAlphaV1 is an execution marker also present in ordinary
+ * records, so it cannot be used to classify a profile. */
+export const ordinaryMatchFeelCourt = (p: { enrolled:boolean; englishOwnLive:boolean; unified:boolean; ownCareer:boolean; separateSurface:boolean }):boolean =>
+  p.enrolled && p.englishOwnLive && p.unified && p.ownCareer && !p.separateSurface;
+
+
 /** One or two words for the recorded reason. A first fault is not yet a lost point. */
 export function pointReasonWord(result: PointResult, terminal: Terminal | undefined, fault?: 'fault' | 'double'): string {
   switch (result.reason) {
